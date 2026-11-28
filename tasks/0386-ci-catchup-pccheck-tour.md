@@ -1,6 +1,6 @@
 # 0386 – CI: every catch-up also runs the PC check and the test tour; 8 real-app groups; new test times
 
-**Who:** worker · **Status:** open · **Branch:** `task/0386-catchup-pccheck-tour`
+**Who:** worker · **Status:** running · **Branch:** `task/0386-catchup-pccheck-tour`
 **Started by:** lead, 28 Nov 2026 23:xx (owner: "sometimes 4–10 updates are made without me testing on my PC") ·
 **Model:** Opus · effort Medium
 **Area:** Quality & delivery lane – `tools/ci_groups.py`, its tests, `tools/ci_times.json`; **row B only after 0379
