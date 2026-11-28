@@ -1,6 +1,6 @@
 # 0383 – CI: full run before the claim, a short catch-up run after it; fewer, balanced jobs
 
-**Who:** worker · **Status:** running · **Branch:** `task/0383-ci-catch-up`
+**Who:** worker · **Status:** done (28 Nov, no version) · **Branch:** `task/0383-ci-catch-up`
 **Started by:** lead, 28 Nov 2026 (owner: "is it slower from fighting for GitHub compute?" – yes; 14 cancelled runs)
 · **Model:** Opus · effort High
 **Area:** Quality & delivery lane: `tools/ci_precheck.py`, `tools/ci_groups.py`, `tools/ci_status.py`,
@@ -47,10 +47,10 @@ change them); after that, only `GROUPS`.
 
 ## Done when
 
-- [ ] Precheck tests for every new decision (catch-up yes / no / falls back to full; stale run; claim helper)
-- [ ] A real catch-up run on GitHub, green, named in the report (a `[release rehearsal]` push if the release path changed)
-- [ ] CLAUDE.md sections 2 + 5 match what the code does (modes list, timings, the claim order)
-- [ ] Report below filled in, with the numbers of row G and **Open points**. This is a tools task with no app version:
+- [x] Precheck tests for every new decision (catch-up yes / no / falls back to full; stale run; claim helper)
+- [ ] (open – see the report: none yet; the merge of 0377 is the first that will be one) A real catch-up run on GitHub, green, named in the report (a `[release rehearsal]` push if the release path changed)
+- [x] CLAUDE.md sections 2 + 5 match what the code does (modes list, timings, the claim order)
+- [x] Report below filled in, with the numbers of row G and **Open points**. This is a tools task with no app version:
       `[full run]` before merging (CLAUDE.md section 2). When it merges, it uses the claim rule on `main` at that moment.
 
 **Running beside it (28 Nov evening):** 0347 Machining · 0353 Web 3D + House · 0371 Demo (changes `ci_real_app.py`,
@@ -147,7 +147,15 @@ merged.
   2,141 job-minutes; its jobs waited up to 45 min for a runner. Task 0347: 9 runs, 185 jobs, 1,393 job-minutes, 5 of
   them cancelled.
 - **After:** per task one `[full run]` (~24 jobs) + one catch-up (5–10 jobs, ~15 min) + a reuse run on main (~3 jobs,
-  ~5 min). AFTER_PLACEHOLDER
+  ~5 min).
+- **This task** (no version, merged by the new order): `[full run]` green 20:52 (run 46180189272, 37.0 min, 24 jobs,
+  363 job-minutes) → claim taken with `--claim` 21:23 (0371 held it before, 75 min) → merge main: 0371 brought
+  `importer/runner.py`, so the precheck found G green but **fell back to full**, as designed (its log: "0f53064 ran
+  green, but main brought fresing_render/importer/runner.py") → green (run 46188364624, 39.2 min, 387 job-minutes;
+  one earlier merge run, 46186218119, was cancelled by my claim-time fix) → main fast-forwarded: **docs run 2.6 min**
+  (46191819247) → `--unclaim`. Claim held 21:23 → 22:29 (Amsterdam time; the claim waited 30 min behind 0371).
+- **Not yet measured:** a catch-up's real minutes and queue wait – the first one comes with the next task whose merge
+  brings no core file (0377's would be one by today's replay).
 
 **Open points / follow-up tasks:**
 - `tools/ci_real_app.py` `GROUPS`: 10 → 8 real-app groups once 0371 and 0379 are merged (tour 11.7 + paths-heavy 9.5,
@@ -155,4 +163,14 @@ merged.
   Quality-lane follow-up.
 - The catch-up runs neither the PC check nor the test tour on the merged code; the owner's PC check after each
   update covers that. If a release ever breaks there, make the PC check's Linux halves part of every catch-up.
-- `[release rehearsal]` on a catch-up: allowed (the build is what a release takes) – REHEARSAL_PLACEHOLDER
+- **No real catch-up run on GitHub yet** (Done-when item 2). My own merge brought 0371's importer change, so it ran
+  full (correctly). The decision itself ran on GitHub (run 46186218119's precheck found G and named the core file).
+  The lead: name the first catch-up run (the next merge without a core file – 0377's by today's replay) here, or give
+  a small follow-up the job of checking it. If its run is red for a reason a full run would have caught earlier, put
+  the file that caused it into the core list (`ci_groups.FULL_FILES` minus `CATCHUP_REGISTRY`).
+- `[release rehearsal]` on a catch-up is allowed (the build is what a release takes); not tried – the release jobs
+  did not change, and a reuse takes a catch-up run's files through the same `run_is_proven` as before.
+- Record the test times from run 46188364624 (`ci_status.py --run 46188364624 --record`): the 8 pytest groups took
+  18.6–38.0 min – the 25 Nov times balanced them badly. A tools-only change: `[full run]` + the claim as above.
+- Workers' sessions push the claim commit with `--trailer` lines for their attribution; a lead sentence could name
+  the exact command.
