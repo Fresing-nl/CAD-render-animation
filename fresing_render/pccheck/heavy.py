@@ -744,7 +744,7 @@ def heavy_liquid(ctx):
             f"drain")
 
 
-@line("heavy.liquid4", "Milling: coolant liquid on the 4th axis, a long program", "0.2.277", (H,), expected=900,
+@line("heavy.liquid4", "Milling: coolant liquid on the 4th axis, a long program", "0.2.279", (H,), expected=900,
       what="The 4th-axis test mill cuts six pockets round its bar and three wrapped grooves with flood coolant, the "
            "program fitted to 5 minutes (7,200 frames); 'Liquid on the machine' at Detail Normal (four charts round "
            "the bar, the table, the tray) is worked out with all helper processes",
@@ -1262,7 +1262,7 @@ def make_weld_frame(path: str, cells: int, revision: str = "A") -> dict:
         raise RuntimeError("the welded test frame's maker gave no numbers: " + r.stdout.strip()[-200:]) from None
 
 
-@line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.277", (H,), expected=90,
+@line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.279", (H,), expected=90,
       what="Writes an invented welded frame (100 cells = 300 welds as solid beads in the file, 301 parts) and imports it; "
            "then a second revision (every tenth cell's fin taller) is read in with Model update. The time of finding and "
            "making the welds is read at the import and at the update, with the helper programs that worked on it",
