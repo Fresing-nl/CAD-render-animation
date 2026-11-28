@@ -915,7 +915,9 @@ def test_catchup_after_a_green_full_run_and_a_merge_of_main(repo):
     # the tests of main's module + the test the branch changed; a branch module's own tests ran green in G's full run
     assert _plan_files(plan) == {"tests/test_web3d.py", "tests/test_other.py"}
     assert "tests/test_clash.py" not in _plan_files(plan)
-    assert plan["build"] and not plan["windows"] and not plan["realapp"]
+    assert plan["build"] and not plan["windows"]
+    # task 0386: no real-app test names main's module, yet every merge runs the PC check and the test tour
+    assert {t for g in plan["realapp"] for t in g["tests"].split(",")} >= {"pccheck", "pccheck2", "tour", "tour2"}
     # the merge alone (version not raised yet) is a catch-up too: it proves the tree, a lane run would not
     assert _plan(repo, runs, "C", "G")[0] == "catchup"
     # '[full run]' in the message: full
@@ -1123,6 +1125,41 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
                  "fresing_render/importer/step_reader.py", "fresing_render/blender/handlers.py", "installer/Install.bat"):
         assert G.catchup_plan(["fresing_render/blender/tour.py", core], [])["full"], core
     assert G.lane_plan(["fresing_render/blender/tour.py"])["full"]
+
+
+def _real(plan):
+    return {t for g in plan["realapp"] for t in g["tests"].split(",")}
+
+
+def test_every_catchup_runs_the_pc_check_and_the_test_tour():
+    """Task 0386: the owner often installs only every 4-10 updates, so every merge runs the PC check (both halves) and
+    the test tour (both halves) on the merged code – also when no test names what main brought. Looked up by test name:
+    whatever group holds them."""
+    G = _groups()
+    for main_files, own in (([], []), (["README.md", "tasks/0001-x.md"], []), (["fresing_render/core/words.py"], []),
+                            ([], ["tests/test_ci_tools.py"])):
+        plan = G.catchup_plan(main_files, own)
+        assert not plan["full"], plan["why"]
+        assert set(G.CATCHUP_ALWAYS) <= _real(plan), (main_files, plan["realapp"])
+        assert "pccheckheavy" not in G.CATCHUP_ALWAYS
+        groups = [g["name"] for g in plan["realapp"]]
+        assert len(groups) == len(set(groups))
+        assert plan["realapp"] == G.slowest_first(plan["realapp"])
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ci_real_app
+    held = {g for g, ts in ci_real_app.GROUPS.items() if set(ts) & set(G.CATCHUP_ALWAYS)}
+    assert {g["name"] for g in G.catchup_plan([], [])["realapp"]} == held
+
+
+def test_lane_and_full_runs_are_unchanged_by_the_catchup_rule():
+    """Task 0386: a lane run still never runs the PC check or the tour; a full run still runs every group."""
+    G = _groups()
+    plan = G.lane_plan(["fresing_render/core/words.py"])
+    assert not plan["full"] and "pccheck" not in {g["name"] for g in plan["realapp"]}, plan["realapp"]
+    assert not any("every merge runs" in w for w in plan["why"]), plan["why"]
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ci_real_app
+    assert {g["name"] for g in G.matrix_real_app()} == set(ci_real_app.GROUPS)
 
 
 def test_claim_times_are_amsterdam_time_summer_and_winter():

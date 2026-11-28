@@ -190,7 +190,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   `main` plus only the version lines, version stamps set to the new version (a tour set's `changed=`, a function's or
   PC-check line's `since=`), the CHANGELOG heading, `tests/data/tour_versions.json` and documents runs mode
   **catchup**: the tests that name a file `main` brought since it parted from G, every test file / real-app test the
-  branch itself changed, the build and the documentation checks – typically 5–15 jobs, ~15 min. Files every task
+  branch itself changed, the build and the documentation checks, and always the PC check and the test tour (task
+  0386: 4 real-app jobs) – typically 8–18 jobs, ~20 min. Files every task
   appends to (the function list, the test tour, the PC check, the CI files) get their own checks; a **core** shared
   file from `main` (`props.py`, `ui.py`, `reimport.py`, `animation.py`, `handlers.py`, `build.py`, the package's
   `__init__.py` beyond its version line, `importer/`, `installer/`, packaging), any other code change after the merge, a conflict outside documents that you settled by
@@ -913,12 +914,14 @@ as one whole check – `tests/clash_windows_child.py`, proved in `tests/test_cla
   real-app tour / tour2, `pccheck/` → `test_pccheck.py` + real-app pccheck / pccheck2 (heavy: pccheckheavy),
   `tools/ci_*` / `.github/` → `test_ci_tools.py`; any other shared file → full), plus the test files and real-app
   tests the branch changed, plus the build
-  with the documentation checks and `test_tour_versions.py`; Windows part A only when `main` brought Windows code. The
+  with the documentation checks and `test_tour_versions.py`, **plus always the PC check (both halves) and the test tour
+  (both halves)** on the merged code (task 0386, `ci_groups.CATCHUP_ALWAYS`, looked up by test name: the owner often
+  installs only every 4–10 updates); Windows part A only when `main` brought Windows code. The
   verdict is "Tests - verdict (catch-up)"; such a run **proves its tree** (docs and reuse runs may stand on it), so
   `main`'s fast-forward is a reuse. What it can miss: a test that reaches a module `main` changed only indirectly
   (it does not name it) and fails only with the branch's change – the same blind spot as lane runs, accepted because
-  both sides ran every test green on their own (G's full run, and `main`'s own full or catch-up run); the PC check
-  and the test tour on the combination run at the owner's PC check after the update.
+  both sides ran every test green on their own (G's full run, and `main`'s own full or catch-up run). The PC check
+  Heavy (scaled down) and the Windows PC check run on the combination only when `main` brought their files.
 - **stale** (task 0383) – a branch run whose branch on GitHub has moved on to a commit that changes more than the task
   list (that push has its own run): the precheck cancels its own run (`actions: write` on that job only) before any test
   job starts. Measured over 300 runs (24–28 Nov): `cancel-in-progress` already stopped every older branch run once the
