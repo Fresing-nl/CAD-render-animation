@@ -1,6 +1,6 @@
 # 0371 – Demo kit: the STEP reader crashes when Make it is started again after Cancel + the "format could not be read" lines
 
-**Who:** worker · **Status:** open · **Branch:** `task/0371-demo-kit-cancel-restart` (public) + a branch in the private
+**Who:** worker · **Status:** done (0.2.277) · **Branch:** `task/0371-demo-kit-cancel-restart` (public) + a branch in the private
 repository only if the kit itself must change
 **Started by:** lead, 26 Nov 2026 23:3x (owner's report on his PC, 0.2.270) · **Model:** Opus · effort High
 **Private vessel: yes** – this task attaches `smholte/fresing-render-vessel` (private) with **read** access for the
@@ -130,7 +130,8 @@ module path – a fault in the check, fixed). 2 and 3: red only on other lanes' 
 coarse coil, a CPU-dependent known fault; `test_update_reuse[weldment]` once) – both pass here; meanwhile main took
 0.2.274 / 0.2.275. 4: green (0.2.276, taken by 0347 meanwhile). 5 (claim 0.2.277): red on `test_tour`'s time box only –
 the tour build sat at its 240 s limit since 0347's liquid sets (measured 229 s and 288 s on the web machine, 206 s and
-277 s on GitHub; per set the same with and without this task). With the owner's OK the box is 360 s now. 6: below.
+277 s on GitHub; per set the same with and without this task). With the owner's OK the box is 360 s now. 6: green
+(run 46183187934, 31.8 min); main fast-forwarded to it.
 
 **Open points:**
 - The tour build's time box (`tests/test_tour.py`) was raised 240 → 360 s in this task, with the owner's OK; making
