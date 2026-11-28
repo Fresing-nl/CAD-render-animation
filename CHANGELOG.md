@@ -5,11 +5,46 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.277 – 28 Nov 2026 – Start and windows: the welcome fits the splash, a new window is tidied, keys count as work (task 0377)
+## 0.2.280 – 28 Nov 2026 – Start and windows: the welcome fits the splash, a new window is tidied, keys count as work (task 0377)
 
 - The welcome box on the start picture no longer cuts off its text and buttons: the lines wrap and the buttons fit.
 - A new main window (Window > New Main Window) or another Blender workspace is tidied at once, not at the next load.
 - Typing shortcuts counts as working in My usage, also without moving the mouse (stays on your PC).
+
+## 0.2.279 – 28 Nov 2026 – PC check: weld speed in Heavy, memory of the helper programs in Stress (task 0379)
+
+- **PC check, Heavy: a new step "Welded frame: how fast the welds are found".** It makes an invented welded frame (300
+  welds as solid beads in the file, 301 parts; deleted afterwards), imports it and then reads a second revision in with
+  Model update. It says how long finding and making the welds took at the import and at the update, how many helper
+  programs worked on it, and that every weld was kept. On the 4-core test machine: 5 s at the import, 8 s at the update.
+- **PC check, Stress: the memory column now counts the helper programs too.** Until now the table showed only the app's
+  own peak memory; the STEP reader and its meshing helpers (and the weld helpers) came on top and were not counted. The
+  table has a new column **with helpers MB** (the peak of the app and its helper programs together) and the numbers say
+  how much of that peak was the helpers' and how many ran at once. The column **peak memory MB** keeps the app's own
+  peak, so it still compares with your earlier Stress runs.
+## 0.2.278 – 28 Nov 2026 – The 3D page and the House files say which format they are (task 0353)
+
+Nothing changes for you today – this is groundwork so that later versions, and the coming Fresing Viewer, can open
+what an older or newer version made.
+- The exported 3D page and the model inside it now carry a format number. A page made by a newer Fresing Render shows
+  what it can and says once: "Made by a newer Fresing Render – update to open it fully." Pages without a number
+  (all earlier ones) open as before.
+- A house from House Planner (or a bake going back) of another format version is refused or noted with a plain line;
+  the Toolbox inbox passes that line on. Tests for older / same / newer on every output.
+- The rules are written down for the Viewer in `docs/OUTPUT-FORMATS.md`.
+## 0.2.277 – 28 Nov 2026 – Demo project: Make it again after Cancel works every time (task 0371)
+
+- **Cancel, then Make it again** (Help > Make demo project…, the app's own demo and demo kits): Cancel now stops the
+  demo build and every program it had started – the model maker, the STEP reader and its helpers – and **Make it**
+  waits until all of them have really ended (the bottom line says "Stopping the demo project …" for a few seconds).
+  Before, a new build could start while programs of the cancelled one were still ending – the most likely cause of
+  a reader crash seen once after Cancel.
+- **When a model cannot be read**, the message names its file and says what happened in plain words ("Reader stopped
+  while reading demo_park.step (crashed: access violation, code 0xC0000005)") instead of only a number.
+- **"Make demo log.txt"** gets every line at once, so its last line is the last thing that happened; each model read
+  has its own line.
+- The two lines "the project's format could not be read: '_RestrictData' …" no longer appear at every start (a
+  project whose format really cannot be read still says so).
 
 ## 0.2.276 – 28 Nov 2026 – Coolant liquid on the 4th axis and the trunnion; its six checks in the test tour (task 0347)
 
@@ -50,6 +85,7 @@ installer of that version was built from.
   hand says "Changed since it was checked"; the luff / telescope pieces are numbered; removing a crane removes its
   proposed lift path.
 
+
 ## 0.2.274 – 28 Nov 2026 – Sea fixes: the seabed open over the ground cut, a quicker sea change with spray, Vessel at work after Build (task 0375)
 
 - **Open sea, Detailed, cut-away with the ground:** in the 3D view the plain seabed round the rippled patch no longer
@@ -59,6 +95,7 @@ installer of that version was built from.
 - **Vessel at work after Build:** changing what the vessel does, its speed or a thruster after Build took nothing
   off – the video still showed the vessel as before. Now the built animation is taken off and the app says so:
   press Build & play again.
+
 
 ## 0.2.273 – 28 Nov 2026 – Groundwork for the Fresing assets pack: looks kept inside the project (task 0355)
 
