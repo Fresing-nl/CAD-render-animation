@@ -197,7 +197,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   hand, or `[full run]` in the message → full. **Wait until G's run is green before you push the merge**: a newer push
   cancels G's run, and a G without a finished green run gives no catch-up.
 - **One merge at a time (28 Nov 2026 – the version claim).** The claim is one line in `tasks/MERGING.md` on `main`
-  (`0.2.NN · task NNNN · <branch> · claimed <dd Mon HH:MM>`, UTC); never edit it by hand – `tools/ci_status.py` does
+  (`0.2.NN · task NNNN · <branch> · claimed <dd Mon HH:MM>`, Amsterdam time like every time here); never edit it by hand – `tools/ci_status.py` does
   it (task 0383) and pushes only that file to `main` from a worktree of `origin/main` (a `tasks/`-only push starts no
   run). The order:
   1. **Build** with lane runs; when the task is done, push once with **`[full run]`** (version not raised) and wait for

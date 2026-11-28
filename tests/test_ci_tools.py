@@ -1018,11 +1018,12 @@ def test_claim_line_read_written_and_described():
     assert c == {"version": "0.2.277", "task": "0371", "branch": "task/0371-demo-kit", "when": "28 Nov 18:38"}
     assert S.write_claim(text, "") == head and S.read_claim(S.write_claim(head, "no version · task 0383 · "
                                                                           "task/0383-x · claimed 3 Dec 09:05"))
-    now = datetime(2026, 11, 28, 20, 30, tzinfo=timezone.utc)
-    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T18:40:00Z")
+    now = datetime(2026, 11, 28, 19, 30, tzinfo=timezone.utc)          # 20:30 in Amsterdam (winter time, +1 h)
+    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T17:40:00Z")
     assert "112 min ago" in lines[0] and "110 min ago" in lines[1] and "ask the owner" in lines[2]
-    assert len(S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T20:10:00Z")) == 2   # it still moves
-    assert S.claim_time("31 Dec 23:50", datetime(2027, 1, 1, 0, 5, tzinfo=timezone.utc)).year == 2026
+    assert "(Amsterdam)" in lines[0]
+    assert len(S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T19:10:00Z")) == 2   # it still moves
+    assert S.claim_time("31 Dec 23:50", datetime(2026, 12, 31, 23, 5, tzinfo=timezone.utc)).year == 2026
     assert S.next_version("0.2.276", {"0.2.275", "0.2.276"}) == "0.2.277"
     assert S.next_version("0.2.276", {"0.2.278"}) == "0.2.279"
     assert "taken" not in S.describe_claim(None, now)[0] and "free" in S.describe_claim(None, now)[0]
@@ -1122,3 +1123,24 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
                  "fresing_render/importer/step_reader.py", "fresing_render/blender/handlers.py", "installer/Install.bat"):
         assert G.catchup_plan(["fresing_render/blender/tour.py", core], [])["full"], core
     assert G.lane_plan(["fresing_render/blender/tour.py"])["full"]
+
+
+def test_claim_times_are_amsterdam_time_summer_and_winter():
+    """The owner's times (CLAUDE.md) are Amsterdam time: a claim line too, or the 90-minute rule reads an hour wrong."""
+    S = _status()
+    from datetime import datetime, timezone
+    winter = datetime(2026, 11, 28, 20, 23, tzinfo=timezone.utc)
+    summer = datetime(2026, 7, 1, 20, 23, tzinfo=timezone.utc)
+    assert S.amsterdam(winter).strftime("%d %b %H:%M") == "28 Nov 21:23"
+    assert S.amsterdam(summer).strftime("%d %b %H:%M") == "01 Jul 22:23"
+    assert S.claim_time("28 Nov 21:23", winter) == winter and S.claim_time("1 Jul 22:23", summer) == summer
+    # the switch: last Sunday of March / October, 01:00 UTC
+    assert S.amsterdam(datetime(2026, 3, 29, 0, 59, tzinfo=timezone.utc)).hour == 1
+    assert S.amsterdam(datetime(2026, 3, 29, 1, 0, tzinfo=timezone.utc)).hour == 3
+    assert S.amsterdam(datetime(2026, 10, 25, 0, 59, tzinfo=timezone.utc)).hour == 2
+    assert S.amsterdam(datetime(2026, 10, 25, 1, 0, tzinfo=timezone.utc)).hour == 2
+    from zoneinfo import ZoneInfo                                       # the same as the time-zone database
+    for m in range(1, 13):
+        for d in (1, 15, 28):
+            u = datetime(2026, m, d, 12, tzinfo=timezone.utc)
+            assert S.amsterdam(u).utcoffset() == u.astimezone(ZoneInfo("Europe/Amsterdam")).utcoffset()

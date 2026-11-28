@@ -33,7 +33,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 REPO = "smholte/cad-render-animation"
 
@@ -291,13 +291,42 @@ def read_claim(text: str) -> dict | None:
     return None
 
 
+def _last_sunday(year: int, month: int) -> int:
+    d = datetime(year, month, 31 if month in (3, 10) else 30)
+    return d.day - (d.weekday() + 1) % 7
+
+
+def amsterdam_offset(utc: datetime) -> timedelta:
+    """The Netherlands' offset from UTC at that moment: +2 h from the last Sunday of March 01:00 UTC to the last Sunday
+    of October 01:00 UTC (summer time, EU rule), else +1 h. Plain arithmetic: no time-zone database needed."""
+    utc = utc.astimezone(timezone.utc).replace(tzinfo=None)
+    start = datetime(utc.year, 3, _last_sunday(utc.year, 3), 1)
+    end = datetime(utc.year, 10, _last_sunday(utc.year, 10), 1)
+    return timedelta(hours=2 if start <= utc < end else 1)
+
+
+def amsterdam(utc: datetime) -> datetime:
+    """A moment as Amsterdam time (CLAUDE.md gives every time that way)."""
+    off = amsterdam_offset(utc)
+    return utc.astimezone(timezone(off))
+
+
 def claim_time(when: str, now: datetime) -> datetime | None:
-    """'28 Nov 18:38' (UTC) as a datetime in now's year (the year before when that would lie in the future)."""
+    """'28 Nov 21:23' (Amsterdam time) as a moment, in now's year (the year before when that would lie in the
+    future)."""
     try:
-        t = datetime.strptime(f"{when} {now.year}", "%d %b %H:%M %Y").replace(tzinfo=now.tzinfo)
+        local = datetime.strptime(f"{when} {now.year}", "%d %b %H:%M %Y")
     except ValueError:
         return None
-    return t.replace(year=now.year - 1) if (t - now).days > 1 else t
+
+    def at(lt):                        # the offset of that local time: try +1 h, keep it when it gives that offset
+        for h in (1, 2):
+            u = (lt - timedelta(hours=h)).replace(tzinfo=timezone.utc)
+            if amsterdam_offset(u) == timedelta(hours=h):
+                return u
+        return (lt - timedelta(hours=1)).replace(tzinfo=timezone.utc)
+    t = at(local)
+    return at(local.replace(year=now.year - 1)) if (t - now).days > 1 else t
 
 
 def write_claim(text: str, line: str) -> str:
@@ -339,7 +368,7 @@ def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved
         return ["The version claim is free (tasks/MERGING.md on main has no claim line)."]
     t = claim_time(claim["when"], now)
     age = (now - t).total_seconds() / 60 if t else None
-    out = [f"Claimed: {claim['version']} · task {claim['task']} · {claim['branch']} · since {claim['when']} UTC"
+    out = [f"Claimed: {claim['version']} · task {claim['task']} · {claim['branch']} · since {claim['when']} (Amsterdam)"
            + (f" ({age:.0f} min ago)" if age is not None else "")]
     moved = branch_moved(claim["branch"])
     mt = None
@@ -424,7 +453,7 @@ def claim(args, now: datetime | None = None) -> int:
             else:
                 main_v = re.search(r'(?m)^version\s*=\s*"([^"]+)"', _main_text("fresing_render/blender_manifest.toml"))
                 version = next_version(main_v.group(1) if main_v else "0.0.0", _released())
-            line = f"{version} · task {task} · {branch} · claimed {now.strftime('%d %b %H:%M').lstrip('0')}"
+            line = f"{version} · task {task} · {branch} · claimed {amsterdam(now).strftime('%d %b %H:%M').lstrip('0')}"
             new = write_claim(text, line)
             msg = f"Version claim: {version} for task {task}"
         if args.trailer:                           # the session's attribution lines, after a blank line

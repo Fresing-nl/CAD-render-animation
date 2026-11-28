@@ -119,7 +119,9 @@ merged.
 - **F – claim helper:** `ci_status.py --claim [--no-version] [--trailer …]`, `--unclaim`, `--claimed`. Reads
   `tasks/MERGING.md` on GitHub's main, refuses while another task holds it (who, since when, when its branch last
   moved; flags > 90 min with no push), takes the next version after main and every release, writes only that file in
-  a worktree of `origin/main` and pushes it; tested against a local bare repository. CLAUDE.md section 2: the new order
+  a worktree of `origin/main` and pushes it; tested against a local bare repository. Claim times are **Amsterdam time** (owner,
+  28 Nov: the first claim line said 20:23 UTC = 21:23 in Amsterdam, which made the 90-minute rule read an hour wrong);
+  summer / winter time by the EU rule in plain arithmetic, checked against the time-zone database for 2026. CLAUDE.md section 2: the new order
   (build → `[full run]` green → claim → merge main + version → catch-up green → fast-forward → unclaim → report).
 - CLAUDE.md section 5: modes catchup and stale, job counts, the demo job, 8 groups, the verdict.
 
