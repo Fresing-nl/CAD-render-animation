@@ -52,6 +52,11 @@ asks for a tidy-up), `test_settings_blender.py` (key list, a key marks presence 
 Window > New Main Window and a real key press in a running app (no way to open a second window with simulated
 events here) – the draw-handler logic is tested with a changed window list only.
 
+**Runs:** 5 full runs so far, none merged. Two version clashes (main took 0.2.274, 0.2.275, 0.2.276 before my run
+finished), one real failure of my own (the key-press test read the real clock left by earlier tests; fixed: the test sets
+its own state), and red runs from other tasks' tests (0374's cable test on some runners, the tour's time budget on a
+loaded runner). Waiting for the version claim before the last merge and run.
+
 **Open points / follow-up tasks:** none for the code. **Owner's check:** Fresing > Welcome (or a new settings folder),
 look at the start picture: the box should read whole. Then Window > New Main Window: its right-hand Blender column
 should disappear by itself.
