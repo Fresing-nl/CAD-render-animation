@@ -125,7 +125,16 @@ test `demokits`. Independent review (a subagent that did not write it) of the Wi
 handle use found fine; 7 points, of which the modal-dropped case, the wrap-up by the next Make it, the PC-check line's
 pipe race, the silent fallback (now a console line + `in_job` checked by the PC check) and the second Cancel were fixed.
 
+**GitHub runs:** 6 full runs. 1: the new PC-check line failed in the installed app (its helper reader lacked Blender's
+module path – a fault in the check, fixed). 2 and 3: red only on other lanes' tests (`test_cable_lay_0374_independent`
+coarse coil, a CPU-dependent known fault; `test_update_reuse[weldment]` once) – both pass here; meanwhile main took
+0.2.274 / 0.2.275. 4: green (0.2.276, taken by 0347 meanwhile). 5 (claim 0.2.277): red on `test_tour`'s time box only –
+the tour build sat at its 240 s limit since 0347's liquid sets (measured 229 s and 288 s on the web machine, 206 s and
+277 s on GitHub; per set the same with and without this task). With the owner's OK the box is 360 s now. 6: below.
+
 **Open points:**
+- The tour build's time box (`tests/test_tour.py`) was raised 240 → 360 s in this task, with the owner's OK; making
+  the tour lighter (house 32 s, liquid_lab 24 s, liquid4 13 s) or a box per set is the tour lane's to decide.
 - The crash itself was not reproduced; the fix removes every overlap between a cancelled and a new build that the code
   allowed. The owner's test below is the proof on Windows.
 - If a job object cannot be made (a PC that runs the app inside a job that forbids nesting), the old `taskkill /T`
