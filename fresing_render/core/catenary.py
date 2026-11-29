@@ -49,6 +49,14 @@ leave point from one end of the gutter to its middle and back. For a wheel whose
 blended in as the wheel lies flatter: the cable stays in the gutter to the end that points the way it lies. A free bend that would reach into the seabed turns only as far as
 fits above it (the cable comes off the bend onto the seabed: the touch-down) – before, it was left out and the cable
 kinked by up to 60° at the wheel.
+
+**Onto the seabed, and no jumps** (task 0408). Where the free bend reaches the seabed it is no longer cut there still
+pointing down (the cable folded there by up to 50–90°): it turns down, levels out and turns on the seabed the way the
+cable lies on, all on the wheel's radius (``_land``). The free bend is there also where the cable only just touches
+its wheel (``short``) or leaves it under the seabed's level. Along an animation (``hang_off_steady``) a moment whose
+catenary start lies further than ``EASE`` from the frame before's – where the bend switches on or off, or comes onto
+the seabed – is drawn part of the way from that frame's bend to its own (``_ease``): a few frames later it is on its
+own answer.
 """
 
 from __future__ import annotations
@@ -685,12 +693,13 @@ def _bend_fit(T, t, m, r, theta, floor: float) -> np.ndarray:
     return np.where(start_below, 0.0, out)
 
 
-def bend_points(res: dict, n: int):
+def bend_points(res: dict, n: int, lo=None, hi=None):
     """(points (F, n, 3), arc lengths (F, n) from the wheel's leave point): the free bend between the wheel and the
     catenary (``hang_off``), at n steps of equal turn ending where the catenary starts (all at the leave point when
     there is no bend). Task 0408: a bend that comes onto the seabed turns three times – ``bend`` towards ``bend_m``,
     ``bend2`` towards ``bend_m2`` (level), ``bend3`` towards ``bend_m3`` (on the seabed) – drawn as one, the steps
-    spread over all of it."""
+    spread over all of it. ``lo`` / ``hi`` (F,): only the part of it between these turns (rad, 0 … ``bend_turn``),
+    the n points after ``lo`` up to ``hi``."""
     theta, rb = res["bend"], res["bend_r"]
     F = len(theta)
     turns = [(theta, res["bend_m"], rb)]
@@ -699,7 +708,9 @@ def bend_points(res: dict, n: int):
             rk = np.asarray(res.get("bend_r" + key, rb), dtype=float)
             turns.append((np.asarray(res["bend" + key], dtype=float), np.asarray(res["bend_m" + key], dtype=float), rk))
     total = sum(th for th, _m, _r in turns)
-    phi = total[:, None] * (np.arange(1, n + 1) / max(n, 1))[None, :]
+    a = np.zeros(F) if lo is None else np.asarray(lo, dtype=float)
+    b = total if hi is None else np.asarray(hi, dtype=float)
+    phi = a[:, None] + (b - a)[:, None] * (np.arange(1, n + 1) / max(n, 1))[None, :]
     p = np.broadcast_to(res["T_wheel"][:, None, :], (F, n, 3)).copy()
     pp, d = res["T_wheel"].copy(), res["bend_t"].copy()       # where a turn starts, its direction
     done = np.zeros(F)
@@ -736,14 +747,17 @@ def _vec_rows(x, sel, F: int):
 
 
 def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0,
-                    frames=None, r_min=0.0) -> dict:
+                    frames=None, r_min=0.0, land=True) -> dict:
     """``hang_off`` along an animation, each moment kept on the answer of the moment before (task 0160, bug hunt 0147
     row 21a). Where the wheel lies nearly flat (a sheave let go, settling onto the seabed) the wrap has two answers,
     and a moment worked out on its own now and then took the other one: the cable slid 0.8 m for one frame and back.
     A run of at most ``SPIKE`` moments whose wrap is more than ``JUMP`` from the moments on both sides (which agree)
     is worked out again starting from the moment before; a moment that then lands near it takes that answer.
     ``frames`` (F,): the frame number of each moment (only moments next to each other are compared)."""
-    res = hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, r_min=r_min)
+    rk = {} if np.isscalar(r_min) and float(r_min) == 0.0 else {"r_min": r_min}
+    if not (np.isscalar(land) and bool(land)):
+        rk["land"] = land
+    res = hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, **rk)
     psi = res["psi"]
     F = len(psi)
     fr = np.arange(F) if frames is None else np.asarray(frames)
@@ -765,7 +779,7 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
         sel = np.arange(j, end)
         sub = hang_off(*(_rows(x, sel, F) for x in (centre, axis, radius, side, arrive, wrap_max)), start, aft,
                        bottom_z, _rows(length0, sel, F), psi0=np.full(len(sel), psi[j - 1]),
-                       r_min=_rows(r_min, sel, F))
+                       **{k: _rows(v, sel, F) for k, v in rk.items()})
         good = np.abs(sub["psi"] - psi[j - 1]) <= JUMP
         if good.any():
             for key, v in res.items():
@@ -773,8 +787,8 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
                     v[sel[good]] = sub[key][good]
         j = end
     wheel = (centre, axis, radius, side, arrive, wrap_max)
-    res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min)
-    return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min)
+    res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min, land)
+    return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min, land)
 
 
 SLIDE_FOLLOW = 4.0              # … plus this many times how far the wheel and the cable's length moved in that frame
@@ -799,7 +813,7 @@ def _moved(wheel, length0, F: int, length_share: float = 1.0) -> np.ndarray:
     return moved
 
 
-def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0) -> dict:
+def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True) -> dict:
     """Task 0374 (0172's open point 1): the leave point slides round its wheel, at most ``SLIDE`` m between
     neighbouring frames, instead of jumping. A slack cable on a gutter tipping through flat has two places to lie (its
     answer folds: the one it lies at goes away and the next is at the other end), and the moment it went its leave
@@ -823,7 +837,7 @@ def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0) -> di
     if not len(sel):
         return res
     sub = hang_off(*(_rows(x, sel, F) for x in wheel), start, aft, bottom_z, _rows(length0, sel, F),
-                   psi_fixed=lim[sel], r_min=_rows(r_min, sel, F))
+                   psi_fixed=lim[sel], r_min=_rows(r_min, sel, F), land=_rows(land, sel, F))
     for key, v in res.items():
         if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
             v[sel] = sub[key]
@@ -837,7 +851,7 @@ EASE_DRY_ROUNDS = 4             # bisection steps where keeping a blend out of t
 EASE_REFINE = 2                 # … and this many times again, finer, between the two around the answer
 
 
-def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0) -> dict:
+def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True) -> dict:
     """Task 0408 (0374's open point 1): the catenary's start never jumps. Where the free bend switches on or off (the
     cable comes to touch the wheel, the leave point comes up through the seabed) or comes onto the seabed, the
     catenary's start jumped 3–7 m in one frame while the leave point only slid. Now, between neighbouring frames, a
@@ -855,6 +869,8 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0) -> dic
         np.asarray(wheel[2], dtype=float), (F,)), 1e-9)
     nb = np.zeros(F, dtype=bool)
     nb[1:] = fr[1:] == fr[:-1] + 1
+    # (not where the wheel was let go: it settles onto the seabed and the cable lies down from it as task 0248 lays it)
+    nb &= np.broadcast_to(np.asarray(land, dtype=bool), (F,))
     jump = np.zeros(F, dtype=bool)
     jump[1:] = np.linalg.norm(np.diff(T_own, axis=0), axis=1) > step[1:]
     if not (jump & nb).any():
@@ -975,7 +991,7 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0) -> dic
 
 
 def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, psi0=None,
-             psi_fixed=None, r_min=0.0, shape_fixed=None) -> dict:
+             psi_fixed=None, r_min=0.0, shape_fixed=None, land=True) -> dict:
     """Where the cable leaves its last wheel into the sea, and the catenary from there.
 
     ``length0`` (F,): the cable's length from the arrival point on the wheel to its end S (so from T(ψ) it is
@@ -984,6 +1000,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     beyond the wheel's end (it leaves at the end with a kink of ``kink`` rad), ``short`` (F,) it leaves before
     it arrives (it does not touch the wheel; ψ = 0). ``psi_fixed`` (F,): leave at this wrap (no search; task 0374's
     slide over time). ``r_min``: the cable's smallest bend radius (``hang``'s ``a_min``: the bottom of a piled hang).
+    ``land`` (bool or (F,)): False where a bend that reaches the seabed is cut there as before 0.2.NEXT, not brought
+    onto it (a wheel let go: it settles onto the seabed and the cable lies down from it, task 0248).
     ``shape_fixed`` (b1 (F, 3), θ2 (F,), θ3 (F,), r2 (F,)): the free bend's shape instead of the search (``_shape``) – task
     0408's ease over time (``hang_off_steady``).
 
@@ -1067,8 +1085,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     if shape_fixed is not None:                 # (task 0408: the bend eased over time – drawn as given)
         b1, th2, th3, rr2 = (np.asarray(x, dtype=float) for x in shape_fixed)
         top, pieces = _shape(T, tangent, r, b1, th2, th3, rr2)
-        res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (pieces["theta"] + pieces["theta3"]) - rr2 * pieces["theta2"],
-                   r_min)
+        rest = L1 - r * (pieces["theta"] + pieces["theta3"]) - rr2 * pieces["theta2"]
+        res = hang(top, start, aft, _sunk(bottom_z, top), rest, r_min)
         res.update(_pieces_out(pieces, tangent, r))
         res["psi"], res["T_wheel"], res["steep"], res["short"], res["tangent"] = psi, T, steep, short, tangent
         return res
@@ -1122,7 +1140,9 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
         d_end = np.cos(theta[o])[:, None] * tangent[o] + np.sin(theta[o])[:, None] * m[o]
         sub = hang(top[o], _vec_rows(start, o, F), aft, bottom_z, (L1 - r * theta)[o], r_min[o])
         off[o] = (d_end * sub["direction"]).sum(1) < math.cos(LAND_OFF)
-    cut = use & ((theta < want_all - 1e-6) | off)
+    # (not from a wheel let go – ``land`` False: it settles onto the seabed and the cable lies down from it as task
+    # 0248 lays it)
+    cut = use & ((theta < want_all - 1e-6) | off) & np.broadcast_to(np.asarray(land, dtype=bool), (F,))
     theta2, m2, theta3, m3 = np.zeros(F), np.zeros((F, 3)), np.zeros(F), np.zeros((F, 3))
     r2 = r.copy()
     top = T + r[:, None] * (np.sin(theta)[:, None] * tangent + (1.0 - np.cos(theta))[:, None] * m)
@@ -1137,8 +1157,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
         a_hang[c] = am
         res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2, a_hang)
         if cut.any():                           # (the landed ones as _land worked them out)
-            sub = hang(top[c], _vec_rows(start, c, F), aft, _sunk(bottom_z, top[c]), (L1 - r * (theta + theta3) - r2 * theta2)[c], am,
-                       LAND_APPROACH)
+            rest = (L1 - r * (theta + theta3) - r2 * theta2)[c]
+            sub = hang(top[c], _vec_rows(start, c, F), aft, _sunk(bottom_z, top[c]), rest, am, LAND_APPROACH)
             for key, v in res.items():
                 if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
                     v[c] = sub[key]
@@ -1155,7 +1175,7 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
 def _sunk(bottom_z, top):
     """(F,): the seabed's level for the catenary from ``top`` – lower where the catenary starts under it (a wheel sunk
     into the seabed, task 0408): the cable lies on at the level it starts at instead of jumping up onto the seabed."""
-    return np.minimum(float(bottom_z), top[:, 2] - BED_GAP)
+    return np.minimum(float(bottom_z), top[:, 2])
 
 
 def _pieces_out(pc: dict, tangent, r) -> dict:
@@ -1259,7 +1279,6 @@ def _shape_of(res: dict):
     return th[:, None] * m, th2.copy(), np.where(left, th3, -th3), res["bend_r2"].copy()
 
 
-LAND_ROUNDS = 6                 # rounds of "where it lands -> which way it lies on from there" of a bend onto the seabed
 LAND_ROUNDS_NEAR = 16           # a bend ending within LAND_NEAR of the seabed that has not settled in this many rounds …
 LAND_NEAR = 2.0                 # m
 LAND_OFF = math.radians(1.0)    # a bend that does not settle, still this far off the catenary's direction, comes onto

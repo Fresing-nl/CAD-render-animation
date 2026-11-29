@@ -90,8 +90,9 @@ Pure NumPy, metres / radians, as today.
    quality) in plain words.
 3. **Seabed corner** – `hang_off` / `hang_off_steady` results get two new keys: `bend_turn` (F,) the free bend's whole
    turn (rad) and `bend_len` (F,) its length (m). Where the free bend reaches the seabed it no longer stops there
-   pointing down: a second, reverse turn of the same radius (`bend2`, rad) brings it onto the seabed level, and – for a
-   piled cable – a straight drop between the two turns. `bend_points(res, n)` draws the whole of it (n points of equal
+   pointing down: it turns down (`bend`, in the wheel tangent's vertical plane), levels out (`bend2`, the other way,
+   same radius) and turns on the seabed (`bend3`) to the way the cable lies on – NORMAL and PILED moments alike. (As
+   built: no straight drop for a piled cable; its hang keeps its catenary.) `bend_points(res, n)` draws the whole of it (n points of equal
    turn / length, ending exactly at `res["T"]`, the catenary's start; arc lengths from the wheel's leave point up to
    `bend_len`). `res["bend"]` stays the first turn (as `kink`). Drawn with a point per 0.5° of `bend_turn`, no turn
    between neighbouring drawn points of the wheel's arc, the bend and the catenary's first points is above ~4°.
@@ -101,12 +102,85 @@ Pure NumPy, metres / radians, as today.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker session), 29–30 Nov 2026, branch `claude/beautiful-shannon-6xm87h`.
+Version 0.2.NEXT.
 
 **What changed:**
+1. **The catenary's start never jumps** (`core/catenary.py`): `hang_off_steady` eases where a moment's catenary start
+   lies more than `EASE` 0.25 m (+ `SLIDE_FOLLOW` x what the wheel moved, + the length paid out) from the frame
+   before's: the wrap and the free bend (`_shape`: first turn as a vector, levelling turn, turn on the seabed) are
+   blended from that frame's to the moment's own, the share by grid + refine (`_ease`); the wrap keeps 0374's slide
+   bound; a blended bend that would go under the seabed turns down less (`_keep_dry`). The free bend is there also for a
+   "short" cable and from a leave point under the seabed's level (before: switched off → 3–7 m jumps). Not for a wheel
+   let go (`land=False` from `paths_sea._landing`: 0248's lay-down stays as it was).
+2. **Noisy / coarse CAD cables** (`core/paths.py`): `read_cable` reads a rough centreline (`_rough` > 12 µm: the
+   distance from a cubic along 7 points; ~0 on any clean arc) again from smoothed copies (`_smoothed`, a cubic fitted
+   along 9 / 17 / 25 points – no shrink on arcs) and keeps the reading nearest the points *as given*. A clean
+   centreline is read exactly as before. A refusal "beside the cable" now ends with "… import it at Normal (or Fine)".
+3. **The seabed corner** (`core/catenary.py`): a free bend that reaches the seabed – or does not settle near it – comes
+   onto it (`_land`): down in the wheel tangent's vertical plane, level (same radius; tighter only where it leaves the
+   wheel too low to level out), then a turn on the seabed to the way it lies on (the catenary from there comes onto the
+   lay line at ≤ `LAND_APPROACH` 30°). NORMAL and PILED moments. New result keys `bend2`/`bend3` (+ `bend_m2`,
+   `bend_m3`, `bend_r2`), `bend_turn`, `bend_len`; `bend_points` draws all of it (`lo`/`hi` for a part). `hang` got
+   `a_min` / `approach` (used by the landing only). A catenary from a wheel sunk into the seabed lies on at its level
+   (`_sunk`). `BED_BAND`'s plane blend is off (the landing does its job).
+4. `blender/paths_sea.py`: draws the whole free bend (`bend_turn`, `bend_len`), a short cable's bend after its arc
+   points, passes the let-go mask.
+5. Tests: 0374's three `test_KNOWN_FAULT_…` and 0172's seabed one are normal tests now with their briefs' bounds;
+   `test_catenary.py`'s seabed test describes the new shape; 0172's "moves on smoothly" sweep is measured along the
+   animation (`hang_off_steady`, 0.4 m bound = EASE + what the gutter moved). Guide (Cables and paths: reading a CAD
+   cable; Into the sea: a chute lying flat), function list `offshore.cables` / `offshore.sea_cable` `changed=`.
 
-**Tested and measured** (name the machine and the model):
+**Exactness checks of 0374 point 3** – untouched, all pass: the read-back (`test_paths_core.py`,
+`test_paths_independent.py`: 0.2 mm reads, drum wraps, the 350° refusal), the drum's helix (`test_spool*.py`, not
+changed by this task), the sea hang-off (`test_catenary.py` hang-off / anchor tests, `test_paths_sea.py`).
+
+**Tested and measured** (4-core web machine, other work on it; pure NumPy unless said):
+- Point 1, 0374's tipping cases: the catenary's start in one frame **6.96 / 3.09 / 4.42 m → 0.39 / 0.28 / 0.24 m**
+  (the first includes 4 x the gutter's own 0.036 m a frame).
+- Point 3, 0172's case (flat 4 m gutter 6 m → 2 cm): the drawn cable's worst turn at one point **48.7° → 2.1°**
+  (NORMAL), **64.9° → 2.1°** (PILED, 12 m extra); 0 mm under the seabed.
+- Point 2, made test cables (rope Ø40 mm): S-curve with 20 µm noise **3.3–5.0 mm → 0.3–0.7 mm**; 0.1 mm noise: refused
+  → read; a coil from a tube with rings every 3 cm: refused (5.7 mm) → read; rings every 6–8 cm: read 2.5–2.7 mm (within
+  the app's own limit, 5 mm here); 10 cm: refused with "import it at Normal". Public test models' CAD cables at Draft
+  (`test_paths_a` wire rope, `test_sea` cable, real Blender import): read 0.79 / 0.86 mm, not rough (no smoothing),
+  Normal 0.19 / 0.16 mm. The stress model's tray cables were not read (made only at run time by the PC check).
+- Point 5, speed: the public sea test model (`test_sea`, 4,501 frames, bpy): Build **0.98–1.08 s before, 1.01–1.04 s
+  after**, its sea solve 0.17–0.20 → 0.18–0.23 s; frame cost (best of 2 x 40 frames) 1.56–1.97 → 1.69–2.12 ms (same
+  within the noise of this machine). The public demo "Vessel in a wind park" has no sea cable (its only cable, the crane
+  wire, is on its drum): nothing of this task runs there – not measured. 4,500 moments of a tilted gutter beside the lay
+  (0374's speed test): 0.54 → ~1.0 s (limit 1.2 s; the landing's searches – see Open points).
+- Locally green: test_catenary, test_catenary_bight, test_cable_speed, test_cable_lay_0374_independent,
+  test_flex_followups_independent, test_cable_sea_side_0408_independent (new), test_paths_core, test_paths_independent,
+  test_paths_sea(_independent), test_paths_settle, test_paths_seabed_speed, test_sea_after_build, test_label_fields,
+  test_model_update_cables, test_paths_moving(_independent), test_sea_realism, test_build_any_frame, test_paths,
+  test_paths_kept, test_paths_model, test_flex_fit, test_tour.
+
+**Independent tester** (subagent, wrote `tests/test_cable_sea_side_0408_independent.py`, 21 tests, from the brief and
+the Design only): today's code failed 27 of its cases at the start. It found beyond the brief: a jump without a switch
+while lowered (0.62 m), a 15° corner 0.25 m over the seabed, a misleading refusal ("go more than 350° round contact 12")
+for a coarse tube. All pass now except one held as `test_KNOWN_FAULT_…` (below). Worker changes to its file: the
+coarse-tube bound is the app's own limit (it had 2.5 mm), and the 0172 case along an animation is split off as the
+known fault.
 
 **Open points / follow-up tasks:**
+1. **Eased frames have a corner** (`test_KNOWN_FAULT_0172_gutter_lowered_the_eased_frames_have_a_corner`, held at 65°):
+   on the ~1 s of frames that blend where the bend comes onto the seabed, the catenary's start does not follow the
+   blended bend's direction – up to 46–59° at that one point. Every moment's own answer keeps to 2.1°. A live pose (one
+   moment, `hang_off`) jumps there by metres in one step; only Build eases.
+2. **The lay line folds where a cable reaches it from the side**: a cable on the seabed beside the lay line goes onto it
+   at up to 30° (landing) – a NORMAL / PILED catenary with its end off the line by metres folds by 30–115° at the
+   touch-down on the seabed (older than this task: the catenary lies in one vertical plane to a touch-down on the line).
+3. The speed of 4,500 near-seabed moments doubled (0.54 → ~1.0 s); the landing's turn on the seabed is a look + regula
+   falsi over a hang per step.
+4. For **0409**: `paths.py` was touched only in `paths_sea.py`'s drawing and the let-go mask; `bend_points` has `lo` /
+   `hi`; the drum side is free. The 5 exactness checks of 0374 point 3 are untouched.
 
-**Owner's check:**
+**Owner's check** (after Update now to 0.2.NEXT): open your private cable-lay demo, **Build & play**, and look at
+shot 11 (the D tipped flat and set down): the cable should come off the gutter and lie down on the seabed in one smooth
+S, never folded at the seabed, and the catenary should not jump while the D tips through flat (a short soft kink for
+about a second where it comes onto the seabed is the known open point 1).
+
+**GitHub runs:** (filled in below)
+
+**Subagents:** one independent tester (see above); its faults were fixed by the worker.

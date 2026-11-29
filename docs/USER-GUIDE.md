@@ -2915,7 +2915,10 @@ the new cable: no extra joint is made, and everything that follows it follows th
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
 straight nor one round bend – a spline or a coil with a pitch, as an Inventor sweep can have – is read as a row of short
-bends that keep to it (before 0.2.271 such a cable was refused). It makes a joint
+bends that keep to it (before 0.2.271 such a cable was refused). A centreline with a little roughness – a spline
+exported with some noise, a cable part imported at **Draft** – is read again from a smoothed copy of its middle line
+(before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
+part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
 sheave that already has a joint of your own keeps it. **Two cables over one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
@@ -3168,8 +3171,11 @@ reads the place at that frame again, so a changed motion is taken along.
 
 **A chute or quadrant lying flat.** A quadrant tipped flat over the seabed holds the cable in its gutter: the cable
 goes round to the gutter's end that points the way it lies on the seabed and leaves there, in a bend of the gutter's
-radius down to the seabed. Lowered so close that a whole bend no longer fits, the bend turns only as far as fits and
-the cable lies on the seabed from there – it never kinks at the gutter or curls into the seabed.
+radius down to the seabed. Lowered so close that a whole bend no longer fits, the cable comes onto the seabed in
+one smooth S: it bends down, levels out on the seabed and turns there the way it lies on – it never kinks at the
+gutter, folds at the seabed or curls into it (before 0.2.NEXT it stopped where it reached the seabed and folded
+there) – a slack cable piling up under the gutter too. Where the cable comes to touch the gutter, or the gutter comes up out of the
+seabed, while it tips through flat, the cable moves over in a few frames (about 1 s) instead of jumping.
 
 **Rollers and sheaves the cable has left stand still.** A roller or sheave that turns with the cable's speed turns
 only while the drawn cable touches it: one the cable has lifted off, runs past or no longer reaches stands still for

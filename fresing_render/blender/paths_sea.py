@@ -473,29 +473,45 @@ def _sub_arrive(scene, item, rel, slots, parts, idx, h: int, counts) -> _Arrive:
                    counts=list(counts)[:h + 1], last=h)
 
 
-def _hang_of(scene, item, a, idx, h: int, prev, F: int):
+def _landing(scene, item, h: int, idx, first):
+    """(len(idx),) bool: the moments whose free bend may come onto the seabed in a bend (task 0408) – not once wheel h
+    was let go (from its let-go frame on it settles onto the seabed and the cable lies down from it, task 0248)."""
+    paths = _paths()
+    wi = paths._wheel_indices(item)
+    out = np.ones(len(idx), dtype=bool)
+    if not 0 <= int(h) < len(wi):
+        return out
+    f0 = int(item.contacts[wi[int(h)]].let_go_frame)
+    if f0 < 0:
+        return out
+    frames = np.full(len(idx), int(scene.frame_current)) if first is None else int(first) + np.asarray(idx)
+    return frames < f0
+
+
+def _hang_of(scene, item, a, idx, h: int, prev, F: int, first=None):
     """``core.catenary.hang_off`` for the moments ``idx`` hanging from wheel ``h`` (``a``: their _Arrive)."""
     W = len(_paths()._wheels(item))
     L0 = float(item.sea_mark) + a.pay - a.s_arrive
+    land = _landing(scene, item, h, idx, first)
     if F > 1:
         # along an animation each moment keeps to the answer of the one before, never to the last Build's (task 0160:
         # two Builds gave twitches on different frames)
         return C.hang_off_steady(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax,
                                  np.array(item.sea_start, dtype=float), np.array(item.sea_dir, dtype=float),
-                                 bottom_z(scene, item), L0, frames=idx)
+                                 bottom_z(scene, item), L0, frames=idx, land=land)
     psi0 = None
     if prev is not None and len(prev["psi"]) == F and \
             (np.asarray(prev.get("hang", np.full(F, W - 1)))[idx] == h).all():
         psi0 = prev["psi"][idx]
     return C.hang_off(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax, np.array(item.sea_start, dtype=float),
-                      np.array(item.sea_dir, dtype=float), bottom_z(scene, item), L0, psi0=psi0)
+                      np.array(item.sea_dir, dtype=float), bottom_z(scene, item), L0, psi0=psi0, land=land)
 
 
 def _take_hung(hr: dict, sel, n: int) -> dict:
     return {k: (v[sel] if isinstance(v, np.ndarray) and v.shape[:1] == (n,) else v) for k, v in hr.items()}
 
 
-def _hang_offs(scene, item, rel, slots, parts, ar, prev=None) -> tuple:
+def _hang_offs(scene, item, rel, slots, parts, ar, prev=None, first=None) -> tuple:
     """(hang (F,), {wheel index: (moments, _Arrive for them, hang_off for them)}) – task 0082. The cable hangs from
     its last wheel, unless that wheel is **released**: the solver lifts it (the cable runs past it), the cable would
     leave it where it arrives (it does not bend round it), or the wheel before it has gone past it in the lay
@@ -521,7 +537,7 @@ def _hang_offs(scene, item, rel, slots, parts, ar, prev=None) -> tuple:
         if h not in got:
             got[h] = (idx, _sub_arrive(scene, item, rel, slots, parts, idx, h, ar.counts))
         a = got[h][1]
-        hung[h] = _hang_of(scene, item, a, idx, h, prev, F)
+        hung[h] = _hang_of(scene, item, a, idx, h, prev, F, first)
         if h == 0:
             break
         lifted = a.res["lifted"][:, h] & a.res["ok"]
@@ -554,7 +570,7 @@ def _hang_offs(scene, item, rel, slots, parts, ar, prev=None) -> tuple:
         want = np.flatnonzero(hang == h)
         if h not in got:
             a = _sub_arrive(scene, item, rel, slots, parts, want, h, ar.counts)
-            hr = _hang_of(scene, item, a, want, h, prev, F)
+            hr = _hang_of(scene, item, a, want, h, prev, F, first)
         else:
             idx, a = got[h]
             hr = hung[h]
@@ -630,7 +646,7 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
     parts = (starts, centres, axes, radii, sides, on0, wraps0, scale)
     ar = _Arrive(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale)
     prev = _STATE["sea"].get(_paths()._k(scene, item))
-    hang, groups = _hang_offs(scene, item, rel, slots, parts, ar, prev)
+    hang, groups = _hang_offs(scene, item, rel, slots, parts, ar, prev, first)
     counts = np.asarray(ar.counts, dtype=np.int64)
     hung = {hh: g[2] for hh, g in groups.items()}
     r_min = min_bend(item)
@@ -652,7 +668,8 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
                                       + b["f_length"], b["length"]), initial=0.0))
                 for b in (hr["bight"] for hr in hung.values()))
     n_laid = laid_points(float(piles.max()), float(turns.max(initial=0.0))) if len(piles) else N_LAID
-    n_bend = bend_points(max(float(hr["bend"].max(initial=0.0)) for hr in hung.values()))
+    # (task 0408: the whole free bend – onto the seabed too: down, level, along it)
+    n_bend = bend_points(max(float(hr["bend_turn"].max(initial=0.0)) for hr in hung.values()))
     if F == 1:              # a pose shown keeps the points it was drawn with (as many as a built animation had)
         paths = _paths()
         had = paths._layout_of(paths._shapes(scene, item))[1]
@@ -681,6 +698,17 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
         arc = np.stack([C.wheel_point(a.centre, a.axis, a.radius, a.side, a.arrive, psi * t)[0] for t in jj], axis=1)
         s_arc = a.s_arrive[:, None] + a.radius * psi[:, None] * jj
         short = psi * a.radius < SHORT
+        # (task 0408: a cable that only just touches its wheel – or not at all – has a free bend too: its arc's points
+        # go onto the bend's first few cm, and the bend is drawn on from there)
+        sb = short & (hr["bend_turn"] >= 1e-9) & (n_arc > 1)
+        lo_b = np.zeros(len(idx))
+        if sb.any():
+            lo_b[sb] = np.minimum(0.05 / np.maximum(hr["bend_r"][sb], 1e-9), 0.1 * hr["bend_turn"][sb])
+            hb = _take_hung(hr, sb, len(idx))
+            p_b, s_b = C.bend_points(hb, n_arc - 1, hi=lo_b[sb])
+            arc[sb, 1:] = p_b
+            s_arc[sb] = a.s_arrive[sb, None] + np.concatenate([np.zeros((int(sb.sum()), 1)), s_b], axis=1)
+        short = short & ~sb
         if short.any() and n_arc > 1:
             eps = np.minimum(0.05, 0.1 * np.maximum(L[short], 1e-3))
             lam_s = lam[short]
@@ -691,10 +719,10 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
             s_arc[short] = a.s_arrive[short, None] + eps[:, None] * jj
         # the free bend from the wheel to the catenary (task 0125); none at a moment: its points go onto the first
         # few cm of the catenary
-        bend_len = hr["bend"] * hr["bend_r"]
+        bend_len = hr["bend_len"]
         if n_bend:
-            b_pts, b_s = C.bend_points(hr, n_bend)
-            none = hr["bend"] < 1e-9
+            b_pts, b_s = C.bend_points(hr, n_bend, lo=lo_b)
+            none = hr["bend_turn"] < 1e-9
             if none.any():
                 # (a moment that only just touches the wheel has put its arc's points on the catenary's first cm
                 # already: these go on after them)
@@ -712,7 +740,7 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
             b_pts, b_s = np.zeros((len(idx), 0, 3)), np.zeros((len(idx), 0))
         sea_pts = C.points(hr, lam)
         s_T = s_arc[:, -1]
-        s_leave = np.where(short, a.s_arrive, s_T)
+        s_leave = np.where(short | sb, a.s_arrive, s_T)        # (sb: the bend's lengths count from the leave point)
         s_sea = s_leave[:, None] + bend_len[:, None] + lam
         bed = a.bed
         i0 = a.i0

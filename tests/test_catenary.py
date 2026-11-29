@@ -193,27 +193,35 @@ def test_a_flat_gutter_is_left_at_the_end_the_cable_lies_towards():
     assert math.degrees(up["psi"][0]) == pytest.approx(90.0, abs=1.0) and up["bend"][0] < 1e-6
 
 
-def test_a_free_bend_near_the_seabed_turns_as_far_as_fits():
-    """The flat gutter lowered from 6 m to 2 cm over the seabed: the free bend from its end turns down as far as it
-    fits above the seabed and the cable lies on the seabed from there – it is never left out (before: the cable then
-    left the wheel with a kink and the bend's end jumped back onto the wheel, 1.2 m in one step), never curls into the
-    seabed, and the bend's end moves on smoothly."""
+def test_a_free_bend_near_the_seabed_comes_onto_it():
+    """The flat gutter lowered from 6 m to 2 cm over the seabed: high up a whole free bend, straight down; lower, the
+    bend comes onto the seabed – it turns down, levels out and turns on the seabed the way the cable lies on (task
+    0408: before, it stopped where it reached the seabed, still pointing down, and the cable folded there by up to
+    50–90°). It never curls into the seabed and is never left out; the drawn bend ends where the catenary starts and
+    its length is the cable's (from the wheel to the cable's end). Along the animation (``hang_off_steady``) the
+    catenary's start moves on smoothly where the bend comes onto the seabed."""
     F = 400
     height = np.linspace(6.0, 0.02, F)
     c, ax, r, side, arrive = _flat_gutter(F, height)
-    res = C.hang_off(c, ax, r, side, arrive, math.pi, np.array([-60.0, -4.3, ZB]), U, ZB, np.full(F, 150.0))
+    S = np.array([-60.0, -4.3, ZB])
+    res = C.hang_off(c, ax, r, side, arrive, math.pi, S, U, ZB, np.full(F, 150.0))
     assert np.isfinite(res["T"]).all() and np.isfinite(res["bend"]).all()
     assert np.allclose(np.degrees(res["psi"]), 180.0, atol=0.5)
-    pts, _s = C.bend_points(res, 60)
-    assert (pts[..., 2] - ZB).min() >= C.BED_GAP - 1e-9                       # never into the seabed
+    n = int(math.ceil(float(res["bend_turn"].max()) / math.radians(0.5)))
+    pts, s = C.bend_points(res, n)
+    assert (pts[..., 2] - ZB).min() >= C.BED_GAP - 1e-6                       # never into the seabed
+    assert np.abs(pts[:, -1] - res["T"]).max() < 1e-9                          # it ends where the catenary starts
+    assert np.abs(s[:, -1] - res["bend_len"]).max() < 1e-9
+    total = r * res["psi"] + res["bend_len"] + res["L"]                        # nothing lost or gained
+    assert np.abs(total - 150.0).max() < 1e-6
     high = height > r + 0.5
     assert np.allclose(np.degrees(res["bend"][high]), 90.0, atol=1.0)         # high up: a whole bend, straight down
-    low = height < r - 0.5                                                     # as far as fits: it ends on the seabed
-    assert np.abs((pts[low][:, -1, 2] - ZB) - C.BED_GAP).max() < 1e-6
-    assert np.all(np.diff(res["bend"][low]) < 0.0)                             # less and less as it comes down
-    assert np.all(res["bend"] > 0.0)                                           # never left out
-    step = np.linalg.norm(np.diff(res["T"], axis=0), axis=1)                  # the catenary's start, moment to moment
-    assert step.max() < 0.4, step.max()                                        # (the gutter goes down 15 mm a step)
+    low = height < r - 0.5                                                     # low: it comes onto the seabed
+    assert (res["bend2"][low] > 0.0).all() and np.abs((res["T"][low, 2] - ZB) - C.BED_GAP).max() < 1e-6
+    assert np.all(res["bend_turn"] > 0.0)                                      # never left out
+    st = C.hang_off_steady(c, ax, r, side, arrive, math.pi, S, U, ZB, np.full(F, 150.0))
+    step = np.linalg.norm(np.diff(st["T"], axis=0), axis=1)                    # the catenary's start, frame to frame
+    assert step.max() < 0.4, step.max()                                        # (the gutter goes down 15 mm a frame)
 
 
 def test_the_touch_down_moves_with_the_heave_as_a_catenary_does():
