@@ -1,6 +1,6 @@
 # 0361 – Assets pack P8: light + HDRI plug-in
 
-**Who:** worker · **Status:** running · **Branch:** `ccr-9d767f23-w5isms`
+**Who:** worker · **Status:** done · **Branch:** `ccr-9d767f23-w5isms`
 **Started by:** lead, 29 Nov 2026 (0344 plan row P8; 0355 done) · **Model:** Opus · effort Medium
 **Area:** Scene & Render – `blender/world.py` (`look_image`, `studio_image`), `surroundings.py` (the Backgrounds
 level only); `web3d_env.py` **only after 0382 has merged** (0382 calibrates the page's light in it – do the page part
@@ -26,11 +26,11 @@ same names, with today's code pictures as the free fallback. Use 0355's interfac
 
 ## Done when
 
-- [ ] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
 - [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow the change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (wave 29 Nov):** 0386 CI (tools only) · 0377 Start & windows (`welcome.py`, `editors.py`,
@@ -94,7 +94,9 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
   (0.98 x; ≤ 1.3 x).
 - Neighbours locally: `test_assets_pack`, `test_assets_bring`, `test_studio_cameras` 237 passed;
   `test_lightbake_break`, `test_queue_fixes`, `test_web3d_env` (light / photo / queue / env) 56 passed.
-- GitHub: see below.
+- GitHub: 2 full runs, both green – the branch's `[full run]` (46276782513, 30 min) and, after merging `main` and
+  raising to 0.2.290, a full run again (46288646997; `main` had brought shared files, so no catch-up). Waited ~2 h for
+  the version claim (0389, 0376, 0392 ahead). `main` fast-forwarded to it; released as 0.2.290.
 
 **Not added (why):** no PC-check line, tour stop or function-list `changed=` – nothing changes for the owner until a
 real pack ships (0365); the first pack PC-check line is 0357's `assets.pack`. No new button, so no screenshots.
