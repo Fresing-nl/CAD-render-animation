@@ -22,7 +22,7 @@ def _redraw() -> None:
 class FRESING_OT_liquid_bake(bpy.types.Operator):
     """Works out how the coolant collects on the machine for the built animation: it fills the cut pockets, runs
     over the table into the chip tray and down the drain. It starts by itself after Build & play; you can keep
-    working meanwhile. Press Cancel (or Esc) to stop it"""
+    working meanwhile. Press Cancel to stop it (Esc stops the playback, not this)"""
 
     bl_idname = "fresing.liquid_bake"
     bl_label = "Work out the liquid"
@@ -62,7 +62,7 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
         try:
             context.workspace.status_text_set(
                 text if text is not None else
-                f"Working out the coolant liquid: {100.0 * liquid.progress():.0f} % – Esc or Cancel to stop")
+                f"Working out the coolant liquid: {100.0 * liquid.progress():.0f} % – Cancel to stop it")
         except Exception:                              # noqa: BLE001 - (no workspace: no status line)
             pass
 
@@ -81,7 +81,7 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
         from . import longjob
         if longjob.swallow_undo(self, context, event, "liquid"):
             return {"RUNNING_MODAL"}
-        if event.type == "ESC" or liquid._STATE["cancel"]:
+        if liquid._STATE["cancel"]:                    # (only Cancel: Esc goes on to the playback, task 0392)
             self._gen.close()                          # (the half-written file is thrown away)
             self._stop(context)
             liquid.cancelled(context.scene)
@@ -117,8 +117,8 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
 
 
 class FRESING_OT_liquid_cancel(bpy.types.Operator):
-    """Stops working out the coolant liquid. It does not start again by itself until you build again or press Work
-    out the liquid"""
+    """Stops working out the coolant liquid. It does not start again by itself until you build again, change a
+    setting or press Work out the liquid"""
 
     bl_idname = "fresing.liquid_cancel"
     bl_label = "Cancel"

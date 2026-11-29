@@ -148,3 +148,45 @@ def suggestion(scene) -> str:
 
 def forget() -> None:
     _PEND["fid"] = ""
+
+
+# ---------------------------------------------------------------------------
+# Fresing projects: the pack's own learning projects (task 0363)
+# ---------------------------------------------------------------------------
+
+def pack_projects() -> list:
+    """The pack's learning projects for the Learn window ("Fresing projects"): its usable ``project`` rows that are no
+    tour set or lesson. Empty without the pack, with the pack switched off (Settings > Assets) and when the pack is
+    broken – the section is then not drawn at all. Answers from memory (the registry is read once)."""
+    try:
+        from ..core import assets_registry as areg
+        from ..core import assets_small
+        from . import assets
+        if not assets.use_pack():
+            return []
+        reg = assets.registry()
+        return assets_small.learning_projects(reg.items("project"), areg.code_ids().get("project", ()))
+    except Exception:  # noqa: BLE001 - the Learn window always draws
+        return []
+
+
+def project_copy(asset) -> str:
+    """Make the COPY of a pack learning project that is opened (the pack's file is never opened or changed): its bytes
+    are checked against the pack's list, then written to ``<config>/fresing_learning/``. Returns the path, or "" when
+    the file cannot be made (a plain line goes to the console)."""
+    try:
+        from ..core import assets_small
+        from . import assets
+        pack = assets.registry().pack
+        if pack is None:
+            return ""
+        data = assets._read_checked(pack, asset.file)
+        folder = os.path.join(bpy.utils.user_resource("CONFIG"), "fresing_learning")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, assets_small.copy_name(asset))
+        with open(path, "wb") as f:
+            f.write(data)
+        return path
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render (learning): the pack's project could not be copied –", exc)
+        return ""

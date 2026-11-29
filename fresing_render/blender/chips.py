@@ -589,7 +589,7 @@ def _material(fam: str, colour=None) -> bpy.types.Material:
         e = els.new(pos)
         e.color = (*rgb, 1.0)
     nt.links.new(attr.outputs["Fac"], ramp.inputs["Fac"])
-    bsdf.inputs["Metallic"].default_value = look.metallic
+    bsdf.inputs["Metallic"].default_value = look.metallic            # (a pack look's own value replaces it below)
     # wet chips (task 0042): darker and glossier while coolant flows (0 without coolant: as before)
     wet = nt.nodes.new("ShaderNodeAttribute")
     wet.attribute_type = "INSTANCER"
@@ -601,12 +601,23 @@ def _material(fam: str, colour=None) -> bpy.types.Material:
     dark.location = (150, 100)
     dark.inputs["B"].default_value = (0.55, 0.55, 0.55, 1.0)
     nt.links.new(wet.outputs["Fac"], dark.inputs["Factor"])
-    nt.links.new(ramp.outputs["Color"], dark.inputs["A"])
+    from . import assets_looks             # the pack's chip material under the same id, else the code look (0363)
+    pack = assets_looks.group(f"effect:chips_{fam if fam in core.LOOKS else 'ALU'}")
+    if pack is not None:
+        from .materials import _Nodes
+        p_col, p_met, p_rough, p_normal = assets_looks.through(_Nodes(nt), pack, ramp.outputs["Color"], 0, 250)
+        nt.links.new(p_col, dark.inputs["A"])
+        nt.links.new(p_normal, bsdf.inputs["Normal"])
+        nt.links.new(p_met, bsdf.inputs["Metallic"])
+    else:
+        nt.links.new(ramp.outputs["Color"], dark.inputs["A"])
     nt.links.new(dark.outputs["Result"], bsdf.inputs["Base Color"])
     rough = nt.nodes.new("ShaderNodeMix")
     rough.data_type = "FLOAT"
     rough.location = (150, -150)
     rough.inputs["A"].default_value = look.roughness
+    if pack is not None:
+        nt.links.new(p_rough, rough.inputs["A"])
     rough.inputs["B"].default_value = min(look.roughness, 0.1)
     nt.links.new(wet.outputs["Fac"], rough.inputs["Factor"])
     nt.links.new(rough.outputs["Result"], bsdf.inputs["Roughness"])

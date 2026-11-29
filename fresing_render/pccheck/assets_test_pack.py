@@ -373,6 +373,73 @@ def factory(mk: _Maker, floor_picture: str):
 # the pack
 # ---------------------------------------------------------------------------
 
+
+# the small looks and the learning project (task 0363): distinct numbers so a test sees which look drew
+SMALL_ROUGH = {"material:paint_marine_growth": 0.123, "effect:weld_bead": 0.234, "effect:weld_heat": 0.345,
+               "effect:chips_ALU": 0.456}
+TOOLMARKS_ROUGH = 0.071
+
+
+def _material_style(mk: _Maker, name: str, rough: float):
+    """A material-style group (Colour in -> Colour, Metallic, Roughness, Normal): the colour kept, a plain number for
+    roughness, the surface's own normal."""
+    ng, gi, go = _group(mk, name, [COLOUR], OUT)
+    tc = ng.nodes.new("ShaderNodeTexCoord")
+    noise = ng.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 300.0          # object coordinates in metres, as the other test looks
+    bump = ng.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.02
+    L = ng.links.new
+    L(tc.outputs["Object"], noise.inputs["Vector"])
+    L(noise.outputs["Fac"], bump.inputs["Height"])
+    L(gi.outputs["Colour"], go.inputs["Colour"])
+    L(_value(ng, 0.0), go.inputs["Metallic"])
+    L(_value(ng, rough), go.inputs["Roughness"])
+    L(bump.outputs["Normal"], go.inputs["Normal"])
+    return ng
+
+
+def toolmarks_group(mk: _Maker):
+    """The tool-marks interface (every socket of the app's own "FR tool marks"), a plain inside: the roughness is
+    ``TOOLMARKS_ROUGH``, the rest of what comes in goes out."""
+    from ..core import assets_small as S
+    vec = ("Normal", "Tangent")
+    ins = [(n, "NodeSocketVector" if n in vec else "NodeSocketFloat", None) for n in S.TOOLMARKS_INPUTS]
+    outs = [(n, "NodeSocketVector" if n in vec else "NodeSocketFloat") for n in S.TOOLMARKS_OUTPUTS]
+    ng, gi, go = _group(mk, "FRP toolmarks", ins, outs)
+    L = ng.links.new
+    for n in ("Normal", "Tangent", "Anisotropic", "Metallic"):
+        L(gi.outputs[n], go.inputs[n])
+    L(_value(ng, TOOLMARKS_ROUGH), go.inputs["Roughness"])
+    for n, v in (("Has marks", 1.0), ("Ridge", 0.0), ("Fade", 1.0), ("Level", 0.0)):
+        L(_value(ng, v), go.inputs[n])
+    return ng
+
+
+def learn_project(mk: _Maker, name: str):
+    """A learning project of the test pack: one collection with a plain cube. (A real pack's project is a whole .blend
+    with its scene; the app copies and opens the file, it never appends it. The test pack is written in the running
+    Blender: a Blender started on the side would clear the installed extension's wheels, and Blender 5.2.3 crashes
+    when a scene is written with ``libraries.write``.)"""
+    col = mk.new("collections", name)
+    me = mk.new("meshes", "FRP learn cube")
+    me.from_pydata([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    col.objects.link(mk.new("objects", "FRP learn cube", me))
+    return col
+
+
+def _decal_masks(n: int = 64):
+    """The test decal: ink = a bar, field = the whole picture, edge = its border (the three masks of a sticker)."""
+    import numpy as np
+    m = np.zeros((n, n, 4), np.float32)
+    m[..., 3] = 1.0
+    m[..., 1] = 1.0
+    m[n // 4:3 * n // 4, n // 4:3 * n // 4, 0] = 1.0
+    m[:2, :, 2] = m[-2:, :, 2] = m[:, :2, 2] = m[:, -2:, 2] = 1.0
+    return m
+
+
 def make(folder: str, version: str = "1.0.0", app_min: str = "0.0.1", app_max: str = "") -> dict:
     """Write the test pack ``version`` into ``folder`` (made if needed; an earlier test pack there is replaced, any
     other content is refused). Returns {"seconds", "bytes", "files", "folder"}. Leaves the open file as it was.
@@ -461,6 +528,18 @@ def _write(folder: str, version: str, app_min: str, app_max: str) -> dict:
         mk.write("environments/FACTORY.blend", {factory(mk, tex["2k"][2])})
         row("environment:FACTORY", "environments/FACTORY.blend", ("collections", "FRP FACTORY"), (0.5, 0.5, 0.48),
             cost=1.0, textures=[tex["1k"][2], tex["2k"][2]], size_m=[4.0, 4.0, 0.9])
+        for full_id, rough in SMALL_ROUGH.items():
+            kind, code = full_id.split(":")
+            rel = f"{'looks' if kind == 'material' else 'effects'}/{code}.blend"
+            mk.write(rel, {_material_style(mk, f"FRP {code}", rough)})
+            row(full_id, rel, ("node_groups", f"FRP {code}"), (0.4, 0.45, 0.4), cost=1.0)
+        mk.write("effects/toolmarks.blend", {toolmarks_group(mk)})
+        row("effect:toolmarks", "effects/toolmarks.blend", ("node_groups", "FRP toolmarks"), (0.55, 0.55, 0.6), cost=1.0)
+        mk.write("projects/learn_first_steps.blend", {learn_project(mk, "FRP learn_first_steps")})
+        row("project:learn_first_steps", "projects/learn_first_steps.blend", ("collections", "FRP learn_first_steps"),
+            (0.3, 0.5, 0.7), fallback="project:crane", cost=1.0)
+        mk.picture("decals/CE.png", _decal_masks(), "Non-Color")
+        row("decal:CE", "decals/CE.png", None, (0.9, 0.9, 0.2), cost=1.0)
     finally:
         mk.done()
 

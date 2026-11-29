@@ -607,11 +607,43 @@ def fonts_on_this_pc() -> list[tuple[str, str]]:
     return found
 
 
+def _pack_art(key: str):
+    """The Fresing pack's picture of a sticker (``decal:<KEY>``, 0363): its red / green / blue channels are the three
+    masks the drawn sticker has. None = draw it in code (no pack, the project's source is code, a picture that does not
+    fit)."""
+    try:
+        from ..core import assets_small
+        from . import assets
+        ans = assets.get(bpy.context.scene, f"decal:{key}")
+        img = ans.datablock if ans.source != "code" else None
+        if img is None or not isinstance(img, bpy.types.Image):
+            return None
+        w, h = img.size
+        if not assets_small.decal_masks_ok((h, w)):
+            return None
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        masks = np.ascontiguousarray(px.reshape(h, w, 4)[::-1, :, :3])       # Blender's rows start at the bottom
+        if img.colorspace_settings.name != "Non-Color":       # masks are numbers: undo the screen-to-linear change
+            masks = np.where(masks <= 0.0031308, masks * 12.92, 1.055 * np.power(np.maximum(masks, 1e-9), 1 / 2.4) - 0.055)
+        masks = np.clip(masks, 0.0, 1.0).astype(np.float32)
+        base = A.sticker_art(key, None, {})
+        return A.Art(masks, ink=base.ink, field=base.field, edge=base.edge, use_field=base.use_field,
+                     use_edge=base.use_edge)
+    except Exception as exc:  # noqa: BLE001 - the drawn sticker always works
+        print("Fresing Render (assets): decal", key, "–", exc)
+        return None
+
+
 def _art(item) -> A.Art:
     if item.kind == "TEXT":
         return A.text_art(glyph_source(item.font), item.text)
     fields = {"company": item.plate_company, "type": item.plate_type, "serial": item.plate_serial,
               "year": item.plate_year, "weight": item.plate_weight, "ce": item.plate_ce}
+    if item.sticker != "TYPE_PLATE":                 # a plate carries the user's own words: always drawn
+        art = _pack_art(item.sticker)
+        if art is not None:
+            return art
     return A.sticker_art(item.sticker, glyph_source(item.font) if item.sticker == "TYPE_PLATE" else None, fields)
 
 

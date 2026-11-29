@@ -43,8 +43,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.256",
-   "fp": "7a2b6a0516a80ba0"
+   "changed": "0.2.294",
+   "fp": "8125d01fab4f1b69"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -73,8 +73,8 @@
   },
   "faces": {
    "added": "0.2.47",
-   "changed": "0.2.239",
-   "fp": "f4941960f74755e3"
+   "changed": "0.2.292",
+   "fp": "0daa3553d20830d8"
   },
   "finishes": {
    "added": "0.2.229",
@@ -88,8 +88,8 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.230",
-   "fp": "02640fecc7dc7520"
+   "changed": "0.2.288",
+   "fp": "5f75c53bc179f6ae"
   },
   "gantry": {
    "added": "0.2.47",
@@ -163,8 +163,8 @@
   },
   "measure": {
    "added": "0.2.244",
-   "changed": "",
-   "fp": "f559df64b4f9a615"
+   "changed": "0.2.291",
+   "fp": "d0ce5eee4b1f789b"
   },
   "mesh": {
    "added": "0.2.99",

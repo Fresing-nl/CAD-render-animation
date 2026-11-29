@@ -393,6 +393,13 @@ def apply(b, bsdf, spec: dict, color, metallic, rough, normal, coat: float = 0.0
     ``normal``: the material's look so far (sockets, values or None); ``coat``: the paint's clear coat (the growth
     takes it off). Returns the four the builder carries on with."""
     kind = kind_name(spec.get("kind", "GROWTH"))
+    from . import assets_looks                     # the pack's look under the same id, else today's code look (0363)
+    pack = assets_looks.group(f"material:{MATERIALS[kind]}")
+    if pack is not None:
+        if kind == "GROWTH" and coat:               # the growth is not under the clear coat
+            b.put(bsdf.inputs["Coat Weight"], 0.0)
+        return assets_looks.through(b, pack, color, x=1500, y=-400,
+                                    name={"GROWTH": NODE_GROWTH, "STREAKS": NODE_STREAKS, "EROSION": NODE_EROSION}[kind])
     d = {**DEFAULTS[kind], **{k: v for k, v in spec.items() if k != "kind"}}
     if kind == "GROWTH":
         return _growth(b, bsdf, d, coat, color, metallic, rough, normal)
