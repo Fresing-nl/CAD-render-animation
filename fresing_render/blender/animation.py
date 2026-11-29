@@ -323,6 +323,7 @@ def _shared_visibility(objs, rows, n: int, fade_rows=None) -> None:
 # ---------------------------------------------------------------------------
 
 PRINT = "fr_anim_print"            # on the scene: JSON {curve key: fingerprint} of the keys the last Build wrote
+KEPT = "fr_anim_kept"              # on the scene: the names whose own keys this Build kept (6 Animation says it)
 _KEY_ARRAYS = (("co", 2, "f"), ("handle_left", 2, "f"), ("handle_right", 2, "f"), ("interpolation", 1, "i"),
                ("easing", 1, "i"), ("handle_left_type", 1, "i"), ("handle_right_type", 1, "i"))
 
@@ -365,6 +366,62 @@ def _print_of(keys: dict) -> str:
     for name, _k, _t in _KEY_ARRAYS:
         h.update(keys[name].tobytes())
     return h.hexdigest()
+
+
+KEY_PRINTS = "fr_anim_key_prints"   # on the scene: JSON {curve key: base64 of one 32-bit print per key (its frame,
+#                                     value and interpolation)} of the curves of up to KEY_PRINT_MAX keys (0380 row 2)
+KEY_PRINT_MAX = 2000
+
+
+def _key_prints(keys: dict):
+    """One 32-bit print per key (NumPy, all keys at once): frame, value, interpolation, easing – not the handles,
+    which follow the neighbouring keys."""
+    import numpy as np
+    n = keys["n"]
+    co = keys["co"].view(np.uint32).astype(np.uint64).reshape(n, 2)
+    h = (co[:, 0] * np.uint64(0x9E3779B1)) ^ (co[:, 1] * np.uint64(0x85EBCA77))
+    h ^= keys["interpolation"].astype(np.uint64) * np.uint64(0xC2B2AE3D)
+    h ^= keys["easing"].astype(np.uint64) * np.uint64(0x27D4EB2F)
+    h ^= h >> np.uint64(29)
+    return (h & np.uint64(0xFFFFFFFF)).astype(np.uint32)
+
+
+def _prints_text(prints) -> str:
+    import base64
+    return base64.b64encode(prints.tobytes()).decode("ascii")
+
+
+def _prints_read(text: str):
+    import base64
+    import numpy as np
+    try:
+        return np.frombuffer(base64.b64decode(text or ""), dtype=np.uint32)
+    except (ValueError, TypeError):
+        return np.zeros(0, dtype=np.uint32)
+
+
+def _merge_keys(fc, edited: dict, was) -> tuple[bool, bool]:
+    """Put the keys the user changed back key by key where the steps now give a key that is the same as the one
+    they gave before (the same frame, value, interpolation) – a lead slider or a saved scene that moved the joint
+    before the Build changes only its first keys. ``was``: the per-key prints of the keys the steps gave before.
+    Returns (something kept, something lost)."""
+    import numpy as np
+    now = _keys_of(fc)
+    n = len(was)
+    if not n or edited["n"] != n or now["n"] != n:
+        return False, True
+    new_p, ed_p = _key_prints(now), _key_prints(edited)
+    changed = ed_p != was                         # the keys the user changed
+    take = changed & (new_p == was)               # … whose key the steps still give the same
+    lost = bool(np.any(changed & ~take))
+    if not np.any(take):
+        return False, lost
+    for name, k, _t in _KEY_ARRAYS:
+        a, b = now[name].reshape(n, k), edited[name].reshape(n, k)
+        a[take] = b[take]
+    _put_keys(fc, now)
+    fc.keyframe_points.handles_recalc()
+    return True, lost
 
 
 def _put_keys(fc, keys: dict) -> None:
@@ -426,13 +483,13 @@ def edited_keys(scene) -> dict:
 
 
 def edited_text(scene) -> str:
-    """One line about keys changed by hand, '' when there are none (the queue says it before a job's Build)."""
+    """One line about keys changed by hand, '' when there are none: Stop animation's tooltip says they go (0380
+    row 27); the next Build of the same animation keeps them while the steps that made them stay the same."""
     ed = edited_keys(scene)
     if not ed:
         return ""
     names = sorted({_label(scene, idb) for idb, _fc in ed.values()})
-    return (f"You changed the keys of {', '.join(names)} by hand: Build keeps them while the steps that made them "
-            "stay the same")
+    return f"Your own change to the keys of {', '.join(names)} goes too"
 
 
 def _aside_curves(scene, warnings: list) -> None:
@@ -463,25 +520,218 @@ def _aside_curves(scene, warnings: list) -> None:
                                 f"there while built; your keys come back at Stop animation")
 
 
-def _keep_edits(scene, edits: dict, old: dict, warnings: list) -> None:
-    """Put keys changed by hand back on the new Build where the steps gave the same keys as last time (row 2)."""
-    if not edits:
+# ---------------------------------------------------------------------------
+# the edits kept per animation (bug hunt 0380 rows 2 and 3): whatever takes the Build off (a lead slider, Make
+# turntable, Hide, Go to a saved scene, Fit camera, a Build of another animation …) keeps the keys changed by hand and
+# the curves added by hand for the next Build of that animation; only Stop animation lets them go
+# ---------------------------------------------------------------------------
+
+EDITS = "fr_anim_edits"            # on the scene: JSON {animation: {"edits": {key: [label, keys, print]},
+#                                    "extra": {key: [label, keys]}}} – kept while the animation is not built
+
+
+def _pack(keys: dict) -> dict:
+    import base64
+    out = {"n": int(keys["n"])}
+    for name, _k, _t in _KEY_ARRAYS:
+        out[name] = base64.b64encode(keys[name].tobytes()).decode("ascii")
+    return out
+
+
+def _unpack(data: dict) -> dict:
+    import base64
+    import numpy as np
+    out = {"n": int(data["n"])}
+    for name, k, t in _KEY_ARRAYS:
+        a = np.frombuffer(base64.b64decode(data[name]), dtype=np.float32 if t == "f" else np.int32).copy()
+        if a.size != out["n"] * k:
+            raise ValueError(name)
+        out[name] = a
+    return out
+
+
+def _read_edits(scene) -> dict:
+    try:
+        d = json.loads(scene.get(EDITS) or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _write_edits(scene, store: dict) -> None:
+    store = {k: v for k, v in store.items() if v.get("edits") or v.get("extra")}
+    if store:
+        scene[EDITS] = json.dumps(store)
+    elif EDITS in scene:
+        del scene[EDITS]
+
+
+def kept_edits(scene, name: str) -> list[str]:
+    """The names (joint 'Boom', 'Animation camera' …) whose own keys the animation ``name`` keeps for its next Build
+    (it is not built now), [] when none."""
+    e = _read_edits(scene).get(name) or {}
+    return sorted({v[0] for part in ("edits", "extra") for v in (e.get(part) or {}).values()})
+
+
+def forget_edits(scene, name: str | None = None) -> None:
+    """Let the kept edits of the animation ``name`` go (every animation's when None): Stop animation, Remove."""
+    store = _read_edits(scene)
+    if name is None:
+        store = {}
+    else:
+        store.pop(name, None)
+    _write_edits(scene, store)
+
+
+def rename_edits(scene, old: str, new: str) -> None:
+    store = _read_edits(scene)
+    if old in store:
+        store[new] = store.pop(old)
+        _write_edits(scene, store)
+
+
+def _stash(scene) -> None:
+    """Keep the built animation's hand-changed keys and hand-added curves under its name (``clear_keys``)."""
+    name = scene.fresing.anim_baked
+    old = _read_print(scene)
+    if not name or not old:
         return
+    try:
+        per_key = json.loads(scene.get(KEY_PRINTS) or "{}")
+    except (TypeError, ValueError):
+        per_key = {}
+    edits, extra = {}, {}
+    for key, (idb, fc) in _built_curves(scene).items():
+        keys = _keys_of(fc)
+        if key not in old:
+            if keys["n"]:
+                extra[key] = [_label(scene, idb), _pack(keys)]
+        elif _print_of(keys) != old[key]:
+            edits[key] = [_label(scene, idb), _pack(keys), old[key], per_key.get(key, "")]
+    store = _read_edits(scene)
+    store[name] = {"edits": edits, "extra": extra}
+    _write_edits(scene, store)
+
+
+def _id_of(scene, key: str):
+    """The object / camera of a curve key ``OB:<name>:…`` / ``CA:<name>:…``, or None."""
+    kind, rest = key.split(":", 1)
+    for ob in scene.objects:
+        if kind == "OB" and rest.startswith(ob.name + ":"):
+            return ob, "OBJECT", rest[len(ob.name) + 1:]
+        if kind == "CA" and ob.type == "CAMERA" and ob.data is not None and rest.startswith(ob.data.name + ":"):
+            return ob.data, "CAMERA", rest[len(ob.data.name) + 1:]
+    return None
+
+
+def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
+    """Put the kept edits of this animation back on its new Build (rows 2 and 3 of 0328 and 0380): a changed key where
+    the steps gave the same keys as last time, a curve of its own on a channel the Build does not key. Both said.
+    Returns the names kept."""
+    if not kept:
+        return []
     now = _built_curves(scene)
-    kept, lost = set(), set()
-    for key, (name, keys) in edits.items():
+    keep, lost = set(), set()
+    for key, (name, packed, was, *more) in (kept.get("edits") or {}).items():
         hit = now.get(key)
-        if hit is not None and _print_of(_keys_of(hit[1])) == old.get(key):
-            _put_keys(hit[1], keys)
-            kept.add(name)
-        else:
+        try:
+            keys = _unpack(packed)
+        except (KeyError, ValueError, TypeError):
             lost.add(name)
-    if kept:
-        warnings.append(f"Kept your own change to the keys of {', '.join(sorted(kept))}. To go back to the keys the "
-                        "steps make: Stop animation, then Build again")
+            continue
+        if hit is None:
+            lost.add(name)
+        elif _print_of(_keys_of(hit[1])) == was:
+            _put_keys(hit[1], keys)
+            keep.add(name)
+        else:                                    # the steps' keys changed somewhere: key by key
+            got, gone = _merge_keys(hit[1], keys, _prints_read(more[0] if more else ""))
+            if got:
+                keep.add(name)
+            if gone:
+                lost.add(name)
+    for key, (name, packed) in (kept.get("extra") or {}).items():
+        try:
+            keys = _unpack(packed)
+            idb, id_type, curve = _id_of(scene, key)
+            path, index = curve.rsplit(":", 1)
+            index = int(index)
+        except (TypeError, ValueError, KeyError):
+            lost.add(name)
+            continue
+        if key in now:                           # the steps key that channel now: theirs win, and it is said
+            lost.add(name)
+            continue
+        ad = idb.animation_data
+        act = ad.action if ad is not None else None
+        if act is not None and act.get(TAG) and act.users > 1:
+            lost.add(name)                       # (a key shared with other parts, as visibility: not its own)
+            continue
+        cb = _bag(idb) if act is not None and act.get(TAG) else None
+        if cb is None:
+            cb = _channelbag(idb, id_type)
+        if cb.fcurves.find(path, index=index) is not None:
+            lost.add(name)
+            continue
+        try:
+            fc = cb.fcurves.new(path, index=index)
+        except (RuntimeError, TypeError):
+            lost.add(name)
+            continue
+        _put_keys(fc, keys)
+        keep.add(name)
+    if keep:
+        warnings.append(f"Kept your own change to the keys of {', '.join(sorted(keep))}. To go back to the keys the "
+                        "steps make: Stop animation (it lets your changes go), then Build again")
     if lost:
         warnings.append(f"Build replaced your own change to the keys of {', '.join(sorted(lost))}: the steps that "
                         "make them changed")
+    return sorted(keep)
+
+
+GRAPH_SHOWN = "fr_graph_shown"     # on a joint's motion helper shown for the Graph Editor (0380 row 17): hidden again
+
+
+def graph_targets(scene, selected) -> list:
+    """The motion helpers whose keys the Graph Editor should show (0380 row 17): the joints that move the selected
+    parts (a part, or anything under one), else every joint the Build keyed. Built keys sit on these hidden helpers."""
+    built = [j for j in scene.fresing.joints if j.motion is not None and j.motion.get(TAG)]
+    mine = []
+    for ob in selected or ():
+        x = ob
+        while x is not None:
+            j = joints.joint_for_empty(scene, x) or joints.joint_of_object(scene, x)
+            if j is not None and j in built and j.motion not in mine:
+                mine.append(j.motion)
+                break
+            x = x.parent
+    return mine or [j.motion for j in built]
+
+
+def show_for_graph(scene, motions) -> None:
+    """Show and select ``motions`` (Blender selects no hidden object, and the Graph Editor lists only what is
+    selected): hidden again when the Build comes off (``clear_keys``)."""
+    vl = bpy.context.view_layer
+    for ob in scene.objects:
+        if ob.select_get(view_layer=vl):
+            ob.select_set(False, view_layer=vl)
+    for ob in motions:
+        if ob.hide_get(view_layer=vl):
+            ob.hide_set(False, view_layer=vl)
+            ob[GRAPH_SHOWN] = True
+        ob.select_set(True, view_layer=vl)
+    if motions:
+        vl.objects.active = motions[0]
+
+
+def _hide_graph_helpers(scene) -> None:
+    for ob in scene.objects:
+        if ob.get(GRAPH_SHOWN):
+            del ob[GRAPH_SHOWN]
+            try:
+                ob.hide_set(True)
+            except RuntimeError:
+                pass
 
 
 _INTERP = {e.identifier: e.value for e in bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items}
@@ -538,10 +788,20 @@ def has_keys(scene) -> bool:
     return bool(scene.fresing.anim_baked)
 
 
-def clear_keys(scene, restore: bool = True) -> None:
-    """Remove every key made by 'Build animation' and put the model back as it was."""
+def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
+    """Remove every key made by 'Build animation' and put the model back as it was. Keys changed and curves added by
+    hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go."""
     s = scene.fresing
     was_baked = bool(s.anim_baked)
+    if was_baked:
+        try:
+            if forget:
+                forget_edits(scene, s.anim_baked)
+            else:
+                _stash(scene)
+        except Exception:  # noqa: BLE001 - keeping an edit must never stop the Build coming off
+            import traceback
+            traceback.print_exc()
     from . import sequence
     sequence.end_preview(scene)                    # an Assembly sequence preview ends too (task 0121)
     for ob in list(scene.objects):
@@ -555,12 +815,17 @@ def clear_keys(scene, restore: bool = True) -> None:
         if ob.type == "CAMERA" and ob.data is not None and ob.data.get(TAG):
             _drop_action(ob.data)
             del ob.data[TAG]
+    _hide_graph_helpers(scene)                     # the joints' helpers shown for the Graph Editor (row 17)
     orphans = [a for a in bpy.data.actions if a.get(TAG) and a.users == 0]
     if orphans:
         bpy.data.batch_remove(orphans)          # one by one is slow with thousands of actions
     s.anim_baked = ""
     if PRINT in scene:
         del scene[PRINT]
+    if KEPT in scene:
+        del scene[KEPT]
+    if KEY_PRINTS in scene:
+        del scene[KEY_PRINTS]
     if JUMPS in scene:
         del scene[JUMPS]
     if was_baked:
@@ -801,10 +1066,11 @@ def bake(scene, anim) -> dict:
     from . import people, sequence
     sequence.end_preview(scene)          # parts an Assembly sequence preview moved go back first (task 0100)
     people.end_preview(scene)            # people a preview moved go back too (task 0157)
-    old_print = _read_print(scene)       # keys changed by hand since the last Build (bug hunt 0328 row 2)
-    edits = {k: (_label(scene, idb), _keys_of(fc)) for k, (idb, fc) in edited_keys(scene).items()}
-    clear_keys(scene)
+    was = s.anim_baked
+    clear_keys(scene)                    # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
     warnings: list[str] = []
+    if was and was != anim.name and kept_edits(scene, was):
+        warnings.append(f"Your own change to the keys of '{was}' is kept for its next Build")
     from . import tc_person
     tc_person.begin(scene)               # the operator's tool changes are collected while the steps are built (0156)
 
@@ -819,7 +1085,7 @@ def bake(scene, anim) -> dict:
         # never silently (task 0160): what the owner set since the last Build or scene switch and the start scene
         # puts back is named in the warnings
         changes = states.set_since_seen(scene, states.start_scene_changes(scene, anim.start_shot))
-        warnings += states.apply_shot(scene, anim.start_shot)
+        warnings += states.apply_shot(scene, anim.start_shot, output=False)    # Quality / Size stay (0380 row 7)
         note = _weather_note(anim.start_shot, before, states.settings_json(s, ("weather",)))
         if note:
             warnings.append(note)
@@ -1318,8 +1584,19 @@ def bake(scene, anim) -> dict:
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
-    scene[PRINT] = json.dumps({k: _print_of(_keys_of(fc)) for k, (_i, fc) in _built_curves(scene).items()})
-    _keep_edits(scene, edits, old_print, warnings)
+    prints, per_key = {}, {}
+    for k, (_i, fc) in _built_curves(scene).items():
+        keys = _keys_of(fc)
+        prints[k] = _print_of(keys)
+        if keys["n"] <= KEY_PRINT_MAX:
+            per_key[k] = _prints_text(_key_prints(keys))
+    scene[PRINT] = json.dumps(prints)
+    scene[KEY_PRINTS] = json.dumps(per_key)
+    store = _read_edits(scene)
+    keep = _keep_edits(scene, store.pop(anim.name, None), warnings)
+    _write_edits(scene, store)
+    if keep:
+        scene[KEPT] = ", ".join(keep)     # 6 Animation says it while built (0380 row 27)
     scene.frame_set(1)
     fit_timeline(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}

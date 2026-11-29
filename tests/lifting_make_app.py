@@ -11,8 +11,9 @@ check: one file stays within a few minutes). The seeds are fixed: a failure name
 The clash check (most of the time) runs on every 4th set – 5 per kind – and on all of them with
 ``FRESING_ALL_CLASH=1`` (task 0204 ran all 60 on the web machine: clean). Every set gets the kinematic checks.
 
-The own motion is checked at 0.6 s per pose (15 frames at 24 fps): with 0.25 s the clash check's in-between places of
-nested telescope sections (each a screw motion of its own) put them 4 mm into each other where they never are.
+The own motion is checked at 0.6 s per pose (15 frames at 24 fps). Until task 0378 0.25 s put nested telescope
+sections 4 mm into each other between frames (each a screw motion of its own in the world); now each moves on its joint
+(``tests/test_clash_small_points.py`` checks a made crane at both).
 """
 
 from __future__ import annotations

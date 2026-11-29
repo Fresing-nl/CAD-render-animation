@@ -342,7 +342,7 @@ fn(id="import.mesh", short="Import mesh", title="Import a mesh model (glTF, OBJ,
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
 fn(id="import.update", short="Update revision", title="Model update to a new revision", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", text="Update to new revision…", guide="update-model", tour=("update",),
-   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.243",
+   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.283",
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44")
@@ -748,7 +748,7 @@ fn(id="house.toolbox", short="House alone", title="A house from House Planner by
    panel="FRESING_PT_house", button="fresing.toolbox_start", guide="house-toolbox", tour=("house_toolbox",),
    pccheck=("house.toolbox",), since="0.2.173")
 fn(id="web.export", title="Web 3D model", family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export",
-   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.265",
+   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.281",
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
 fn(id="web.surroundings", title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
@@ -791,7 +791,10 @@ fn(id="animation.joint_step", title="Move joint step", family="animation", panel
    button="fresing.block_add", guide="animation", tour=("joint",), lesson="crane:8", since="0.2.10")
 fn(id="animation.build", title="Build & play", family="animation", panel="FRESING_PT_left_quick",
    button="fresing.anim_build", guide="animation", tour=("joint",), pccheck=("animation.user_keys",), lesson="crane:9",
-   since="0.2.10", changed="0.2.247")     # task 0278: only on the left panel; task 0330: keeps the user's own keys
+   since="0.2.10", changed="0.2.284")     # task 0278: only on the left panel; tasks 0330, 0387: keep the user's own keys
+fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
+   family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
+   pccheck=("animation.user_keys",), since="0.2.284")     # task 0387 (0380 row 17)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
@@ -844,7 +847,11 @@ fn(id="animation.watermark", title="Watermark", family="video", panel="FRESING_P
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash",), since="0.2.53",
+   changed="0.2.285",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
+fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
+   panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),
+   since="0.2.285")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
    pccheck=("animation.product_video",), since="0.2.81", changed="0.2.257",

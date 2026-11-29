@@ -360,12 +360,9 @@ def clash_rows(r: Rigged, spec: dict | None = None) -> list:
     animation.bake(r.scene, a)
     rows = clash.check(r.scene, store=False).rows
     bpy.context.scene.frame_set(r.scene.frame_start)
-    # a cylinder's own barrel and rod (a pendant's bar and rod) slide in each other: the rod in a bore up to 30 m
-    # long, where the clash check's inside test is unsure; ``measure`` checks them instead (in line, in their range)
-    own = set()
-    for cy in r.sheet["cylinders"]:
-        own |= {frozenset((b, rd)) for b in cy["barrel"] for rd in cy["rod"]}
-    return [core.row_text(x) for x in rows if x.kind == "CLASH" and frozenset((x.a, x.b)) not in own]
+    # a cylinder's own barrel and rod count too (task 0378: the rod deep in a long thin bore is no longer read as
+    # inside it, and between frames the rod slides along its barrel's axis)
+    return [core.row_text(x) for x in rows if x.kind == "CLASH"]
 
 
 def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75)) -> list:

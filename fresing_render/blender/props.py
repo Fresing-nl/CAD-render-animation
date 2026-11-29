@@ -592,6 +592,8 @@ def _renamer(kind: str):
                     queue.relabel(j)         # keeps "Time test" and "(with watermark)" (bug hunt row 17c)
             if s.anim_baked == old:
                 s.anim_baked = new
+            from . import animation
+            animation.rename_edits(context.scene, old, new)   # its own key changes kept for its next Build (task 0387)
             for a in s.animations:                  # G-code steps play another animation at tool changes
                 for b in a.blocks:
                     if b.gcode_atc == old:
@@ -3554,7 +3556,8 @@ def _clash_row_picked(self, context):
 
 class FRClashRow(bpy.types.PropertyGroup):
     """One clash (or near miss) the clash check found (task 0065)."""
-    kind: EnumProperty(items=[("CLASH", "Clash", ""), ("NEAR", "Near miss", "")], default="CLASH")
+    kind: EnumProperty(items=[("CLASH", "Clash", ""), ("NEAR", "Near miss", ""),
+                              ("MODEL", "In the model itself", "")], default="CLASH")   # MODEL: task 0378
     part_a: StringProperty()             # object names
     part_b: StringProperty()
     label_a: StringProperty()            # the names as the tree shows them
@@ -3585,6 +3588,13 @@ class FRClash(bpy.types.PropertyGroup):
         description="Also list a hose or cable with 'Avoid other parts' on (4 Motion > Hoses and drag chains) when it "
                     "goes further into one of those parts than the clash depth – where its ends or clips force it "
                     "in. Other hoses bend on purpose and stay out of the check. Then press Check for clashes again")
+    model_overlaps: BoolProperty(
+        name="Overlaps in the model itself", default=False,
+        description="Also list parts that stand still against each other but are drawn into each other in the CAD "
+                    "model (deeper than the clash depth), once per pair, in the list 'In the model itself'. A part "
+                    "that turns in place (a roller) is always compared with what it sits on. Touching faces and bolts "
+                    "or screws in their holes are not listed. Then press Check for clashes again")
+    in_model: IntProperty(default=0)     # overlaps in the model itself found (task 0378)
     rows: CollectionProperty(type=FRClashRow)
     rows_index: IntProperty(
         default=-1, update=_clash_row_picked,

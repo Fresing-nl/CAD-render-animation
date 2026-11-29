@@ -2757,6 +2757,42 @@ def animation_clash(ctx):
     return f"{clash.core.row_text(r)}; post found at frame {post[0].t_deep:.2f}; {run.stats['seconds']:.1f} s"
 
 
+@line("animation.clash_model", "Clash check: overlaps in the model itself", "0.2.285",
+      what="The clash test model with its low block drawn 4 mm down into the base plate (both stand still): with "
+           "'Overlaps in the model itself' off the check lists only the arms' clash; ticked, it also lists BLOCK × BASE "
+           "about 4 mm deep in its own list, not as a clash; the pins standing on the plate (touching) are not listed")
+def animation_clash_model(ctx):
+    from ..blender import animation, build, clash, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    block = _ob(scene, "BLOCK")
+    block.location.z -= 0.004
+    _update()
+    flat = [v for row in block.matrix_basis for v in row]
+    block[build.PROP_CAD_BASIS] = flat                  # its own place in the model (Build puts parts there)
+    block[build.PROP_REST_BASIS] = flat
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+    animation.bake(scene, a)
+    s.clash.model_overlaps = False
+    run = clash.check(scene)
+    _check(len(run.rows) == 1 and not run.model_rows,
+           f"with the tick off: {len(run.rows)} clashes and {len(run.model_rows)} overlaps in the model, not 1 and 0")
+    s.clash.model_overlaps = True
+    t0 = time.time()
+    run = clash.check(scene)
+    ctx.metric("clash check", time.time() - t0, "s")
+    got = [clash.core.row_text(r) for r in run.model_rows]
+    _check(len(run.model_rows) == 1 and {run.model_rows[0].a, run.model_rows[0].b} == {"BLOCK", "BASE"},
+           "overlaps in the model itself: " + ("; ".join(got) or "none") + " – not only BLOCK × BASE")
+    d = run.model_rows[0].depth * 1000
+    _check(abs(d - 4.0) < 0.3, f"BLOCK × BASE is {d:.2f} mm deep, not 4.0 mm")
+    _check(len(run.rows) == 1 and s.clash.clashes == 1 and s.clash.in_model == 1,
+           f"kept with the project: {s.clash.clashes} clashes, {s.clash.in_model} overlaps in the model, not 1 and 1")
+    return f"{got[0]}; the arms' clash still 1 row"
+
+
 @line("animation.sequence", "Assembly sequence: take apart, put together", "0.2.79",
       what="A spindle unit of 12 parts is taken apart along its own axis (bolts and nut first, staggered, trail "
            "lines) and put together again: every part ends within 0.01 mm of its place, and nothing runs into "
@@ -2966,8 +3002,8 @@ def lead_motion(ctx):
 
 
 @line("animation.user_keys", "Build keeps your own keys and steps", "0.2.247",
-      what="A key of a built joint changed by hand stays at the next Build; Turntable again keeps a step you added; "
-           "a lead slider on a built animation takes the Build off")
+      what="A key of a built joint changed by hand stays at the next Build, also after a lead slider took the Build "
+           "off; Build leaves Quality / Size alone; Turntable again keeps a step you added")
 def user_keys(ctx):
     from ..blender import animation, joints, lead_motions, tour, turntable
     from ..core import lead_motions as core
@@ -2989,13 +3025,23 @@ def user_keys(ctx):
     lm = lead_motions.add(scene, "Boom up", [core.Row("Boom", 0.0, math.radians(25))])
     lead_motions.set_position(lm, 100.0)
     _check(not animation.has_keys(scene), "the lead slider left the Build on (the next frame puts the boom back)")
+    # task 0387 (0380 rows 2, 7, 17): the change comes back at the next Build, Quality / Size stay, the Graph
+    # Editor gets the joint's helper
+    s.quality, s.out_resolution = "draft", "preview"
+    w = animation.bake(scene, a)["warnings"]
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5,
+           f"the changed key was lost when the lead slider took the Build off: {w}")
+    _check((s.quality, s.out_resolution) == ("draft", "preview"),
+           f"Build set Quality / Size to {s.quality} / {s.out_resolution}")
+    _check(animation.graph_targets(scene, []) == [j.motion], "Edit keys in the Graph Editor finds no joint")
     t = turntable.make(scene)["animation"]
     tour._joint_step(t, "Boom", 1.0, 1.0, math.radians(20), label="My step")
     s.turntable_seconds = s.turntable_seconds + 2.0
     turntable.make(scene)
     _check(len(t.blocks) == 2 and any(b.name == "My step" for b in t.blocks),
            f"Turntable again left {len(t.blocks)} step(s): the step added by hand is gone")
-    return "changed key kept, lead slider took the Build off, turntable kept the added step"
+    return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
 @line("states.poses", "Poses, explode, visibility, saved scenes", "0.2.0",
@@ -3065,6 +3111,8 @@ def model_update(ctx):
     _check((_tip(scene) - tip).length < 1e-4, "the boom moved")
     _check(logic.is_hidden(_ob(scene, "COVER")), "the hidden cover is shown again")
     _check([x.text for x in s.report_new] == ["BOOM.LAMP"], "the new part of revision B was not reported")
+    _check(build.model_roots(scene)[0].name == "TEST.CRANE" and _ob(scene, "BOOM").name == "BOOM",
+           "the model's parts got new names (\".001\") in the update")             # task 0390
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 

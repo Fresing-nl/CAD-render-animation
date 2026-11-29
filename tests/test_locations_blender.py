@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 @pytest.fixture(scope="module", autouse=True)
 def addon():
+    bpy.ops.wm.read_factory_settings(use_empty=True)     # a project an earlier file saved would be "next to it"
     fresing_render.register()
     from fresing_render.blender import prefs
     if prefs.get() is None:

@@ -1134,7 +1134,7 @@ class Hit:
 
 @dataclass
 class Row:
-    kind: str                     # "CLASH" | "NEAR"
+    kind: str                     # "CLASH" | "NEAR" | "MODEL" (in the model itself: one body, task 0378)
     a: str
     b: str
     frame_from: int
@@ -1187,9 +1187,14 @@ def merge(hits: list, kind: str, a: str, b: str, gap: float = 1.0) -> list:
     return rows
 
 
+KIND_ORDER = {"CLASH": 0, "NEAR": 1, "MODEL": 2}
+
+
 def sort_rows(rows: list) -> list:
-    """Clashes first, deepest first; then near misses, closest first."""
-    return sorted(rows, key=lambda r: (r.kind != "CLASH", -r.depth if r.kind == "CLASH" else r.depth, r.frame_from))
+    """Clashes first, deepest first; then near misses, closest first; then overlaps in the model itself, deepest
+    first."""
+    return sorted(rows, key=lambda r: (KIND_ORDER.get(r.kind, 3), r.depth if r.kind == "NEAR" else -r.depth,
+                                       r.frame_from))
 
 
 def mm(x: float) -> str:
@@ -1204,8 +1209,18 @@ def frames_text(r: Row) -> str:
 
 
 def row_text(r: Row) -> str:
+    if r.kind == "MODEL":
+        return f"{r.a} × {r.b}: in the model itself, {mm(r.depth)} deep"
     what = f"{mm(r.depth)} deep" if r.kind == "CLASH" else f"{mm(r.depth)} apart"
     return f"{r.a} × {r.b}: {frames_text(r)}, {what}"
+
+
+def model_text(n: int) -> str:
+    """The count of overlaps in the model itself, for the result line ('' for none)."""
+    if not n:
+        return ""
+    from .words import plural as p
+    return f"{p(n, 'overlap')} in the model itself"
 
 
 def plural(n: int, word: str) -> str:

@@ -808,5 +808,30 @@ def cancel_running_job(*_args) -> None:
         _ACTIVE_JOB.cancel()
 
 
-CLASSES = (FRESING_OT_import_step, FRESING_FH_step, FRESING_OT_import_mesh, FRESING_FH_mesh, FRESING_OT_clear_cache,
+class FRESING_OT_report_select_changed(bpy.types.Operator):
+    """Selects the parts whose shape changed in this model update, so you can look at them or check their joints and
+    looks. Their work was kept"""
+
+    bl_idname = "fresing.report_select_changed"
+    bl_label = "Select changed parts"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        from . import reimport
+        uids = set()
+        for note in context.scene.fresing.report_notes:
+            if note.uid.startswith(reimport.CHANGED):
+                uids.update(note.uid[len(reimport.CHANGED):].split("\n"))
+        for ob in context.selected_objects:
+            ob.select_set(False)
+        n = 0
+        for ob in build.iter_parts(context.scene):
+            if ob.get(build.PROP_UID) in uids and ob.visible_get():
+                ob.select_set(True)
+                n += 1
+        self.report({"INFO"}, f"{plural(n, 'changed part')} selected")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_report_select_changed, FRESING_OT_import_step, FRESING_FH_step, FRESING_OT_import_mesh, FRESING_FH_mesh, FRESING_OT_clear_cache,
            FRESING_OT_cache_remove, FRESING_OT_cache_show, FRESING_OT_model_up_axis)

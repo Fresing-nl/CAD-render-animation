@@ -338,7 +338,12 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                 wrap(box, context, f"Missing ({len(s.report_missing)}): "
                      + ", ".join(x.text for x in list(s.report_missing)[:6])
                      + (" …" if len(s.report_missing) > 6 else ""), inset=12)
+            from . import reimport
             for note in s.report_notes:
+                if note.uid.startswith(reimport.CHANGED):          # task 0390: parts that changed shape
+                    wrap(box, context, note.text, icon="INFO", inset=12)
+                    box.operator("fresing.report_select_changed", icon="RESTRICT_SELECT_OFF")
+                    continue
                 wrap(box, context, note.text, icon="ERROR", inset=12)
         if s.last_message and not (job is not None and not job.done):
             wrap(layout, context, s.last_message, icon="CHECKMARK" if s.last_message.startswith("Imported")

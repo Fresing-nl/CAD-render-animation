@@ -91,8 +91,8 @@ def test_a_changed_key_survives_the_next_build(scene):
     # a third Build keeps it too (the print is of what the steps make, not of the edit)
     r = animation.bake(sc, a)
     assert value_curve(sc).keyframe_points[-1].co[1] == pytest.approx(0.444, abs=1e-5)
-    # Stop, then Build: back to the steps' keys, nothing to say
-    animation.clear_keys(sc)
+    # Stop, then Build: back to the steps' keys, nothing to say (task 0387: only Stop lets the edit go)
+    animation.clear_keys(sc, forget=True)
     assert animation.PRINT not in sc
     r = animation.bake(sc, a)
     assert not r["warnings"], r
