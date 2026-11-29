@@ -28,9 +28,19 @@ _ASCII = {"–": "-", "—": "-", "×": "x", "°": "%%d", "·": "-", "²": "2", 
 ALIGN = {"left": 0, "center": 1, "right": 2}
 
 
+MOST_TEXT = 250                        # characters: R12 takes 255 at most in one TEXT
+
+
 def ascii_text(s: str) -> str:
+    """``s`` as plain ASCII for a TEXT: "%%" typed stays "%%" (AutoCAD's "%%%" each), at most ``MOST_TEXT`` long."""
+    s = str(s)
+    if "%%" in s:
+        s = s.replace("%", "\x00")                     # each % typed -> "%%%" below (after "°" -> "%%d")
     out = []
-    for ch in str(s):
+    for ch in s:
+        if ch == "\x00":
+            out.append("%%%")
+            continue
         if ch in _ASCII:
             out.append(_ASCII[ch])
         elif 32 <= ord(ch) < 127:
@@ -39,7 +49,8 @@ def ascii_text(s: str) -> str:
             out.append(" ")
         else:
             out.append("?")
-    return "".join(out)
+    t = "".join(out)
+    return t if len(t) <= MOST_TEXT else t[:MOST_TEXT - 3] + "..."
 
 
 def _f(x: float) -> str:

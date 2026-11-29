@@ -57,7 +57,7 @@ ROW = 7.0            # dimension lines this far apart / from what they measure
 EXT_GAP = 1.0        # an extension line starts this far from the point it measures
 EXT_OVER = 1.5       # … and runs this far past the dimension line
 MARGIN = 6.0         # round a drawing in its box
-DIRECTIONS = 180     # outlines: the furthest point in this many directions
+DIRECTIONS = 1440    # outlines: the furthest point in this many directions (every 0.25°)
 LABELS = 8           # obstacles named in the plan view at most (the nearest one always)
 
 
@@ -252,7 +252,8 @@ def length_text(m: float | None, units: str = "m") -> str:
 
 def outline(points2d) -> list:
     """The convex outline of 2-D points, counter-clockwise: the furthest point in ``DIRECTIONS`` directions, then their
-    hull (exact for an outline whose corners are not sharper than 2°; else up to a few mm inside it)."""
+    hull (exact for an outline whose corners turn by 0.25° or more; else a fraction of a mm inside it on a 60 m boom).
+    Points that are not numbers are left out."""
     p = np.asarray(points2d, float).reshape(-1, 2)
     p = p[np.isfinite(p).all(axis=1)]
     if len(p) == 0:
@@ -261,7 +262,7 @@ def outline(points2d) -> list:
         a = np.linspace(0.0, 2.0 * math.pi, DIRECTIONS, endpoint=False)
         d = np.stack([np.cos(a), np.sin(a)])
         p = p[np.unique(np.argmax(p @ d, axis=0))]
-    pts = sorted({(round(float(x), 6), round(float(y), 6)) for x, y in p})
+    pts = sorted({(float(x), float(y)) for x, y in p})
     if len(pts) <= 2:
         return pts
 
@@ -310,7 +311,8 @@ def heading_of(step: Step) -> np.ndarray:
 
 
 def _pts(g) -> np.ndarray:
-    return np.asarray(g.points, float).reshape(-1, 3)
+    p = np.asarray(g.points, float).reshape(-1, 3)
+    return p[np.isfinite(p).all(axis=1)]                # a broken point (NaN) is left out
 
 
 def _layer(kind: str) -> str:
@@ -365,10 +367,15 @@ def measures(step: Step) -> dict:
     out["pads"] = pads
     by = {p["name"]: p for p in pads}
     out["spread_long"] = out["spread_trans"] = out["track_gauge"] = out["track_length"] = None
+    out["spread_long_right"] = out["spread_trans_rear"] = None
     if all(n in by for n in ("front left", "front right", "rear left")):
         fl, fr, rl = (np.asarray(by[n]["centre"]) for n in ("front left", "front right", "rear left"))
         out["spread_long"] = float(np.linalg.norm(fl - rl))
         out["spread_trans"] = float(np.linalg.norm(fl - fr))
+        if "rear right" in by:                          # outriggers not all out alike: the other two sides too
+            rr = np.asarray(by["rear right"]["centre"])
+            out["spread_long_right"] = float(np.linalg.norm(fr - rr))
+            out["spread_trans_rear"] = float(np.linalg.norm(rl - rr))
     tracks = [p for p in pads if p["kind"] == "track"]
     if tracks:
         left = [p for p in tracks if p["name"].startswith("left")]
@@ -509,20 +516,17 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
         half = max(max(pads[n]["size"]) for n in ("front left", "rear left", "front right")) / 2.0
         out_l = (fl - fr) / max(np.linalg.norm(fl - fr), 1e-12)          # towards the left side
         out_f = (fl - rl) / max(np.linalg.norm(fl - rl), 1e-12)          # towards the front
-        rr = rl + fr - fl
+        rr = (np.asarray(pads["rear right"]["centre"]) - s) if "rear right" in pads else rl + fr - fl
         long_pair, across_pair = (fl, rl), (fl, fr)
-        if float(out_l @ h) > 0:                                         # the boom points left: measure on the right
+        if float(out_l @ h) > 1e-9 and "rear right" in pads:          # the boom points left: measure on the right
             out_l, long_pair = -out_l, (fr, rr)
-        if float(out_f @ h) > 0:                                         # the boom points forward: measure at the rear
+        if float(out_f @ h) > 1e-9 and "rear right" in pads:          # the boom points forward: measure at the rear
             out_f, across_pair = -out_f, (rl, rr)
-        a_, b_ = long_pair
-        dr.dims.append(Dim("outrigger spread long", tuple(a_), tuple(b_),
-                           tuple((a_ + b_) / 2 + out_l * (half + ROW * k)), m["spread_long"],
-                           f"spread {length_text(m['spread_long'], units)}"))
-        a_, b_ = across_pair
-        dr.dims.append(Dim("outrigger spread across", tuple(a_), tuple(b_),
-                           tuple((a_ + b_) / 2 + out_f * (half + ROW * k)), m["spread_trans"],
-                           f"spread {length_text(m['spread_trans'], units)}"))
+        for dname, (a_, b_), out in (("outrigger spread long", long_pair, out_l),
+                                     ("outrigger spread across", across_pair, out_f)):
+            v = float(np.linalg.norm(b_ - a_))
+            dr.dims.append(Dim(dname, tuple(a_), tuple(b_), tuple((a_ + b_) / 2 + out * (half + ROW * k)), v,
+                               f"spread {length_text(v, units)}"))
         for p in m["pads"]:
             c = np.asarray(p["centre"]) - s
             d = c - mid
@@ -544,8 +548,9 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
         front = along * (t.max() + w / 2.0 + ROW * k)
         dr.dims.append(Dim("track gauge", tuple(cl), tuple(cr), tuple((cl + cr) / 2 + front), m["track_gauge"],
                            f"gauge {length_text(m['track_gauge'], units)}", along=tuple(across)))
-        a0 = cl + along * (t.min() - (t.max() - t.min()) / max(len(left) - 1, 1) / 2.0)
-        a1 = cl + along * (t.max() + (t.max() - t.min()) / max(len(left) - 1, 1) / 2.0)
+        tc = np.asarray([np.asarray(q) - s for p in step.pads if p["name"].startswith("left")
+                         for q in p["corners"]]) @ along
+        a0, a1 = cl + along * (tc.min() - float(cl @ along)), cl + along * (tc.max() - float(cl @ along))
         dr.dims.append(Dim("track length", tuple(a0), tuple(a1), tuple(cl + across * (w / 2 + ROW * k)),
                            m["track_length"], f"track {length_text(m['track_length'], units)}", along=tuple(along)))
         worst = max(m["pads"], key=lambda p: p["pressure_kPa"] or 0.0)
@@ -560,7 +565,7 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
         b = np.asarray(xy(n["b"])) if n.get("b") is not None else a
         if np.linalg.norm(b - a) > 1e-6:
             dr.dims.append(Dim("clearance", tuple(a), tuple(b), tuple((a + b) / 2), m["clearance"],
-                               f"clear {length_text(m['clearance'], units)}"))
+                               _clear_text(m["clearance"], float(np.linalg.norm(b - a)), units)))
         else:
             E.append(Ent("circle", "DIMENSIONS", (tuple(a),), r=max(m["clearance"], 1.0 * k), ltype="DASHED",
                          name="clearance"))
@@ -568,6 +573,12 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
                          text=f"clear {length_text(m['clearance'], units)}", h=DIM_TEXT * k, name="clearance"))
     _north(dr, k)
     return dr
+
+
+def _clear_text(d: float, seen: float, units: str) -> str:
+    """The clearance's words: "(3D)" when the view shows the gap shorter than it is (it runs partly towards you)."""
+    t = f"clear {length_text(d, units)}"
+    return t + " (3D)" if abs(seen - d) > 0.02 * max(d, 1e-9) + 1e-4 else t
 
 
 def pad_label(p: dict) -> str:
@@ -665,7 +676,7 @@ def _side(step: Step, scale: int, units: str) -> Drawing:
         b = sz(n["b"])[0] if n.get("b") is not None else a
         if np.linalg.norm(b - a) > 1e-6:
             dr.dims.append(Dim("clearance", tuple(map(float, a)), tuple(map(float, b)), tuple(map(float, (a + b) / 2)),
-                               m["clearance"], f"clear {length_text(m['clearance'], units)}"))
+                               m["clearance"], _clear_text(m["clearance"], float(np.linalg.norm(b - a)), units)))
     return dr
 
 
@@ -697,7 +708,7 @@ def to_dxf(drawing: Drawing, title: str = "") -> str:
             w.solid(pts, e.layer, col)
     lo, hi = drawing.bounds()
     k = drawing.scale / 1000.0
-    for i, line in enumerate(t for t in (title or drawing.title, f"1:{drawing.scale} on paper · mm") if t):
+    for i, line in enumerate(t for t in (title or drawing.title, f"1:{drawing.scale} on paper, lengths in mm") if t):
         w.text((lo[0] * f, (hi[1] + (2.6 - i * 1.6) * TITLE * k) * f), line, TITLE * k * f, "NOTES")
     return w.text_file()
 

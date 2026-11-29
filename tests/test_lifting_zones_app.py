@@ -153,4 +153,5 @@ def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):
     for w in core.FORBIDDEN_WORDS:
         assert w not in page.lower()
     assert bpy.ops.fresing.lifting_plan_sheet("EXEC_DEFAULT", True, show=False) == {"FINISHED"}
-    assert os.path.isfile(LZ.sheet_path(sc))
+    from fresing_render.blender import lifting_plan                   # task 0412: the button writes the PDF
+    assert os.path.isfile(lifting_plan.pdf_path(sc))

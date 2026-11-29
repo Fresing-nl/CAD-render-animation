@@ -730,6 +730,67 @@ def lifting_zones(ctx):
             f"heaviest mat {worst['name']} {core.force_t(worst['force']):.1f} t")
 
 
+@line("lifting.plan", "Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)", "0.2.293",
+      what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
+           "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
+           "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
+           "step as the crane's own readout gives it")
+def lifting_plan(ctx):
+    import bpy
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_rig, logic
+    from ..core import dxf
+    from ..core import lifting_drawing as LD
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    L = lifting.plan(scene)
+    L.allowable_kpa, L.mat_size = 250.0, (1.2, 1.2)
+    hook = lifting.hook_world(scene, c)
+    _check(LP.propose(scene, point=(hook[0] + 3.0, hook[1] - 4.0, 0.0)).ok, "Propose did not work")
+    LP.check(scene)
+    out = os.path.join(ctx.work, "lift plan")
+    os.makedirs(out, exist_ok=True)
+    got = PL.write_pdf(scene, os.path.join(out, "plan.pdf"))
+    ctx.metric("plan sheet (PDF)", round(got["seconds"] * 1000.0), "ms")
+    data = open(got["path"], "rb").read()
+    _check(data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF"), "the plan sheet is not a PDF")
+    _check(got["steps"] >= 4, f"only {got['steps']} steps drawn (the pick + hoist, slew, luff, lower expected)")
+    _check(got["pages"] == 1 + got["steps"], f"{got['pages']} pages for {got['steps']} steps")
+    import re
+    import zlib
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    from ..core import lifting as core
+    _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
+    _check(text.count("Checked by") == got["pages"], "a page without its title block")
+    dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
+    ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
+    _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
+    at, _keys, _f = LP.reader(scene, c)
+    rig = lifting.rig_of(c)
+    st, _w = PL.steps(scene)
+    worst = 0.0
+    for i, s in enumerate(st):
+        r, _z = rig.radius_height(at(s.frame))
+        side = [f for f in dx["files"] if os.path.basename(f).startswith(f"{i + 1:02d} ") and "side view" in f][0]
+        ents = dxf.read(open(side, encoding="ascii").read())
+        words = [e[1] for e in ents if e["type"] == "TEXT" and e.get("layer") == "DIMENSIONS"]
+        want = dxf.ascii_text("radius " + LD.length_text(r, PL.units(scene)))
+        _check(want in words, f"step {i + 1}: the DXF says {words}, the crane's readout '{want}'")
+        worst = max(worst, abs(LD.measures(s)["radius"] - r))
+    _check(worst < 1e-3, f"a step's radius is {worst * 1000:.1f} mm off the readout")
+    return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
+
+
 @line("lifting.make", "Lifting plan: make a crane from numbers", "0.2.159",
       what="Make a crane…: the AT-100's numbers with 5 boom sections and a 50 m boom made in the background into a "
            "library folder (model, equipment file with a SAMPLE chart, picture), placed beside the test crane, every "

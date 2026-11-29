@@ -31,19 +31,9 @@ def _mods():
 
 def _pdf_text(data: bytes) -> str:
     """Every page's drawing commands, unpacked (the words are in them)."""
-    out = []
-    i = 0
-    while True:
-        a = data.find(b"stream\n", i)
-        if a < 0:
-            break
-        b = data.find(b"\nendstream", a)
-        try:
-            out.append(zlib.decompress(data[a + 7:b]).decode("latin-1"))
-        except zlib.error:
-            pass
-        i = b + 1
-    return "\n".join(out)
+    import re
+    return "\n".join(zlib.decompress(m.group(1)).decode("cp1252", errors="replace")
+                     for m in re.finditer(rb">>\nstream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
 
 
 @pytest.fixture(scope="module")
@@ -61,14 +51,87 @@ def lift(tmp_path_factory):
 
 def test_steps_and_numbers(lift):
     BL, LP, PL, LZ = _mods()
+    from fresing_render.core import lifting_drawing as LD
+    from fresing_render.core import lifting_zones as Z
     sc, c, ld, wall, d = lift
     st, words = PL.steps(sc)
-    print(words, [(s.title, s.frame) for s in st])
+    titles = [s.title for s in st]
+    assert titles[0] == "Pick" and "Slew" in titles and titles[-1] == "Lower", titles
+    assert len(titles) == len(set(titles)) and not any("/" in t[-4:] for t in titles), titles   # 1/6 … 6/6: one step
+    frames = [s.frame for s in st]
+    assert frames == sorted(frames) and frames[0] == float(sc.frame_start)
+    at, _keys, _f = LP.reader(sc, c)
+    rig = BL.rig_of(c)
+    ck = LP.checks(sc, c, ld, clearance=False)
     for s in st:
-        m = __import__("fresing_render.core.lifting_drawing", fromlist=["x"]).measures(s)
-        print({k: v for k, v in m.items() if k not in ("pads",)})
-        print([g.kind + ":" + g.name for g in s.groups])
-    r = PL.write_pdf(sc, os.path.join(d, "plan.pdf"))
-    print(r)
-    r = PL.write_dxf(sc, os.path.join(d, "dxf"))
-    print(r)
+        m = LD.measures(s)
+        vals = at(s.frame)
+        r, z = rig.radius_height(vals)
+        assert m["radius"] == pytest.approx(r, abs=1e-6)
+        assert m["hook_height"] == pytest.approx(z, abs=1e-3)              # the crane stands on its ground
+        assert m["tip_height"] > m["hook_height"] and m["tail_swing"] > 1.0
+        assert m["spread_long"] > m["spread_trans"] > 3.0
+        forces = sorted(round(p.force) for p in Z.footprint(ck, vals))
+        assert sorted(round(p["force_kN"] * 1000.0) for p in m["pads"]) == forces
+        kinds = {g.kind for g in s.groups}
+        assert {"carrier", "outrigger", "superstructure", "counterweight", "boom", "hook", "load"} <= kinds, kinds
+        assert m["nearest"] == "SITE WALL" and m["clearance"] is not None
+    assert "Lift Pump skid" in words
+
+
+def test_the_pdf(lift):
+    BL, LP, PL, LZ = _mods()
+    sc, c, ld, wall, d = lift
+    st, _w = PL.steps(sc)
+    got = PL.write_pdf(sc, os.path.join(d, "plan.pdf"), paper="A3")
+    data = open(got["path"], "rb").read()
+    assert got["pages"] == 1 + len(st) == data.count(b"/Type /Page ")
+    assert data.count(b"/MediaBox [0 0 1190.551 841.89]") == got["pages"]
+    text = _pdf_text(data).replace("\\(", "(").replace("\\)", ")")
+    marks = text.count(core.SAMPLE_PAGE_MARK)
+    assert marks == got["pages"], marks                       # (never the text itself: pytest would diff megabytes)
+    want = ("Checked by", "Prepared with", "AT-40", "Pump skid", "Crane use", "Clearance", "Plan view", "Side view",
+            "No 3D picture")
+    missing = [w for w in want if w not in text]
+    assert not missing, missing
+    bad = [w for w in core.FORBIDDEN_WORDS if w.lower() in text.lower()]
+    assert not bad, bad
+    assert not got["picture"]
+    # the operator writes it next to the project's outputs
+    assert bpy.ops.fresing.lifting_plan_sheet("EXEC_DEFAULT", True, show=False) == {"FINISHED"}
+    assert os.path.isfile(PL.pdf_path(sc))
+
+
+def test_the_dxf_files(lift):
+    BL, LP, PL, LZ = _mods()
+    sc, c, ld, wall, d = lift
+    folder = os.path.join(d, "dxf")
+    os.makedirs(folder, exist_ok=True)
+    mine = os.path.join(folder, "01 my own notes – plan view.txt")
+    open(mine, "w").write("keep")
+    old = os.path.join(folder, "07 Old step – side view.dxf")          # an earlier export's file
+    open(old, "w").write("0\nEOF\n")
+    got = PL.write_dxf(sc, folder)
+    assert len(got["files"]) == 2 * got["steps"] and os.path.exists(mine) and not os.path.exists(old)
+    for f in got["files"]:
+        ents = dxf.read(open(f, encoding="ascii").read())
+        layers = {e["layer"] for e in ents}
+        assert {"CRANE", "LOAD", "DIMENSIONS"} <= layers, (f, layers)
+        if "plan view" in f:
+            assert {"PADS", "ZONE", "OBSTACLES"} <= layers
+    assert bpy.ops.fresing.lifting_plan_dxf("EXEC_DEFAULT", True, show=False) == {"FINISHED"}
+    assert os.path.isdir(PL.dxf_dir(sc))
+
+
+def test_outlines_and_the_pose_shown(lift):
+    BL, LP, PL, LZ = _mods()
+    sc, c, ld, wall, d = lift
+    PL.forget()
+    o = PL.live_outlines(sc)
+    assert o is not None and len(o["crane"]) >= 6 and o["load"] and o["obstacles"]
+    # the path changed after the check: one step, the pose shown
+    a = LP.path_anim(sc)
+    a.blocks[0].duration += 0.5
+    st, words = PL.steps(sc)
+    assert [s.title for s in st] == ["The pose shown"] and "out of date" in words
+    a.blocks[0].duration -= 0.5

@@ -35,7 +35,7 @@ from ..core import lifting_zones as Z
 from . import build, lifting
 
 MOST_STEPS = 24                       # pages: the pick + at most this many steps
-SUPPORT_DIRECTIONS = 512              # a part's outline points: the furthest in this many directions (3-D)
+SUPPORT_DIRECTIONS = 2048             # a part's outline points: the furthest in this many directions (3-D)
 PICTURE_WIDTH = 1400                  # px: the 3D picture is made at most this wide for the sheet
 
 ROLE_KIND = {"slew": "superstructure", "luff": "boom", "telescope": "boom", "extension": "boom", "knuckle": "boom",
@@ -110,7 +110,7 @@ class Parts:
 
     def __init__(self, scene, crane, load):
         from . import lifting_zones as LZ
-        self.scene, self.crane, self.load = scene, crane, load
+        self.crane_name = crane.name                # no Blender references kept: undo replaces the data
         self.rig = lifting.rig_of(crane)
         self.motion = LZ.motion_of(crane, self.rig)
         vals = lifting.values(scene, crane)
@@ -335,7 +335,7 @@ def rigging_words(load) -> str:
     for attr in ("sling", "shackle", "spreader"):
         v = str(getattr(load, attr, "") or "")
         if v:
-            gear.append(os.path.splitext(os.path.basename(v.rstrip("/\\")))[0])
+            gear.append(os.path.splitext(os.path.basename(v.rstrip("/\\")))[0].split(":")[-1])   # "builtin:SH-2"
     try:
         got = json.loads(load.rig_result) if load.rig_result else {}
     except ValueError:
@@ -428,7 +428,8 @@ def write_pdf(scene, path: str | None = None, paper: str | None = None, with_pic
 
 
 def _safe(s: str) -> str:
-    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", s).strip(" .") or "step"
+    """A step's title as part of a file name: no character Windows refuses, at most 60 long."""
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", s)[:60].strip(" .") or "step"
 
 
 def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dict:
@@ -471,3 +472,66 @@ def summary(scene) -> dict:
     """For tests and the PC check: the steps' numbers (no files)."""
     st, words = steps(scene)
     return {"words": words, "steps": [LD.measures(s) for s in st]}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the outlines in the 3D view (8 Lifting plan > Clearance & zones > Outlines from above)
+
+_LIVE: dict = {"pkey": None, "parts": None, "key": None, "data": None, "at": 0.0}
+
+
+def outlines(scene, crane, load, vals=None) -> dict:
+    """The plan view's outlines at ``vals`` (default: now) as world x-y polygons: {"z": the ground, "crane": [...],
+    "load": [...], "obstacles": [...]} – what the 3D view draws on the ground."""
+    from . import lifting_zones as LZ
+    pkey = LZ.fingerprint(scene, crane, load)
+    if _LIVE["pkey"] != pkey or _LIVE["parts"] is None:
+        _LIVE.update(pkey=pkey, parts=Parts(scene, crane, load))
+    parts = _LIVE["parts"]
+    vals = vals if vals is not None else lifting.values(scene, crane)
+    rig = parts.rig
+    ground = float(LZ._flat_to_world(crane, rig, (0.0, 0.0))[2])
+    out = {"z": ground + LZ.LIFT_GAP, "crane": [], "load": [], "obstacles": []}
+    for g in parts.groups(vals):
+        o = LD.outline(np.asarray(g.points)[:, :2])
+        if len(o) >= 3:
+            out["load" if g.kind in LD.LOAD_KINDS else "crane"].append(o)
+    try:
+        clr = LZ.clearance_for(scene, crane, load)
+        for g in _obstacles(clr):
+            o = LD.outline(np.asarray(g.points)[:, :2])
+            if len(o) >= 3:
+                out["obstacles"].append(o)
+    except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
+        pass
+    return out
+
+
+def live_outlines(scene):
+    """``outlines`` at the pose shown, looked at most every ``lifting_path.LIVE_EVERY`` s and worked out only on a
+    change; None without a crane."""
+    import time
+    from . import lifting_path as LP
+    now = time.perf_counter()
+    if _LIVE["data"] is not None and now - _LIVE["at"] < LP.LIVE_EVERY:
+        return _LIVE["data"]
+    crane, load = lifting.active_crane(scene), lifting.active_load(scene)
+    if crane is None or crane.root is None:
+        return None
+    try:
+        key = LP._live_key(scene, crane, load)
+    except Exception:  # noqa: BLE001
+        return None
+    _LIVE["at"] = now
+    if key == _LIVE["key"] and _LIVE["data"] is not None:
+        return _LIVE["data"]
+    try:
+        data = outlines(scene, crane, load)
+    except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
+        data = None
+    _LIVE.update(key=key, data=data)
+    return data
+
+
+def forget() -> None:
+    _LIVE.update(pkey=None, parts=None, key=None, data=None, at=0.0)

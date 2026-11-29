@@ -73,7 +73,10 @@ def encode(s: str) -> bytes:
 
 def _n(x: float) -> str:
     """A number for the content stream: short, never '-0' or an exponent."""
-    v = round(float(x), 3)
+    v = float(x)
+    if not math.isfinite(v):
+        return "0"
+    v = round(v, 3)
     if v == 0:
         return "0"
     s = f"{v:.3f}".rstrip("0").rstrip(".")
