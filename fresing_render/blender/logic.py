@@ -505,7 +505,8 @@ def reads_hidden(fn):
 
     @functools.wraps(fn)
     def run(*args, **kw):
-        with awake():
+        scene = args[0] if args and isinstance(args[0], bpy.types.Scene) else None
+        with awake(scene):
             return fn(*args, **kw)
     return run
 

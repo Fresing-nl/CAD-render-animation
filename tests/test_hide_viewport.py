@@ -185,7 +185,7 @@ def test_a_measurement_on_a_hidden_part_follows_it(scene):
 
 
 def test_the_readers_of_hidden_parts_are_woken():
-    from fresing_render.blender import states, surroundings, weld_cad, welds
-    for fn in (welds.find, welds.rebuild, welds.carry_over, weld_cad.detect, weld_cad.carry_over, states.explode,
-               surroundings._model_box):
+    from fresing_render.blender import machining, states, surroundings, weld_cad, welds
+    for fn in (machining.sample, welds.find, welds.rebuild, welds.carry_over, weld_cad.detect, weld_cad.carry_over,
+               states.explode, surroundings._model_box):
         assert hasattr(fn, "__wrapped__"), fn.__name__
