@@ -5,6 +5,45 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.290 – 29 Nov 2026 – Light pictures and 360° photos from the Fresing assets pack (task 0361)
+
+- **Ready for the Fresing assets pack's light.** In a project made with the pack, the light looks take the pack's own
+  light pictures under the same names; a project made without it looks exactly as before.
+- **Fresing 360° photos in the photo list.** With the pack installed, the list next to **Photo** shows the pack's
+  360° photos first, marked **Fresing** with a small picture. A photo you pick is kept inside the project, so it
+  opens with it on a PC without the pack too. Nothing changes until a pack is installed.
+
+## 0.2.289 – 29 Nov 2026 – Coolant liquid: Esc stops the playback only, Flow starts the work-out (task 0392)
+
+- **Esc no longer stops the liquid.** While the coolant liquid is being worked out, Esc stops the playback as it does
+  everywhere else; only **Cancel** stops the work-out.
+- **Flow acts like the other liquid settings.** Changing Flow after the liquid was worked out now starts the
+  work-out again by itself, instead of only saying "Not worked out for this Build yet".
+- Cancel's tooltip and the guide now say that the work-out starts again when you build again, change a setting or
+  press Work out the liquid.
+
+## 0.2.288 – 29 Nov 2026 – Hoses and cables: ID bands, cables inside drag chains, CAD ropes and links (task 0376)
+
+- **ID band on hydraulic hoses.** A hydraulic hose can carry a coloured band near each end (4 Motion > Hoses and drag
+  chains > ID band: none, red, blue, yellow, green, white). It is part of the hose's look, so it follows the hose
+  through every motion.
+- **Cables inside drag chains.** Open and half-open chains are now drawn with cables inside (on by default for a chain
+  drawn by the app). Untick "Cables inside" to leave them out. Closed steel chains have no opening to fill.
+- **A rope from the CAD file keeps its own size.** Its diameter as measured in the model stays (size "As measured in
+  the CAD file") when it lies within the rope table. The bend warning now names the rope's Ø and the sheave's D/d, and
+  no longer warns about the model's own sheaves.
+- **Drag chains from CAD links** show the pitch and link size read from the links.
+- **Client view:** hoses and cables play, render and go into the render queue with their looks (now tested). The web
+  3D model shows hose looks in plain colour (they were drawn with cable stripes).
+
+## 0.2.287 – 29 Nov 2026 – Messages in every workspace, lead motions keep the animation in the Client view (task 0389)
+
+- **Messages where you are.** The note that a project is from a newer app (look only) and the app's last message now
+  show under Live preview in the left panel, in every workspace – not only under 1 Import.
+- **Client view: a lead motion no longer loses the animation.** The animation is set aside while the lead motion moves
+  the machine; Back to start puts it back and Play works again.
+- **Play shows Pause while it plays** in the Client view, and "Model updated…" no longer shows twice.
+
 ## 0.2.286 – 29 Nov 2026 – Client view lock, Back to the Fresing window, F12 in Full access (task 0388)
 
 - **Menu Search is off outside Full access.** In the Client view, Edit > Menu Search (F3) could find Blender's own

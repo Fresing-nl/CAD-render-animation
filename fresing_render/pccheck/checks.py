@@ -1830,7 +1830,8 @@ def motion_flex_avoid(ctx):
            "the tube is drawn that thick, each kind has its own look (one shared material per kind and colour), a "
            "number typed by hand makes the size Custom. On the gantry a drawn drag chain is open, closed, half-open and "
            "steel in turn: links one pitch apart, its moving end on its bracket as X travels. A small processor render "
-           "of the six hoses")
+           "of the six hoses. Task 0376: the hydraulic hose gets a red ID band near each end (its look draws it, the "
+           "tube knows its length); open, half-open and steel chains have cables inside, a closed one none")
 def motion_flex_kinds(ctx):
     import numpy as np
 
@@ -1854,6 +1855,7 @@ def motion_flex_kinds(ctx):
         _check(not it.problem, f"'{name}': {it.problem}")
     _check(worst < 1e-4, f"a hose is drawn {worst * 1000:.2f} mm off its size's diameter")
     _check(len(looks) == len(names), "two kinds share one look")
+    band = tour._band_check(scene, _banded(scene, names))          # task 0376: the ID band
     it = flex.find(scene, names[2])
     it.diameter = it.diameter + 0.001
     _check(it.size == "CUSTOM", "a diameter typed by hand did not make the size Custom")
@@ -1890,9 +1892,20 @@ def motion_flex_kinds(ctx):
             chord = max(chord, float(np.abs(np.linalg.norm(np.diff(pins, axis=0), axis=1) - it.pitch).max()))
             end = max(end, float(np.linalg.norm(pins[-1] - drawn.world_spot(it.b_part, it.b_point, (1, 0, 0))[0])))
             _check(not it.problem, f"{kid.lower()} chain, X at {x * 1000:.0f} mm: {it.problem}")
+            faces = tour._fill_faces(scene, it)        # task 0376: cables inside an open chain
+            _check((faces > 0) == (kid != "CLOSED"), f"the {kid.lower()} chain has {faces} cable faces inside")
     _check(chord < 1e-5 and end < 1e-4, f"chain types: links {chord * 1000:.4f} mm off, end {end * 1000:.3f} mm off")
-    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; 4 chain types: links to {chord * 1000:.4f} mm; "
-            f"render {info['seconds']} s")
+    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; {band}; 4 chain types: links to "
+            f"{chord * 1000:.4f} mm, cables inside the open ones; render {info['seconds']} s")
+
+
+def _banded(scene, names):
+    """Task 0376: the kind row's hydraulic hose with the tour's red ID band."""
+    from ..blender import flex, tour
+    it = flex.find(scene, tour.KIND_BAND[0])
+    _check(it is not None and it.name in names, "the hydraulic hose of the kind row is missing")
+    it.id_band = tour.KIND_BAND[1]
+    return it
 
 
 @line("motion.paths", "A cable runs over sheaves, rollers and a chute", "0.2.80",

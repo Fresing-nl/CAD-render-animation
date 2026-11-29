@@ -2409,7 +2409,7 @@ def drawn_motion(a, cable_joint: str) -> None:
 
 
 @tour_set("flex_drawn", "Hoses, a chain and a cable drawn by clicking", "test_flex_hoses_a.step",
-          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.230")
+          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.288")
 def build_flex_drawn(b: Build):
     from mathutils import Vector
 
@@ -2436,6 +2436,7 @@ def build_flex_drawn(b: Build):
     _check((hose, chain, rope) == (DRAWN_HOSE, DRAWN_CHAIN, DRAWN_CABLE), f"named {hose}, {chain}, {rope}")
     # task 0243: standard kinds – a row of one hose per kind, the chain closed, the rope galvanised
     kind_row_setup(sc, hoses)
+    flex.find(sc, KIND_BAND[0]).id_band = KIND_BAND[1]       # task 0376: an ID band near each end
     flex.find(sc, DRAWN_CHAIN).chain_kind = DRAWN_CHAIN_TYPE
     cab = paths.find(sc, DRAWN_CABLE)
     cab.cable_kind = "ROPE"
@@ -2558,6 +2559,9 @@ def _tube_radius(scene, item) -> float:
     return float(np.linalg.norm(near - np.outer(near @ tan, tan), axis=1).max())
 
 
+KIND_BAND = ("Hydraulic hose", "RED")       # task 0376: the hydraulic hose of the kind row has a red ID band
+
+
 def check_flex_kinds(scene) -> str:
     """Task 0243: one drawn hose per kind – the size's Ø drawn (to 0.1 mm), the kind's look (one shared material per
     kind and colour), the hose patterns' numbers; the rope's kind and colour."""
@@ -2586,7 +2590,43 @@ def check_flex_kinds(scene) -> str:
     cab = paths.find(scene, DRAWN_CABLE)
     _check(cab.cable_kind == "ROPE" and cab.part.get("fr_group_manual") == "Wire ropes, galvanised"
            and abs(cab.diameter - 0.016) < 1e-6, "the drawn rope is not a galvanised wire rope of 16 mm")
-    return f"{len(KIND_ROW)} kinds, each Ø as its size to {worst * 1000:.3f} mm, one look per kind; the rope galvanised"
+    band = _band_check(scene, flex.find(scene, KIND_BAND[0]))
+    return (f"{len(KIND_ROW)} kinds, each Ø as its size to {worst * 1000:.3f} mm, one look per kind; the rope "
+            f"galvanised; {band}")
+
+
+def _band_check(scene, it) -> str:
+    """Task 0376: the hose's ID band – its numbers on the part, the band's nodes in its look, the tube's length."""
+    import bpy
+    import numpy as np
+
+    from ..core import flex_kinds
+    from . import cable_looks
+    _check(it is not None and it.id_band == KIND_BAND[1], "the hydraulic hose has no ID band")
+    look = list(it.part.get(cable_looks.BAND_PROP, ()))
+    _check(len(look) == 4 and abs(look[3] - flex_kinds.band_width(it.diameter)) < 1e-6,
+           "the ID band's numbers are not on the hose")
+    mat = it.part.material_slots[0].material
+    _check(cable_looks.NODE_BAND in cable_looks.nodes_of(mat), "the hose's look draws no ID band")
+    _update()
+    me = it.part.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    _check(cable_looks.LEN_ATTR in me.attributes, "the hose's tube has no length for its ID band")
+    length = np.empty(len(me.vertices))
+    me.attributes[cable_looks.LEN_ATTR].data.foreach_get("value", length)
+    off = abs(float(length.max()) - float(it.length))
+    _check(off < 0.01 * float(it.length), f"the tube is {off * 1000:.1f} mm off the hose's length")
+    return f"a red ID band {look[3] * 1000:.0f} mm wide near each end (tube length to {off * 1000:.1f} mm)"
+
+
+def _fill_faces(scene, it) -> int:
+    """Task 0376: how many faces of the chain are its cables inside (material slot 1)."""
+    import bpy
+    import numpy as np
+    _update()
+    me = it.part.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    mi = np.empty(len(me.polygons), int)
+    me.polygons.foreach_get("material_index", mi)
+    return int((mi == 1).sum())
 
 
 def check_chain_types(scene) -> str:
@@ -2601,11 +2641,16 @@ def check_chain_types(scene) -> str:
     frames = (scene.frame_start, (scene.frame_start + scene.frame_end) // 2 - 10, scene.frame_end)
     chord = end = 0.0
     try:
+        filled = []
         for kid in ("OPEN", "CLOSED", "HALF", "STEEL"):
             it.chain_kind = kid
             sz = flex_kinds.size(kid, it.size_id)
             _check(sz is not None and abs(it.pitch - sz.pitch) < 1e-6 and abs(it.width - sz.width) < 1e-6,
                    f"the {kid.lower()} chain does not have its size's numbers")
+            faces = _fill_faces(scene, it)                 # task 0376: cables inside, not in a closed chain
+            _check((faces > 0) == (kid != "CLOSED"), f"the {kid.lower()} chain has {faces} cable faces inside")
+            if faces:
+                filled.append(kid.lower().replace("half", "half-open"))
             for f in frames:
                 scene.frame_set(f)
                 _update()
@@ -2622,7 +2667,7 @@ def check_chain_types(scene) -> str:
     _check(chord < 1e-5, f"a link is {chord * 1000:.4f} mm off its link length")
     _check(end < 1e-4, f"the chain's moving end is {end * 1000:.3f} mm off its bracket")
     return f"open, closed, half-open and steel: links one pitch apart to {chord * 1000:.4f} mm, end on its bracket " \
-           f"to {end * 1000:.3f} mm"
+           f"to {end * 1000:.3f} mm; cables inside the {', '.join(filled)} chain"
 
 
 def check_drawn_replace(scene) -> str:
@@ -5604,14 +5649,16 @@ stop("drawn_replace", MOTION, "flex_drawn", "Replaced CAD parts are hidden",
 stop("flex_kinds", MOTION, "flex_drawn", "Hose and cable kinds and sizes",
      "Behind the arm on the base, six drawn arches in three rows, one per kind: a black hydraulic hose with a white printed line, "
      "a steel-braided hose (a woven steel look), a blue pneumatic tube, a black spiral sleeve over a hose, a grey "
-     "machine cable and a black power cable. The drawn rope on the right is a galvanised 16 mm wire rope (duller than bright steel).",
-     where="4 Motion > Hoses and drag chains > Kind · Colour · Size", shot="Tour: drawn hose, chain and cable",
-     since="0.2.182", changed="0.2.211", check=check_flex_kinds)
+     "machine cable and a black power cable. The hydraulic hose has a red ID band near each end. The drawn rope on "
+     "the right is a galvanised 16 mm wire rope (duller than bright steel).",
+     where="4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band", shot="Tour: drawn hose, chain and cable",
+     since="0.2.182", changed="0.2.288", check=check_flex_kinds)
 stop("chain_types", MOTION, "flex_drawn", "Drag chain types",
      "The drawn chain on the gantry is a closed chain now: lids top and bottom, a closed tube. Its Type can be "
-     "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before.",
+     "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, "
+     "half-open and steel show a row of dark cables inside (Cables inside).",
      where="4 Motion > Hoses and drag chains > Type", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.182", changed="0.2.215", check=check_chain_types, auto="clip")
+     since="0.2.182", changed="0.2.288", check=check_chain_types, auto="clip")
 stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "Left, the winch: the wire comes off the drum wrap by wrap and the level wind goes along with it, so the wire "
      "runs straight to its sheave. Right, the carousel: its top layer gets smaller turn by turn (paid out "
