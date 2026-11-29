@@ -1,6 +1,6 @@
 # 0382 – 3D page light calibration (0369's open points, hunt 9 row 15, 0218 slice panel)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0382-web3d-light-calibration`
+**Who:** worker · **Status:** running · **Branch:** `task/0382-web3d-light-calibration`
 **Started by:** lead, 29 Nov 2026 (0369's open points; 0353 done) · **Model:** Opus · effort Medium
 **Area:** Web 3D – `blender/web3d.py`, `web3d_env.py`, `core/web3d.py`, `web/fr_page.js` and the page tests.
 **Not:** `ui_web3d.py`, `ops_make.py` (0393 beside you), `world.py` (0361; it touches `web3d_env.py` only after you
