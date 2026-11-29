@@ -1043,3 +1043,76 @@ def link_mesh(kind: str, pitch: float, width: float, height: float) -> tuple:
     pieces.append(prism(top + (0.0, r - bar), -inner, inner))
     pieces.append(prism(bottom + (0.0, -r), -inner, inner))
     return _join(pieces)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# task 0376: cables drawn inside an open or half-open chain the app draws; the size of a chain's CAD links
+# ---------------------------------------------------------------------------------------------------------------
+
+FILL_TYPES = ("OPEN", "HALF", "STEEL")      # the cables show through these links (a closed chain hides them)
+FILL_MAX = 8                                 # cables side by side at most
+
+
+@dataclass
+class Fill:
+    """How the cables lie in one link's opening (pin frame: z across the chain, y from the fixed run towards the
+    moving run, both through the link's middle): ``cols`` x ``rows`` cables of Ø ``size``, centres ``gap_z`` /
+    ``gap_y`` apart, the grid centred at z = 0, y = 0. ``cols`` 0 = no cables."""
+    cols: int = 0
+    rows: int = 0
+    size: float = 0.0
+    gap_z: float = 0.0
+    gap_y: float = 0.0
+    half_z: float = 0.0             # the opening: |z| up to this, |y| up to ``half_y`` (from link_mesh's numbers)
+    half_y: float = 0.0
+
+
+def opening(kind: str, width: float, height: float) -> tuple:
+    """(half width, half height) of the clear room inside a link of ``link_mesh`` (between the side plates' inner
+    faces and the crossbars / lids / tubes)."""
+    kind = kind if kind in LINK_TYPES else "OPEN"
+    r = 0.5 * height
+    if kind == "STEEL":
+        t = min(max(0.05 * width, 0.002), 0.15 * width)
+        return 0.5 * width - t, r - 2.0 * 0.13 * height
+    t = min(max(0.06 * width, 0.0006), 0.2 * width)
+    return 0.5 * width - 2.0 * t, r - 0.16 * height
+
+
+def fill_layout(kind: str, width: float, height: float) -> Fill:
+    """The cables a chain of this type and size is drawn with (row B): one row of round cables as thick as about
+    70 % of the opening's height (two rows when that would be over 30 mm), as many as fit side by side with a
+    15 % gap (at most ``FILL_MAX``), all inside the opening with room to spare. A closed chain gets none."""
+    kind = kind if kind in LINK_TYPES else "OPEN"
+    if kind not in FILL_TYPES or width <= 0.0 or height <= 0.0:
+        return Fill()
+    hz, hy = opening(kind, width, height)
+    if hz <= 0.0 or hy <= 0.0:
+        return Fill()
+    rows, d = 1, 0.7 * 2.0 * hy
+    if d > 0.03:
+        rows, d = 2, 0.42 * 2.0 * hy
+    gap = 1.15 * d
+    cols = int(min(FILL_MAX, max(0, math.floor((2.0 * hz - d) / gap) + 1)))
+    if cols < 1:
+        return Fill(half_z=hz, half_y=hy)
+    return Fill(cols, rows, d, gap, gap if rows > 1 else 0.0, hz, hy)
+
+
+def fill_centres(fill: Fill) -> np.ndarray:
+    """(cols * rows, 2) the cables' centres (z, y) in the pin frame."""
+    if fill.cols <= 0:
+        return np.zeros((0, 2))
+    z = (np.arange(fill.cols) - 0.5 * (fill.cols - 1)) * fill.gap_z
+    y = (np.arange(fill.rows) - 0.5 * (fill.rows - 1)) * fill.gap_y
+    zz, yy = np.meshgrid(z, y)
+    return np.stack([zz.reshape(-1), yy.reshape(-1)], axis=1)
+
+
+def link_size(points_in_pin_frame) -> tuple:
+    """(width, height) of CAD links from their mesh points put in their pin frames (``local @ point``): the extent
+    across the chain (z) and the thickness of one run (y)."""
+    p = np.asarray(points_in_pin_frame, float).reshape(-1, 3)
+    if not len(p):
+        return 0.0, 0.0
+    return float(p[:, 2].max() - p[:, 2].min()), float(p[:, 1].max() - p[:, 1].min())

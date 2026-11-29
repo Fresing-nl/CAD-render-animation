@@ -1097,8 +1097,12 @@ def test_a_chain_drawn_as_one_solid_gets_links(chains):
     assert it.count == round((0.5 + 0.3 + math.pi * 0.08) / it.pitch)
     link = bpy.data.objects[f"{flex.MADE_LINK} ENERGY CHAIN"]
     assert link.hide_render and link.hide_viewport
+    assert it.fill_cables                          # task 0376: a new chain has cables inside (material slot 1) …
     pts, slots, mesh_slots = drawn(part)
-    assert len(pts) == it.count * len(link.data.vertices) and mesh_slots == 1 and len(slots) == 1
+    assert len(pts) > it.count * len(link.data.vertices) and mesh_slots == 1 and len(slots) == 2
+    it.fill_cables = False                         # … without them: only the links
+    pts, slots, mesh_slots = drawn(part)
+    assert len(pts) == it.count * len(link.data.vertices) and mesh_slots == 1 and len(slots) == 2
     # the links lie along the band: every drawn point within the band's reach of its outline
     band = own_points(part) @ np.array(part.matrix_world.to_3x3()).T + np.array(part.matrix_world.translation)
     assert pts.min(axis=0) == pytest.approx(band.min(axis=0), abs=0.012)

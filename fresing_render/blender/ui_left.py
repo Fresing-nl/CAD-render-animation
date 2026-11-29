@@ -327,9 +327,39 @@ def client_play(context) -> bool:
     stands where Build & play is."""
     try:
         from . import animation, workspaces
-        return bool(workspaces.locked(context.scene) and context.scene.get(animation.PRINT) is not None)
+        sc = context.scene
+        return bool(workspaces.locked(sc) and (sc.get(animation.PRINT) is not None or sc.get("fr_lead_rebuild")))
     except Exception:  # noqa: BLE001
         return False
+
+
+def play_button(layout, context, strip_form: bool) -> None:
+    """The Client view's Play ⇄ Pause (task 0389); while a lead motion has set the Build aside, Back to start."""
+    if context.scene.get("fr_lead_rebuild"):
+        layout.operator("fresing.lead_back_to_start", text="" if strip_form else "Back to start to play",
+                        icon="LOOP_BACK")
+        return
+    playing = bool(getattr(context.screen, "is_animation_playing", False))
+    layout.operator("screen.animation_play", text="" if strip_form else ("Pause" if playing else "Play"),
+                    icon="PAUSE" if playing else "PLAY")
+
+
+def messages(context) -> list:
+    """Task 0389 (hunt 9 row 8): what a user must see whatever workspace is on – the look-only note and the scene's
+    last message (not twice: skipped when the import report already says it)."""
+    out = []
+    try:
+        from . import compat
+        note = compat.blocked(context.scene)
+        if note:
+            out.append(("ERROR", note))
+    except Exception:  # noqa: BLE001
+        pass
+    s = getattr(context.scene, "fresing", None)
+    msg = getattr(s, "last_message", "") if s is not None else ""
+    if msg and msg != getattr(s, "report_title", "") and msg not in [t for _i, t in out]:
+        out.append(("INFO", msg))
+    return out
 
 
 def has_animation(context) -> bool:
@@ -361,7 +391,7 @@ class FRESING_PT_left_quick(LeftPanel, bpy.types.Panel):
             sub.enabled = anim
             if client_play(context):
                 sub.enabled = True
-                sub.operator("screen.animation_play", text="", icon="PLAY")
+                play_button(sub, context, True)
             else:
                 sub.operator("fresing.anim_build", text="", icon="PLAY").play = True
             col.operator("fresing.settings", text="", icon="PREFERENCES")     # task 0271
@@ -374,11 +404,13 @@ class FRESING_PT_left_quick(LeftPanel, bpy.types.Panel):
         sub.enabled = anim
         if client_play(context):
             sub.enabled = True
-            sub.operator("screen.animation_play", text="Play", icon="PLAY")
+            play_button(sub, context, False)
         else:
             sub.operator("fresing.anim_build", text="Build & play", icon="PLAY").play = True
         row.operator("fresing.settings", text="", icon="PREFERENCES")         # task 0271: Fresing Settings
         row.operator("fresing.left_fold", text="", icon="TRIA_LEFT")
+        for icon, text in messages(context):             # task 0389: seen in every workspace
+            ui.wrap(layout, context, text, icon=icon)
 
 
 class FRESING_OT_left_fold(bpy.types.Operator):

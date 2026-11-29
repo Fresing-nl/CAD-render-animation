@@ -2809,6 +2809,19 @@ def _cable_edited(self, context):
     _cable_changed(self, context)
 
 
+def _band_picked(self, context):
+    """Task 0376: an ID band colour was picked: the hose part's band numbers (its shared look draws it)."""
+    if context is None or context.scene is None or self.get("_busy"):
+        return
+    from . import kinds
+    kinds.band_changed(context.scene, self)
+
+
+def _band_items():
+    from ..core import flex_kinds
+    return flex_kinds.band_items()
+
+
 _COLOUR_TIP = "The colour of this kind. One look per kind and colour, shared by every item that has it (3 Looks shows it as a group)"
 _SIZE_TIP = ("A standard size of this kind: it sets the diameter and the smallest bend at once (a chain: width, "
              "height, link length and bend radius). Custom = your own numbers; changing a number sets Custom")
@@ -2878,6 +2891,17 @@ class FRFlex(bpy.types.PropertyGroup):
                          set=_colour_set)
     size_id: StringProperty(default="")
     size: EnumProperty(name="Size", description=_SIZE_TIP, items=_size_items, get=_size_get, set=_size_set)
+    # ---- task 0376 ----
+    id_band: EnumProperty(
+        name="ID band", default="NONE", update=_band_picked,
+        description="A coloured band printed round a hydraulic hose near each end, as makers mark hoses to tell "
+                    "circuits apart. It is part of the hose's look: no extra part",
+        items=_band_items())
+    fill_cables: BoolProperty(
+        name="Cables inside", default=False, update=_flex_changed,
+        description="On: the app draws a row of cables inside an open or half-open chain (or a steel one), so it "
+                    "does not look empty. Off: the chain is drawn empty, for example when the CAD model has its "
+                    "own cables or hoses in it. New chains start with it on")
     # ---- hose / cable ----
     length: FloatProperty(
         name="Length", unit="LENGTH", default=0.5, min=0.001, soft_max=20.0, precision=4, update=_flex_changed,

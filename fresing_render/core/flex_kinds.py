@@ -296,3 +296,83 @@ def pattern_look(kind_id: str, diameter: float) -> list | None:
         carriers = 12 if d < 0.012 else 16 if d < 0.025 else 24
         return [3.2 * d, float(carriers), 0.5, PATTERNS["BRAID"]]
     return [0.9 * d, 1.0, 0.78, PATTERNS["SLEEVE"]]
+
+
+# ---- task 0376 row C: a hydraulic hose's printed ID band near each end ------------------------------------------
+# The band is a ring of colour round the hose near each fitting (makers print or sleeve it there to tell circuits
+# apart). One look per kind and colour stays shared: the band's colour and size are numbers on the hose part
+# (``fr_hose_band`` = [r, g, b, w] in scene-linear colour, w = the band's width in m), read by the material.
+BAND_COLOURS = (("NONE", "None", ""), ("RED", "Red", "#C8102E"), ("YELLOW", "Yellow", "#F2B800"),
+                ("BLUE", "Blue", "#1C57B0"), ("GREEN", "Green", "#2A8A3C"), ("WHITE", "White", "#E8E8E4"))
+BAND_KINDS = ("HYDRAULIC",)                  # the kinds whose hose has a printed ID band to pick
+
+
+def band_items() -> list:
+    """(id, label, description, icon, number) for the ID band's drop-down; NONE = 0 (every older hose)."""
+    return [(bid, label, ("No ID band" if bid == "NONE" else f"A {label.lower()} band near each end"), "", i)
+            for i, (bid, label, _hexv) in enumerate(BAND_COLOURS)]
+
+
+def band_width(diameter: float) -> float:
+    """m: how wide the ID band is along the hose (and how far it starts from each end): 1.2 x the hose's Ø, at
+    least 20 mm – a band a person can see beside the fitting."""
+    return max(0.02, 1.2 * float(diameter))
+
+
+def band_look(band_id: str, diameter: float, srgb_to_linear=None) -> list | None:
+    """The 4 numbers of ``fr_hose_band``: [r, g, b (scene linear), band width m]; None for no band."""
+    hexv = next((h for b, _l, h in BAND_COLOURS if b == band_id), "")
+    if not hexv:
+        return None
+    rgb = _hex(hexv)
+    if srgb_to_linear is not None:
+        rgb = tuple(srgb_to_linear(c) for c in rgb)
+    return [float(rgb[0]), float(rgb[1]), float(rgb[2]), band_width(diameter)]
+
+
+def in_band(s, length, width):
+    """1 where a point ``s`` metres along a hose of ``length`` lies on an ID band (``[w, 2 w)`` from either end),
+    else 0 – the formula the material draws (NumPy arrays or numbers)."""
+    import numpy as np
+    s = np.asarray(s, float)
+    w = float(width)
+    near = ((s >= w) & (s < 2.0 * w)) | ((length - s >= w) & (length - s < 2.0 * w))
+    out = (near & (float(length) > 0.0) & (w > 0.0)).astype(float)
+    return float(out) if np.ndim(out) == 0 else out
+
+
+# ---- task 0376 row D: a CAD rope keeps its measured diameter --------------------------------------------------
+ROPE_SHEAVE_RATIO = 20.0          # D/d at least (ISO 4308-1 / FEM 1.001 group M5): bend to the rope's middle 10 d
+CAD_SIZE = "CAD"                  # the size id of "As measured in the CAD file" (a CAD rope within the table)
+
+
+def table_range(kind_id: str) -> tuple:
+    """(smallest, largest) outer diameter of a kind's standard sizes, m; (0, 0) without sizes."""
+    k = get(kind_id)
+    if k is None or not k.sizes or k.family == "chain":
+        return 0.0, 0.0
+    ods = [s.od for s in k.sizes]
+    return min(ods), max(ods)
+
+
+def keeps_cad_diameter(kind_id: str, cad_diameter: float) -> bool:
+    """A CAD rope of this kind keeps its measured Ø (row D): a wire rope whose Ø lies within the table's range."""
+    if kind_id != "ROPE" or not cad_diameter or cad_diameter <= 0.0:
+        return False
+    lo, hi = table_range(kind_id)
+    return lo - 1e-6 <= cad_diameter <= hi + 1e-6
+
+
+def cad_bend(kind_id: str, diameter: float) -> float:
+    """m: the smallest bend the kind's rule gives a measured Ø (wire rope: 10 d, half of D = 20 d)."""
+    if kind_id == "ROPE":
+        return 0.5 * ROPE_SHEAVE_RATIO * float(diameter)
+    sz = nearest_size(kind_id, od=diameter)
+    return float(diameter) * (sz.bend / sz.od) if sz is not None and sz.od > 0.0 else 0.0
+
+
+def sheave_words(diameter: float, radius: float) -> str:
+    """'Ø 17.6 mm rope, sheave D/d 17.0' – which Ø and which sheave a bend warning checked (D to the rope's middle)."""
+    d = float(diameter)
+    ratio = 2.0 * float(radius) / d if d > 0.0 else 0.0
+    return f"Ø {d * 1000.0:.1f} mm rope, sheave D/d {ratio:.1f}"

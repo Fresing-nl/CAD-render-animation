@@ -337,6 +337,9 @@ def test_cable_kinds_set_look_group_and_size(folder):
     cab.cable_kind = "ROPE"
     assert cab.look == "ROPE" and cab.kind_colour == "BRIGHT" and cab.size_id
     assert cab.part.get("fr_group_manual") == "Wire ropes"
+    # task 0376 row D: a CAD rope within the table keeps its measured Ø ("As measured in the CAD file")
+    assert cab.size_id == K.CAD_SIZE and cab.diameter == pytest.approx(cab.cad_diameter, abs=1e-6)
+    cab.size = "R16"
     sz = K.size("ROPE", cab.size_id)
     assert cab.diameter == pytest.approx(sz.od, abs=1e-6) and cab.mbr == pytest.approx(sz.bend, abs=1e-6)
     cab.colour = "GALVANISED"
