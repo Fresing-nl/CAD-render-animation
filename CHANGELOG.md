@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.281 – 29 Nov 2026 – The 3D page window shows its Export button (task 0393)
+
+- Make > 3D page: **Export…**, **Open page** and the folder button are now the first buttons, right under the first lines, so they are never below the window's edge – whatever the settings under them hold (lead motions, Film ticks, views).
+- The two cut labels now fit: **Animation** and **Motion sliders** (before: "Include animati…", "Lead motions as slid…").
+
 ## 0.2.280 – 28 Nov 2026 – Start and windows: the welcome fits the splash, a new window is tidied, keys count as work (task 0377)
 
 - The welcome box on the start picture no longer cuts off its text and buttons: the lines wrap and the buttons fit.
