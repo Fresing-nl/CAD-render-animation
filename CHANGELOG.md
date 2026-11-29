@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.295 – 29 Nov 2026 – Quicker playback in big models without coolant (task 0398)
+
+- **Playing a big model is about 5 ms a frame quicker** when the project has no coolant liquid: the liquid no longer
+  looks through every part of the file at each frame (measured on the 11,000-part stress model: 5.3 ms → under
+  0.01 ms). Projects with liquid look and play as before.
+- The PC check's Stress run shows the new number "coolant frame handlers, no liquid".
+
 ## 0.2.294 – 29 Nov 2026 – Fresing Settings > Assets (task 0357)
 
 - **A new tab Assets in Fresing Settings** shows whether the Fresing assets pack is on this PC: its version, how many
