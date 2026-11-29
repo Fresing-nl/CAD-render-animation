@@ -1,0 +1,62 @@
+{
+ "type": "TROPICAL",
+ "mode": "mix",
+ "budget": "MEDIUM",
+ "set": [],
+ "spec": {
+  "hs": 1.0047001128446653,
+  "tp": 5.011351814592644,
+  "toward": 0.0,
+  "spread": 10,
+  "gamma": 1.0,
+  "swells": [
+   {
+    "hs": 1.0,
+    "tp": 11.0,
+    "toward": 30.0,
+    "spread": 50,
+    "gamma": 5.0
+   }
+  ],
+  "depth": 30.0,
+  "current": [
+   0.0,
+   0.0
+  ],
+  "chop": 0.4,
+  "seed": 107,
+  "height_scale": 1.0,
+  "ripples": 1.0,
+  "foam": 0.8,
+  "wind_bft": 4.0,
+  "rogue": null
+ },
+ "rows": 35,
+ "sizes": [
+  64.81,
+  11.27
+ ],
+ "bake": {
+  "frames": 720,
+  "cascades": 2,
+  "n": 256,
+  "sizes": [
+   64.81,
+   11.27
+  ],
+  "loop": 30.0,
+  "lam": 0.582,
+  "init_s": 0.3,
+  "fft_s": 16.8,
+  "write_s": 6.2,
+  "per_frame_ms": 32.0,
+  "mb": 578.6,
+  "codec": "ZIP",
+  "hs_modes": 0.231
+ },
+ "bake_wall_s": 23.4,
+ "lam_sines": 1.683,
+ "render_s": 33.9,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:36"
+}

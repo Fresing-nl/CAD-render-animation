@@ -1,0 +1,856 @@
+{
+ "types": [
+  {
+   "id": "NORTH_SEA",
+   "title": "North Sea",
+   "what": "Offshore wind and cable lay in the southern / central North Sea: a short, steep, grey-green wind sea with a little old swell from the north-west",
+   "wind_bft": 5,
+   "wind_ms": 9.3,
+   "fetch_km": 150.0,
+   "wind_sea": {
+    "hs": 1.96,
+    "tp": 6.8,
+    "gamma": 1.17,
+    "spread": 10,
+    "wavelength_deep": 71.2,
+    "wavelength_here": 70.9
+   },
+   "swells": [
+    {
+     "hs": 0.6,
+     "tp": 9.0,
+     "toward": -60.0,
+     "spread": 40
+    }
+   ],
+   "hs_total": 2.05,
+   "sea_state": 4,
+   "sea_state_name": "Moderate",
+   "depth": 35.0,
+   "current": {
+    "speed": 0.6,
+    "toward": 30.0
+   },
+   "look": "north_sea",
+   "colours": {
+    "deep": [
+     0.0045,
+     0.02,
+     0.028
+    ],
+    "scatter": [
+     0.016,
+     0.085,
+     0.075
+    ],
+    "under": [
+     0.028,
+     0.115,
+     0.125
+    ]
+   },
+   "clarity": 7.0,
+   "foam": 1.0,
+   "weather": [
+    "GREY_NORTH_SEA",
+    "CLEAR_DAY"
+   ]
+  },
+  {
+   "id": "ATLANTIC",
+   "title": "Atlantic swell",
+   "what": "West of Scotland / Ireland, Bay of Biscay, the Celtic Sea floating-wind sites: a long ocean swell under a moderate wind sea",
+   "wind_bft": 4,
+   "wind_ms": 6.7,
+   "fetch_km": 200.0,
+   "wind_sea": {
+    "hs": 1.0,
+    "tp": 5.0,
+    "gamma": 1.0,
+    "spread": 10,
+    "wavelength_deep": 39.2,
+    "wavelength_here": 39.2
+   },
+   "swells": [
+    {
+     "hs": 2.5,
+     "tp": 13.0,
+     "toward": 20.0,
+     "spread": 60
+    },
+    {
+     "hs": 0.8,
+     "tp": 9.5,
+     "toward": -50.0,
+     "spread": 35
+    }
+   ],
+   "hs_total": 2.81,
+   "sea_state": 5,
+   "sea_state_name": "Rough",
+   "depth": 120.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "atlantic",
+   "colours": {
+    "deep": [
+     0.0025,
+     0.012,
+     0.035
+    ],
+    "scatter": [
+     0.01,
+     0.07,
+     0.11
+    ],
+    "under": [
+     0.015,
+     0.08,
+     0.15
+    ]
+   },
+   "clarity": 18.0,
+   "foam": 1.0,
+   "weather": [
+    "CLEAR_DAY",
+    "SUNSET"
+   ]
+  },
+  {
+   "id": "BALTIC",
+   "title": "Baltic",
+   "what": "Baltic and other enclosed seas: short, steep, choppy waves with no swell, murky green water",
+   "wind_bft": 5,
+   "wind_ms": 9.3,
+   "fetch_km": 60.0,
+   "wind_sea": {
+    "hs": 1.39,
+    "tp": 5.0,
+    "gamma": 2.86,
+    "spread": 8,
+    "wavelength_deep": 38.9,
+    "wavelength_here": 38.9
+   },
+   "swells": [],
+   "hs_total": 1.39,
+   "sea_state": 4,
+   "sea_state_name": "Moderate",
+   "depth": 25.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "baltic",
+   "colours": {
+    "deep": [
+     0.006,
+     0.02,
+     0.018
+    ],
+    "scatter": [
+     0.02,
+     0.07,
+     0.045
+    ],
+    "under": [
+     0.04,
+     0.1,
+     0.07
+    ]
+   },
+   "clarity": 4.0,
+   "foam": 0.9,
+   "weather": [
+    "GREY_NORTH_SEA",
+    "SEA_MIST"
+   ]
+  },
+  {
+   "id": "HARBOUR",
+   "title": "Harbour / port basin",
+   "what": "Quayside work, load-out, a vessel alongside: small confused ripples (waves bounce off the quay walls), murky water, no swell",
+   "wind_bft": 3,
+   "wind_ms": 4.3,
+   "fetch_km": 1.5,
+   "wind_sea": {
+    "hs": 0.09,
+    "tp": 1.1,
+    "gamma": 3.3,
+    "spread": 2,
+    "wavelength_deep": 2.0,
+    "wavelength_here": 2.0
+   },
+   "swells": [
+    {
+     "hs": 0.08,
+     "tp": 6.0,
+     "toward": 90.0,
+     "spread": 4
+    }
+   ],
+   "hs_total": 0.12,
+   "sea_state": 2,
+   "sea_state_name": "Smooth (wavelets)",
+   "depth": 12.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "harbour",
+   "colours": {
+    "deep": [
+     0.007,
+     0.018,
+     0.016
+    ],
+    "scatter": [
+     0.02,
+     0.055,
+     0.04
+    ],
+    "under": [
+     0.05,
+     0.08,
+     0.06
+    ]
+   },
+   "clarity": 2.5,
+   "foam": 0.0,
+   "weather": [
+    "CLEAR_DAY",
+    "NIGHT_SHIFT",
+    "SNOW_QUAY"
+   ]
+  },
+  {
+   "id": "FJORD",
+   "title": "Sheltered fjord",
+   "what": "Fish farms, ferries, sheltered sites: almost glassy, dark deep water, cat's paws of wind",
+   "wind_bft": 2,
+   "wind_ms": 2.4,
+   "fetch_km": 4.0,
+   "wind_sea": {
+    "hs": 0.09,
+    "tp": 1.3,
+    "gamma": 2.77,
+    "spread": 6,
+    "wavelength_deep": 2.6,
+    "wavelength_here": 2.6
+   },
+   "swells": [],
+   "hs_total": 0.09,
+   "sea_state": 1,
+   "sea_state_name": "Calm (rippled)",
+   "depth": 200.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "fjord",
+   "colours": {
+    "deep": [
+     0.002,
+     0.01,
+     0.018
+    ],
+    "scatter": [
+     0.008,
+     0.05,
+     0.06
+    ],
+    "under": [
+     0.01,
+     0.06,
+     0.09
+    ]
+   },
+   "clarity": 12.0,
+   "foam": 0.0,
+   "weather": [
+    "SUNRISE",
+    "SEA_MIST",
+    "SNOW_QUAY"
+   ]
+  },
+  {
+   "id": "TROPICAL",
+   "title": "Tropical",
+   "what": "Offshore work in warm seas (South-East Asia, the Gulf of Mexico, West Africa): a steady trade wind sea and a gentle swell, clear turquoise water",
+   "wind_bft": 4,
+   "wind_ms": 6.7,
+   "fetch_km": 300.0,
+   "wind_sea": {
+    "hs": 1.0,
+    "tp": 5.0,
+    "gamma": 1.0,
+    "spread": 10,
+    "wavelength_deep": 39.2,
+    "wavelength_here": 39.2
+   },
+   "swells": [
+    {
+     "hs": 1.0,
+     "tp": 11.0,
+     "toward": 30.0,
+     "spread": 50
+    }
+   ],
+   "hs_total": 1.42,
+   "sea_state": 4,
+   "sea_state_name": "Moderate",
+   "depth": 30.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "tropical",
+   "colours": {
+    "deep": [
+     0.004,
+     0.035,
+     0.06
+    ],
+    "scatter": [
+     0.02,
+     0.2,
+     0.19
+    ],
+    "under": [
+     0.03,
+     0.25,
+     0.26
+    ]
+   },
+   "clarity": 30.0,
+   "foam": 0.8,
+   "weather": [
+    "HOT_CALM",
+    "CLEAR_DAY"
+   ]
+  },
+  {
+   "id": "STORM",
+   "title": "Storm",
+   "what": "A North Sea gale for 'what if' pictures and weather limits: high breaking waves, streaks of foam, spray",
+   "wind_bft": 9,
+   "wind_ms": 22.6,
+   "fetch_km": 200.0,
+   "wind_sea": {
+    "hs": 6.13,
+    "tp": 10.0,
+    "gamma": 3.3,
+    "spread": 8,
+    "wavelength_deep": 156.8,
+    "wavelength_here": 149.8
+   },
+   "swells": [
+    {
+     "hs": 2.0,
+     "tp": 12.0,
+     "toward": -30.0,
+     "spread": 40
+    }
+   ],
+   "hs_total": 6.45,
+   "sea_state": 7,
+   "sea_state_name": "High",
+   "depth": 45.0,
+   "current": {
+    "speed": 0.8,
+    "toward": 10.0
+   },
+   "look": "storm",
+   "colours": {
+    "deep": [
+     0.005,
+     0.016,
+     0.02
+    ],
+    "scatter": [
+     0.02,
+     0.07,
+     0.065
+    ],
+    "under": [
+     0.03,
+     0.09,
+     0.095
+    ]
+   },
+   "clarity": 4.0,
+   "foam": 1.0,
+   "weather": [
+    "STORM",
+    "THUNDERSTORM"
+   ]
+  },
+  {
+   "id": "GLASSY",
+   "title": "Glassy swell",
+   "what": "A calm morning after a storm: almost no wind, a long smooth swell, mirror-like water \u2013 for beauty shots",
+   "wind_bft": 1,
+   "wind_ms": 0.8,
+   "fetch_km": 10.0,
+   "wind_sea": {
+    "hs": 0.02,
+    "tp": 0.6,
+    "gamma": 1.0,
+    "spread": 10,
+    "wavelength_deep": 0.6,
+    "wavelength_here": 0.6
+   },
+   "swells": [
+    {
+     "hs": 1.4,
+     "tp": 12.0,
+     "toward": 0.0,
+     "spread": 75
+    }
+   ],
+   "hs_total": 1.4,
+   "sea_state": 4,
+   "sea_state_name": "Moderate",
+   "depth": 80.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "atlantic",
+   "colours": {
+    "deep": [
+     0.0025,
+     0.012,
+     0.035
+    ],
+    "scatter": [
+     0.01,
+     0.07,
+     0.11
+    ],
+    "under": [
+     0.015,
+     0.08,
+     0.15
+    ]
+   },
+   "clarity": 20.0,
+   "foam": 0.0,
+   "weather": [
+    "SUNRISE",
+    "SUNSET",
+    "HOT_CALM"
+   ]
+  },
+  {
+   "id": "LAKE",
+   "title": "Lake",
+   "what": "Inland water, reservoirs, a test pond: short ripples in the wind, fresh brown-green water",
+   "wind_bft": 3,
+   "wind_ms": 4.3,
+   "fetch_km": 3.0,
+   "wind_sea": {
+    "hs": 0.14,
+    "tp": 1.4,
+    "gamma": 3.3,
+    "spread": 8,
+    "wavelength_deep": 3.2,
+    "wavelength_here": 3.2
+   },
+   "swells": [],
+   "hs_total": 0.14,
+   "sea_state": 2,
+   "sea_state_name": "Smooth (wavelets)",
+   "depth": 15.0,
+   "current": {
+    "speed": 0.0,
+    "toward": 0.0
+   },
+   "look": "lake",
+   "colours": {
+    "deep": [
+     0.006,
+     0.016,
+     0.01
+    ],
+    "scatter": [
+     0.025,
+     0.06,
+     0.03
+    ],
+    "under": [
+     0.05,
+     0.075,
+     0.035
+    ]
+   },
+   "clarity": 3.0,
+   "foam": 0.3,
+   "weather": [
+    "CLEAR_DAY",
+    "SUNSET"
+   ]
+  },
+  {
+   "id": "SHALLOW",
+   "title": "Shallow coast",
+   "what": "Near-shore cable landfall, a sandbank, the Wadden: the waves feel the bottom (8 m) \u2013 shorter, steeper and slower than at sea",
+   "wind_bft": 5,
+   "wind_ms": 9.3,
+   "fetch_km": 80.0,
+   "wind_sea": {
+    "hs": 1.55,
+    "tp": 5.5,
+    "gamma": 2.27,
+    "spread": 8,
+    "wavelength_deep": 47.0,
+    "wavelength_here": 40.0
+   },
+   "swells": [
+    {
+     "hs": 0.6,
+     "tp": 9.0,
+     "toward": -60.0,
+     "spread": 40
+    }
+   ],
+   "hs_total": 1.66,
+   "sea_state": 4,
+   "sea_state_name": "Moderate",
+   "depth": 8.0,
+   "current": {
+    "speed": 0.4,
+    "toward": 90.0
+   },
+   "look": "north_sea",
+   "colours": {
+    "deep": [
+     0.0045,
+     0.02,
+     0.028
+    ],
+    "scatter": [
+     0.016,
+     0.085,
+     0.075
+    ],
+    "under": [
+     0.028,
+     0.115,
+     0.125
+    ]
+   },
+   "clarity": 3.0,
+   "foam": 1.0,
+   "weather": [
+    "GREY_NORTH_SEA",
+    "CLEAR_DAY"
+   ]
+  },
+  {
+   "id": "RIVER",
+   "title": "River (with 0311 M5)",
+   "what": "A river or estuary: the water flows (1.5 m/s), only small wind ripples; around piles and rocks it needs the flow map of 0311 M5",
+   "wind_bft": 3,
+   "wind_ms": 4.3,
+   "fetch_km": 0.4,
+   "wind_sea": {
+    "hs": 0.05,
+    "tp": 0.7,
+    "gamma": 3.3,
+    "spread": 6,
+    "wavelength_deep": 0.8,
+    "wavelength_here": 0.8
+   },
+   "swells": [],
+   "hs_total": 0.05,
+   "sea_state": 1,
+   "sea_state_name": "Calm (rippled)",
+   "depth": 6.0,
+   "current": {
+    "speed": 1.5,
+    "toward": 0.0
+   },
+   "look": "river",
+   "colours": {
+    "deep": [
+     0.01,
+     0.016,
+     0.01
+    ],
+    "scatter": [
+     0.04,
+     0.05,
+     0.025
+    ],
+    "under": [
+     0.08,
+     0.07,
+     0.035
+    ]
+   },
+   "clarity": 1.5,
+   "foam": 0.0,
+   "weather": [
+    "CLEAR_DAY"
+   ]
+  }
+ ],
+ "beaufort": [
+  {
+   "bft": 0,
+   "wind_ms": 0.0,
+   "hs_100km": 0.0,
+   "tp_100km": 0.0,
+   "gamma_100km": 1.0,
+   "hs_open": 0.0,
+   "tp_open": 0.0,
+   "code_100km": 0,
+   "code_open": 0
+  },
+  {
+   "bft": 1,
+   "wind_ms": 0.8,
+   "hs_100km": 0.02,
+   "tp_100km": 0.6,
+   "gamma_100km": 1.0,
+   "hs_open": 0.02,
+   "tp_open": 0.6,
+   "code_100km": 1,
+   "code_open": 1
+  },
+  {
+   "bft": 2,
+   "wind_ms": 2.4,
+   "hs_100km": 0.13,
+   "tp_100km": 1.8,
+   "gamma_100km": 1.0,
+   "hs_open": 0.13,
+   "tp_open": 1.8,
+   "code_100km": 2,
+   "code_open": 2
+  },
+  {
+   "bft": 3,
+   "wind_ms": 4.3,
+   "hs_100km": 0.42,
+   "tp_100km": 3.3,
+   "gamma_100km": 1.0,
+   "hs_open": 0.42,
+   "tp_open": 3.3,
+   "code_100km": 2,
+   "code_open": 2
+  },
+  {
+   "bft": 4,
+   "wind_ms": 6.7,
+   "hs_100km": 1.0,
+   "tp_100km": 5.0,
+   "gamma_100km": 1.0,
+   "hs_open": 1.0,
+   "tp_open": 5.0,
+   "code_100km": 3,
+   "code_open": 3
+  },
+  {
+   "bft": 5,
+   "wind_ms": 9.3,
+   "hs_100km": 1.69,
+   "tp_100km": 5.9,
+   "gamma_100km": 1.85,
+   "hs_open": 1.96,
+   "tp_open": 7.0,
+   "code_100km": 4,
+   "code_open": 4
+  },
+  {
+   "bft": 6,
+   "wind_ms": 12.3,
+   "hs_100km": 2.36,
+   "tp_100km": 6.5,
+   "gamma_100km": 2.93,
+   "hs_open": 3.39,
+   "tp_open": 9.2,
+   "code_100km": 4,
+   "code_open": 5
+  },
+  {
+   "bft": 7,
+   "wind_ms": 15.5,
+   "hs_100km": 2.98,
+   "tp_100km": 7.0,
+   "gamma_100km": 3.3,
+   "hs_open": 5.38,
+   "tp_open": 11.6,
+   "code_100km": 5,
+   "code_open": 6
+  },
+  {
+   "bft": 8,
+   "wind_ms": 18.9,
+   "hs_100km": 3.57,
+   "tp_100km": 7.5,
+   "gamma_100km": 3.3,
+   "hs_open": 8.04,
+   "tp_open": 14.2,
+   "code_100km": 5,
+   "code_open": 7
+  },
+  {
+   "bft": 9,
+   "wind_ms": 22.6,
+   "hs_100km": 4.19,
+   "tp_100km": 8.0,
+   "gamma_100km": 3.3,
+   "hs_open": 11.44,
+   "tp_open": 16.9,
+   "code_100km": 6,
+   "code_open": 8
+  },
+  {
+   "bft": 10,
+   "wind_ms": 26.4,
+   "hs_100km": 4.83,
+   "tp_100km": 8.4,
+   "gamma_100km": 3.3,
+   "hs_open": 15.7,
+   "tp_open": 19.8,
+   "code_100km": 6,
+   "code_open": 9
+  },
+  {
+   "bft": 11,
+   "wind_ms": 30.5,
+   "hs_100km": 5.49,
+   "tp_100km": 8.8,
+   "gamma_100km": 3.3,
+   "hs_open": 20.89,
+   "tp_open": 22.9,
+   "code_100km": 6,
+   "code_open": 9
+  },
+  {
+   "bft": 12,
+   "wind_ms": 34.8,
+   "hs_100km": 6.17,
+   "tp_100km": 9.2,
+   "gamma_100km": 3.3,
+   "hs_open": 27.13,
+   "tp_open": 26.0,
+   "code_100km": 7,
+   "code_open": 9
+  }
+ ],
+ "wmo": [
+  {
+   "code": 0,
+   "name": "Calm (glassy)",
+   "hs_from": 0.0,
+   "hs_to": 0.0,
+   "hs_used": 0.0,
+   "tp_used": 1.0
+  },
+  {
+   "code": 1,
+   "name": "Calm (rippled)",
+   "hs_from": 0.0,
+   "hs_to": 0.1,
+   "hs_used": 0.05,
+   "tp_used": 1.0
+  },
+  {
+   "code": 2,
+   "name": "Smooth (wavelets)",
+   "hs_from": 0.1,
+   "hs_to": 0.5,
+   "hs_used": 0.3,
+   "tp_used": 2.5
+  },
+  {
+   "code": 3,
+   "name": "Slight",
+   "hs_from": 0.5,
+   "hs_to": 1.25,
+   "hs_used": 0.88,
+   "tp_used": 4.2
+  },
+  {
+   "code": 4,
+   "name": "Moderate",
+   "hs_from": 1.25,
+   "hs_to": 2.5,
+   "hs_used": 1.88,
+   "tp_used": 6.2
+  },
+  {
+   "code": 5,
+   "name": "Rough",
+   "hs_from": 2.5,
+   "hs_to": 4.0,
+   "hs_used": 3.25,
+   "tp_used": 8.1
+  },
+  {
+   "code": 6,
+   "name": "Very rough",
+   "hs_from": 4.0,
+   "hs_to": 6.0,
+   "hs_used": 5.0,
+   "tp_used": 10.1
+  },
+  {
+   "code": 7,
+   "name": "High",
+   "hs_from": 6.0,
+   "hs_to": 9.0,
+   "hs_used": 7.5,
+   "tp_used": 12.3
+  },
+  {
+   "code": 8,
+   "name": "Very high",
+   "hs_from": 9.0,
+   "hs_to": 14.0,
+   "hs_used": 11.5,
+   "tp_used": 15.3
+  },
+  {
+   "code": 9,
+   "name": "Phenomenal",
+   "hs_from": 14.0,
+   "hs_to": 20.0,
+   "hs_used": 15.0,
+   "tp_used": 17.4
+  }
+ ],
+ "round_trip": [
+  {
+   "bft": 3,
+   "hs": 0.42,
+   "tp": 3.25,
+   "gamma": 1.0,
+   "code": 2,
+   "largest_difference_of_peak": 0.0
+  },
+  {
+   "bft": 6,
+   "hs": 2.36,
+   "tp": 6.48,
+   "gamma": 2.93,
+   "code": 4,
+   "largest_difference_of_peak": 0.0
+  },
+  {
+   "bft": 9,
+   "hs": 4.19,
+   "tp": 7.97,
+   "gamma": 3.3,
+   "code": 6,
+   "largest_difference_of_peak": 0.0
+  }
+ ],
+ "note": "Wind sea from the app's own wind spectrum (core/sea.peak); Bft -> m/s = 0.836 B^1.5 (core/weather)",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:20"
+}

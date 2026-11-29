@@ -1,0 +1,681 @@
+{
+ "rogue": {
+  "focus_crest_m": 2.2,
+  "group_alone_wave_over_hs": 2.01,
+  "hs": 2.0,
+  "with_the_sea_over_hs": {
+   "min": 1.26,
+   "mean": 2.16,
+   "max": 2.76,
+   "seeds": 20
+  },
+  "group_rms_elsewhere_m": 0.337,
+  "base_rms_m": 0.5,
+  "rayleigh": {
+   "p_over_2hs": 0.00033546262790251185,
+   "one_in": 2981,
+   "h_max_likely": 3.72
+  },
+  "waves_per_hour_at_8s": 576,
+  "note": "P(H > 2 Hs) = exp(-8) = 1 in 2,981 waves (Rayleigh, linear sea): at Tp 8 s (Tz ~6.3 s) one such wave every ~5 h at one point"
+ },
+ "repeat": {
+  "sea": "NORTH_SEA",
+  "hs": 2.05,
+  "ways": {
+   "FFT only, big tile 6 x peak wavelength": {
+    "sizes": [
+     427.2,
+     74.3,
+     14.4
+    ],
+    "correlation": {
+     "one big tile": 0.989,
+     "one middle tile": 0.121,
+     "one small tile": 0.169
+    },
+    "fft_share_of_energy": 1.0,
+    "sines": 0,
+    "hs": 2.04
+   },
+   "FFT only, big tile 20 x peak wavelength": {
+    "sizes": [
+     1423.9,
+     247.6,
+     48.1
+    ],
+    "correlation": {
+     "one big tile": 0.884,
+     "one middle tile": 0.125,
+     "one small tile": -0.125
+    },
+    "fft_share_of_energy": 1.0,
+    "sines": 0,
+    "hs": 2.04
+   },
+   "mix: sines up to 2.2 x peak frequency, FFT above": {
+    "sizes": [
+     427.2,
+     74.3,
+     14.4
+    ],
+    "correlation": {
+     "one big tile": -0.026,
+     "one middle tile": 0.074,
+     "one small tile": 0.002
+    },
+    "fft_share_of_energy": 0.049,
+    "sines": 26,
+    "hs": 2.03
+   },
+   "today (28 sines)": {
+    "correlation": {
+     "124 m": -0.035,
+     "1 km": 0.113
+    }
+   }
+  },
+  "note": "1 = the same sea one tile further (a visible repeat from above); below ~0.3 not seen"
+ },
+ "depth": {
+  "depth": [
+   {
+    "tp": 5.5,
+    "depth": 8.0,
+    "wavelength": 40.1,
+    "deep_wavelength": 47.2,
+    "speed": 7.29,
+    "deep_speed": 8.59,
+    "tma_factor_at_peak": 0.511
+   },
+   {
+    "tp": 5.5,
+    "depth": 15.0,
+    "wavelength": 45.7,
+    "deep_wavelength": 47.2,
+    "speed": 8.31,
+    "deep_speed": 8.59,
+    "tma_factor_at_peak": 0.827
+   },
+   {
+    "tp": 5.5,
+    "depth": 30.0,
+    "wavelength": 47.2,
+    "deep_wavelength": 47.2,
+    "speed": 8.58,
+    "deep_speed": 8.59,
+    "tma_factor_at_peak": 0.993
+   },
+   {
+    "tp": 8.0,
+    "depth": 8.0,
+    "wavelength": 64.9,
+    "deep_wavelength": 99.9,
+    "speed": 8.11,
+    "deep_speed": 12.49,
+    "tma_factor_at_peak": 0.25
+   },
+   {
+    "tp": 8.0,
+    "depth": 15.0,
+    "wavelength": 81.8,
+    "deep_wavelength": 99.9,
+    "speed": 10.22,
+    "deep_speed": 12.49,
+    "tma_factor_at_peak": 0.457
+   },
+   {
+    "tp": 8.0,
+    "depth": 30.0,
+    "wavelength": 96.1,
+    "deep_wavelength": 99.9,
+    "speed": 12.01,
+    "deep_speed": 12.49,
+    "tma_factor_at_peak": 0.8
+   },
+   {
+    "tp": 12.0,
+    "depth": 8.0,
+    "wavelength": 102.3,
+    "deep_wavelength": 224.8,
+    "speed": 8.53,
+    "deep_speed": 18.74,
+    "tma_factor_at_peak": 0.112
+   },
+   {
+    "tp": 12.0,
+    "depth": 15.0,
+    "wavelength": 135.4,
+    "deep_wavelength": 224.8,
+    "speed": 11.28,
+    "deep_speed": 18.74,
+    "tma_factor_at_peak": 0.209
+   },
+   {
+    "tp": 12.0,
+    "depth": 30.0,
+    "wavelength": 177.0,
+    "deep_wavelength": 224.8,
+    "speed": 14.75,
+    "deep_speed": 18.74,
+    "tma_factor_at_peak": 0.41
+   }
+  ],
+  "current": [
+   {
+    "current_along_waves": -1.5,
+    "period_seen_from_a_fixed_point": 6.66,
+    "period_in_the_water": 5.5
+   },
+   {
+    "current_along_waves": 0.0,
+    "period_seen_from_a_fixed_point": 5.5,
+    "period_in_the_water": 5.5
+   },
+   {
+    "current_along_waves": 1.5,
+    "period_seen_from_a_fixed_point": 4.68,
+    "period_in_the_water": 5.5
+   }
+  ],
+  "tma_bft5_8m": {
+   "hs_deep": 1.55,
+   "hs_8m": 1.24,
+   "ratio": 0.799
+  }
+ },
+ "when": "2026-11-29 13:22",
+ "types": [
+  {
+   "id": "NORTH_SEA",
+   "hs_typed": 2.048,
+   "tp_typed": 6.72,
+   "sines28": {
+    "hs": 2.006,
+    "tp": 7.32,
+    "tz": 4.79,
+    "hs_err": -0.021,
+    "tp_err": 0.09,
+    "components": 35
+   },
+   "sines64": {
+    "hs": 2.054,
+    "tp": 6.5,
+    "tz": 4.78,
+    "hs_err": 0.003,
+    "tp_err": -0.032,
+    "components": 80
+   },
+   "fft": {
+    "hs": 1.478,
+    "tp": 6.0,
+    "hs_modes": 2.011,
+    "hs_err": -0.278,
+    "tp_err": -0.107,
+    "sizes": [
+     720.77,
+     125.35,
+     24.34
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "ATLANTIC",
+   "hs_typed": 2.811,
+   "tp_typed": 12.97,
+   "sines28": {
+    "hs": 2.389,
+    "tp": 13.95,
+    "tz": 6.77,
+    "hs_err": -0.15,
+    "tp_err": 0.076,
+    "components": 42
+   },
+   "sines64": {
+    "hs": 2.785,
+    "tp": 13.43,
+    "tz": 7.47,
+    "hs_err": -0.009,
+    "tp_err": 0.036,
+    "components": 96
+   },
+   "fft": {
+    "hs": 2.877,
+    "tp": 13.33,
+    "hs_modes": 2.852,
+    "hs_err": 0.024,
+    "tp_err": 0.028,
+    "sizes": [
+     1573.14,
+     273.59,
+     53.12
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "BALTIC",
+   "hs_typed": 1.385,
+   "tp_typed": 4.99,
+   "sines28": {
+    "hs": 1.399,
+    "tp": 5.06,
+    "tz": 3.97,
+    "hs_err": 0.01,
+    "tp_err": 0.014,
+    "components": 28
+   },
+   "sines64": {
+    "hs": 1.383,
+    "tp": 5.11,
+    "tz": 3.93,
+    "hs_err": -0.002,
+    "tp_err": 0.024,
+    "components": 64
+   },
+   "fft": {
+    "hs": 1.402,
+    "tp": 4.8,
+    "hs_modes": 1.417,
+    "hs_err": 0.012,
+    "tp_err": -0.038,
+    "sizes": [
+     233.17,
+     40.55,
+     7.87
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "HARBOUR",
+   "hs_typed": 0.124,
+   "tp_typed": 5.96,
+   "sines28": {
+    "hs": 0.117,
+    "tp": 6.32,
+    "tz": 1.21,
+    "hs_err": -0.054,
+    "tp_err": 0.061,
+    "components": 35
+   },
+   "sines64": {
+    "hs": 0.123,
+    "tp": 6.0,
+    "tz": 1.28,
+    "hs_err": -0.005,
+    "tp_err": 0.007,
+    "components": 80
+   },
+   "fft": {
+    "hs": 0.123,
+    "tp": 6.0,
+    "hs_modes": 0.126,
+    "hs_err": -0.005,
+    "tp_err": 0.007,
+    "sizes": [
+     304.4,
+     52.94,
+     10.28
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "FJORD",
+   "hs_typed": 0.09,
+   "tp_typed": 1.28,
+   "sines28": {
+    "hs": 0.091,
+    "tp": 1.31,
+    "tz": 1.07,
+    "hs_err": 0.01,
+    "tp_err": 0.024,
+    "components": 28
+   },
+   "sines64": {
+    "hs": 0.09,
+    "tp": 1.32,
+    "tz": 1.06,
+    "hs_err": -0.001,
+    "tp_err": 0.031,
+    "components": 64
+   },
+   "fft": {
+    "hs": 0.088,
+    "tp": 1.24,
+    "hs_modes": 0.093,
+    "hs_err": -0.023,
+    "tp_err": -0.031,
+    "sizes": [
+     200.0,
+     34.78,
+     6.75
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "TROPICAL",
+   "hs_typed": 1.418,
+   "tp_typed": 10.91,
+   "sines28": {
+    "hs": 1.339,
+    "tp": 11.46,
+    "tz": 4.53,
+    "hs_err": -0.055,
+    "tp_err": 0.05,
+    "components": 35
+   },
+   "sines64": {
+    "hs": 1.407,
+    "tp": 11.25,
+    "tz": 4.73,
+    "hs_err": -0.007,
+    "tp_err": 0.031,
+    "components": 80
+   },
+   "fft": {
+    "hs": 1.347,
+    "tp": 10.91,
+    "hs_modes": 1.429,
+    "hs_err": -0.05,
+    "tp_err": -0.0,
+    "sizes": [
+     944.2,
+     164.21,
+     31.89
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "STORM",
+   "hs_typed": 6.446,
+   "tp_typed": 9.96,
+   "sines28": {
+    "hs": 6.446,
+    "tp": 9.52,
+    "tz": 7.45,
+    "hs_err": 0.0,
+    "tp_err": -0.044,
+    "components": 35
+   },
+   "sines64": {
+    "hs": 6.437,
+    "tp": 9.52,
+    "tz": 7.35,
+    "hs_err": -0.001,
+    "tp_err": -0.044,
+    "components": 80
+   },
+   "fft": {
+    "hs": 4.621,
+    "tp": 10.0,
+    "hs_modes": 6.123,
+    "hs_err": -0.283,
+    "tp_err": 0.004,
+    "sizes": [
+     1198.7,
+     208.47,
+     40.48
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "GLASSY",
+   "hs_typed": 1.4,
+   "tp_typed": 11.95,
+   "sines28": {
+    "hs": 1.113,
+    "tp": 12.86,
+    "tz": 8.58,
+    "hs_err": -0.205,
+    "tp_err": 0.076,
+    "components": 35
+   },
+   "sines64": {
+    "hs": 1.38,
+    "tp": 12.33,
+    "tz": 9.51,
+    "hs_err": -0.014,
+    "tp_err": 0.032,
+    "components": 80
+   },
+   "fft": {
+    "hs": 1.43,
+    "tp": 12.0,
+    "hs_modes": 1.492,
+    "hs_err": 0.021,
+    "tp_err": 0.004,
+    "sizes": [
+     1321.19,
+     229.77,
+     44.62
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "LAKE",
+   "hs_typed": 0.138,
+   "tp_typed": 1.43,
+   "sines28": {
+    "hs": 0.139,
+    "tp": 1.46,
+    "tz": 1.2,
+    "hs_err": 0.007,
+    "tp_err": 0.02,
+    "components": 28
+   },
+   "sines64": {
+    "hs": 0.137,
+    "tp": 1.48,
+    "tz": 1.19,
+    "hs_err": -0.008,
+    "tp_err": 0.034,
+    "components": 64
+   },
+   "fft": {
+    "hs": 0.131,
+    "tp": 1.41,
+    "hs_modes": 0.141,
+    "hs_err": -0.051,
+    "tp_err": -0.015,
+    "sizes": [
+     200.0,
+     34.78,
+     6.75
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "SHALLOW",
+   "hs_typed": 1.662,
+   "tp_typed": 5.41,
+   "sines28": {
+    "hs": 1.662,
+    "tp": 6.02,
+    "tz": 4.07,
+    "hs_err": 0.0,
+    "tp_err": 0.112,
+    "components": 35
+   },
+   "sines64": {
+    "hs": 1.657,
+    "tp": 5.29,
+    "tz": 4.0,
+    "hs_err": -0.003,
+    "tp_err": -0.023,
+    "components": 80
+   },
+   "fft": {
+    "hs": 1.235,
+    "tp": 5.45,
+    "hs_modes": 1.649,
+    "hs_err": -0.257,
+    "tp_err": 0.007,
+    "sizes": [
+     446.56,
+     77.66,
+     15.08
+    ],
+    "loop": 120.0
+   }
+  },
+  {
+   "id": "RIVER",
+   "hs_typed": 0.046,
+   "tp_typed": 0.74,
+   "sines28": {
+    "hs": 0.046,
+    "tp": 0.48,
+    "tz": 0.69,
+    "hs_err": 0.009,
+    "tp_err": -0.348,
+    "components": 28
+   },
+   "sines64": {
+    "hs": 0.045,
+    "tp": 0.5,
+    "tz": 0.63,
+    "hs_err": -0.013,
+    "tp_err": -0.321,
+    "components": 64
+   },
+   "fft": {
+    "hs": 0.03,
+    "tp": 2.73,
+    "hs_modes": 0.046,
+    "hs_err": -0.342,
+    "tp_err": 2.709,
+    "sizes": [
+     200.0,
+     34.78,
+     6.75
+    ],
+    "loop": 120.0
+   }
+  }
+ ],
+ "groups": [
+  {
+   "gamma": 1.0,
+   "run_length": 1.36,
+   "groupiness_factor": 0.803,
+   "waves": 1870,
+   "h_max_over_hs": 1.75
+  },
+  {
+   "gamma": 2.0,
+   "run_length": 1.59,
+   "groupiness_factor": 0.775,
+   "waves": 1752,
+   "h_max_over_hs": 1.9
+  },
+  {
+   "gamma": 3.3,
+   "run_length": 1.62,
+   "groupiness_factor": 0.817,
+   "waves": 1679,
+   "h_max_over_hs": 1.83
+  },
+  {
+   "gamma": 5.0,
+   "run_length": 1.61,
+   "groupiness_factor": 0.801,
+   "waves": 1650,
+   "h_max_over_hs": 1.79
+  },
+  {
+   "gamma": 7.0,
+   "run_length": 1.77,
+   "groupiness_factor": 0.864,
+   "waves": 1606,
+   "h_max_over_hs": 1.81
+  }
+ ],
+ "chop": [
+  {
+   "id": "NORTH_SEA",
+   "lam_max": 1.244,
+   "jacobian_min_per_cascade": 0.527,
+   "biggest_push_m": 1.75,
+   "hs": 2.05
+  },
+  {
+   "id": "ATLANTIC",
+   "lam_max": 1.428,
+   "jacobian_min_per_cascade": 0.459,
+   "biggest_push_m": 3.15,
+   "hs": 2.81
+  },
+  {
+   "id": "BALTIC",
+   "lam_max": 0.977,
+   "jacobian_min_per_cascade": 0.579,
+   "biggest_push_m": 1.15,
+   "hs": 1.39
+  },
+  {
+   "id": "HARBOUR",
+   "lam_max": 1.559,
+   "jacobian_min_per_cascade": 0.273,
+   "biggest_push_m": 0.09,
+   "hs": 0.12
+  },
+  {
+   "id": "FJORD",
+   "lam_max": 1.569,
+   "jacobian_min_per_cascade": 0.371,
+   "biggest_push_m": 0.0,
+   "hs": 0.09
+  },
+  {
+   "id": "TROPICAL",
+   "lam_max": 1.404,
+   "jacobian_min_per_cascade": 0.485,
+   "biggest_push_m": 1.39,
+   "hs": 1.42
+  },
+  {
+   "id": "STORM",
+   "lam_max": 0.919,
+   "jacobian_min_per_cascade": 0.55,
+   "biggest_push_m": 4.47,
+   "hs": 6.45
+  },
+  {
+   "id": "GLASSY",
+   "lam_max": 5.131,
+   "jacobian_min_per_cascade": 0.541,
+   "biggest_push_m": 7.27,
+   "hs": 1.4
+  },
+  {
+   "id": "LAKE",
+   "lam_max": 1.225,
+   "jacobian_min_per_cascade": 0.407,
+   "biggest_push_m": 0.01,
+   "hs": 0.14
+  },
+  {
+   "id": "SHALLOW",
+   "lam_max": 0.946,
+   "jacobian_min_per_cascade": 0.526,
+   "biggest_push_m": 1.19,
+   "hs": 1.66
+  },
+  {
+   "id": "RIVER",
+   "lam_max": 1.725,
+   "jacobian_min_per_cascade": 0.17,
+   "biggest_push_m": 0.0,
+   "hs": 0.05
+  }
+ ],
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux"
+}

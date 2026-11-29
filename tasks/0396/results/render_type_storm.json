@@ -1,0 +1,62 @@
+{
+ "type": "STORM",
+ "mode": "mix",
+ "budget": "MEDIUM",
+ "set": [],
+ "spec": {
+  "hs": 6.127628708312665,
+  "tp": 10.020575516818868,
+  "toward": 0.0,
+  "spread": 8,
+  "gamma": 3.3,
+  "swells": [
+   {
+    "hs": 2.0,
+    "tp": 12.0,
+    "toward": -30.0,
+    "spread": 40,
+    "gamma": 5.0
+   }
+  ],
+  "depth": 45.0,
+  "current": [
+   0.8,
+   10.0
+  ],
+  "chop": 0.9,
+  "seed": 107,
+  "height_scale": 1.0,
+  "ripples": 1.0,
+  "foam": 1.0,
+  "wind_bft": 9.0,
+  "rogue": null
+ },
+ "rows": 35,
+ "sizes": [
+  259.13,
+  45.07
+ ],
+ "bake": {
+  "frames": 720,
+  "cascades": 2,
+  "n": 256,
+  "sizes": [
+   259.13,
+   45.07
+  ],
+  "loop": 30.0,
+  "lam": 0.937,
+  "init_s": 0.29,
+  "fft_s": 17.6,
+  "write_s": 6.7,
+  "per_frame_ms": 33.8,
+  "mb": 585.1,
+  "codec": "ZIP",
+  "hs_modes": 1.258
+ },
+ "bake_wall_s": 24.6,
+ "lam_sines": 2.521,
+ "render_s": 32.2,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:37"
+}

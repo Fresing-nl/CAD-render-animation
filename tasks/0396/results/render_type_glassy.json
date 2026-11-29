@@ -1,0 +1,62 @@
+{
+ "type": "GLASSY",
+ "mode": "mix",
+ "budget": "MEDIUM",
+ "set": [],
+ "spec": {
+  "hs": 0.015698439263197896,
+  "tp": 0.6264189768240805,
+  "toward": 0.0,
+  "spread": 10,
+  "gamma": 1.0,
+  "swells": [
+   {
+    "hs": 1.4,
+    "tp": 12.0,
+    "toward": 0.0,
+    "spread": 75,
+    "gamma": 5.0
+   }
+  ],
+  "depth": 80.0,
+  "current": [
+   0.0,
+   0.0
+  ],
+  "chop": 0.2,
+  "seed": 107,
+  "height_scale": 1.0,
+  "ripples": 1.0,
+  "foam": 0.0,
+  "wind_bft": 1.0,
+  "rogue": null
+ },
+ "rows": 35,
+ "sizes": [
+  6.0,
+  1.04
+ ],
+ "bake": {
+  "frames": 720,
+  "cascades": 2,
+  "n": 256,
+  "sizes": [
+   6.0,
+   1.04
+  ],
+  "loop": 30.0,
+  "lam": 0.403,
+  "init_s": 0.3,
+  "fft_s": 16.7,
+  "write_s": 6.1,
+  "per_frame_ms": 31.7,
+  "mb": 591.7,
+  "codec": "ZIP",
+  "hs_modes": 0.004
+ },
+ "bake_wall_s": 23.1,
+ "lam_sines": 0.826,
+ "render_s": 25.9,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:37"
+}

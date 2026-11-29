@@ -1,0 +1,37 @@
+{
+ "sea": "NORTH_SEA (mix: the long sines, Hs 2.0 m), frozen in time",
+ "swim_rings_camera": {
+  "10 m": {
+   "swim_mm_max": 0.4,
+   "swim_mm_rms": 0.08,
+   "mesh_error_mm_rms": 0.1,
+   "ring_spacing_m": 0.25
+  },
+  "50 m": {
+   "swim_mm_max": 8.0,
+   "swim_mm_rms": 1.66,
+   "mesh_error_mm_rms": 2.0,
+   "ring_spacing_m": 1.23
+  },
+  "150 m": {
+   "swim_mm_max": 47.6,
+   "swim_mm_rms": 8.22,
+   "mesh_error_mm_rms": 16.4,
+   "ring_spacing_m": 3.68
+  },
+  "300 m": {
+   "swim_mm_max": 51.7,
+   "swim_mm_rms": 8.95,
+   "mesh_error_mm_rms": 9.0,
+   "ring_spacing_m": 7.36
+  }
+ },
+ "crack_mm_clipmap_without_morph": {
+  "coarse spacing 0.5 m": 1.5,
+  "coarse spacing 2.0 m": 24.8,
+  "coarse spacing 8.0 m": 164.0
+ },
+ "note": "swim = change of the drawn surface at a fixed world point when the camera's mesh moves by 0.5 m snaps (2 m in all); mesh error = drawn surface vs the exact faded sea",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:31"
+}

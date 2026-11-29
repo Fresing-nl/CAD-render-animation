@@ -1,0 +1,332 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sea round two</title><style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29;--warn:#b54708}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}}
+:root[data-theme="dark"]{--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:1.5rem}h2{margin-top:2.2rem;border-bottom:2px solid var(--acc);font-size:1.2rem}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.item{display:flex;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.pick{flex:0 0 52px;font-size:1.1rem}.pick input{width:20px;height:20px}.star{color:var(--acc)}
+.body{flex:1;min-width:0}h3{margin:0 0 6px;font-size:1rem}.tag{font-weight:normal;color:var(--mut);font-size:.85rem}
+.why{color:var(--mut);font-size:.92rem;margin:4px 0}.why b{color:var(--fg)}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}.pics p{margin:0 0 6px}
+.pics>div{flex:1;min-width:220px}
+figure{margin:0;max-width:100%}img,video{max-width:100%;height:auto;border:1px solid var(--line);display:block}
+figcaption,.d{font-size:.85rem;color:var(--mut)}
+.tbl{overflow-x:auto;margin:8px 0}table{border-collapse:collapse;font-size:.9rem;min-width:520px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+td.n{text-align:right;white-space:nowrap}td.r{white-space:nowrap}td.r label{display:block}
+.ctl td:nth-child(2){min-width:280px}.pair{margin:10px 0}
+#bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--acc);padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar code{flex:1;min-width:0;word-break:break-word;font-size:.85rem}#bar button{font:inherit;padding:6px 16px;cursor:pointer}
+@media(max-width:600px){.pick{flex-basis:36px}.item{padding:10px;gap:8px}}
+</style></head><body><main>
+<h1>The sea, round 2 (study 0396)</h1>
+<div class="card"><b>In short.</b> Today's sea is one good recipe with three choices (Calm, Rough, From the wind). This study makes
+<b>one description of the sea</b> that holds everything you asked for: <b>11 ocean types</b> in one click, <b>how rough</b> typed as
+Beaufort, as sea state or as wave height + period (the same sea three ways), and <b>every wave control</b> in a "More" fold – period,
+direction, crest length, wave groups, two swells, sharp crests that never fold, current, depth, one bigger wave, foam, a look-only height
+scale. It is drawn the way the app draws it today – a sum of sine waves, now 64 of them, each with its own speed (depth, current) – plus,
+on Medium and High, <b>two small FFT tiles</b> baked in seconds for the chop and sparkle near the camera (the "mix").
+Measured on the web machine: the made sea gives back the typed <b>Hs and Tp within 5 %</b> for every type with 64 waves (28 waves miss by
+up to 20 % on swell seas); the FFT-only way of OceanLab / Ocean Physics Pro <b>repeats one tile away</b> (0.9–1.0 alike) and the
+long waves must stay sines; and the moving sea on the 11,228-part stress model costs about <b>21 ms a frame because of one
+driver</b>, not the waves (a small fix, S0). Below: pictures, what was measured, and the picks – each with what ticking or leaving it
+empty means. ★ = recommended. Invented models only; the example products were read on their own pages (no code).</div>
+
+<h2>1 · Pictures</h2>
+<p class="d">Blender 5.2.3 (as a Python module), Cycles on the processor, 960 × 540, 48 samples; the same camera (14 m up, 180 m from an
+invented 124 m hull), the same sun and sky for every type – so the water's look differs only by the sea (in the app each type also
+pairs with a weather / light preset, named beside it). The prototype's own shader: not tuned like the app's. Frame 73 (3 s).</p>
+<div class="pics"><figure style="max-width:340px"><img src="img/type_north_sea.jpg" alt="North Sea" width="340" loading="lazy"><figcaption>North Sea – Hs 2.05 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_atlantic.jpg" alt="Atlantic swell" width="340" loading="lazy"><figcaption>Atlantic swell – Hs 2.81 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_baltic.jpg" alt="Baltic" width="340" loading="lazy"><figcaption>Baltic – Hs 1.39 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_harbour.jpg" alt="Harbour / port basin" width="340" loading="lazy"><figcaption>Harbour / port basin – Hs 0.12 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_fjord.jpg" alt="Sheltered fjord" width="340" loading="lazy"><figcaption>Sheltered fjord – Hs 0.09 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_tropical.jpg" alt="Tropical" width="340" loading="lazy"><figcaption>Tropical – Hs 1.42 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_storm.jpg" alt="Storm" width="340" loading="lazy"><figcaption>Storm – Hs 6.45 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_glassy.jpg" alt="Glassy swell" width="340" loading="lazy"><figcaption>Glassy swell – Hs 1.4 m</figcaption></figure><figure style="max-width:340px"><img src="img/type_lake.jpg" alt="Lake" width="340" loading="lazy"><figcaption>Lake – Hs 0.14 m</figcaption></figure></div>
+<h3>Clips</h3><p class="d">640 × 360, 16 samples, 12 pictures a second.</p><div class="pics"></div>
+
+<h2>2 · Pick: the ocean types to keep</h2>
+<p class="d">Each type sets the wind sea (from a wind + fetch, the app's own spectrum), its swells, the depth, the water's colour and
+clarity, and names the weather presets of 0109 it suits. Numbers in <code>tasks/0396/results/presets.json</code>.</p>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="NORTH_SEA" checked>
+<span class=star>★</span></label><div class="body"><h3>North Sea <span class="tag">Beaufort 5 ·
+Hs 2.05 m · sea state 4 (Moderate) · swell 0.6 m 9.0 s · depth 35 m, current 0.6 m/s ·
+clarity 7 m · light: Grey North Sea, Clear Day</span></h3>
+<div class="pics"><img src="img/type_north_sea.jpg" alt="North Sea" width="300" loading="lazy"><div><p>Offshore wind and cable lay in the southern / central North Sea: a short, steep, grey-green wind sea with a little old swell from the north-west</p>
+<p class="why"><b>Tick:</b> the default for offshore wind and cable lay – most of your users&#x27; pictures. <b>Leave empty:</b> every North Sea picture needs the user to set wind, swell and colour by hand. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="ATLANTIC" checked>
+<span class=star>★</span></label><div class="body"><h3>Atlantic swell <span class="tag">Beaufort 4 ·
+Hs 2.81 m · sea state 5 (Rough) · swell 2.5 m 13.0 s, swell 0.8 m 9.5 s · depth 120 m ·
+clarity 18 m · light: Clear Day, Sunset</span></h3>
+<div class="pics"><img src="img/type_atlantic.jpg" alt="Atlantic swell" width="300" loading="lazy"><div><p>West of Scotland / Ireland, Bay of Biscay, the Celtic Sea floating-wind sites: a long ocean swell under a moderate wind sea</p>
+<p class="why"><b>Tick:</b> floating wind and west-coast sites: the long swell is what moves a vessel there. <b>Leave empty:</b> no long ocean swell without typing it. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="BALTIC" checked>
+<span class=star>★</span></label><div class="body"><h3>Baltic <span class="tag">Beaufort 5 ·
+Hs 1.39 m · sea state 4 (Moderate) · no swell · depth 25 m ·
+clarity 4 m · light: Grey North Sea, Sea Mist</span></h3>
+<div class="pics"><img src="img/type_baltic.jpg" alt="Baltic" width="300" loading="lazy"><div><p>Baltic and other enclosed seas: short, steep, choppy waves with no swell, murky green water</p>
+<p class="why"><b>Tick:</b> short steep waves and murky green water look different from the North Sea. <b>Leave empty:</b> users take North Sea and change the colour. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="HARBOUR" checked>
+<span class=star>★</span></label><div class="body"><h3>Harbour / port basin <span class="tag">Beaufort 3 ·
+Hs 0.12 m · sea state 2 (Smooth (wavelets)) · swell 0.08 m 6.0 s · depth 12 m ·
+clarity 2 m · light: Clear Day, Night Shift, Snow Quay</span></h3>
+<div class="pics"><img src="img/type_harbour.jpg" alt="Harbour / port basin" width="300" loading="lazy"><div><p>Quayside work, load-out, a vessel alongside: small confused ripples (waves bounce off the quay walls), murky water, no swell</p>
+<p class="why"><b>Tick:</b> quay work and load-out are common pictures; today&#x27;s Calm is too open-sea for a harbour. <b>Leave empty:</b> harbour pictures keep a small open-sea swell. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="FJORD" checked>
+<span class=star>★</span></label><div class="body"><h3>Sheltered fjord <span class="tag">Beaufort 2 ·
+Hs 0.09 m · sea state 1 (Calm (rippled)) · no swell · depth 200 m ·
+clarity 12 m · light: Sunrise, Sea Mist, Snow Quay</span></h3>
+<div class="pics"><img src="img/type_fjord.jpg" alt="Sheltered fjord" width="300" loading="lazy"><div><p>Fish farms, ferries, sheltered sites: almost glassy, dark deep water, cat&#x27;s paws of wind</p>
+<p class="why"><b>Tick:</b> almost glassy dark water for sheltered sites, a beauty-shot look. <b>Leave empty:</b> users take Glassy swell or Lake instead. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="TROPICAL" checked>
+<span class=star>★</span></label><div class="body"><h3>Tropical <span class="tag">Beaufort 4 ·
+Hs 1.42 m · sea state 4 (Moderate) · swell 1.0 m 11.0 s · depth 30 m ·
+clarity 30 m · light: Hot Calm, Clear Day</span></h3>
+<div class="pics"><img src="img/type_tropical.jpg" alt="Tropical" width="300" loading="lazy"><div><p>Offshore work in warm seas (South-East Asia, the Gulf of Mexico, West Africa): a steady trade wind sea and a gentle swell, clear turquoise water</p>
+<p class="why"><b>Tick:</b> warm-sea projects (Asia, Gulf, West Africa) want clear turquoise water. <b>Leave empty:</b> no clear warm water without setting colour and clarity. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="STORM" checked>
+<span class=star>★</span></label><div class="body"><h3>Storm <span class="tag">Beaufort 9 ·
+Hs 6.45 m · sea state 7 (High) · swell 2.0 m 12.0 s · depth 45 m, current 0.8 m/s ·
+clarity 4 m · light: Storm, Thunderstorm</span></h3>
+<div class="pics"><img src="img/type_storm.jpg" alt="Storm" width="300" loading="lazy"><div><p>A North Sea gale for &#x27;what if&#x27; pictures and weather limits: high breaking waves, streaks of foam, spray</p>
+<p class="why"><b>Tick:</b> &#x27;what if&#x27; pictures and weather limits for engineers; pairs with the Storm weather. <b>Leave empty:</b> storms only from From the wind (Beaufort 9 at 100 km fetch: Hs 4.2 m). <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="GLASSY" checked>
+<span class=star>★</span></label><div class="body"><h3>Glassy swell <span class="tag">Beaufort 1 ·
+Hs 1.4 m · sea state 4 (Moderate) · swell 1.4 m 12.0 s · depth 80 m ·
+clarity 20 m · light: Sunrise, Sunset, Hot Calm</span></h3>
+<div class="pics"><img src="img/type_glassy.jpg" alt="Glassy swell" width="300" loading="lazy"><div><p>A calm morning after a storm: almost no wind, a long smooth swell, mirror-like water – for beauty shots</p>
+<p class="why"><b>Tick:</b> the calm morning after a storm: long smooth swell, mirror water – sales pictures. <b>Leave empty:</b> no swell without wind. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="LAKE" checked>
+<span class=star>★</span></label><div class="body"><h3>Lake <span class="tag">Beaufort 3 ·
+Hs 0.14 m · sea state 2 (Smooth (wavelets)) · no swell · depth 15 m ·
+clarity 3 m · light: Clear Day, Sunset</span></h3>
+<div class="pics"><img src="img/type_lake.jpg" alt="Lake" width="300" loading="lazy"><div><p>Inland water, reservoirs, a test pond: short ripples in the wind, fresh brown-green water</p>
+<p class="why"><b>Tick:</b> inland water, test ponds, reservoirs (fresh, brown-green, short waves). <b>Leave empty:</b> lake pictures use the harbour. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="SHALLOW" checked>
+<span class=star>★</span></label><div class="body"><h3>Shallow coast <span class="tag">Beaufort 5 ·
+Hs 1.66 m · sea state 4 (Moderate) · swell 0.6 m 9.0 s · depth 8 m, current 0.4 m/s ·
+clarity 3 m · light: Grey North Sea, Clear Day</span></h3>
+<div class="pics"><div><p>Near-shore cable landfall, a sandbank, the Wadden: the waves feel the bottom (8 m) – shorter, steeper and slower than at sea</p>
+<p class="why"><b>Tick:</b> cable landfall and sandbanks: the waves feel the bottom (shorter, steeper, slower). <b>Leave empty:</b> shallow sites look like deep sea. <b>Why ★:</b> a common kind of site for your users.</p></div></div></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="type" value="RIVER">
+</label><div class="body"><h3>River (with 0311 M5) <span class="tag">Beaufort 3 ·
+Hs 0.05 m · sea state 1 (Calm (rippled)) · no swell · depth 6 m, current 1.5 m/s ·
+clarity 2 m · light: Clear Day</span></h3>
+<div class="pics"><div><p>A river or estuary: the water flows (1.5 m/s), only small wind ripples; around piles and rocks it needs the flow map of 0311 M5</p>
+<p class="why"><b>Tick:</b> only once 0311 M5 gives the river its banks and flow map – the type alone is a flowing lake. <b>Leave empty:</b> rivers wait for 0311 M5 (recommended: leave empty now).</p></div></div></div></section>
+
+<h2>3 · Pick: where each control goes (Simple | More | Out)</h2>
+<p class="d">Simple = in the panel; More = in its "More" fold (engineers, animators); Out = not offered. Tooltips are drafts in the app's
+style. "Others follow": VM vessel motion (0085), VW Vessel at work (0154), CB cables into the sea (0374) / seabed (0081), WEB the 3D page,
+PHY 0312's floaters and vessels.</p>
+<div class="tbl"><table class="ctl"><tr><th>Control</th><th>Tooltip (draft) · who must follow it</th><th>Where</th></tr><tr><td><b>Ocean type</b><br><span class="d">11 types + My / Department / Company presets</span></td><td>Sets the waves, swell, water depth and the water&#x27;s colour of one kind of sea in one click (North Sea, Atlantic swell, harbour …). Change any number below afterwards; the type then shows &#x27;changed&#x27;.
+<br><span class="d">Others follow: VM, VW, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_type" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_type" value="More"> More</label> <label><input type="radio" name="ctl_type" value="Out"> Out</label> </td></tr><tr><td><b>How rough</b><br><span class="d">Beaufort 0–12 · sea state 0–9 · Hs + Tp</span></td><td>One slider for the whole sea: Beaufort 0–12. Beside it the same sea as a sea state number (WMO 0–9) and as wave height + period – type into any of the three and the others follow.
+<br><span class="d">Others follow: VM, VW, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_sea_state" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_sea_state" value="More"> More</label> <label><input type="radio" name="ctl_sea_state" value="Out"> Out</label> </td></tr><tr><td><b>Waves come from</b><br><span class="d">0–360°, or relative to the bow</span></td><td>Where the waves come from (compass, or &#x27;on the bow&#x27;, &#x27;from the side&#x27;). The wind sea and swell 1 keep their angle to each other.
+<br><span class="d">Others follow: VM, VW, WEB, PHY · bake again: yes (tiles turn: no – the tiles are turned in the shader, no bake)</span></td><td class="r"><label><input type="radio" name="ctl_from" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_from" value="More"> More</label> <label><input type="radio" name="ctl_from" value="Out"> Out</label> </td></tr><tr><td><b>Swell</b><br><span class="d">0–6 m, 0–360°</span></td><td>Long, smooth waves from a storm far away that run under the wind&#x27;s waves. Height and where they come from; their period is under More.
+<br><span class="d">Others follow: VM, VW, WEB, PHY · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_swell" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_swell" value="More"> More</label> <label><input type="radio" name="ctl_swell" value="Out"> Out</label> </td></tr><tr><td><b>Moving waves</b><br><span class="d">on</span></td><td>(today&#x27;s) The waves move in animations; off: the same sea in every frame.
+<br><span class="d">Others follow: VM, WEB · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_moving" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_moving" value="More"> More</label> <label><input type="radio" name="ctl_moving" value="Out"> Out</label> </td></tr><tr><td><b>Foam</b><br><span class="d">on</span></td><td>(today&#x27;s) White caps on the crests; how many follows the wind.
+<br><span class="d">Others follow: WEB · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_foam" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_foam" value="More"> More</label> <label><input type="radio" name="ctl_foam" value="Out"> Out</label> </td></tr><tr><td><b>Water clarity</b><br><span class="d">2–40 m</span></td><td>(today&#x27;s, 0081) How far you see through the water; the type sets a usual value.
+<br><span class="d">Others follow: CB, WEB · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_clarity" value="Simple" checked> Simple</label> <label><input type="radio" name="ctl_clarity" value="More"> More</label> <label><input type="radio" name="ctl_clarity" value="Out"> Out</label> </td></tr><tr><td><b>Wave height (Hs)</b><br><span class="d">0–15 m</span></td><td>The significant wave height: the mean of the highest third of the waves, the number weather forecasts and vessel limits use. Single waves are up to about twice this.
+<br><span class="d">Others follow: VM, VW, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_hs" value="Simple"> Simple</label> <label><input type="radio" name="ctl_hs" value="More" checked> More</label> <label><input type="radio" name="ctl_hs" value="Out"> Out</label> </td></tr><tr><td><b>Wave period (Tp)</b><br><span class="d">1–25 s (warns above the breaking steepness 1/15)</span></td><td>Seconds between the biggest waves (the spectrum&#x27;s peak). Long periods = long, fast, smooth waves; short = choppy. Shows the wavelength beside it (in deep water L = 1.56 Tp²).
+<br><span class="d">Others follow: VM, VW, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_tp" value="Simple"> Simple</label> <label><input type="radio" name="ctl_tp" value="More" checked> More</label> <label><input type="radio" name="ctl_tp" value="Out"> Out</label> </td></tr><tr><td><b>Fetch</b><br><span class="d">1–1000 km, default 100</span></td><td>How far the wind has blown over open water. Only with &#x27;How rough&#x27; from the wind: a short fetch gives lower, shorter waves.
+<br><span class="d">Others follow: VM, WEB · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_fetch" value="Simple"> Simple</label> <label><input type="radio" name="ctl_fetch" value="More" checked> More</label> <label><input type="radio" name="ctl_fetch" value="Out"> Out</label> </td></tr><tr><td><b>Wave groups</b><br><span class="d">1–7 (JONSWAP γ), default from the wind</span></td><td>How much the waves come in sets: 1 = an even, mixed sea (Pierson–Moskowitz), 3.3 = the North Sea (JONSWAP), 7 = clear sets of big waves with quieter waves between.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_gamma" value="Simple"> Simple</label> <label><input type="radio" name="ctl_gamma" value="More" checked> More</label> <label><input type="radio" name="ctl_gamma" value="Out"> Out</label> </td></tr><tr><td><b>Crest length</b><br><span class="d">cos-2s s = 2 … 75; default 10 wind sea, 60 swell</span></td><td>Short, confused crests running every way (harbour, a sea after a wind shift) … long parallel crests (an ocean swell).
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_spread" value="Simple"> Simple</label> <label><input type="radio" name="ctl_spread" value="More" checked> More</label> <label><input type="radio" name="ctl_spread" value="Out"> Out</label> </td></tr><tr><td><b>Another sea</b><br><span class="d">integer</span></td><td>The same kind of sea with other waves (a new random draw). Same number = the same sea every time.
+<br><span class="d">Others follow: VM, VW, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_seed" value="Simple"> Simple</label> <label><input type="radio" name="ctl_seed" value="More" checked> More</label> <label><input type="radio" name="ctl_seed" value="Out"> Out</label> </td></tr><tr><td><b>One bigger wave</b><br><span class="d">off; height 1.5–2.2 x Hs, time, place</span></td><td>Adds one wave about 1.5–2.2 x Hs at a time and place you pick (a &#x27;focused wave group&#x27;). At sea a wave over 2 x Hs comes about once in 3,000 waves – this one is placed by you, not by chance.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: - (sines)</span></td><td class="r"><label><input type="radio" name="ctl_bigger_wave" value="Simple"> Simple</label> <label><input type="radio" name="ctl_bigger_wave" value="More" checked> More</label> <label><input type="radio" name="ctl_bigger_wave" value="Out"> Out</label> </td></tr><tr><td><b>Swell period</b><br><span class="d">6–20 s</span></td><td>Seconds between the swell&#x27;s crests: 8 s a young swell, 12–16 s an ocean swell from a far storm.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_swell_period" value="Simple"> Simple</label> <label><input type="radio" name="ctl_swell_period" value="More" checked> More</label> <label><input type="radio" name="ctl_swell_period" value="Out"> Out</label> </td></tr><tr><td><b>Second swell</b><br><span class="d">0–4 m, 6–20 s, 0–360°</span></td><td>A second swell from another direction (a crossing sea): height, period, from.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_swell2" value="Simple"> Simple</label> <label><input type="radio" name="ctl_swell2" value="More" checked> More</label> <label><input type="radio" name="ctl_swell2" value="Out"> Out</label> </td></tr><tr><td><b>Swell crest length</b><br><span class="d">s = 15–75</span></td><td>How long and parallel the swell&#x27;s crests are.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_swell_spread" value="Simple"> Simple</label> <label><input type="radio" name="ctl_swell_spread" value="More" checked> More</label> <label><input type="radio" name="ctl_swell_spread" value="Out"> Out</label> </td></tr><tr><td><b>Sharp crests</b><br><span class="d">0–100 % (never folds)</span></td><td>Pushes the crests together so they are sharp and the troughs wide, as real waves are. 100 % = as sharp as possible without the water folding over itself.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_chop" value="Simple"> Simple</label> <label><input type="radio" name="ctl_chop" value="More" checked> More</label> <label><input type="radio" name="ctl_chop" value="Out"> Out</label> </td></tr><tr><td><b>Current</b><br><span class="d">0–3 m/s, 0–360°</span></td><td>Water flowing (tide, river): speed and where to. Waves running against it get shorter and steeper, with it longer; foam and floating things drift with it.
+<br><span class="d">Others follow: VW, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_current" value="Simple"> Simple</label> <label><input type="radio" name="ctl_current" value="More" checked> More</label> <label><input type="radio" name="ctl_current" value="Out"> Out</label> </td></tr><tr><td><b>Waves feel the bottom</b><br><span class="d">1–500 m (today&#x27;s Water depth)</span></td><td>(the existing water depth, 0081) Below about half a wavelength the waves get shorter, slower and lower (TMA). On by itself when the water is shallow for the waves.
+<br><span class="d">Others follow: VM, CB, WEB, PHY · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_depth" value="Simple"> Simple</label> <label><input type="radio" name="ctl_depth" value="More" checked> More</label> <label><input type="radio" name="ctl_depth" value="Out"> Out</label> </td></tr><tr><td><b>Ripples</b><br><span class="d">0–200 %</span></td><td>The small ripples near the camera (a look: they do not move a vessel).
+<br><span class="d">Others follow: WEB · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_ripples" value="Simple"> Simple</label> <label><input type="radio" name="ctl_ripples" value="More" checked> More</label> <label><input type="radio" name="ctl_ripples" value="Out"> Out</label> </td></tr><tr><td><b>Foam amount</b><br><span class="d">0–300 %</span></td><td>More or fewer white caps than the wind gives (100 % = the measured share for the wind, Monahan 1980).
+<br><span class="d">Others follow: WEB · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_foam_amount" value="Simple"> Simple</label> <label><input type="radio" name="ctl_foam_amount" value="More" checked> More</label> <label><input type="radio" name="ctl_foam_amount" value="Out"> Out</label> </td></tr><tr><td><b>Foam fade</b><br><span class="d">1–10 s</span></td><td>How many seconds foam stays after a crest breaks.
+<br><span class="d">Others follow: WEB · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_foam_fade" value="Simple"> Simple</label> <label><input type="radio" name="ctl_foam_fade" value="More" checked> More</label> <label><input type="radio" name="ctl_foam_fade" value="Out"> Out</label> </td></tr><tr><td><b>Height for the picture</b><br><span class="d">0.5–2 x</span></td><td>A look only: every wave x this (for a drama shot). The numbers shown (Hs, sea state) stay the real ones and say &#x27;shown x 1.5&#x27;.
+<br><span class="d">Others follow: VM, WEB, PHY · bake again: -</span></td><td class="r"><label><input type="radio" name="ctl_height_scale" value="Simple"> Simple</label> <label><input type="radio" name="ctl_height_scale" value="More" checked> More</label> <label><input type="radio" name="ctl_height_scale" value="Out"> Out</label> </td></tr><tr><td><b>Sea quality</b><br><span class="d">Low · Medium · High</span></td><td>Low / Medium / High: how fine the waves near the camera are and how long the detail&#x27;s loop is. Medium fits a usual PC.
+<br><span class="d">Others follow: WEB · bake again: yes</span></td><td class="r"><label><input type="radio" name="ctl_quality" value="Simple"> Simple</label> <label><input type="radio" name="ctl_quality" value="More" checked> More</label> <label><input type="radio" name="ctl_quality" value="Out"> Out</label> </td></tr></table></div>
+<h3>The control sheet: one control changed at a time</h3>
+<p class="d">North Sea type, mix, 640 × 360, 32 samples. The base picture is the North Sea type as above.</p>
+<div class="pair"><p class="d">Wave height Hs 1.0 m → 3.5 m (Tp kept)</p><div class="pics"></div></div><div class="pair"><p class="d">Period Tp 5 s → 9.5 s (Hs kept)</p><div class="pics"></div></div><div class="pair"><p class="d">Crest length: short, confused (s 2) → long (s 40)</p><div class="pics"></div></div><div class="pair"><p class="d">Wave groups γ 1 (even) → 7 (sets)</p><div class="pics"></div></div><div class="pair"><p class="d">Swell from ahead → from the side (0.6 m, 9 s)</p><div class="pics"></div></div><div class="pair"><p class="d">Sharp crests 0 % → 100 % (never folds)</p><div class="pics"></div></div><div class="pair"><p class="d">Deep → 8 m deep (the waves feel the bottom)</p><div class="pics"></div></div><div class="pair"><p class="d">Without → with one bigger wave (2.2 x Hs, front left)</p><div class="pics"></div></div>
+
+<h2>4 · Pick: how the sea is made (D)</h2>
+<div class="pics"></div>
+<section class="item"><label class="pick"><input type="radio" name="method" value="SINES">
+</label><div class="body"><h3>Sum of sines only (today&#x27;s way, 64 waves)</h3>
+<p class="why"><b>Tick:</b> Every PC, no bake, nothing on disk; vessel motion, cables and the 3D page read exactly the same formula. 
+<b>Leave empty:</b> Near the camera the sea is smooth between the waves: the detail is the shader&#x27;s noise bump (no real chop, the foam does not follow small breaking crests). Cost grows with every wave.</p></div></section>
+<section class="item"><label class="pick"><input type="radio" name="method" value="MIX" checked>
+<span class=star>★</span></label><div class="body"><h3>Mix: sines for the long waves + small FFT tiles for the detail</h3>
+<p class="why"><b>Tick:</b> The long waves (95 % of the height) stay sines: no repeat, exact everywhere, cheap for vessel motion and cables; two small FFT tiles (≈ 118 m and 20 m for the North Sea) baked as a short loop give the chop, sparkle and foam near the camera. <b>Why ★:</b> the best of both – the tiles&#x27; repeat and loop hide under long waves that never repeat (correlation one tile away −0.03 instead of 0.99), the bake is seconds and ~200 MB, and Low is today&#x27;s sea with no bake.
+<b>Leave empty:</b> The detail would be the shader&#x27;s noise bump (Low), or an FFT that repeats.</p></div></section>
+<section class="item"><label class="pick"><input type="radio" name="method" value="FFT">
+</label><div class="body"><h3>FFT only (OceanLab / Ocean Physics Pro&#x27;s way): 3 tiles, seamless loop</h3>
+<p class="why"><b>Tick:</b> The classic film-ocean look in one bake; very fast in the view once baked. 
+<b>Leave empty:</b> One big tile holds 97 % of the height: the sea repeats one tile away (0.89–0.99 – a pattern from a drone); a 2-minute loop replays the whole sea in a 10-minute video; vessel motion, cables, the 3D page and 0312&#x27;s floaters must read the baked images instead of a formula; GBs on disk for a long loop.</p></div></section>
+<section class="item"><label class="pick"><input type="radio" name="method" value="OCEAN">
+</label><div class="body"><h3>Blender&#x27;s Ocean modifier</h3>
+<p class="why"><b>Tick:</b> Built in, no bake needed, quick. 
+<b>Leave empty:</b> Its waves come from Blender&#x27;s own C code (its random draws, its spectrum): core/sea.py cannot give the same height, so vessel motion, cables and the 3D page would not match the drawn sea; no Hs / Tp / swell input; one tile size per modifier (repeats).</p></div></section>
+<h3>Pick: the quality levels offered (with the mix)</h3>
+<section class="item"><label class="pick"><input type="checkbox" name="budget" value="LOW" checked>
+<span class=star>★</span></label><div class="body"><h3>Low</h3><p class="why"><b>Tick:</b> No bake: 64 sines + the shader&#x27;s ripples (today&#x27;s look, now with every control). Any PC, the render queue at once. <b>Why ★:</b> the fallback that always works (a client&#x27;s PC, a quick look).
+<b>Leave empty:</b> that level is not offered.</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="budget" value="MEDIUM" checked>
+<span class=star>★</span></label><div class="body"><h3>Medium (default)</h3><p class="why"><b>Tick:</b> 64 sines + 2 detail tiles 256 × 256, 30 s loop: bake ? s, ? MB. <b>Why ★:</b> the detail near the camera at a cost a usual PC does not notice.
+<b>Leave empty:</b> that level is not offered.</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="budget" value="HIGH" checked>
+<span class=star>★</span></label><div class="body"><h3>High</h3><p class="why"><b>Tick:</b> 2 detail tiles 512 × 512, 60 s loop: bake ? s, ? MB. <b>Why ★:</b> close-ups (a crate, a ladder at the waterline).
+<b>Leave empty:</b> that level is not offered.</p></div></section>
+
+<h2>5 · Pick: the 3D page (E)</h2>
+<section class="item"><label class="pick"><input type="radio" name="page" value="SINES" checked>
+<span class=star>★</span></label><div class="body"><h3>The same sines as the app (all 64 waves, depth, current, sharp crests), today&#x27;s ripple texture</h3>
+<p class="why"><b>Tick:</b> The page shows the sea the app drew (heights match), a few hundred bytes of numbers; a phone sums 64 waves per vertex easily. <b>Why ★:</b> the page already draws its sea this way (16 waves today) – it only needs all of them and their own speeds; format number +1 (0353).
+<b>Leave empty:</b> The page keeps 16 deep-water waves: in a shallow / current / swell sea it no longer matches the app.</p></div></section>
+<section class="item"><label class="pick"><input type="radio" name="page" value="SINES_DETAIL">
+</label><div class="body"><h3>As ★ plus a short looping detail picture (a normal-map loop of 64 small frames, ~2 MB)</h3>
+<p class="why"><b>Tick:</b> Closer to the app&#x27;s Medium near the camera. 
+<b>Leave empty:</b> 2 MB more per page for a look most phone screens do not show.</p></div></section>
+<section class="item"><label class="pick"><input type="radio" name="page" value="TODAY">
+</label><div class="body"><h3>Leave the page as it is</h3>
+<p class="why"><b>Tick:</b> No work. 
+<b>Leave empty:</b> Ocean types with swell, depth or current look different on the page than in the app.</p></div></section>
+
+<h2>6 · Pick: build tasks (G)</h2>
+<p class="d">Every build task adds its tour stop, PC-check line, function entry and guide section (CLAUDE.md section 6). The Sea lane is free
+today (0375 done); S0 can run beside the 29 Nov wave.</p>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S0" checked>
+<b>S0</b> <span class=star>★</span></label><div class="body"><h3>The moving water&#x27;s time without a whole-scene update <span class="tag">Sea · Sonnet · Medium · small · can start now</span></h3>
+<p>On the stress model (11,228 parts) a moving sea costs ~21 ms a frame of playback whatever its detail, because the water material&#x27;s time is a driver on a shader node. The time moves to a custom property of the sea object read by an Attribute node (task 0078&#x27;s cable trick).</p><p class="why"><b>Tick:</b> Gain measured: not measured yet. Nothing changes in the look; old projects get it when the sea is made again. <b>Leave empty:</b> the rest works without it. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S1" checked>
+<b>S1</b> <span class=star>★</span></label><div class="body"><h3>The sea&#x27;s one description (core): Spec, rows with their own speed, 64 waves, depth, current, swells, sharp crests, Beaufort / sea state / Hs + Tp, the 5 % check <span class="tag">Sea · Opus · High · M · after the picks</span></h3>
+<p>core/sea.py keeps being the one place: a sea = the Spec of this study; Calm / Rough / From the wind are exactly today&#x27;s (28 waves, seed 107, deep water) until the user picks a type – old projects look the same. Height, slope and orbital speed at any (x, y, t) as drawn, the crest push undone (0312&#x27;s floaters read it).</p><p class="why"><b>Tick:</b> Everything else builds on it. <b>Leave empty:</b> the later tasks that need it wait. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S2" checked>
+<b>S2</b> <span class=star>★</span></label><div class="body"><h3>Ocean types + the panel (Simple | More) + presets saved Mine / Department / Company <span class="tag">Sea · Opus · Medium · M · after S1</span></h3>
+<p>The ticked types, the controls where you put them, a Locations kind &#x27;Sea presets&#x27; (0272, .frsetup) like 0312&#x27;s vessels; tour stop, PC-check line, function entry, guide.</p><p class="why"><b>Tick:</b> The sales person&#x27;s one click. <b>Leave empty:</b> the rest works without it. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S3" checked>
+<b>S3</b> <span class=star>★</span></label><div class="body"><h3>Vessel motion, Vessel at work and cables follow the new sea <span class="tag">Sea · Opus · High · M · after S1, 0376</span></h3>
+<p>0085&#x27;s tables from the type&#x27;s own swell (today vessel motion adds its own), ω per wave (depth, current), the current&#x27;s drag on sea cables (0374) and drift of the wake (0154).</p><p class="why"><b>Tick:</b> Without it a vessel rocks on a sea it does not see. <b>Leave empty:</b> the rest works without it. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S4" checked>
+<b>S4</b> <span class=star>★</span></label><div class="body"><h3>FFT detail tiles: bake to the project&#x27;s sea cache, Low / Medium / High, white caps from the squeezed water <span class="tag">Sea · Opus · High · M · after S1</span></h3>
+<p>Baked next to the project (rebuilt, never saved in it), read by Geometry Nodes and the shader, DWAA-compressed; Low = no bake (today&#x27;s look); foam where the surface is squeezed (Jacobian) and fading.</p><p class="why"><b>Tick:</b> The chop and sparkle near the camera. <b>Leave empty:</b> the rest works without it. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S5" checked>
+<b>S5</b> <span class=star>★</span></label><div class="body"><h3>The fine sea follows the camera; a curved horizon <span class="tag">Sea · Opus · Medium · S · after S1 (or before S4)</span></h3>
+<p>The fine rings round the camera&#x27;s ground point (snapped 0.5 m) plus today&#x27;s round the model; the far sea bends down with the earth instead of rising – it removes the grey band at the horizon (found here: the rising rim reflects the world&#x27;s grey ground).</p><p class="why"><b>Tick:</b> Drone and long shots get waves where the camera looks. <b>Leave empty:</b> the rest works without it. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S6">
+<b>S6</b> </label><div class="body"><h3>One bigger wave <span class="tag">Sea · Opus · Medium · S · after S1</span></h3>
+<p>A focused wave group at a time and place: ~2 x Hs there, the sea as it was elsewhere; the panel says how rare such a wave is at sea.</p><p class="why"><b>Tick:</b> For dramatic pictures; not a statistic. <b>Leave empty:</b> the rest works without it.</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S7" checked>
+<b>S7</b> <span class=star>★</span></label><div class="body"><h3>The 3D page draws the same sea <span class="tag">Web 3D · Opus · Medium · S · after S1, 0382</span></h3>
+<p>All the waves with their own speeds, the crest push, the type&#x27;s colours; the page&#x27;s format number +1.</p><p class="why"><b>Tick:</b> The page matches the app again. <b>Leave empty:</b> the rest works without it. <b>Why ★:</b> part of the smallest set that gives the owner's three wishes (presets, full control, speed).</p></div></section>
+<section class="item"><label class="pick"><input type="checkbox" name="task" value="S8">
+<b>S8</b> </label><div class="body"><h3>River (with 0311 M5) <span class="tag">Sea + Surroundings · Opus · High · after 0311&#x27;s M5 picks</span></h3>
+<p>Flow map from the banks, ripples carried by the flow, standing waves behind piles and rocks, foam lines.</p><p class="why"><b>Tick:</b> Waits for 0311. <b>Leave empty:</b> the rest works without it.</p></div></section>
+
+<h2>7 · What was measured</h2>
+<h3>A · Today's sea</h3>
+<p>The sea of task 0109: 28 travelling sine waves from a JONSWAP / Pierson–Moskowitz spectrum, cos-2s spread, fetch fixed at 100 km,
+deep water; three choices (Calm = Beaufort 3, Hs 0.42 m; Rough = Beaufort 6, Hs 2.36 m; From the wind); Detailed: Geometry Nodes on
+85249 points round the model (179 nodes), the shader's normals to the horizon
+(327 nodes); white caps calibrated to Monahan's share; colours of the North Sea only.
+Cost per frame (frame_set, no drawing): invented 124 m hull, Detailed Rough <b>8.44 ms</b> (still sea 0.01 ms);
+Cycles still 960 × 540 21.4 s, EEVEE (software GL) 33.3 s.
+Public demo (small form, Simple, Calm): 5.5 ms with the sea,
+3.84 ms with a plain sky.
+<b>Stress model (11,228 parts, Draft): Detailed Rough 26.88 ms, still sea 4.36 ms, Simple 25.54 ms</b> – the Simple sea
+has 1,500 points, so the ~21 ms is not the waves: the water material's time driver makes Blender update far more than the sea
+(S0). A grey band shows at the horizon from 14–28 m camera heights: today's far rim rises 400 m and reflects the world's grey ground (S5).
+The 3D page draws only the 16 longest waves with deep-water speed.</p>
+<h3>B · The same sea three ways</h3>
+<div class="tbl"><table><tr><th>Beaufort</th><th>wind m/s</th><th>Hs 100 km</th><th>Tp 100 km</th><th>sea state</th><th>Hs open sea</th><th>Tp open sea</th><th>sea state</th></tr><tr><td class=n>0</td><td class=n>0.0</td><td class=n>0.0</td><td class=n>0.0</td><td class=n>0</td><td class=n>0.0</td><td class=n>0.0</td><td class=n>0</td></tr><tr><td class=n>1</td><td class=n>0.8</td><td class=n>0.02</td><td class=n>0.6</td><td class=n>1</td><td class=n>0.02</td><td class=n>0.6</td><td class=n>1</td></tr><tr><td class=n>2</td><td class=n>2.4</td><td class=n>0.13</td><td class=n>1.8</td><td class=n>2</td><td class=n>0.13</td><td class=n>1.8</td><td class=n>2</td></tr><tr><td class=n>3</td><td class=n>4.3</td><td class=n>0.42</td><td class=n>3.3</td><td class=n>2</td><td class=n>0.42</td><td class=n>3.3</td><td class=n>2</td></tr><tr><td class=n>4</td><td class=n>6.7</td><td class=n>1.0</td><td class=n>5.0</td><td class=n>3</td><td class=n>1.0</td><td class=n>5.0</td><td class=n>3</td></tr><tr><td class=n>5</td><td class=n>9.3</td><td class=n>1.69</td><td class=n>5.9</td><td class=n>4</td><td class=n>1.96</td><td class=n>7.0</td><td class=n>4</td></tr><tr><td class=n>6</td><td class=n>12.3</td><td class=n>2.36</td><td class=n>6.5</td><td class=n>4</td><td class=n>3.39</td><td class=n>9.2</td><td class=n>5</td></tr><tr><td class=n>7</td><td class=n>15.5</td><td class=n>2.98</td><td class=n>7.0</td><td class=n>5</td><td class=n>5.38</td><td class=n>11.6</td><td class=n>6</td></tr><tr><td class=n>8</td><td class=n>18.9</td><td class=n>3.57</td><td class=n>7.5</td><td class=n>5</td><td class=n>8.04</td><td class=n>14.2</td><td class=n>7</td></tr><tr><td class=n>9</td><td class=n>22.6</td><td class=n>4.19</td><td class=n>8.0</td><td class=n>6</td><td class=n>11.44</td><td class=n>16.9</td><td class=n>8</td></tr><tr><td class=n>10</td><td class=n>26.4</td><td class=n>4.83</td><td class=n>8.4</td><td class=n>6</td><td class=n>15.7</td><td class=n>19.8</td><td class=n>9</td></tr><tr><td class=n>11</td><td class=n>30.5</td><td class=n>5.49</td><td class=n>8.8</td><td class=n>6</td><td class=n>20.89</td><td class=n>22.9</td><td class=n>9</td></tr><tr><td class=n>12</td><td class=n>34.8</td><td class=n>6.17</td><td class=n>9.2</td><td class=n>7</td><td class=n>27.13</td><td class=n>26.0</td><td class=n>9</td></tr></table></div>
+<p class="d">Hs from the app's own wind spectrum (fetch 100 km = today's sea; "open sea" = fully developed). Typed back in as Hs + Tp + γ
+the spectrum is the same (largest difference 0.0 %). The WMO sea state table and the Hs / Tp a sea state number gives:</p>
+<div class="tbl"><table><tr><th>code</th><th>name</th><th>Hs range m</th><th>Hs used</th><th>Tp used</th></tr><tr><td class=n>0</td><td>Calm (glassy)</td><td>0.0–0.0</td><td class=n>0.0</td><td class=n>1.0</td></tr><tr><td class=n>1</td><td>Calm (rippled)</td><td>0.0–0.1</td><td class=n>0.05</td><td class=n>1.0</td></tr><tr><td class=n>2</td><td>Smooth (wavelets)</td><td>0.1–0.5</td><td class=n>0.3</td><td class=n>2.5</td></tr><tr><td class=n>3</td><td>Slight</td><td>0.5–1.25</td><td class=n>0.88</td><td class=n>4.2</td></tr><tr><td class=n>4</td><td>Moderate</td><td>1.25–2.5</td><td class=n>1.88</td><td class=n>6.2</td></tr><tr><td class=n>5</td><td>Rough</td><td>2.5–4.0</td><td class=n>3.25</td><td class=n>8.1</td></tr><tr><td class=n>6</td><td>Very rough</td><td>4.0–6.0</td><td class=n>5.0</td><td class=n>10.1</td></tr><tr><td class=n>7</td><td>High</td><td>6.0–9.0</td><td class=n>7.5</td><td class=n>12.3</td></tr><tr><td class=n>8</td><td>Very high</td><td>9.0–14.0</td><td class=n>11.5</td><td class=n>15.3</td></tr><tr><td class=n>9</td><td>Phenomenal</td><td>14.0–20.0</td><td class=n>15.0</td><td class=n>17.4</td></tr></table></div>
+<p class="d">A typed Hs + Tp is checked against the breaking steepness (DNV-RP-C205: Hs / Lp ≤ 1/15 at Tp ≤ 8 s … 1/25 at 15 s): a warning,
+never a refusal.</p>
+<h3>C · Is it realistic? Hs / Tp measured back from the made sea (error vs typed)</h3>
+<div class="tbl"><table><tr><th>type</th><th>Hs typed</th><th>Tp typed</th><th>28 sines Hs / Tp</th><th>64 sines Hs / Tp</th><th>FFT Hs / Tp</th></tr><tr><td>North Sea</td><td class=n>2.048</td><td class=n>6.72</td><td>-2 % / +9 %</td><td>+0 % / -3 %</td><td>-28 % / -11 %</td></tr><tr><td>Atlantic</td><td class=n>2.811</td><td class=n>12.97</td><td>-15 % / +8 %</td><td>-1 % / +4 %</td><td>+2 % / +3 %</td></tr><tr><td>Baltic</td><td class=n>1.385</td><td class=n>4.99</td><td>+1 % / +1 %</td><td>-0 % / +2 %</td><td>+1 % / -4 %</td></tr><tr><td>Harbour</td><td class=n>0.124</td><td class=n>5.96</td><td>-5 % / +6 %</td><td>-0 % / +1 %</td><td>-0 % / +1 %</td></tr><tr><td>Fjord</td><td class=n>0.09</td><td class=n>1.28</td><td>+1 % / +2 %</td><td>-0 % / +3 %</td><td>-2 % / -3 %</td></tr><tr><td>Tropical</td><td class=n>1.418</td><td class=n>10.91</td><td>-6 % / +5 %</td><td>-1 % / +3 %</td><td>-5 % / -0 %</td></tr><tr><td>Storm</td><td class=n>6.446</td><td class=n>9.96</td><td>+0 % / -4 %</td><td>-0 % / -4 %</td><td>-28 % / +0 %</td></tr><tr><td>Glassy</td><td class=n>1.4</td><td class=n>11.95</td><td>-20 % / +8 %</td><td>-1 % / +3 %</td><td>+2 % / +0 %</td></tr><tr><td>Lake</td><td class=n>0.138</td><td class=n>1.43</td><td>+1 % / +2 %</td><td>-1 % / +3 %</td><td>-5 % / -2 %</td></tr><tr><td>Shallow</td><td class=n>1.662</td><td class=n>5.41</td><td>+0 % / +11 %</td><td>-0 % / -2 %</td><td>-26 % / +1 %</td></tr><tr><td>River</td><td class=n>0.046</td><td class=n>0.74</td><td>+1 % / -35 %</td><td>-1 % / -32 %</td><td>-34 % / +271 %</td></tr></table></div>
+<p class="d">16–48 points, 30 min of sea (sines) or one whole loop (FFT). 64 sines pass 5 % everywhere but the river, whose period from a
+fixed point is shortened by its 1.5 m/s current – the Doppler effect, the right answer (the check compares the period in the water).
+28 sines miss up to 20 % on swell seas (only 7 waves per swell). The FFT misses 25–34 % on the four seas with a current –
+a fault of the prototype found by this check and fixed afterwards (the other seven within 5 %).</p>
+<div class="tbl"><table><tr><th>γ (wave groups)</th><th>mean run of high waves</th><th>groupiness factor</th><th>highest wave / Hs (3 h)</th></tr><tr><td class=n>1.0</td><td class=n>1.36</td><td class=n>0.803</td><td class=n>1.75</td></tr><tr><td class=n>2.0</td><td class=n>1.59</td><td class=n>0.775</td><td class=n>1.9</td></tr><tr><td class=n>3.3</td><td class=n>1.62</td><td class=n>0.817</td><td class=n>1.83</td></tr><tr><td class=n>5.0</td><td class=n>1.61</td><td class=n>0.801</td><td class=n>1.79</td></tr><tr><td class=n>7.0</td><td class=n>1.77</td><td class=n>0.864</td><td class=n>1.81</td></tr></table></div>
+<p class="d">More γ = longer runs of high waves (Goda's measure; 1.4 → 1.8), as at sea. The groupiness factor of a 64-wave sum hardly
+moves: wave groups are a real but modest effect.</p>
+<div class="tbl"><table><tr><th>type</th><th>Hs m</th><th>crest push limit (λ)</th><th>largest push m</th></tr><tr><td>North Sea</td><td class=n>2.05</td><td class=n>1.244</td><td class=n>1.75</td></tr><tr><td>Atlantic</td><td class=n>2.81</td><td class=n>1.428</td><td class=n>3.15</td></tr><tr><td>Baltic</td><td class=n>1.39</td><td class=n>0.977</td><td class=n>1.15</td></tr><tr><td>Harbour</td><td class=n>0.12</td><td class=n>1.559</td><td class=n>0.09</td></tr><tr><td>Fjord</td><td class=n>0.09</td><td class=n>1.569</td><td class=n>0.0</td></tr><tr><td>Tropical</td><td class=n>1.42</td><td class=n>1.404</td><td class=n>1.39</td></tr><tr><td>Storm</td><td class=n>6.45</td><td class=n>0.919</td><td class=n>4.47</td></tr><tr><td>Glassy</td><td class=n>1.4</td><td class=n>5.131</td><td class=n>7.27</td></tr><tr><td>Lake</td><td class=n>0.14</td><td class=n>1.225</td><td class=n>0.01</td></tr><tr><td>Shallow</td><td class=n>1.66</td><td class=n>0.946</td><td class=n>1.19</td></tr><tr><td>River</td><td class=n>0.05</td><td class=n>1.725</td><td class=n>0.0</td></tr></table></div>
+<p class="d">The crest push that never folds the surface, per type (Jacobian ≥ 0.15 everywhere, worst case of all tiles together); the
+slider is 0–100 % of it.</p>
+<p><b>One bigger wave:</b> a focused group (40 extra waves of the sea's own spectrum, crests meeting at one time and place) gives a wave of
+2.01 x Hs by itself; on top of the sea 1.26–2.76
+x Hs (mean 2.16, 20 seas); elsewhere it adds 0.337 m rms.
+At sea (Rayleigh) a wave over 2 x Hs comes once in 2981 waves – about every 5 h at one point at
+Tp 8 s; the most likely highest of 1,000 waves is 3.72 m at Hs 2 m (1.86 x Hs).</p>
+<p><b>Depth and current</b> (finite-depth dispersion, TMA):</p>
+<div class="tbl"><table><tr><th>Tp s</th><th>depth m</th><th>wavelength m</th><th>deep m</th><th>speed m/s</th><th>deep m/s</th><th>TMA at the peak</th></tr><tr><td class=n>5.5</td><td class=n>8.0</td><td class=n>40.1</td><td class=n>47.2</td><td class=n>7.29</td><td class=n>8.59</td><td class=n>0.511</td></tr><tr><td class=n>5.5</td><td class=n>15.0</td><td class=n>45.7</td><td class=n>47.2</td><td class=n>8.31</td><td class=n>8.59</td><td class=n>0.827</td></tr><tr><td class=n>5.5</td><td class=n>30.0</td><td class=n>47.2</td><td class=n>47.2</td><td class=n>8.58</td><td class=n>8.59</td><td class=n>0.993</td></tr><tr><td class=n>8.0</td><td class=n>8.0</td><td class=n>64.9</td><td class=n>99.9</td><td class=n>8.11</td><td class=n>12.49</td><td class=n>0.25</td></tr><tr><td class=n>8.0</td><td class=n>15.0</td><td class=n>81.8</td><td class=n>99.9</td><td class=n>10.22</td><td class=n>12.49</td><td class=n>0.457</td></tr><tr><td class=n>8.0</td><td class=n>30.0</td><td class=n>96.1</td><td class=n>99.9</td><td class=n>12.01</td><td class=n>12.49</td><td class=n>0.8</td></tr><tr><td class=n>12.0</td><td class=n>8.0</td><td class=n>102.3</td><td class=n>224.8</td><td class=n>8.53</td><td class=n>18.74</td><td class=n>0.112</td></tr><tr><td class=n>12.0</td><td class=n>15.0</td><td class=n>135.4</td><td class=n>224.8</td><td class=n>11.28</td><td class=n>18.74</td><td class=n>0.209</td></tr><tr><td class=n>12.0</td><td class=n>30.0</td><td class=n>177.0</td><td class=n>224.8</td><td class=n>14.75</td><td class=n>18.74</td><td class=n>0.41</td></tr></table></div>
+<div class="tbl"><table><tr><th>current along the waves m/s</th><th>period in the water s</th><th>period seen from a fixed point s</th></tr><tr><td class=n>-1.5</td><td class=n>5.5</td><td class=n>6.66</td></tr><tr><td class=n>0.0</td><td class=n>5.5</td><td class=n>5.5</td></tr><tr><td class=n>1.5</td><td class=n>5.5</td><td class=n>4.68</td></tr></table></div>
+<p class="d">A Beaufort 5 sea from 80 km over 8 m of water: Hs 1.55 m in deep water, 1.24 m with
+the bottom (TMA, x 0.799).</p>
+
+<h3>D · Ways of making it</h3>
+<div class="tbl"><table><tr><th>way</th><th>points</th><th>GN nodes</th><th>material nodes</th><th>ms / frame</th><th>ms / frame, camera moving</th><th>Cycles s</th><th>EEVEE s</th></tr></table></div>
+<p class="d">North Sea (Hs 2.05 m); invented hull + sea + camera; best of 2 x 40 frames (frame_set, no drawing); Cycles 960 × 540 48
+samples on the processor; EEVEE through software GL (no graphics card – your RTX 3090 is much faster, not measured here).</p>
+<div class="tbl"><table><tr><th>sea</th><th>way</th><th>level</th><th>codec</th><th>size</th><th>tiles m</th><th>loop s</th><th>ms / frame</th><th>MB / frame</th><th>bake s (1 core)</th><th>MB on disk</th></tr></table></div>
+<p class="d">48 frames baked and timed (NumPy FFT on one core + Blender's EXR writer, RGBA half float), the loop extrapolated. The FFT
+work splits over cores (one frame per helper); OceanLab states "well under a minute" for 240 frames at 256 on a desktop.</p>
+<div class="tbl"><table><tr><th>way</th><th>tiles m</th><th>correlation one tile away</th><th>FFT's share of the energy</th></tr><tr><td>FFT only, big tile 6 x peak wavelength</td><td>427 / 74 / 14</td><td>one big tile: +0.99, one middle tile: +0.12, one small tile: +0.17</td><td>1.0</td></tr><tr><td>FFT only, big tile 20 x peak wavelength</td><td>1424 / 248 / 48</td><td>one big tile: +0.88, one middle tile: +0.12, one small tile: -0.12</td><td>1.0</td></tr><tr><td>mix: sines up to 2.2 x peak frequency, FFT above</td><td>427 / 74 / 14</td><td>one big tile: -0.03, one middle tile: +0.07, one small tile: +0.00</td><td>0.049</td></tr><tr><td>today (28 sines)</td><td>–</td><td>124 m: -0.04, 1 km: +0.11</td><td>–</td></tr></table></div>
+<p class="d">A big tile holds nearly all the height: 6 or even 20 x the peak wavelength still repeats (0.88–0.99). In the mix the tiles hold
+5 % and nothing repeats.</p>
+<div class="tbl"><table><tr><th>Ocean modifier resolution</th><th>spatial size m</th><th>modifiers</th><th>points</th><th>ms / frame</th></tr></table></div>
+<p class="d">Blender's Ocean modifier in Displace mode on the prototype's rings (its own FFT every frame). Fast, but core/sea.py cannot
+give its heights (see the pick).</p>
+<h4>Level of detail to the horizon</h4>
+<div class="tbl"><table><tr><th>distance</th><th>ring spacing m</th><th>swim max mm</th><th>swim rms mm</th><th>mesh vs exact rms mm</th></tr><tr><td>10 m</td><td class=n>0.25</td><td class=n>0.4</td><td class=n>0.08</td><td class=n>0.1</td></tr><tr><td>50 m</td><td class=n>1.23</td><td class=n>8.0</td><td class=n>1.66</td><td class=n>2.0</td></tr><tr><td>150 m</td><td class=n>3.68</td><td class=n>47.6</td><td class=n>8.22</td><td class=n>16.4</td></tr><tr><td>300 m</td><td class=n>7.36</td><td class=n>51.7</td><td class=n>8.95</td><td class=n>9.0</td></tr></table></div>
+<p class="d">Rings round the camera, snapped to 0.5 m: when the camera moves the drawn surface at a fixed point changes by at most
+5 cm at 150–300 m (less than a pixel there) – no visible swimming. A square clipmap would not swim at all, but without morphing its
+level borders open cracks of 164.0 mm (8 m cells): it needs CDLOD morphing – more work for no visible
+gain here. The far sea bends down by the earth's curvature (r² / 2R): the horizon is where the eye expects it, with no rim.</p>
+
+<h3>E · The 3D page</h3>
+<div class="tbl"><table><tr><th>waves</th><th>vertices</th><th>ms / frame (software GL)</th></tr></table></div>
+<p class="d">The page's sea is the same sines in a vertex shader (16 today). Measured in Chromium with software GL on the web machine's
+processor – a ratio, not a phone; on any phone's graphics chip 64 waves on ~50,000 points are a small share of a frame (an expectation,
+not measured). Data: 64 waves x 6 numbers ≈ 3 KB in the page. An FFT on the page (GPU compute in WebGL) would be a new renderer: not
+worth it while the long waves are sines.</p>
+
+<h3>F · Hand-over</h3>
+<p><b>To 0312 (floaters, vessels, shore, under water):</b> the sea is rows (amp, direction, k, phase, ω) + optional detail tiles. core
+gives, per point and time: height as drawn (the crest push undone by 3–5 fixed-point steps; the detail tiles read from the bake by the same
+bilinear rule as Geometry Nodes – a floater under 5 m feels the detail: ~0.1 m rms on the North Sea), slope, and orbital velocity of the
+sines (a ω e^(kz) in deep water, the cosh form in finite depth). Every row carries its own ω, so 0312's per-wave shore tables (refraction,
+shoaling, breaking at ≈ 1.3 Hs depth) fit unchanged. A travelling vessel (0312 B) reads the same rows at its place per frame.</p>
+<p><b>To 0311 M5 (water in the surroundings maker):</b> Lake, Harbour and Fjord serve as they are (a pond = Lake with a short fetch);
+a canal = Harbour + a current. A river needs what a sea does not: water bounded by its banks (not to the horizon), a flow map (speed and
+direction per point, from the banks and the bed), ripples carried along the flow (two offset phases blended), standing waves behind
+piles and rocks, foam lines along the banks, and a water level that follows the bed downstream. The type "River" here is only its wind
+ripples and colour.</p>
+
+<h3>The example tools (their own pages)</h3>
+<p class="d">OceanLab: 9 ocean types, Beaufort 0–12, swell height / length / angle, alignment, choppiness, depth, seed, 128 / 256 / 512, a
+three-cascade FFT baked to three image sequences next to the .blend (240 frames at 256 "well under a minute", ~100 MB), one mesh to 20 km,
+3 foam layers, Float keys; no hull physics, surf or under water. Ocean Physics Pro: 10 water types, Hs, peak wavelength, spread, swell,
+chop, current; FFT in 3 cascades as seamless loops of 21–142 s (not saved in the .blend: flat without the add-on) or Gerstner; LOD rings
+shared with the physics; Low / Medium / High. Blender's manual page of the Ocean modifier was refused (403) on the web machine; the lead
+may fetch it. Details: <code>tasks/0396/research.md</code>.</p>
+
+<div id="bar"><code id="line"></code><button id="copy">Copy</button></div>
+</main>
+<script>
+function vals(sel){return [].slice.call(document.querySelectorAll(sel)).map(function(e){return e.value})}
+function upd(){
+  var types=vals('input[name=type]:checked'), budgets=vals('input[name=budget]:checked'), tasks=vals('input[name=task]:checked');
+  var m=document.querySelector('input[name=method]:checked'), p=document.querySelector('input[name=page]:checked');
+  var simple=[],more=[],out=[];
+  [].slice.call(document.querySelectorAll('input[type=radio][name^=ctl_]:checked')).forEach(function(e){
+    var k=e.name.slice(4); (e.value==='Simple'?simple:e.value==='More'?more:out).push(k);});
+  document.getElementById('line').textContent='0396 pick: types '+(types.join(',')||'none')+'; simple '+(simple.join(',')||'none')+
+    '; more '+(more.join(',')||'none')+'; out '+(out.join(',')||'none')+'; method '+(m?m.value:'none')+'; levels '+(budgets.join(',')||'none')+
+    '; page '+(p?p.value:'none')+'; tasks '+(tasks.join(',')||'none');
+}
+document.querySelectorAll('input').forEach(function(e){e.addEventListener('change',upd)});upd();
+document.getElementById('copy').onclick=function(){var t=document.getElementById('line').textContent,b=this;
+function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)}
+if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,function(){prompt('Copy this line:',t)})}else{prompt('Copy this line:',t)}};
+</script></body></html>

@@ -1,0 +1,108 @@
+{
+ "model": "invented box hull 124 x 28 m + deckhouse (no CAD), Blender 5.2.3 bpy module",
+ "rows": [
+  {
+   "detail": "SIMPLE",
+   "state": "CALM",
+   "vessel_motion": false,
+   "build_s": 0.01,
+   "sea_vertices": 1441,
+   "frame_ms": 0.33,
+   "frame_ms_still": 0.01,
+   "waves": 28,
+   "material_nodes": 327,
+   "render_cycles_s": 22.7,
+   "render_blender_eevee_s": 33.6
+  },
+  {
+   "detail": "SIMPLE",
+   "state": "CALM",
+   "vessel_motion": true,
+   "build_s": 0.0,
+   "sea_vertices": 1441,
+   "frame_ms": 0.2,
+   "frame_ms_still": 0.19,
+   "waves": 28,
+   "material_nodes": 383
+  },
+  {
+   "detail": "SIMPLE",
+   "state": "ROUGH",
+   "vessel_motion": false,
+   "build_s": 0.0,
+   "sea_vertices": 1441,
+   "frame_ms": 0.16,
+   "frame_ms_still": 0.01,
+   "waves": 28,
+   "material_nodes": 327,
+   "render_cycles_s": 21.4,
+   "render_blender_eevee_s": 25.5
+  },
+  {
+   "detail": "SIMPLE",
+   "state": "ROUGH",
+   "vessel_motion": true,
+   "build_s": 0.0,
+   "sea_vertices": 1441,
+   "frame_ms": 0.21,
+   "frame_ms_still": 0.22,
+   "waves": 28,
+   "material_nodes": 383
+  },
+  {
+   "detail": "DETAILED",
+   "state": "CALM",
+   "vessel_motion": false,
+   "build_s": 0.02,
+   "sea_vertices": 85249,
+   "frame_ms": 9.0,
+   "frame_ms_still": 0.01,
+   "waves": 28,
+   "gn_nodes": 167,
+   "material_nodes": 327,
+   "render_cycles_s": 22.6,
+   "render_blender_eevee_s": 33.5
+  },
+  {
+   "detail": "DETAILED",
+   "state": "CALM",
+   "vessel_motion": true,
+   "build_s": 0.0,
+   "sea_vertices": 85249,
+   "frame_ms": 8.82,
+   "frame_ms_still": 1.88,
+   "waves": 28,
+   "gn_nodes": 211,
+   "material_nodes": 383
+  },
+  {
+   "detail": "DETAILED",
+   "state": "ROUGH",
+   "vessel_motion": false,
+   "build_s": 0.02,
+   "sea_vertices": 85249,
+   "frame_ms": 8.44,
+   "frame_ms_still": 0.01,
+   "waves": 28,
+   "gn_nodes": 179,
+   "material_nodes": 327,
+   "render_cycles_s": 21.4,
+   "render_blender_eevee_s": 33.3
+  },
+  {
+   "detail": "DETAILED",
+   "state": "ROUGH",
+   "vessel_motion": true,
+   "build_s": 0.01,
+   "sea_vertices": 85249,
+   "frame_ms": 10.85,
+   "frame_ms_still": 1.96,
+   "waves": 28,
+   "gn_nodes": 223,
+   "material_nodes": 383
+  }
+ ],
+ "note": "frame_ms = scene.frame_set averaged over 40 frames, whole scene; frame_ms_still = the same with Moving waves off",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:17"
+}

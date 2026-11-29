@@ -1,0 +1,339 @@
+{
+ "controls": [
+  {
+   "key": "type",
+   "label": "Ocean type",
+   "tooltip": "Sets the waves, swell, water depth and the water's colour of one kind of sea in one click (North Sea, Atlantic swell, harbour \u2026). Change any number below afterwards; the type then shows 'changed'.",
+   "where": "Simple",
+   "range": "11 types + My / Department / Company presets",
+   "follow": [
+    "VM",
+    "VW",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "sea_state",
+   "label": "How rough",
+   "tooltip": "One slider for the whole sea: Beaufort 0\u201312. Beside it the same sea as a sea state number (WMO 0\u20139) and as wave height + period \u2013 type into any of the three and the others follow.",
+   "where": "Simple",
+   "range": "Beaufort 0\u201312 \u00b7 sea state 0\u20139 \u00b7 Hs + Tp",
+   "follow": [
+    "VM",
+    "VW",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "from",
+   "label": "Waves come from",
+   "tooltip": "Where the waves come from (compass, or 'on the bow', 'from the side'). The wind sea and swell 1 keep their angle to each other.",
+   "where": "Simple",
+   "range": "0\u2013360\u00b0, or relative to the bow",
+   "follow": [
+    "VM",
+    "VW",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes (tiles turn: no \u2013 the tiles are turned in the shader, no bake)"
+  },
+  {
+   "key": "swell",
+   "label": "Swell",
+   "tooltip": "Long, smooth waves from a storm far away that run under the wind's waves. Height and where they come from; their period is under More.",
+   "where": "Simple",
+   "range": "0\u20136 m, 0\u2013360\u00b0",
+   "follow": [
+    "VM",
+    "VW",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "moving",
+   "label": "Moving waves",
+   "tooltip": "(today's) The waves move in animations; off: the same sea in every frame.",
+   "where": "Simple",
+   "range": "on",
+   "follow": [
+    "VM",
+    "WEB"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "foam",
+   "label": "Foam",
+   "tooltip": "(today's) White caps on the crests; how many follows the wind.",
+   "where": "Simple",
+   "range": "on",
+   "follow": [
+    "WEB"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "clarity",
+   "label": "Water clarity",
+   "tooltip": "(today's, 0081) How far you see through the water; the type sets a usual value.",
+   "where": "Simple",
+   "range": "2\u201340 m",
+   "follow": [
+    "CB",
+    "WEB"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "hs",
+   "label": "Wave height (Hs)",
+   "tooltip": "The significant wave height: the mean of the highest third of the waves, the number weather forecasts and vessel limits use. Single waves are up to about twice this.",
+   "where": "More",
+   "range": "0\u201315 m",
+   "follow": [
+    "VM",
+    "VW",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "tp",
+   "label": "Wave period (Tp)",
+   "tooltip": "Seconds between the biggest waves (the spectrum's peak). Long periods = long, fast, smooth waves; short = choppy. Shows the wavelength beside it (in deep water L = 1.56 Tp\u00b2).",
+   "where": "More",
+   "range": "1\u201325 s (warns above the breaking steepness 1/15)",
+   "follow": [
+    "VM",
+    "VW",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "fetch",
+   "label": "Fetch",
+   "tooltip": "How far the wind has blown over open water. Only with 'How rough' from the wind: a short fetch gives lower, shorter waves.",
+   "where": "More",
+   "range": "1\u20131000 km, default 100",
+   "follow": [
+    "VM",
+    "WEB"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "gamma",
+   "label": "Wave groups",
+   "tooltip": "How much the waves come in sets: 1 = an even, mixed sea (Pierson\u2013Moskowitz), 3.3 = the North Sea (JONSWAP), 7 = clear sets of big waves with quieter waves between.",
+   "where": "More",
+   "range": "1\u20137 (JONSWAP \u03b3), default from the wind",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "spread",
+   "label": "Crest length",
+   "tooltip": "Short, confused crests running every way (harbour, a sea after a wind shift) \u2026 long parallel crests (an ocean swell).",
+   "where": "More",
+   "range": "cos-2s s = 2 \u2026 75; default 10 wind sea, 60 swell",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "seed",
+   "label": "Another sea",
+   "tooltip": "The same kind of sea with other waves (a new random draw). Same number = the same sea every time.",
+   "where": "More",
+   "range": "integer",
+   "follow": [
+    "VM",
+    "VW",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "bigger_wave",
+   "label": "One bigger wave",
+   "tooltip": "Adds one wave about 1.5\u20132.2 x Hs at a time and place you pick (a 'focused wave group'). At sea a wave over 2 x Hs comes about once in 3,000 waves \u2013 this one is placed by you, not by chance.",
+   "where": "More",
+   "range": "off; height 1.5\u20132.2 x Hs, time, place",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "- (sines)"
+  },
+  {
+   "key": "swell_period",
+   "label": "Swell period",
+   "tooltip": "Seconds between the swell's crests: 8 s a young swell, 12\u201316 s an ocean swell from a far storm.",
+   "where": "More",
+   "range": "6\u201320 s",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "swell2",
+   "label": "Second swell",
+   "tooltip": "A second swell from another direction (a crossing sea): height, period, from.",
+   "where": "More",
+   "range": "0\u20134 m, 6\u201320 s, 0\u2013360\u00b0",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "swell_spread",
+   "label": "Swell crest length",
+   "tooltip": "How long and parallel the swell's crests are.",
+   "where": "More",
+   "range": "s = 15\u201375",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "chop",
+   "label": "Sharp crests",
+   "tooltip": "Pushes the crests together so they are sharp and the troughs wide, as real waves are. 100 % = as sharp as possible without the water folding over itself.",
+   "where": "More",
+   "range": "0\u2013100 % (never folds)",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "current",
+   "label": "Current",
+   "tooltip": "Water flowing (tide, river): speed and where to. Waves running against it get shorter and steeper, with it longer; foam and floating things drift with it.",
+   "where": "More",
+   "range": "0\u20133 m/s, 0\u2013360\u00b0",
+   "follow": [
+    "VW",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "depth",
+   "label": "Waves feel the bottom",
+   "tooltip": "(the existing water depth, 0081) Below about half a wavelength the waves get shorter, slower and lower (TMA). On by itself when the water is shallow for the waves.",
+   "where": "More",
+   "range": "1\u2013500 m (today's Water depth)",
+   "follow": [
+    "VM",
+    "CB",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "ripples",
+   "label": "Ripples",
+   "tooltip": "The small ripples near the camera (a look: they do not move a vessel).",
+   "where": "More",
+   "range": "0\u2013200 %",
+   "follow": [
+    "WEB"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "foam_amount",
+   "label": "Foam amount",
+   "tooltip": "More or fewer white caps than the wind gives (100 % = the measured share for the wind, Monahan 1980).",
+   "where": "More",
+   "range": "0\u2013300 %",
+   "follow": [
+    "WEB"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "foam_fade",
+   "label": "Foam fade",
+   "tooltip": "How many seconds foam stays after a crest breaks.",
+   "where": "More",
+   "range": "1\u201310 s",
+   "follow": [
+    "WEB"
+   ],
+   "rebake": "yes"
+  },
+  {
+   "key": "height_scale",
+   "label": "Height for the picture",
+   "tooltip": "A look only: every wave x this (for a drama shot). The numbers shown (Hs, sea state) stay the real ones and say 'shown x 1.5'.",
+   "where": "More",
+   "range": "0.5\u20132 x",
+   "follow": [
+    "VM",
+    "WEB",
+    "PHY"
+   ],
+   "rebake": "-"
+  },
+  {
+   "key": "quality",
+   "label": "Sea quality",
+   "tooltip": "Low / Medium / High: how fine the waves near the camera are and how long the detail's loop is. Medium fits a usual PC.",
+   "where": "More",
+   "range": "Low \u00b7 Medium \u00b7 High",
+   "follow": [
+    "WEB"
+   ],
+   "rebake": "yes"
+  }
+ ],
+ "follow_codes": {
+  "VM": "vessel motion 0085",
+  "VW": "Vessel at work 0154",
+  "CB": "cables into the sea 0374 / seabed 0081",
+  "WEB": "the 3D page",
+  "PHY": "0312's floaters and vessels"
+ },
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:33"
+}

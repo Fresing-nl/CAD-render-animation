@@ -1,0 +1,62 @@
+{
+ "type": "HARBOUR",
+ "mode": "mix",
+ "budget": "MEDIUM",
+ "set": [],
+ "spec": {
+  "hs": 0.09428930686627149,
+  "tp": 1.1384947763326303,
+  "toward": 0.0,
+  "spread": 2,
+  "gamma": 3.3,
+  "swells": [
+   {
+    "hs": 0.08,
+    "tp": 6.0,
+    "toward": 90.0,
+    "spread": 4,
+    "gamma": 5.0
+   }
+  ],
+  "depth": 12.0,
+  "current": [
+   0.0,
+   0.0
+  ],
+  "chop": 0.3,
+  "seed": 107,
+  "height_scale": 1.0,
+  "ripples": 1.0,
+  "foam": 0.0,
+  "wind_bft": 3.0,
+  "rogue": null
+ },
+ "rows": 35,
+ "sizes": [
+  6.0,
+  1.04
+ ],
+ "bake": {
+  "frames": 720,
+  "cascades": 2,
+  "n": 256,
+  "sizes": [
+   6.0,
+   1.04
+  ],
+  "loop": 30.0,
+  "lam": 0.318,
+  "init_s": 0.29,
+  "fft_s": 14.4,
+  "write_s": 6.5,
+  "per_frame_ms": 29.0,
+  "mb": 580.0,
+  "codec": "ZIP",
+  "hs_modes": 0.017
+ },
+ "bake_wall_s": 21.2,
+ "lam_sines": 0.791,
+ "render_s": 27.4,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:34"
+}

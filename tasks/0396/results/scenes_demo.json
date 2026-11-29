@@ -1,0 +1,32 @@
+{
+ "model": "public demo 'Vessel in a wind park', small form (tests/demo_made.py)",
+ "parts": 870,
+ "frames": 1489,
+ "rows": [
+  {
+   "case": "as made",
+   "background": "SEA",
+   "detail": "SIMPLE",
+   "sea": "CALM",
+   "moving": true,
+   "vessel": true,
+   "sea_vertices": 1499,
+   "frame_ms": 5.5
+  },
+  {
+   "case": "moving waves off",
+   "frame_ms": 5.59
+  },
+  {
+   "case": "Simple detail",
+   "frame_ms": 5.15
+  },
+  {
+   "case": "plain sky, no sea",
+   "frame_ms": 3.84
+  }
+ ],
+ "note": "frame_ms = scene.frame_set averaged over 48 frames, no drawing",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:25"
+}

@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>sea sines cost</title></head><body style="margin:0">
+<canvas id="c" width="960" height="540"></canvas>
+<script>
+// Study 0396 E: the cost of N sine waves in a vertex shader (the 3D page draws its sea this way), plain WebGL2.
+// A ring mesh like the page's (seg x rings), N waves summed per vertex, simple shading per pixel.
+function run(N, seg, rings, frames) {
+  var c = document.getElementById('c'), gl = c.getContext('webgl2');
+  var vs = '#version 300 es\nuniform float uT; uniform vec4 uW[64]; uniform float uP[64]; uniform int uN; uniform mat4 uM;' +
+    'in vec2 p; out vec3 vN; void main(){ float h=0.0,hx=0.0,hy=0.0; for(int i=0;i<64;i++){ if(i>=uN) break; vec4 w=uW[i];' +
+    'float ph=w.w*(w.y*p.x+w.z*p.y)+uP[i]-sqrt(9.81*w.w)*uT; float s=sin(ph),cc=cos(ph); h+=w.x*s; hx+=w.x*w.w*w.y*cc; hy+=w.x*w.w*w.z*cc;}' +
+    'vN=normalize(vec3(-hx,-hy,1.0)); gl_Position=uM*vec4(p.x,p.y,h,1.0);}';
+  var fs = '#version 300 es\nprecision highp float; in vec3 vN; out vec4 o; void main(){ float f=pow(1.0-max(vN.z,0.0),5.0);' +
+    'o=vec4(mix(vec3(0.0,0.05,0.07),vec3(0.6,0.7,0.8),f),1.0);}';
+  function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; }
+  var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  var v = [], idx = [], r = 0.4, step = 1 + 2 * Math.PI / seg, R = [];
+  for (var j = 0; j < rings; j++) { R.push(r); r *= step; }
+  for (var j = 0; j < rings; j++) for (var i = 0; i < seg; i++) { var a = 2 * Math.PI * i / seg; v.push(R[j] * Math.cos(a), R[j] * Math.sin(a)); }
+  for (var j = 0; j < rings - 1; j++) for (var i = 0; i < seg; i++) { var a = j * seg + i, b = j * seg + (i + 1) % seg;
+    idx.push(a, b, a + seg, b, b + seg, a + seg); }
+  var vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  var ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW);
+  var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  var W = [], P = [];
+  for (var i = 0; i < 64; i++) { var k = 0.02 * Math.pow(1.08, i), a = 1.0 / (1 + i), d = i * 2.4; W.push(a, Math.cos(d), Math.sin(d), k); P.push(i * 1.7); }
+  gl.uniform4fv(gl.getUniformLocation(pr, 'uW'), W); gl.uniform1fv(gl.getUniformLocation(pr, 'uP'), P);
+  gl.uniform1i(gl.getUniformLocation(pr, 'uN'), N);
+  // a camera 14 m up looking along +x, 30 degrees
+  var f = 1 / Math.tan(Math.PI / 12), asp = 960 / 540, n = 0.5, fa = 30000;
+  var proj = [f / asp,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0];
+  // view: eye (0,0,14) looking +x, z up -> camera space x=y_world, y=z_world-14 rotated a little down
+  var t = 0.12, ct = Math.cos(t), st = Math.sin(t);
+  var view = [0,-st,-ct,0, 1,0,0,0, 0,ct,-st,0, 0,-14*ct,14*st,1];
+  function mul(a, b) { var o = []; for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o.push(s); } return o; }
+  gl.uniformMatrix4fv(gl.getUniformLocation(pr, 'uM'), false, mul(proj, view));
+  gl.enable(gl.DEPTH_TEST); var uT = gl.getUniformLocation(pr, 'uT');
+  function frame(i) { gl.uniform1f(uT, i / 30); gl.clearColor(0.6, 0.7, 0.8, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0); }
+  for (var i = 0; i < 3; i++) frame(i); gl.finish(); var px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  var t0 = performance.now(); for (var i = 0; i < frames; i++) { frame(i); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+  return { waves: N, vertices: seg * rings, ms: (performance.now() - t0) / frames, renderer: gl.getParameter(gl.RENDERER) };
+}
+window.runAll = function () { var out = []; [16, 32, 64].forEach(function (N) { out.push(run(N, 192, 260, 20)); }); return out; };
+</script></body></html>

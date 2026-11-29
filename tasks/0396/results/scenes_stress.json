@@ -1,0 +1,38 @@
+{
+ "model": "PC check stress model (invented topside), Draft",
+ "import_result": "{'FINISHED'}",
+ "make_s": 0,
+ "import_s": 7,
+ "parts": 11228,
+ "rows": [
+  {
+   "case": "no sea, import as is",
+   "frame_ms": 4.65
+  },
+  {
+   "case": "as made",
+   "background": "SEA",
+   "detail": "DETAILED",
+   "sea": "ROUGH",
+   "moving": true,
+   "vessel": false,
+   "sea_vertices": 73217,
+   "frame_ms": 26.88
+  },
+  {
+   "case": "moving waves off",
+   "frame_ms": 4.36
+  },
+  {
+   "case": "Simple detail",
+   "frame_ms": 25.54
+  },
+  {
+   "case": "plain sky, no sea",
+   "frame_ms": 4.98
+  }
+ ],
+ "note": "frame_ms = scene.frame_set averaged over 48 frames, no drawing; nothing animated in the model, so the frame cost is the scene update + the sea",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:25"
+}
