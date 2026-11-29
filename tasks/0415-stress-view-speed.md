@@ -1,6 +1,6 @@
 # 0415 – Study: the Stress model's view speed (findings + measurements, prototypes on the branch only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0415-study-view-speed` (never merged; every push
+**Who:** worker · **Status:** running (29 Nov) · **Branch:** `task/0415-study-view-speed` (never merged; every push
 `[skip ci]`)
 **Started by:** lead, 29 Nov 2026 · **Model:** Opus · effort High
 **Area:** none on `main` – prototypes only on your branch. Measure on the **newest `v0.2.*` tag** and on **0381a's
