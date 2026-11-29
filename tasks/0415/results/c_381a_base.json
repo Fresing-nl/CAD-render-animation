@@ -1,0 +1,54 @@
+{
+ "phases": [
+  "regions",
+  "orbitpy"
+ ],
+ "knobs": {},
+ "gpu": {
+  "backend": "OPENGL",
+  "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+ },
+ "objects": 11558,
+ "mesh_objects": 11229,
+ "visible_mesh_objects": 11229,
+ "knob_switch_s": 0.0,
+ "triangles_placed": 4135906,
+ "triangles_unique": 1153340,
+ "meshes_visible": 1996,
+ "shading": {
+  "type": "SOLID",
+  "light": "STUDIO",
+  "color": "MATERIAL",
+  "cavity": false,
+  "shadows": false,
+  "outline": true,
+  "xray": false,
+  "overlays": true,
+  "aa": "8",
+  "size": [
+   1374,
+   925
+  ]
+ },
+ "view_redraw_ms": 402.8,
+ "region_redraw_ms": {
+  "DOPESHEET_EDITOR/HEADER": 1.95,
+  "DOPESHEET_EDITOR/WINDOW": 0.88,
+  "VIEW_3D/HEADER": 0.82,
+  "VIEW_3D/TOOLS": 17.4,
+  "VIEW_3D/UI": 0.33
+ },
+ "window_redraw_ms": 114.4,
+ "window_python_ms": 17.32,
+ "window_wall_ms_profiled": 122.4,
+ "window_python_top": "         66863 function calls in 0.087 seconds\n\n   Ordered by: cumulative time\n   List reduced from 207 to 25 due to restriction <25>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        5    0.000    0.000    0.076    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/ui_top.py:37(draw)\n        5    0.000    0.000    0.074    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/workspaces.py:411(hidden_in_use)\n        5    0.000    0.000    0.074    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/workspaces.py:402(hidden_used)\n        5    0.000    0.000    0.074    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/workspaces.py:286(used_functions)\n       20    0.000    0.000    0.073    0.004 {built-in method builtins.next}\n        5    0.000    0.000    0.073    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/house_import.py:46(has_house)\n        5    0.000    0.000    0.073    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/house_import.py:50(root)\n        5    0.039    0.008    0.073    0.015 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/house_import.py:51(<genexpr>)\n    58115    0.034    0.000    0.034    0.000 {method 'get' of 'bpy_struct' objects}\n        5    0.000    0.000    0.002    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/panels.py:392(draw)\n       40    0.000    0.000    0.002    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/panels.py:417(poll)\n        5    0.000    0.000    0.002    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/workspaces.py:206(current)\n        5    0.000    0.000    0.002    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/ui_top.py:187(draw)\n       10    0.000    0.000    0.001    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/ui.py:85(wrap)\n       10    0.000    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:1180(draw_ls)\n        5    0.000    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/startup/bl_ui/space_dopesheet.py:202(draw)\n        5    0.000    0.000    0.001    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/core/workspaces.py:206(find)\n       40    0.000    0.000    0.001    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/panels.py:259(visible)\n        5    0.001    0.000    0.001    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/core/workspaces.py:144(builtin)\n       10    0.000    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/textwrap.py:373(wrap)\n       10    0.000    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/textwrap.py:347(wrap)\n    ",
+ "phase_s": {
+  "regions": 7.9,
+  "orbitpy": 15.4
+ },
+ "orbit_python_ms": 1.81,
+ "orbit_python_top": "         381 function calls in 0.007 seconds\n\n   Ordered by: internal time\n   List reduced from 42 to 8 due to restriction <8>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n      108    0.006    0.000    0.006    0.000 {built-in method builtins.getattr}\n        4    0.000    0.000    0.006    0.001 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/measure.py:625(_draw_view)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/ui_place.py:136(place_open)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/editors.py:200(signature)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/weld_symbols.py:200(_draw_all)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/people.py:834(_draw_paths)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/ui_place.py:147(_wanted)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_381a/extensions/user_default/fresing_render/blender/measure.py:781(_draw_text)\n\n\n",
+ "rss_mb": 1783,
+ "orbit_py_ms": 766.8
+}

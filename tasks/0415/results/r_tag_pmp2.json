@@ -1,0 +1,22 @@
+{
+ "phases": [
+  "loop_draw"
+ ],
+ "knobs": {},
+ "gpu": {
+  "backend": "OPENGL",
+  "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+ },
+ "objects": 11558,
+ "mesh_objects": 11229,
+ "visible_mesh_objects": 11229,
+ "triangles_placed": 4135906,
+ "triangles_unique": 1153340,
+ "meshes_visible": 1996,
+ "loop_draw": 22,
+ "loop_draw_ms_each": 4545.5,
+ "phase_s": {
+  "loop_draw": 103.7
+ }
+}

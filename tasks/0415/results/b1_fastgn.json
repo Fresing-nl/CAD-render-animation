@@ -1,0 +1,25 @@
+{
+ "phases": [
+  "orbitpy"
+ ],
+ "knobs": {},
+ "gpu": {
+  "backend": "OPENGL",
+  "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+ },
+ "objects": 6977,
+ "mesh_objects": 6648,
+ "visible_mesh_objects": 6614,
+ "knob_switch_s": 0.0,
+ "triangles_placed": 3294782,
+ "triangles_unique": 1132478,
+ "meshes_visible": 2223,
+ "orbit_python_ms": 1.57,
+ "orbit_python_top": "         381 function calls in 0.006 seconds\n\n   Ordered by: internal time\n   List reduced from 42 to 8 due to restriction <8>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        4    0.005    0.001    0.005    0.001 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/measure.py:625(_draw_view)\n      108    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/ui_place.py:136(place_open)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/editors.py:200(signature)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/measure.py:781(_draw_text)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/weld_symbols.py:200(_draw_all)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/people.py:834(_draw_paths)\n        4    0.000    0.000    0.000    0.000 /home/user/w/u_tag/extensions/user_default/fresing_render/blender/ui_place.py:147(_wanted)\n\n\n",
+ "rss_mb": 1566,
+ "orbit_py_ms": 767.3,
+ "phase_s": {
+  "orbitpy": 15.5
+ }
+}
