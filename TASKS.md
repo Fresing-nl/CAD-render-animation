@@ -277,6 +277,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0398 | **Coolant: no frame cost with no liquid:** the liquid's frame handler no longer walks every object when no liquid was shown – stress model 5.34 → 0.003 ms a frame, demo 0.38 → 0.002; coolant / lab handlers were already ~0.001 ms; Stress PC-check metric "coolant frame handlers, no liquid" | 0.2.295 |
 | 0363 | **Assets pack P10: learning + small looks plug-in:** Learn window lists the pack's own projects ("Fresing projects", Open a copy; hidden without the pack); tool marks, marine growth, weld beads / heat zones, chips and stickers ask the pack first, code look as fallback; new kind `effect`. Cable looks left for a follow-up (the 3D page reads their code nodes) | 0.2.293 |
 | 0391 | **Workspaces small points:** Animator has Video producer's tools, Machine builder keeps 3 Looks, colleague window (one Close button, name in plain words, Switch to theirs stays in the Workspace list), newer-project note says Save As copies stay look-only, Edit > Preferences words fixed | 0.2.292 |
 | 0395 | **Size line + File > Export mesh:** Measure shows the selection's size (world X × Y × Z, click copies it); File > Export mesh… writes STL / OBJ / glTF of the selection or the whole model, shown parts only, plain colours, no pictures (hunt 9 row 24) | 0.2.291 |
