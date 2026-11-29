@@ -4366,10 +4366,7 @@ seconds: when they would take more they are all shortened by the same factor (ea
 at least 2.8 s) and the step's Details say so; the cutting gets the rest and stays exactly on the program.
 `T1 M6` while T1 is already in the spindle does nothing (as on the machine).
 
-**Projects from before 0.2.45**: a step with a **Tool changer** animation makes the machine an ATC when the
-project is opened, without pockets: the animation plays at every M6 as before and the head stays. Projects without
-one are Manual with the head staying; their changes now take the **Pause at M6** (1 s unless you had set another
-time). **Tool lengths move the spindle** (Tools, on by default since 0.2.36) moves the spindle by the difference
+**Tool lengths move the spindle** (Tools, on by default since 0.2.36) moves the spindle by the difference
 of the tools' lengths after a change; for the old look – every tool's tip where the first one's was – untick it.
 
 <a id="scene"></a>
@@ -4733,8 +4730,6 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
-
-Projects made before version 0.2.124 get the new props by themselves when you open them: same names, same places.
 
 <a id="house"></a>
 ### House from House Planner
