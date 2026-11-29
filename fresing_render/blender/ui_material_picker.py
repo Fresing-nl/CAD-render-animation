@@ -16,6 +16,7 @@ from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import material_files as F
 from ..core import look_adjust as LA
+from ..core import material_labels as ML2
 from ..core import materials_lib as ML
 from . import material_picker as MP
 from . import ui
@@ -122,6 +123,20 @@ def _short(text: str, n: int) -> str:
     return text if len(text) <= n else text[:max(1, n - 1)].rstrip(" ,") + "…"
 
 
+def name_buttons(col, idname: str, key: str, lines, depress: bool, active: bool = True):
+    """A material's name as one or two stacked buttons of the same operator (a button cannot wrap its text): both
+    take the click and both show the pressed state. Returns the right-hand column for the icons beside the name."""
+    row = col.row(align=True)
+    names = row.column(align=True)
+    names.active = active
+    for text in (lines[0], lines[1]):
+        if not text:
+            continue
+        op = names.operator(idname, text=text, depress=depress)
+        op.key = key
+    return row
+
+
 def tag_line(e) -> str:
     if e.is_blend:
         return "Made in Blender's shader editor: its own colour and look"
@@ -169,21 +184,20 @@ def _grid(col, context, st, g, width: float) -> None:
         ui.hint(col, context, "Nothing fits these filters: press Show all on the left")
         return
     scale = context.preferences.system.ui_scale or 1.0
-    n = columns_for(width, st.size, scale)
-    chars = max(6, int(width / n / scale / 7.0) - 3)          # what fits beside the star at about 7 px a character
+    n = ML2.columns_for(width, columns_for(width, st.size, scale), scale)
+    chars = ML2.chars_for(width, n, scale)                    # a line beside the star; names go on two lines (0410)
+    labels = ML2.unique([e.name for e in entries], chars)
     grid = col.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=False)
     listed = {pm.name for pm in context.scene.fresing.project_materials if pm.listed}
-    for e in entries:
+    for e, lines in zip(entries, labels):
         cell = grid.column(align=True)
         cell.template_icon(icon_value=entry_icon(e, g), scale=st.size)
-        row = cell.row(align=True)
-        row.active = e.ok
-        op = row.operator("fresing.mat_pick", text=_short(e.name, chars), depress=(e.key == st.picked))
-        op.key = e.key
+        row = name_buttons(cell, "fresing.mat_pick", e.key, lines, e.key == st.picked, e.ok)
+        side = row.column(align=True)
         if LA.slower(e.base) and not e.is_blend:
-            row.label(text="", icon="TIME")             # task 0314: clearly slower to render than plain paint
-        star = row.operator("fresing.mat_star", text="", icon="SOLO_ON" if e.key in listed else "SOLO_OFF",
-                            emboss=False)
+            side.label(text="", icon="TIME")            # task 0314: clearly slower to render than plain paint
+        star = side.operator("fresing.mat_star", text="", icon="SOLO_ON" if e.key in listed else "SOLO_OFF",
+                             emboss=False)
         star.key = e.key
 
 
@@ -360,20 +374,20 @@ def draw_short_list(box, context, g) -> None:
         ui.hint(box, context, "None yet: press the star of a material in More materials…", inset=12)
     region = getattr(context, "region", None)
     scale = context.preferences.system.ui_scale or 1.0
-    n = max(2, min(6, int((getattr(region, "width", 300) or 300) / (scale * 74))))
+    width = (getattr(region, "width", 300) or 300) / 1.0
+    n = ML2.columns_for(width, max(1, min(6, int(width / (scale * 130)) or 1)), scale, spare=4)
     if shown:
+        labels = ML2.unique([e.name for e, _l in shown], ML2.chars_for(width, n, scale, spare=4))
         grid = box.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=True)
-        for e, listed in shown:
+        for (e, listed), lines in zip(shown, labels):
             cell = grid.column(align=True)
             cell.template_icon(icon_value=entry_icon(e, g), scale=2.6)
-            row = cell.row(align=True)
-            op = row.operator("fresing.mat_use", text=_short(e.name, 9), depress=(e.key == mine))
-            op.key = e.key
+            side = name_buttons(cell, "fresing.mat_use", e.key, lines, e.key == mine).column(align=True)
             if listed:
-                x = row.operator("fresing.mat_unlist", text="", icon="X", emboss=False)
+                x = side.operator("fresing.mat_unlist", text="", icon="X", emboss=False)
                 x.key = e.key
             else:
-                row.label(text="", icon="LINKED")          # the group's own, not on the list
+                side.label(text="", icon="LINKED")         # the group's own, not on the list
     if others:
         ui.hint(box, context, f"The other groups use {ui.plural(others, 'more material')}: a star in More materials… "
                               "puts one on this list", inset=12)
