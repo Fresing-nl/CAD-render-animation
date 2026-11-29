@@ -2061,12 +2061,12 @@ elif MODE == "house_panel":
         import tempfile
         sc = bpy.context.scene
         d = tempfile.mkdtemp(prefix="guide_house_")
-        src = os.path.join(d, "sample-house.hpscene")
-        shutil.copyfile(os.path.join(DATA, "house", "hsf-v1.0.1", "samples", "sample-house.hpscene"), src)
+        src = os.path.join(d, "example-house.hpscene")       # task 0413: the example house (three storeys)
+        shutil.copyfile(os.path.join(HERE, "..", "fresing_render", "data", "example-house.hpscene"), src)
         hi = mod("blender.house_import")
         with override():
             house = hi.import_scene(sc, src)["house"]
-            out = mod("blender.house_bake").HouseBake(sc, os.path.join(d, "Made-up sample house.hpbake"),
+            out = mod("blender.house_bake").HouseBake(sc, os.path.join(d, "Made-up example house.hpbake"),
                                                       moments=[house.recipe.moments[0].id], photos=False,
                                                       videos=False, samples=4).run()
         h = hi.settings(sc)

@@ -4716,20 +4716,20 @@ def _check_storm(scene):
 HOUSE_MOMENT = "summer-evening"
 
 
-@tour_set("house", "House from House Planner", "sample-house.hpscene", added="0.2.92", changed="0.2.270")
+@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.270")
 def build_house(b: Build):
-    """The made-up sample house: imported, one moment baked small (the package next to the tour), the evening
-    shown in the view from the recipe's garden camera."""
+    """The made-up example house (task 0413: three storeys, 5.9 MB; before it the brick box): imported, one moment
+    baked small (the package next to the tour), the evening shown in the view from the recipe's camera."""
     import shutil
 
     import bpy
 
     from . import house_bake, house_import
     sc = b.scene
-    src = b.file("sample-house.hpscene")
-    shutil.copyfile(os.path.join(DATA, "sample-house.hpscene"), src)
+    src = b.file("example-house.hpscene")
+    shutil.copyfile(os.path.join(DATA, "example-house.hpscene"), src)
     house = house_import.import_scene(sc, src)["house"]
-    path = b.file("sample-house.hpbake")
+    path = b.file("example-house.hpbake")
     out = house_bake.HouseBake(sc, path, moments=[house.recipe.moments[0].id], photos=False, videos=False,
                                samples=4).run()
     h = house_import.settings(sc)
@@ -6406,12 +6406,12 @@ def _check_toolbox(scene):
 
 
 stop("house", OUT, "house", "House from House Planner",
-     "The made-up sample house from House Planner on a summer evening: a low sun from the north-west, long warm "
-     "shadows across the plot, the terrace in front. 5 Scene & Render > House from House Planner lists the seasons "
+     "The made-up example house from House Planner (three storeys, a gable roof, a terrace and a planted garden) on a "
+     "summer evening: a low sun, long warm shadows across the plot. 5 Scene & Render > House from House Planner lists the seasons "
      "and moments (Preview shows each one) and the bake of the summer morning this tour made (Show in folder: "
-     "sample-house.hpbake next to the tour, for House Planner).",
+     "example-house.hpbake next to the tour, for House Planner).",
      where="File > Import House Planner scene (Full access: File > Import > …); 5 Scene & Render > House from House Planner", since="0.2.92",
-     check=_check_house, changed="0.2.152")
+     check=_check_house, changed="0.2.295")
 stop("house_toolbox", OUT, "house", "A house arrives by itself",
      "A house sent from House Planner waits at the top of 5 Scene & Render > House from House Planner: \"From House "
      "Planner: Sample house – test tour\" with Bake now and Not now. Press Bake now: a scene \"House – Sample house – "
