@@ -1,6 +1,6 @@
 # 0388 – Client view lock, Back and the app's render in Full access (hunt 9 F3)
 
-**Who:** worker · **Status:** running · **Branch:** `task/0388-client-view-lock-back`
+**Who:** worker · **Status:** done (0.2.286) · **Branch:** `task/0388-client-view-lock-back`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F3; owner's choice on row 19, 29 Nov 00:4x) ·
 **Model:** Opus · effort Medium
 **Area:** Quiet window / Client view – `blender/quiet.py`, `lock.py`, `keys.py`, `core/keys.py`, `context_menu.py`
@@ -34,11 +34,11 @@ from Blender's tabs does not always bring the app's layout back. Rows 4 and 6 fi
 
 ## Done when
 
-- [ ] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
-- [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
+- [x] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow the change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (wave 29 Nov):** 0386 CI (tools only) · 0377 Start & windows (`welcome.py`, `editors.py`,
@@ -112,7 +112,7 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
   window on Layout, Object Mode, timeline back, no view text, key settings greyed; the Render menu drawn in Full access.
   `ui_test_keys.py` 32/32 – F3 in the Client view swallowed with the lock's message, F3 + Return adds nothing; F12 the
   app's in Full access. `ui_test_menus.py` 34/34. Screenshot of the layout after Back looked at.
-- GitHub: see runs below.
+- GitHub: 2 runs. Branch full run green (46207302122, 43.8 min). Merge with main + 0.2.286: ran full (main brought shared files), one real-app check failed once – `ui_test_place.py` "A click on the boom selects its subassembly" (21/22; 22/22 here on the merged branch, nothing of this task in it) – the failed jobs re-run once and green (46228279966). Waited ~5 h for the version claim (0377, 0393, 0394, 0390, 0387, 0378 merged before).
 
 **Open points / follow-up tasks:**
 - Row 6's first miss was not reproduced from a script; the fix makes Back check and retry and never remember a Blender
@@ -126,3 +126,5 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 **Owner's check:** Fresing > Show all of Blender, click Blender's **Modeling** tab, then Fresing > **Back to the
 Fresing window**: you should be back in the app's window (Fresing side panel, left panel, timeline). In Full access
 press **F12**: the app's render (saved, with Open / Show in folder); **Render > Blender** has Blender's own.
+
+- The Place test's click on the boom failed once on GitHub (above): if it fails again on another task, it is a timing flake of that test (first click into the region), not of 0388.
