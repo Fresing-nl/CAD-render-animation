@@ -301,7 +301,7 @@ class FRESING_OT_settings(bpy.types.Operator):
     bl_options = set()         # (not REGISTER: no "adjust last operation" box for a window button)
 
     tab: StringProperty(name="Tab", default="", options={"SKIP_SAVE"},
-                        description="The page to open on (general, locations, exports, panel, keys, lessons, backups, "
+                        description="The page to open on (general, locations, exports, assets, panel, keys, lessons, backups, "
                                     "updates, usage, about). "
                                     "Empty: the page you had open last")
 
@@ -327,6 +327,8 @@ class FRESING_OT_settings_tab(bpy.types.Operator):
             return " ".join(cls.__doc__.split())
         return {"general": "General: the default template and rule set, the workspace for new "
                            "projects, the highlight while picking",
+                "assets": "Assets: the Fresing assets pack on this PC – version, size, place, licence, Check the "
+                          "pack – and the switch for new projects",
                 "panel": "Side panel: how sections and How it works open, the favourites bar, the questions "
                          "about unused panels and what to learn next",
                 "locations": "Locations: the folders the app reads from (models, logos, materials, rule sets …) – "
