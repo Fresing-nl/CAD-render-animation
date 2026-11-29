@@ -4854,12 +4854,13 @@ the machine himself, or for your website.
    the app), and the moving cables store how much they moved from one moment to the next. Smaller models are not packed:
    they would gain little. Some older 3D programs cannot open such a packed `.glb` on its own (Blender 5.2, Chrome,
    Edge, Firefox and Safari can); switch it off for a customer whose program refuses the file.
-5. **Include animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
+5. **Animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
    first** button in its place): the parts move as in the animation and the page plays it in a loop. A built
    animation whose camera does not move gets no Film button; the panel says so. Tools a tool change carries (spindle, changer arm, pots) and parts a Show/Hide step brings
    in or takes out come and go as in the animation. Cables, wire ropes, hoses, the rope on drums and carousels, track
    links and drag-chain links move as in the app ([below](#web3d-moving)). It makes the export slower.
-6. Click **Export…**, pick a folder and a name. Two files are saved next to each other: `<name>.glb` (the 3D file,
+6. Click **Export…** (the first button of the panel, right under its first lines – it stays in sight however long the
+   settings under it grow, also in the small Make > 3D page window), pick a folder and a name. Two files are saved next to each other: `<name>.glb` (the 3D file,
    which most 3D programs and websites can read) and `<name>.html` (the page). The panel shows how far it is;
    **Cancel** or Esc stops it, and then nothing is saved.
 7. **Open page** (next to Export…) opens the page in your web browser; the folder button next to it shows the files.
@@ -4906,12 +4907,12 @@ What the app draws itself – a cable or wire rope of **4 Motion > Cables and pa
 chains**, the rope on a drum or carousel of **Drums and carousels**, the links and pads of **Tracks and belts**,
 drag-chain links and a CPS set riding on a cable – goes to the page **as the app draws it**, not as the CAD part:
 
-- With **Include animation** they move with the animation: the cable follows the sheaves and the quadrant, the coil
+- With **Animation** they move with the animation: the cable follows the sheaves and the quadrant, the coil
   on a carousel and the rope on a drum wind off layer by layer, hoses bend, links run round their wheels.
 - The **power cable look** (yellow stripes) and the **steel wire rope look** (strands, wires, grease) are drawn on
   the page too, and run along the cable as it is paid out. On a drum or carousel the pattern stands still, as in the
   app.
-- Without Include animation the page shows them at the frame shown, with their looks.
+- Without Animation ticked the page shows them at the frame shown, with their looks.
 - A CAD coil that a drum or carousel hides is left out, as in the app.
 
 The file stays small: the page gets each cable's centre line only at the moments it needs (in between it blends,
@@ -4957,7 +4958,7 @@ title and these controls:
 #### Film: the motion seen through the video's camera
 
 A page from a project whose animation has a built **Animation camera** (Camera steps in 6 Animation: Move to, Cut,
-Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Include animation** gets a
+Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Animation** gets a
 **Film** button (a film camera) at the end of the play bar. The page still opens in the free view.
 
 - **Film** plays the motion **seen through the video's camera**: the same shots, camera moves, cuts and zoom as the
@@ -4968,7 +4969,7 @@ Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported 
   an orange ring: one press glides back into the video's camera at the moment that is playing.
 - **Copy link** (L) while the Film is on gives an address that opens the page in the Film (`film=1`) at that moment.
 
-Three tick boxes under **Include animation** (only when the project has an Animation camera; all **off** by default
+Three tick boxes under **Animation** (only when the project has an Animation camera; all **off** by default
 – off, nothing of them is in the file) add what the video shows over its picture, **only while the Film is on**:
 
 - **Film: captions** – the video's captions (the labelled steps, tool changes) at the bottom, with the same words at
@@ -5012,7 +5013,7 @@ What the file holds: each joint the lead motions use once – the parts it moves
 ropes, the rope on a drum and track links** stay where the page starts (they follow the animation only). Measured (web
 machine, 4 cores): the test crane (3 lead motions, 2 joints) – the page +7 KB (0.5 %); a big invented machine of
 3,000 parts with 3 lead motions moving 816 of them – the page +0.33 MB (2.4 %), the export 26 s instead of 14 s. Both
-pages open as fast as without the sliders. **Lead motions as sliders** off: nothing of them is in the file.
+pages open as fast as without the sliders. **Motion sliders** off: nothing of them is in the file.
 
 <a id="web3d-phone"></a>
 <img src="img/web3d_phone.jpg" alt="The page on a phone held upright: the saved views as one control, and the list of all views" width="540">
@@ -5110,7 +5111,7 @@ the part it is on.
 <a id="web3d-surroundings"></a>
 #### Surroundings on the page
 
-The fold **Surroundings on the page** (under Include animation) puts the machine's surroundings on the page: the
+The fold **Surroundings on the page** (under Animation) puts the machine's surroundings on the page: the
 moving sea, the vessel rolling on it, the sky and the sun, haze and rain. **None** (the default) shows the
 machine alone on a light background. **As in the project** switches the ticks on as the project has
 them now; change them for this export only – the project itself does not change. **Take from the project** sets
@@ -5121,7 +5122,7 @@ them back.
   project without a sea gets one under the machine. With the **Vessel deck**, the deck goes on the page too.
 - **Vessel motion** (only when the project has it on, 5 Scene & Render > Vessel motion) – the machine and the deck
   heave, pitch and roll in step with the waves, with the app's numbers; parts marked **Still** or **Level** stay as
-  in the app. It works together with Include animation. With a **cable into the sea** on the page the visitor cannot
+  in the app. It works together with Animation. With a **cable into the sea** on the page the visitor cannot
   switch the motion off (the cable hangs from the moving vessel onto a still seabed: without the motion it would leave
   the seabed). Exported without Vessel motion, the cable's points on the seabed lie where the app lays them and its
   top stays on the vessel; in between it goes smoothly from one to the other.
