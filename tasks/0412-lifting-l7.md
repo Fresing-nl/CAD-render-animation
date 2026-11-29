@@ -75,6 +75,36 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 (one entry each), the guide. Whoever merges second updates its branch to `main`; one merge at a time via
 `tasks/MERGING.md` (CLAUDE.md section 2).
 
+## Design (worker, 29 Nov)
+
+New files, no Blender in the first four:
+- `core/pdf.py` – an own PDF writer (`Document`, `Page`: paths, circles, arcs, text in Helvetica / Helvetica-Bold with
+  WinAnsi, RGB pictures as FlateDecode; mm, origin bottom left; `text_width`, `wrap`). **The PDF is direct** – no new
+  library, no browser.
+- `core/dxf.py` – an own R12 (AC1009) ASCII writer (`Writer`: LINE, POLYLINE, CIRCLE, ARC, TEXT, SOLID, layers with
+  ACI colours, line types CONTINUOUS / DASHED / CENTER, `$INSUNITS` 4 = mm) and `read(text)` (a reader of what it writes).
+- `core/lifting_drawing.py` – `Step` (one moment, world m: `groups` [Group(name, kind, points)], `obstacles`, `nearest`
+  {distance, a, b, body, obstacle}, `pads` (lifting_zones Patch dicts), `zone`, `rings`, `path`, `readout`),
+  `measures(step)` (radius, hook_height, tip_height, tail_swing, spread_long / spread_trans, track_gauge /
+  track_length, pads [{name, size, force_kN, pressure_kPa, use, status}], use, clearance, nearest), `plan_view(step, box,
+  units)` / `side_view(...)` → `Drawing` (ents: `Ent`, dims: `Dim` with `value` m, `scale` 1:N for the paper box),
+  `to_dxf(drawing)` (mm, the drawing's 0, 0 = plan: the slew axis; side: the slew axis on the ground), `draw_pdf(page,
+  drawing, box)`. Layers CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS + PATH (hook path, reach rings) and NOTES
+  (labels, ground line, north arrow, slew axis).
+- `core/lifting_sheet.py` – `Info` + `sheet_pdf(info, steps, paper)`: page 1 (lift data, 3D picture, checks table,
+  steps table, notes; follow-on pages), one page per step (both views, the step's numbers, the pads), a title block on
+  every page (project, lift, crane, load, rigging, date, sheet k of n, scales, "Prepared with Fresing Render", "Checked
+  by"), the SAMPLE mark on every page when the chart is a sample.
+- `blender/lifting_plan.py` – `steps(scene)` (the pick + the end of each step of the checked path; the pieces "k/n" of
+  one proposed movement are one step; not checked: the pose shown), `Parts` (each crane / load mesh part read once in
+  its joint's frame at zero, moved by the crane's kinematics), `write_pdf(scene, path, paper)`, `write_dxf(scene,
+  folder)` (one DXF per view per step), `picture(scene)` (the project's last rendered picture for page 1).
+- `ops_lifting_plan.py`, a sub-panel 8 Lifting plan > Plan and drawings (`ui_lifting.py`), `FRLifting.sheet_paper`
+  (A4 / A3) and `show_outlines`; the 3D view's plan drawing gets the crane's and the obstacles' outlines
+  (`lifting_zones.py`, after 0381a).
+
+Independent tester (subagent, did not write the code): tests from the brief in `tests/test_lifting_plan_independent.py`.
+
 ---
 
 ## Report (filled in by the chat that did the task)

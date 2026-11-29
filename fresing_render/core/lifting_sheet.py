@@ -1,0 +1,325 @@
+"""The printed lift plan as a PDF (task 0412, Lifting lane L7) – plain Python, no Blender: ``core/pdf`` pages with
+``core/lifting_drawing``'s views.
+
+* **Page 1**: the title, the lift's data (crane, chart, load, rigging, limits, where it was checked), the 3D picture
+  (when the app rendered one), every check with its worst value and moment, the steps in one table (radius, hook and
+  tip height, tail swing, crane use, clearance, the most loaded pad), the notes. Long tables go on to the next page.
+* **One page per step**: the plan view and the side view to scale (1:N under each, with a scale bar), the step's
+  numbers and the pads (size, reaction, pressure, use).
+* **On every page** a title block like a drawing's: project, lift, crane, load, rigging, date, sheet k of n,
+  "Prepared with Fresing Render", a free "Checked by" line to sign; a SAMPLE chart prints its mark on every page.
+
+A4 or A3, landscape (``PAPERS``). Words: the app's plan words (``core/lifting``) – never "safe" or "approved".
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import lifting
+from . import lifting_drawing as LD
+from . import lifting_path as P
+from . import pdf
+
+PAPERS = pdf.PAPERS
+GREY = (0.45, 0.45, 0.45)
+LINE = (0.7, 0.7, 0.7)
+HEAD = (0.93, 0.94, 0.95)
+GREEN = (0.29, 0.45, 0.20)          # Fresing green for the title
+
+
+@dataclass
+class Info:
+    """What the sheet says about the lift (plain words, already in the project's units)."""
+
+    title: str = "Lift plan"
+    project: str = ""
+    lift: str = ""
+    crane: str = ""
+    load: str = ""
+    rigging: str = "none"
+    date: str = ""
+    version: str = ""
+    lines: list = field(default_factory=list)      # [(label, value)] the lift's data
+    rows: list = field(default_factory=list)       # [core.lifting_path.Row] the checks
+    notes: list = field(default_factory=list)
+    sample: bool = False
+    picture: tuple | None = None                   # (rgb bytes, w, h) – the 3D picture
+    picture_note: str = ""                         # why there is none
+    units: str = "m"
+
+
+def _status_dot(page, x, y, status, r=1.1):
+    page.circle((x, y), r, stroke=None, fill=LD.STATUS_RGB.get(status, LD.STATUS_RGB[lifting.NOT_CHECKED]))
+
+
+def table(page, x: float, top: float, cols: list, rows: list, size: float = 7.0, bottom: float = 0.0,
+          dots: list | None = None) -> tuple:
+    """A table from ``top`` down: ``cols`` [(title, width mm)], ``rows`` [[text]] (words wrap in their cell);
+    ``dots`` a status per row (a coloured dot in the first cell). Stops above ``bottom``: returns (the y under the
+    table, the rows that did not fit)."""
+    lead = size * 1.2 / pdf.MM
+    pad = 0.9
+    width = sum(w for _t, w in cols)
+    hh = lead + 2 * pad
+    page.rect(x, top - hh, width, hh, stroke=None, fill=HEAD)
+    cx = x
+    for title, w in cols:
+        page.text(cx + pad, top - pad - lead * 0.8, title, size, bold=True)
+        cx += w
+    y = top - hh
+    page.line((x, y), (x + width, y), stroke=LINE, width=0.2)
+    for i, row in enumerate(rows):
+        cells = []
+        for k, (_t, w) in enumerate(cols):
+            room = w - 2 * pad - (2.8 if (k == 0 and dots) else 0.0)
+            cells.append(pdf.wrap(str(row[k]) if k < len(row) else "", room, size))
+        h = max(len(c) for c in cells) * lead + 2 * pad
+        if y - h < bottom:
+            return y, rows[i:]
+        cx = x
+        for k, (_t, w) in enumerate(cols):
+            tx = cx + pad
+            if k == 0 and dots:
+                _status_dot(page, cx + pad + 1.1, y - pad - lead * 0.5, dots[i])
+                tx += 2.8
+            page.lines(tx, y - pad - lead * 0.8, cells[k], size, lead=lead)
+            cx += w
+        y -= h
+        page.line((x, y), (x + width, y), stroke=LINE, width=0.2)
+    return y, []
+
+
+def title_block(page, info: Info, sheet: int, sheets: int, scales: str = "") -> tuple:
+    """The title block in the page's bottom right corner; returns its box (x, y, w, h)."""
+    W, H = page.w, page.h
+    w = 130.0 if W < 400 else 160.0
+    h = 31.0
+    x, y = W - 10.0 - w, 10.0
+    page.rect(x, y, w, h, stroke=(0, 0, 0), width=0.35)
+    rows = [(("Project", info.project or "–"), ("Sheet", f"{sheet} of {sheets}")),
+            (("Lift", info.lift or "–"), ("Date", info.date or "–")),
+            (("Crane", info.crane or "–"), ("Load", info.load or "–")),
+            (("Rigging", info.rigging or "–"), ("Scale", scales or "see each view")),
+            (("Prepared with", f"Fresing Render {info.version}".strip()), ("Checked by", ""))]
+    rh = h / len(rows)
+    split = w * 0.62
+    for i, (left, right) in enumerate(rows):
+        ry = y + h - (i + 1) * rh
+        if i:
+            page.line((x, ry + rh), (x + w, ry + rh), stroke=(0, 0, 0), width=0.15)
+        for (lab, val), cx, cw in ((left, x, split), (right, x + split, w - split)):
+            page.text(cx + 1.2, ry + rh - 2.3, lab, 5.0, colour=GREY)
+            v = pdf.wrap(val, cw - 2.4, 7.0)[0] if val else ""
+            if len(pdf.wrap(val, cw - 2.4, 7.0)) > 1:
+                v = v.rstrip() + "…"
+            page.text(cx + 1.2, ry + 1.3, v, 7.0, bold=(lab in ("Lift", "Sheet")))
+    page.line((x + split, y), (x + split, y + h), stroke=(0, 0, 0), width=0.15)
+    page.text(x + split + 1.2, y + 1.3, "name · date · signature", 4.5, colour=GREY)
+    return x, y, w, h
+
+
+def _sample(page) -> None:
+    page.text(page.w / 2.0, page.h - 6.0, lifting.SAMPLE_PAGE_MARK, 9.0, bold=True, align="center",
+              colour=LD.STATUS_RGB[lifting.RED])
+
+
+def _head(page, text: str, sub: str = "") -> float:
+    page.text(10.0, page.h - 14.0, text, 15.0, bold=True, colour=GREEN)
+    if sub:
+        page.text(10.0, page.h - 19.5, sub, 8.0, colour=GREY)
+    return page.h - (23.0 if sub else 18.0)
+
+
+
+def size_text(size, units: str) -> str:
+    """"1.20 x 1.20 m" / "1 200 x 1 200 mm"."""
+    a, b = (LD.length_text(x, units) for x in size)
+    unit = " " + a.split(" ")[-1]
+    return a[:-len(unit)] + " x " + b
+
+
+def _pct(u) -> str:
+    return "–" if u is None else f"{u * 100:.0f} %"
+
+
+def step_rows(steps_measures: list, units: str) -> list:
+    rows = []
+    for m in steps_measures:
+        pads = [p for p in m["pads"] if p.get("pressure_kPa") is not None]
+        worst = max(pads, key=lambda p: p["pressure_kPa"]) if pads else None
+        rows.append([m["title"], "–" if m.get("frame") is None else f"{m['frame']:.0f}",
+                     LD.length_text(m["radius"], units), LD.length_text(m["hook_height"], units),
+                     LD.length_text(m["tip_height"], units), LD.length_text(m["tail_swing"], units), _pct(m["use"]),
+                     LD.length_text(m["clearance"], units) + (f" ({m['nearest']})" if m.get("nearest") else ""),
+                     (f"{LD.SHORT.get(worst['name'], worst['name'])} {worst['pressure_kPa']:.0f} kPa" if worst else "–")])
+    return rows
+
+
+STEP_COLS = [("Step", 44.0), ("Frame", 11.0), ("Radius", 18.0), ("Hook", 18.0), ("Tip", 18.0), ("Tail swing", 18.0),
+             ("Crane use", 15.0), ("Clearance", 44.0), ("Ground (worst pad)", 28.0)]
+
+
+def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
+    """The whole plan: page 1 (+ follow-on pages for long tables) and one page per step (``steps``: LD.Step)."""
+    size = PAPERS.get(paper, pdf.A4)
+    W, H = size
+    doc = pdf.Document(title=info.title, subject=info.lift)
+    a3 = W > 400
+    fs = 8.0 if a3 else 7.0
+    # the views first: they set each step page's scales
+    band = 33.0                                     # the bottom band: title block, step tables
+    top_h = 24.0
+    vbox_h = H - 10.0 - band - 4.0 - top_h
+    plan_w = (W - 20.0) * 0.58
+    side_w = (W - 20.0) - plan_w - 4.0
+    views = []
+    for st in steps:
+        pv = LD.plan_view(st, (plan_w, vbox_h), info.units)
+        sv = LD.side_view(st, (side_w, vbox_h), info.units)
+        views.append((st, pv, sv))
+    # page 1 and its follow-on pages
+    pages = []
+
+    def new_page(cont: bool = False):
+        p = doc.page(size)
+        pages.append(p)
+        if info.sample:
+            _sample(p)
+        return p, _head(p, info.title + (" (continued)" if cont else ""), "" if cont else info.lift)
+
+    p, y = new_page()
+    tb_top = 10.0 + 31.0 + 3.0
+    left_w = (W - 20.0) * (0.52 if info.picture else 1.0)
+    y0 = y
+    half = left_w / 2.0
+    lead = fs * 1.25 / pdf.MM
+    items = list(info.lines)
+    for j in range(0, len(items), 2):
+        tall = 1
+        for c, (lab, val) in enumerate(items[j:j + 2]):
+            cx = 10.0 + c * half
+            p.text(cx, y, lab, fs - 1.0, colour=GREY)
+            lines = pdf.wrap(val, half - 34.0, fs)
+            p.lines(cx + 32.0, y, lines, fs, lead=lead)
+            tall = max(tall, len(lines))
+        y -= tall * lead + 0.6
+    y -= 2.0
+    if info.picture is not None:
+        rgb, pw, ph = info.picture
+        name = doc.add_image(rgb, pw, ph)
+        bw = (W - 20.0) - left_w - 4.0
+        bh = min(bw * ph / pw, y0 - tb_top - 60.0 if y0 - tb_top > 100 else bw * ph / pw)
+        bw2 = bh * pw / ph
+        px = W - 10.0 - bw2
+        p.image(name, px, y0 + 3.0 - bh, bw2, bh)
+        p.rect(px, y0 + 3.0 - bh, bw2, bh, stroke=LINE, width=0.2)
+        y = min(y, y0 + 3.0 - bh - 3.0)
+    elif info.picture_note:
+        p.text(10.0, y, info.picture_note, fs - 1.0, colour=GREY)
+        y -= 4.0
+    # the checks
+    p.text(10.0, y, "Checks", fs + 2.0, bold=True)
+    y -= 2.0
+    full = W - 20.0
+    ccols = [("Check", 30.0), ("Status", 14.0), ("Use", 12.0), ("Worst value", 26.0), ("Limit", 30.0),
+             ("Frame", 12.0), ("In words", full - 124.0)]
+    rows = [[r.title, P.COLOUR.get(r.status, r.status), "" if (r.use is None or r.id == "CLR") else _pct(r.use),
+             r.value, r.limit, "" if r.t is None else f"{r.t:.1f}", r.words] for r in info.rows]
+    dots = [r.status for r in info.rows]
+    if not rows:
+        p.text(10.0, y - 4.0, "No checks: place a crane and a load.", fs, colour=GREY)
+        y -= 8.0
+    while rows:
+        y, left = table(p, 10.0, y, ccols, rows, fs, bottom=tb_top, dots=dots)
+        if left:
+            dots = dots[len(dots) - len(left):]
+            rows = left
+            p, y = new_page(True)
+            continue
+        rows = []
+    y -= 4.0
+    # the steps
+    srows = step_rows([v[1].measures for v in views], info.units)
+    scale_cols = [(t, w * full / sum(w for _t, w in STEP_COLS)) for t, w in STEP_COLS]
+    if srows:
+        if y - 14.0 < tb_top:
+            p, y = new_page(True)
+        p.text(10.0, y, "Steps (each on its own page)", fs + 2.0, bold=True)
+        y -= 2.0
+        while srows:
+            y, left = table(p, 10.0, y, scale_cols, srows, fs, bottom=tb_top)
+            if left:
+                srows = left
+                p, y = new_page(True)
+                continue
+            srows = []
+        y -= 4.0
+    # notes
+    for n in info.notes:
+        lines = pdf.wrap(n, W - 20.0 - (0 if y < tb_top + 40 else 0), fs - 0.5)
+        need = len(lines) * (fs - 0.5) * 1.25 / pdf.MM
+        if y - need < tb_top:
+            p, y = new_page(True)
+        y = p.lines(10.0, y, lines, fs - 0.5, colour=GREY) - 0.8
+    # the step pages
+    for i, (st, pv, sv) in enumerate(views):
+        p = doc.page(size)
+        pages.append(p)
+        if info.sample:
+            _sample(p)
+        m = pv.measures
+        sub = "" if st.frame is None else f"frame {st.frame:.0f}"
+        _head(p, f"Step {i + 1} of {len(views)}: {st.title}", sub)
+        vy = 10.0 + band + 4.0
+        for (dr, bx, bw, cap) in ((pv, 10.0, plan_w, "Plan view (north up)"), (sv, 10.0 + plan_w + 4.0, side_w,
+                                                                                "Side view (in the boom's plane)")):
+            p.rect(bx, vy, bw, vbox_h, stroke=LINE, width=0.2)
+            p.text(bx + 1.5, vy + vbox_h - 4.0, cap, fs, bold=True)
+            LD.draw_pdf(p, dr, (bx, vy, bw, vbox_h))
+        # the step's numbers + pads, left of the title block
+        tx = 10.0
+        nums = [("Radius", LD.length_text(m["radius"], info.units)), ("Hook height", LD.length_text(m["hook_height"], info.units)),
+                ("Tip height", LD.length_text(m["tip_height"], info.units)),
+                ("Tail swing", LD.length_text(m["tail_swing"], info.units)),
+                ("Crane use", _pct(m["use"]) + (f" ({m['gross_t']:.2f} t of {m['capacity_t']:.2f} t)"
+                                                if m.get("capacity_t") and m.get("gross_t") is not None else "")),
+                ("Clearance", LD.length_text(m["clearance"], info.units)
+                 + (f" to {m['nearest']}" if m.get("nearest") else "")
+                 + (f", {LD.length_text(m['required'], info.units)} needed" if m.get("required") else ""))]
+        if m.get("spread_long") is not None:
+            nums.append(("Outrigger spread", f"{LD.length_text(m['spread_long'], info.units)} x "
+                                             f"{LD.length_text(m['spread_trans'], info.units)}"))
+        if m.get("track_gauge") is not None:
+            nums.append(("Tracks", f"gauge {LD.length_text(m['track_gauge'], info.units)}, "
+                                   f"length {LD.length_text(m['track_length'], info.units)}"))
+        ny = 10.0 + band - 1.0
+        colw = 78.0 if not a3 else 96.0
+        for k, (lab, val) in enumerate(nums):
+            cx = tx
+            cy = ny - k * 3.7 - 2.0
+            p.text(cx, cy, lab, fs - 1.5, colour=GREY)
+            p.text(cx + 19.0, cy, pdf.wrap(val, colw - 21.0, fs - 0.5)[0], fs - 0.5)
+        pads = [pp for pp in m["pads"] if pp["kind"] == "pad"] or sorted(
+            m["pads"], key=lambda pp: -(pp["pressure_kPa"] or 0.0))[:4]
+        if pads:
+            px = tx + colw
+            room = W - 10.0 - (130.0 if not a3 else 160.0) - 4.0 - px
+            pc = [("Pad", 0.22), ("Size", 0.30), ("Load", 0.16), ("Pressure", 0.18), ("Use", 0.14)]
+            pc = [(t_, f_ * room) for t_, f_ in pc]
+            prow = [[pp["name"], size_text(pp["size"], info.units),
+                     "lifted off" if pp["lifted"] and not pp["force_kN"] else
+                     ("–" if pp["force_kN"] is None else f"{pp['force_kN']:.0f} kN"),
+                     "–" if pp["pressure_kPa"] is None else f"{pp['pressure_kPa']:.0f} kPa", _pct(pp["use"])]
+                    for pp in pads]
+            if room > 40.0:
+                table(p, px, 10.0 + band, pc, prow, fs - 1.5, bottom=8.0, dots=[pp["status"] for pp in pads])
+    # title blocks last: now the number of sheets is known
+    n = len(pages)
+    for k, pg in enumerate(pages):
+        sc = ""
+        if k >= n - len(views):
+            st, pv, sv = views[k - (n - len(views))]
+            sc = f"plan 1:{pv.scale} · side 1:{sv.scale} on {paper}"
+        title_block(pg, info, k + 1, n, sc)
+    return doc.to_bytes()
