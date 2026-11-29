@@ -1,6 +1,6 @@
 # 0388 – Client view lock, Back and the app's render in Full access (hunt 9 F3)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0388-client-view-lock-back`
+**Who:** worker · **Status:** running · **Branch:** `task/0388-client-view-lock-back`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F3; owner's choice on row 19, 29 Nov 00:4x) ·
 **Model:** Opus · effort Medium
 **Area:** Quiet window / Client view – `blender/quiet.py`, `lock.py`, `keys.py`, `core/keys.py`, `context_menu.py`
