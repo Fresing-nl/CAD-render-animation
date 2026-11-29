@@ -184,10 +184,10 @@ the Fresing tab picks what the side panel shows:
 | **Lifting plans** | 8 Lifting plan, import, structure, looks, scene, animation, render queue | CNC, milling, cables, sea, joints by hand |
 | **Sales** | saved scenes, looks and paint schemes, logos, surroundings and weather, pictures, turntable, product video, video finishing, 3D page, render queue; **moving the joints** (sliders, poses, back to CAD) to show the machine working | import, structure, adding and setting up joints (the project is **not** locked: unlike the Client view you can still move joints and change looks, scenes and outputs) |
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
-| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather, turntable, labels, video finishing, render queue | CNC, milling, cables, sea, web 3D model |
+| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, labels, video finishing, render queue and every paint scheme (the same tools as Video producer) | CNC, milling, cables, sea, web 3D model |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
 | **Welding** | import, structure, the parts' looks, Welds, surroundings, light, camera, picture, Render this view | motion, animation, video, queue |
-| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check | looks beyond materials, video finishing, 3D page |
+| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, video finishing, 3D page |
 | **Video producer** | animation steps, camera paths, weather and time (with its presets and the change at the playhead), turntable, Render this view, the joint sliders, Save start scene, labels, picture cards, music, brand kit, watermark, captions, render queue | import, structure, making joints |
 | **Houses** | House from House Planner, surroundings, weather and time, light, camera, picture, turntable, 3D page | machine motion, CNC, cables |
 | **Full access** | everything, plus Blender's own tabs, toolbar and menus | – |
@@ -195,7 +195,7 @@ the Fresing tab picks what the side panel shows:
 <a id="colleague-project"></a>
 **A colleague's project opens in your workspace.** A project that someone else saved in another workspace opens in
 **your own** workspace (the one you chose for new projects), so a sales person is never greeted by a machine builder's
-panels. A small window says whose workspace it was and offers **Switch to theirs**; **OK** keeps yours. Tick
+panels. A small window says whose workspace it was (the name they were signed in to their PC with) and offers **Switch to theirs**; **Close** keeps yours – and **Switch to theirs** stays in the **Workspace** list afterwards. A project from a *newer* Fresing Render shows only the look-only note, not this window, and a copy made with Save As stays look-only too. Tick
 **Don't show this again**, or turn the window off in **Fresing Settings > General > Say when a colleague's project opens
 in my workspace**. A Client view project stays locked and keeps its own workspace. The right-click menu and **Make**
 follow the workspace as well: Sales sees no *Add joint here…*, Make has **Render animation**, and the Client view
@@ -218,7 +218,7 @@ with its own icon in the list:
 | Workspace | Shows | Does not show |
 | --- | --- | --- |
 | **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
-| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | Looks beyond the materials, surroundings, video finishing, render queue, 3D page |
+| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, video finishing, render queue, 3D page |
 | **Video producer** | Saved scenes, poses, surroundings, light, camera; every animation step, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 

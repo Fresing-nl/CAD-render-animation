@@ -6797,11 +6797,11 @@ def _check_backups(scene):
 
 stop("backups", OUT, "faces", "Automatic backups",
      "Fresing > Restore a backup… opens a window of its own (it stays open while you work) listing a backup of this "
-     "tour project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In Edit > "
-     "Preferences > Add-ons > Fresing Render the box Automatic backups has the switch, every 5 minutes, keep the last 5 "
+     "tour project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In "
+     "Fresing Settings > Backups the switch Automatic backups is, every 5 minutes, keep the last 5 "
      "and one a day for 7 days.",
-     where="Fresing menu > Restore a backup…; Edit > Preferences > Add-ons > Fresing Render > Automatic backups",
-     since="0.2.187", changed="0.2.217", shot="Painted faces", check=_check_backups, setup=_backup_setup)
+     where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
+     since="0.2.187", changed="0.2.287", shot="Painted faces", check=_check_backups, setup=_backup_setup)
 
 # ---------------------------------------------------------------------------
 # every machining stop: the block shows what the program does (task 0223)

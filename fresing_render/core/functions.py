@@ -125,6 +125,10 @@ TASK_WORKSPACES = {
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later",
         "animation.lead_motion_step",
+        # task 0391 (owner 29 Nov): the same tools as Video producer – weather presets and the change at the playhead,
+        # the weather step, people, Save start scene, Render this view, shapes, every paint scheme
+        "scene.weather_presets", "animation.weather_change", "animation.weather_step", "animation.people",
+        "scene.start_scene_save", "scene.render_view", "scene.shapes", "queue.schemes",
     ),
     # look at a finished model
     "reviewer": _COMMON + (
@@ -154,6 +158,7 @@ TASK_WORKSPACES = {
         "flex.kinds", "flex.chain_types", "machines.tracks", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.motor", "animation.build", "animation.clash",
         "scene.camera", "scene.render_view",
+        "looks.rules", "looks.rule_sets", "looks.adjust",      # task 0391 (owner 29 Nov): the groups list stays
     ),
     # task 0321: the video from a model that already moves – animation steps, camera paths, labels, picture cards, music,
     # brand kit, watermark, captions, render queue (0294's proposal)
@@ -262,7 +267,7 @@ fn(id="panel.workspace", headline=True, title="Workspaces: show only the functio
    since="0.2.152", changed="0.2.226")
 fn(id="panel.colleague_workspace", title="A colleague's project opens in your own workspace, and says so once",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_theirs", guide="colleague-project",
-   pccheck=("workspace.round3",), since="0.2.259")
+   pccheck=("workspace.round3",), since="0.2.259", changed="0.2.287")
 fn(id="panel.families", title="Functions in this project: families on and off", family="panel",
    panel="FRESING_PT_workspace", button="fresing.family_toggle", guide="families", tour=("workspace",), pccheck=("panel.workspaces",),
    since="0.2.152", changed="0.2.258")

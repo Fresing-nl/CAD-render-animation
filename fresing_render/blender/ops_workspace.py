@@ -150,6 +150,10 @@ class FRESING_MT_workspaces(bpy.types.Menu):
                 star = row.operator("fresing.workspace_star", text="",
                                     icon="SOLO_ON" if workspaces.starred(name) else "SOLO_OFF", emboss=False)
                 star.name = name
+        if workspaces.THEIRS and workspaces.THEIRS.get("scene") == context.scene.name:   # task 0391 (hunt 9 row 22)
+            layout.separator()
+            layout.operator("fresing.workspace_theirs",
+                            text=f"Switch to theirs: {workspaces.THEIRS.get('theirs', '')}", icon="WORKSPACE")
 
 
 class FRESING_OT_family_toggle(bpy.types.Operator):
@@ -412,6 +416,14 @@ class FRESING_OT_next_go(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _dont_show_changed(self, _context):
+    try:
+        from . import prefs
+        prefs.get().ask_colleague_workspace = not self.dont_show
+    except Exception:  # noqa: BLE001
+        pass
+
+
 class FRESING_OT_colleague_workspace(bpy.types.Operator):
     """Says that a colleague's project was opened in your own workspace, and lets you switch to theirs"""
 
@@ -419,25 +431,36 @@ class FRESING_OT_colleague_workspace(bpy.types.Operator):
     bl_label = "A colleague's project"
     bl_options = {"INTERNAL"}
 
-    dont_show: BoolProperty(name="Don't show this again", default=False,
+    dont_show: BoolProperty(name="Don't show this again", default=False, update=_dont_show_changed,
                             description="Opens such projects in your workspace without this window. You can turn it "
                                         "on again in Fresing Settings > General")
 
     def invoke(self, context, event):
         if not workspaces.THEIRS:
             return {"CANCELLED"}
-        return context.window_manager.invoke_props_dialog(self, width=420, confirm_text="OK")
+        return context.window_manager.invoke_popup(self, width=420)     # task 0391: one Close button, no OK / Cancel pair
 
     def draw(self, context):
         t = workspaces.THEIRS
         _lines(self.layout, workspaces.colleague_text(t.get("who", ""), t.get("theirs", ""), t.get("mine", "")))
-        self.layout.operator("fresing.workspace_theirs", text="Switch to theirs", icon="WORKSPACE")
+        self.layout.label(text="You can switch later: Workspace list > Switch to theirs.")
         self.layout.prop(self, "dont_show")
+        row = self.layout.row()
+        row.operator("fresing.workspace_theirs", text="Switch to theirs", icon="WORKSPACE")
+        row.operator("fresing.colleague_close", text="Close")
 
     def execute(self, context):
-        if self.dont_show:
-            from . import prefs
-            prefs.get().ask_colleague_workspace = False
+        return {"FINISHED"}
+
+
+class FRESING_OT_colleague_close(bpy.types.Operator):
+    """Closes the note about a colleague's project; nothing changes"""
+
+    bl_idname = "fresing.colleague_close"
+    bl_label = "Close"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
         return {"FINISHED"}
 
 
@@ -456,7 +479,7 @@ class FRESING_OT_workspace_theirs(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_colleague_workspace, FRESING_OT_workspace_theirs, FRESING_OT_workspace_pick, FRESING_OT_workspace_default, FRESING_OT_workspace_star, FRESING_MT_workspaces,
+CLASSES = (FRESING_OT_colleague_workspace, FRESING_OT_colleague_close, FRESING_OT_workspace_theirs, FRESING_OT_workspace_pick, FRESING_OT_workspace_default, FRESING_OT_workspace_star, FRESING_MT_workspaces,
            FRESING_OT_family_toggle,
            FRESING_OT_workspace_show_used, FRESING_OT_workspace_all, FRESING_OT_workspace_save,
            FRESING_OT_workspace_rename, FRESING_OT_workspace_delete, FRESING_OT_workspace_refresh,
