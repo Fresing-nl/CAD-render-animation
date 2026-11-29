@@ -96,7 +96,7 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 - Clash tests (core, clash, turning, rim, faster, tag, windows) pass; PC-check lines `animation.clash`,
   `animation.clash_model` OK; tour stop clash, functions, guide, places tests; real app `--only clash` 21/21;
   tooltip report clean; precheck clean.
-- GitHub: RUNS.
+- GitHub: 3 runs with code. [full run] 1 red (a PC-check line stamped with a later version than the branch – test_pccheck refuses that), [full run] 2 green (46211655648, 51 min); after the claim, merge of main + 0.2.285 green (full mode, 39 min). Release from main.
 
 **Open points / follow-up tasks:**
 - `blender/setup_crane.py` `clash_problems` (Lifting lane) still leaves a cylinder's own pairs out (`cylinder_pairs`):
