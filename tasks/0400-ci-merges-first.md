@@ -1,6 +1,6 @@
 # 0400 – CI: merges first, small runs while building
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0400-ci-merges-first`
+**Who:** worker · **Status:** running · **Branch:** `claude/loving-heisenberg-d24kwc`
 **Started by:** lead, 29 Nov 2026 (owner's "yes" 16:45) · **Model:** Opus · effort High
 **Area:** Quality & delivery – `.github/workflows/tests.yml`, `tools/ci_precheck.py`, `tools/ci_groups.py`,
 `tools/ci_status.py`, `tools/ci_times.json`, `tests/test_ci_tools.py`, CLAUDE.md sections 2 and 5 (CI paragraphs only).
