@@ -715,6 +715,8 @@ def stress_build(ctx):
     ms = (time.time() - t0) * 1000.0 / frames
     ctx.metric("playback", ms, "ms/frame")
     ctx.metric("frames", frames, "")
+    from ..blender import liquid                      # task 0398: a project with no liquid pays ~0 for the coolant
+    ctx.metric("coolant frame handlers, no liquid", liquid.handlers_ms(scene), "ms/frame")
     scene.frame_set(1)
     return f"{n} joints, {frames} frames, {ms:.1f} ms per frame"
 
