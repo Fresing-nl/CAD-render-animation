@@ -1,6 +1,6 @@
 # 0390 – Model update: clean names and what changed (hunt 9 F5)
 
-**Who:** worker · **Status:** running · **Branch:** `task/0390-model-update-names`
+**Who:** worker · **Status:** done (0.2.283) · **Branch:** `task/0390-model-update-names`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F5) · **Model:** Opus · effort Medium
 **Area:** Import lane – `blender/reimport.py` (and its tests). **Merge before 0340 starts (Mon 30 Nov)** – 0340 is the
 next task in this lane. **Not:** `core/part_types.py`, the importer (0340), `batch_remove` (0345 later).
@@ -22,11 +22,11 @@ names, and the update report says nothing about parts whose shape changed.
 
 ## Done when
 
-- [ ] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
-- [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
+- [x] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow the change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (wave 29 Nov):** 0386 CI (tools only) · 0377 Start & windows (`welcome.py`, `editors.py`,
@@ -88,6 +88,12 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
   update's own stage table): 2.75 s → 2.69–2.82 s (no change within noise); full path (every part read again) 14 too.
 - UI: the report box in the real app under xvfb (`ui_screens.py`, tab 1) – the line with an info icon and the button,
   no cut-off text.
+
+**GitHub runs:** 4 code runs. 1: red – four update tests (hoses, chains, tracks, cable) proved "new object" by a
+changed name; now by a mark on the old objects. 2: green full. 3: the catch-up after the version claim, red –
+`test_locations_blender` failed after `test_liquid_lab` in the same group (that file leaves a saved project open; the
+test assumed "never saved"); fixed in the test, unrelated to this task. 4: green (ran full). Released as 0.2.283.
+The `tools/ui_screens.py` option `UISHOT_UPDATE` is new (a model update before the pictures). No subagents.
 
 **Open points / follow-up tasks:**
 - Meshes still get ".001" names after an update (only seen by Full-access users; their names are stored in
