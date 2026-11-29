@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.290 – 29 Nov 2026 – Light pictures and 360° photos from the Fresing assets pack (task 0361)
+
+- **Ready for the Fresing assets pack's light.** In a project made with the pack, the light looks take the pack's own
+  light pictures under the same names; a project made without it looks exactly as before.
+- **Fresing 360° photos in the photo list.** With the pack installed, the list next to **Photo** shows the pack's
+  360° photos first, marked **Fresing** with a small picture. A photo you pick is kept inside the project, so it
+  opens with it on a PC without the pack too. Nothing changes until a pack is installed.
+
 ## 0.2.289 – 29 Nov 2026 – Coolant liquid: Esc stops the playback only, Flow starts the work-out (task 0392)
 
 - **Esc no longer stops the liquid.** While the coolant liquid is being worked out, Esc stops the playback as it does
