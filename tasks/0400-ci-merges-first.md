@@ -1,6 +1,6 @@
 # 0400 – CI: merges first, small runs while building
 
-**Who:** worker · **Status:** running · **Branch:** `claude/loving-heisenberg-d24kwc`
+**Who:** worker · **Status:** done (merged 30 Nov 00:2x, no version) · **Branch:** `claude/loving-heisenberg-d24kwc`
 **Started by:** lead, 29 Nov 2026 (owner's "yes" 16:45) · **Model:** Opus · effort High
 **Area:** Quality & delivery – `.github/workflows/tests.yml`, `tools/ci_precheck.py`, `tools/ci_groups.py`,
 `tools/ci_status.py`, `tools/ci_times.json`, `tests/test_ci_tools.py`, CLAUDE.md sections 2 and 5 (CI paragraphs only).
@@ -128,9 +128,18 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
   0357: 7) instead of ~24.
 - **After numbers from real merges: not yet** – the change has to be on `main` and the running sessions on it first.
   The lead re-measures with `python3 tools/ci_usage.py --since <merge time>` after a day (open point).
-- Runs of this task: 1 `[full run]` (+ the catch-up after the claim).
+- Runs of this task: 8 lane runs while building, 1 `[full run]` (46283526930, green, ~30 jobs), 1 run after the merge of
+  `main` (46320864984: a **lane** run, not a catch-up – `main` had brought `props.py` / `__init__.py`, so the catch-up was
+  refused and the no-version branch fell to a lane run; green, 13 jobs, 15 min), then the fast-forward; `main`'s own full
+  run 46322426568 tests the combination. The claim took **~4 h** to get (green 18:28 → claimed 23:59): 0391, 0357, 0398
+  took it in between – retries every 3 min lost the race each time.
 
 **Open points / follow-up tasks:**
+- **The claim has no queue:** whoever asks first after a release gets it; a finished task that waits can be passed over
+  for hours (0400: ~4 h). A small queue line in `tasks/MERGING.md` (next in line, by green time) would fix it.
+- **A no-version task whose merge of `main` brings a core file gets a lane run, not a full one** (the lane plan only
+  compares with `main`, which now holds those files): the combination is then first tested on `main` itself. The same
+  was true before 0400; a catch-up refused for a core file should make a no-version push full.
 - After a day on `main`: measure claim → release and the merge path's waits again (`ci_usage.py`); tune
   `MERGE_RESERVE` / `IDLE_RESERVE` / `WIP_MIN` in `tools/ci_precheck.py` from that.
 - The width is decided once, at the precheck: a run that started alone keeps its wide width when others start after
