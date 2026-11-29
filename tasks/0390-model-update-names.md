@@ -1,6 +1,6 @@
 # 0390 – Model update: clean names and what changed (hunt 9 F5)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0390-model-update-names`
+**Who:** worker · **Status:** running · **Branch:** `task/0390-model-update-names`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F5) · **Model:** Opus · effort Medium
 **Area:** Import lane – `blender/reimport.py` (and its tests). **Merge before 0340 starts (Mon 30 Nov)** – 0340 is the
 next task in this lane. **Not:** `core/part_types.py`, the importer (0340), `batch_remove` (0345 later).
