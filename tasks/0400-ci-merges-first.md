@@ -80,10 +80,69 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Opus · High), branch `claude/loving-heisenberg-d24kwc`, 29 Nov 2026.
 
 **What changed:**
+- **Measuring (point 1):** new `tools/ci_usage.py` – the runs of a window from GitHub: mode per run (from its jobs),
+  slot-minutes running / queued / thrown away by cancels, the merge path's waits along its chain of jobs, per task,
+  the busiest minutes, and every version claim (held, claim → release, last green → claim freed).
+- **Merges first (point 2):** the precheck gives every test matrix a `max-parallel` (output `par`). `main`, the
+  catch-up of the task holding the claim and a run started by hand run every job at once; every other run shares
+  40 − reserve (16 while a claim is held, else 6) over the work-in-progress runs going now, 2 … 24 jobs each.
+  Picked over a branch `concurrency` rule (GitHub keeps one pending run per group and cancels the next – it would
+  cancel other tasks' runs) and over a "gate" job (it would hold a slot while waiting). Checked on GitHub with this
+  task's own run: precheck said "6 jobs at once"; 2 test-suite + 2 real-app + 1 Windows + demo ran, the other 15 held,
+  while all 40 slots were full.
+- **Small runs while building (point 3):** lane runs now happen – a test counts when it *uses* the module (import,
+  `module.x`, `mod("blender.module")`; plain mentions only as a fallback; `matrix_world` no longer names `world.py`);
+  the append-only shared files (`functions.py`, `tour.py`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
+  their own pytest checks; `__init__.py` / `props.py` / `ui.py` stay lane when the change only adds; a file no test
+  names is followed to its importers (2 steps); picked real-app tests run alone, packed into ~12-min jobs ("lane 1" …,
+  `--only`); Windows only when the changed *lines* touch Windows code; lane pytest groups ~15 min (was 10).
+- **One full run (point 4):** CLAUDE.md section 2 says it plainly (lane runs while building, ONE `[full run]`, a
+  second only after a red one; wait for a run before the next code push). The precheck warns (summary + annotation,
+  never a failure) at a branch's 2nd+ `[full run]` and when a catch-up would have done.
+- **Claim held by a quiet session (point 4b):** `ci_status.py --wait` waits at most 9 min per call, then prints
+  "STILL RUNNING – call … again" (exit 2); CLAUDE.md: a worker never ends its turn while it holds the claim unless its
+  last line starts "WAITING FOR YOU:"; every run's precheck (main too) and `--claimed` warn when the claim's branch has
+  had a green run for > 20 min that `main` lacks. Also: a claim of a task with a letter (0381a) is read now (it was
+  taken as "free").
+- Tests: 18 new in `tests/test_ci_tools.py` (each point; all fail on the old code), 5 updated for the deliberate changes.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (GitHub's runs, 27 Nov 16:00 – 29 Nov 16:00 UTC, `tools/ci_usage.py`; replay on the 4-core web machine):
+
+| Before (2 days) | Number |
+| --- | --- |
+| Runs / slot-minutes | 126 / 30,489 (13 merges: **~2,500 slot-min per merged task**) |
+| Full runs | 93 runs, 96 % of slot-minutes; lane runs: **2** |
+| Cancelled runs | 20 full runs, 3,442 slot-min thrown away (11 %); `stale` cancels: 2, ~0 slot-min (precheck only) |
+| `[full run]` | 33 in 21 tasks; 12 were a 2nd+ (6 after a red one), 4,490 slot-min |
+| Busiest minute | 40 running, 96 waiting (28 Nov 15:28) |
+| Claim → release | median 48 min (32 … 104); green → claim freed: 0377 33 min, 0389 73 min, others ≤ 1 |
+| Merge path | main's chain of single jobs waited up to 64 min (28 Nov 15:16), 11.5 min (29 Nov 15:35, 0389) |
+
+- **Replay of the lane rules** (each branch full run of those 2 days without `[full run]`, at its own commit, against
+  main at that time): 12 runs become lane runs – **2,767 → ~670 slot-min (−76 %)**; 7 stay full (an edit of
+  `props.py` / `handlers.py` / `importer/runner.py`, 4 with nothing a test names); 44 had their version raised and 29
+  carried `[full run]` (unchanged by design). Today's branches as lane runs: 4–7 jobs (0399: 4, 0395: 5, 0391: 6,
+  0357: 7) instead of ~24.
+- **After numbers from real merges: not yet** – the change has to be on `main` and the running sessions on it first.
+  The lead re-measures with `python3 tools/ci_usage.py --since <merge time>` after a day (open point).
+- Runs of this task: 1 `[full run]` (+ the catch-up after the claim).
 
 **Open points / follow-up tasks:**
+- After a day on `main`: measure claim → release and the merge path's waits again (`ci_usage.py`); tune
+  `MERGE_RESERVE` / `IDLE_RESERVE` / `WIP_MIN` in `tools/ci_precheck.py` from that.
+- The width is decided once, at the precheck: a run that started alone keeps its wide width when others start after
+  it (bounded by `WIP_MAX` 24), and a narrow run does not widen when the others end.
+- The precheck job itself (and main's single jobs) still queues behind *started* jobs; the reserve keeps that short
+  once every running session is on the new rules.
+- `version raised` branch runs (44 in 2 days) are full runs by design; most were catch-ups before 0383's rules.
+- **Paste line for sessions started before 0400 merged:** "Task 0400 is merged: fetch main and read CLAUDE.md
+  section 2 (ONE `[full run]`, the merge path first, the claim rule). While building push lane runs only; ONE
+  `[full run]` at the end; while you hold the version claim keep calling `python3 tools/ci_status.py --wait` (it
+  returns within 9 min) until green or red – never end your turn holding the claim unless your last line starts
+  WAITING FOR YOU:."
+- **Owner's check:** none on the PC – on GitHub, a `[full run]` of a task's branch now shows "Width: N jobs at once"
+  in its precheck summary and may take longer while many tasks build; merges should land within minutes of a green
+  catch-up.
