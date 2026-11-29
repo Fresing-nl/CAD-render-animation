@@ -385,11 +385,27 @@ class FRESING_OT_assets_use_new(bpy.types.Operator):
         pictures_clear()
         scene = context.scene
         t0 = time.time()
+        wm = context.window_manager
+        busy = not bpy.app.background and wm is not None
+        if busy:                                    # a big project: ~2.5 s (11,228 parts, most of it the backup)
+            wm.progress_begin(0, 100)
+            wm.progress_update(10)
+            try:
+                context.workspace.status_text_set(use.WORKING)
+            except AttributeError:
+                pass
         try:
             res = assets.apply(scene, backup=True)
         except Exception as exc:  # noqa: BLE001
             self.report({"ERROR"}, f"The new Fresing looks could not be used: {exc}")
             return {"CANCELLED"}
+        finally:
+            if busy:
+                wm.progress_end()
+                try:
+                    context.workspace.status_text_set(None)
+                except AttributeError:
+                    pass
         LAST.update(seconds=round(time.time() - t0, 2), done=len(res.done), failed=len(res.failed), note=res.note,
                     backup=res.backup)
         if res.note and not res.done:
