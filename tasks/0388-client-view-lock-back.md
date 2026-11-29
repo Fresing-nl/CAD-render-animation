@@ -65,10 +65,64 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 29 Nov 2026
 
 **What changed:**
+- **Row 4 (Menu Search):** `wm.search_menu` is out of the quiet Edit menu and **F3** is swallowed (`lock.BLENDER_KEYS`,
+  keymap "Window" like Blender's own) in **every workspace but Full access**, not only in the Client view: Menu Search
+  reaches every one of Blender's menu entries (Add > Cube, Delete, Save System Info) – exactly what the quiet window
+  hides – and an Edit entry whose key does nothing would be odd. In the Client view F3 gives the lock's message. The
+  Keys tab lists F3 under "do nothing outside Full access" (it was under "stay").
+- **Row 6 (Back from Modeling):** traced as far as a script can: Modeling is Blender's only tab that enters Edit Mode
+  (its workspace mode is EDIT); from a script, Back from it (also in Edit Mode on a mesh) lands on the app's layout, so
+  the first failure did not reproduce here. Its follow-on is certain: 0332 stored "the tab the window had when Full
+  access began" as the one to come back to; once one Back had not landed, the next Show all stored **Modeling**, and
+  every later Back went there. Now: `quiet.back_workspace()` is always "Layout"; a quiet window is never left on a
+  Blender tab (every switch to quiet sends the main windows there); the switch is checked at the next tick and sent
+  again (up to 3 s) when Blender did not take it, after putting back a maximised area (Ctrl+Space / a full-screen area
+  refuses a workspace switch – the likeliest cause of the first miss).
+- **Row 29:** the app layout's editors are remembered when Full access begins (corner + editor) and put back on Back
+  (a Graph Editor in the timeline's place is the timeline again). Settings > Keys > **Blender's own key settings** is
+  greyed in every workspace but Full access, with a tooltip that says why (the Client view keeps its own text).
+- **Row 14:** **Ctrl+F12 / Render > Render Animation start only the new job** (`lock.render_animation`: add without
+  start, then `queue.start(only=…)`); the waiting jobs stay waiting, the message says how many still wait; a queue that
+  already runs takes the job in its turn. Why not "ask": the waiting jobs may be a night's work or wait for a delayed
+  start, and a key press should not start minutes of other renders; one rule, no extra window. Make's own Render
+  animation button (`ops_motion.queue_add start=True`, 0387's file) still starts the whole queue – see open points.
+  The second-queue question (another project's queue still renders) is asked as before.
+- **Row 19 (owner's choice):** `fresing.key_render` (F12 / Ctrl+F12) works in every workspace, Full access too; the
+  Render menu stays the app's in Full access, with Blender's own Render menu in the sub-menu **Render > Blender**
+  (`TOPBAR_MT_fresing_render_blender`). Without a Fresing project in the scene the Render menu is Blender's own.
+- **Row 30 (words in these files):** the right-click menu is titled **Fresing** (opened with `popup_menu`, which draws
+  the class's draw list so other add-ons' items stay); no "Camera Perspective / (1) Scene Collection | …" text over the
+  quiet 3D views (back in Full access); no "Anim Player" in the quiet status bar while an animation plays (any real
+  job – a render – still shows); the Render menu's Render Image uses `key_render`'s own tooltip (no "box below"); the
+  Keys tab's lone "`" row reads "` (left of 1)" (also `core/keys.NAMES`); the render picture's header turns
+  icons-only when its window is narrower than its words (the 511 px F12 window cut Show in folder / Close).
+- Guide (quiet menus, keys, Keys tab), function list (`changed=` on help.quiet_window, help.blender_all,
+  help.quiet_menus, help.blender_keys, help.right_click), PC check (app.keys: F12 is the app's in Full access; the
+  menus line: key settings greyed in All functions).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane / app template):
+- New `tests/test_client_view_0388.py` (16 tests, one or more per row; every one fails on main – the functions,
+  F3 key, Render > Blender, the start-only logic did not exist). Changed: `test_quiet_client_0332.py` (0332's
+  "back to the tab Full access began in" is now the bug), `test_keys_right_click.py` (F3 no longer kept, F12 the
+  app's in Full access), `test_keys_tab.py`. 542 tests of the touched areas pass locally.
+- Real app: `ui_test_quiet.py` 148/148 – Full access, a Graph Editor in the timeline, Modeling in Edit Mode, Back:
+  window on Layout, Object Mode, timeline back, no view text, key settings greyed; the Render menu drawn in Full access.
+  `ui_test_keys.py` 32/32 – F3 in the Client view swallowed with the lock's message, F3 + Return adds nothing; F12 the
+  app's in Full access. `ui_test_menus.py` 34/34. Screenshot of the layout after Back looked at.
+- GitHub: see runs below.
 
 **Open points / follow-up tasks:**
+- Row 6's first miss was not reproduced from a script; the fix makes Back check and retry and never remember a Blender
+  tab, so it cannot stick. Owner's check below.
+- Make > Render animation (and 6 Animation's Render animation) still start the whole queue (`ops_motion.queue_add`,
+  0387's lane this wave): give it the same "only this job" rule in the Motion lane, or keep it as a deliberate
+  difference.
+- Row 30's other words (`ui_motion.py`, `ui_web3d.py`, `ui_settings.py` outside Keys, `tour.py`, `updates.py`,
+  `ops_queue`, `ops_setup._dress`) belong to other tasks' files.
+
+**Owner's check:** Fresing > Show all of Blender, click Blender's **Modeling** tab, then Fresing > **Back to the
+Fresing window**: you should be back in the app's window (Fresing side panel, left panel, timeline). In Full access
+press **F12**: the app's render (saved, with Open / Show in folder); **Render > Blender** has Blender's own.
