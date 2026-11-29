@@ -53,7 +53,7 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 29 Nov 2026 · version: VERSION (see CHANGELOG)
+**Chat / date:** Claude Code on the web, 29 Nov 2026 · version: 0.2.293
 
 **What changed:**
 - **Row A – "Fresing projects"** in the Learn window (Fresing > Learn…): the pack's own learning projects (`project:<id>`
