@@ -1,7 +1,7 @@
 # 0359 – Assets pack P6: "Use the new Fresing looks" (before / after, list, backup, one undo step)
 
-**Who:** worker · **Status:** waits – **after 0357 has merged** (it adds `ops_assets.py`, `ui_assets.py`, Settings > Assets)
-· **Branch:** `task/0359-use-new-looks`
+**Who:** worker · **Status:** running (29 Nov; 0357 merged 0.2.294)
+· **Branch:** `claude/confident-ritchie-cfhdyz` (the web session's branch)
 **Started by:** lead, 29 Nov 2026 (0344 plan row P6; 0355 ✓ 0.2.273, 0357 merging) · **Model:** Opus · effort Medium
 **Area:** Assets lane – `blender/assets.py` (only a call into 0355's update engine if it lacks one), `blender/ops_assets.py`,
 `blender/ui_assets.py`, `blender/assets_looks.py`; one Fresing-menu entry in `ui_topbar.py`; one button on Settings >
