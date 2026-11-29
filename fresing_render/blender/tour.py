@@ -529,7 +529,7 @@ def _music(path: str) -> str:
 
 # ----- the crane (the hub: the project the owner opens) -----
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.256")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.294")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1073,7 +1073,7 @@ def _check_materials(scene):
     return f"{len(mats)} materials, Wear {worn[0].wear:.1f} on '{worn[0].name}'"
 
 
-@tour_set("faces", "Painted faces", "test_faces_r.step", added="0.2.47", changed="0.2.239")
+@tour_set("faces", "Painted faces", "test_faces_r.step", added="0.2.47", changed="0.2.292")
 def build_faces(b: Build):
     import bpy
 
@@ -1606,7 +1606,34 @@ def _check_cutaway(scene):
     return f"{len(names)} parts cut, slid {moved * 1000:.0f} mm into the middle"
 
 
-@tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244")
+def _check_size_export(scene):
+    """Task 0395: the base's size as Measure says it, and an STL of the shown crane with every shown triangle."""
+    import os
+    import struct
+    import tempfile
+
+    import bpy
+
+    from . import measure
+    base = _ob(scene, "BASE")
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    scene.fresing_measure.units = "MM"
+    text = measure.size_line(bpy.context)
+    _check(text == "Size: 5 000 × 3 000 × 500 mm", f"the base reads '{text}', not 'Size: 5 000 × 3 000 × 500 mm'")
+    path = os.path.join(tempfile.mkdtemp(prefix="fr_tour_export_"), "crane.stl")
+    _check(bpy.ops.fresing.export_mesh(filepath=path, fmt="STL", what="MODEL", units="MM") == {"FINISHED"},
+           "Export mesh wrote no STL")
+    with open(path, "rb") as fh:
+        fh.read(80)
+        n = struct.unpack("<I", fh.read(4))[0]
+    _check(n > 1000, f"the STL has only {n} triangles")
+    return f"5 000 × 3 000 × 500 mm; STL of {n} triangles"
+
+
+@tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244", changed="0.2.291")
 def build_measure(b: Build):
     """Task 0322: the crane's base measured – its thickness, two bolt holes, a hole's Ø and, through a slice that takes
     the base's front half away, the cut face to the back face (``measure.set_up_test``, shared with the PC check).
@@ -2382,7 +2409,7 @@ def drawn_motion(a, cable_joint: str) -> None:
 
 
 @tour_set("flex_drawn", "Hoses, a chain and a cable drawn by clicking", "test_flex_hoses_a.step",
-          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.230")
+          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.288")
 def build_flex_drawn(b: Build):
     from mathutils import Vector
 
@@ -2409,6 +2436,7 @@ def build_flex_drawn(b: Build):
     _check((hose, chain, rope) == (DRAWN_HOSE, DRAWN_CHAIN, DRAWN_CABLE), f"named {hose}, {chain}, {rope}")
     # task 0243: standard kinds – a row of one hose per kind, the chain closed, the rope galvanised
     kind_row_setup(sc, hoses)
+    flex.find(sc, KIND_BAND[0]).id_band = KIND_BAND[1]       # task 0376: an ID band near each end
     flex.find(sc, DRAWN_CHAIN).chain_kind = DRAWN_CHAIN_TYPE
     cab = paths.find(sc, DRAWN_CABLE)
     cab.cable_kind = "ROPE"
@@ -2531,6 +2559,9 @@ def _tube_radius(scene, item) -> float:
     return float(np.linalg.norm(near - np.outer(near @ tan, tan), axis=1).max())
 
 
+KIND_BAND = ("Hydraulic hose", "RED")       # task 0376: the hydraulic hose of the kind row has a red ID band
+
+
 def check_flex_kinds(scene) -> str:
     """Task 0243: one drawn hose per kind – the size's Ø drawn (to 0.1 mm), the kind's look (one shared material per
     kind and colour), the hose patterns' numbers; the rope's kind and colour."""
@@ -2559,7 +2590,43 @@ def check_flex_kinds(scene) -> str:
     cab = paths.find(scene, DRAWN_CABLE)
     _check(cab.cable_kind == "ROPE" and cab.part.get("fr_group_manual") == "Wire ropes, galvanised"
            and abs(cab.diameter - 0.016) < 1e-6, "the drawn rope is not a galvanised wire rope of 16 mm")
-    return f"{len(KIND_ROW)} kinds, each Ø as its size to {worst * 1000:.3f} mm, one look per kind; the rope galvanised"
+    band = _band_check(scene, flex.find(scene, KIND_BAND[0]))
+    return (f"{len(KIND_ROW)} kinds, each Ø as its size to {worst * 1000:.3f} mm, one look per kind; the rope "
+            f"galvanised; {band}")
+
+
+def _band_check(scene, it) -> str:
+    """Task 0376: the hose's ID band – its numbers on the part, the band's nodes in its look, the tube's length."""
+    import bpy
+    import numpy as np
+
+    from ..core import flex_kinds
+    from . import cable_looks
+    _check(it is not None and it.id_band == KIND_BAND[1], "the hydraulic hose has no ID band")
+    look = list(it.part.get(cable_looks.BAND_PROP, ()))
+    _check(len(look) == 4 and abs(look[3] - flex_kinds.band_width(it.diameter)) < 1e-6,
+           "the ID band's numbers are not on the hose")
+    mat = it.part.material_slots[0].material
+    _check(cable_looks.NODE_BAND in cable_looks.nodes_of(mat), "the hose's look draws no ID band")
+    _update()
+    me = it.part.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    _check(cable_looks.LEN_ATTR in me.attributes, "the hose's tube has no length for its ID band")
+    length = np.empty(len(me.vertices))
+    me.attributes[cable_looks.LEN_ATTR].data.foreach_get("value", length)
+    off = abs(float(length.max()) - float(it.length))
+    _check(off < 0.01 * float(it.length), f"the tube is {off * 1000:.1f} mm off the hose's length")
+    return f"a red ID band {look[3] * 1000:.0f} mm wide near each end (tube length to {off * 1000:.1f} mm)"
+
+
+def _fill_faces(scene, it) -> int:
+    """Task 0376: how many faces of the chain are its cables inside (material slot 1)."""
+    import bpy
+    import numpy as np
+    _update()
+    me = it.part.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    mi = np.empty(len(me.polygons), int)
+    me.polygons.foreach_get("material_index", mi)
+    return int((mi == 1).sum())
 
 
 def check_chain_types(scene) -> str:
@@ -2574,11 +2641,16 @@ def check_chain_types(scene) -> str:
     frames = (scene.frame_start, (scene.frame_start + scene.frame_end) // 2 - 10, scene.frame_end)
     chord = end = 0.0
     try:
+        filled = []
         for kid in ("OPEN", "CLOSED", "HALF", "STEEL"):
             it.chain_kind = kid
             sz = flex_kinds.size(kid, it.size_id)
             _check(sz is not None and abs(it.pitch - sz.pitch) < 1e-6 and abs(it.width - sz.width) < 1e-6,
                    f"the {kid.lower()} chain does not have its size's numbers")
+            faces = _fill_faces(scene, it)                 # task 0376: cables inside, not in a closed chain
+            _check((faces > 0) == (kid != "CLOSED"), f"the {kid.lower()} chain has {faces} cable faces inside")
+            if faces:
+                filled.append(kid.lower().replace("half", "half-open"))
             for f in frames:
                 scene.frame_set(f)
                 _update()
@@ -2595,7 +2667,7 @@ def check_chain_types(scene) -> str:
     _check(chord < 1e-5, f"a link is {chord * 1000:.4f} mm off its link length")
     _check(end < 1e-4, f"the chain's moving end is {end * 1000:.3f} mm off its bracket")
     return f"open, closed, half-open and steel: links one pitch apart to {chord * 1000:.4f} mm, end on its bracket " \
-           f"to {end * 1000:.3f} mm"
+           f"to {end * 1000:.3f} mm; cables inside the {', '.join(filled)} chain"
 
 
 def check_drawn_replace(scene) -> str:
@@ -5374,6 +5446,12 @@ stop("measure", LOOK, "measure", "Measure in the 3D view",
      "face to the back face '1 500.00 mm'. Then click Measure on the top bar (or press M), click a face, another face: "
      "a new label. Corners, edge middles and hole centres snap; Shift does not.", where="Top bar > Measure (key M)",
      since="0.2.244", check=_check_measure)
+stop("size_export", LOOK, "measure", "Size line and Export mesh",
+     "The crane's base is selected. Open Measure on the top bar: under the measure buttons it reads 'Size: 5 000 × "
+     "3 000 × 500 mm'; click the line to copy it. Click the boom in the view: the size changes to the boom's. Then "
+     "File > Export mesh…: pick STL, Whole model, mm and Export – an STL of the crane is saved (open it in a 3D-printing "
+     "or CAD program to look); OBJ and glTF carry the looks' colours.", where="Top bar > Measure (Size line); File > "
+     "Export mesh…", since="0.2.291", shot="Measure in the 3D view", select=("BASE",), check=_check_size_export)
 stop("cut_look", LOOK, "mill", "Cut faces and raw stock",
      "The steel block has dark mill scale outside; the walls and floor of the milled slot look freshly machined "
      "(bright steel).", where="4 Motion > Milling > Cut faces; 3 Looks (the block's group)",
@@ -5571,14 +5649,16 @@ stop("drawn_replace", MOTION, "flex_drawn", "Replaced CAD parts are hidden",
 stop("flex_kinds", MOTION, "flex_drawn", "Hose and cable kinds and sizes",
      "Behind the arm on the base, six drawn arches in three rows, one per kind: a black hydraulic hose with a white printed line, "
      "a steel-braided hose (a woven steel look), a blue pneumatic tube, a black spiral sleeve over a hose, a grey "
-     "machine cable and a black power cable. The drawn rope on the right is a galvanised 16 mm wire rope (duller than bright steel).",
-     where="4 Motion > Hoses and drag chains > Kind · Colour · Size", shot="Tour: drawn hose, chain and cable",
-     since="0.2.182", changed="0.2.211", check=check_flex_kinds)
+     "machine cable and a black power cable. The hydraulic hose has a red ID band near each end. The drawn rope on "
+     "the right is a galvanised 16 mm wire rope (duller than bright steel).",
+     where="4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band", shot="Tour: drawn hose, chain and cable",
+     since="0.2.182", changed="0.2.288", check=check_flex_kinds)
 stop("chain_types", MOTION, "flex_drawn", "Drag chain types",
      "The drawn chain on the gantry is a closed chain now: lids top and bottom, a closed tube. Its Type can be "
-     "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before.",
+     "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, "
+     "half-open and steel show a row of dark cables inside (Cables inside).",
      where="4 Motion > Hoses and drag chains > Type", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.182", changed="0.2.215", check=check_chain_types, auto="clip")
+     since="0.2.182", changed="0.2.288", check=check_chain_types, auto="clip")
 stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "Left, the winch: the wire comes off the drum wrap by wrap and the level wind goes along with it, so the wire "
      "runs straight to its sheave. Right, the carousel: its top layer gets smaller turn by turn (paid out "
@@ -6648,6 +6728,39 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
 
+def _check_assets_tab(scene):
+    """Task 0357: Settings > Assets – reads only (the user's pack, switch and projects are never changed by the tour):
+    the tab draws, the check button and the switch are there, the page says whether a pack is on this PC, and what the
+    switch would decide for a new project."""
+    import bpy
+
+    from ..core import assets_view as view
+    from . import assets, ops_assets, prefs, ui_settings
+    _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+    _check(hasattr(bpy.ops.fresing, "assets_check"), "the button Check the pack is missing")
+    p = prefs.get()
+    _check(p is None or hasattr(p, "assets_use"), "the switch for new projects is missing")
+    found = assets.registry().found
+    if found.pack is None:
+        _check(not view.facts(found) and view.state_text(found), "no pack, but the page has facts")
+        _check(assets.new_source() == "code", "with no pack a new project does not use the built-in looks")
+        return "no Fresing assets pack on this PC: the page says so; new projects use the built-in looks"
+    rows = dict(view.facts(found))
+    _check(rows["Version"] and rows["Place"], f"the pack's facts are incomplete: {rows}")
+    return f"pack {rows['Version']}, {rows['Size']}: " + view.switch_note(True, assets.use_pack())
+
+
+stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
+     "Fresing > Settings… > the tab Assets says whether the Fresing assets pack is on this PC. With a pack: its version, "
+     "its number of looks, its size, its place and its licence, with Open the folder and Open the licence. Check the "
+     "pack reads every file and says \"all there and unchanged\". Under New projects the switch \"Use the Fresing "
+     "assets pack for new projects\" is ticked (untick it for a slow PC or for testing: new projects then use the app's "
+     "built-in looks; projects you open keep the looks they were made with). With no pack the page says so and "
+     "everything else works as before.",
+     where="Fresing menu > Settings… > Assets", since="0.2.294",
+     shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
+
+
 def _check_locations(scene):
     """Task 0272: Locations and Exports in Fresing Settings – what the tour reads only (the user's own folders and
     set-ups are never changed by the tour): both tabs draw, every kind has its folders, every output has its folder,
@@ -6797,11 +6910,11 @@ def _check_backups(scene):
 
 stop("backups", OUT, "faces", "Automatic backups",
      "Fresing > Restore a backup… opens a window of its own (it stays open while you work) listing a backup of this "
-     "tour project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In Edit > "
-     "Preferences > Add-ons > Fresing Render the box Automatic backups has the switch, every 5 minutes, keep the last 5 "
+     "tour project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In "
+     "Fresing Settings > Backups the switch Automatic backups is, every 5 minutes, keep the last 5 "
      "and one a day for 7 days.",
-     where="Fresing menu > Restore a backup…; Edit > Preferences > Add-ons > Fresing Render > Automatic backups",
-     since="0.2.187", changed="0.2.217", shot="Painted faces", check=_check_backups, setup=_backup_setup)
+     where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
+     since="0.2.187", changed="0.2.292", shot="Painted faces", check=_check_backups, setup=_backup_setup)
 
 # ---------------------------------------------------------------------------
 # every machining stop: the block shows what the program does (task 0223)

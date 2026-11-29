@@ -74,7 +74,8 @@ def test_reading_stamps():
 def test_the_newer_note_is_plain():
     text = C.newer_note("0.3.4", "0.2.261")
     assert text == ("Saved by Fresing Render 0.3.4, newer than this one (0.2.261). Update the app to work on it – "
-                    "Fresing > Check for updates. Saving is off so nothing in it is lost.")
+                    "Fresing > Check for updates. Saving is off so nothing in it is lost – a copy made with Save As stays "
+                    "look-only too, until you update.")
     assert "newer version" in C.newer_note("", "0.2.261")
 
 

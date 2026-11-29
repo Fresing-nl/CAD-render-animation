@@ -334,6 +334,14 @@ def s_click_open():
     if not cols:
         return 0.5
     S["menu0"] = ui.DRAWN["panel"]
+    sc = bpy.context.scene                          # task 0395: the base selected, so the drop-down shows its Size line
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    base = next(o for o in sc.objects if o.get("fr_name") == "BASE")
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    sc.fresing_measure.units = "MM"
+    S["size0"] = mod("blender.measure")._SIZE["count"]
     S["click"] = ((cols[0] + cols[1]) // 2, win0().height - topbar_height() // 2 + 2)
     click(*S["click"])
     return 1.5
@@ -353,6 +361,10 @@ def s_opened():
     ui = mod("blender.ui_measure")
     cols = S.get("button") or (0, 0)
     check("one click on Measure opens the drop-down", S.get("button") is not None and ui.DRAWN["panel"] > S["menu0"])
+    ms = mod("blender.measure")
+    check("the drop-down shows the selected base's Size line (task 0395)",
+          ms._SIZE["count"] > S.get("size0", 0) and ms.size_line(bpy.context) == "Size: 5 000 × 3 000 × 500 mm",
+          f"{ms.size_line(bpy.context)}, worked out in {ms._SIZE['ms']:.1f} ms")
     grab("measure_menu_full.png")
     w = int(ui.UNITS_X * 20 * bpy.context.preferences.system.ui_scale) + 140
     x0 = max(0, (cols[0] + cols[1]) // 2 - w // 2)

@@ -298,6 +298,52 @@ class FRESING_OT_learn_view(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_learn_project(bpy.types.Operator):
+    """Opens a copy of one of the Fresing projects (they come with the Fresing assets pack) as a new project. The pack's
+    own file is never opened or changed; save your open project first"""
+
+    bl_idname = "fresing.learn_project"
+    bl_label = "Open a copy"
+    bl_options = {"INTERNAL"}
+
+    project: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, props):
+        return ("Opens a copy of this Fresing project in a new project (your open project is not changed: save it "
+                "first). The copy is yours: change it and save it where you like")
+
+    def execute(self, context):
+        asset = next((a for a in learning.pack_projects() if a.id == self.project), None)
+        if asset is None:
+            self.report({"INFO"}, "This Fresing project is not available now (the Fresing assets pack is off or gone)")
+            return {"CANCELLED"}
+        path = learning.project_copy(asset)
+        if not path:
+            self.report({"WARNING"}, "The project could not be copied from the pack – it may be damaged")
+            return {"CANCELLED"}
+        _open_file_later(path)
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        if bpy.data.is_dirty:
+            return context.window_manager.invoke_confirm(
+                self, event, title="Open the project in a new project?", confirm_text="Open a copy",
+                message="This project has changes that are not saved: they are lost. Save it first to keep them.")
+        return self.execute(context)
+
+
+def _open_file_later(path: str) -> None:
+    """Open a file from a timer: the Learn window (a function window) closes first, as for a lesson."""
+    def go():
+        try:
+            bpy.ops.wm.open_mainfile(filepath=path)
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render (learning): could not open", path, "–", exc)
+        return None
+    bpy.app.timers.register(go, first_interval=0.2)
+
+
 def teaches(set_id: str) -> str:
     """One line: what a learning set teaches (its lesson's line, else its stops' titles)."""
     from . import lesson, tour
@@ -374,6 +420,17 @@ def draw_lessons(layout) -> None:
         cell = flow.row(align=True).split(factor=0.76, align=True)
         cell.label(text=_clip(ts.title, 44))
         cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
+    projects = learning.pack_projects()                # task 0363: not drawn without the pack
+    if projects:
+        from ..core import assets_small
+        layout.separator()
+        layout.label(text="Fresing projects – made by Fresing, they come with the Fresing assets pack", icon="ASSET_MANAGER")
+        box = layout.box()
+        for a in projects:
+            row = box.row(align=True)
+            split = row.split(factor=0.76, align=True)
+            split.label(text=_clip(assets_small.title_of(a), 52), icon="FILE_BLEND")
+            split.operator("fresing.learn_project", text="Open a copy", icon="FILE_FOLDER").project = a.id
 
 
 class FRESING_OT_learn_window(bpy.types.Operator):
@@ -498,7 +555,7 @@ def _draw_fresing_menu(layout) -> None:
 
 CLASSES = (FRESING_OT_learn_show, FRESING_OT_learn_add, FRESING_OT_learn_add_new, FRESING_OT_learn_done,
            FRESING_OT_learn_remove, FRESING_OT_learn_next, FRESING_OT_learn_lesson, FRESING_OT_learn_window,
-           FRESING_OT_learn_start, FRESING_OT_learn_view, FRESING_OT_learn_lessons)
+           FRESING_OT_learn_start, FRESING_OT_learn_view, FRESING_OT_learn_lessons, FRESING_OT_learn_project)
 
 
 def register() -> None:

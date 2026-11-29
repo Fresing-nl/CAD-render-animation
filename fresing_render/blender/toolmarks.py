@@ -301,7 +301,8 @@ def group_node(mat):
     if nt is None:
         return None
     for n in nt.nodes:
-        if n.bl_idname == "ShaderNodeGroup" and n.node_tree is not None and PROP_VERSION in n.node_tree:
+        if n.bl_idname == "ShaderNodeGroup" and n.node_tree is not None and (
+                PROP_VERSION in n.node_tree or n.name == NODE):          # the pack's group has no version mark
             return n
     return None
 
@@ -317,7 +318,8 @@ def apply(b, bsdf, tm: dict, rough, normal=None, plain_rough=None, tangent=None,
     ``tangent``: the material's own look so far (a socket, a number or None) – it stays where a face has no
     move; ``plain_rough``: the roughness before the material's own marks – the tool marks start from it."""
     g = b.node("ShaderNodeGroup", -100, 1000)
-    g.node_tree = ensure_group()
+    from . import assets_looks                     # the pack's group under the same interface, else the code's (0363)
+    g.node_tree = assets_looks.group("effect:toolmarks") or ensure_group()
     g.name, g.label = NODE, "Tool marks"
     g.width = 220
     ins = g.inputs

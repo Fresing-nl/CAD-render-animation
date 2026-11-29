@@ -743,6 +743,11 @@ class FRESING_OT_pick_ral(bpy.types.Operator):
 # =============================================================================
 
 
+def assets_note() -> str:
+    from . import assets
+    return assets.note()
+
+
 def _library_hdris():
     """(file, label) of every 360° photo in the Backgrounds folders (Company, Department, Mine; task 0272)."""
     from . import locations
@@ -750,9 +755,37 @@ def _library_hdris():
             locations.items("backgrounds", (".exr", ".hdr"), walk=True)]
 
 
+_PHOTO_ICONS: dict = {"coll": None}
+
+
+def _photo_icon(path: str) -> int:
+    """A pack photo's 256 px picker picture as the list's icon (task 0361; loaded once per file)."""
+    if not path or not os.path.isfile(path):
+        return 0
+    try:
+        if _PHOTO_ICONS["coll"] is None:
+            import bpy.utils.previews
+            _PHOTO_ICONS["coll"] = bpy.utils.previews.new()
+        coll = _PHOTO_ICONS["coll"]
+        if path not in coll:
+            coll.load(path, path, "IMAGE")
+        return coll[path].icon_id
+    except Exception:  # noqa: BLE001 - no picture: the row has no icon
+        return 0
+
+
+def hdri_items() -> list:
+    """The photo list's rows: the pack's 360° photos first (level "Fresing", task 0361 – only with the pack and the
+    switch on), then the Backgrounds folders. (value, label, tooltip, icon id)."""
+    rows = [(value, label, "A 360° photo of the Fresing assets pack. It is kept inside the project", _photo_icon(pic))
+            for value, label, pic in world.pack_photos()]
+    rows += [(p, label, p, 0) for p, label in _library_hdris()]
+    return rows
+
+
 class FRESING_OT_pick_hdri(bpy.types.Operator):
-    """Lists the 360° photos in your Backgrounds folders: type to search, click one to use it.
-    The folders are set in Fresing Settings > Locations"""
+    """Lists the 360° photos in your Backgrounds folders, and the Fresing assets pack's photos first (marked
+    "Fresing"): type to search, click one to use it. The folders are set in Fresing Settings > Locations"""
 
     bl_idname = "fresing.pick_hdri"
     bl_label = "360° photo from library"
@@ -761,7 +794,7 @@ class FRESING_OT_pick_hdri(bpy.types.Operator):
 
     def _items(self, context):
         def scan():
-            found = [(p, label, p) for p, label in _library_hdris()]
+            found = [(v, label, tip, icon, i) for i, (v, label, tip, icon) in enumerate(hdri_items())]
             return found or [("NONE", "No 360° photos in your Backgrounds folders (Fresing Settings > Locations)", "")]
         _DYNAMIC_ITEMS["hdri"] = _cached_scan("hdri", scan)
         return _DYNAMIC_ITEMS["hdri"]
@@ -769,6 +802,13 @@ class FRESING_OT_pick_hdri(bpy.types.Operator):
     path: EnumProperty(items=_items)
     target: EnumProperty(items=[("BACKGROUND", "Background", ""), ("LIGHT", "Light", "")],
                          default="BACKGROUND", options={"SKIP_SAVE"})
+
+    @classmethod
+    def unregister(cls):
+        if _PHOTO_ICONS["coll"] is not None:
+            import bpy.utils.previews
+            bpy.utils.previews.remove(_PHOTO_ICONS["coll"])
+            _PHOTO_ICONS["coll"] = None
 
     def invoke(self, context, event):
         context.window_manager.invoke_search_popup(self)
@@ -780,6 +820,11 @@ class FRESING_OT_pick_hdri(bpy.types.Operator):
                                      "Fresing Settings > Locations")
             return {"CANCELLED"}
         s = context.scene.fresing
+        code_id = world.photo_id(self.path)
+        if code_id and not world.photo_brought(code_id, context.scene):     # brought before the setting uses it
+            self.report({"WARNING"}, "This Fresing photo could not be brought into the project: "
+                                     + (assets_note() or "the Fresing assets pack was not found"))
+            return {"CANCELLED"}
         if self.target == "LIGHT":
             s.light_hdri_path = self.path
         else:

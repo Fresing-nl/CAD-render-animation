@@ -126,8 +126,8 @@ def check_now(manual: bool = False, timeout: float = core.TIMEOUT) -> dict:
     """Look for a newer version now (waits for the answer)."""
     global _check
     if not bpy.app.online_access:
-        _check = {"state": "off", "message": "Blender's online access is off (Edit > Preferences > System > "
-                                             "Network > Allow Online Access)"}
+        _check = {"state": "off", "message": "Blender's online access is off (switch it on in Full access: Edit > "
+                                             "Preferences > System > Network > Allow Online Access)"}
         return _check
     url, _src = index_url()
     _check = core.check(url, INSTALLED, tuple(bpy.app.version), timeout=timeout)

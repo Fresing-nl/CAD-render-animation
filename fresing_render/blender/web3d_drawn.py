@@ -101,6 +101,22 @@ def _scale(ob) -> float:
     return float(np.cbrt(abs(np.linalg.det(m)))) or 1.0
 
 
+def hose_pattern(mat, ob) -> bool:
+    """A hose kind's pattern (task 0243: the printed line, the braid, the spiral sleeve), told by the material's
+    library entry or, for a material without one, by the kind number in the object's ``fr_cable_look``."""
+    from ..core import materials_lib
+    hose = ("HOSE", "BRAID", "SLEEVE")
+    mid = mat.get("fr_material", "") if mat is not None else ""
+    spec = materials_lib.MATERIALS.get(mid) if mid else None
+    if spec is not None and isinstance(spec.get("cable"), dict):
+        return cable_looks.kind_name(spec["cable"].get("kind", "POWER")) in hose
+    look = ob.get(cable_looks.LOOK) if ob is not None else None
+    try:
+        return look is not None and len(look) >= 4 and cable_looks.kind_name(float(look[3])) in hose
+    except (TypeError, ValueError):
+        return False
+
+
 def look_of(ob) -> dict | None:
     """The cable look the page draws on this tube: from its material (the look's nodes, ``cable_looks``) and the
     object's ``fr_cable_look``; None for a tube with a plain look."""
@@ -110,6 +126,8 @@ def look_of(ob) -> dict | None:
         nodes = cable_looks.nodes_of(mat) if mat is not None else {}
         if cable_looks.NODE_PATTERN not in nodes:
             continue
+        if hose_pattern(mat, ob):               # task 0376: the page draws no hose print / braid / sleeve (yet):
+            return None                         # its tube shows the look's plain base, never a power cable's stripes
         kind = "ROPE" if cable_looks.NODE_WIRES in nodes else "SERVED" if cable_looks.NODE_YARN in nodes else "POWER"
         got = {k: ([float(v) for v in ob[k]] if k in ob else None) for k in cable_looks.PROPS}
         served = None

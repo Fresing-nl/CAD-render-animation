@@ -264,6 +264,26 @@ class FRESING_OT_measure_copy(bpy.types.Operator):
         return {"FINISHED"} if copy(context, self, self.index) else {"CANCELLED"}
 
 
+class FRESING_OT_measure_size_copy(bpy.types.Operator):
+    """The size of what is selected: the box round its shown parts along the 3D view's X, Y and Z axes (the world's,
+    not the part's own – a part turned by 30° gets the box round it as it stands). Click: copy it, to paste anywhere"""
+
+    bl_idname = "fresing.measure_size_copy"
+    bl_label = "Copy the size"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        dims = measure.selection_size(context)
+        if dims is None:
+            self.report({"WARNING"}, "Select a part, subassembly or model first: click it in the view")
+            return {"CANCELLED"}
+        text = core.size_numbers(dims, measure.settings(context.scene).units)
+        COPIED[0] = text
+        context.window_manager.clipboard = text
+        self.report({"INFO"}, f"Copied {text}")
+        return {"FINISHED"}
+
+
 class FRESING_OT_measure_remove(bpy.types.Operator):
     """Removes this measurement from the view (and from the project)"""
 
@@ -297,5 +317,6 @@ class FRESING_OT_measure_clear(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_measure, FRESING_OT_measure_key, FRESING_OT_measure_copy, FRESING_OT_measure_remove,
+CLASSES = (FRESING_OT_measure, FRESING_OT_measure_key, FRESING_OT_measure_copy, FRESING_OT_measure_size_copy,
+           FRESING_OT_measure_remove,
            FRESING_OT_measure_clear)

@@ -88,6 +88,11 @@ NODE_WIRES = "FR cable wires"              # rope only, output 0: what ``wires``
 NODE_HAS = "FR cable has"                  # output 0: 1 where the mesh has the attribute
 NODE_YARN = "FR cable yarn"                # served only, output 0: what ``yarn`` gives (the strand's height)
 NODE_PAINT = "FR cable paint"              # served only, output 0: the paint as drawn (ragged, worn) 0 … 1
+#: task 0376 row C: a hydraulic hose's ID band near each end. ``fr_hose_band`` on the hose part = [r, g, b, w]
+#: (scene linear, band width m; zeros = no band), ``fr_hose_len`` = a POINT attribute of the hose's tube: its whole
+#: length (the band at the far end is measured back from it). Drawn where ``core/flex_kinds.in_band`` says.
+BAND_PROP, LEN_ATTR = "fr_hose_band", "fr_hose_len"
+NODE_BAND = "FR hose band"                 # HOSE only, output 0: 1 on the ID band
 #: the angle one pixel covers (1920 px wide, 50 mm lens): the rope's bump and wires fade by it
 PIXEL_ANGLE = 36.0 / 50.0 / 1920.0
 #: (from, to) pixels per strand / per wire between which the relief fades in
@@ -713,7 +718,38 @@ def _hose_print(b, d: dict, color, metallic, rough, normal):
                                  x=x0 + 900, y=y), i["has"], x=x0 + 1050, y=y), NODE_PATTERN, "Print")
     color = b.mix("RGBA", fac, color, _linear(d["print"]), x=x0 + 1250, y=y)
     rough = b.mix("FLOAT", fac, rough, float(d["print_roughness"]), x=x0 + 1250, y=y - 250)
+    color, rough = _id_band(b, i, color, rough, x0 + 1450, y)
     return color, metallic, rough, normal
+
+
+def _id_band(b, i: dict, color, rough, x0: float, y: float):
+    """Task 0376 row C: the ID band near each end – [w, 2 w) metres from either end, w = ``fr_hose_band``'s 4th
+    number, its colour the first three; no band where they are zeros or the tube has no ``fr_hose_len``."""
+    m = b.math
+    band = b.node("ShaderNodeAttribute", x0, y - 600)
+    band.attribute_type, band.attribute_name = "OBJECT", BAND_PROP
+    band.name = band.label = "FR hose band colour"
+    ln = b.node("ShaderNodeAttribute", x0, y - 850)
+    ln.attribute_type, ln.attribute_name = "GEOMETRY", LEN_ATTR
+    ln.name = ln.label = "FR hose length"
+    w = band.outputs["Alpha"]
+    length = ln.outputs["Fac"]
+    s = i["s"]
+    to_end = m("SUBTRACT", length, s, x=x0 + 200, y=y - 850)
+
+    def near(v, yy):
+        return m("MULTIPLY", m("GREATER_THAN", m("ADD", v, 1e-7, x=x0 + 350, y=yy), w, x=x0 + 500, y=yy),
+                 m("LESS_THAN", v, m("MULTIPLY", w, 2.0, x=x0 + 350, y=yy - 120), x=x0 + 500, y=yy - 120),
+                 x=x0 + 650, y=yy)
+
+    either = m("MAXIMUM", near(s, y - 600), near(to_end, y - 900), x=x0 + 800, y=y - 750)
+    on = m("MULTIPLY", m("GREATER_THAN", w, 1e-6, x=x0 + 650, y=y - 1100),
+           m("GREATER_THAN", length, 1e-6, x=x0 + 650, y=y - 1250), x=x0 + 800, y=y - 1150)
+    fac = _named(m("MULTIPLY", m("MULTIPLY", either, on, x=x0 + 950, y=y - 900), i["has"], x=x0 + 1100, y=y - 900),
+                 NODE_BAND, "ID band")
+    color = b.mix("RGBA", fac, color, band.outputs["Color"], x=x0 + 1300, y=y)
+    rough = b.mix("FLOAT", fac, rough, 0.45, x=x0 + 1300, y=y - 250)
+    return color, rough
 
 
 def _braid(b, d: dict, color, metallic, rough, normal):
@@ -807,5 +843,5 @@ def nodes_of(mat) -> dict:
     if nt is None:
         return {}
     return {name: nt.nodes[name] for name in (NODE_ATTR, NODE_PAY, NODE_LOOK, NODE_PATTERN, NODE_WIRES, NODE_HAS,
-                                                  NODE_YARN, NODE_PAINT)
+                                                  NODE_YARN, NODE_PAINT, NODE_BAND)
             if name in nt.nodes}
