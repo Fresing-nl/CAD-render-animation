@@ -268,6 +268,20 @@ def _root(scene) -> bpy.types.Object:
     return root
 
 
+
+def _reads_hidden(fn):
+    """Task 0381a: hidden parts count for the model box: read their places awake (logic.awake)."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(scene, *a, **kw):
+        from . import logic
+        with logic.awake(scene):
+            return fn(scene, *a, **kw)
+    return run
+
+
+@_reads_hidden
 def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
     """Size and place of the whole machine: every part except those removed in clean-up.
 

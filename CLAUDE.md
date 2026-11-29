@@ -1765,6 +1765,13 @@ the release → Delete); the next run on `main` publishes it again.
   render's "Frame / Time / Mem" text is the image editor's `overlay.show_text_info`, not its header.
 - `tools/guide_screens.py` draws blank side-panel pictures unless `FRESING_WORKSPACE_START="All functions"` is set in
   the command (its own `setdefault` comes after the app has picked the start workspace; task 0348).
+- **Parts the app hides are "disabled in viewports"** (task 0381a: `logic.set_visible_flags` sets `hide_viewport` with
+  the eye; study 0381: half of 11,500 objects hidden = 19.4 ms per update with the eye, 8.4 ms disabled). A disabled
+  object's `matrix_world` is NOT updated when its joint or parent moves (unless a shown child needs it): read a hidden
+  part's place with `logic.world(ob)`, or run a batch read inside `with logic.awake(scene):` (`@logic.reads_hidden`;
+  `joints.cad_pose` already does, so joint edits, copies and model updates are right). A driver on a child that reads a
+  disabled part (decals' hide) is not re-run by itself: `set_visible_flags` tags such children. A part hidden by hand
+  in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a
   run for the push because the push brought code (task 0289: the fast-forward of report + merge to `main` ran in docs

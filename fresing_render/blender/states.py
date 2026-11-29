@@ -141,6 +141,7 @@ def _centre(objs) -> Vector:
     return Vector(((mn + mx) / 2).tolist())
 
 
+@logic.reads_hidden        # task 0381a: hidden parts' places too
 def explode(scene, target, factor: float, direction: str = "RADIAL", level: str = "CHILDREN") -> int:
     """Move the pieces of ``target`` apart. Returns the number of pieces moved.
 

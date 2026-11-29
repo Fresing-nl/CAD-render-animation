@@ -30,7 +30,7 @@ from ..core import weld_cad as cad
 from ..core import weld_pool
 from ..core import welds as core
 from ..core.words import plural
-from . import build, welds
+from . import build, logic, welds
 
 SOURCE = "fr_weld_source"          # on a part whose bodies became welds (it is left out: excluded)
 LAST: dict = {}                    # the last run's numbers: welds, by_shape, seconds (tests, the PC check, the report)
@@ -116,6 +116,7 @@ def _cad_welds_of(scene, root) -> list:
     return out
 
 
+@logic.reads_hidden        # task 0381a: hidden parts' places too
 def detect(scene, root, progress=None, include=(), budget=cad.SHAPE_BUDGET, pool=None) -> tuple:
     """(found, {key: object}, named keys, meshes) of one model (``budget``: seconds for the search by shape). The other
     parts' meshes are read only when there is a body to look at (an import without welds costs next to nothing)."""
@@ -453,6 +454,7 @@ def find_again(scene) -> tuple:
 # model update
 # ---------------------------------------------------------------------------
 
+@logic.reads_hidden        # task 0381a: hidden parts' places too
 def carry_over(scene, pairs, new_root) -> tuple:
     """After a model update: the CAD welds of the updated model follow its new beads (see the module text). Returns
     (report lines, undo)."""

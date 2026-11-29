@@ -422,6 +422,10 @@ def set_visible_flags(ob, hidden: bool) -> None:
         ob.hide_render = hidden
     if ob.hide_viewport != hidden and not _anim_keyed(ob):
         ob.hide_viewport = hidden
+        for c in ob.children:              # decals hide with their part by drivers that read it: a part that leaves
+            ad = c.animation_data          # the scene update no longer runs them by itself
+            if ad is not None and len(ad.drivers):
+                c.update_tag()
 
 
 def _anim_keyed(ob) -> bool:
@@ -492,6 +496,18 @@ class awake:
                 pass
         self.woken = []
         return False
+
+
+def reads_hidden(fn):
+    """A function that reads places of parts that may be hidden (welds, the sea's model box …) runs inside
+    ``awake`` (task 0381a)."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        with awake():
+            return fn(*args, **kw)
+    return run
 
 
 def sync_disabled(scene) -> int:

@@ -150,3 +150,42 @@ def test_an_older_project_hidden_with_the_eye_is_disabled_on_opening(scene, tmp_
     upper = ob(sc, "TROLLEY.ASM")
     assert all(o.hide_viewport and o.hide_get() for o in [upper] + logic.descendants(upper))
     assert handlers is not None
+
+
+def test_hidden_parts_are_on_their_cad_place_in_the_cad_pose(scene):
+    """Joint edits, copies and the model update read their parts' places in the CAD pose (``joints.cad_pose``): a
+    disabled part showed the place it had when it was hidden (0.5 m out), and a new joint stored its rest there."""
+    j, upper, part = sliding(scene)
+    cad = part.matrix_world.copy()
+    joints.set_value(j, 0.5)
+    update()
+    logic.set_hidden(upper, True)                # hidden with the trolley 0.5 m out
+    update()
+    joints.set_value(j, 0.2)
+    update()
+    with joints.cad_pose(scene):
+        assert (part.matrix_world.translation - cad.translation).length < 1e-5
+        assert not part.hide_viewport and part.hide_get()
+    assert part.hide_viewport
+    assert (logic.world(part).translation - cad.translation - Vector((0.2, 0, 0))).length < 1e-5
+
+
+def test_a_measurement_on_a_hidden_part_follows_it(scene):
+    from fresing_render.blender import measure
+    from fresing_render.core import measure as core
+    j, upper, part = sliding(scene)
+    item = measure.add(scene, "SMART", [(part, core.point((0.0, 0.0, 0.0)))])
+    logic.set_hidden(upper, True)
+    update()
+    joints.set_value(j, 0.5)
+    update()
+    p = measure.world_picks(item, scene)[0].p
+    assert (Vector(p) - logic.world(part).translation).length < 1e-6
+    assert (Vector(p) - part.matrix_world.translation).length > 0.1               # Blender's stale place differs
+
+
+def test_the_readers_of_hidden_parts_are_woken():
+    from fresing_render.blender import states, surroundings, weld_cad, welds
+    for fn in (welds.find, welds.rebuild, welds.carry_over, weld_cad.detect, weld_cad.carry_over, states.explode,
+               surroundings._model_box):
+        assert hasattr(fn, "__wrapped__"), fn.__name__
