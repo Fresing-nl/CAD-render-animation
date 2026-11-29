@@ -1633,7 +1633,7 @@ def _check_size_export(scene):
     return f"5 000 × 3 000 × 500 mm; STL of {n} triangles"
 
 
-@tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244")
+@tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244", changed="0.2.286")
 def build_measure(b: Build):
     """Task 0322: the crane's base measured – its thickness, two bolt holes, a hole's Ø and, through a slice that takes
     the base's front half away, the cut face to the back face (``measure.set_up_test``, shared with the PC check).
