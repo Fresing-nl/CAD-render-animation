@@ -39,7 +39,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TIMES = os.path.join(ROOT, "tools", "ci_times.json")
-PYTEST_GROUPS = 8                                  # task 0063: 4 groups took 8-14 min; task 0108: 7 groups 7-14 min, 9 plan ~10
+PYTEST_GROUPS = 10                                 # task 0063: 4 groups 8-14 min; 0108: 7 groups 7-14; 0383: 8 (18-38 min, group 3 hit the 40-min job limit twice); 0386: 10
                                                    # (slowest of 3 runs); task 0383: 8 – one full run fits GitHub Free's 20
                                                    # jobs at once (8 pytest + 1 demo + the real-app groups + build)
 DEMO_GROUPS = 1                                    # task 0145: the demo's checks after one make (task 0247: ~5 min)

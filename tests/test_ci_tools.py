@@ -1119,7 +1119,10 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     files = _plan_files(plan)
     assert {"tests/test_tour.py", "tests/test_functions.py", "tests/test_pccheck.py", "tests/test_ci_tools.py"} <= files
     real = {t for g in plan["realapp"] for t in g["tests"].split(",")}
-    assert {"tour", "tour2", "pccheck", "pccheck2"} <= real and "pccheckheavy" not in real
+    assert {"tour", "tour2", "pccheck", "pccheck2"} <= real
+    import ci_real_app                                       # only the groups of the PC check and the tour (task 0386)
+    assert {g["name"] for g in plan["realapp"]} == {g for g, ts in ci_real_app.GROUPS.items()
+                                                    if set(ts) & set(G.CATCHUP_ALWAYS)}
     assert plan["build"]
     for core in ("fresing_render/blender/props.py", "fresing_render/blender/reimport.py",
                  "fresing_render/importer/step_reader.py", "fresing_render/blender/handlers.py", "installer/Install.bat"):
