@@ -987,6 +987,11 @@ fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settin
    "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="assets-pack", tour=("assets_tab",),
    pccheck=("assets.pack",), since="0.2.294")           # task 0357
+fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
+   "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
+   "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
+   "version in", family="help", panel="TOPBAR_MT_fresing", button="fresing.assets_use_new", guide="use-new-looks",
+   tour=("assets_use_new",), pccheck=("assets.use_new",), since="0.2.296", workspaces=("cnc", "offshore", "product", "education", "lifting"))   # task 0359
 fn(id="settings.graphics", headline=True, short="Graphics card", title="Always the graphics card: NVIDIA, AMD or Intel "
    "Arc before the processor's built-in graphics – for the window and for renders; a calm notice with Show me how when "
    "not; Settings > General > Graphics", family="help", panel="TOPBAR_MT_fresing", button="fresing.gpu_how",

@@ -6761,6 +6761,33 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
 
 
+def _check_use_new_looks(scene):
+    """Task 0359: Use the new Fresing looks – reads only (the tour never changes the user's project): the button is
+    there, the window's list and its one line why not are worked out, and nothing in the project changed doing so."""
+    import bpy
+
+    from ..core import assets_use as use
+    from . import assets, ops_assets
+    _check(hasattr(bpy.ops.fresing, "assets_use_new"), "the button Use the new Fresing looks is missing")
+    before = (assets.source(scene), assets.version(scene), len(bpy.data.materials), len(bpy.data.node_groups))
+    why = ops_assets.why_not(bpy.context)
+    rows = use.rows(ops_assets.changes(scene)) if not why else []
+    after = (assets.source(scene), assets.version(scene), len(bpy.data.materials), len(bpy.data.node_groups))
+    _check(before == after, f"asking what changes changed the project: {before} -> {after}")
+    if why:
+        return f"not offered here: {why}"
+    return "; ".join(r.text for r in rows) or "nothing to change in this project"
+
+
+stop("assets_use_new", OUT, HUB_SET, "Use the new Fresing looks",
+     "Fresing > Use the new Fresing looks… opens a window with two small pictures from the camera – Now and With the "
+     "new looks – and the list of what changes (groups, world, environment, props, or \"3 looks have a newer "
+     "version\"). Cancel: nothing in the project changed. OK: a backup is saved first, then the project takes the "
+     "pack's looks; every group keeps its own colour, wear and rust. Ctrl+Z brings the old looks back. With no pack on "
+     "this PC the button is greyed and says why; in the Client view it is not offered.",
+     where="Fresing menu > Use the new Fresing looks…; Fresing Settings > Assets; 3 Looks (a one-line hint)",
+     since="0.2.296", shot="Tour view", check=_check_use_new_looks, auto=lambda ctx, scene, st: "")
+
 def _check_locations(scene):
     """Task 0272: Locations and Exports in Fresing Settings – what the tour reads only (the user's own folders and
     set-ups are never changed by the tour): both tabs draw, every kind has its folders, every output has its folder,

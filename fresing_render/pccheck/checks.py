@@ -7546,6 +7546,91 @@ def assets_small(ctx):
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
 
 
+@line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.296",
+      what="On the test crane made with the built-in looks and the made-up test pack put beside it: the list names the "
+           "group with the marine look and the world's light picture, a background Blender makes the two small Draft "
+           "pictures (now / with the new looks) from a copy without changing the project, and OK saves a backup and "
+           "gives the group and the world the pack's looks while the group keeps its colour and wear")
+def assets_use_new(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, materials, ops_assets, world
+    from ..core import assets_pack as ap
+    from ..core import assets_use as use
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fr_assets_use_")
+    old = os.environ.get(ap.ENV)
+    try:
+        os.environ[ap.ENV] = os.path.join(base, "none")                 # the project is made without a pack
+        os.makedirs(os.environ[ap.ENV])
+        assets.forget()
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        _check(len(s.groups) > 0, "the crane has no material groups")
+        g = s.groups[0]
+        g.material = "paint_marine_growth"
+        materials.group_material(g)
+        from ..blender import logic
+        logic.refresh_group_materials(scene)
+        s.lighting = "PRODUCT"
+        world.apply(scene, s)
+        if scene.camera is None:
+            cam = bpy.data.objects.new("PC camera", bpy.data.cameras.new("PC camera"))
+            cam.location = (6.0, -9.0, 5.0)
+            cam.rotation_euler = (1.1, 0.0, 0.58)
+            scene.collection.objects.link(cam)
+            scene.camera = cam
+        assets._set_source("code")
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(base, "pc check looks.blend"))
+        colour, wear = g.color, round(g.wear, 4)
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        why = ops_assets.why_not(bpy.context)
+        _check(not why, f"not offered: {why}")
+        rows = [r.text for r in use.rows(ops_assets.changes(scene))]
+        _check(any(r.startswith("Groups") and g.name in r for r in rows) and any(r.startswith("World") for r in rows),
+               f"the list is {rows}")
+        mat = bpy.data.materials[materials.material_name(g.name)]
+        nodes_before = len(mat.node_tree.nodes)
+        t0 = time.time()
+        st = ops_assets.pictures_start(scene, wait=True)
+        pics = time.time() - t0
+        res = ops_assets.PICTURES.get("result") or {}
+        _check(st == "done", f"the pictures were not made: {ops_assets.PICTURES.get('text')}")
+        if st == "done":
+            ctx.picture(res["after"], "assets_use_new", "With the new looks (Draft)")
+        ops_assets.pictures_clear()
+        _check(len(mat.node_tree.nodes) == nodes_before and assets.source(scene) == "code",
+               "making the pictures changed the project")
+        ctx.metric("pictures", pics, "s")
+        t1 = time.time()
+        r = bpy.ops.fresing.assets_use_new("EXEC_DEFAULT")
+        change = time.time() - t1
+        _check(r == {"FINISHED"} and ops_assets.LAST.get("backup"), f"OK did not finish: {ops_assets.LAST}")
+        _check(os.path.isfile(ops_assets.LAST["backup"]), "no backup was saved first")
+        mat = bpy.data.materials[materials.material_name(g.name)]
+        _check(any(getattr(getattr(n, "node_tree", None), "name", "") == "FRP paint_marine_growth"
+                   for n in mat.node_tree.nodes), "the group did not get the pack's look")
+        g = scene.fresing.groups[0]
+        _check((g.color, round(g.wear, 4)) == (colour, wear), "the group's colour or wear changed")
+        _check(assets.source(scene) == "pack", "the project does not use the pack after OK")
+        ctx.metric("change", change, "s")
+    finally:
+        ops_assets.pictures_clear()
+        if old is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = old
+        assets.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    return f"{'; '.join(rows)}; pictures {pics:.1f} s, the change {change:.2f} s with a backup first"
+
+
 @line("panel.two", "Two panels: the work on the right, the rest on the left; Make's windows; the Learning hub switch",
       "0.2.197",
       what="The right panel starts with Make (one row of six outputs) and the section tabs, the left panel holds Live "
