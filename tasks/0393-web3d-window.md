@@ -1,6 +1,6 @@
 # 0393 – 3D page window fits its buttons (hunt 9 F8)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0393-web3d-window`
+**Who:** worker · **Status:** done (0.2.281) · **Branch:** `task/0393-web3d-window`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F8) · **Model:** Sonnet · effort Medium
 **Area:** Web 3D – `blender/ui_web3d.py`, `ops_make.py` (the window's size) only. **Not:** `web3d.py`,
 `web3d_env.py`, `core/web3d.py`, `web/fr_page.js` (0382 calibrates the page's light beside you). Row 15 (weldment page
@@ -47,10 +47,10 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 29 Nov 2026
 
-**What changed:**
+**What changed:** Row 16: `ui_web3d.draw_export` – Export… / Open page / folder button (or the progress) are drawn first, right under the hint, in the side panel and in Make > 3D page; the settings (and the last-export box) lie under them, so nothing that grows (lead motions, Film ticks, views) can push them out of the fixed-height window. `ops_make.py` untouched (no window resizing needed). Row 30: labels "Animation" and "Motion sliders" (guide, hint texts and test updated). Guide step 6 says where Export is. The panel's layout and every button are otherwise unchanged (no new button, no new tooltip).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (name the machine and the model): web machine, test mill. New `test_export_is_above_the_settings_whatever_the_panel_holds` (0 / 3 / 8 lead motions × before / after a Build): Export is above every setting, Open page next to it; failed on the old layout (6 of 6), passes now; `test_web3d_panel.py`, `test_web3d.py`, functions and guide tests pass. GitHub: full run green, catch-up run green on the 0.2.281 merge. 2 runs, no clash. Not done: screenshots at 100 / 150 % UI scale (order is proven by the layout test, not by a picture); subagents not used.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** none. **Owner's check:** Make > 3D page on the crane with lead motions: Export… is the first button, before and after a Build.

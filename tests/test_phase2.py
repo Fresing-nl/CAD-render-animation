@@ -631,3 +631,55 @@ def test_update_matches_inventor_occurrence_names(tmp_path):
     assert bolt(4).get("fr_group_manual") == "Bolt four" and bolt(3).get("fr_group_manual") is None
     assert [x.text for x in s.report_new] == ["BOOM.LAMP"]
     assert [x.text for x in s.report_missing] == ["ISO 4017 M12 x 40 - 8.8 HDG"]
+
+
+# ---- task 0394 (hunt 9 row 9): the lock goes when the add-on is switched off at File > Quit ----------------------
+
+def _quit_like_blender():
+    """Blender's quit: the add-on is switched off (``unregister``), and only then the ``atexit`` handlers run - the
+    one ``project_lock.register`` made is gone by then (``atexit.unregister``)."""
+    project_lock.unregister()
+    project_lock.register()                               # the next test starts with the handlers on again
+
+
+def test_the_lock_goes_when_the_app_is_switched_off(tmp_path):
+    blend = str(tmp_path / "p.blend")
+    open(blend, "w").close()
+    project_lock._STATE.update(path=blend, other=None)    # what opening the project does
+    project_lock.write(blend)
+    assert os.path.exists(project_lock.lock_path(blend))
+    try:
+        _quit_like_blender()
+        assert not os.path.exists(project_lock.lock_path(blend)), "the .inuse file stayed after Quit"
+        assert project_lock._STATE["path"] == "" and project_lock._STATE["other"] is None
+        project_lock._at_exit()                           # a second release (the real exit) is harmless
+    finally:
+        project_lock._STATE.update(path="", other=None)
+
+
+def test_quit_leaves_a_colleagues_lock_and_an_unsaved_project_alone(tmp_path):
+    import json
+    blend = str(tmp_path / "p.blend")
+    open(blend, "w").close()
+    now = time.time()
+    with open(project_lock.lock_path(blend), "w") as fh:
+        json.dump({"user": "anna", "computer": "WS-07", "pid": 4242, "since": now, "heartbeat": now}, fh)
+    project_lock._STATE.update(path=blend, other=project_lock.other_user(blend))   # opened while she had it
+    try:
+        _quit_like_blender()
+        assert json.load(open(project_lock.lock_path(blend)))["user"] == "anna", "removed a colleague's lock"
+        project_lock._STATE.update(path="", other=None)   # never saved: nothing to release, nothing breaks
+        _quit_like_blender()
+    finally:
+        project_lock._STATE.update(path="", other=None)
+        project_lock.release(blend)
+
+
+def test_quit_never_stops_on_an_unreadable_lock(tmp_path, monkeypatch):
+    blend = str(tmp_path / "gone" / "p.blend")           # the folder is gone (a share that went away)
+    project_lock._STATE.update(path=blend, other=None)
+    monkeypatch.setattr(project_lock, "release", lambda p: (_ for _ in ()).throw(OSError("share gone")))
+    try:
+        _quit_like_blender()                              # must not raise: the rest of the add-on still switches off
+    finally:
+        project_lock._STATE.update(path="", other=None)
