@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.286 – 29 Nov 2026 – Client view lock, Back to the Fresing window, F12 in Full access (task 0388)
+
+- **Menu Search is off outside Full access.** In the Client view, Edit > Menu Search (F3) could find Blender's own
+  entries – "cube" + Return added a cube to the locked project. Menu Search is no longer in the Edit menu, and F3 does
+  nothing outside Full access (in the Client view it says the project is locked).
+- **Back to the Fresing window always brings the app's window back.** After Blender's Modeling tab the window could
+  stay in Modeling, and every later Back landed there again. Back now always goes to the app's layout, checks that it
+  got there, and puts its editors back – a Graph Editor you put in the timeline's place is the timeline again.
+- **Ctrl+F12 and Render > Render Animation start only that animation.** Jobs already waiting in 7 Render queue stay
+  waiting (before, the whole queue started); a queue that is already rendering takes it in its turn.
+- **F12, Ctrl+F12 and the Render menu are the app's render in Full access too** (your choice, 29 Nov). Blender's own
+  render is in the sub-menu **Render > Blender**.
+- **Settings > Keys > Blender's own key settings** opens only in Full access (as Edit > Preferences).
+- Smaller: the right-click menu is titled **Fresing** (it said "Object"); no "Camera Perspective / Scene Collection"
+  text over the view and no "Anim Player" in the status bar outside Full access; the render picture's top row shows
+  icons only in a narrow window, so Show in folder and Close are never cut; the Keys tab's "`" row says "` (left of 1)".
 ## 0.2.285 – 29 Nov 2026 – Clash check: rods in long bores, joints between frames, overlaps in the model itself (task 0378)
 
 - **No more false clashes of a rod deep in a long, thin bore.** Where a cylinder's wall is thinner than the facets of
