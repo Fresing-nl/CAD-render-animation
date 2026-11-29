@@ -1073,7 +1073,7 @@ def _check_materials(scene):
     return f"{len(mats)} materials, Wear {worn[0].wear:.1f} on '{worn[0].name}'"
 
 
-@tour_set("faces", "Painted faces", "test_faces_r.step", added="0.2.47", changed="0.2.239")
+@tour_set("faces", "Painted faces", "test_faces_r.step", added="0.2.47", changed="0.2.292")
 def build_faces(b: Build):
     import bpy
 
@@ -6881,7 +6881,7 @@ stop("backups", OUT, "faces", "Automatic backups",
      "Fresing Settings > Backups the switch Automatic backups is, every 5 minutes, keep the last 5 "
      "and one a day for 7 days.",
      where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
-     since="0.2.187", changed="0.2.287", shot="Painted faces", check=_check_backups, setup=_backup_setup)
+     since="0.2.187", changed="0.2.292", shot="Painted faces", check=_check_backups, setup=_backup_setup)
 
 # ---------------------------------------------------------------------------
 # every machining stop: the block shows what the program does (task 0223)

@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.292 – 29 Nov 2026 – Workspaces: the same tools in Animator and Video producer, a clearer colleague window (task 0391)
+
+- **Animator has the same tools as Video producer** (weather presets, change at the playhead, weather step, people,
+  Save start scene, Render this view, shapes, every paint scheme). **Machine builder keeps its three Looks** (sorting
+  rules, rule sets, Adjust a look). No new workspace was added.
+- **The colleague window is simpler.** It says who saved the project ("Someone signed in to their PC as 'anna.berg'"),
+  has one Close button, and "Switch to theirs" stays in the Workspace list.
+- **A newer project shows only the look-only note**, and the note says a copy made with Save As stays look-only too.
+- **Better words:** the Backups test-tour stop names Fresing Settings > Backups, and the offline update check says
+  where online access is switched on.
+
 ## 0.2.291 – 29 Nov 2026 – Size line in Measure, File > Export mesh (STL / OBJ / glTF) (task 0395)
 
 - **Measure shows the size of what is selected.** Open Measure on the top bar: under the measure buttons it reads
