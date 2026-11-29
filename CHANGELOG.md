@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.284 – 29 Nov 2026 – The animation keeps your own key changes (task 0387)
+
+- **A key you changed by hand stays.** Until now a key of a built animation that you changed in the Graph Editor was
+  lost without a word when something took the animation off: a lead motion slider, Make turntable, Hide selected, Go
+  to a saved scene, Fit camera, or building another animation. Now your change waits and comes back at the next
+  Build & play of that animation (the message says "your own keys of … kept", 6 Animation says **Built with your own
+  keys**). A curve you added yourself – the camera's f-stop, a curve on a joint – stays too. Only the **X** (Stop
+  animation) lets your changes go; its tooltip says which.
+- **Build & play leaves Quality and Size alone.** The animation's start scene no longer puts Draft back to Final or
+  Small back to HD (the next F12 took half an hour). Go to that scene still puts them back.
+- **New button "Edit keys in the Graph Editor"** (6 Animation, under Fit camera, Full access): it opens the timeline as
+  the Graph Editor with the curves of the joints that move the selected part – their keys sit on hidden helpers, which
+  the button shows. The user guide has the steps.
+- **4 Motion stays still:** the box "Animation … is built" is gone; one row under Everything back to CAD position is
+  always there – **Stop it to move joints by hand** when built, else "No animation built: joints move by hand".
+- Words: the product video's fold is now "Product video settings" (the button under it stays); the queue says
+  "Animations: Make (top right) > Render animation", which is also there in the Client view.
 ## 0.2.283 – 29 Nov 2026 – A model update keeps the names and says what changed shape (task 0390)
 
 - **Parts keep their names through Update to new revision.** Until now every part of the new revision got a
