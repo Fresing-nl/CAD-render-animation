@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.287 – 29 Nov 2026 – Messages in every workspace, lead motions keep the animation in the Client view (task 0389)
+
+- **Messages where you are.** The note that a project is from a newer app (look only) and the app's last message now
+  show under Live preview in the left panel, in every workspace – not only under 1 Import.
+- **Client view: a lead motion no longer loses the animation.** The animation is set aside while the lead motion moves
+  the machine; Back to start puts it back and Play works again.
+- **Play shows Pause while it plays** in the Client view, and "Model updated…" no longer shows twice.
+
 ## 0.2.286 – 29 Nov 2026 – Client view lock, Back to the Fresing window, F12 in Full access (task 0388)
 
 - **Menu Search is off outside Full access.** In the Client view, Edit > Menu Search (F3) could find Blender's own
