@@ -1,6 +1,6 @@
 # 0396 – Study + prototype (findings only): Sea round 2 – ocean types, every wave control, speed
 
-**Who:** worker · **Status:** open · **Branch:** `task/0396-study-sea-round-2` (branch only, `[skip ci]`)
+**Who:** worker · **Status:** done – findings · **Branch:** `task/0396-study-sea-round-2` (branch only, `[skip ci]`)
 **Started by:** lead, 29 Nov 2026 (owner 01:27: "I want the different presets options + full adjustability from wave
 time, height and variability and such … and great optimization"; example he named: OceanLab) ·
 **Model:** Opus · effort High
@@ -89,10 +89,10 @@ invented models.
 
 ## Done when
 
-- [ ] Report with A–G, measurements (machine + model named), the ranked build tasks, open points
-- [ ] Prototypes and numbers in `tasks/0396/` (README, scripts, `results/` JSON); the pick page in `tasks/0396_page/`
+- [x] Report with A–G, measurements (machine + model named), the ranked build tasks, open points
+- [x] Prototypes and numbers in `tasks/0396/` (README, scripts, `results/` JSON); the pick page in `tasks/0396_page/`
       (index.html + img/), checked in a browser at phone and desktop width
-- [ ] No app code on `main`; branch pushed with `[skip ci]`; TASKS.md row on `main` set to "done – findings" with the
+- [x] No app code on `main`; branch pushed with `[skip ci]`; TASKS.md row on `main` set to "done – findings" with the
       branch name (a `tasks/`-only push, no version)
 
 **Running beside it (wave 29 Nov):** code tasks 0387–0395, 0376, 0378, 0382 (the 3D page's light – read only),
@@ -102,10 +102,84 @@ invented models.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 29 Nov 2026. Branch `task/0396-study-sea-round-2` (findings only, never
+merged, every push `[skip ci]`). One subagent read the example products' own pages (no code; `tasks/0396/research.md`);
+no subagent wrote code.
 
-**What changed:**
+**What changed:** only new files on the branch – `tasks/0396/` (prototype `sea2.py`, `presets.py`, `controls.py`, `checks.py`,
+`lod.py`, `proto_blender.py`, measuring scripts, `results/*.json`, `README.md`) and the pick page `tasks/0396_page/`
+(`index.html` made by `tasks/0396/make_page.py`, 11 type stills, 3 method stills, 15 control-sheet stills, 3 clips, 2
+pictures of today's sea). Nothing in the app; `main` got only this task's TASKS.md row.
 
-**Tested and measured** (name the machine and the model):
+**Findings (A–G):**
+- **A – today:** 28 sines from a JONSWAP / Pierson–Moskowitz spectrum (fetch fixed 100 km, deep water, seed 107), Calm
+  (Bft 3, Hs 0.42 m) / Rough (Bft 6, Hs 2.36 m) / From the wind; Detailed = 85,249 GN points round the model (167–223 GN
+  nodes, 327–383 material nodes). Invented 124 m hull: Detailed **8.4–10.9 ms a frame**, still sea 0.01 ms; Cycles still
+  21–23 s, EEVEE (software GL) 25–34 s. Demo (small form, Simple, Calm): 5.5 ms vs 3.8 ms plain sky. **Stress model
+  (11,228 parts, Draft): Detailed Rough 26.9 ms, Simple 25.5 ms, still 4.4 ms** – the ~21 ms is not the waves. Probed
+  (`probe_updates.py`): not the water's time drivers (muted or removed: the same – my first guess, measured wrong:
+  `results/methods_driver.json`), not the Python frame handlers, not the hull foam's GN modifier alone; **hiding the
+  hull-foam object (1,331 points) gives 6.7 ms** → S0. Side finding: `liquid._on_frame_pre` costs **5.5–6.6 ms a frame on
+  the stress model with no liquid** (Coolant lane). A **grey band at the horizon** from 14–28 m camera heights: today's
+  far rim rises 400 m and reflects the world's grey ground (S5). The 3D page draws 16 of the waves, deep water only.
+- **B – types:** 11 (North Sea, Atlantic swell, Baltic, Harbour, Sheltered fjord, Tropical, Storm, Glassy swell, Lake,
+  Shallow coast, River-with-0311) with wind + fetch → wind sea, swells, depth, current, crest length, colours, clarity,
+  foam and the 0109 weather presets they pair with (`results/presets.json`). Beaufort 0–12 ↔ WMO sea state 0–9 ↔ Hs + Tp:
+  the app's own spectrum typed back as Hs + Tp + γ is the same (0.0 % difference); a sea state number gives the middle of
+  its Hs range and Tp = 4.5 √Hs; a typed Hs / Tp past the breaking steepness (1/15 … 1/25) warns, never refuses. Saving:
+  0272's Locations kind "Sea presets" (Mine / Department / Company, `.frsetup`) as 0312's vessels.
+- **C – controls:** 25 with plain word, draft tooltip, Simple / More, range and who must follow
+  (`results/controls.json`, the page's table). Realistic check, Hs / Tp measured back from the made sea: **64 sines within
+  5 % on every type** (river: its Tp from a fixed point is the Doppler-shortened one – correct); 28 sines miss up to 20 %
+  on swell seas (7 waves per swell); FFT within 5 % Hs except Lake (−5 %) and River, Tp up to −11 % (loop steps of
+  1/120 Hz). Wave groups: run length of high waves 1.36 (γ 1) → 1.77 (γ 7). Crest push limit per type λ 0.9–1.7 (glassy 5.1),
+  pushes up to 4.5 m (storm). One bigger wave (focused group of 40 waves): 2.0 x Hs alone, 1.3–2.8 x Hs (mean 2.2) on top of
+  20 different seas, 0.34 m rms elsewhere; at sea a wave over 2 x Hs is 1 in 2,981 (Rayleigh, ~5 h at Tp 8 s). Depth 8 m:
+  Tp 8 s waves 65 m instead of 100 m, speed 8.1 vs 12.5 m/s; Bft 5 over 80 km at 8 m: Hs 1.55 → 1.24 m (TMA). A ±1.5 m/s
+  current turns a 5.5 s wave into 4.7 / 6.7 s seen from a fixed point. **Bug found by the check in my own FFT** (with a
+  current the two halves of a wave pair took the same speed: −25 to −34 % Hs) – fixed, tables are after the fix.
+- **D – making it** (web machine, 4 cores, Xeon 2.1 GHz, no graphics card; Blender 5.2.3 bpy; invented hull; North Sea):
+  prototype GN on 78,337 camera-ring points – 28 sines (+7 swell, with crest push) 17.2 ms, 56 → 29.3 ms, 112 → 65.8 ms a
+  frame; **mix (35 sines + 2 FFT tiles) 16.9 ms**; FFT only (3 tiles) 4.7 ms; Blender's Ocean modifier 3.9–4.4 ms (one), 11.2
+  ms (three). Cycles 960 × 540 48 spp: 23.5–41 s (the 6.2 s of 112 sines not trusted); EEVEE (software GL) 21–33 s. Bake
+  (one core, NumPy + Blender's EXR writer, RGBA half): **mix Medium (256², 30 s loop) 24 s and 580 MB (ZIP) / 52 s and 370 MB
+  (DWAA)**; Low (128², 20 s) 5 s, 100 MB; High (512², 60 s) 174 s, 4.5 GB. FFT only Medium (3 tiles, 120 s loop) 124–130 s and
+  3.5 GB (DWAA 2.3–2.5 GB); High (300 s) 21–24 min and 34 GB. **Repeat:** FFT-only big tile 6 x / 20 x the peak wavelength
+  is 0.99 / 0.88 alike one tile away (it holds 97 % of the height); the mix's tiles hold 5 % → −0.03; today's sines −0.04 at
+  124 m. **LOD:** rings round the camera snapped to 0.5 m swim at most 8 mm at 50 m and 48–52 mm at 150–300 m (under a
+  pixel there); a square clipmap would need morphing (cracks up to 164 mm at 8 m cells). The far sea bent down by the
+  earth's curvature replaces today's rising rim. Rules kept: `core/sea.py` stays the one place (rows now carry ω; the
+  detail tiles are made from the same Spec and read back by the same bilinear rule), scripts-off safe (simple-expression
+  time, image sequences, no Python at playback), bakes are a cache next to the project (rebuilt, never saved), Calm /
+  Rough / From the wind stay exactly today's until a type is picked. **Recommended: the mix**, Low (no bake) + Medium.
+- **E – the 3D page:** the same sines in its vertex shader (all 64, ω per wave, the crest push, the type's colours), ~3 KB
+  of numbers, `PAGE_FORMAT` + 1 (0353). Software GL in Chromium (a ratio, not a phone): 16 / 32 / 64 waves on 49,920 points
+  64 / 102 / 185 ms a frame; a phone's graphics chip is expected to carry 64 easily (not measured). No FFT on the page.
+- **F – hand-over:** to 0312 – height as drawn (crest push undone by 3–5 fixed-point steps, detail tiles read from the bake;
+  a floater under ~5 m feels the detail, ~0.1 m rms on the North Sea), slope, orbital velocity of the sines (deep and
+  finite depth); ω per row so 0312's per-wave shore tables fit unchanged. To 0311 M5 – Lake, Harbour (+ current = canal),
+  Fjord serve as they are; a river needs banks, a flow map, ripples carried by the flow, standing waves behind piles /
+  rocks, foam lines, a sloping level – the type "River" is only its ripples and colour.
+- **G – build tasks** (the page's ticks; ★ recommended): S0 ★ the hull foam's cost on big models (Sea · Opus · Medium · S ·
+  can start now) · S1 ★ the sea's one description in core (Sea · Opus · High · M · after the picks) · S2 ★ types + panel +
+  presets (Sea · Opus · Medium · M · after S1) · S3 ★ vessel motion / Vessel at work / cables follow (Sea · Opus · High ·
+  M · after S1, 0376) · S4 ★ FFT detail tiles, Low / Medium / High, Jacobian foam (Sea · Opus · High · M · after S1) · S5 ★
+  fine sea follows the camera + curved horizon (Sea · Opus · Medium · S · after S1, or before S4) · S6 one bigger wave
+  (Sea · Opus · Medium · S · after S1) · S7 ★ the 3D page (Web 3D · Opus · Medium · S · after S1, 0382) · S8 river with
+  0311 M5. One at a time in the Sea lane (all touch `surroundings.py` / `core/sea.py`); S0 can run beside the 29 Nov wave.
+  0312's build tasks A–H come after S1 (they read its rows). Before the baseline: new sea settings are saved choices
+  (0352's format list), the bake is derived data.
+
+**Tested and measured:** see A–D (machine and model named there; all on the 4-core web machine, Blender 5.2.3 as a Python
+module, Cycles / EEVEE on the processor). Pick page checked in Chromium (Playwright) at 390 × 844 and 1280 × 900: no
+sideways scroll, no script errors, every picture loads, the Copy line updates. No app code changed, so no app tests ran.
 
 **Open points / follow-up tasks:**
+- S0's cause is only narrowed down (the hull-foam object, not its drivers or modifier alone).
+- `liquid._on_frame_pre` 5.5–6.6 ms a frame on the stress model with no liquid – for the Coolant lane.
+- The prototype's hull does not ride the waves; its shader is not tuned like the app's (colours of Harbour / Fjord / Lake
+  differ little from above – they show under water and through the cut-away).
+- High (4.5 GB) needs a shorter loop or DWAA (~1.5 GB expected); the bake is single-core in the prototype (helpers expected
+  to divide it by the cores).
+- Nothing measured on a graphics card or a phone. The example tools' pages refused here: Blender's manual (Ocean modifier),
+  cgchannel.com, gumroad, netlify (listed in `research.md`) – the lead may fetch them.

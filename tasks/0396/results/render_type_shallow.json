@@ -54,9 +54,9 @@
   "codec": "ZIP",
   "hs_modes": 0.382
  },
- "bake_wall_s": 23.5,
+ "bake_wall_s": 0.0,
  "lam_sines": 1.754,
- "render_s": 33.1,
+ "render_s": 31.8,
  "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
- "when": "2026-11-29 13:39"
+ "when": "2026-11-29 13:54"
 }

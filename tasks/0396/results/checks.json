@@ -207,10 +207,10 @@
     "components": 80
    },
    "fft": {
-    "hs": 1.478,
+    "hs": 1.97,
     "tp": 6.0,
     "hs_modes": 2.011,
-    "hs_err": -0.278,
+    "hs_err": -0.038,
     "tp_err": -0.107,
     "sizes": [
      720.77,
@@ -411,10 +411,10 @@
     "components": 80
    },
    "fft": {
-    "hs": 4.621,
+    "hs": 6.399,
     "tp": 10.0,
     "hs_modes": 6.123,
-    "hs_err": -0.283,
+    "hs_err": -0.007,
     "tp_err": 0.004,
     "sizes": [
      1198.7,
@@ -513,10 +513,10 @@
     "components": 80
    },
    "fft": {
-    "hs": 1.235,
+    "hs": 1.637,
     "tp": 5.45,
     "hs_modes": 1.649,
-    "hs_err": -0.257,
+    "hs_err": -0.015,
     "tp_err": 0.007,
     "sizes": [
      446.56,
@@ -547,11 +547,11 @@
     "components": 64
    },
    "fft": {
-    "hs": 0.03,
-    "tp": 2.73,
+    "hs": 0.042,
+    "tp": 0.54,
     "hs_modes": 0.046,
-    "hs_err": -0.342,
-    "tp_err": 2.709,
+    "hs_err": -0.078,
+    "tp_err": -0.266,
     "sizes": [
      200.0,
      34.78,
@@ -677,5 +677,11 @@
    "hs": 0.05
   }
  ],
+ "cost": {
+  "sines_numpy_ns_per_point_per_wave": 22.63,
+  "fft_frame_ms_n128_3_cascades_8_fields": 7.6,
+  "fft_frame_ms_n256_3_cascades_8_fields": 34.8,
+  "fft_frame_ms_n512_3_cascades_8_fields": 172.6
+ },
  "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux"
 }

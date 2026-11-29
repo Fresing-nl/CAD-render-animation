@@ -1,0 +1,24 @@
+{
+ "rows": [
+  {
+   "waves": 16,
+   "vertices": 49920,
+   "ms": 63.889999999990685,
+   "renderer": "WebKit WebGL"
+  },
+  {
+   "waves": 32,
+   "vertices": 49920,
+   "ms": 102.24000000003726,
+   "renderer": "WebKit WebGL"
+  },
+  {
+   "waves": 64,
+   "vertices": 49920,
+   "ms": 184.88000000002793,
+   "renderer": "WebKit WebGL"
+  }
+ ],
+ "note": "Chromium headless with SwiftShader (software GL on the web machine's processor): only the ratio between 16, 32 and 64 waves means anything",
+ "machine": "web machine, 4 cores, no graphics card"
+}

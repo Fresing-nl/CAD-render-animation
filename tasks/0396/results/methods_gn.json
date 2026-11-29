@@ -1,0 +1,86 @@
+{
+ "sea": "NORTH_SEA (Hs 2.05 m)",
+ "mesh": "polar rings round the camera, 256 x 300 + far rings to 20 km",
+ "rows": [
+  {
+   "case": "sines 28 (today's way)",
+   "rows": 35,
+   "tiles": [],
+   "sea_vertices": 78337,
+   "gn_nodes": 375,
+   "material_nodes": 382,
+   "frame_ms": 17.24,
+   "frame_ms_without_waves": 0.02,
+   "peak_memory_mb": 337,
+   "frame_ms_camera_moving": 15.82,
+   "cycles_960x540_48spp_s": 30.4,
+   "eevee_960x540_s": 30.1
+  },
+  {
+   "case": "sines 56",
+   "rows": 70,
+   "tiles": [],
+   "sea_vertices": 78337,
+   "gn_nodes": 725,
+   "material_nodes": 732,
+   "frame_ms": 29.33,
+   "frame_ms_without_waves": 0.02,
+   "peak_memory_mb": 2683,
+   "frame_ms_camera_moving": 29.42,
+   "cycles_960x540_48spp_s": 41.3,
+   "eevee_960x540_s": 29.8
+  },
+  {
+   "case": "sines 112",
+   "rows": 140,
+   "tiles": [],
+   "sea_vertices": 78337,
+   "gn_nodes": 1425,
+   "material_nodes": 1432,
+   "frame_ms": 65.77,
+   "frame_ms_without_waves": 0.02,
+   "peak_memory_mb": 2969,
+   "frame_ms_camera_moving": 74.78,
+   "cycles_960x540_48spp_s": 6.2,
+   "eevee_960x540_s": 33.3
+  },
+  {
+   "case": "mix: 35 sines + 2 FFT tiles",
+   "rows": 35,
+   "tiles": [
+    117.67,
+    20.47
+   ],
+   "sea_vertices": 78337,
+   "gn_nodes": 402,
+   "material_nodes": 404,
+   "frame_ms": 16.88,
+   "frame_ms_without_waves": 0.02,
+   "peak_memory_mb": 3242,
+   "frame_ms_camera_moving": 16.34,
+   "cycles_960x540_48spp_s": 32.4,
+   "eevee_960x540_s": 22.7
+  },
+  {
+   "case": "FFT only: 3 tiles",
+   "rows": 0,
+   "tiles": [
+    720.77,
+    125.35,
+    24.34
+   ],
+   "sea_vertices": 78337,
+   "gn_nodes": 52,
+   "material_nodes": 71,
+   "frame_ms": 4.67,
+   "frame_ms_without_waves": 0.02,
+   "peak_memory_mb": 3273,
+   "frame_ms_camera_moving": 4.81,
+   "cycles_960x540_48spp_s": 23.5,
+   "eevee_960x540_s": 21.2
+  }
+ ],
+ "note": "frame_ms: scene.frame_set of hull + sea + camera, best of 2 x 40 frames, no drawing; renders on the processor (no graphics card); EEVEE through software GL",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 14:30"
+}

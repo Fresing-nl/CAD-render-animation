@@ -1,0 +1,13 @@
+{
+ "model": "stress model (invented topside), Draft, Simple sea, Rough",
+ "parts": 11228,
+ "today_material_driver_ms": 16.87,
+ "materials_with_a_time_driver": [
+  "FR_env hull foam",
+  "FR_env water rough foam moving"
+ ],
+ "object_property_driver_ms": 20.89,
+ "still_sea_ms": 4.62,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 14:32"
+}

@@ -1,0 +1,319 @@
+{
+ "rows": [
+  {
+   "type": "NORTH_SEA",
+   "mode": "mix",
+   "budget": "LOW",
+   "codec": "ZIP",
+   "n": 128,
+   "tiles": [
+    117.67,
+    20.47
+   ],
+   "loop_s": 20.0,
+   "frames_in_loop": 480,
+   "per_frame_ms": 11.0,
+   "fft_ms": 6.2,
+   "write_ms": 4.2,
+   "mb_per_frame": 0.208,
+   "loop_bake_s_one_core": 5.0,
+   "loop_mb": 100.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "mix",
+   "budget": "MEDIUM",
+   "codec": "ZIP",
+   "n": 256,
+   "tiles": [
+    117.67,
+    20.47
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "per_frame_ms": 33.0,
+   "fft_ms": 22.9,
+   "write_ms": 10.4,
+   "mb_per_frame": 0.806,
+   "loop_bake_s_one_core": 24.0,
+   "loop_mb": 580.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "mix",
+   "budget": "MEDIUM",
+   "codec": "DWAA",
+   "n": 256,
+   "tiles": [
+    117.67,
+    20.47
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "per_frame_ms": 71.7,
+   "fft_ms": 22.9,
+   "write_ms": 47.9,
+   "mb_per_frame": 0.515,
+   "loop_bake_s_one_core": 52.0,
+   "loop_mb": 370.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "mix",
+   "budget": "HIGH",
+   "codec": "ZIP",
+   "n": 512,
+   "tiles": [
+    117.67,
+    20.47
+   ],
+   "loop_s": 60.0,
+   "frames_in_loop": 1440,
+   "per_frame_ms": 121.1,
+   "fft_ms": 93.8,
+   "write_ms": 29.2,
+   "mb_per_frame": 3.117,
+   "loop_bake_s_one_core": 174.0,
+   "loop_mb": 4488.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "fft",
+   "budget": "LOW",
+   "codec": "ZIP",
+   "n": 128,
+   "tiles": [
+    720.77,
+    125.35,
+    24.34
+   ],
+   "loop_s": 60.0,
+   "frames_in_loop": 1440,
+   "per_frame_ms": 12.2,
+   "fft_ms": 8.3,
+   "write_ms": 4.2,
+   "mb_per_frame": 0.315,
+   "loop_bake_s_one_core": 18.0,
+   "loop_mb": 453.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "fft",
+   "budget": "MEDIUM",
+   "codec": "ZIP",
+   "n": 256,
+   "tiles": [
+    720.77,
+    125.35,
+    24.34
+   ],
+   "loop_s": 120.0,
+   "frames_in_loop": 2880,
+   "per_frame_ms": 45.1,
+   "fft_ms": 33.3,
+   "write_ms": 12.5,
+   "mb_per_frame": 1.215,
+   "loop_bake_s_one_core": 130.0,
+   "loop_mb": 3498.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "fft",
+   "budget": "MEDIUM",
+   "codec": "DWAA",
+   "n": 256,
+   "tiles": [
+    720.77,
+    125.35,
+    24.34
+   ],
+   "loop_s": 120.0,
+   "frames_in_loop": 2880,
+   "per_frame_ms": 105.8,
+   "fft_ms": 35.4,
+   "write_ms": 70.8,
+   "mb_per_frame": 0.804,
+   "loop_bake_s_one_core": 305.0,
+   "loop_mb": 2316.0
+  },
+  {
+   "type": "NORTH_SEA",
+   "mode": "fft",
+   "budget": "HIGH",
+   "codec": "ZIP",
+   "n": 512,
+   "tiles": [
+    720.77,
+    125.35,
+    24.34
+   ],
+   "loop_s": 300.0,
+   "frames_in_loop": 7200,
+   "per_frame_ms": 196.1,
+   "fft_ms": 152.1,
+   "write_ms": 45.8,
+   "mb_per_frame": 4.733,
+   "loop_bake_s_one_core": 1412.0,
+   "loop_mb": 34080.0
+  },
+  {
+   "type": "STORM",
+   "mode": "mix",
+   "budget": "LOW",
+   "codec": "ZIP",
+   "n": 128,
+   "tiles": [
+    259.13,
+    45.07
+   ],
+   "loop_s": 20.0,
+   "frames_in_loop": 480,
+   "per_frame_ms": 8.6,
+   "fft_ms": 6.2,
+   "write_ms": 2.1,
+   "mb_per_frame": 0.21,
+   "loop_bake_s_one_core": 4.0,
+   "loop_mb": 101.0
+  },
+  {
+   "type": "STORM",
+   "mode": "mix",
+   "budget": "MEDIUM",
+   "codec": "ZIP",
+   "n": 256,
+   "tiles": [
+    259.13,
+    45.07
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "per_frame_ms": 30.6,
+   "fft_ms": 22.9,
+   "write_ms": 8.3,
+   "mb_per_frame": 0.812,
+   "loop_bake_s_one_core": 22.0,
+   "loop_mb": 585.0
+  },
+  {
+   "type": "STORM",
+   "mode": "mix",
+   "budget": "MEDIUM",
+   "codec": "DWAA",
+   "n": 256,
+   "tiles": [
+    259.13,
+    45.07
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "per_frame_ms": 70.3,
+   "fft_ms": 22.9,
+   "write_ms": 47.9,
+   "mb_per_frame": 0.571,
+   "loop_bake_s_one_core": 51.0,
+   "loop_mb": 411.0
+  },
+  {
+   "type": "STORM",
+   "mode": "mix",
+   "budget": "HIGH",
+   "codec": "ZIP",
+   "n": 512,
+   "tiles": [
+    259.13,
+    45.07
+   ],
+   "loop_s": 60.0,
+   "frames_in_loop": 1440,
+   "per_frame_ms": 120.2,
+   "fft_ms": 91.7,
+   "write_ms": 29.2,
+   "mb_per_frame": 3.14,
+   "loop_bake_s_one_core": 173.0,
+   "loop_mb": 4521.0
+  },
+  {
+   "type": "STORM",
+   "mode": "fft",
+   "budget": "LOW",
+   "codec": "ZIP",
+   "n": 128,
+   "tiles": [
+    1198.7,
+    208.47,
+    40.48
+   ],
+   "loop_s": 60.0,
+   "frames_in_loop": 1440,
+   "per_frame_ms": 10.1,
+   "fft_ms": 6.2,
+   "write_ms": 4.2,
+   "mb_per_frame": 0.312,
+   "loop_bake_s_one_core": 15.0,
+   "loop_mb": 450.0
+  },
+  {
+   "type": "STORM",
+   "mode": "fft",
+   "budget": "MEDIUM",
+   "codec": "ZIP",
+   "n": 256,
+   "tiles": [
+    1198.7,
+    208.47,
+    40.48
+   ],
+   "loop_s": 120.0,
+   "frames_in_loop": 2880,
+   "per_frame_ms": 43.1,
+   "fft_ms": 31.2,
+   "write_ms": 10.4,
+   "mb_per_frame": 1.21,
+   "loop_bake_s_one_core": 124.0,
+   "loop_mb": 3486.0
+  },
+  {
+   "type": "STORM",
+   "mode": "fft",
+   "budget": "MEDIUM",
+   "codec": "DWAA",
+   "n": 256,
+   "tiles": [
+    1198.7,
+    208.47,
+    40.48
+   ],
+   "loop_s": 120.0,
+   "frames_in_loop": 2880,
+   "per_frame_ms": 104.0,
+   "fft_ms": 33.3,
+   "write_ms": 68.7,
+   "mb_per_frame": 0.867,
+   "loop_bake_s_one_core": 300.0,
+   "loop_mb": 2496.0
+  },
+  {
+   "type": "STORM",
+   "mode": "fft",
+   "budget": "HIGH",
+   "codec": "ZIP",
+   "n": 512,
+   "tiles": [
+    1198.7,
+    208.47,
+    40.48
+   ],
+   "loop_s": 300.0,
+   "frames_in_loop": 7200,
+   "per_frame_ms": 175.2,
+   "fft_ms": 135.4,
+   "write_ms": 39.6,
+   "mb_per_frame": 4.727,
+   "loop_bake_s_one_core": 1261.0,
+   "loop_mb": 34035.0
+  }
+ ],
+ "note": "48 frames baked and timed, the loop extrapolated; one core (NumPy FFT + Blender's EXR writer), RGBA half float",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 14:31"
+}

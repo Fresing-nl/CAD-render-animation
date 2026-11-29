@@ -30,6 +30,7 @@ BAKE = J("methods_bake")
 OCEAN = J("methods_ocean")
 DRV = J("methods_driver")
 WEB = J("web_sines")
+PROBE = J("probe_updates")
 
 
 def img(name, alt, cap, w=460):
@@ -97,14 +98,16 @@ METHODS = [
      "two small FFT tiles (≈ 118 m and 20 m for the North Sea) baked as a short loop give the chop, sparkle and foam "
      "near the camera.",
      "Why ★: the best of both – the tiles' repeat and loop hide under long waves that never repeat (correlation one "
-     "tile away −0.03 instead of 0.99), the bake is seconds and ~200 MB, and Low is today's sea with no bake.",
+     "tile away −0.03 instead of 0.99), the bake is 24–52 s on one core and 370–580 MB (Medium), and Low is "
+     "today's sea with no bake.",
      "The detail would be the shader's noise bump (Low), or an FFT that repeats."),
     ("FFT", "FFT only (OceanLab / Ocean Physics Pro's way): 3 tiles, seamless loop", False,
      "The classic film-ocean look in one bake; very fast in the view once baked.",
      "–",
      "One big tile holds 97 % of the height: the sea repeats one tile away (0.89–0.99 – a pattern from a drone); a "
      "2-minute loop replays the whole sea in a 10-minute video; vessel motion, cables, the 3D page and 0312's floaters "
-     "must read the baked images instead of a formula; GBs on disk for a long loop."),
+     "must read the baked images instead of a formula; 2.3–3.5 GB on disk for a 2-minute loop at Medium, 34 GB for "
+     "5 minutes at High."),
     ("OCEAN", "Blender's Ocean modifier", False,
      "Built in, no bake needed, quick.",
      "–",
@@ -129,11 +132,12 @@ PAGE_OPTS = [
 ]
 
 TASKS = [
-    ("S0", "The moving water's time without a whole-scene update", "Sea · Sonnet · Medium · small · can start now",
-     True, "On the stress model (11,228 parts) a moving sea costs ~{drv} a frame of playback whatever its detail, because "
-     "the water material's time is a driver on a shader node. The time moves to a custom property of the sea object "
-     "read by an Attribute node (task 0078's cable trick).",
-     "Gain measured: {drvgain}. Nothing changes in the look; old projects get it when the sea is made again."),
+    ("S0", "The hull foam's cost on big models", "Sea · Opus · Medium · small · can start now",
+     True, "On the stress model (11,228 parts) a moving sea costs ~{drv} a frame of playback whatever its detail. Probed: "
+     "not the water's time drivers (muted or removed: the same), not the Python frame handlers, not the hull foam's "
+     "Geometry Nodes modifier alone – but with the hull-foam object (1,331 points) hidden the frame costs {hf} ms "
+     "(still sea {still} ms). Find what the hull foam drags into every frame and cut it.",
+     "Gain measured: {drvgain}. Nothing changes in the look."),
     ("S1", "The sea's one description (core): Spec, rows with their own speed, 64 waves, depth, current, swells, "
            "sharp crests, Beaufort / sea state / Hs + Tp, the 5 % check", "Sea · Opus · High · M · after the picks",
      True, "core/sea.py keeps being the one place: a sea = the Spec of this study; Calm / Rough / From the wind are "
@@ -216,10 +220,10 @@ def radio_group(name, opts):
     return "\n".join(out)
 
 
-def picks_tasks(drv_txt, gain_txt):
+def picks_tasks(drv_txt, gain_txt, hf="?", still="?"):
     out = []
     for key, title, tag, star, text, gain in TASKS:
-        text = text.replace("{drv}", drv_txt)
+        text = text.replace("{drv}", drv_txt).replace("{hf}", str(hf)).replace("{still}", str(still))
         gain = gain.replace("{drvgain}", gain_txt)
         out.append(f'''<section class="item"><label class="pick"><input type="checkbox" name="task" value="{key}"{" checked" if star else ""}>
 <b>{key}</b> {"<span class=star>★</span>" if star else ""}</label><div class="body"><h3>{E(title)} <span class="tag">{E(tag)}</span></h3>
@@ -233,8 +237,9 @@ def budgets():
          "render queue at once.", "Why ★: the fallback that always works (a client's PC, a quick look)."),
         ("MEDIUM", "Medium (default)", True, "64 sines + 2 detail tiles 256 × 256, 30 s loop: bake {mb} s, {mmb} MB.",
          "Why ★: the detail near the camera at a cost a usual PC does not notice."),
-        ("HIGH", "High", True, "2 detail tiles 512 × 512, 60 s loop: bake {hb} s, {hmb} MB.",
-         "Why ★: close-ups (a crate, a ladder at the waterline)."),
+        ("HIGH", "High", False, "2 detail tiles 512 × 512, 60 s loop: bake {hb} s, {hmb} MB.",
+         "Why not ★: close-ups only (a crate, a ladder at the waterline) – 4.5 GB next to the project is a lot; a "
+         "30 s loop with DWAA would be about 1.5 GB (expected)."),
     ]
     med = row(BAKE.get("rows", []), type="NORTH_SEA", mode="mix", budget="MEDIUM", codec="DWAA") or \
         row(BAKE.get("rows", []), type="NORTH_SEA", mode="mix", budget="MEDIUM")
@@ -256,11 +261,8 @@ def main():
     st_made, st_still, st_simple = (row(s_rows, case="as made").get("frame_ms"), row(s_rows, case="moving waves off").get("frame_ms"),
                                     row(s_rows, case="Simple detail").get("frame_ms"))
     drv_txt = f"{st_simple - st_still:.0f} ms" if st_simple and st_still else "?"
-    if DRV.get("object_property_driver_ms") is not None:
-        gain_txt = (f"stress model, Simple sea: {DRV['today_material_driver_ms']} ms → {DRV['object_property_driver_ms']} ms "
-                    f"a frame (still sea: {DRV['still_sea_ms']} ms)")
-    else:
-        gain_txt = "not measured yet"
+    gain_txt = (f"stress model, Simple moving sea: {PROBE.get('frame_ms_as_made', '?')} ms → about "
+                f"{PROBE.get('frame_ms_drivers_removed_hull_foam_hidden', '?')} ms a frame (the hull foam hidden, as a bound)")
     types_rows = []
     for r in CHK.get("types", []):
         f = lambda v: f"{100 * v:+.0f} %"
@@ -333,7 +335,7 @@ td.n{{text-align:right;white-space:nowrap}}td.r{{white-space:nowrap}}td.r label{
 .ctl td:nth-child(2){{min-width:280px}}.pair{{margin:10px 0}}
 #bar{{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--acc);padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}}
 #bar code{{flex:1;min-width:0;word-break:break-word;font-size:.85rem}}#bar button{{font:inherit;padding:6px 16px;cursor:pointer}}
-@media(max-width:600px){{.pick{{flex-basis:36px}}.item{{padding:10px;gap:8px}}}}
+@media(max-width:600px){{.pick{{flex-basis:36px}}.item{{padding:10px;gap:8px}}#bar code{{max-height:4.6em;overflow-y:auto;font-size:.75rem}}}}
 </style></head><body><main>
 <h1>The sea, round 2 (study 0396)</h1>
 <div class="card"><b>In short.</b> Today's sea is one good recipe with three choices (Calm, Rough, From the wind). This study makes
@@ -341,17 +343,17 @@ td.n{{text-align:right;white-space:nowrap}}td.r{{white-space:nowrap}}td.r label{
 Beaufort, as sea state or as wave height + period (the same sea three ways), and <b>every wave control</b> in a "More" fold – period,
 direction, crest length, wave groups, two swells, sharp crests that never fold, current, depth, one bigger wave, foam, a look-only height
 scale. It is drawn the way the app draws it today – a sum of sine waves, now 64 of them, each with its own speed (depth, current) – plus,
-on Medium and High, <b>two small FFT tiles</b> baked in seconds for the chop and sparkle near the camera (the "mix").
+on Medium and High, <b>two small FFT tiles</b> baked in about half a minute for the chop and sparkle near the camera (the "mix").
 Measured on the web machine: the made sea gives back the typed <b>Hs and Tp within 5 %</b> for every type with 64 waves (28 waves miss by
 up to 20 % on swell seas); the FFT-only way of OceanLab / Ocean Physics Pro <b>repeats one tile away</b> (0.9–1.0 alike) and the
-long waves must stay sines; and the moving sea on the 11,228-part stress model costs about <b>{drv_txt} a frame because of one
-driver</b>, not the waves (a small fix, S0). Below: pictures, what was measured, and the picks – each with what ticking or leaving it
+long waves must stay sines; and the moving sea on the 11,228-part stress model costs about <b>{drv_txt} a frame that comes from the hull foam's
+object</b>, not the waves (hidden: {PROBE.get("frame_ms_drivers_removed_hull_foam_hidden", "?")} ms – S0). Below: pictures, what was measured, and the picks – each with what ticking or leaving it
 empty means. ★ = recommended. Invented models only; the example products were read on their own pages (no code).</div>
 
 <h2>1 · Pictures</h2>
 <p class="d">Blender 5.2.3 (as a Python module), Cycles on the processor, 960 × 540, 48 samples; the same camera (14 m up, 180 m from an
 invented 124 m hull), the same sun and sky for every type – so the water's look differs only by the sea (in the app each type also
-pairs with a weather / light preset, named beside it). The prototype's own shader: not tuned like the app's. Frame 73 (3 s).</p>
+pairs with a weather / light preset, named beside it). The prototype's own shader: not tuned like the app's. Frame 73 (3 s). The hull stands still (no vessel motion in the prototype): in the Storm the sea runs over its deck.</p>
 <div class="pics">{types_imgs}</div>
 <h3>Clips</h3><p class="d">640 × 360, 16 samples, 12 pictures a second.</p><div class="pics">{clips}</div>
 
@@ -381,7 +383,7 @@ PHY 0312's floaters and vessels.</p>
 <h2>6 · Pick: build tasks (G)</h2>
 <p class="d">Every build task adds its tour stop, PC-check line, function entry and guide section (CLAUDE.md section 6). The Sea lane is free
 today (0375 done); S0 can run beside the 29 Nov wave.</p>
-{picks_tasks(drv_txt, gain_txt)}
+{picks_tasks(drv_txt, gain_txt, PROBE.get("frame_ms_drivers_removed_hull_foam_hidden", "?"), PROBE.get("frame_ms_still_sea", "?"))}
 
 <h2>7 · What was measured</h2>
 <h3>A · Today's sea</h3>
@@ -394,8 +396,12 @@ Cycles still 960 × 540 {t_hull.get("render_cycles_s", "?")} s, EEVEE (software 
 Public demo (small form, Simple, Calm): {row(DEMO.get("rows", []), case="as made").get("frame_ms", "?")} ms with the sea,
 {row(DEMO.get("rows", []), case="plain sky, no sea").get("frame_ms", "?")} ms with a plain sky.
 <b>Stress model (11,228 parts, Draft): Detailed Rough {st_made} ms, still sea {st_still} ms, Simple {st_simple} ms</b> – the Simple sea
-has 1,500 points, so the ~{drv_txt} is not the waves: the water material's time driver makes Blender update far more than the sea
-(S0). A grey band shows at the horizon from 14–28 m camera heights: today's far rim rises 400 m and reflects the world's grey ground (S5).
+has 1,500 points, so the ~{drv_txt} is not the waves. Probed (<code>probe_updates.py</code>): muting or removing the water's time drivers
+changes nothing ({PROBE.get("frame_ms_material_drivers_removed", "?")} ms), switching the hull foam's Geometry Nodes off changes
+nothing, hiding the hull-foam object (1,331 points) gives {PROBE.get("frame_ms_drivers_removed_hull_foam_hidden", "?")} ms (S0).
+Also found: the coolant liquid's frame handler (<code>liquid._on_frame_pre</code>) costs
+{list(PROBE.get("handler_ms_per_frame_still_sea", {}).values())[:1] or "?"} ms a frame on this model with no liquid in the project
+(not the sea's – an open point for the Coolant lane). A grey band shows at the horizon from 14–28 m camera heights: today's far rim rises 400 m and reflects the world's grey ground (S5).
 The 3D page draws only the 16 longest waves with deep-water speed.</p>
 <div class="pics">{img("today_rough_cycles.jpg", "today's Rough sea, Cycles", "Today's Rough sea (Detailed), Cycles – note the grey band at the horizon", 400)}{img("today_rough_eevee.jpg", "today's Rough sea, EEVEE", "The same in EEVEE", 400)}</div>
 <h3>B · The same sea three ways</h3>
@@ -409,8 +415,11 @@ never a refusal.</p>
 {table(["type", "Hs typed", "Tp typed", "28 sines Hs / Tp", "64 sines Hs / Tp", "FFT Hs / Tp"], types_rows, num=(1, 2))}
 <p class="d">16–48 points, 30 min of sea (sines) or one whole loop (FFT). 64 sines pass 5 % everywhere but the river, whose period from a
 fixed point is shortened by its 1.5 m/s current – the Doppler effect, the right answer (the check compares the period in the water).
-28 sines miss up to 20 % on swell seas (only 7 waves per swell). The FFT misses 25–34 % on the four seas with a current –
-a fault of the prototype found by this check and fixed afterwards (the other seven within 5 %).</p>
+28 sines miss up to 20 % on swell seas (only 7 waves per swell). In its first run the FFT missed 25–34 % on the four seas with
+a current –
+a fault of the prototype this check found (the two halves of each wave pair took the same speed) – fixed, and the table
+is the run after the fix: the FFT is within 5 % on Hs except the Lake (−5 %) and the River; its Tp misses up to 11 % (North Sea)
+because a loop only has periods that fit it whole (steps of 1/120 Hz) and a tile only a few long waves.</p>
 {table(["γ (wave groups)", "mean run of high waves", "groupiness factor", "highest wave / Hs (3 h)"], grp_rows, num=range(4))}
 <p class="d">More γ = longer runs of high waves (Goda's measure; 1.4 → 1.8), as at sea. The groupiness factor of a 64-wave sum hardly
 moves: wave groups are a real but modest effect.</p>
@@ -431,7 +440,10 @@ the bottom (TMA, x {tma.get("ratio", "?")}).</p>
 <h3>D · Ways of making it</h3>
 {table(["way", "points", "GN nodes", "material nodes", "ms / frame", "ms / frame, camera moving", "Cycles s", "EEVEE s"], gn_rows, num=range(1, 8))}
 <p class="d">North Sea (Hs 2.05 m); invented hull + sea + camera; best of 2 x 40 frames (frame_set, no drawing); Cycles 960 × 540 48
-samples on the processor; EEVEE through software GL (no graphics card – your RTX 3090 is much faster, not measured here).</p>
+samples on the processor; EEVEE through software GL (no graphics card – your RTX 3090 is much faster, not measured here). The
+prototype's sines also push the crests sideways (twice the nodes of today's: 28 sines cost 17 ms here, today's 9 ms). The cost grows
+with every wave: 56 → 29 ms, 112 → 66 ms a frame. The 6.2 s Cycles time of 112 sines is not trusted (a 1,432-node shader; its picture
+was not kept). 64 sines are the proposal: about 33 ms here on 78,000 points (expected from the 56 and 112 runs, not measured) – S5's camera rings can use fewer points.</p>
 {table(["sea", "way", "level", "codec", "size", "tiles m", "loop s", "ms / frame", "MB / frame", "bake s (1 core)", "MB on disk"], bake_rows, num=range(4, 11))}
 <p class="d">48 frames baked and timed (NumPy FFT on one core + Blender's EXR writer, RGBA half float), the loop extrapolated. The FFT
 work splits over cores (one frame per helper); OceanLab states "well under a minute" for 240 frames at 256 on a desktop.</p>

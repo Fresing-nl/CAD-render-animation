@@ -38,7 +38,7 @@
  },
  "bake_wall_s": 0.0,
  "lam_sines": 1.305,
- "render_s": 29.8,
+ "render_s": 30.6,
  "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
- "when": "2026-11-29 13:41"
+ "when": "2026-11-29 13:55"
 }

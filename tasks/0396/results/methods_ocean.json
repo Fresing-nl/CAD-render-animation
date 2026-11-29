@@ -1,0 +1,28 @@
+{
+ "rows": [
+  {
+   "resolution": 10,
+   "spatial_size": 200.0,
+   "modifiers": 1,
+   "vertices": 78337,
+   "frame_ms": 4.36
+  },
+  {
+   "resolution": 16,
+   "spatial_size": 200.0,
+   "modifiers": 1,
+   "vertices": 78337,
+   "frame_ms": 3.93
+  },
+  {
+   "resolution": 10,
+   "spatial_size": 200.0,
+   "modifiers": 3,
+   "vertices": 78337,
+   "frame_ms": 11.2
+  }
+ ],
+ "note": "Ocean modifier, Displace mode on the prototype's 77k-vertex rings, time by a simple-expression driver; FFT every frame in C",
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 14:31"
+}

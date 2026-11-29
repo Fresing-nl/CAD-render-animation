@@ -14,7 +14,9 @@ graphics card) with Blender 5.2.3 as a Python module unless a file says otherwis
 | `measure_today.py`, `measure_scenes.py` | Today's sea (task 0109) on an invented 124 m hull, the public demo (small form) and the PC check's stress model → `results/today.json`, `scenes_demo.json`, `scenes_stress.json` |
 | `proto_blender.py` | The sea of round 2 in Blender: sines / FFT / mix, the bake (EXR image sequences), Geometry Nodes + shader that read them, rings round the camera to a curved 20 km horizon; stills, clips, `measure` |
 | `measure_methods.py` | D: GN cost per frame, renders (Cycles, EEVEE), bake time and disk per budget and codec, Blender's Ocean modifier, the water's time driver on 11,228 parts → `results/methods_*.json` |
-| `web/` | E: N sines in a vertex shader in Chromium (software GL – a ratio, not a phone) → `results/web_sines.json` |
+| `web/` | E: N sines in a vertex shader in Chromium (software GL – a ratio, not a phone): `node tasks/0396/web/measure_web.js` → `results/web_sines.json` |
+| `probe_updates.py` | A: what makes a moving sea cost ~21 ms a frame on the stress model (drivers, handlers, objects switched off one by one) → `results/probe_updates.json` |
+| `make_page.py` | Writes the pick page from the results |
 | `render_all.sh` | Every picture and clip of the pick page |
 | `hulls.py` | The invented hull, copied from study 0312's branch |
 | `research.md` | What the example tools' own pages say, and which pages were refused |

@@ -1,0 +1,51 @@
+{
+ "model": "stress model (invented topside), Draft, Simple sea Rough",
+ "updates_two_frames": {},
+ "animated": {
+  "Material node tree: 1 drivers (FR_env hull foam)": 1,
+  "Material node tree: 1 drivers (FR_env water rough foam moving)": 1
+ },
+ "frame_ms_as_made": 19.06,
+ "frame_ms_material_drivers_muted_too": 19.61,
+ "frame_ms_surroundings_object_drivers_muted_too": 20.65,
+ "surroundings_objects": {
+  "FR Sea": [
+   "points=1441"
+  ],
+  "FR Sea: hull foam": [
+   "NODES:FR_env waves hull foam f3d219bc",
+   "points=1331"
+  ],
+  "FR Sea: seabed": [
+   "points=4"
+  ],
+  "FR Surroundings": [
+   "EMPTY"
+  ]
+ },
+ "frame_ms_without_modifiers_of FR Sea: hull foam": 20.97,
+ "frame_ms_material_drivers_removed": 22.87,
+ "frame_ms_drivers_removed_hull_foam_hidden": 6.68,
+ "frame_ms_with_handlers_timed": 22.37,
+ "handler_ms_per_frame": {
+  "frame_change_pre: fresing_render.blender.liquid._on_frame_pre": 7.71,
+  "frame_change_post: fresing_render.blender.flex._on_frame": 0.02,
+  "frame_change_pre: fresing_render.blender.machining._on_frame": 0.02,
+  "frame_change_post: fresing_render.blender.measure._frame_changed": 0.01,
+  "frame_change_post: fresing_render.blender.paths._on_frame": 0.01,
+  "frame_change_post: fresing_render.blender.coolant._on_frame": 0.01,
+  "frame_change_pre: fresing_render.blender.coolant._on_frame_pre": 0.01,
+  "frame_change_pre: fresing_render.blender.liquid_lab._on_frame_pre": 0.0
+ },
+ "frame_ms_still_sea": 4.96,
+ "handler_ms_per_frame_still_sea": {
+  "frame_change_pre: fresing_render.blender.liquid._on_frame_pre": 4.9,
+  "frame_change_post: fresing_render.blender.flex._on_frame": 0.01,
+  "frame_change_pre: fresing_render.blender.machining._on_frame": 0.01,
+  "frame_change_post: fresing_render.blender.measure._frame_changed": 0.01,
+  "frame_change_post: fresing_render.blender.coolant._on_frame": 0.01,
+  "frame_change_post: fresing_render.blender.paths._on_frame": 0.0
+ },
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 14:36"
+}
