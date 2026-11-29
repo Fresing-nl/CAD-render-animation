@@ -1,6 +1,6 @@
 # 0412 – Lifting L7: the printed plan as a PDF, 2D drawings with measurements per step, DXF export
 
-**Who:** worker · **Status:** open – can start; **`lifting_zones.py`, `core/lifting_zones.py` and `lifting_path.py`
+**Who:** worker (web, branch `claude/clever-edison-tuovwz`) · **Status:** running (29 Nov); **`lifting_zones.py`, `core/lifting_zones.py` and `lifting_path.py`
 only after 0381a has merged** (update your branch to `main` first) · **Branch:** `task/0412-lifting-l7`
 **Started by:** lead, 29 Nov 2026 (Lifting lane plan: L6 → **L7 printed plan + 2D drawings with measurements per step
 (radius, tip height, hook height, tail swing, outrigger pads) + DXF export** (owner 18 Nov) → L8 → L9 → 0211; 0349's
