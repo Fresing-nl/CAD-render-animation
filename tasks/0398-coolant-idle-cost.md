@@ -1,6 +1,6 @@
 # 0398 – Coolant: no frame cost when a project has no liquid
 
-**Who:** worker · **Status:** open – **after 0392 has merged** (Coolant lane, `liquid.py`) · **Branch:**
+**Who:** worker · **Status:** running · **Branch:**
 `task/0398-coolant-idle-cost`
 **Started by:** lead, 29 Nov 2026 (found by study 0396; owner's "yes" 29 Nov 16:2x) · **Model:** Opus · effort Medium
 **Area:** Machining (coolant) – `blender/liquid.py` (`_on_frame_pre` → `_draw`), `coolant.py` and `liquid_lab.py`
