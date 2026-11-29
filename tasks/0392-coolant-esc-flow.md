@@ -60,4 +60,4 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 **Tested and measured** (4-core web machine): `tests/test_liquid_esc_flow.py` – 3 tests, all fail before the fix and
 pass after. GitHub `[full run]` green (27.6 min, 30 jobs). No screenshots: no layout change.
 
-**Open points / follow-up tasks:** none. Runs needed: 1 full run so far.
+**Open points / follow-up tasks:** none. Runs needed: 2 (the full run, then the catch-up after the claim waited ~2 h behind 0389 and 0376); both green.
