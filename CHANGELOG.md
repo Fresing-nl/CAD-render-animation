@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.294 – 29 Nov 2026 – Fresing Settings > Assets (task 0357)
+
+- **A new tab Assets in Fresing Settings** shows whether the Fresing assets pack is on this PC: its version, how many
+  looks it holds, its size, its place and its licence, with **Open the folder** and **Open the licence**. **Check the
+  pack** reads every file and says "all there and unchanged" – or which file is missing or has changed. With no pack the
+  page says so; the app works as before with its built-in looks.
+- **The switch "Use the Fresing assets pack for new projects"** (ticked when a pack is there; for a slow PC or for
+  testing). A project you open keeps the looks it was made with; the page says what the open project uses. In the
+  Client view the page only shows the facts.
+- Smaller: Settings > General no longer cuts off "Folders for models, logos, rule sets …" and the "Render on" choice;
+  Settings > Backups names the folder the backups go to, with **Open folder**.
+
 ## 0.2.293 – 29 Nov 2026 – The Fresing assets pack: Fresing projects in the Learn window, small looks from the pack (task 0363)
 
 - **Fresing projects.** When the Fresing assets pack is installed, the Learn window ends with a list of Fresing's own

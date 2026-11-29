@@ -22,6 +22,7 @@ CHANGES = {
     "lesson_button": "D",                      # Lessons
     "lesson_colour": (0.9, 0.1, 0.4),          # Lessons
     "lesson_play_on": True,                    # Lessons
+    "assets_use": False,                       # Assets (task 0357)
     "backups_on": False,                       # Backups
     "backup_minutes": 12,                      # Backups
     "backup_days": 0,                          # Backups
