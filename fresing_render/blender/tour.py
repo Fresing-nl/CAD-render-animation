@@ -6750,7 +6750,7 @@ def _check_assets_tab(scene):
     return f"pack {rows['Version']}, {rows['Size']}: " + view.switch_note(True, assets.use_pack())
 
 
-stop("assets_tab", OUT, HUB_SET, "Settings: the Fresing assets pack",
+stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      "Fresing > Settings… > the tab Assets says whether the Fresing assets pack is on this PC. With a pack: its version, "
      "its number of looks, its size, its place and its licence, with Open the folder and Open the licence. Check the "
      "pack reads every file and says \"all there and unchanged\". Under New projects the switch \"Use the Fresing "
