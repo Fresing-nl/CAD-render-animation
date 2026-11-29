@@ -106,7 +106,7 @@ def _build(nt) -> None:
     def transform(vec, kind, src, dst, x, y):
         n = b.node("ShaderNodeVectorTransform", x, y)
         n.vector_type, n.convert_from, n.convert_to = kind, src, dst
-        b.put(n.inputs[0], vec)
+        b.put(n.inputs["Vector"], vec)
         return n.outputs[0]
 
     def dot(p, q, x, y):

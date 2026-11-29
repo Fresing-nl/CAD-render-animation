@@ -206,7 +206,7 @@ def _marks(b: _Nodes, m: dict):
         vt = b.node("ShaderNodeVectorTransform", -650, y + 200)
         vt.vector_type = "VECTOR"
         vt.convert_from, vt.convert_to = "OBJECT", "WORLD"
-        b.put(vt.inputs[0], tangent)
+        b.put(vt.inputs["Vector"], tangent)
         # Blender stretches the highlight ALONG the tangent; on a real brushed / ground / turned part it stretches
         # ACROSS the marks (task 0098). The marks' own direction (world) x the face normal is the direction across
         # them within the face: across the lines on a plate, along the axis on a shaft, radial on its end faces.

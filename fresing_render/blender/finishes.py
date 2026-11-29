@@ -285,7 +285,7 @@ class F(_Nodes):
         vt = self.node("ShaderNodeVectorTransform")
         vt.vector_type = "VECTOR"
         vt.convert_from, vt.convert_to = "OBJECT", "WORLD"
-        self.put(vt.inputs[0], t_obj)
+        self.put(vt.inputs["Vector"], t_obj)
         geo = self.node("ShaderNodeNewGeometry")
         return self.vmath("NORMALIZE", self.vmath("CROSS_PRODUCT", geo.outputs["Normal"], vt.outputs[0]))
 

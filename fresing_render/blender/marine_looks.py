@@ -222,7 +222,7 @@ def _up(b, x: float, y: float):
     vt = b.node("ShaderNodeVectorTransform", x, y)
     vt.vector_type = "VECTOR"
     vt.convert_from, vt.convert_to = "WORLD", "OBJECT"
-    vt.inputs[0].default_value = (0.0, 0.0, 1.0)
+    vt.inputs["Vector"].default_value = (0.0, 0.0, 1.0)
     return b.vmath("NORMALIZE", vt.outputs[0], x=x + 150, y=y)
 
 
@@ -353,7 +353,7 @@ def _erosion(b, d: dict, color, metallic, rough, normal):
     vt = b.node("ShaderNodeVectorTransform", x0 - 150, y)
     vt.vector_type = "NORMAL"
     vt.convert_from, vt.convert_to = "WORLD", "OBJECT"
-    b.put(vt.inputs[0], geo.outputs["Normal"])
+    b.put(vt.inputs["Vector"], geo.outputs["Normal"])
     face = b.vmath("DOT_PRODUCT", b.vmath("NORMALIZE", vt.outputs[0], x=x0, y=y),
                    tuple(float(v) for v in d["edge_dir"]), x=x0 + 150, y=y)
     strip = b.map(face, float(d["edge_lo"]), float(d["edge_hi"]), 0.0, 1.0, x=x0 + 300, y=y)
