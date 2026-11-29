@@ -10,7 +10,7 @@ import math
 
 import bpy
 
-from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue
+from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
@@ -125,12 +125,13 @@ class FRESING_PT_motion(_Panel, bpy.types.Panel):
         scene = context.scene
         s = scene.fresing
         big(layout, "fresing.pose_reset", "Everything back to CAD position", "LOOP_BACK")
-        if animation.has_keys(scene):                 # a state, not a fault: a box at the bottom (task 0333: the panel stays still)
-            gap(layout)
-            box = layout.box()
-            wrap(box, context, f"Animation '{s.anim_baked}' is built: the joints follow it.", icon="RENDER_ANIMATION",
-                 inset=12)
-            box.operator("fresing.anim_clear", text="Stop it to move joints by hand", icon="CANCEL")
+        # the state on ONE row that is always there (0380 row 20: the box that came with a Build pushed every fold
+        # down): built = the button that stops it (its tooltip names the animation), else a quiet line
+        row = layout.row(align=True)
+        if animation.has_keys(scene):
+            row.operator("fresing.anim_clear", text="Stop it to move joints by hand", icon="CANCEL")
+        else:
+            row.label(text="No animation built: joints move by hand", icon="INFO")
 
 
 class FRESING_PT_joints(_Panel, bpy.types.Panel):
@@ -1047,7 +1048,7 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
     from . import product_video
     scene = context.scene
     s = scene.fresing
-    body = layout.column() if window else fold(layout, "fr_product_video", "Make a product video", "FILE_MOVIE")
+    body = layout.column() if window else fold(layout, "fr_product_video", "Product video settings", "FILE_MOVIE")
     if body:
         col = split_props(body)
         col.prop(s, "pv_seconds", text="Length")
@@ -1254,11 +1255,17 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         gap(layout)
         if s.anim_baked:
             row = layout.row(align=True)
-            row.label(text="Built · Space plays it again", icon="CHECKMARK")
+            kept = scene.get(animation.KEPT)                            # 0380 row 27: said where it stays
+            row.label(text="Built with your own keys" if kept else "Built · Space plays it again",
+                      icon="CHECKMARK")
             row.operator("fresing.anim_clear", text="", icon="X")       # its tooltip says what it clears
         else:
-            hint(layout, context, BUILD_HINT)
+            kept = animation.kept_edits(scene, a.name)                  # (in the hint's place: the panel stays still)
+            hint(layout, context, f"Your own keys of {', '.join(kept)} come back at the next Build & play" if kept
+                 else BUILD_HINT)
         layout.operator("fresing.anim_fit_camera", text="Fit camera to the whole motion", icon="FULLSCREEN_ENTER")
+        if workspaces.blender_ui(scene):                                # Full access (0380 row 17)
+            layout.operator("fresing.anim_graph", text="Edit keys in the Graph Editor", icon="GRAPH")
 
         # -- the video
         gap(layout)
@@ -1385,7 +1392,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         op.kind = "STILL"
         op = row.operator("fresing.queue_add", text="All scenes", icon="DOCUMENTS")
         op.kind = "ALL_SHOTS"
-        wrap(layout, context, f"Animations: Render animation in {where('animation')}", icon="INFO")
+        wrap(layout, context, "Animations: Make (top right) > Render animation", icon="INFO")   # (also the Client view)
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
         _draw_every_scheme(layout, context, scene)

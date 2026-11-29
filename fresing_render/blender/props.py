@@ -592,6 +592,8 @@ def _renamer(kind: str):
                     queue.relabel(j)         # keeps "Time test" and "(with watermark)" (bug hunt row 17c)
             if s.anim_baked == old:
                 s.anim_baked = new
+            from . import animation
+            animation.rename_edits(context.scene, old, new)   # its own key changes kept for its next Build (task 0387)
             for a in s.animations:                  # G-code steps play another animation at tool changes
                 for b in a.blocks:
                     if b.gcode_atc == old:

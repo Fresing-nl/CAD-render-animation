@@ -2332,8 +2332,9 @@ and then 500 mm in X ends up at X +500 / Y +1000; a crane jib slews and then luf
 Removing a joint from such a stack gives what it moved back to the joint under it. In **Set-up** of
 the lower joint, "Moves:" lists everything it moves and "Carries:" names the joints riding on it.
 
-> When an animation is built (6 Animation), the joints follow it. **Stop it to move joints by hand**
-> (in the red box) frees them.
+> When an animation is built (6 Animation), the joints follow it. **Stop it to move joints by hand** (the row under
+> **Everything back to CAD position**; without a built animation it says "No animation built: joints move by hand")
+> frees them.
 
 <a id="couplings"></a>
 ### One joint moves others: couplings
@@ -5371,17 +5372,37 @@ about 30 minutes on the machine, 45,349 frames at 25 fps) builds in 2–3 s, too
 60,000 lines takes under a second.
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
-   <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again**, and the **X** beside it takes the
-   animation off the model, so the joints can be moved by hand again (before it is built: "Not built yet").
+   <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
+   when it kept a key you changed), and the **X** beside it takes the animation off the model, so the joints can be
+   moved by hand again (before it is built: "Not built yet"). The X also lets go of keys you changed by hand: its
+   tooltip names them.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
+<a id="own-keys"></a>
 **Your own keys.** Build & play fits the timeline to the whole animation. A key of the built animation you change by
-hand (in Blender's Graph Editor or Dope Sheet, Full access) stays at the next Build & play – also in the render queue
-and with F12 – as long as the steps that made it stay the same; the warnings say "Kept your own change to the keys
-of …". When you change such a step, Build & play makes its keys anew and says so. To go back to the steps' keys:
-the **X** (Stop animation), then Build & play again. Keys of your own on a part (keyed by hand before Build) play
-along while the animation is built – also on a part a Fade step fades – and are back as they were after the X;
-where a step moves the same thing, the step wins while built and the warnings name it.
+hand (in Blender's Graph Editor or Dope Sheet, Full access) stays at the next Build & play of that animation – also in
+the render queue and with F12 – as long as the steps that made that key stay the same; the warnings say "Kept your own
+change to the keys of …", the message line under the panel's top says "your own keys of … kept", and this section
+says **Built with your own keys**. A curve you add on a channel the steps do not key (the camera's f-stop, a new curve
+on a joint's helper) stays too. Everything that takes the animation off – a lead motion slider, Make turntable, Hide
+selected, Go to a saved scene, Fit camera, building another animation – keeps your changes for the next Build & play
+of this animation (here: "Your own keys of … come back at the next Build & play"). When you change the step that made
+such a key, Build & play makes it anew and says so. To go back to the steps' keys: the **X** (Stop animation – the one
+button that lets your changes go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
+Render as you set them, even when the animation's start scene was saved with others (only Go to that scene puts
+them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
+on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
+while built and the warnings name it.
+
+To change a key (Full access):
+
+1. Build & play the animation, then select the part whose motion you want to change (or nothing, for every joint).
+2. Press **Edit keys in the Graph Editor** (under Fit camera). The timeline at the bottom becomes Blender's Graph
+   Editor with the joint's curve in it: the keys sit on the joint's hidden helper ("Joint Boom (motion)"), which the
+   button shows and selects. The timeline comes back with the editor-type menu at the top left of that area.
+3. Click a key and drag it (<kbd>G</kbd>), or type its value in the Graph Editor's side panel (<kbd>N</kbd>) – a turn
+   is in radians.
+4. <kbd>Space</kbd> plays the changed motion. The helper is hidden again when the animation comes off.
 
 <a id="camera-path"></a>
 **Camera that rides along, flies a path or watches a part**
@@ -5801,8 +5822,8 @@ It works for stills and for MP4 videos (not for PNG frames).
 
 <img class="panel" src="img/panel_6_product_video.png" alt="6 Animation: Make a product video, options open">
 
-One button makes a first complete film from what your project already has. Open **Make a product video** at the top of
-6 Animation, set the options and press the blue button.
+One button makes a first complete film from what your project already has. Open the fold **Product video settings** at the top of
+6 Animation, set the options and press the blue button **Make a product video** under it.
 
 - **Length**: about 30, 60 or 90 seconds, title and end card included. The steps share the time.
 - **Take apart**: **Biggest (automatic)** takes the biggest subassembly (at least 5 parts, not the whole model); or the one selected in 2 Structure; or none.
