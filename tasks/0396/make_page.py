@@ -397,6 +397,7 @@ Public demo (small form, Simple, Calm): {row(DEMO.get("rows", []), case="as made
 has 1,500 points, so the ~{drv_txt} is not the waves: the water material's time driver makes Blender update far more than the sea
 (S0). A grey band shows at the horizon from 14–28 m camera heights: today's far rim rises 400 m and reflects the world's grey ground (S5).
 The 3D page draws only the 16 longest waves with deep-water speed.</p>
+<div class="pics">{img("today_rough_cycles.jpg", "today's Rough sea, Cycles", "Today's Rough sea (Detailed), Cycles – note the grey band at the horizon", 400)}{img("today_rough_eevee.jpg", "today's Rough sea, EEVEE", "The same in EEVEE", 400)}</div>
 <h3>B · The same sea three ways</h3>
 {table(["Beaufort", "wind m/s", "Hs 100 km", "Tp 100 km", "sea state", "Hs open sea", "Tp open sea", "sea state"], bft_rows, num=range(8))}
 <p class="d">Hs from the app's own wind spectrum (fetch 100 km = today's sea; "open sea" = fully developed). Typed back in as Hs + Tp + γ
