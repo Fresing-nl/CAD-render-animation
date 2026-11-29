@@ -11,6 +11,9 @@ name: Tests
 #       catchup (task 0383) a branch whose full run went green, then merged main and raised its version: the tests
 #              of what main brought + of the branch's files, and the build; proves the tree (main reuses it)
 #       stale  (task 0383) the branch has a newer commit with a run of its own: the precheck cancels this run
+#   Width (task 0400): runs on main and the catch-up of the task holding the version claim run every job at once; every
+#   other run shares the slots left after a reserve (output par -> each matrix's max-parallel), so a merge never waits
+#   behind work in progress (GitHub queues jobs first come, first served; jobs held back by max-parallel are not queued)
 #   - Linux: the test suite in parallel groups (tools/ci_groups.py), one of them also the packaged self-test
 #   - Linux: the real app on a virtual screen in parallel groups (GROUPS in tools/ci_real_app.py): simulated
 #     clicks, the accented-paths test, the PC check (Full) and the in-app update
@@ -77,6 +80,7 @@ jobs:
       windows: ${{ steps.pre.outputs.windows }}
       build: ${{ steps.pre.outputs.build }}
       realpack: ${{ steps.pre.outputs.realpack }}
+      par: ${{ steps.pre.outputs.par }}          # task 0400: jobs at once per matrix (work in progress shares the slots)
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -113,6 +117,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false               # every group reports, also when one fails
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).pytest }}   # task 0400
       matrix:
         group: ${{ fromJSON(needs.precheck.outputs.pytest) }}
     steps:
@@ -191,6 +196,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).demo }}   # task 0400
       matrix:
         group: ${{ fromJSON(needs.precheck.outputs.demo) }}
     steps:
@@ -255,6 +261,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).realapp }}   # task 0400
       matrix:
         group: ${{ fromJSON(needs.precheck.outputs.realapp) }}
     steps:
@@ -318,13 +325,16 @@ jobs:
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           GROUP: ${{ matrix.group.name }}
+          ONLY: ${{ matrix.group.only }}
         run: |
+          # task 0400: a lane run's job runs only its picked tests (--only), every other run the whole group
+          if [ -n "$ONLY" ]; then SELECT="--only $ONLY"; else SELECT="--group $GROUP"; fi
           python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"   # the guide goes into the zip
           python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
             --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 \
             -d "$RUNNER_TEMP/linux-wheels"
           python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
-            --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --group "$GROUP" --timeout-min 15
+            --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results $SELECT --timeout-min 15
 
       - uses: actions/upload-artifact@v7
         if: always()                 # also after a timeout: the logs show where it stuck
@@ -413,6 +423,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).windows }}   # task 0400
       matrix:
         part: ${{ fromJSON(needs.precheck.outputs.windows) }}
     defaults:
