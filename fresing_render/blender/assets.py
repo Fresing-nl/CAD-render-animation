@@ -969,13 +969,23 @@ def _plural(n: int) -> str:
 # registration
 # ---------------------------------------------------------------------------
 
+def _switch() -> bool:
+    """The Settings switch (``prefs.assets_use``, task 0357); on without preferences."""
+    from . import prefs
+    p = prefs.get()
+    return True if p is None else bool(p.assets_use)
+
+
 def register() -> None:
+    SWITCH["read"] = _switch
     if _before_save not in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.append(_before_save)
     warm()
 
 
 def unregister() -> None:
+    if SWITCH.get("read") is _switch:
+        SWITCH["read"] = None
     if _before_save in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.remove(_before_save)
     _INDEX.clear()

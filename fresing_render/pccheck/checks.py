@@ -1830,7 +1830,8 @@ def motion_flex_avoid(ctx):
            "the tube is drawn that thick, each kind has its own look (one shared material per kind and colour), a "
            "number typed by hand makes the size Custom. On the gantry a drawn drag chain is open, closed, half-open and "
            "steel in turn: links one pitch apart, its moving end on its bracket as X travels. A small processor render "
-           "of the six hoses")
+           "of the six hoses. Task 0376: the hydraulic hose gets a red ID band near each end (its look draws it, the "
+           "tube knows its length); open, half-open and steel chains have cables inside, a closed one none")
 def motion_flex_kinds(ctx):
     import numpy as np
 
@@ -1854,6 +1855,7 @@ def motion_flex_kinds(ctx):
         _check(not it.problem, f"'{name}': {it.problem}")
     _check(worst < 1e-4, f"a hose is drawn {worst * 1000:.2f} mm off its size's diameter")
     _check(len(looks) == len(names), "two kinds share one look")
+    band = tour._band_check(scene, _banded(scene, names))          # task 0376: the ID band
     it = flex.find(scene, names[2])
     it.diameter = it.diameter + 0.001
     _check(it.size == "CUSTOM", "a diameter typed by hand did not make the size Custom")
@@ -1890,9 +1892,20 @@ def motion_flex_kinds(ctx):
             chord = max(chord, float(np.abs(np.linalg.norm(np.diff(pins, axis=0), axis=1) - it.pitch).max()))
             end = max(end, float(np.linalg.norm(pins[-1] - drawn.world_spot(it.b_part, it.b_point, (1, 0, 0))[0])))
             _check(not it.problem, f"{kid.lower()} chain, X at {x * 1000:.0f} mm: {it.problem}")
+            faces = tour._fill_faces(scene, it)        # task 0376: cables inside an open chain
+            _check((faces > 0) == (kid != "CLOSED"), f"the {kid.lower()} chain has {faces} cable faces inside")
     _check(chord < 1e-5 and end < 1e-4, f"chain types: links {chord * 1000:.4f} mm off, end {end * 1000:.3f} mm off")
-    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; 4 chain types: links to {chord * 1000:.4f} mm; "
-            f"render {info['seconds']} s")
+    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; {band}; 4 chain types: links to "
+            f"{chord * 1000:.4f} mm, cables inside the open ones; render {info['seconds']} s")
+
+
+def _banded(scene, names):
+    """Task 0376: the kind row's hydraulic hose with the tour's red ID band."""
+    from ..blender import flex, tour
+    it = flex.find(scene, tour.KIND_BAND[0])
+    _check(it is not None and it.name in names, "the hydraulic hose of the kind row is missing")
+    it.id_band = tour.KIND_BAND[1]
+    return it
 
 
 @line("motion.paths", "A cable runs over sheaves, rollers and a chute", "0.2.80",
@@ -2954,6 +2967,68 @@ def view_measure(ctx):
         times.append((time.perf_counter() - t0) * 1000.0)
     ctx.metric("mouse_move", max(times), "ms")
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm; follows a moved part"
+
+
+@line("view.size_export", "Size line and File > Export mesh (STL / OBJ / glTF)", "0.2.291",
+      what="On the test crane: the base selected reads 'Size: 5 000 × 3 000 × 500 mm' in Measure; the whole crane goes "
+           "out as an STL in mm (every shown triangle, a hidden part left out), as an OBJ and a .glb with the looks' "
+           "colours and no picture; nothing of the export stays in the project")
+def view_size_export(ctx):
+    import json
+    import struct
+    import time
+
+    import bpy
+
+    from ..blender import build, measure, ops_export_mesh
+    scene = ctx.fresh(CRANE_A)
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    base = next(o for o in scene.objects if o.get("fr_name") == "BASE")
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    scene.fresing_measure.units = "MM"
+    t0 = time.perf_counter()
+    text = measure.size_line(bpy.context)
+    ctx.metric("size", (time.perf_counter() - t0) * 1000.0, "ms")
+    _check(text == "Size: 5 000 × 3 000 × 500 mm", f"the base reads '{text}', its drawing says 5 000 × 3 000 × 500 mm")
+    cover = next(o for o in scene.objects if o.get("fr_name") == "COVER")
+    cover.hide_set(True)
+    folder = os.path.join(ctx.work, "export mesh é")
+    os.makedirs(folder, exist_ok=True)
+    try:
+        shown = [o for o in build.iter_parts(scene) if o.visible_get() and len(o.data.polygons)]
+        want = 0
+        for o in shown:
+            o.data.calc_loop_triangles()
+            want += len(o.data.loop_triangles)
+        stl = os.path.join(folder, "crane.stl")
+        t0 = time.perf_counter()
+        res = bpy.ops.fresing.export_mesh(filepath=stl, fmt="STL", what="MODEL", units="MM")
+        ctx.metric("stl", (time.perf_counter() - t0) * 1000.0, "ms")
+        _check(res == {"FINISHED"} and os.path.isfile(stl), "Export mesh wrote no STL")
+        with open(stl, "rb") as fh:
+            fh.read(80)
+            n = struct.unpack("<I", fh.read(4))[0]
+        _check(n == want, f"the STL has {n} triangles, the shown parts {want} (the hidden cover must stay out)")
+    finally:
+        cover.hide_set(False)
+    obj = os.path.join(folder, "crane.obj")
+    _check(bpy.ops.fresing.export_mesh(filepath=obj, fmt="OBJ", what="MODEL", units="M") == {"FINISHED"},
+           "Export mesh wrote no OBJ")
+    with open(os.path.join(folder, "crane.mtl"), encoding="utf-8") as fh:
+        mtl = fh.read()
+    _check("Kd" in mtl and "map_" not in mtl, "the OBJ's materials have no colour, or name a picture")
+    glb = os.path.join(folder, "crane.glb")
+    _check(bpy.ops.fresing.export_mesh(filepath=glb, fmt="GLB", what="MODEL", units="M") == {"FINISHED"},
+           "Export mesh wrote no .glb")
+    with open(glb, "rb") as fh:
+        data = fh.read()
+    doc = json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]])
+    _check(doc.get("materials") and not doc.get("images"), "the .glb has no materials, or holds a picture")
+    left = [s.name for s in bpy.data.scenes if s.name.startswith(ops_export_mesh.SCENE)]
+    _check(not left, "the export's temporary scene stayed in the project")
+    return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
 @line("motion.lead_motion", "Lead motions: one slider per function", "0.2.236",
@@ -6956,6 +7031,77 @@ def settings_keys(ctx):
     return f"{len(rows)} keys in {len(groups)} groups; {len(own)} Fresing keys; a change, a clash and Reset work"
 
 
+@line("assets.pack", "Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the "
+      "switch for new projects", "0.2.294",
+      what="A small made-up pack is put where the app looks for one: Settings > Assets draws it with its version, size, "
+           "place and licence, Check the pack reads every file and passes, a changed file is found, the switch decides "
+           "what a new project starts with, and with no pack the page says so and the app still works (the pack of "
+           "your own PC is never touched)")
+def assets_pack(ctx):
+    import os
+    import shutil
+    import time
+
+    import bpy
+
+    from ..blender import assets, ops_assets, prefs, ui_settings
+    from ..core import assets_pack as ap
+    from ..core import assets_view as view
+    from . import assets_test_pack as tp
+    _check("assets" in ui_settings.KEYS, "the tab Assets is not in Fresing Settings")
+    p = prefs.get()
+    _check(p is not None and hasattr(p, "assets_use"), "the switch for new projects is missing")
+    _check(hasattr(bpy.ops.fresing, "assets_check"), "the button Check the pack is missing")
+    was_env, was_switch = os.environ.get(ap.ENV), p.assets_use
+    folder = os.path.join(ctx.work, "assets pack é", ap.FOLDER)
+    empty = os.path.join(ctx.work, "assets none")
+    try:
+        os.makedirs(empty, exist_ok=True)
+        tp.make(folder, "1.0.0")
+        os.environ[ap.ENV] = folder
+        assets.forget()
+        ops_assets.reset()
+        reg = assets.registry()
+        _check(reg.pack is not None and reg.version == "1.0.0", "the test pack was not found")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        rows = dict(view.facts(reg.found))
+        _check(rows["Version"] == "1.0.0" and rows["Place"] == folder and rows["Licence"], f"facts: {rows}")
+        _check(os.path.isfile(view.licence_path(reg.found)), "the licence file is not there")
+        t0 = time.time()
+        good = ops_assets.check_now()
+        took = time.time() - t0
+        _check(ops_assets.STATE["ok"] is True, f"Check the pack: {good}")
+        p.assets_use = True
+        _check(assets.new_source(reg) == "pack", "a new project does not start with the pack")
+        p.assets_use = False
+        _check(assets.new_source(reg) == "code", "the switch does not stop the pack for new projects")
+        p.assets_use = True
+        bad = os.path.join(ctx.work, "assets pack changed", ap.FOLDER)
+        shutil.copytree(folder, bad)
+        rel = next(r for r in sorted(reg.pack.files) if r.endswith(".blend"))
+        with open(os.path.join(bad, rel), "ab") as fh:
+            fh.write(b"x")
+        os.environ[ap.ENV] = bad
+        assets.forget()
+        _check(ops_assets.check_now().find(rel) >= 0 and ops_assets.STATE["ok"] is False,
+               "a changed file was not found by Check the pack")
+        os.environ[ap.ENV] = empty
+        assets.forget()
+        ops_assets.reset()
+        _check(assets.registry().pack is None and "assets" in ui_settings.draw_all(bpy.context),
+               "with no pack the page does not draw")
+        _check(assets.new_source() == "code", "with no pack a new project does not use the built-in looks")
+    finally:
+        p.assets_use = was_switch
+        if was_env is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = was_env
+        assets.forget()
+        ops_assets.reset()
+    return f"{rows['Version']}, {rows['Size']}; checked in {took:.1f} s; a changed file found; the switch and no pack work"
+
+
 @line("app.windows", "Function windows: Make a crane and the other forms in a window of their own", "0.2.217",
       what="Every function that opens a form (Make a crane, Save as my own workspace, Restore a backup, the PC check, "
            "Learn … 23 of them) has its values as the window's own, draws its form there, and its Make runs the "
@@ -7325,6 +7471,79 @@ def app_lessons(ctx):
     ctx.metric("lesson build", build_s, "s")
     return (f"Build it yourself: 10 steps done for you in {build_s:.1f} s; Show me: steps 2–4 in "
             f"{time.time() - t1:.1f} s; nothing left running")
+
+
+@line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
+      what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
+           "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "
+           "the pack's learning project and a copy of it opens; without the pack nothing of it is listed")
+def assets_small(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, assets_looks, chips, decals, learning, marine_looks, ops_learning, toolmarks
+    from ..blender import weld_looks
+    from ..blender.materials import _Nodes
+    from ..core import assets_pack as ap
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fr_assets_small_")
+    old = {k: os.environ.get(k) for k in (ap.ENV,)}
+    try:
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        assets_looks.forget()
+        scene = ctx.fresh(CRANE_A)
+        assets._set_source("pack", assets.registry().version)
+
+        def groups(mat):
+            return [n.node_tree.name for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"]
+        found = {}
+        mat = bpy.data.materials.new("pc small")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        b = _Nodes(nt)
+        bsdf = b.node("ShaderNodeBsdfPrincipled", 300, 0)
+        toolmarks.apply(b, bsdf, {}, 0.4, None, None, None, 1.0)
+        found["tool marks"] = any(g.startswith("FRP toolmarks") for g in groups(mat))
+        mat2 = bpy.data.materials.new("pc small 2")
+        mat2.use_nodes = True
+        mat2.node_tree.nodes.clear()
+        b2 = _Nodes(mat2.node_tree)
+        bsdf2 = b2.node("ShaderNodeBsdfPrincipled", 300, 0)
+        marine_looks.apply(b2, bsdf2, {"kind": "GROWTH"}, (0.2, 0.3, 0.2, 1.0), 0.0, 0.5, None, coat=1.0)
+        found["marine"] = any(g.startswith("FRP paint_marine_growth") for g in groups(mat2))
+        bead = weld_looks.bead_material(weld_looks.bead_look("STEEL", "MAG", "AS_WELDED", False, False, {}))
+        found["weld"] = any(g.startswith("FRP weld_bead") for g in groups(bead))
+        found["chips"] = any(g.startswith("FRP chips_ALU") for g in groups(chips._material("ALU")))
+        art = decals._pack_art("CE")
+        found["sticker"] = art is not None and art.masks.shape[:2] == (64, 64)
+        missing = [k for k, v in found.items() if not v]
+        _check(not missing, f"the pack's look was not used for: {', '.join(missing)}")
+        rows = learning.pack_projects()
+        _check(len(rows) == 1, f"the Learn window lists {len(rows)} Fresing projects, not 1")
+        _check(callable(getattr(ops_learning, "draw_lessons", None)), "the Learn window cannot be drawn")
+        os.environ[ap.ENV] = os.path.join(base, "none")                 # a PC without the pack
+        assets.forget()
+        _check(learning.pack_projects() == [], "a PC without the pack lists Fresing projects")
+        scene = ctx.fresh(CRANE_A)                                       # a project made there: the code looks
+        _check(decals._pack_art("CE") is None, "a PC without the pack takes a pack sticker")
+        _check(assets_looks.group("effect:toolmarks") is None, "a PC without the pack takes a pack look")
+        _check(scene is not None, "the project is gone")
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        assets.forget()
+        assets_looks.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
 
 
 @line("panel.two", "Two panels: the work on the right, the rest on the left; Make's windows; the Learning hub switch",

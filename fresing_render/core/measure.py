@@ -651,3 +651,44 @@ def summary(kind: str, r: Result | None, u: str = "MM") -> str:
     if r is None:
         return f"{TITLES.get(kind, kind)}: –"
     return r.lines[0]
+
+
+# ---------------------------------------------------------------------------
+# task 0395: the size of what is selected (the box round its shown parts, along the world axes)
+# ---------------------------------------------------------------------------
+
+SIZE_AXES = "world"                 # the box is along the 3D view's X / Y / Z (a model turned by its root: its box)
+NO_SIZE = "Size: select a part, subassembly or model"
+
+
+def size_numbers(dims, units: str = "MM") -> str:
+    """'5 000 × 3 000 × 500 mm': the three sides (m) in the unit asked for. Millimetres are whole when every side is
+    10 mm or more (else one decimal), metres have three decimals, inches two; spaces between thousands (as ``fmt``)."""
+    per = _PER_M.get(units, 1000.0)
+    vals = [abs(float(d)) * per for d in dims]
+    if units == "MM":
+        dec = 0 if all(v >= 10.0 - 1e-9 for v in vals) else 1
+    else:
+        dec = 3 if units == "M" else 2
+    nums = [f"{v:,.{dec}f}".replace(",", " ") for v in vals]
+    return " × ".join(nums) + " " + UNIT_WORDS.get(units, "mm")
+
+
+def size_text(dims, units: str = "MM") -> str:
+    """The Measure drop-down's line: 'Size: 5 000 × 3 000 × 500 mm' (X × Y × Z of the box), or ``NO_SIZE``."""
+    if dims is None:
+        return NO_SIZE
+    return "Size: " + size_numbers(dims, units)
+
+
+def box_of(boxes) -> tuple | None:
+    """The box round several boxes [(lo, hi)] (each a 3-tuple, m): (lo, hi), or None when there are none."""
+    lo = [math.inf] * 3
+    hi = [-math.inf] * 3
+    for a, b in boxes:
+        for i in range(3):
+            lo[i] = min(lo[i], a[i])
+            hi[i] = max(hi[i], b[i])
+    if not all(math.isfinite(v) for v in lo + hi):
+        return None
+    return tuple(lo), tuple(hi)
