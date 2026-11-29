@@ -598,7 +598,7 @@ update never changes them. **Use the new Fresing looks…** changes them when *y
 on **Fresing Settings > Assets** (under *This project*) and, as a one-line hint at the bottom of **3 Looks**, whenever a
 project made with the built-in looks is open and a pack is on this PC (or a newer pack version is there).
 
-![Use the new Fresing looks](img/use_new_looks.png)
+<img class="panel" src="img/use_new_looks.png" alt="Use the new Fresing looks: the two pictures and the list">
 
 The window shows two small pictures from the project's camera – **Now** and **With the new looks** – and the list of
 what changes: the **groups** whose look the pack has, the **world**'s light picture, the **environment** and **props**,
