@@ -2969,7 +2969,7 @@ def view_measure(ctx):
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm; follows a moved part"
 
 
-@line("view.size_export", "Size line and File > Export mesh (STL / OBJ / glTF)", "0.2.286",
+@line("view.size_export", "Size line and File > Export mesh (STL / OBJ / glTF)", "0.2.291",
       what="On the test crane: the base selected reads 'Size: 5 000 × 3 000 × 500 mm' in Measure; the whole crane goes "
            "out as an STL in mm (every shown triangle, a hidden part left out), as an OBJ and a .glb with the looks' "
            "colours and no picture; nothing of the export stays in the project")

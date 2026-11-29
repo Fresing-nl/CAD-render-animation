@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.291 – 29 Nov 2026 – Size line in Measure, File > Export mesh (STL / OBJ / glTF) (task 0395)
+
+- **Measure shows the size of what is selected.** Open Measure on the top bar: under the measure buttons it reads
+  "Size: 5 000 × 3 000 × 500 mm" for the selected part, subassembly, model or several of them – the box round their
+  shown parts along the 3D view's X × Y × Z, in Measure's units. Click the line to copy it. It works in every
+  workspace and in the Client view (before, only Blender's hidden Item tab showed a size).
+- **File > Export mesh…** saves the selection or the whole model as **STL** (mm by default; one file, or one file per
+  part), **OBJ** or **glTF (.glb)** (m by default, with the looks' colours). Only what the view shows goes in: hidden
+  and left-out parts stay out, fasteners and welds go along, hoses and cables as drawn. No pictures are written – the
+  looks go as plain colours. A big model shows its progress in the status bar (Esc stops it): the 11,000-part stress
+  model took 6 s as STL, 7 s as OBJ and 12 s as glTF on the 4-core test machine. Off in the Client view.
 ## 0.2.290 – 29 Nov 2026 – Light pictures and 360° photos from the Fresing assets pack (task 0361)
 
 - **Ready for the Fresing assets pack's light.** In a project made with the pack, the light looks take the pack's own

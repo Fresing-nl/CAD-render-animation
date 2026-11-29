@@ -1633,7 +1633,7 @@ def _check_size_export(scene):
     return f"5 000 × 3 000 × 500 mm; STL of {n} triangles"
 
 
-@tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244", changed="0.2.286")
+@tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244", changed="0.2.291")
 def build_measure(b: Build):
     """Task 0322: the crane's base measured – its thickness, two bolt holes, a hole's Ø and, through a slice that takes
     the base's front half away, the cut face to the back face (``measure.set_up_test``, shared with the PC check).
@@ -5451,7 +5451,7 @@ stop("size_export", LOOK, "measure", "Size line and Export mesh",
      "3 000 × 500 mm'; click the line to copy it. Click the boom in the view: the size changes to the boom's. Then "
      "File > Export mesh…: pick STL, Whole model, mm and Export – an STL of the crane is saved (open it in a 3D-printing "
      "or CAD program to look); OBJ and glTF carry the looks' colours.", where="Top bar > Measure (Size line); File > "
-     "Export mesh…", since="0.2.286", shot="Measure in the 3D view", select=("BASE",), check=_check_size_export)
+     "Export mesh…", since="0.2.291", shot="Measure in the 3D view", select=("BASE",), check=_check_size_export)
 stop("cut_look", LOOK, "mill", "Cut faces and raw stock",
      "The steel block has dark mill scale outside; the walls and floor of the milled slot look freshly machined "
      "(bright steel).", where="4 Motion > Milling > Cut faces; 3 Looks (the block's group)",
