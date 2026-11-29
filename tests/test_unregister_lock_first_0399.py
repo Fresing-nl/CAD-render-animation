@@ -1,5 +1,5 @@
 """Task 0399 (0394): ``unregister()`` lets the project's lock go FIRST, so a later step that fails can never leave the
-``.inuse`` file of an open project behind."""
+``.inuse`` file of an open project behind. The first step that could fail is made to fail here; nothing else runs."""
 from __future__ import annotations
 
 import pytest
