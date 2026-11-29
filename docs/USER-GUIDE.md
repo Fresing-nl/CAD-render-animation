@@ -3804,8 +3804,9 @@ sheen.
 3. **Detail**: **Draft** (4 mm squares on the table, 10 mm in the tray) to try things, about 4 times quicker;
    **Normal** (2 mm and 5 mm) for the final video.
 4. Press **Build & play**. A moment later the app works the liquid out by itself; the panel shows how far
-   ("Working it out: 45 %") and you can keep working. **Cancel** stops it (it then waits until you build again
-   or press **Work out**).
+   ("Working it out: 45 %") and you can keep working. **Cancel** stops it (it then waits until you build again,
+   change a setting – Flow, Detail or the like – or press **Work out**). **Esc** does not stop it: it stops
+   the playback, as everywhere else.
 5. **EEVEE look** (Cycles always shows the liquid milky and see-through): **Clear** (see-through with ray-traced
    refraction, the closest to Cycles, may look grainy at few samples), **Milky** (smooth at any sample count, the
    table does not show through) or **Blended** (smooth, the table shows through faintly). Pick the one that looks
