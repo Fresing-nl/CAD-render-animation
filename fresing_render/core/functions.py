@@ -957,7 +957,7 @@ fn(id="settings.exports", short="Export places", title="Export places: where pic
 fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settings > Assets shows whether the pack is "
    "on this PC – version, size, place, licence –, Check the pack reads every file, and the switch \"Use the Fresing "
    "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
-   panel="TOPBAR_MT_fresing", button="fresing.assets_check", guide="assets-pack", tour=("assets_tab",),
+   panel="TOPBAR_MT_fresing", button="fresing.settings", guide="assets-pack", tour=("assets_tab",),
    pccheck=("assets.pack",), since="0.2.288")           # task 0357
 fn(id="settings.graphics", headline=True, short="Graphics card", title="Always the graphics card: NVIDIA, AMD or Intel "
    "Arc before the processor's built-in graphics – for the window and for renders; a calm notice with Show me how when "
