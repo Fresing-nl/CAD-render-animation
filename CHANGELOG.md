@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.283 – 29 Nov 2026 – A model update keeps the names and says what changed shape (task 0390)
+
+- **Parts keep their names through Update to new revision.** Until now every part of the new revision got a
+  ".001" name ("TEST.CRANE.001", "BOOM.001"), and the next update took them away again. Now each part is called just
+  as before the update; a new part gets its own name. Joints, looks, poses, saved scenes and welds keep their parts.
+- **The update report names the parts that changed shape.** "14 parts changed shape: BOOM TIP SHEAVE, … and 8 more –
+  their work is kept", with **Select changed parts** to select them. Also a part that kept its size but changed
+  inside (a handrail whose posts moved); a part whose colour alone changed is not counted.
+
 ## 0.2.282 – 29 Nov 2026 – The project's "in use" file goes when you quit (task 0394)
 
 - **Closing Fresing Render now frees your project for colleagues at once.** Until now, File > Quit (or the window's X)
