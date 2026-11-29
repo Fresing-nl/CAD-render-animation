@@ -1,6 +1,6 @@
 # 0398 – Coolant: no frame cost when a project has no liquid
 
-**Who:** worker · **Status:** running · **Branch:**
+**Who:** worker · **Status:** done (0.2.295) · **Branch:**
 `task/0398-coolant-idle-cost`
 **Started by:** lead, 29 Nov 2026 (found by study 0396; owner's "yes" 29 Nov 16:2x) · **Model:** Opus · effort Medium
 **Area:** Machining (coolant) – `blender/liquid.py` (`_on_frame_pre` → `_draw`), `coolant.py` and `liquid_lab.py`
@@ -25,11 +25,11 @@ only after it merged and only if needed).
 
 ## Done when
 
-- [ ] Every point fixed or, if a point turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per point that fails before the fix and passes after; full suite passes (also on GitHub)
-- [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
+- [x] Every point fixed or, if a point turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per point that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow any visible change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (29 Nov afternoon – check `git branch -r` and `tasks/MERGING.md` first; a task below that has merged
@@ -80,7 +80,7 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
 | Demo (small), 1,028 objects, no coolant | 0.38 → 0.002 | 0.001 | 6.57 → 5.53 |
 | Test mill with liquid (baked, Draft) | 3.28 → 3.04 (same work: noise) | coolant.pre 3.86 → 3.58 | 10.4 → 9.2 |
 
-Locally: `test_liquid_idle.py`, `test_liquid_esc_flow.py`. GitHub: 1 full run (`[full run]`) + catch-up after the claim.
+Locally: `test_liquid_idle.py`, `test_liquid_esc_flow.py`. GitHub: 2 full runs, both green first time (the `[full run]`, then the merge with `main` – it brought 0357's shared files, so a full run, not a catch-up) + a docs run for a `main` that had moved by task files only. Waited ~2.5 h for 0357's version claim.
 
 **Open points:** none. The 0396 number (5.5–6.6 ms) matches what was found: the whole cost was the object walk.
 `pccheck/stress.py` is also 0381a's file – my change is two lines in `stress_build` only.
