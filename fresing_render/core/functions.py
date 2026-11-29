@@ -342,7 +342,7 @@ fn(id="import.mesh", short="Import mesh", title="Import a mesh model (glTF, OBJ,
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
 fn(id="import.update", short="Update revision", title="Model update to a new revision", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", text="Update to new revision…", guide="update-model", tour=("update",),
-   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.243",
+   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.283",
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44")
@@ -748,7 +748,7 @@ fn(id="house.toolbox", short="House alone", title="A house from House Planner by
    panel="FRESING_PT_house", button="fresing.toolbox_start", guide="house-toolbox", tour=("house_toolbox",),
    pccheck=("house.toolbox",), since="0.2.173")
 fn(id="web.export", title="Web 3D model", family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export",
-   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.265",
+   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.281",
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
 fn(id="web.surroundings", title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
@@ -791,7 +791,10 @@ fn(id="animation.joint_step", title="Move joint step", family="animation", panel
    button="fresing.block_add", guide="animation", tour=("joint",), lesson="crane:8", since="0.2.10")
 fn(id="animation.build", title="Build & play", family="animation", panel="FRESING_PT_left_quick",
    button="fresing.anim_build", guide="animation", tour=("joint",), pccheck=("animation.user_keys",), lesson="crane:9",
-   since="0.2.10", changed="0.2.247")     # task 0278: only on the left panel; task 0330: keeps the user's own keys
+   since="0.2.10", changed="0.2.284")     # task 0278: only on the left panel; tasks 0330, 0387: keep the user's own keys
+fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
+   family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
+   pccheck=("animation.user_keys",), since="0.2.284")     # task 0387 (0380 row 17)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
@@ -844,7 +847,11 @@ fn(id="animation.watermark", title="Watermark", family="video", panel="FRESING_P
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash",), since="0.2.53",
+   changed="0.2.285",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
+fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
+   panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),
+   since="0.2.285")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
    pccheck=("animation.product_video",), since="0.2.81", changed="0.2.257",
@@ -897,26 +904,28 @@ fn(id="help.blender_editors", headline=True, short="Blender editors", title="Ble
    guide="blender-editors", pccheck=("app.editors",), since="0.2.179")
 fn(id="help.quiet_window", headline=True, short="Quiet window", title="A quiet window: the 3D view header, top bar, "
    "start-up screen and File > New without Blender's editing parts", family="help", panel="VIEW3D_HT_header",
-   button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",), since="0.2.184", changed="0.2.258",
+   button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",), since="0.2.184", changed="0.2.286",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.blender_all", short="All of Blender", title="Fresing > Show all of Blender / Back to the Fresing window", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",),
-   since="0.2.184", changed="0.2.258", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   since="0.2.184", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0367: the top-bar menus File, Render, Window, Help and the side panel's Blender tabs (study 0222 package C)
 fn(id="help.quiet_menus", short="Shorter menus", title="Shorter top-bar menus (File, Render, Window, Help with a "
-   "sub-menu Blender) and only the Fresing tab in the side panel outside Full access", family="help",
+   "sub-menu Blender) and only the Fresing tab in the side panel outside Full access; the app's Render menu in Full "
+   "access too (Blender's under Render > Blender)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-menus", pccheck=("app.menus",),
-   since="0.2.270", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   since="0.2.270", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 
 # task 0253: Blender's keys outside Full access, F12 / Ctrl+F12, the right-click menu (study 0222 package B)
 fn(id="help.blender_keys", short="Blender keys", title="Blender's keys that delete or change parts do nothing outside Full "
-   "access; F12 / Ctrl+F12 render with the app", family="help", panel="VIEW3D_HT_header", button="fresing.key_render",
-   guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.258",
+   "access; F12 / Ctrl+F12 render with the app (also in Full access)", family="help", panel="VIEW3D_HT_header",
+   button="fresing.key_render",
+   guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.286",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.right_click", headline=True, short="Right-click menu", title="Right-click on a part: a short Fresing menu "
    "(zoom to it, show in the tree, hide, show only, label here, add joint here)", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_menu", guide="keys-and-right-click", tour=("keys",),
-   pccheck=("app.keys",), since="0.2.202")
+   pccheck=("app.keys",), since="0.2.202", changed="0.2.286")
 fn(id="settings.keys", headline=True, short="Keys", title="Keys: every key of the app in one list – moving the view, "
    "selecting, Fresing's own, Blender's –, search, change Fresing's own keys (kept over a restart), a printable key "
    "sheet; Fresing > Keys…", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",

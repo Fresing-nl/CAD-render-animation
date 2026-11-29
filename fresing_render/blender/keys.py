@@ -32,7 +32,6 @@ KEPT = (
     ("Redo", "Ctrl+Shift+Z", "everywhere"),
     ("Play / stop the animation", "Space", "everywhere"),
     ("Make this area fill the window (and back)", "Ctrl+Space", "everywhere"),
-    ("Search for a command", "F3", "everywhere"),
     ("Show / hide the side panel", "N", "3D view"),
     ("Full screen", "F11", "everywhere"),
     ("Save the project", "Ctrl+S", "everywhere"),
@@ -99,7 +98,7 @@ def _view_rows(context) -> list:
         R("view", "Perspective or flat (orthographic)", "Numpad 5" if not numrow else "5 (number row)", "3D view"),
         R("view", "Zoom to what is selected", "Numpad .", "3D view"),
         R("view", "Zoom to everything", "Home", "3D view"),
-        R("view", "View directions (pie menu)", "`", "3D view"),
+        R("view", "View directions (pie menu)", "` (left of 1)", "3D view"),
     ]
 
 
@@ -377,6 +376,16 @@ def client_view(context) -> bool:
         return False
 
 
+QUIET_TEXT = ("Only in Full access: Blender's key settings are in Blender's Preferences, which the app keeps closed outside "
+              "Full access (as Edit > Preferences) – Fresing > Show all of Blender opens them")
+
+
+def full_access() -> bool:
+    """Task 0388 (0380 row 29): Blender's own windows open only in Full access (lock.keys_quiet is its switch)."""
+    from . import lock
+    return not lock.keys_quiet()
+
+
 class FRESING_OT_keys_blender(bpy.types.Operator):
     """Opens Blender's own key settings (Preferences > Keymap). That is Blender's list: there you change Blender's
     keys, not Fresing's – those are in Fresing Settings > Keys"""
@@ -387,16 +396,22 @@ class FRESING_OT_keys_blender(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        """Task 0367 (0332's open point): not in the Client view – Blender's Preferences could switch the app off."""
+        """Task 0367 (0332's open point): not in the Client view – Blender's Preferences could switch the app off.
+        Task 0388: only in Full access, as Edit > Preferences (hidden outside it)."""
         if client_view(context):
             cls.poll_message_set(CLIENT_TEXT)
+            return False
+        if not full_access():
+            cls.poll_message_set(QUIET_TEXT)
             return False
         return True
 
     @classmethod
     def description(cls, context, props):
         doc = " ".join((cls.__doc__ or "").split())
-        return CLIENT_TEXT + ". " + doc if client_view(context) else doc
+        if client_view(context):
+            return CLIENT_TEXT + ". " + doc
+        return doc if full_access() else QUIET_TEXT + ". " + doc
 
     def execute(self, context):
         context.preferences.active_section = "KEYMAP"
@@ -449,8 +464,8 @@ def draw(layout, context) -> None:
     if hasattr(wm, "fresing_keys_search"):
         top.prop(wm, "fresing_keys_search", text="", icon="VIEWZOOM")
     top.operator(FRESING_OT_key_sheet.bl_idname, text="Print key sheet", icon="FILE_TEXT")
-    ui.hint(layout, context, "Outside Full access – in Full access every key is Blender's own (Fresing > Show all "
-                             "of Blender). Click one of Fresing's own keys, then press its new key.")
+    ui.hint(layout, context, "Outside Full access – in Full access every key is Blender's own but F12 / Ctrl+F12 "
+                             "and Alt+M (Fresing > Show all of Blender). Click one of Fresing's own keys, then press its new key.")
     shown = core.search(rows(context), getattr(wm, "fresing_keys_search", ""))
     for gkey, gtitle in core.GROUPS:
         mine = [r for r in shown if r.group == gkey]

@@ -138,7 +138,12 @@ def test_the_key_sheet_and_the_ways_in(keys, tmp_path):
     assert "keys" in ui_settings.draw_all(bpy.context)
     assert "fresing.keys" in ui_topbar.entries()
     assert keys._draw_keys_help in bpy.types.TOPBAR_MT_help._dyn_ui_initialize()
-    assert bpy.ops.fresing.keys_blender() == {"FINISHED"}
+    from fresing_render.blender import lock
+    was, lock._SHOWN[0] = lock._SHOWN[0], True       # task 0388: only in Full access
+    try:
+        assert bpy.ops.fresing.keys_blender() == {"FINISHED"}
+    finally:
+        lock._SHOWN[0] = was
     assert bpy.context.preferences.active_section == "KEYMAP"
 
 

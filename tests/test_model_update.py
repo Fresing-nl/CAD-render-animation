@@ -209,7 +209,7 @@ def test_mechanism_across_two_models(tmp_path):
         drive(10)
         assert lamp_z() == pytest.approx(z10, abs=TOL)
         drive(20)
-        assert not [n for n in notes(sc) if "LAMP" not in n], notes(sc)
+        assert not [n for n in notes(sc) if "LAMP" not in n and "changed shape" not in n], notes(sc)   # B: a longer tool (0390)
 
 
 def test_way_cover_across_two_models(tmp_path):

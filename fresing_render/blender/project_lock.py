@@ -183,9 +183,19 @@ def _after_save(_dummy=None):
         write(path)
 
 
+def _let_go() -> None:
+    """Take this window's "in use" file away and forget the project (never raises)."""
+    path = _STATE.get("path")
+    _STATE.update(path="", other=None)
+    if path:
+        try:
+            release(path)
+        except Exception:  # noqa: BLE001 - a lock file must never stop the app from closing
+            pass
+
+
 def _at_exit():
-    if _STATE.get("path"):
-        release(_STATE["path"])
+    _let_go()
 
 
 def register():
@@ -200,7 +210,11 @@ def register():
 
 
 def unregister():
+    """Blender switches the add-on off at File > Quit (and the window's X) and only afterwards runs the ``atexit``
+    handlers - which this function takes away. So the lock goes here, not only at exit (task 0394, hunt 9 row 9).
+    A crash never gets here: the 15-minute rule (``STALE_SECONDS``) covers that."""
     import atexit
+    _let_go()
     for lst, fn in ((bpy.app.handlers.load_post, _after_load), (bpy.app.handlers.load_pre, _before_load),
                     (bpy.app.handlers.save_post, _after_save)):
         while fn in lst:

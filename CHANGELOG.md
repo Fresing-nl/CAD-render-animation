@@ -5,6 +5,99 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.286 – 29 Nov 2026 – Client view lock, Back to the Fresing window, F12 in Full access (task 0388)
+
+- **Menu Search is off outside Full access.** In the Client view, Edit > Menu Search (F3) could find Blender's own
+  entries – "cube" + Return added a cube to the locked project. Menu Search is no longer in the Edit menu, and F3 does
+  nothing outside Full access (in the Client view it says the project is locked).
+- **Back to the Fresing window always brings the app's window back.** After Blender's Modeling tab the window could
+  stay in Modeling, and every later Back landed there again. Back now always goes to the app's layout, checks that it
+  got there, and puts its editors back – a Graph Editor you put in the timeline's place is the timeline again.
+- **Ctrl+F12 and Render > Render Animation start only that animation.** Jobs already waiting in 7 Render queue stay
+  waiting (before, the whole queue started); a queue that is already rendering takes it in its turn.
+- **F12, Ctrl+F12 and the Render menu are the app's render in Full access too** (your choice, 29 Nov). Blender's own
+  render is in the sub-menu **Render > Blender**.
+- **Settings > Keys > Blender's own key settings** opens only in Full access (as Edit > Preferences).
+- Smaller: the right-click menu is titled **Fresing** (it said "Object"); no "Camera Perspective / Scene Collection"
+  text over the view and no "Anim Player" in the status bar outside Full access; the render picture's top row shows
+  icons only in a narrow window, so Show in folder and Close are never cut; the Keys tab's "`" row says "` (left of 1)".
+## 0.2.285 – 29 Nov 2026 – Clash check: rods in long bores, joints between frames, overlaps in the model itself (task 0378)
+
+- **No more false clashes of a rod deep in a long, thin bore.** Where a cylinder's wall is thinner than the facets of
+  its round faces, a rod end far inside its barrel could read as "inside the wall". The check now looks again with
+  rays where the nearest face disagrees with the faces around it: the 12 built-in cranes' barrels and rods are clean.
+- **Parts that ride on moving joints are followed along their joints between frames.** Nested telescope sections no
+  longer show a few millimetres into each other between frames; a real clash still shows.
+- **Overlaps in the model itself.** A new fold under 6 Animation > Clash check lists parts that already overlap in the
+  model as drawn (not by the motion), once per pair, as "in the model itself". Tick **Check overlaps in the model
+  itself** to look at every standing pair; fasteners in their holes and faces that only touch are left out.
+
+## 0.2.284 – 29 Nov 2026 – The animation keeps your own key changes (task 0387)
+
+- **A key you changed by hand stays.** Until now a key of a built animation that you changed in the Graph Editor was
+  lost without a word when something took the animation off: a lead motion slider, Make turntable, Hide selected, Go
+  to a saved scene, Fit camera, or building another animation. Now your change waits and comes back at the next
+  Build & play of that animation (the message says "your own keys of … kept", 6 Animation says **Built with your own
+  keys**). A curve you added yourself – the camera's f-stop, a curve on a joint – stays too. Only the **X** (Stop
+  animation) lets your changes go; its tooltip says which.
+- **Build & play leaves Quality and Size alone.** The animation's start scene no longer puts Draft back to Final or
+  Small back to HD (the next F12 took half an hour). Go to that scene still puts them back.
+- **New button "Edit keys in the Graph Editor"** (6 Animation, under Fit camera, Full access): it opens the timeline as
+  the Graph Editor with the curves of the joints that move the selected part – their keys sit on hidden helpers, which
+  the button shows. The user guide has the steps.
+- **4 Motion stays still:** the box "Animation … is built" is gone; one row under Everything back to CAD position is
+  always there – **Stop it to move joints by hand** when built, else "No animation built: joints move by hand".
+- Words: the product video's fold is now "Product video settings" (the button under it stays); the queue says
+  "Animations: Make (top right) > Render animation", which is also there in the Client view.
+## 0.2.283 – 29 Nov 2026 – A model update keeps the names and says what changed shape (task 0390)
+
+- **Parts keep their names through Update to new revision.** Until now every part of the new revision got a
+  ".001" name ("TEST.CRANE.001", "BOOM.001"), and the next update took them away again. Now each part is called just
+  as before the update; a new part gets its own name. Joints, looks, poses, saved scenes and welds keep their parts.
+- **The update report names the parts that changed shape.** "14 parts changed shape: BOOM TIP SHEAVE, … and 8 more –
+  their work is kept", with **Select changed parts** to select them. Also a part that kept its size but changed
+  inside (a handrail whose posts moved); a part whose colour alone changed is not counted.
+
+## 0.2.282 – 29 Nov 2026 – The project's "in use" file goes when you quit (task 0394)
+
+- **Closing Fresing Render now frees your project for colleagues at once.** Until now, File > Quit (or the window's X)
+  left the small file `<project>.blend.inuse` next to a saved project, and a colleague on the shared folder saw
+  "in use by …" for up to 15 minutes. Now the file is removed when the app closes – also when you quit with changes
+  you chose not to save, or while a render is running. A colleague's own "in use" file is never touched. After a crash
+  the file still stays, and still counts as free after 15 minutes.
+
+## 0.2.281 – 29 Nov 2026 – The 3D page window shows its Export button (task 0393)
+
+- Make > 3D page: **Export…**, **Open page** and the folder button are now the first buttons, right under the first lines, so they are never below the window's edge – whatever the settings under them hold (lead motions, Film ticks, views).
+- The two cut labels now fit: **Animation** and **Motion sliders** (before: "Include animati…", "Lead motions as slid…").
+
+## 0.2.280 – 28 Nov 2026 – Start and windows: the welcome fits the splash, a new window is tidied, keys count as work (task 0377)
+
+- The welcome box on the start picture no longer cuts off its text and buttons: the lines wrap and the buttons fit.
+- A new main window (Window > New Main Window) or another Blender workspace is tidied at once, not at the next load.
+- Typing shortcuts counts as working in My usage, also without moving the mouse (stays on your PC).
+
+## 0.2.279 – 28 Nov 2026 – PC check: weld speed in Heavy, memory of the helper programs in Stress (task 0379)
+
+- **PC check, Heavy: a new step "Welded frame: how fast the welds are found".** It makes an invented welded frame (300
+  welds as solid beads in the file, 301 parts; deleted afterwards), imports it and then reads a second revision in with
+  Model update. It says how long finding and making the welds took at the import and at the update, how many helper
+  programs worked on it, and that every weld was kept. On the 4-core test machine: 5 s at the import, 8 s at the update.
+- **PC check, Stress: the memory column now counts the helper programs too.** Until now the table showed only the app's
+  own peak memory; the STEP reader and its meshing helpers (and the weld helpers) came on top and were not counted. The
+  table has a new column **with helpers MB** (the peak of the app and its helper programs together) and the numbers say
+  how much of that peak was the helpers' and how many ran at once. The column **peak memory MB** keeps the app's own
+  peak, so it still compares with your earlier Stress runs.
+## 0.2.278 – 28 Nov 2026 – The 3D page and the House files say which format they are (task 0353)
+
+Nothing changes for you today – this is groundwork so that later versions, and the coming Fresing Viewer, can open
+what an older or newer version made.
+- The exported 3D page and the model inside it now carry a format number. A page made by a newer Fresing Render shows
+  what it can and says once: "Made by a newer Fresing Render – update to open it fully." Pages without a number
+  (all earlier ones) open as before.
+- A house from House Planner (or a bake going back) of another format version is refused or noted with a plain line;
+  the Toolbox inbox passes that line on. Tests for older / same / newer on every output.
+- The rules are written down for the Viewer in `docs/OUTPUT-FORMATS.md`.
 ## 0.2.277 – 28 Nov 2026 – Demo project: Make it again after Cancel works every time (task 0371)
 
 - **Cancel, then Make it again** (Help > Make demo project…, the app's own demo and demo kits): Cancel now stops the
@@ -18,6 +111,7 @@ installer of that version was built from.
   has its own line.
 - The two lines "the project's format could not be read: '_RestrictData' …" no longer appear at every start (a
   project whose format really cannot be read still says so).
+
 ## 0.2.276 – 28 Nov 2026 – Coolant liquid on the 4th axis and the trunnion; its six checks in the test tour (task 0347)
 
 - **Coolant liquid on a 4th axis:** with "Liquid on the machine" ticked, the coolant now lies on the turning bar
@@ -57,6 +151,7 @@ installer of that version was built from.
   hand says "Changed since it was checked"; the luff / telescope pieces are numbered; removing a crane removes its
   proposed lift path.
 
+
 ## 0.2.274 – 28 Nov 2026 – Sea fixes: the seabed open over the ground cut, a quicker sea change with spray, Vessel at work after Build (task 0375)
 
 - **Open sea, Detailed, cut-away with the ground:** in the 3D view the plain seabed round the rippled patch no longer
@@ -66,6 +161,7 @@ installer of that version was built from.
 - **Vessel at work after Build:** changing what the vessel does, its speed or a thruster after Build took nothing
   off – the video still showed the vessel as before. Now the built animation is taken off and the app says so:
   press Build & play again.
+
 
 ## 0.2.273 – 28 Nov 2026 – Groundwork for the Fresing assets pack: looks kept inside the project (task 0355)
 

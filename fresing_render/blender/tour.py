@@ -3269,7 +3269,7 @@ def clash_arms(scene, a, seconds: float = 1.0) -> None:
         _joint_step(a, name, k * seconds, seconds, math.radians(deg))
 
 
-@tour_set("clash", "Clash check", "test_clash.step", added="0.2.53", changed="0.2.199")
+@tour_set("clash", "Clash check", "test_clash.step", added="0.2.53", changed="0.2.285")
 def build_clash(b: Build):
     sc = b.scene
     _look("PRODUCT")
@@ -3298,6 +3298,7 @@ def _check_clash(scene):
                                                                            for r in rows[:3]))
     r = rows[0]
     _check({r.label_a, r.label_b} == {"ARM.A", "ARM.B"}, f"the clash is {r.label_a} × {r.label_b}, not the arms")
+    _check(c.in_model == 0, f"{c.in_model} overlaps in the model itself, not 0 (the pins turning in the arms' bores)")
     _check(abs(r.depth * 1000 - CLASH_DEPTH) < 0.2, f"the arms are {r.depth * 1000:.2f} mm deep, not 6.0 mm")
     _check(r.frame_to == scene.frame_end, f"the clash ends at frame {r.frame_to}, not at the end")
     return f"ARM.A × ARM.B, frames {r.frame_from}–{r.frame_to}, {r.depth * 1000:.1f} mm"
@@ -5711,8 +5712,9 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
 stop("clash", MOTION, "clash", "Clash check: two arms meet",
      "Arm B turns into place, then arm A comes down onto it and runs 6 mm into it. 6 Animation > Clash check "
      "lists ARM.A × ARM.B, deepest 6.0 mm at the last frame; that row is clicked: both arms are selected and drawn "
-     "red in the 3D view (their own colour stays in renders).", where="6 Animation > Clash check",
-     since="0.2.53", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_clash,
+     "red in the 3D view (their own colour stays in renders). The pins the arms turn on are not listed, also not "
+     "under 'In the model itself' (no such list shows).", where="6 Animation > Clash check",
+     since="0.2.53", changed="0.2.285", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_clash,
      setup=_clash_setup)
 
 stop("sequence", MOTION, "sequence", "Assembly sequence",

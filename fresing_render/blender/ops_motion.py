@@ -915,7 +915,8 @@ class FRESING_OT_anim_remove(bpy.types.Operator):
         if a is None:
             return {"CANCELLED"}
         if s.anim_baked == a.name:
-            animation.clear_keys(context.scene)
+            animation.clear_keys(context.scene, forget=True)
+        animation.forget_edits(context.scene, a.name)      # its own key changes go with it (0380 row 2)
         s.animations.remove(s.animations_index)
         s.animations_index = max(0, s.animations_index - 1)
         return {"FINISHED"}
@@ -1153,7 +1154,9 @@ class FRESING_OT_anim_build(bpy.types.Operator):
         info = animation.bake(context.scene, a)
         for w in info["warnings"]:
             self.report({"WARNING"}, w)
-        context.scene.fresing.last_message = f"'{a.name}': {info['seconds']:.1f} s, {info['frames']} frames"
+        kept = context.scene.get(animation.KEPT)
+        context.scene.fresing.last_message = (f"'{a.name}': {info['seconds']:.1f} s, {info['frames']} frames"
+                                              + (f" · your own keys of {kept} kept" if kept else ""))
         if self.play and context.screen is not None and not context.screen.is_animation_playing:
             bpy.ops.screen.animation_play()
         return {"FINISHED"}
@@ -1192,18 +1195,92 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_anim_graph(bpy.types.Operator):
+    """Shows the built keys in the Graph Editor to change them by hand: those of the joints that move the selected
+    parts (every built joint when none is selected). The keys sit on each joint's hidden helper, which this shows and
+    selects. The next Build of this animation keeps your change while its steps stay the same; Stop animation lets
+    it go"""
+
+    bl_idname = "fresing.anim_graph"
+    bl_label = "Edit keys in the Graph Editor"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if context.scene is None or not animation.has_keys(context.scene):
+            cls.poll_message_set("Build & play the animation first")
+            return False
+        return True
+
+    def execute(self, context):
+        scene = context.scene
+        motions = animation.graph_targets(scene, context.selected_objects)
+        if not motions:
+            self.report({"WARNING"}, "This animation moves no joint: its keys are on the parts and the camera")
+            return {"CANCELLED"}
+        animation.show_for_graph(scene, motions)
+        area = _graph_area(context)
+        if area is not None:
+            for space in area.spaces:
+                if space.type == "GRAPH_EDITOR":
+                    space.dopesheet.show_only_selected = True
+                    space.dopesheet.show_hidden = True
+            region = next((r for r in area.regions if r.type == "WINDOW"), None)
+            if region is not None:
+                try:
+                    with context.temp_override(area=area, region=region):
+                        bpy.ops.graph.view_all()
+                except RuntimeError:
+                    pass
+        names = ", ".join(j.name for j in scene.fresing.joints if j.motion in motions)
+        where = "in the Graph Editor" if area is not None else "in a Graph Editor (any editor's type menu)"
+        self.report({"INFO"}, f"The keys of {names} are {where}. Drag a key, then Space plays it")
+        return {"FINISHED"}
+
+
+def _graph_area(context):
+    """A Graph Editor of this window, else the timeline turned into one (it comes back with its editor-type menu)."""
+    screen = context.screen
+    if screen is None:
+        return None
+    areas = list(screen.areas)
+    for a in areas:
+        if a.type == "GRAPH_EDITOR":
+            return a
+    for a in areas:
+        if a.type == "DOPESHEET_EDITOR":
+            a.ui_type = "FCURVES"
+            return a
+    return None
+
+
 class FRESING_OT_anim_clear(bpy.types.Operator):
     """Stops the built animation and clears it: the model goes back as it was before Build & play, and the joints
-    can be moved by hand again. Build & play (top left) builds it again"""
+    can be moved by hand again. Keys you changed by hand (Graph Editor, Dope Sheet) go too. Build & play (top left)
+    builds it again"""
 
     bl_idname = "fresing.anim_clear"
     bl_label = "Stop animation"
     bl_options = {"REGISTER", "UNDO"}
 
+    @classmethod
+    def description(cls, context, properties):
+        text = " ".join(cls.__doc__.split())
+        try:
+            scene = context.scene
+            if scene is not None and scene.fresing.anim_baked:
+                text = f"'{scene.fresing.anim_baked}' is built: the joints follow it. " + text
+                ed = animation.edited_text(scene)         # 0380 row 27: say which of your own changes go
+                if ed:
+                    text += f". {ed}"
+        except Exception:  # noqa: BLE001 - a tooltip never fails
+            pass
+        return text
+
     def execute(self, context):
         if context.screen is not None and context.screen.is_animation_playing:
             bpy.ops.screen.animation_cancel(restore_frame=False)
-        animation.clear_keys(context.scene)
+        animation.clear_keys(context.scene, forget=True)      # the one action that lets your key changes go
         context.scene.frame_set(1)
         return {"FINISHED"}
 
@@ -1542,7 +1619,7 @@ CLASSES = (
     FRESING_OT_shot_save, FRESING_OT_shot_apply, FRESING_OT_shot_update, FRESING_OT_shot_remove,
     FRESING_OT_anim_add, FRESING_OT_anim_remove, FRESING_OT_block_add, FRESING_OT_block_remove,
     FRESING_OT_block_move, FRESING_OT_block_duplicate, FRESING_OT_block_target, FRESING_OT_anim_build,
-    FRESING_OT_anim_fit_camera, FRESING_OT_anim_clear,
+    FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear,
     FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_queue_remove,
     FRESING_OT_queue_start_later, FRESING_OT_queue_start_cancel, FRESING_OT_queue_start_now,
     FRESING_OT_queue_open, FRESING_OT_queue_log, FRESING_OT_open_file, FRESING_OT_show_in_folder,

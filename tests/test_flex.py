@@ -731,6 +731,8 @@ def test_model_update_keeps_the_hoses(hoses):
     cyl.enabled = False
     old = {it.name: it.cad_length for it in flex.items(sc)}
     old_parts = {it.part.name for it in flex.items(sc)}
+    for it in flex.items(sc):
+        it.part["fr_test_old"] = True                    # the old revision's objects (names stay: task 0390)
     root = next(r for r in build.model_roots(sc))
     assert bpy.ops.fresing.import_step(filepath=HOSES_B, quality="draft", update_root=root.name) == {"FINISHED"}
     update()
@@ -747,7 +749,7 @@ def test_model_update_keeps_the_hoses(hoses):
     assert not cyl.enabled and (mod is None or not mod.show_viewport)       # off: its new CAD shape shows
     cyl.enabled = True
     for it in flex.items(sc):                                # on the new parts, with their modifiers
-        assert it.part is not None and it.part.name in sc.objects and it.part.name not in old_parts
+        assert it.part is not None and it.part.name in sc.objects and "fr_test_old" not in it.part
         assert it.part.get(build.PROP_NAME) in HOSE_NAMES and it.part.modifiers.get(flex.MOD) is not None
         assert it.a_part.name in sc.objects and it.b_part.name in sc.objects
         assert flex.status(sc, it) == ("follows the motion", "OK")
@@ -1145,11 +1147,14 @@ def test_model_update_keeps_the_chains(chains):
     it.radius = 0.085                                        # set by hand: stays
     flex.swap_ends(sc, flex.find(sc, "CHAIN Y.ASM"))
     old_parts = {o.name for o in flex.flex_parts(sc)}
+    for o in flex.flex_parts(sc):
+        o["fr_test_old"] = True                          # the old revision's objects (names stay: task 0390)
     root = build.model_roots(sc)[0]
     assert bpy.ops.fresing.import_step(filepath=CHAINS, quality="draft", update_root=root.name) == {"FINISHED"}
     update()
     assert [i.name for i in flex.items(sc)] == ["CHAIN X.ASM", "CHAIN Y.ASM", "CHAIN Z.ASM"]
-    assert not (old_parts & {o.name for o in flex.flex_parts(sc)}) and len(flex.flex_parts(sc)) == 62
+    assert not [o for o in flex.flex_parts(sc) if "fr_test_old" in o]
+    assert old_parts == {o.name for o in flex.flex_parts(sc)} and len(flex.flex_parts(sc)) == 62
     x, y, z = flex.items(sc)
     assert z.radius == pytest.approx(0.085) and x.radius == pytest.approx(0.08, abs=1e-6)
     assert y.a_part.get(build.PROP_NAME) == "CHAIN BRACKET Y MOVING"       # still swapped
