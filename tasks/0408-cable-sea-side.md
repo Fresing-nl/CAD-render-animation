@@ -1,6 +1,6 @@
 # 0408 – Cable-lay line round 2, sea side: the catenary's start never jumps, noisy CAD cables read, the seabed corner rounded
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0408-cable-sea-side`
+**Who:** worker · **Status:** running · **Branch:** `claude/beautiful-shannon-6xm87h` (the web session's branch)
 **Started by:** lead, 29 Nov 2026 (0374's open points 1, 2, 5 – the owner's main goal is the cable-lay line) ·
 **Model:** Opus · effort High (+ an independent tester helper, as 0374)
 **Area:** Flex + Paths (cables), sea side: `core/catenary.py`, `blender/paths_sea.py`, `blender/paths.py` (only the
