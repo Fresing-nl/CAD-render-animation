@@ -69,7 +69,95 @@ def _studio_pixels(width: int = 2048, height: int = 1024) -> np.ndarray:
     return np.concatenate([img, alpha], axis=2)
 
 
-def studio_image() -> bpy.types.Image:
+# --------------------------------------------------------------------------
+# Pictures from the Fresing assets pack (task 0361): the same names, today's pictures the free fallback
+# --------------------------------------------------------------------------
+
+PHOTO_PREFIX = "fresing:"       # a 360° photo setting that names the pack's photo ``hdri:<id>``, not a file
+
+
+def _scene(scene):
+    return scene if scene is not None else getattr(bpy.context, "scene", None)
+
+
+def _image(idb):
+    return idb if isinstance(idb, bpy.types.Image) and idb.size[0] > 0 else None
+
+
+def pack_light(kind: str, scene=None):
+    """The pack's picture of the light ``kind`` (``light:<kind>``): the project's own copy, or brought now (packed at
+    2k inside the project, task 0355) when the project uses the pack; None = build today's picture."""
+    sc = _scene(scene)
+    if sc is None:
+        return None
+    from . import assets
+    return _image(assets.get(sc, "light:" + kind).datablock)
+
+
+def photo_id(path: str) -> str:
+    """The pack's 360° photo a setting names (``fresing:test_hall`` -> ``test_hall``), or ''."""
+    if isinstance(path, str) and path.startswith(PHOTO_PREFIX):
+        return path[len(PHOTO_PREFIX):].strip()
+    return ""
+
+
+def pack_photo(code_id: str, scene=None):
+    """The image of the pack's 360° photo ``hdri:<code_id>``. The user picked it, so it is brought whatever the
+    project's source (only with the switch on and the pack there); without it, its fallback's light picture
+    (``light:OVERCAST``) or None. Never raises."""
+    sc = _scene(scene)
+    if sc is None or not code_id:
+        return None
+    from . import assets
+    full = "hdri:" + code_id
+    try:
+        a = assets.get(sc, full)
+        img = _image(a.datablock)
+        if img is not None:
+            return img
+        reg = assets.registry()
+        if assets.use_pack() and reg.has(full) and (full, reg.version) not in assets.STATE["refused"]:
+            img = _image(assets.bring(sc, full))
+            if img is not None:
+                return img
+        fb = a.code_id if a.id.startswith("light:") else ""
+        return look_image(fb, sc) if fb in LOOK_IMAGES else None
+    except Exception as exc:  # noqa: BLE001 - a missing photo shows the studio light, never a traceback
+        print("Fresing Render (world): the Fresing photo", code_id, "–", exc)
+        return None
+
+
+def photo_brought(code_id: str, scene=None) -> bool:
+    """True when the project holds the pack's photo ``hdri:<code_id>`` (brought now if needed) – not its fallback."""
+    sc = _scene(scene)
+    if sc is None or pack_photo(code_id, sc) is None:
+        return False
+    from . import assets
+    return assets.own_copy(sc, "hdri:" + code_id) is not None
+
+
+def pack_photos(scene=None) -> list:
+    """(setting value, label, picker picture path) of every 360° photo of the pack – the Backgrounds level
+    "Fresing". Empty without the pack or with the switch off (Fresing Settings > Assets)."""
+    from . import assets
+    try:
+        reg = assets.registry()
+        if reg.pack is None or not assets.use_pack():
+            return []
+        out = []
+        for a in sorted(reg.items("hdri"), key=lambda x: x.code_id):
+            label = a.code_id.replace("_", " ").strip().capitalize()
+            pic = reg.pack.path(a.picture) if a.picture else ""
+            out.append((PHOTO_PREFIX + a.code_id, f"{label}  ·  Fresing", pic))
+        return out
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def studio_image(scene=None) -> bpy.types.Image:
+    img = pack_light("STUDIO", scene)
+    if img is not None:
+        return img
     img = bpy.data.images.get(STUDIO_IMAGE)
     if img is not None and img.size[0] > 0:
         return img
@@ -85,7 +173,12 @@ LOOK_IMAGES = {"PRODUCT": ("FR Light product studio", 2048), "WHITE": ("FR Light
                "DARK": ("FR Light dark studio", 2048), "OVERCAST": ("FR Light overcast sky", 1024)}
 
 
-def look_image(kind: str) -> bpy.types.Image:
+def look_image(kind: str, scene=None) -> bpy.types.Image:
+    """The light picture of a look: the pack's under the same name when the project uses the pack (task 0361),
+    else today's, made once and kept inside the project file."""
+    img = pack_light(kind, scene)
+    if img is not None:
+        return img
     name, w = LOOK_IMAGES[kind]
     img = bpy.data.images.get(name)
     if img is not None and img.size[0] > 0:
@@ -101,9 +194,11 @@ def look_image(kind: str) -> bpy.types.Image:
 # World node tree
 # --------------------------------------------------------------------------
 
-def _load_hdri(path: str):
+def _load_hdri(path: str, scene=None):
     if not path:
         return None
+    if photo_id(path):
+        return pack_photo(photo_id(path), scene)
     path = bpy.path.abspath(path)
     if not os.path.isfile(path):
         return None
@@ -113,7 +208,8 @@ def _load_hdri(path: str):
     return bpy.data.images.load(path, check_existing=True)
 
 
-def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: float, sun_elev_deg: float, y: float):
+def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: float, sun_elev_deg: float, y: float,
+                scene=None):
     """Create a light source branch; returns its colour output socket."""
     if kind == "SKY":
         sky = nt.nodes.new("ShaderNodeTexSky")
@@ -154,11 +250,11 @@ def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: fl
         nt.links.new(ground.outputs["Result"], bg.inputs["Color"])
         return bg.outputs["Background"]
 
-    img = _load_hdri(hdri_path) if kind == "HDRI" else None
+    img = _load_hdri(hdri_path, scene) if kind == "HDRI" else None
     if kind in LOOK_IMAGES:
-        img = look_image(kind)
+        img = look_image(kind, scene)
     if img is None:
-        img = studio_image()
+        img = studio_image(scene)
     coord = nt.nodes.new("ShaderNodeTexCoord")
     coord.location = (-900, y)
     mapping = nt.nodes.new("ShaderNodeMapping")
@@ -206,7 +302,8 @@ def apply(scene, settings) -> None:
         from . import weather_sky
         light = weather_sky.world_branch(nt, scene, s, 0)
     else:
-        light = _env_branch(nt, light_kind, light_path, s.light_rotation, s.light_strength, s.sun_elevation, 0)
+        light = _env_branch(nt, light_kind, light_path, s.light_rotation, s.light_strength, s.sun_elevation, 0,
+                            scene=scene)
 
     scene.render.film_transparent = bg_mode == "TRANSPARENT"
 

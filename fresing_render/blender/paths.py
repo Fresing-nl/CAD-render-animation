@@ -2150,13 +2150,15 @@ def _note(scene, item, res: dict, first) -> list[str]:
                 found.append((f"goes {math.degrees(float(wrap[int(np.argmax(wide)), i])):.0f}° round '{c.name}'{at} "
                               f"(drawn: {math.degrees(float(c.wrap_cad)):.0f}°): check its side and the order of the "
                               "contacts", frame(k)))
-        if item.mbr > 0.0:
-            i, radius = P.tightest([P.Wheel(None, None, radius_of(item, c), int(c.side)) for c in wheels],
-                                   wrap.max(axis=0))
+        from . import kinds                     # task 0376 row D: not on the CAD model's own sheaves; Ø and D/d
+        checked = [i for i, on in enumerate(kinds.mbr_checked(item, wheels)) if on]
+        if item.mbr > 0.0 and checked:
+            j, radius = P.tightest([P.Wheel(None, None, radius_of(item, wheels[i]), int(wheels[i].side))
+                                    for i in checked], wrap.max(axis=0)[checked])
+            i = checked[j] if j >= 0 else -1
             if i >= 0 and radius < float(item.mbr) - 1e-6:
                 k = int(rows[int(np.argmax(wrap[:, i] >= math.radians(1.0)))])
-                found.append((f"bends tighter than its smallest bend (MBR {_mm(item.mbr)} mm) at "
-                              f"'{wheels[i].name}': {_mm(radius)} mm", frame(k) if first is not None else 0))
+                found.append((kinds.mbr_words(item, wheels[i].name, radius, _mm), frame(k) if first is not None else 0))
     sea_notes = res.get("sea_notes", ())
     if res.get("sea") is not None:              # only where the cable is shown; a hang-off let go lies (task 0125)
         from . import paths_sea as _sea

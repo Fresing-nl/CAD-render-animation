@@ -54,10 +54,20 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 29 Nov 2026
 
 **What changed:**
+- Row 5: in the Client view a lead motion over a built animation sets the Build aside (`scene["fr_lead_rebuild"]`) instead
+  of losing it; **Back to start** builds it again (`lead_motions.rebuild`). While set aside, the Play slot shows
+  "Back to start to play" (`ui_left.play_button`). No new `lock.ALLOWED` entry was needed (`fresing.lead_back_to_start` is allowed).
+- Row 8: `ui_left.messages` draws the look-only note and `last_message` under Live preview in every workspace.
+- Row 28: `ui.py` skips `last_message` when it equals the report title; Play shows **Pause** while playing.
+- Guide: Client view section.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (Linux web machine, test crane): 3 new tests in `tests/test_lead_motions.py` (one per row); the
+related test files pass; full GitHub run of the branch green (38.8 min, run on the `[full run]` commit).
+Not done: screenshots with `tools/ui_screens.py`, no PC-check line / tour stop / function-list entry (no new function).
 
 **Open points / follow-up tasks:**
+* The message row adds a line when there is something to say (not a fixed always-drawn row).
+* The Build comes back at Back to start only; Play pressed before that does nothing useful.

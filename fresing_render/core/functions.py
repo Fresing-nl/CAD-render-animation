@@ -86,6 +86,7 @@ _COMMON = (
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
+    "view.size",                     # task 0395: the selection's size, in the Measure drop-down
 )
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
@@ -155,7 +156,7 @@ TASK_WORKSPACES = {
         "joints.move", "poses.pose",
         "machines.cylinder", "machines.mechanism", "machines.waycover", "machines.waycover_two", "machines.hoses",
         "machines.chains", "flex.draw_hose", "flex.draw_chain", "flex.replace_cad", "flex.avoid", "flex.route",
-        "flex.kinds", "flex.chain_types", "machines.tracks", "panel.setup_window",
+        "flex.kinds", "flex.chain_types", "flex.id_band", "flex.chain_fill", "machines.tracks", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.motor", "animation.build", "animation.clash",
         "scene.camera", "scene.render_view",
         "looks.rules", "looks.rule_sets", "looks.adjust",      # task 0391 (owner 29 Nov): the groups list stays
@@ -208,6 +209,8 @@ READING = {
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
+    "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
+    "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
 }
 
 
@@ -522,7 +525,13 @@ fn(id="flex.kinds", title="Hose and cable kinds, colours and standard sizes", fa
    pccheck=("motion.flex_kinds",), since="0.2.182")
 fn(id="flex.chain_types", title="Drag chain types: open, closed, half-open, steel", family="machines",
    panel="FRESING_PT_flex", prop="chain_kind", text="Type", guide="chain-types", tour=("chain_types",),
-   pccheck=("motion.flex_kinds",), since="0.2.182")
+   pccheck=("motion.flex_kinds",), since="0.2.182", changed="0.2.288")
+fn(id="flex.id_band", title="A hydraulic hose's ID band near each end", family="machines", panel="FRESING_PT_flex",
+   prop="id_band", text="ID band", guide="flex-id-band", tour=("flex_kinds",), pccheck=("motion.flex_kinds",),
+   since="0.2.288")
+fn(id="flex.chain_fill", title="Cables drawn inside an open drag chain", family="machines", panel="FRESING_PT_flex",
+   prop="fill_cables", text="Cables inside", guide="chain-fill", tour=("chain_types",),
+   pccheck=("motion.flex_kinds",), since="0.2.288")
 fn(id="machines.tracks", title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
    button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87")
 
@@ -537,7 +546,7 @@ fn(id="paths.draw_cable", short="Draw a cable", title="Draw a cable route by cli
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.cable_kinds", title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",
-   tour=("flex_kinds",), pccheck=("motion.flex_kinds",), since="0.2.182")
+   tour=("flex_kinds",), pccheck=("motion.flex_kinds",), since="0.2.182", changed="0.2.288")
 fn(id="offshore.served_cable", title="Served cable look: yarn and marker spirals", family="offshore",
    panel="FRESING_PT_cables", prop="look", guide="served-cable", tour=("served",),
    pccheck=("looks.served_cable",), since="0.2.116")
@@ -834,6 +843,17 @@ fn(id="view.measure", short="Measure", title="Measure in the 3D view: distance, 
    pccheck=("view.measure",), since="0.2.244", headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 90, "read the size off the drawing or measure it in the CAD program and type it in"))
+# task 0395: the selection's size in the Measure drop-down; File > Export mesh… (STL / OBJ / glTF)
+fn(id="view.size", short="Size", title="The size of what is selected: X × Y × Z of the box round its shown parts",
+   family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure_size_copy", guide="measure-size",
+   tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
+   workspaces=_WORK + ("client", "lifting"),
+   manual_estimate=("use", 60, "read the overall size off the drawing or the CAD program"))
+fn(id="import.export_mesh", short="Export mesh", title="Export mesh: STL, OBJ or glTF of the selection or the whole "
+   "model", family="import", panel="TOPBAR_MT_file", button="fresing.export_mesh", text="Export mesh…",
+   guide="export-mesh", tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
+   workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 300, "open the model in another program and export it from there"))
 fn(id="animation.lead_motion_step", short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
    pccheck=("motion.lead_motion",), since="0.2.236", workspaces=_WORK + ("lifting",))

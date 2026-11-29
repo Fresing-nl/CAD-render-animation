@@ -1830,7 +1830,8 @@ def motion_flex_avoid(ctx):
            "the tube is drawn that thick, each kind has its own look (one shared material per kind and colour), a "
            "number typed by hand makes the size Custom. On the gantry a drawn drag chain is open, closed, half-open and "
            "steel in turn: links one pitch apart, its moving end on its bracket as X travels. A small processor render "
-           "of the six hoses")
+           "of the six hoses. Task 0376: the hydraulic hose gets a red ID band near each end (its look draws it, the "
+           "tube knows its length); open, half-open and steel chains have cables inside, a closed one none")
 def motion_flex_kinds(ctx):
     import numpy as np
 
@@ -1854,6 +1855,7 @@ def motion_flex_kinds(ctx):
         _check(not it.problem, f"'{name}': {it.problem}")
     _check(worst < 1e-4, f"a hose is drawn {worst * 1000:.2f} mm off its size's diameter")
     _check(len(looks) == len(names), "two kinds share one look")
+    band = tour._band_check(scene, _banded(scene, names))          # task 0376: the ID band
     it = flex.find(scene, names[2])
     it.diameter = it.diameter + 0.001
     _check(it.size == "CUSTOM", "a diameter typed by hand did not make the size Custom")
@@ -1890,9 +1892,20 @@ def motion_flex_kinds(ctx):
             chord = max(chord, float(np.abs(np.linalg.norm(np.diff(pins, axis=0), axis=1) - it.pitch).max()))
             end = max(end, float(np.linalg.norm(pins[-1] - drawn.world_spot(it.b_part, it.b_point, (1, 0, 0))[0])))
             _check(not it.problem, f"{kid.lower()} chain, X at {x * 1000:.0f} mm: {it.problem}")
+            faces = tour._fill_faces(scene, it)        # task 0376: cables inside an open chain
+            _check((faces > 0) == (kid != "CLOSED"), f"the {kid.lower()} chain has {faces} cable faces inside")
     _check(chord < 1e-5 and end < 1e-4, f"chain types: links {chord * 1000:.4f} mm off, end {end * 1000:.3f} mm off")
-    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; 4 chain types: links to {chord * 1000:.4f} mm; "
-            f"render {info['seconds']} s")
+    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; {band}; 4 chain types: links to "
+            f"{chord * 1000:.4f} mm, cables inside the open ones; render {info['seconds']} s")
+
+
+def _banded(scene, names):
+    """Task 0376: the kind row's hydraulic hose with the tour's red ID band."""
+    from ..blender import flex, tour
+    it = flex.find(scene, tour.KIND_BAND[0])
+    _check(it is not None and it.name in names, "the hydraulic hose of the kind row is missing")
+    it.id_band = tour.KIND_BAND[1]
+    return it
 
 
 @line("motion.paths", "A cable runs over sheaves, rollers and a chute", "0.2.80",
@@ -2954,6 +2967,68 @@ def view_measure(ctx):
         times.append((time.perf_counter() - t0) * 1000.0)
     ctx.metric("mouse_move", max(times), "ms")
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm; follows a moved part"
+
+
+@line("view.size_export", "Size line and File > Export mesh (STL / OBJ / glTF)", "0.2.291",
+      what="On the test crane: the base selected reads 'Size: 5 000 × 3 000 × 500 mm' in Measure; the whole crane goes "
+           "out as an STL in mm (every shown triangle, a hidden part left out), as an OBJ and a .glb with the looks' "
+           "colours and no picture; nothing of the export stays in the project")
+def view_size_export(ctx):
+    import json
+    import struct
+    import time
+
+    import bpy
+
+    from ..blender import build, measure, ops_export_mesh
+    scene = ctx.fresh(CRANE_A)
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    base = next(o for o in scene.objects if o.get("fr_name") == "BASE")
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    scene.fresing_measure.units = "MM"
+    t0 = time.perf_counter()
+    text = measure.size_line(bpy.context)
+    ctx.metric("size", (time.perf_counter() - t0) * 1000.0, "ms")
+    _check(text == "Size: 5 000 × 3 000 × 500 mm", f"the base reads '{text}', its drawing says 5 000 × 3 000 × 500 mm")
+    cover = next(o for o in scene.objects if o.get("fr_name") == "COVER")
+    cover.hide_set(True)
+    folder = os.path.join(ctx.work, "export mesh é")
+    os.makedirs(folder, exist_ok=True)
+    try:
+        shown = [o for o in build.iter_parts(scene) if o.visible_get() and len(o.data.polygons)]
+        want = 0
+        for o in shown:
+            o.data.calc_loop_triangles()
+            want += len(o.data.loop_triangles)
+        stl = os.path.join(folder, "crane.stl")
+        t0 = time.perf_counter()
+        res = bpy.ops.fresing.export_mesh(filepath=stl, fmt="STL", what="MODEL", units="MM")
+        ctx.metric("stl", (time.perf_counter() - t0) * 1000.0, "ms")
+        _check(res == {"FINISHED"} and os.path.isfile(stl), "Export mesh wrote no STL")
+        with open(stl, "rb") as fh:
+            fh.read(80)
+            n = struct.unpack("<I", fh.read(4))[0]
+        _check(n == want, f"the STL has {n} triangles, the shown parts {want} (the hidden cover must stay out)")
+    finally:
+        cover.hide_set(False)
+    obj = os.path.join(folder, "crane.obj")
+    _check(bpy.ops.fresing.export_mesh(filepath=obj, fmt="OBJ", what="MODEL", units="M") == {"FINISHED"},
+           "Export mesh wrote no OBJ")
+    with open(os.path.join(folder, "crane.mtl"), encoding="utf-8") as fh:
+        mtl = fh.read()
+    _check("Kd" in mtl and "map_" not in mtl, "the OBJ's materials have no colour, or name a picture")
+    glb = os.path.join(folder, "crane.glb")
+    _check(bpy.ops.fresing.export_mesh(filepath=glb, fmt="GLB", what="MODEL", units="M") == {"FINISHED"},
+           "Export mesh wrote no .glb")
+    with open(glb, "rb") as fh:
+        data = fh.read()
+    doc = json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]])
+    _check(doc.get("materials") and not doc.get("images"), "the .glb has no materials, or holds a picture")
+    left = [s.name for s in bpy.data.scenes if s.name.startswith(ops_export_mesh.SCENE)]
+    _check(not left, "the export's temporary scene stayed in the project")
+    return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
 @line("motion.lead_motion", "Lead motions: one slider per function", "0.2.236",

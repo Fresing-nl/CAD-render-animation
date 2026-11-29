@@ -39,7 +39,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TIMES = os.path.join(ROOT, "tools", "ci_times.json")
-PYTEST_GROUPS = 8                                  # task 0063: 4 groups took 8-14 min; task 0108: 7 groups 7-14 min, 9 plan ~10
+PYTEST_GROUPS = 10                                 # task 0063: 4 groups 8-14 min; 0108: 7 groups 7-14; 0383: 8 (18-38 min, group 3 hit the 40-min job limit twice); 0386: 10
                                                    # (slowest of 3 runs); task 0383: 8 – one full run fits GitHub Free's 20
                                                    # jobs at once (8 pytest + 1 demo + the real-app groups + build)
 DEMO_GROUPS = 1                                    # task 0145: the demo's checks after one make (task 0247: ~5 min)
@@ -190,6 +190,9 @@ REALPACK_TESTS = "tests/real_pack/"                        # the with-pack tests
 SELFTEST_FILES = {"fresing_render/selftest.py"}            # the packaged self-test runs in the lane run too
 LANE_GROUP_SECS = 600.0                                    # a lane run's pytest groups: about 10 minutes each
 LANE_SKIP_REALAPP = {"pccheck", "pccheck2", "pccheckheavy", "tour", "tour2"}   # cover everything: full run only
+# Task 0386: every catch-up (= every merge to main) runs the PC check (Full, both halves) and the test tour (both halves)
+# on the merged code – the owner often installs only every 4-10 updates. Looked up by test name, never by group name.
+CATCHUP_ALWAYS = ("pccheck", "pccheck2", "tour", "tour2")
 # Task 0383: shared files that every feature task appends its own entries to (the function list, the test tour, the PC
 # check, the CI counts). When MAIN brings one in a catch-up, it ran every test on main already; what is new is only its
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).
@@ -328,8 +331,15 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
                  "minutes": round(g["secs"] / 60, 1)}
                 for g in pytest_groups(fs, secs, n=n, selftest=selftest_on, prefix=prefix)]
 
+    if catchup:
+        new = set(CATCHUP_ALWAYS) - real
+        real |= set(CATCHUP_ALWAYS)
+        if new:
+            why.append(f"every merge runs the PC check and the test tour: real app {', '.join(sorted(new))}")
     groups = {k: v for k, v in ci_real_app.GROUPS.items()}
-    realapp = [{"name": g, "tests": ",".join(ts)} for g, ts in groups.items() if real & set(ts)]
+    jobs = times.get("jobs", {})
+    realapp = [{"name": g, "tests": ",".join(ts), "minutes": jobs.get(REAL_APP_JOB + g, 0.0)}
+               for g, ts in groups.items() if real & set(ts)]
     plan = {"full": False, "why": why,
             "pytest": regroup(plain, PYTEST_GROUPS, selftest, ""),
             "demo": regroup(sorted(demo_set), DEMO_GROUPS, False, "demo "),
@@ -339,9 +349,10 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             "realpack": realpack}
     if catchup:
         for k in ("pytest", "demo", "realapp"):
-            plan[k] = slowest_first(plan[k]) if k != "realapp" else plan[k]
-        if not (plan["pytest"] or plan["demo"] or plan["realapp"] or plan["windows"]):
-            plan["why"].append("no test file names what main brought: the build and its documentation checks only")
+            plan[k] = slowest_first(plan[k])
+        if not (plan["pytest"] or plan["demo"] or plan["windows"]) and real == set(CATCHUP_ALWAYS):
+            plan["why"].append("no test file names what main brought: the build, its documentation checks, the PC "
+                               "check and the test tour")
         return plan
     if not (plan["pytest"] or plan["demo"] or plan["realapp"] or plan["windows"] or plan["realpack"]):
         return {"full": True, "why": ["no test is named by the changed files: everything"]}
