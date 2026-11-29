@@ -55,10 +55,57 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Opus, effort Medium), 29 Nov 2026. Branch `task/0381a-hide-viewport`.
 
 **What changed:**
+- **Row A:** `logic.set_visible_flags` (every app Hide, Show only, Show all, left out / excluded, Restore, visibility
+  sets) now also sets `hide_viewport` ("Disable in viewports") with the eye and the render flag. A part hidden by hand in
+  Blender (H, Full access) keeps only its eye (`logic.app_disabled` tells them apart: an app hide also has
+  `hide_render`). While a built animation keys a part's visibility (`fr_anim_hide`), its keys own `hide_viewport`.
+  Decals hide with their part by drivers that read it: a part that leaves Blender's update no longer re-runs them, so
+  `set_visible_flags` tags such children (found by `test_decals.py`).
+- **Row B:** two helpers in `logic.py`: `world(ob)` (a part's world place worked out from the nearest evaluated parent –
+  right also for a disabled part) and `awake(scene)` / `@reads_hidden` (the app's disabled parts join the scene updates
+  for a moment, eye still shut, disabled again after). Used where hidden parts' places are read:
+  - **joints / copies / model update:** `joints.cad_pose` runs awake – every joint edit (`create`, `set_axis`, `swap`,
+    take out), Copy, and the model update's rebuild read the CAD pose there (a hidden part showed the place it had when
+    hidden: 0.5 m off in the test, and a joint would have stored its rest place there);
+  - **welds:** `welds.find`, `rebuild`, `carry_over`; `weld_cad.detect`, `carry_over` (the weld source body is always
+    left out, so always disabled);
+  - **lifting:** the load's mass / CoG, top, bottom and radius read `logic.world`;
+  - **measure:** `world_picks` (every frame change) reads `logic.world` – a measurement on a hidden part follows it;
+  - **sea / deck model box** (`surroundings._model_box`, counts hidden parts on purpose) and **exploded views**
+    (`states.explode`, a shown subassembly's hidden parts) run awake.
+  - Checked and left as they are: clash (hidden parts are read but masked by `hide_render`; excluded filtered), web 3D
+    (shown parts only), `flex.read_places` / `paths` (already chain-safe `_world`), sequence (filters hidden), model
+    update records (CAD matrices, no `matrix_world`), cameras / bounds (shown parts).
+- **Row C:** PC check Stress line `stress.drag_hidden` "Stress model: dragging a joint with half hidden" (the fasteners
+  hidden, the slew joint dragged with them eye-only and disabled, then all shown). Saved projects keep `hide_viewport`;
+  an older project (eye only) gets it at load (`logic.sync_disabled` in `handlers._on_load`; only objects with the eye
+  shut AND not rendered, i.e. app hides).
+- Guide (2 Structure, Hide): one paragraph "Hiding makes a big model faster". `CLAUDE.md` section 8: one note.
+- **Not done:** a tour stop / function-list entry – nothing new to click (Hide is the same button). `lock.ALLOWED` not
+  needed. The brief named `pccheck/heavy.py`; the Stress lines live in `pccheck/stress.py`, so the line went there.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Intel Xeon, no graphics card; Blender 5.2.3 as a Python module):
+- `tests/test_hide_viewport.py` (11 tests, one per row / kind of read): Hide / Show all / left out / Restore set and
+  clear `hide_viewport`; a hand hide keeps only the eye; `world` follows a moved joint while `matrix_world` is stale;
+  awake nests and gives back; the CAD pose reads a hidden part's CAD place (**fails without the fix**: 0.5 m off);
+  a measurement on a hidden part follows it (fails before: Blender's place is stale); a saved project keeps them
+  disabled; an older one (eye only) is disabled on opening (fails before: no sync); the readers are wrapped.
+- Area tests locally: copy, joints, lifting (+ path / zones app), measure, model update, phase2, surroundings, welds,
+  weld_cad, decals, blender, fade, animation edits – 333 passed.
+- **Stress model (11,228 parts, 4,876 bolts / nuts / washers), full size:** drag step **14.6 ms** all shown ·
+  **13.9 ms** with the fasteners hidden with the eye (the old way) · **9.3 ms** with them disabled (new) – 33 % less
+  than the old hide. The line takes 43.6 s here (hiding and showing 4,876 parts); `stress.drag` 13.5 ms, playback
+  23.4 ms/frame. Small model: 1.35 / 2.0 / 2.2 ms.
+- GitHub: see the run count below.
 
 **Open points / follow-up tasks:**
+- `machining.sample` reads the workpiece and bits as they are: a user who hides the workpiece or a bit gets its place
+  from before it was hidden (rare; not changed). `trails`, `flex.candidates` read hidden links' places (low).
+- **Shared files touched this wave:** `measure.py` (0395's) one line, `surroundings.py` (0361's) a decorator above
+  `_model_box`, `joints.py` `cad_pose`, `handlers.py` `_on_load` one block – small, each in its own spot.
+- Hiding 4,876 parts one by one takes ~20 s on the web machine (`hide_set` per object); a faster bulk hide is possible.
+- **Owner's check:** after the update, PC check > Stress: send the line "Stress model: dragging a joint with half
+  hidden" (expected on your PC: about 6 ms disabled against 9 ms with the eye – an expectation from 1.5 x).
