@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.282 – 29 Nov 2026 – The project's "in use" file goes when you quit (task 0394)
+
+- **Closing Fresing Render now frees your project for colleagues at once.** Until now, File > Quit (or the window's X)
+  left the small file `<project>.blend.inuse` next to a saved project, and a colleague on the shared folder saw
+  "in use by …" for up to 15 minutes. Now the file is removed when the app closes – also when you quit with changes
+  you chose not to save, or while a render is running. A colleague's own "in use" file is never touched. After a crash
+  the file still stays, and still counts as free after 15 minutes.
+
 ## 0.2.281 – 29 Nov 2026 – The 3D page window shows its Export button (task 0393)
 
 - Make > 3D page: **Export…**, **Open page** and the folder button are now the first buttons, right under the first lines, so they are never below the window's edge – whatever the settings under them hold (lead motions, Film ticks, views).
