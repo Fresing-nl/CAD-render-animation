@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.289 – 29 Nov 2026 – Coolant liquid: Esc stops the playback only, Flow starts the work-out (task 0392)
+
+- **Esc no longer stops the liquid.** While the coolant liquid is being worked out, Esc stops the playback as it does
+  everywhere else; only **Cancel** stops the work-out.
+- **Flow acts like the other liquid settings.** Changing Flow after the liquid was worked out now starts the
+  work-out again by itself, instead of only saying "Not worked out for this Build yet".
+- Cancel's tooltip and the guide now say that the work-out starts again when you build again, change a setting or
+  press Work out the liquid.
+
 ## 0.2.288 – 29 Nov 2026 – Hoses and cables: ID bands, cables inside drag chains, CAD ropes and links (task 0376)
 
 - **ID band on hydraulic hoses.** A hydraulic hose can carry a coloured band near each end (4 Motion > Hoses and drag
