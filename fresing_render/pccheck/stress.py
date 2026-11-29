@@ -756,7 +756,7 @@ def _drag_ms(scene, j, steps: int = 40) -> float:
     return sum(times) / len(times)
 
 
-@stress_line("stress.drag_hidden", "Stress model: dragging a joint with half hidden", 6, 15, requires=("stress.build",),
+@stress_line("stress.drag_hidden", "Stress model: dragging a joint with half hidden", 30, 90, requires=("stress.build",),
              what="The bolts, nuts and washers hidden (Hide, as in 2 Structure), then the crane's slew joint dragged as "
                   "in the line above – once with them only out of sight (the eye, as the app hid them before), once disabled in "
                   "the viewports as the app hides them now; shown again at the end",
