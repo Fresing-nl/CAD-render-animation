@@ -243,8 +243,6 @@ def register():
     hover.register()
     from .blender import joint_show
     joint_show.register()                    # task 0290: a clicked joint shows its arrow and what it moves
-    from .blender import waycover
-    waycover.register()                      # task 0035: one-cover projects open with it in the list
     from .blender import copy as copy_paste
     copy_paste.register()                    # task 0293: a new or opened project forgets what was copied
     vessel_motion.register()
@@ -348,8 +346,6 @@ def unregister():
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
-    from .blender import waycover
-    waycover.unregister()
     from .blender import copy as copy_paste
     copy_paste.unregister()
     linkages.unregister()

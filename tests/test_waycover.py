@@ -539,30 +539,18 @@ def test_eight_sections(tmp_path):
     assert not res["warnings"], res["warnings"]
 
 
-def test_old_one_cover_project_opens_as_the_first_cover(scene, tmp_path):
-    """A project saved before task 0035 keeps its cover in ``scene.fresing.waycover``: it opens as the first item of
-    the list, with the same joints, ratios, limits and motion."""
-    rest = positions(scene)
-    set_up(scene)                                   # no list yet: written to the single cover, as 0.2.28 … did
-    assert not len(scene.fresing.waycovers) and scene.fresing.waycover.axis == "X axis"
-    before = {j.name: (j.follows, round(j.couple_ratio, 6), j.use_limits, round(j.slide_min, 6),
-                       round(j.slide_max, 6)) for j in scene.fresing.joints}
-    path = str(tmp_path / "old.blend")
+def test_the_first_cover_goes_straight_into_the_list(scene, tmp_path):
+    """Task 0350a: no single cover beside the list any more – the first cover written is the list's first item, and
+    it is kept through saving and opening."""
+    set_up(scene)
+    assert len(scene.fresing.waycovers) == 1 and scene.fresing.waycovers[0].axis == "X axis"
+    assert not hasattr(scene.fresing, "waycover") and not hasattr(waycover, "migrate")
+    path = str(tmp_path / "one.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
-    assert len(sc.fresing.waycovers) == 1 and not sc.fresing.waycover.axis and not len(sc.fresing.waycover.sections)
-    c = sc.fresing.waycovers[0]
-    assert c.axis == "X axis" and abs(c.total - 0.5) < 1e-6 and len(c.sections) == 5
-    after = {j.name: (j.follows, round(j.couple_ratio, 6), j.use_limits, round(j.slide_min, 6),
-                      round(j.slide_max, 6)) for j in sc.fresing.joints}
-    assert after == before
-    axis_to(sc, 0.5)
-    for k, (got, r) in enumerate(zip(positions(sc), rest), start=1):
-        assert abs((got - r) - 0.1 * k) < TOL
-    res = bake_out_and_back(sc)
-    assert not res["warnings"], res["warnings"]
-    c2 = waycover.add_cover(sc)                      # and more covers can be added next to it
+    assert len(waycover.covers(sc)) == 1 and len(sc.fresing.waycovers[0].sections) == 5
+    c2 = waycover.add_cover(sc)
     assert c2.name == "Way cover 2" and len(waycover.covers(sc)) == 2
 
 

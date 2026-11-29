@@ -1075,15 +1075,6 @@ WEATHER_CHANGE_ITEMS = [(k, weather_core.PRESETS[k][0], weather_core.PRESETS[k][
                         for k in weather_core.PRESET_ORDER]
 
 
-def _wx_new_field(self, context):
-    """A value of task 0299 changed on a Weather & time step made before it (task 0299): the step's other new values
-    start from the weather before it, then it counts all of them."""
-    if self.get("fr_wx_v", 1) >= 2 or context is None or context.scene is None:
-        return
-    from . import weather
-    weather.upgrade_step(context.scene, self)
-
-
 def _wx_step_preset(self, context):
     """A Weather & time step's 'To' preset: its values follow (task 0109)."""
     if self.wx_preset == "CUSTOM" or context is None or context.scene is None:
@@ -1707,21 +1698,21 @@ class FRAnimBlock(bpy.types.PropertyGroup):
     wx_wind_from: FloatProperty(name="Wind from", default=225.0, min=-360.0, max=360.0, precision=0,
                                 description="Where the wind comes from at the end of the step (as in Weather & time)")
     # task 0299
-    wx_drop_size: FloatProperty(name="Drop size", default=2.0, min=0.5, max=6.0, precision=1, update=_wx_new_field,
+    wx_drop_size: FloatProperty(name="Drop size", default=2.0, min=0.5, max=6.0, precision=1,
                                 description="Size of the rain drops (mm) at the end of the step")
-    wx_lightning: FloatProperty(name="Lightning", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_lightning: FloatProperty(name="Lightning", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                                 description="How often lightning flashes at the end of the step (0 = none). Flashes "
                                             "come at random while it is above 0, more often the higher it is")
     wx_flash_at: StringProperty(
         name="Flash at", default="",
         description="Lightning flashes at these moments, in seconds from the step's start (e.g. 1.5, 3). Added to the "
                     "random flashes; leave empty for random flashes only")
-    wx_mist: FloatProperty(name="Sea mist", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_mist: FloatProperty(name="Sea mist", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                            description="Mist lying low on the water or the ground at the end of the step (it rolls "
                                        "in or lifts over the step)")
-    wx_hail: FloatProperty(name="Hail", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_hail: FloatProperty(name="Hail", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                            description="Falling hail at the end of the step: the stones bounce on the deck")
-    wx_heat: FloatProperty(name="Heat", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_heat: FloatProperty(name="Heat", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                            description="Hot air at the end of the step: a bright haze and heat shimmer in the distance")
 
     # ---- Lead motion step (task 0309) ----
@@ -5307,7 +5298,6 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     coolant: PointerProperty(type=FRCoolant)
 
     # ---- way covers (task 0034) ----
-    waycover: PointerProperty(type=FRWayCover)           # one cover per project (0.2.28 …): moved into the list on load
     waycovers: CollectionProperty(type=FRWayCover)       # task 0035: several covers (one each side, several axes)
     waycovers_index: IntProperty(default=0)
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place

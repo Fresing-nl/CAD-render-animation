@@ -207,8 +207,9 @@ def test_person_settings_rebuild_in_place(scene):
     assert len([m for m in bpy.data.meshes if m.name.startswith(mesh_name)]) == 1, "old meshes are removed"
 
 
-def test_old_projects_get_the_new_look_in_place(scene, tmp_path):
-    """A project saved before task 0155: props without fr_prop_ver, plain meshes, no modifier."""
+def test_old_project_props_open_as_they_were(scene, tmp_path):
+    """A project saved before task 0155 (props without fr_prop_ver, plain meshes, no modifier) opens without an error
+    and keeps its props as saved: task 0350a took the load-time rebuild out (before the baseline: add them again)."""
     from fresing_render.blender import props_scale, surroundings
     old = []
     for i, kind in enumerate(("PERSON", "CONTAINER", "PALLET", "BARRIER")):
@@ -231,9 +232,9 @@ def test_old_projects_get_the_new_look_in_place(scene, tmp_path):
     for (name, kind, loc, rot, polys), ob in zip(old, sorted(props, key=lambda o: o.location.x)):
         assert ob.name == name and ob[surroundings.PROP_TAG] == kind
         assert tuple(ob.location) == pytest.approx(loc) and ob.rotation_euler.z == pytest.approx(rot)
-        assert ob[props_scale.VER_KEY] == props_scale.VERSION and ob.modifiers.get(props_scale.MODIFIER)
-        assert len(ob.data.polygons) > polys, f"{kind} got the detailed mesh"
-    assert props_scale.upgrade(sc) == 0, "a project opened again is not rebuilt again"
+        assert props_scale.VER_KEY not in ob and not ob.modifiers.get(props_scale.MODIFIER)
+        assert len(ob.data.polygons) == polys, f"{kind} is not rebuilt at load"
+    assert not hasattr(props_scale, "upgrade")
 
 
 def test_panel_shows_the_selected_person(scene):

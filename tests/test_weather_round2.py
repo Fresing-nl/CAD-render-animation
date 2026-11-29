@@ -356,7 +356,7 @@ def test_save_and_reopen_keep_the_weather_and_its_keys(tmp_path):
     w = sc.fresing.weather
     assert (w.mist, w.heat, w.hail) == (pytest.approx(0.3), pytest.approx(0.2), pytest.approx(0.1))
     b = sc.fresing.animations[0].blocks[0]
-    assert b.wx_preset == "THUNDERSTORM" and b.get(weather.STEP_VERSION) == 2
+    assert b.wx_preset == "THUNDERSTORM"
     after = frames_of(sc, ["lightning", "flash", "rain", "sun_el"])
     assert np.allclose(before, after, atol=1e-5)
     assert roles(sc).count("bolt") == 4
@@ -374,24 +374,6 @@ def test_a_still_picture_can_show_a_flash():
     assert lamp.data.energy == pytest.approx(weather.STILL_FLASH * weather_sky.LIGHTNING_W, rel=1e-4)
     sc.fresing.weather.lightning = 0.0                                    # no lightning: no flash, whatever the tick
     assert chan(sc, "flash") == 0.0
-
-
-def test_a_step_from_before_keeps_the_weather_before_it_for_the_new_values():
-    sc = fresh()
-    s = sc.fresing
-    bpy.ops.fresing.weather_preset(name="SEA_MIST")
-    a = s.animations.add()
-    b = a.blocks.add()
-    b.kind, b.start, b.duration = "WEATHER", 0.0, 2.0
-    weather.step_init(sc, a, b)
-    del b[weather.STEP_VERSION]                                           # as saved by 0.2.88 … 0.2.221
-    b.wx_mist, b.wx_drop_size = 0.0, 2.0                                  # (their defaults)
-    end = weather.step_state(weather.state(sc), b)
-    assert end.mist == pytest.approx(s.weather.mist) and end.drop_size == pytest.approx(s.weather.drop_size)
-    b.wx_hail = 0.5                                                       # a new value set by hand: it counts now
-    assert b.get(weather.STEP_VERSION) == 2
-    end = weather.step_state(weather.state(sc), b)
-    assert end.hail == 0.5 and end.mist == pytest.approx(s.weather.mist)
 
 
 def test_a_start_scene_from_before_puts_the_new_values_back_to_none():

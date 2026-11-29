@@ -524,36 +524,6 @@ def spindle_is_motor(scene) -> bool:
     return True
 
 
-ACCEL_MARK = "fr_accel_v"           # task 0103: the set-up knows the acceleration switch (old projects: off)
-
-
-def mark_accel(scene) -> None:
-    """The project knows "Speed up and slow down": from now on its switch is kept as it is."""
-    try:
-        c = settings(scene)
-        if ACCEL_MARK not in c:
-            c[ACCEL_MARK] = 1
-    except Exception:                       # (while drawing a panel nothing may be written)
-        pass
-
-
-def upgrade_accel(scene) -> bool:
-    """At load (task 0103): a project from before the acceleration switch that has a CNC machine keeps its timing –
-    the switch goes off (it is on for new machines). Returns True when it was switched off."""
-    c = settings(scene)
-    if ACCEL_MARK in c:
-        return False
-    had = bool(c.x_joint or c.y_joint or c.z_joint)
-    if had:
-        c["_busy"] = True
-        try:
-            c.use_accel = False
-        finally:
-            del c["_busy"]
-    c[ACCEL_MARK] = 1
-    return had
-
-
 def accel_of(scene):
     """(accel X/Y/Z mm/s², accel A/B/C °/s²) when moves are timed with acceleration, else (None, None)."""
     c = settings(scene)
@@ -585,7 +555,6 @@ def read_ini(scene, path: str) -> dict:
 
 def setup_changed(scene) -> None:
     """Something in the set-up changed: move the zero marker, and the steps' lengths follow (rapid speeds)."""
-    mark_accel(scene)
     try:
         zero_marker(scene)
     except Exception:
@@ -716,7 +685,6 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
         rot = start_rot(mach)
     tt = tool_table(scene)
     accel, rot_accel = accel_of(scene)
-    mark_accel(scene)
     key = ("prog", _sig(text), tuple(round(x, 6) for x in g54), tuple(rapid), accel, rot_accel,
            tuple(round(x, 6) for x in start) if start is not None else None,
            tuple(sorted((n, t.diameter, t.length) for n, t in tt.items())), os.path.dirname(path),

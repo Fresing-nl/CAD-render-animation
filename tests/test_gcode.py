@@ -728,41 +728,16 @@ def test_acceleration_keys_follow_the_speed_profile(scene, tmp_path):
     assert len(keys) <= 4 * len([m for m in prog.moves if m.moving]) + 10
 
 
-def test_an_old_project_keeps_its_timing(scene, tmp_path):
-    """A project from before the switch with a CNC machine opens with it off: same length, same straight keys."""
+def test_the_acceleration_switch_is_kept_through_saving(scene, tmp_path):
+    """Off or on, "Speed up and slow down" opens as it was saved (task 0350a: no load-time change any more)."""
     set_up(scene)
-    a, b = step(scene, program(tmp_path))
-    c = scene.fresing.cnc
-    c.use_accel = False
-    plain_keys = None
-    r = animation.bake(scene, a)
-    plain_keys = [(k.co[0], k.co[1], k.interpolation) for k in _fcurve_keys(scene.fresing.joints["X"])]
-    plain_len = b.duration
-    animation.clear_keys(scene)
-    c.use_accel = True
-    assert b.duration > plain_len
-    del c[gcode.ACCEL_MARK]                                 # as saved by an older version
-    path = str(tmp_path / "old.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    sc = bpy.context.scene
-    gcode._CACHE.clear()
-    gcode._INFO.clear()
-    c = sc.fresing.cnc
-    assert not c.use_accel and gcode.ACCEL_MARK in c
-    a = sc.fresing.animations["Program"]
-    b = a.blocks[0]
-    gcode.step_changed(sc, b)
-    assert b.duration == pytest.approx(plain_len, abs=1e-6)
-    r = animation.bake(sc, a)
-    assert not r["warnings"]
-    keys = [(k.co[0], k.co[1], k.interpolation) for k in _fcurve_keys(sc.fresing.joints["X"])]
-    assert keys == plain_keys
-    # ticked, it is kept on through saving and opening again
-    c.use_accel = True
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    assert bpy.context.scene.fresing.cnc.use_accel
+    step(scene, program(tmp_path))
+    path = str(tmp_path / "accel.blend")
+    for on in (False, True):
+        bpy.context.scene.fresing.cnc.use_accel = on
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        bpy.ops.wm.open_mainfile(filepath=path)
+        assert bpy.context.scene.fresing.cnc.use_accel is on
 
 
 def test_read_from_linuxcnc_ini(scene, tmp_path):

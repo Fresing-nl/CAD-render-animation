@@ -6,8 +6,8 @@ deletes one of the two: by the distance from the active camera ("Auto": light be
 the scene's ``props_detail`` says. Nothing runs in Python while playing or rendering (no handler, no driver).
 
 A person's pose, height, clothes, helmet, gloves and look are its object's ``fresing_person`` settings; changing one
-builds its mesh again in place. Props of older projects (no ``fr_prop_ver`` or an older one) get the new mesh when
-the project opens (``upgrade``): the object, its name, place, turn and scale stay.
+builds its mesh again in place. Props of projects older than task 0155 (no ``fr_prop_ver``) are not rebuilt at load
+any more (task 0350a, before the baseline): add them again.
 """
 
 from __future__ import annotations
@@ -117,19 +117,6 @@ def apply_detail(scene) -> None:
     """The scene's detail setting went to every prop's modifier."""
     for ob in sur.props(scene):
         ensure_modifier(ob, scene)
-
-
-def upgrade(scene) -> int:
-    """Props of an older project get the new look (task 0155). Returns how many were rebuilt."""
-    n = 0
-    for ob in sur.props(scene):
-        if int(ob.get(VER_KEY, 0)) < VERSION and ob.get(sur.PROP_TAG) in S.PROPS:
-            try:
-                rebuild(ob)
-                n += 1
-            except Exception as exc:                 # one prop never stops the project from opening
-                print(f"Fresing Render: prop '{ob.name}' kept its old look: {exc}")
-    return n
 
 
 def is_person(ob) -> bool:

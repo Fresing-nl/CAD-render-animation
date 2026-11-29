@@ -255,24 +255,18 @@ STEP_FIELDS = (("wx_hour", "hour"), ("wx_clouds", "clouds"), ("wx_low_clouds", "
                ("wx_snow_cover", "snow_cover"), ("wx_wind", "wind"), ("wx_wind_from", "wind_from"),
                ("wx_drop_size", "drop_size"), ("wx_lightning", "lightning"), ("wx_mist", "mist"), ("wx_hail", "hail"),
                ("wx_heat", "heat"))
-# task 0299: the fields a step saved before 0.2.<this> did not have; such a step keeps the weather before it there
-# (its own value would be the property's default, e.g. drop size 2 mm or no mist, and would change it)
-NEW_STEP_FIELDS = ("wx_drop_size", "wx_lightning", "wx_mist", "wx_hail", "wx_heat")
-STEP_VERSION = "fr_wx_v"              # on a step: 2 = it has the fields of task 0299
 STEP_TAG = "fr_weather_keys"          # on the scene: a Build keyed its channels
 
 
 def step_state(start: core.State, b) -> core.State:
     """The weather at the end of a Weather & time step that starts from ``start``."""
     from dataclasses import replace
-    new = int(b.get(STEP_VERSION, 1)) >= 2
-    return replace(start, **{k: float(getattr(b, f)) for f, k in STEP_FIELDS if new or f not in NEW_STEP_FIELDS})
+    return replace(start, **{k: float(getattr(b, f)) for f, k in STEP_FIELDS})
 
 
 def put_step(b, st: core.State) -> None:
     for f, k in STEP_FIELDS:
         setattr(b, f, getattr(st, k))
-    b[STEP_VERSION] = 2
 
 
 def state_before(scene, anim, b) -> core.State:
@@ -288,22 +282,6 @@ def state_before(scene, anim, b) -> core.State:
 def step_init(scene, anim, b) -> None:
     """A new step: it starts out as the weather before it (change what should change)."""
     put_step(b, state_before(scene, anim, b))
-
-
-def upgrade_step(scene, b) -> None:
-    """A step saved before task 0299 gets the weather before it as its new values (then a change to one of them only
-    changes that one)."""
-    s = scene.fresing
-    anim = next((a for a in s.animations if any(x == b for x in a.blocks)), None)
-    keep = {f: float(getattr(b, f)) for f in NEW_STEP_FIELDS}
-    b[STEP_VERSION] = 2
-    if anim is None:
-        return
-    st = state_before(scene, anim, b)
-    defaults = {f: b.bl_rna.properties[f].default for f in NEW_STEP_FIELDS}
-    for f, k in STEP_FIELDS:
-        if f in NEW_STEP_FIELDS and abs(keep[f] - defaults[f]) < 1e-9:   # (not the value just set by hand)
-            setattr(b, f, getattr(st, k))
 
 
 def step_from_preset(scene, b, name: str) -> None:
@@ -323,15 +301,15 @@ def step_label(b) -> str:
     if _is_preset(b):
         return f"Weather to {core.PRESETS[b.wx_preset][0]} ({core.clock(b.wx_hour)})"
     bits = [core.clock(b.wx_hour)]
-    if b.wx_lightning > 0.01 and int(b.get(STEP_VERSION, 1)) >= 2:
+    if b.wx_lightning > 0.01:
         bits.append("lightning")
     if b.wx_rain > 0.01:
         bits.append("rain")
     if b.wx_snow > 0.01:
         bits.append("snow")
-    if b.wx_hail > 0.01 and int(b.get(STEP_VERSION, 1)) >= 2:
+    if b.wx_hail > 0.01:
         bits.append("hail")
-    if b.wx_visibility < 4000.0 or (b.wx_mist > 0.01 and int(b.get(STEP_VERSION, 1)) >= 2):
+    if b.wx_visibility < 4000.0 or b.wx_mist > 0.01:
         bits.append("fog" if b.wx_visibility < 1000.0 else "mist")
     return "Weather to " + ", ".join(bits)
 

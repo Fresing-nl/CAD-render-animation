@@ -326,37 +326,6 @@ def test_an_old_project_opens_with_everything_it_uses(tmp_path):
     assert not workspaces.family_on(bpy.context.scene, "cnc")
 
 
-@pytest.mark.parametrize("tag", ["fr_tour", "fr_demo"])
-def test_an_older_tour_or_demo_project_opens_unlocked_whatever_the_default(tmp_path, tag):
-    """Task 0213 (bug hunt 0209 row 35): a tour / demo project saved before workspaces opened in the user's default
-    workspace – with the default "Client view" it was locked (0 of 43 parts clickable)."""
-    workspaces, panels, lock = _mods()
-    from fresing_render.blender import prefs
-    sc = _new(CRANE)
-    sc[tag] = "crane"                                            # as the tour / demo marks its project
-    sc.fresing.ws_name = ""                                      # saved by a version before use_all
-    path = str(tmp_path / "old tour.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    p = prefs.get()
-    assert p is not None
-    old_default = p.default_workspace
-    try:
-        p.default_workspace = "Client view"
-        bpy.ops.wm.open_mainfile(filepath=path)
-        sc = bpy.context.scene
-        assert sc.fresing.ws_name == "All functions" and not lock.ON[0] and lock.marked() == 0
-        assert not any(o.hide_select for o in sc.objects if o.get("fr_kind") == "part")
-        # the user's own old project (no tour / demo mark) still takes the default: by design
-        del sc[tag]
-        sc.fresing.ws_name = ""
-        bpy.ops.wm.save_mainfile()
-        bpy.ops.wm.open_mainfile(filepath=path)
-        assert bpy.context.scene.fresing.ws_name == "Client view" and lock.ON[0]
-    finally:
-        p.default_workspace = old_default
-        workspaces.switch(bpy.context.scene, "All functions")
-
-
 def test_an_undo_to_before_the_lock_marked_new_objects_locks_them_again():
     """Task 0213 (bug hunt 0209 row 9): an import pushes its undo step before the lock marks the new objects; an
     undo to it brought the camera and the floor back free while the rest was marked."""
