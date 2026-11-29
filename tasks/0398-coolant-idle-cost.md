@@ -56,10 +56,33 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 29 Nov 2026.
 
 **What changed:**
+- `blender/liquid.py` `_draw`: with the liquid not ticked, the handler first asks whether this session ever drew liquid
+  (`runtime["shown"]`) and only then walks the file's objects (`objects()`: every object, `ob.get(TAG)`) to empty the
+  sheets. Before, the walk came first and ran at every frame of every project. Same behaviour as before (the old test
+  needed both to be true); no flag to keep in step at load / Build / Remove / undo / model update.
+- `coolant.py` and `liquid_lab.py`: measured ~0.001 ms (they stop at the coolant tick / the lab's scene property) –
+  nothing to fix, a test keeps it so.
+- `liquid.handlers_ms(scene)`: the four coolant frame handlers per frame. PC check Stress, line `stress.build`: new
+  metric **"coolant frame handlers, no liquid" (ms/frame)**.
+- `tests/test_liquid_idle.py` (5 tests): no object walk with no liquid (coolant off and on – both failed before the
+  fix), the sheets are still emptied when liquid was shown, the coolant / lab handlers stop early, `handlers_ms` < 0.5 ms
+  with 2,050 objects.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module; ms per call, 40 frames; script
+`measure.py`, not committed):
 
-**Open points / follow-up tasks:**
+| Case | liquid.pre before → after | coolant pre / post, lab | frame_set before → after |
+| --- | --- | --- | --- |
+| Stress model, 11,542 objects, no coolant | **5.34 → 0.003** | 0.001–0.002 | 5.38 → 0.02 (static, no animation) |
+| Demo (small), 1,028 objects, no coolant | 0.38 → 0.002 | 0.001 | 6.57 → 5.53 |
+| Test mill with liquid (baked, Draft) | 3.28 → 3.04 (same work: noise) | coolant.pre 3.86 → 3.58 | 10.4 → 9.2 |
+
+Locally: `test_liquid_idle.py`, `test_liquid_esc_flow.py`. GitHub: 1 full run (`[full run]`) + catch-up after the claim.
+
+**Open points:** none. The 0396 number (5.5–6.6 ms) matches what was found: the whole cost was the object walk.
+`pccheck/stress.py` is also 0381a's file – my change is two lines in `stress_build` only.
+
+**Owner's check:** nothing to do – in a big model without coolant, playback is ~5 ms a frame quicker.
