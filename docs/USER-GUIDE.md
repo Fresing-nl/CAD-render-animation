@@ -4334,7 +4334,11 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
   from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
   The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
-  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them.
+  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
+  assets pack is installed, its own photos come first in that list, marked **Fresing** with a small picture; the
+  photo you pick is kept inside the project (**Photo** then reads `fresing:` and its name), so the project opens
+  with it on a PC without the pack too. The light looks above also take the pack's light pictures in a project
+  made with the pack; a project made without it keeps the app's own pictures.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
 - **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
