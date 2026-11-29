@@ -5711,7 +5711,8 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
    real video with **Preview** or **Final**.
 3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
    how long the whole video will take. The test frame is kept, so you can check the look.
-4. **Render animation** puts the video in 7 Render queue and starts the queue.
+4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay
+   waiting (**Start queue** renders them all).
 
 <a id="trails"></a>
 **Trail lines: the path of a point**
