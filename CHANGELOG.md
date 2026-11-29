@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.288 – 29 Nov 2026 – Hoses and cables: ID bands, cables inside drag chains, CAD ropes and links (task 0376)
+
+- **ID band on hydraulic hoses.** A hydraulic hose can carry a coloured band near each end (4 Motion > Hoses and drag
+  chains > ID band: none, red, blue, yellow, green, white). It is part of the hose's look, so it follows the hose
+  through every motion.
+- **Cables inside drag chains.** Open and half-open chains are now drawn with cables inside (on by default for a chain
+  drawn by the app). Untick "Cables inside" to leave them out. Closed steel chains have no opening to fill.
+- **A rope from the CAD file keeps its own size.** Its diameter as measured in the model stays (size "As measured in
+  the CAD file") when it lies within the rope table. The bend warning now names the rope's Ø and the sheave's D/d, and
+  no longer warns about the model's own sheaves.
+- **Drag chains from CAD links** show the pitch and link size read from the links.
+- **Client view:** hoses and cables play, render and go into the render queue with their looks (now tested). The web
+  3D model shows hose looks in plain colour (they were drawn with cable stripes).
+
 ## 0.2.287 – 29 Nov 2026 – Messages in every workspace, lead motions keep the animation in the Client view (task 0389)
 
 - **Messages where you are.** The note that a project is from a newer app (look only) and the app's last message now
