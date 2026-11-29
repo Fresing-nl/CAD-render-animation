@@ -46,10 +46,18 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 29 Nov 2026
 
 **What changed:**
+* Row 18: the liquid work-out's modal no longer reacts to Esc (only Cancel stops it); Esc passes on to the playback.
+  Tooltip and status text say so. Guide step 4 says it too.
+* Row 26: Flow's update now also calls `liquid.settings_changed` (new `props._flow_changed`), so a changed Flow after
+  a finished bake starts the work-out like Detail. Detail after Cancel still starts by itself (a changed setting is a
+  new job); I made the **tooltip** agree: Cancel "does not start again by itself until you build again, change a
+  setting or press Work out the liquid". Guide says the same.
+* No new button, panel or stop, so no PC-check line, tour stop or function-list change.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine): `tests/test_liquid_esc_flow.py` – 3 tests, all fail before the fix and
+pass after. GitHub `[full run]` green (27.6 min, 30 jobs). No screenshots: no layout change.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** none. Runs needed: 1 full run so far.
