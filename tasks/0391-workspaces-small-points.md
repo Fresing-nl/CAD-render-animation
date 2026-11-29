@@ -1,6 +1,6 @@
 # 0391 – Workspaces: the right tools in each, colleague window, newer-project copy (hunt 9 F6)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0391-workspaces-small-points`
+**Who:** worker · **Status:** done (0.2.292) · **Branch:** `task/0391-workspaces-small-points`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F6; owner's choice on row 23, 29 Nov 00:4x) ·
 **Model:** Sonnet · effort Medium
 **Area:** Workspaces – `core/workspaces.py`, `blender/workspaces.py`, `ops_workspace.py`, `ui_top.py`, `compat.py`,
@@ -81,3 +81,5 @@ Real-app screenshot of the popup not taken (no graphics, popup is plain labels).
 
 **Open points / follow-up tasks:** the window's look in the real app (one popup with Switch to theirs + Close) is
 checked only by code; owner's check: open a colleague's project and look at the window.
+
+**Merge:** 0.2.292. Runs: 1 full run (green, 47.7 min) + 1 catch-up (green); no version clash, no red run. Subagents: none. Branch to delete: `claude/cad-render-animation-0391-i2vv4g`.
