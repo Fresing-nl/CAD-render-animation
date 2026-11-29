@@ -267,6 +267,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0410 | **Material picker: whole names** (0328 row 19, 0380 re-check): no two labels alike in More materials… and 3 Looks' short list, full name in the tooltip, a test over every registry name | worker | Sonnet · Medium | running | tasks/0410-picker-names.md |
 | 0411 | **Bug and friction hunt round 10** (findings only): the 29 Nov wave used together (0347–0395, 0357 if in), 0380's rows re-checked, the app with / without the test pack, the stress model; on the newest `v0.2.*` tag | worker | Opus · High | running (29 Nov, on `v0.2.293`; branch `claude/charming-darwin-uzpcg4`) | tasks/0411-bug-hunt-10.md |
 | 0412 | **Lifting L7: printed plan as PDF, 2D drawings with measurements per step (radius, tip / hook height, tail swing, outrigger pads), DXF export** (own R12 writer); crane + obstacle outlines in the plan view (0349's open points) | worker (web, `claude/clever-edison-tuovwz`) | Opus · High (+ independent tester) | running (29 Nov); `lifting_zones.py`, `core/lifting_zones.py`, `lifting_path.py` only after 0381a has merged | tasks/0412-lifting-l7.md |
+| 0413 | **House format re-pin to v1.0.2** (House Planner lead 29 Nov: tag `v1.0.2`, c6f0939 – a second sample + MIT licence): `tests/data/house/hsf-v1.0.2/`, the 5.9 MB example house shipped in the app for the tour stop "house" (owner 29 Nov 22:5x), notices item 3 closed | worker | Sonnet · Medium | open – can start | tasks/0413-house-v1-0-2.md |
 
 ## Done
 
