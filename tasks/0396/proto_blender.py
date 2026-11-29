@@ -235,6 +235,8 @@ def gn_tree(pl: Plan, folder: str, cam) -> bpy.types.NodeTree:
         fr = b.m("ADD", b.m("FLOORED_MODULO", b.m("SUBTRACT", st.outputs["Frame"], 1.0), float(nf)), 1.0)
         fade = b.ramp(r, 0.35 * NEAR, NEAR, 1.0, 0.0)
         for i, L in enumerate(pl.sizes):
+            if not pl.rows and i == len(pl.sizes) - 1 and i > 0:
+                continue                 # FFT only: the smallest tile is finer than the mesh – the shader's bump draws it
             tex = b.new("GeometryNodeImageTexture")
             tex.interpolation = "Linear"
             tex.extension = "REPEAT"
@@ -276,11 +278,12 @@ def water_material(pl: Plan, folder: str, look: dict, foam_th: float) -> bpy.typ
     t = tv.outputs[0]
     dist = b.new("ShaderNodeCameraData").outputs["View Distance"]
     h, sx, sy = sines_nodes(b, x, y, t, pl.rows, dist=(dist, 150.0, 400.0), slopes=True)
-    normal = b.v("NORMALIZE", b.comb(b.m("MULTIPLY", sx, -1.0), b.m("MULTIPLY", sy, -1.0), 1.0))
+    # the sines' slope as the normal; FFT only: no sines – the mesh's own normal (the bump below adds to it)
+    normal = b.v("NORMALIZE", b.comb(b.m("MULTIPLY", sx, -1.0), b.m("MULTIPLY", sy, -1.0), 1.0)) if pl.rows else None
     jac = None
     if pl.sizes:
         nf = int(round(pl.loop * FPS))
-        hd = None
+        hd = hc = None
         for i, L in enumerate(pl.sizes):
             tex = b.new("ShaderNodeTexImage", interpolation="Linear", extension="REPEAT")
             img = load_seq(folder, i, nf)
@@ -292,13 +295,23 @@ def water_material(pl: Plan, folder: str, look: dict, foam_th: float) -> bpy.typ
             b.put(tex.inputs["Vector"], b.comb(b.m("DIVIDE", x, L), b.m("DIVIDE", y, L), 0.0))
             c = b.sep(tex.outputs["Color"])
             fi = b.ramp(dist, 60.0 * L / 8, 400.0 * L / 8, 1.0, 0.0)
-            hd = b.acc(hd, b.m("MULTIPLY", c["Z"], fi))
+            # where Geometry Nodes already moved the mesh by this tile (its own fade, as in gn_tree), the mesh's
+            # normal carries its slope: the bump only takes over where the geometry stops (no slope counted twice)
+            # (mix: the sines' analytic normal replaces the mesh's, so the bump carries every tile everywhere)
+            hc = b.acc(hc, b.m("MULTIPLY", c["Z"], fi))          # the tiles' height (crests, foam)
+            if pl.rows:
+                hd = b.acc(hd, b.m("MULTIPLY", c["Z"], fi))
+            else:
+                geo = (b.ramp(dist, 0.35 * NEAR, NEAR, 1.0, 0.0) if i == 0 else
+                       0.0 if i == len(pl.sizes) - 1 else b.ramp(dist, 4 * L, 8 * L, 1.0, 0.0))
+                hd = b.acc(hd, b.m("MULTIPLY", c["Z"], b.m("MULTIPLY", fi, b.m("SUBTRACT", 1.0, geo))))
             j = b.m("SUBTRACT", 1.0, tex.outputs["Alpha"])          # 1 - J: high where the surface is squeezed
             jac = j if jac is None else b.m("MAXIMUM", jac, b.m("MULTIPLY", j, fi))
         bump = b.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 1.0
         b.put(bump.inputs["Height"], hd)
-        b.put(bump.inputs["Normal"], normal)
+        if normal is not None:
+            b.put(bump.inputs["Normal"], normal)
         normal = bump.outputs["Normal"]
     else:                                                        # today's look: a noise bump near the camera
         rip = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
@@ -314,7 +327,7 @@ def water_material(pl: Plan, folder: str, look: dict, foam_th: float) -> bpy.typ
         normal = bump.outputs["Normal"]
     sig = max(math.sqrt(sum(r[0] ** 2 for r in pl.rows) / 2.0), 1e-3)
     if h is None and pl.sizes:                                   # FFT only: crests and foam from the tiles' height
-        h, sig = hd, max(S.hs_total(pl.spec) / 4.0, 1e-3)
+        h, sig = hc, max(S.hs_total(pl.spec) / 4.0, 1e-3)
     crest = b.ramp(h, 1.0 * sig, 3.0 * sig, 0.0, 0.55, True) if h is not None else 0.0
     mix = b.new("ShaderNodeMix", data_type="RGBA")
     b.put(mix.inputs["Factor"], crest)

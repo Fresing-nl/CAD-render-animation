@@ -1,0 +1,64 @@
+{
+ "type": "NORTH_SEA",
+ "mode": "fft",
+ "budget": "MEDIUM",
+ "set": [],
+ "spec": {
+  "hs": 1.9586265765123214,
+  "tp": 6.75264478272681,
+  "toward": 0.0,
+  "spread": 10,
+  "gamma": 1.1709387316837772,
+  "swells": [
+   {
+    "hs": 0.6,
+    "tp": 9.0,
+    "toward": -60.0,
+    "spread": 40,
+    "gamma": 5.0
+   }
+  ],
+  "depth": 35.0,
+  "current": [
+   0.6,
+   30.0
+  ],
+  "chop": 0.5,
+  "seed": 107,
+  "height_scale": 1.0,
+  "ripples": 1.0,
+  "foam": 1.0,
+  "wind_bft": 5.0,
+  "rogue": null
+ },
+ "rows": 0,
+ "sizes": [
+  720.77,
+  125.35,
+  24.34
+ ],
+ "bake": {
+  "frames": 2880,
+  "cascades": 3,
+  "n": 256,
+  "sizes": [
+   720.77,
+   125.35,
+   24.34
+  ],
+  "loop": 120.0,
+  "lam": 0.513,
+  "init_s": 0.47,
+  "fft_s": 96.7,
+  "write_s": 35.3,
+  "per_frame_ms": 45.8,
+  "mb": 3494.8,
+  "codec": "ZIP",
+  "hs_modes": 2.011
+ },
+ "bake_wall_s": 132.5,
+ "lam_sines": 0.0,
+ "render_s": 17.8,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:43"
+}

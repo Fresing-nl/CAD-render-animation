@@ -1,0 +1,54 @@
+{
+ "type": "RIVER",
+ "mode": "mix",
+ "budget": "MEDIUM",
+ "set": [],
+ "spec": {
+  "hs": 0.045576948637760746,
+  "tp": 0.7360388260314616,
+  "toward": 0.0,
+  "spread": 6,
+  "gamma": 3.3,
+  "swells": [],
+  "depth": 6.0,
+  "current": [
+   1.5,
+   0.0
+  ],
+  "chop": 0.2,
+  "seed": 107,
+  "height_scale": 1.0,
+  "ripples": 1.0,
+  "foam": 0.0,
+  "wind_bft": 3.0,
+  "rogue": null
+ },
+ "rows": 28,
+ "sizes": [
+  6.0,
+  1.04
+ ],
+ "bake": {
+  "frames": 720,
+  "cascades": 2,
+  "n": 256,
+  "sizes": [
+   6.0,
+   1.04
+  ],
+  "loop": 30.0,
+  "lam": 0.212,
+  "init_s": 0.21,
+  "fft_s": 16.8,
+  "write_s": 6.3,
+  "per_frame_ms": 32.0,
+  "mb": 589.5,
+  "codec": "ZIP",
+  "hs_modes": 0.008
+ },
+ "bake_wall_s": 23.3,
+ "lam_sines": 0.511,
+ "render_s": 24.8,
+ "machine": "web machine, 4 cores (Intel(R) Xeon(R) Processor @ 2.10GHz), no graphics card, Linux",
+ "when": "2026-11-29 13:40"
+}
