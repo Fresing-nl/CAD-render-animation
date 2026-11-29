@@ -87,8 +87,8 @@ Branch `task/0415-study-view-speed` (never merged; prototypes and raw numbers in
    object, on the processor), not the triangles: per picture ~1.2 µs for a part that shares its shape with others,
    ~4 µs for a part with its own shape, 0.3 µs for an *instance* (measured here, Blender alone). So the fixes already
    planned make the view faster too: **0341** (one object per sub-assembly: 11,229 → 339 objects, expected 3–4 x more
-   pictures a second on your PC) and **0381b** (bolts as instances, expected ~1.5 x; every repeated part as instances
-   ~2.5 x, and 23 % less memory).
+   pictures a second on your PC) and **0381b** (bolts as instances, expected ~1.3–1.5 x; every repeated part as instances
+   ~1.7–2.5 x, and 23 % less memory).
 4. **Not worth building:** a "lighter look while turning" (bounding boxes or decimated parts while the view moves) –
    it helps a weak graphics card or a PC without one (−50 % to −74 % here), but on your RTX 3090 the triangles are only
    a few ms, the per-object work stays, and switching 4,600 small parts takes 0.1–2.8 s each way. Outlines and overlays
@@ -138,8 +138,8 @@ triangles → 2–8 ms; overlays < 1 ms → **20–40 ms per picture**. Not meas
 | Fix | Orbit picture here (base 770–790 ms) | Expected on his PC | Drag step (base 14–15 ms) | Costs | Could break / note |
 | --- | --- | --- | --- | --- | --- |
 | **One object per rigid body, joined** (0381's `rigid_joined` = 0341's form; 339 objects) | 732 ms (−7 %: here triangles rule) | objects 15–35 → ~1 ms: **~3–4 x** more pictures/s (card-bound, ~5–10 ms) | 0.6 ms (0381) | file 92.8 MB (5.5 x); RAM 1,576 MB vs 1,788 | per-part functions (0381's table) – 0341's scope |
-| **Every repeated part as instances** (0381 `repeated_gn`; 2,642 objects + 8,600 instances) | 748 ms | objects −60 to −75 %: **~2–2.5 x** | 5.4 ms (0381) | RAM **1,372 MB (−23 %)** | picking / looks per part through the instance (0381 s6: works) |
-| **Bolts as instances** (0381b: `fasteners_gn`, 6,977 objects) | 767 ms | objects −35 %: **~1.4–1.6 x** | 12.8 ms (0381) | RAM 1,566 MB (−12 %) | as 0381b plans |
+| **Every repeated part as instances** (0381 `repeated_gn`; 2,642 objects + 8,600 instances) | 748 ms | objects about halved or better: **~1.7–2.5 x** | 5.4 ms (0381) | RAM **1,372 MB (−23 %)** | picking / looks per part through the instance (0381 s6: works) |
+| **Bolts as instances** (0381b: `fasteners_gn`, 6,977 objects) | 767 ms | objects −30 %: **~1.3–1.5 x** | 12.8 ms (0381) | RAM 1,566 MB (−12 %) | as 0381b plans |
 | **Hide what you don't need** (half the parts hidden) | 468 ms with the eye (today), 463 ms disabled (0381a) – the same | about the share hidden (~−45 % for half) | eye 13.5 · **0381a 8.3–8.8 ms** | nothing | 0381a's gain is the drag; drawing skips eye-hidden parts already |
 | **Bolts hidden by the app's Hide** | tag 648 ms · 0381a 671 ms | ~−35 % (objects) | tag 13.5 · **0381a 8.3–8.8** | **0381a's Hide 15.9–16.3 s vs 5.0–5.6 s on the tag** | fix `ob.children` (below) |
 | Decimated shapes, 25 % of the triangles (`lod25`, = a coarser Detail) | **395 ms (−50 %)** | a few ms (triangles are cheap there) | 13.8 ms (no change) | coarser round parts | helps a weak card / no card; the import's Draft detail is that option already |
@@ -187,7 +187,7 @@ the drag.
 | **V2** | `logic.set_visible_flags`: ask for decal children only where a part has some (one parent → children map per Hide, or a mark the decals set) – 8.6 s of 0381a's 16 s Hide for 4,876 parts | `logic.py` (0381a's) | Sonnet · Medium | **0381a** before its merge (one change + a timing test); else the first task in `logic.py` after it |
 | **V3** | The left panel's top card: `house_import.has_house` from a stored mark (set at the house import, cleared when it goes) instead of walking all objects per draw – 15–19 ms per redraw on 11,558 objects | `house_import.py`, `workspaces.py` (0350a holds it) | Sonnet · Medium | after 0350a; small new task |
 | – | 0341's brief: add "`stress.orbit` before / after" to its Done-when (expected ~3–4 x on his PC) | – | – | **0341** |
-| – | 0381b's brief: measure `stress.orbit` too; weigh "every repeated part (≥ 4 copies) as instances" (2.5 x view, −23 % memory, drag 5.4 ms) against bolts only (1.5 x, 12.8 ms) | – | – | **0381b** |
+| – | 0381b's brief: measure `stress.orbit` too; weigh "every repeated part (≥ 4 copies) as instances" (~1.7–2.5 x view, −23 % memory, drag 5.4 ms) against bolts only (~1.3–1.5 x, 12.8 ms) | – | – | **0381b** |
 | – | No task: a light look while turning, overlays, skipping the app's handlers (measured: nothing to gain on a good card) | – | – | – |
 
 **Tested and measured:** 4-core web machine (Intel Xeon 2.1 GHz, no graphics card, llvmpipe), real Blender 5.2.3 under
