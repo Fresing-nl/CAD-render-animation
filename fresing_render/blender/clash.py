@@ -392,7 +392,9 @@ class Mesh:
             # thinner than its facets' sag (a 1.5 mm pendant bar 89 m long, meshed coarse, task 0378) has its outer
             # facets cutting through its bore, and a rod deep in the bore found an outer facet nearest
             if self._contradicted(p, dist):
-                return self._inside_by_rays(p, dist=dist)
+                # always all ten rays here: in such a wall a ray running along the bar can slip between the crossing
+                # shells (CC-750's 22 m jib pendant: the two rays most along it counted 3)
+                return self._inside_by_rays(p, dist=max(dist, 2.0 * RAY_CONFIRM))
             return True
         if s < 0.5 * dist:
             # beside an edge or a corner: the face says little. Beside a sharp outer edge (the cut end of a U-shaped

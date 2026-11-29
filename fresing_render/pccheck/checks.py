@@ -2767,7 +2767,7 @@ def animation_clash_model(ctx):
     s = scene.fresing
     block = _ob(scene, "BLOCK")
     block.location.z -= 0.004
-    scene.view_layer.update()
+    _update()
     flat = [v for row in block.matrix_basis for v in row]
     block[build.PROP_CAD_BASIS] = flat                  # its own place in the model (Build puts parts there)
     block[build.PROP_REST_BASIS] = flat

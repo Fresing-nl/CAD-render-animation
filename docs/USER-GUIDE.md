@@ -5576,7 +5576,7 @@ detail switch of props for scale (light far from the camera).
 <a id="clash"></a>
 **Clash check: parts that run into each other**
 
-<img class="panel" src="img/panel_6_clash.png" alt="Clash check: ARM.A × ARM.B, frames 49–51, 6.0 mm; a near miss with the block 2.0 mm"> <img class="panel" src="img/view_clash.png" alt="The two arms drawn red in the view">
+<img class="panel" src="img/panel_6_clash.png" alt="Clash check: ARM.A × ARM.B, frames 49–51, 6.0 mm; a near miss with the block 2.0 mm; In the model itself: 1"> <img class="panel" src="img/view_clash.png" alt="The two arms drawn red in the view">
 
 A part that drives through another one ruins a video, and can hide a real design fault. The **Clash check**
 fold goes through the built animation and lists every two parts that run into each other.

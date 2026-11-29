@@ -1899,9 +1899,9 @@ elif MODE == "clash":
 
     def _clash_setup():
         sc = bpy.context.scene
-        # task 0378: the low block drawn 4 mm down into the base plate, "Overlaps in the model itself" ticked: the
-        # picture shows that list too (as the PC check's line animation.clash_model)
-        blk = next(o for o in sc.objects if o.get("fr_name") == "BLOCK")
+        # task 0378: the post drawn 4 mm down into the base plate, "Overlaps in the model itself" ticked: the picture
+        # shows that list too (the PC check's line animation.clash_model does it with the block)
+        blk = next(o for o in sc.objects if o.get("fr_name") == "POST")
         blk.location.z -= 0.004
         bpy.context.view_layer.update()
         flat = [v for row in blk.matrix_basis for v in row]
