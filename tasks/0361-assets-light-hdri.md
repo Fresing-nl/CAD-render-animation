@@ -1,6 +1,6 @@
 # 0361 – Assets pack P8: light + HDRI plug-in
 
-**Who:** worker · **Status:** open · **Branch:** `task/0361-assets-light-hdri`
+**Who:** worker · **Status:** running · **Branch:** `ccr-9d767f23-w5isms`
 **Started by:** lead, 29 Nov 2026 (0344 plan row P8; 0355 done) · **Model:** Opus · effort Medium
 **Area:** Scene & Render – `blender/world.py` (`look_image`, `studio_image`), `surroundings.py` (the Backgrounds
 level only); `web3d_env.py` **only after 0382 has merged** (0382 calibrates the page's light in it – do the page part

@@ -168,6 +168,13 @@ def apply(scene, lm, pct: float | None = None, refresh: bool | None = None) -> i
 
 BUILT_OFF = ("Moving a lead motion took the built animation off (its keys would put the joints back at the next "
              "frame): Build again to play it")
+BUILT_OFF_LOCKED = ("A lead motion is moving the model: the animation was set aside and comes back at Back to start")
+REBUILD = "fr_lead_rebuild"            # on the scene: the Client view set a Build aside for a lead motion (task 0389)
+
+
+def set_aside(scene) -> bool:
+    """Task 0389 (hunt 9 row 5): a Build set aside by a lead motion in the Client view, to come back at Back to start."""
+    return bool(scene.get(REBUILD))
 
 
 def took_off(scene, moves: bool) -> bool:
@@ -178,8 +185,16 @@ def took_off(scene, moves: bool) -> bool:
     if not moves or not animation.has_keys(scene):
         return False
     animation.clear_keys(scene)
+    locked = False
     try:
-        scene.fresing.last_message = BUILT_OFF
+        from . import workspaces
+        locked = bool(workspaces.locked(scene))
+    except Exception:  # noqa: BLE001
+        pass
+    if locked:
+        scene[REBUILD] = 1                 # the Client view cannot build: Back to start puts the Build back
+    try:
+        scene.fresing.last_message = BUILT_OFF_LOCKED if locked else BUILT_OFF
     except (AttributeError, TypeError):
         pass
     return True
@@ -233,7 +248,25 @@ def back_to_start(scene) -> int:
         n += apply(scene, lm, 0.0, refresh=False)
     if n and bpy.app.background:
         follow(scene)
+    rebuild(scene)                       # the Client view's set-aside Build comes back (task 0389)
     return n
+
+
+def rebuild(scene) -> bool:
+    """Put back the Build the Client view set aside for a lead motion (task 0389). True when it was built again."""
+    if not scene.get(REBUILD):
+        return False
+    del scene[REBUILD]
+    from . import animation
+    a = animation.active(scene)
+    if a is None:
+        return False
+    animation.bake(scene, a)
+    try:
+        scene.fresing.last_message = f"'{a.name}' is back"
+    except (AttributeError, TypeError):
+        pass
+    return True
 
 
 # ---------------------------------------------------------------------------
