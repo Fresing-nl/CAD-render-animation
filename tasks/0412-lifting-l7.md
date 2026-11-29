@@ -109,12 +109,80 @@ Independent tester (subagent, did not write the code): tests from the brief in `
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (branch `claude/clever-edison-tuovwz`), 29 Nov 2026.
 
 **What changed:**
+- **Plan sheet (PDF)** – a **direct PDF**, no new library and no browser: an own small PDF writer (`core/pdf.py`:
+  vector lines / outlines / circles / text in the PDF's built-in Helvetica, RGB pictures; ~250 lines, `zlib` only).
+  The button `fresing.lifting_plan_sheet` (now "Plan sheet (PDF)…", in the new sub-panel 8 Lifting plan > **Plan and
+  drawings**) writes it next to the project's outputs and opens it. Page 1: the lift's data, the 3D picture (the
+  project's last Render image – see open point 3), every check (worst value, limit, frame, words), the steps in one
+  table, the notes; long tables run on to "(continued)" pages. Then one page per step with the **plan view** and the
+  **side view** to scale (1:N from the ISO list, scale bar), the step's numbers and the pads table. A **title block**
+  on every page (project, lift, crane, load, rigging, date, sheet k of n, scales, "Prepared with Fresing Render",
+  "Checked by" box); the SAMPLE mark on every page with a sample chart. **A4 / A3** landscape (`FRLifting.sheet_paper`).
+  The old HTML sheet's functions stay (`lifting_zones.plan_sheet`; the PC check's lifting.zones still writes it).
+- **2D drawings** (`core/lifting_drawing.py`, pure): plan view (outline per joint of carrier, outriggers,
+  superstructure, counterweight, boom sections, hook block; load + rigging; obstacles of the clearance check, named
+  when large or nearest; exclusion zone; reach rings; hook path with pick / set-down; tail swing circle; pads coloured
+  by C5 with their load; north arrow) and side view in the boom's plane (crane, load, rope, ground line, slew axis,
+  the nearest obstacle). **Measured** as dimension lines: working radius, hook height, tip height, tail swing radius,
+  outrigger spread both ways (on the real pads, also when they are not all out alike), track gauge + length, pads
+  (size, kN, kPa, use – on the drawing "FL 220 kN", the rest in the table), crane use, clearance to the nearest
+  obstacle ("(3D)" when the view shows the gap at a slant). Texts in m or mm as the project's units.
+- **Steps**: the pick + the end of every step of the checked path's animation (the "k/6" pieces of one proposed
+  luff are one step); not checked / changed since: the pose shown (`blender/lifting_plan.py`). Crane parts read once
+  in their joint's frame at zero (sorted by the crane file's mass groups, else by the joint's role) and moved by the
+  crane's own kinematics – no frame is set.
+- **DXF** (`core/dxf.py`, own R12 / AC1009 ASCII writer, CRLF): **one file per view per step** ("NN <step> – plan
+  view.dxf") in "<project> – lift drawings" – picked over one file with blocks because blocks and DIMENSION entities
+  are where programs differ; lines, closed polylines, circles, text, SOLID arrow heads only. mm, `$INSUNITS` 4; layers
+  CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS + **PATH** (hook path, reach rings) and **NOTES** (labels, ground
+  line, north arrow, title). A new export replaces only the earlier export's drawings in the folder.
+- **3D view**: Clearance & zones > **Outlines from above** (`show_outlines`) draws the crane's, the load's and the
+  obstacles' plan outlines on the ground (same data as the plan view; `lifting_plan.live_outlines`).
+- Function list: `lifting.sheet` (changed), `lifting.drawings`, `lifting.outlines` (new); tour stop
+  `lifting_plan` "Lifting: plan and drawings" in the lifting set; PC-check line `lifting.plan`; guide section
+  "Plan and drawings" with a step page and the DXF in LibreCAD; THIRD-PARTY-NOTICES: the Helvetica widths.
+- Saved in the project: only the two choices `sheet_paper`, `show_outlines` (before the baseline: no format step).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- My tests: `tests/test_lifting_drawing.py` (9, no Blender), `tests/test_lifting_plan_app.py` (4, AT-40 + pump skid
+  along a proposed path past a wall). **Independent tester** (subagent, did not write the code): 101 tests in
+  `tests/test_lifting_drawing_independent.py` from the brief (own DXF reader, own PDF xref reader, pdftoppm renders
+  every page). It found **6 faults** (8 failing tests), all fixed: a one-piece track's length dimension 0 m; spread
+  dimensions to an invented pad when the outriggers differ; outlines up to 32 mm inside a 60 m stepped boom (now 1440
+  directions, 0.25°; 2048 in 3-D per part); one NaN point gave NaN measures and a PDF pdftoppm refused; DXF TEXT over
+  R12's 255 characters; "%%" in a name read as an AutoCAD control code. 101 / 101 pass.
+- DXF opened in **LibreCAD 2.2** (picture in the guide) and audited with **ezdxf 1.4.5** (0 errors, 0 fixes;
+  only on the work machine, not shipped). Helvetica widths equal Adobe's metrics in ReportLab 5.1.2 for all 95 ASCII
+  characters.
+- Times (PC check `lifting.plan`, web machine): plan sheet 6 pages 0.5–0.7 s, 10 DXF files 0.5–0.7 s; whole line 5.4 s.
+- Tour stop `lifting_plan` and the lifting set's other stops pass (`tests/test_tour_lifting.py`).
 
 **Open points / follow-up tasks:**
+1. **L8**: forklifts, gantry / overhead cranes, telehandlers – their own drawing kinds (a forklift's load centre
+   dimension, a gantry's span) go into `core/lifting_drawing.py` (`CRANE_KINDS`, `measures`); a crawler crane's
+   drawings (track gauge / length) are tested only on hand-made steps, not on a built-in CC crane in the app.
+2. **0211** (Lifting site demo): its plan can use `lifting_plan.write_pdf` / `write_dxf` as they are; a site with many
+   obstacles names at most 8 in the plan view (`LABELS`).
+3. The 3D picture on page 1 is the project's **last Render image** (the brief's "3D picture it has today" – the HTML
+   sheet had none); rendering one for the sheet on its own would change the scene's render settings – left out.
+4. `$INSUNITS` / `$MEASUREMENT` are not R12 header variables; LibreCAD and ezdxf read them, AutoCAD / Inventor are
+   expected to skip them – **not tried in Autodesk software** (owner's check).
+5. Adobe's AFM notice for the Helvetica widths not checked at adobe.com (THIRD-PARTY-NOTICES "Needs the owner" 9).
+6. The range diagram of the HTML sheet is not in the PDF (the side view replaces it); add it to page 1 if supervisors
+   ask for it.
 
 **Owner's check:**
+1. Update, open a project with a crane and a load (or Help > Make test tour project, set "Lifting plan").
+2. 8 Lifting plan > Lift path & checks: **Check along the path**.
+3. 8 Lifting plan > **Plan and drawings**: pick **A3**, click **Plan sheet (PDF)…** – the PDF opens: page 1 with the
+   checks and the steps, then one page per step with two measured views and the title block.
+4. Click **Drawings (DXF)…** – a folder opens. In **Inventor**: new drawing (.idw) > right-click a sketch or File >
+   Open > choose "01 Pick – plan view.dxf" (Files of type: DXF), Options: units **mm**; the plan view opens with the
+   layers CRANE, LOAD, PADS … You should see the crane, the pads and the measured radius; check that a dimension
+   (e.g. "spread 7 900 mm") measures the same with Inventor's own measure tool. Tell the lead if Inventor or AutoCAD
+   (DWG TrueView) refuses the file or shows the wrong size.
+
+**Runs:** (filled in at the end)
