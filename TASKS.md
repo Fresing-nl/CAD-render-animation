@@ -257,6 +257,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0397 | **Sea S0: the hull foam's cost on big models** (0396's S0): the moving sea costs ~21 ms a frame on the stress model, hidden hull foam 6.7 ms – find and cut it, look unchanged | worker | Opus · Medium | waits – after 0361 and 0381a (`surroundings.py`) | tasks/0397-sea-hull-foam-cost.md |
 | 0398 | **Coolant: no frame cost with no liquid** (found by 0396): `liquid._on_frame_pre` 5.5–6.6 ms a frame on the stress model with no liquid; also `coolant`, `liquid_lab` handlers | worker | Opus · Medium | waits – after 0392 (Coolant lane) | tasks/0398-coolant-idle-cost.md |
 | 0399 | **Small follow-ups of the 29 Nov wave:** crane clash exception (0378), test-mill spindle drawn into its housing (0378), Render animation renders only this job (0388, owner), `project_lock.unregister` first (0394) | worker | Sonnet · Medium | open – can start (`__init__.py` line last, after 0389, 0395, 0357) | tasks/0399-wave-followups.md |
+| 0400 | **CI: merges first, small runs while building** (lead 29 Nov: 40 slots full, `main`'s merge run queued behind work in progress; ~1–2 merges an hour with 10 tasks): measure slot use, give the merge path fast slots, narrow lane runs, one `[full run]` per task | worker | Opus · High | open – can start (no version) | tasks/0400-ci-merges-first.md |
 
 ## Done
 
