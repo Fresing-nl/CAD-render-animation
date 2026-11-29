@@ -743,6 +743,62 @@ def stress_drag(ctx):
     return f"{ms:.1f} ms per step (slowest {max(times):.0f} ms)"
 
 
+def _drag_ms(scene, j, steps: int = 40) -> float:
+    from ..blender import joints
+    times = []
+    for k in range(steps):
+        t0 = time.perf_counter()
+        joints.set_value(j, math.radians(3 * (k + 1)))
+        _update()
+        times.append((time.perf_counter() - t0) * 1000.0)
+    joints.set_value(j, 0.0)
+    _update()
+    return sum(times) / len(times)
+
+
+@stress_line("stress.drag_hidden", "Stress model: dragging a joint with half hidden", 6, 15, requires=("stress.build",),
+             what="The bolts, nuts and washers hidden (Hide, as in 2 Structure), then the crane's slew joint dragged as "
+                  "in the line above – once with them only out of sight (the eye, as the app hid them before), once disabled in "
+                  "the viewports as the app hides them now; shown again at the end",
+             shows="How much faster a big model drags when parts you do not need are hidden",
+             not_shown="Drawing the view after each step")
+def stress_drag_hidden(ctx):
+    from ..blender import animation, build, logic
+    scene = ctx.scene_of("stress.import_normal")
+    animation.clear_keys(scene)
+    j = _joint(scene, ": Slew")
+    tree = logic.Tree(scene)
+    hide = [ob for ob in build.iter_parts(scene) if "fasten" in str(ob.get(build.PROP_GROUP, "")).lower()]
+    if not hide:                                   # no fastener group: every second part
+        hide = list(build.iter_parts(scene))[::2]
+    parts = sum(1 for _ in build.iter_parts(scene))
+    try:
+        for ob in hide:
+            logic.set_hidden(ob, True, tree)
+        _update()
+        for ob in hide:                            # the old way: the eye only
+            ob.hide_viewport = False
+        _update()
+        eye = _drag_ms(scene, j)
+        for ob in hide:
+            ob.hide_viewport = True
+        _update()
+        off = _drag_ms(scene, j)
+    finally:
+        for ob in hide:
+            logic.set_hidden(ob, False, tree)
+        _update()
+    shown = _drag_ms(scene, j, 20)
+    ctx.metric("hidden parts", len(hide), "")
+    ctx.metric("parts", parts, "")
+    ctx.metric("per step, hidden with the eye", eye, "ms")
+    ctx.metric("per step, disabled", off, "ms")
+    ctx.metric("per step, all shown", shown, "ms")
+    _check(off < eye * 1.05 + 1.0, f"disabling the hidden parts did not make dragging faster ({eye:.1f} -> {off:.1f} ms)")
+    return (f"{len(hide)} of {parts} parts hidden: {off:.1f} ms per step disabled, {eye:.1f} ms with the eye only "
+            f"({shown:.1f} ms all shown)")
+
+
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),
              what="Check for clashes on the 10 s animation: the crane slews over the roof, the hook goes down, the "
                   "doors open",

@@ -187,6 +187,12 @@ def _on_load(_dummy=None):
                     fn(sc)
                 except Exception as exc:
                     print(f"Fresing Render: upgrade step '{step}' failed for scene '{sc.name}': {exc}")
+    try:                                     # task 0381a: parts the app hid are disabled in viewports (faster)
+        for sc in bpy.data.scenes:
+            if hasattr(sc, "fresing") and sc.fresing.model_count:
+                logic.sync_disabled(sc)
+    except Exception as exc:
+        print(f"Fresing Render: hidden parts kept as they were: {exc}")
     try:                                     # task 0155: props of older projects get the detailed look
         from . import props_scale
         for sc in bpy.data.scenes:
