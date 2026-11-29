@@ -388,11 +388,14 @@ def test_model_update_keeps_the_tracks(made):
     sc = _sc()
     tracks.find(sc, "Belt").reverse = True
     old = {o.name for o in tracks.track_parts(sc)}
+    for o in tracks.track_parts(sc):
+        o["fr_test_old"] = True                          # the old revision's objects (names stay: task 0390)
     root = build.model_roots(sc)[0]
     assert bpy.ops.fresing.import_step(filepath=MODEL, quality="normal", update_root=root.name) == {"FINISHED"}
     update()
     assert [i.name for i in tracks.items(sc)] == list(tracks.TEST_TRACKS)
-    assert not (old & {o.name for o in tracks.track_parts(sc)}) and len(tracks.track_parts(sc)) == 146
+    assert not [o for o in tracks.track_parts(sc) if "fr_test_old" in o]
+    assert old == {o.name for o in tracks.track_parts(sc)} and len(tracks.track_parts(sc)) == 146
     assert tracks.find(sc, "Belt").reverse and tracks.find(sc, "Belt").joint == "Track Belt"
     assert tracks.find(sc, "Bottom track").joint == cable_joint().name
     pose(cable=0.37, belt=0.2)

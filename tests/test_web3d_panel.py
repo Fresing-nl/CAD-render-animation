@@ -1,7 +1,7 @@
 """Task 0336 (0328 rows 14, 15, 31): the Web 3D model panel (5 Scene & Render > Web 3D model, and Make > 3D page).
 
 Row 14: after Export the result lay below the Make window's edge – Open page and Show in folder now sit on Export's
-own row (greyed until there is a page). Row 15: "Include animation" was greyed with no reason – before a Build the
+own row (greyed until there is a page). Row 15: "Animation" was greyed with no reason – before a Build the
 panel says so and offers Build & play. Row 31: every camera became a page view (the Turntable camera too) – a tick per
 camera, the app's own cameras off by default.
 """
@@ -138,7 +138,7 @@ def test_include_animation_says_why_and_offers_build():
     (build,) = ops(items, "fresing.anim_build")
     assert build[2] == "Build & play first"
     k = items.index(build)
-    assert items[k - 1][0] == "label" and items[k - 1][2] == "Include animation"
+    assert items[k - 1][0] == "label" and items[k - 1][2] == "Animation"
     from fresing_render.blender import turntable
     turntable.make(sc)
     assert bpy.ops.fresing.anim_build() == {"FINISHED"}
@@ -184,3 +184,29 @@ def test_app_cameras_are_off_by_default_and_ticks_choose_the_views(tmp_path):
     assert bpy.ops.fresing.web3d_view(every=True, on=True) == {"FINISHED"}
     assert len(web3d.view_names(sc)) == len(every)
     assert bpy.ops.fresing.web3d_view(name="No such camera") == {"CANCELLED"}
+
+
+@pytest.mark.parametrize("n_motions", [0, 3, 8])
+@pytest.mark.parametrize("built", [False, True])
+def test_export_is_above_the_settings_whatever_the_panel_holds(monkeypatch, n_motions, built):
+    """Task 0393 (0380 row 16): Make > 3D page is a window of fixed height; Export… / Open page lay below its edge
+    when the settings above them grew (lead motions, Film ticks). They are now the first buttons, before every
+    setting, so what grows lies under them. Cut labels (row 30): "Animation" and "Motion sliders" fit the width."""
+    from fresing_render.blender import turntable, web3d_lead
+    sc = fresh()
+    if built:
+        turntable.make(sc)
+        assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    fake = [type("LM", (), {"name": f"Motion {i}"})() for i in range(n_motions)]
+    monkeypatch.setattr(web3d_lead, "wanted", lambda scene: fake)
+    items = draw()
+    k = items.index(ops(items, "fresing.web3d_export")[0])
+    before = [x for x in items[:k] if x[0] in ("op", "prop", "fold")]
+    assert not before, before                      # no setting, fold or button above Export…
+    page = ops(items, "fresing.open_file")[0]
+    assert items.index(page) == k + 1
+    texts = [x[2] for x in items if x[0] in ("prop", "label", "op")]
+    assert "Include animation" not in texts and "Lead motions as sliders" not in texts
+    if n_motions:
+        assert any(x[0] == "prop" and x[1] == "lead_sliders" and x[2] == "Motion sliders" for x in items)
+    assert all(len(t) <= 20 for t in texts if t in ("Animation", "Motion sliders"))

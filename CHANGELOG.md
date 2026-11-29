@@ -5,6 +5,51 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.284 – 29 Nov 2026 – The animation keeps your own key changes (task 0387)
+
+- **A key you changed by hand stays.** Until now a key of a built animation that you changed in the Graph Editor was
+  lost without a word when something took the animation off: a lead motion slider, Make turntable, Hide selected, Go
+  to a saved scene, Fit camera, or building another animation. Now your change waits and comes back at the next
+  Build & play of that animation (the message says "your own keys of … kept", 6 Animation says **Built with your own
+  keys**). A curve you added yourself – the camera's f-stop, a curve on a joint – stays too. Only the **X** (Stop
+  animation) lets your changes go; its tooltip says which.
+- **Build & play leaves Quality and Size alone.** The animation's start scene no longer puts Draft back to Final or
+  Small back to HD (the next F12 took half an hour). Go to that scene still puts them back.
+- **New button "Edit keys in the Graph Editor"** (6 Animation, under Fit camera, Full access): it opens the timeline as
+  the Graph Editor with the curves of the joints that move the selected part – their keys sit on hidden helpers, which
+  the button shows. The user guide has the steps.
+- **4 Motion stays still:** the box "Animation … is built" is gone; one row under Everything back to CAD position is
+  always there – **Stop it to move joints by hand** when built, else "No animation built: joints move by hand".
+- Words: the product video's fold is now "Product video settings" (the button under it stays); the queue says
+  "Animations: Make (top right) > Render animation", which is also there in the Client view.
+## 0.2.283 – 29 Nov 2026 – A model update keeps the names and says what changed shape (task 0390)
+
+- **Parts keep their names through Update to new revision.** Until now every part of the new revision got a
+  ".001" name ("TEST.CRANE.001", "BOOM.001"), and the next update took them away again. Now each part is called just
+  as before the update; a new part gets its own name. Joints, looks, poses, saved scenes and welds keep their parts.
+- **The update report names the parts that changed shape.** "14 parts changed shape: BOOM TIP SHEAVE, … and 8 more –
+  their work is kept", with **Select changed parts** to select them. Also a part that kept its size but changed
+  inside (a handrail whose posts moved); a part whose colour alone changed is not counted.
+
+## 0.2.282 – 29 Nov 2026 – The project's "in use" file goes when you quit (task 0394)
+
+- **Closing Fresing Render now frees your project for colleagues at once.** Until now, File > Quit (or the window's X)
+  left the small file `<project>.blend.inuse` next to a saved project, and a colleague on the shared folder saw
+  "in use by …" for up to 15 minutes. Now the file is removed when the app closes – also when you quit with changes
+  you chose not to save, or while a render is running. A colleague's own "in use" file is never touched. After a crash
+  the file still stays, and still counts as free after 15 minutes.
+
+## 0.2.281 – 29 Nov 2026 – The 3D page window shows its Export button (task 0393)
+
+- Make > 3D page: **Export…**, **Open page** and the folder button are now the first buttons, right under the first lines, so they are never below the window's edge – whatever the settings under them hold (lead motions, Film ticks, views).
+- The two cut labels now fit: **Animation** and **Motion sliders** (before: "Include animati…", "Lead motions as slid…").
+
+## 0.2.280 – 28 Nov 2026 – Start and windows: the welcome fits the splash, a new window is tidied, keys count as work (task 0377)
+
+- The welcome box on the start picture no longer cuts off its text and buttons: the lines wrap and the buttons fit.
+- A new main window (Window > New Main Window) or another Blender workspace is tidied at once, not at the next load.
+- Typing shortcuts counts as working in My usage, also without moving the mouse (stays on your PC).
+
 ## 0.2.279 – 28 Nov 2026 – PC check: weld speed in Heavy, memory of the helper programs in Stress (task 0379)
 
 - **PC check, Heavy: a new step "Welded frame: how fast the welds are found".** It makes an invented welded frame (300

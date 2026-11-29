@@ -1313,9 +1313,12 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
    deck) stay too, whichever of the two you update.
 3. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
-   a material) and **Missing**, parts whose faces changed so their painted faces are gone (paint
-   them again) and labels whose part is gone (pick their point again). × closes the report.
-4. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
+   a material) and **Missing**, the parts that **changed shape** (for example "14 parts changed shape: BOOM TIP
+   SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
+   faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
+   again). × closes the report.
+4. The model and its parts keep their names: a part is called the same after the update as before it.
+5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
 
@@ -2332,8 +2335,9 @@ and then 500 mm in X ends up at X +500 / Y +1000; a crane jib slews and then luf
 Removing a joint from such a stack gives what it moved back to the joint under it. In **Set-up** of
 the lower joint, "Moves:" lists everything it moves and "Carries:" names the joints riding on it.
 
-> When an animation is built (6 Animation), the joints follow it. **Stop it to move joints by hand**
-> (in the red box) frees them.
+> When an animation is built (6 Animation), the joints follow it. **Stop it to move joints by hand** (the row under
+> **Everything back to CAD position**; without a built animation it says "No animation built: joints move by hand")
+> frees them.
 
 <a id="couplings"></a>
 ### One joint moves others: couplings
@@ -4854,12 +4858,13 @@ the machine himself, or for your website.
    the app), and the moving cables store how much they moved from one moment to the next. Smaller models are not packed:
    they would gain little. Some older 3D programs cannot open such a packed `.glb` on its own (Blender 5.2, Chrome,
    Edge, Firefox and Safari can); switch it off for a customer whose program refuses the file.
-5. **Include animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
+5. **Animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
    first** button in its place): the parts move as in the animation and the page plays it in a loop. A built
    animation whose camera does not move gets no Film button; the panel says so. Tools a tool change carries (spindle, changer arm, pots) and parts a Show/Hide step brings
    in or takes out come and go as in the animation. Cables, wire ropes, hoses, the rope on drums and carousels, track
    links and drag-chain links move as in the app ([below](#web3d-moving)). It makes the export slower.
-6. Click **Export…**, pick a folder and a name. Two files are saved next to each other: `<name>.glb` (the 3D file,
+6. Click **Export…** (the first button of the panel, right under its first lines – it stays in sight however long the
+   settings under it grow, also in the small Make > 3D page window), pick a folder and a name. Two files are saved next to each other: `<name>.glb` (the 3D file,
    which most 3D programs and websites can read) and `<name>.html` (the page). The panel shows how far it is;
    **Cancel** or Esc stops it, and then nothing is saved.
 7. **Open page** (next to Export…) opens the page in your web browser; the folder button next to it shows the files.
@@ -4906,12 +4911,12 @@ What the app draws itself – a cable or wire rope of **4 Motion > Cables and pa
 chains**, the rope on a drum or carousel of **Drums and carousels**, the links and pads of **Tracks and belts**,
 drag-chain links and a CPS set riding on a cable – goes to the page **as the app draws it**, not as the CAD part:
 
-- With **Include animation** they move with the animation: the cable follows the sheaves and the quadrant, the coil
+- With **Animation** they move with the animation: the cable follows the sheaves and the quadrant, the coil
   on a carousel and the rope on a drum wind off layer by layer, hoses bend, links run round their wheels.
 - The **power cable look** (yellow stripes) and the **steel wire rope look** (strands, wires, grease) are drawn on
   the page too, and run along the cable as it is paid out. On a drum or carousel the pattern stands still, as in the
   app.
-- Without Include animation the page shows them at the frame shown, with their looks.
+- Without Animation ticked the page shows them at the frame shown, with their looks.
 - A CAD coil that a drum or carousel hides is left out, as in the app.
 
 The file stays small: the page gets each cable's centre line only at the moments it needs (in between it blends,
@@ -4957,7 +4962,7 @@ title and these controls:
 #### Film: the motion seen through the video's camera
 
 A page from a project whose animation has a built **Animation camera** (Camera steps in 6 Animation: Move to, Cut,
-Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Include animation** gets a
+Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Animation** gets a
 **Film** button (a film camera) at the end of the play bar. The page still opens in the free view.
 
 - **Film** plays the motion **seen through the video's camera**: the same shots, camera moves, cuts and zoom as the
@@ -4968,7 +4973,7 @@ Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported 
   an orange ring: one press glides back into the video's camera at the moment that is playing.
 - **Copy link** (L) while the Film is on gives an address that opens the page in the Film (`film=1`) at that moment.
 
-Three tick boxes under **Include animation** (only when the project has an Animation camera; all **off** by default
+Three tick boxes under **Animation** (only when the project has an Animation camera; all **off** by default
 – off, nothing of them is in the file) add what the video shows over its picture, **only while the Film is on**:
 
 - **Film: captions** – the video's captions (the labelled steps, tool changes) at the bottom, with the same words at
@@ -5012,7 +5017,7 @@ What the file holds: each joint the lead motions use once – the parts it moves
 ropes, the rope on a drum and track links** stay where the page starts (they follow the animation only). Measured (web
 machine, 4 cores): the test crane (3 lead motions, 2 joints) – the page +7 KB (0.5 %); a big invented machine of
 3,000 parts with 3 lead motions moving 816 of them – the page +0.33 MB (2.4 %), the export 26 s instead of 14 s. Both
-pages open as fast as without the sliders. **Lead motions as sliders** off: nothing of them is in the file.
+pages open as fast as without the sliders. **Motion sliders** off: nothing of them is in the file.
 
 <a id="web3d-phone"></a>
 <img src="img/web3d_phone.jpg" alt="The page on a phone held upright: the saved views as one control, and the list of all views" width="540">
@@ -5110,7 +5115,7 @@ the part it is on.
 <a id="web3d-surroundings"></a>
 #### Surroundings on the page
 
-The fold **Surroundings on the page** (under Include animation) puts the machine's surroundings on the page: the
+The fold **Surroundings on the page** (under Animation) puts the machine's surroundings on the page: the
 moving sea, the vessel rolling on it, the sky and the sun, haze and rain. **None** (the default) shows the
 machine alone on a light background. **As in the project** switches the ticks on as the project has
 them now; change them for this export only – the project itself does not change. **Take from the project** sets
@@ -5121,7 +5126,7 @@ them back.
   project without a sea gets one under the machine. With the **Vessel deck**, the deck goes on the page too.
 - **Vessel motion** (only when the project has it on, 5 Scene & Render > Vessel motion) – the machine and the deck
   heave, pitch and roll in step with the waves, with the app's numbers; parts marked **Still** or **Level** stay as
-  in the app. It works together with Include animation. With a **cable into the sea** on the page the visitor cannot
+  in the app. It works together with Animation. With a **cable into the sea** on the page the visitor cannot
   switch the motion off (the cable hangs from the moving vessel onto a still seabed: without the motion it would leave
   the seabed). Exported without Vessel motion, the cable's points on the seabed lie where the app lays them and its
   top stays on the vessel; in between it goes smoothly from one to the other.
@@ -5371,17 +5376,37 @@ about 30 minutes on the machine, 45,349 frames at 25 fps) builds in 2–3 s, too
 60,000 lines takes under a second.
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
-   <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again**, and the **X** beside it takes the
-   animation off the model, so the joints can be moved by hand again (before it is built: "Not built yet").
+   <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
+   when it kept a key you changed), and the **X** beside it takes the animation off the model, so the joints can be
+   moved by hand again (before it is built: "Not built yet"). The X also lets go of keys you changed by hand: its
+   tooltip names them.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
+<a id="own-keys"></a>
 **Your own keys.** Build & play fits the timeline to the whole animation. A key of the built animation you change by
-hand (in Blender's Graph Editor or Dope Sheet, Full access) stays at the next Build & play – also in the render queue
-and with F12 – as long as the steps that made it stay the same; the warnings say "Kept your own change to the keys
-of …". When you change such a step, Build & play makes its keys anew and says so. To go back to the steps' keys:
-the **X** (Stop animation), then Build & play again. Keys of your own on a part (keyed by hand before Build) play
-along while the animation is built – also on a part a Fade step fades – and are back as they were after the X;
-where a step moves the same thing, the step wins while built and the warnings name it.
+hand (in Blender's Graph Editor or Dope Sheet, Full access) stays at the next Build & play of that animation – also in
+the render queue and with F12 – as long as the steps that made that key stay the same; the warnings say "Kept your own
+change to the keys of …", the message line under the panel's top says "your own keys of … kept", and this section
+says **Built with your own keys**. A curve you add on a channel the steps do not key (the camera's f-stop, a new curve
+on a joint's helper) stays too. Everything that takes the animation off – a lead motion slider, Make turntable, Hide
+selected, Go to a saved scene, Fit camera, building another animation – keeps your changes for the next Build & play
+of this animation (here: "Your own keys of … come back at the next Build & play"). When you change the step that made
+such a key, Build & play makes it anew and says so. To go back to the steps' keys: the **X** (Stop animation – the one
+button that lets your changes go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
+Render as you set them, even when the animation's start scene was saved with others (only Go to that scene puts
+them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
+on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
+while built and the warnings name it.
+
+To change a key (Full access):
+
+1. Build & play the animation, then select the part whose motion you want to change (or nothing, for every joint).
+2. Press **Edit keys in the Graph Editor** (under Fit camera). The timeline at the bottom becomes Blender's Graph
+   Editor with the joint's curve in it: the keys sit on the joint's hidden helper ("Joint Boom (motion)"), which the
+   button shows and selects. The timeline comes back with the editor-type menu at the top left of that area.
+3. Click a key and drag it (<kbd>G</kbd>), or type its value in the Graph Editor's side panel (<kbd>N</kbd>) – a turn
+   is in radians.
+4. <kbd>Space</kbd> plays the changed motion. The helper is hidden again when the animation comes off.
 
 <a id="camera-path"></a>
 **Camera that rides along, flies a path or watches a part**
@@ -5821,8 +5846,8 @@ It works for stills and for MP4 videos (not for PNG frames).
 
 <img class="panel" src="img/panel_6_product_video.png" alt="6 Animation: Make a product video, options open">
 
-One button makes a first complete film from what your project already has. Open **Make a product video** at the top of
-6 Animation, set the options and press the blue button.
+One button makes a first complete film from what your project already has. Open the fold **Product video settings** at the top of
+6 Animation, set the options and press the blue button **Make a product video** under it.
 
 - **Length**: about 30, 60 or 90 seconds, title and end card included. The steps share the time.
 - **Take apart**: **Biggest (automatic)** takes the biggest subassembly (at least 5 parts, not the whole model); or the one selected in 2 Structure; or none.

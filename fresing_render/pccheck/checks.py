@@ -3002,8 +3002,8 @@ def lead_motion(ctx):
 
 
 @line("animation.user_keys", "Build keeps your own keys and steps", "0.2.247",
-      what="A key of a built joint changed by hand stays at the next Build; Turntable again keeps a step you added; "
-           "a lead slider on a built animation takes the Build off")
+      what="A key of a built joint changed by hand stays at the next Build, also after a lead slider took the Build "
+           "off; Build leaves Quality / Size alone; Turntable again keeps a step you added")
 def user_keys(ctx):
     from ..blender import animation, joints, lead_motions, tour, turntable
     from ..core import lead_motions as core
@@ -3025,13 +3025,23 @@ def user_keys(ctx):
     lm = lead_motions.add(scene, "Boom up", [core.Row("Boom", 0.0, math.radians(25))])
     lead_motions.set_position(lm, 100.0)
     _check(not animation.has_keys(scene), "the lead slider left the Build on (the next frame puts the boom back)")
+    # task 0387 (0380 rows 2, 7, 17): the change comes back at the next Build, Quality / Size stay, the Graph
+    # Editor gets the joint's helper
+    s.quality, s.out_resolution = "draft", "preview"
+    w = animation.bake(scene, a)["warnings"]
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5,
+           f"the changed key was lost when the lead slider took the Build off: {w}")
+    _check((s.quality, s.out_resolution) == ("draft", "preview"),
+           f"Build set Quality / Size to {s.quality} / {s.out_resolution}")
+    _check(animation.graph_targets(scene, []) == [j.motion], "Edit keys in the Graph Editor finds no joint")
     t = turntable.make(scene)["animation"]
     tour._joint_step(t, "Boom", 1.0, 1.0, math.radians(20), label="My step")
     s.turntable_seconds = s.turntable_seconds + 2.0
     turntable.make(scene)
     _check(len(t.blocks) == 2 and any(b.name == "My step" for b in t.blocks),
            f"Turntable again left {len(t.blocks)} step(s): the step added by hand is gone")
-    return "changed key kept, lead slider took the Build off, turntable kept the added step"
+    return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
 @line("states.poses", "Poses, explode, visibility, saved scenes", "0.2.0",
@@ -3101,6 +3111,8 @@ def model_update(ctx):
     _check((_tip(scene) - tip).length < 1e-4, "the boom moved")
     _check(logic.is_hidden(_ob(scene, "COVER")), "the hidden cover is shown again")
     _check([x.text for x in s.report_new] == ["BOOM.LAMP"], "the new part of revision B was not reported")
+    _check(build.model_roots(scene)[0].name == "TEST.CRANE" and _ob(scene, "BOOM").name == "BOOM",
+           "the model's parts got new names (\".001\") in the update")             # task 0390
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 

@@ -557,8 +557,10 @@ def save_shot(scene, name: str, scheme: str = CURRENT, pose: str = CURRENT, visi
     return shot
 
 
-def apply_shot(scene, name: str) -> list[str]:
-    """Switch to a saved scene. Returns warnings (missing pose, camera...)."""
+def apply_shot(scene, name: str, output: bool = True) -> list[str]:
+    """Switch to a saved scene. Returns warnings (missing pose, camera...). ``output`` False (an animation's start
+    scene at Build): the Picture settings – Quality, Size, Shape … – stay as they are (0380 row 7: Build put Draft
+    back to Final, and the next F12 took 30 min)."""
     from . import animation
     from . import logic as L
     s = scene.fresing
@@ -596,7 +598,8 @@ def apply_shot(scene, name: str) -> list[str]:
         warnings.append("This scene has no camera")
     else:
         warnings.append("The camera of this scene was deleted")
-    apply_settings_json(scene, shot.output)
+    if output:
+        apply_settings_json(scene, shot.output)
     apply_settings_json(scene, shot.world)
     from . import section
     section.apply_saved(scene, shot.cuts)           # cuts on/off (task 0086); where they are is the pose
