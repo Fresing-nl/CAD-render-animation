@@ -319,7 +319,7 @@ def test_the_pack_project_opens_as_a_copy_and_the_pack_is_not_touched(env, tmp_p
     assert path.startswith(str(tmp_path)) and os.path.isfile(path)
     assert os.path.dirname(os.path.dirname(path)) != pack
     bpy.ops.wm.open_mainfile(filepath=path)
-    assert "FRP learn_first_steps" in bpy.data.scenes
+    assert "FRP learn_first_steps" in bpy.data.collections
     assert bpy.data.filepath == path
     assert before == {r: os.path.getmtime(os.path.join(pack, r)) for r in before}
 

@@ -416,34 +416,17 @@ def toolmarks_group(mk: _Maker):
     return ng
 
 
-_PROJECT_CODE = """
-import bpy
-bpy.ops.wm.read_factory_settings(use_empty=True)
-sc = bpy.context.scene
-sc.name = NAME
-me = bpy.data.meshes.new("FRP learn cube")
-me.from_pydata([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)], [],
-               [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
-sc.collection.objects.link(bpy.data.objects.new("FRP learn cube", me))
-bpy.ops.wm.save_as_mainfile(filepath=PATH, compress=True)
-"""
-
-
-def write_project(path: str, name: str) -> None:
-    """A learning project: a whole .blend (one scene, a plain cube) – the app copies and opens it, never appends it.
-    Made by a Blender of its own: Blender 5.2.3 crashes when a scene is written with ``libraries.write``."""
-    import subprocess
-    import sys
-
-    import bpy
-    code = f"NAME = {name!r}\nPATH = {path!r}\n" + _PROJECT_CODE
-    exe = bpy.app.binary_path
-    cmd = [exe, "-b", "--factory-startup", "--python-expr", code] if exe and os.path.isfile(exe) else \
-        [sys.executable, "-I", "-c", code]
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    done = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-    if done.returncode or not os.path.isfile(path):
-        raise RuntimeError(f"the test pack's learning project could not be written: {done.stdout[-300:]} {done.stderr[-300:]}")
+def learn_project(mk: _Maker, name: str):
+    """A learning project of the test pack: one collection with a plain cube. (A real pack's project is a whole .blend
+    with its scene; the app copies and opens the file, it never appends it. The test pack is written in the running
+    Blender: a Blender started on the side would clear the installed extension's wheels, and Blender 5.2.3 crashes
+    when a scene is written with ``libraries.write``.)"""
+    col = mk.new("collections", name)
+    me = mk.new("meshes", "FRP learn cube")
+    me.from_pydata([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    col.objects.link(mk.new("objects", "FRP learn cube", me))
+    return col
 
 
 def _decal_masks(n: int = 64):
@@ -552,8 +535,8 @@ def _write(folder: str, version: str, app_min: str, app_max: str) -> dict:
             row(full_id, rel, ("node_groups", f"FRP {code}"), (0.4, 0.45, 0.4), cost=1.0)
         mk.write("effects/toolmarks.blend", {toolmarks_group(mk)})
         row("effect:toolmarks", "effects/toolmarks.blend", ("node_groups", "FRP toolmarks"), (0.55, 0.55, 0.6), cost=1.0)
-        write_project(mk.path("projects/learn_first_steps.blend"), "FRP learn_first_steps")
-        row("project:learn_first_steps", "projects/learn_first_steps.blend", ("scenes", "FRP learn_first_steps"),
+        mk.write("projects/learn_first_steps.blend", {learn_project(mk, "FRP learn_first_steps")})
+        row("project:learn_first_steps", "projects/learn_first_steps.blend", ("collections", "FRP learn_first_steps"),
             (0.3, 0.5, 0.7), fallback="project:crane", cost=1.0)
         mk.picture("decals/CE.png", _decal_masks(), "Non-Color")
         row("decal:CE", "decals/CE.png", None, (0.9, 0.9, 0.2), cost=1.0)

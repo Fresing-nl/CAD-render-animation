@@ -66,7 +66,7 @@ KINDS = tuple(CONTRACTS)
 # What a row of each kind points at: a .blend with a datablock of these collections, or a picture file.
 BLEND_KINDS = {"material": ("node_groups",), "finish": ("node_groups",), "environment": ("collections",),
                "prop": ("objects",), "person": ("objects", "collections"), "cable_look": ("node_groups",),
-               "project": ("scenes",), "crane": ("collections",), "effect": ("node_groups",)}
+               "project": ("scenes", "collections"), "crane": ("collections",), "effect": ("node_groups",)}
 PICTURE_KINDS = {"light": (".exr",), "hdri": (".exr", ".hdr"), "decal": (".png",)}
 PICTURE_ENDINGS = (".jpg", ".jpeg", ".png")          # the 256 px picker pictures
 TEXTURE_ENDINGS = (".jpg", ".jpeg", ".png", ".exr", ".tx")
