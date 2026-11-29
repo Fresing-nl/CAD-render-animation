@@ -68,7 +68,10 @@ title bar under the virtual screen).
   fresh lock, the process ending at once (`os._exit`, as a crash does) – and looks in the folder after each. **Before the
   fix** the first case already failed ("File > Quit takes the in-use file away" FAIL, 0.2.279 code, run stopped there);
   **after** 13/13.
-- GitHub run of the branch: see below / the claim section.
+- GitHub: `[full run]` 46206138197 green (all jobs, incl. Windows A/B); catch-up 46211624168 green (version 0.2.282);
+  fast-forward of `main` = reuse run 46213925181: release v0.2.282 published, the old version updated itself on Windows,
+  offered to the apps, landing page built. **2 runs** of the branch (full + catch-up), none wasted; the claim waited
+  ~35 min for task 0393.
 
 **Windows job – not added, on purpose.** The in-use file is written only in a Blender with a window
 (`bpy.app.background` skips it, `project_lock._take`), and every Windows step of `ci_windows_install.ps1` runs Blender with

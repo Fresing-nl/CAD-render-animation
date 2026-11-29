@@ -254,7 +254,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0390 | **Model update: clean names and what changed** (hunt 9 F5): no ".001" names, changed shapes listed; rows 12, 13 – merge before 0340 | worker | Opus · Medium | running (29 Nov) – branch task/0390-model-update-names | tasks/0390-model-update-names.md |
 | 0391 | **Workspaces small points** (hunt 9 F6): Animator = Video producer's tools, Builder keeps 3 Looks (owner 29 Nov, no Engineer workspace), colleague window, newer-project copy; rows 21, 22, 23 | worker | Sonnet · Medium | open – can start (brief 29 Nov) | tasks/0391-workspaces-small-points.md |
 | 0392 | **Coolant: Esc stops playback, not the liquid; Flow starts the work-out** (hunt 9 F7): rows 18, 26 | worker | Sonnet · Medium | open – can start (brief 29 Nov) | tasks/0392-coolant-esc-flow.md |
-| 0394 | **The project lock goes at quit** (hunt 9 F9): row 9 | worker | Sonnet · Medium | running (29 Nov) | tasks/0394-project-lock-quit.md |
+| 0394 | **The project lock goes at quit** (hunt 9 F9): row 9 | worker | Sonnet · Medium | done (29 Nov, 0.2.282) | tasks/0394-project-lock-quit.md |
 | 0395 | **Size line + File > Export mesh (STL / OBJ / glTF)** (hunt 9 row 24, owner 29 Nov) | worker | Opus · Medium | open – can start (brief 29 Nov) | tasks/0395-size-export-mesh.md |
 | 0381a | **Hidden and left-out parts "disabled in viewports"** (0381 step 1): `hide_viewport`, stale-matrix reads fixed, Stress line "drag with half hidden" | worker | Opus · Medium | waits – after 0387 (Motion lane) | tasks/0381a-hide-viewport.md |
 
