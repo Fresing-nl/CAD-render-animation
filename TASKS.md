@@ -254,6 +254,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0394 | **The project lock goes at quit** (hunt 9 F9): row 9 | worker | Sonnet · Medium | done (29 Nov, 0.2.282) | tasks/0394-project-lock-quit.md |
 | 0395 | **Size line + File > Export mesh (STL / OBJ / glTF)** (hunt 9 row 24, owner 29 Nov) | worker | Opus · Medium | open – can start (brief 29 Nov) | tasks/0395-size-export-mesh.md |
 | 0381a | **Hidden and left-out parts "disabled in viewports"** (0381 step 1): `hide_viewport`, stale-matrix reads fixed, Stress line "drag with half hidden" | worker | Opus · Medium | open – can start | tasks/0381a-hide-viewport.md |
+| 0396 | Study + prototype (findings only): **Sea round 2** – ocean types (presets), every wave control (Hs, Tp, spread, variability, swell, current, depth, choppiness), FFT cache vs sines, level of detail to the horizon, the 3D page's sea; hand-over to 0312 / 0311 M5; pick page (owner 29 Nov 01:27, example OceanLab) | worker | Opus · High | open – can start (brief 29 Nov) | tasks/0396-study-sea-round-2.md |
 
 ## Done
 
