@@ -84,6 +84,11 @@ def _cranes():
     return classes.CLASSES
 
 
+def _effects():
+    from . import assets_small
+    return assets_small.effect_ids()
+
+
 def _weather():
     from . import weather
     return weather.PRESETS
@@ -116,7 +121,8 @@ def _projects():
 
 READERS = {"material": _materials, "finish": _finishes, "light": _lights, "hdri": lambda: (),
            "environment": _environments, "prop": _props, "person": _people, "decal": _decals,
-           "cable_look": _cable_looks, "crane": _cranes, "project": _projects, "weather": _weather}
+           "cable_look": _cable_looks, "crane": _cranes, "project": _projects, "effect": _effects,
+           "weather": _weather}
 
 _CODE: dict = {}
 _LOCK = threading.Lock()

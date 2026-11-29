@@ -507,7 +507,7 @@ def test_the_pack_is_read_once(tmp_path, monkeypatch):
 def test_the_shipped_kinds_match_the_report():
     # 0344 2.1: today's kinds; weather stays code; every kind with contract 0 takes no pack items yet
     assert set(ap.KINDS) == {"material", "finish", "light", "hdri", "environment", "prop", "person", "decal",
-                             "cable_look", "crane", "project", "weather"}
+                             "cable_look", "crane", "project", "effect", "weather"}
     assert ap.CONTRACTS["weather"] == 0
     assert set(ap.BLEND_KINDS) | set(ap.PICTURE_KINDS) == set(ap.KINDS) - {"weather"}
     assert ap.split_id("material:paint_satin") == ("material", "paint_satin") and ap.split_id("x") == ("", "")

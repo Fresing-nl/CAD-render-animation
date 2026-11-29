@@ -326,6 +326,9 @@ fn(id="learn.next", title="Next to learn: one quiet suggestion a session on the 
 fn(id="learn.window", short="Learn", headline=True, title="Learn: sample projects to View, Show me or Build it yourself", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.learn_lessons", guide="learn", tour=("lessons",),
    pccheck=("app.lessons",), since="0.2.189", changed="0.2.197")
+fn(id="learn.fresing_projects", short="Fresing projects", title="Fresing projects: learning projects of the Fresing assets pack, opened as a copy",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_project", text="Open a copy", guide="learn-fresing-projects",
+   pccheck=("assets.small",), since="0.2.290")
 fn(id="learn.show_me", short="Show me", title="Show me: the app does each step of a lesson", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.learn_start", text="Show me", guide="learn-show-me", tour=("lessons",), pccheck=("app.lessons",),
    since="0.2.189", changed="0.2.197")

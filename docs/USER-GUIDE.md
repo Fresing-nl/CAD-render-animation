@@ -946,6 +946,23 @@ From your [learning list](#learning-list) (**Show me**, **Build**) and from the 
 (**Show me in a lesson**), a function that has a lesson opens it at its own step: the steps before it are done for you.
 
 
+<a id="learn-fresing-projects"></a>
+### Fresing projects
+
+When the **Fresing assets pack** is installed, the Learn window ends with a list **Fresing projects**: projects Fresing made
+to learn from, each with an **Open a copy** button. It opens a **copy** of the project as a new project – the file in the pack
+is never opened or changed, so change the copy as you like and save it where you want. Save your open project first: the
+copy replaces it.
+
+Without the pack (or with the pack switched off in the settings) the list is not there, and everything else in the Learn
+window works as before. The sample projects of View, Show me and Build it yourself give the same steps and the same numbers
+with and without the pack.
+
+When the pack is there, the **small looks** also come from it, in a project that uses the pack's looks: the tool marks on
+cut faces, the marine growth, the weld beads and heat zones, the chips and the ready-made stickers. A project made before
+the pack keeps its looks. Without the pack the app draws all of them itself, as
+before.
+
 <a id="usage"></a>
 ## Your usage and the favourites bar
 

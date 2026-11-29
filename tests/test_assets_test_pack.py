@@ -162,7 +162,7 @@ def test_every_blend_holds_what_pack_json_lists_and_nothing_that_runs_code(made)
         root = str(base / version / "Fresing Assets")
         p = ap.read(root, "0.2.300").pack
         blends = {a.file: a for a in p.assets.values() if a.file.endswith(".blend")}
-        assert len(blends) == 5
+        assert len(blends) == 11          # 0363: + 4 small looks, tool marks and the learning project
         for rel, a in blends.items():
             info = out["blends"][f"{version}/{rel}"]
             seen += 1
@@ -199,7 +199,7 @@ def test_every_blend_holds_what_pack_json_lists_and_nothing_that_runs_code(made)
                 assert len(objs) == 2
                 floor = [m for m, props in info["materials"].items() if props.get("fr_env") == "floor"]
                 assert floor == ["FRP FACTORY floor"]
-    assert seen == 10
+    assert seen == 22          # 2 versions x 11 files
 
 
 def test_version_1_1_changes_one_look_and_one_picture(made):

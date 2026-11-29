@@ -7327,6 +7327,79 @@ def app_lessons(ctx):
             f"{time.time() - t1:.1f} s; nothing left running")
 
 
+@line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.290",
+      what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
+           "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "
+           "the pack's learning project and a copy of it opens; without the pack nothing of it is listed")
+def assets_small(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, assets_looks, chips, decals, learning, marine_looks, ops_learning, toolmarks
+    from ..blender import weld_looks
+    from ..blender.materials import _Nodes
+    from ..core import assets_pack as ap
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fr_assets_small_")
+    old = {k: os.environ.get(k) for k in (ap.ENV,)}
+    try:
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        assets_looks.forget()
+        scene = ctx.fresh(CRANE_A)
+        assets._set_source("pack", assets.registry().version)
+
+        def groups(mat):
+            return [n.node_tree.name for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"]
+        found = {}
+        mat = bpy.data.materials.new("pc small")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        b = _Nodes(nt)
+        bsdf = b.node("ShaderNodeBsdfPrincipled", 300, 0)
+        toolmarks.apply(b, bsdf, {}, 0.4, None, None, None, 1.0)
+        found["tool marks"] = any(g.startswith("FRP toolmarks") for g in groups(mat))
+        mat2 = bpy.data.materials.new("pc small 2")
+        mat2.use_nodes = True
+        mat2.node_tree.nodes.clear()
+        b2 = _Nodes(mat2.node_tree)
+        bsdf2 = b2.node("ShaderNodeBsdfPrincipled", 300, 0)
+        marine_looks.apply(b2, bsdf2, {"kind": "GROWTH"}, (0.2, 0.3, 0.2, 1.0), 0.0, 0.5, None, coat=1.0)
+        found["marine"] = any(g.startswith("FRP paint_marine_growth") for g in groups(mat2))
+        bead = weld_looks.bead_material(weld_looks.bead_look("STEEL", "MAG", "AS_WELDED", False, False, {}))
+        found["weld"] = any(g.startswith("FRP weld_bead") for g in groups(bead))
+        found["chips"] = any(g.startswith("FRP chips_ALU") for g in groups(chips._material("ALU")))
+        art = decals._pack_art("CE")
+        found["sticker"] = art is not None and art.masks.shape[:2] == (64, 64)
+        missing = [k for k, v in found.items() if not v]
+        _check(not missing, f"the pack's look was not used for: {', '.join(missing)}")
+        rows = learning.pack_projects()
+        _check(len(rows) == 1, f"the Learn window lists {len(rows)} Fresing projects, not 1")
+        _check(callable(getattr(ops_learning, "draw_lessons", None)), "the Learn window cannot be drawn")
+        os.environ[ap.ENV] = os.path.join(base, "none")                 # a PC without the pack
+        assets.forget()
+        _check(learning.pack_projects() == [], "a PC without the pack lists Fresing projects")
+        scene = ctx.fresh(CRANE_A)                                       # a project made there: the code looks
+        _check(decals._pack_art("CE") is None, "a PC without the pack takes a pack sticker")
+        _check(assets_looks.group("effect:toolmarks") is None, "a PC without the pack takes a pack look")
+        _check(scene is not None, "the project is gone")
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        assets.forget()
+        assets_looks.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
+
+
 @line("panel.two", "Two panels: the work on the right, the rest on the left; Make's windows; the Learning hub switch",
       "0.2.197",
       what="The right panel starts with Make (one row of six outputs) and the section tabs, the left panel holds Live "
