@@ -1,6 +1,6 @@
 # 0357 – Assets pack P3: Fresing Settings > Assets + the switch
 
-**Who:** worker · **Status:** open · **Branch:** `task/0357-settings-assets`
+**Who:** worker · **Status:** done (0.2.294) · **Branch:** `task/0357-settings-assets`
 **Started by:** lead, 29 Nov 2026 (0344 plan row P3; 0355 done, 0.2.273) · **Model:** Sonnet · effort Medium
 **Area:** Settings lane – `blender/ui_settings.py` (a new Assets tab; **not** the Keys tab – 0388), `prefs.py`,
 `ops_settings.py` **only after 0377 has merged** (0377 changes it – start the UI part first, or start this task after
@@ -62,10 +62,26 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 29 Nov 2026.
 
-**What changed:**
+**What changed:** Settings > Assets (`ui_assets.py`, `ops_assets.py`, `core/assets_view.py`, tab after Materials). Pack found or
+not, version / looks / size / place / licence, Open the folder / the licence, **Check the pack** (every file's size and
+sha256 in a helper thread, answer line). The switch `prefs.assets_use` (kept in the settings file) is wired through
+`assets.SWITCH["read"]`; the page names what the open project uses (it keeps its source). Client view: facts only, the
+switch greyed, Check refused by the lock poll (no `lock.py` change). PC-check line `assets.pack`, function entry
+`settings.assets`, tour stop `assets_tab`, guide chapter `assets-pack` + pictures (Assets, General, Backups).
+Row 30: General's "Folders for …" and "Render on" on their own lines (no cut labels), Backups shows its folder with Open folder.
+Raised: MIN_LINES_FULL 173, MIN_LINES_TOUR 132, MIN_CHECKS tour 132 / settings 73.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux): 23 new tests (`test_assets_view.py`, `test_settings_assets.py`: facts,
+no pack, damaged pack, Check good / changed / missing, switch wired + kept over a restart, Client view, row 30 words)
+and the settings tests pass; real-app `ui_test_settings.py` 74/74 (Check on the test pack, no pack, picture); PC line OK
+(Check of the 3 MB test pack 0.0 s); local run of pytest group 9 (710) green. Runs: 5 on the branch – 2 real faults of mine
+found by CI (the function entry's button not usable in the Client view; the tour stop's title 33 > 32 characters),
+the rest version-dependent checks before the claim and one flake: `test_update_reuse[weldment]` (decal polygons 4 vs 2) failed
+twice on GitHub, green on the third attempt, passes locally – not touched by this task. Then the claim waited ~2 h
+(five tasks took it first). The fast-forward went in as a merge with task files only.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the flaky `test_update_reuse[weldment]` on GitHub (decal mesh polygons) – for the lead.
+0358 can build the in-app pack update on this page. **Owner's check:** Fresing > Settings… > Assets: with no pack it says so;
+untick the switch only for a slow PC / testing.
