@@ -5594,8 +5594,9 @@ fold goes through the built animation and lists every two parts that run into ea
 What counts:
 
 - **Clash depth** (0.5 mm): parts that go further into each other than this.
-- Only parts that move against each other are compared. Parts that keep their place against each other the whole
-  animation (a welded frame, a bolt in its hole, everything one joint carries) never are.
+- Only parts that move against each other are compared for clashes. Parts that keep their place against each other
+  the whole animation (a welded frame, a bolt in its hole, everything one joint carries) are not clashes; see
+  **In the model itself** below.
 - Parts that already touch or overlap in the CAD model at the first frame (a pin in its bore, a press fit) only
   count when they go clearly deeper: by more than the clash depth plus half of the overlap they start with.
 - Hidden parts are left out while they are hidden (Show / Hide steps, visibility sets).
@@ -5610,7 +5611,12 @@ What counts:
 - Chips, coolant, air, labels, logos and stickers, the toolpath, the surroundings and props are not parts:
   left out.
 - Fast moves (G-code rapids, a turning arm) are checked between frames too, so a part cannot jump through
-  another one in one frame step.
+  another one in one frame step. Between two frames every part moves on its own joint, the way the joints move it:
+  a telescope section slides straight out of the one around it while the boom luffs, a cylinder's rod slides along
+  its barrel. So a coarse animation (a pose every few frames) gives the same answer as a smooth one (before version
+  0.2.281 nested sections could show a few millimetres into each other between frames).
+- A rod deep in a long, thin bore (a cylinder or a pendant bar many metres long) is not mistaken for being inside the
+  bar, also when the bar's wall is thinner than its mesh's facets.
 - A step that puts parts somewhere else at once on purpose is a cut, not a move: a **Put together** with nothing
   taken apart before it puts its parts out at its first frame, and that jump is not checked as a path through the
   other parts. Every frame itself is still checked.
@@ -5630,6 +5636,20 @@ What counts:
   when the check can prove nothing changes for it.
 - **Warn about near misses** (off at first): also list parts that come closer than the distance under it
   (5 mm) without touching, when they were further apart at the first frame.
+
+<a id="clash-model"></a>
+**In the model itself.** Parts that stand still against each other but are drawn into each other in the CAD model are
+not a motion clash. The check lists them once per pair, at the first frame, in a fold **In the model itself** under the
+clashes (with how many on its right); fold it shut to hide the list. Clicking a row shows the two parts as for a clash.
+
+- A part that **turns in place** (a roller, a sheave, a drum) is always compared with what it sits on, once: a roller
+  drawn 5 mm into the deck, or a post through a roller, is listed – they would rub as it turns.
+- Tick **Overlaps in the model itself** (off at first) to compare **all** parts that stand still against each other
+  too: a block drawn into a plate, a frame member too long. On a big model this takes longer, and models drawn
+  simply (members pushed a little into each other instead of welded ends) give many rows.
+- Not listed: parts that only touch (flat faces on each other, no deeper than the clash depth), bolts, screws, nuts
+  and studs (a thread drawn at its full size in a hole drawn at its core), tools and the workpiece.
+- These rows are not counted as clashes: the header and the render queue's note stay as they were.
 
 The result is kept with the project. Building the animation again with other steps clears it (the same steps
 built again keep it). Building again *while* the check runs drops its result ("…built again while the clash check

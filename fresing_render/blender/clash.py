@@ -102,14 +102,15 @@ def is_built(scene) -> bool:
 
 
 def state(scene) -> dict:
-    """{'built', 'checked', 'stale', 'clashes', 'near', 'text'}: what the panel's header and the queue say."""
+    """{'built', 'checked', 'stale', 'clashes', 'near', 'model', 'text'}: what the panel's header and the queue say."""
     c = settings(scene)
     built = is_built(scene)
     checked = bool(c.checked)
     stale = checked and (not built or c.signature != build_signature(scene))
     out = {"built": built, "checked": checked and not stale, "stale": stale,
            "clashes": int(c.clashes) if checked and not stale else 0,
-           "near": int(c.near_misses) if checked and not stale else 0}
+           "near": int(c.near_misses) if checked and not stale else 0,
+           "model": int(c.in_model) if checked and not stale else 0}
     if not built:
         out["text"] = "Build first" if not checked else "Not checked since the last Build"
     else:
@@ -387,12 +388,29 @@ class Mesh:
             return False
         s = self.sign * ((p[0] - loc[0]) * nor[0] + (p[1] - loc[1]) * nor[1] + (p[2] - loc[2]) * nor[2])
         if s < -FACING * dist:
-            return True                     # straight below a face
+            # straight below a face – unless another face nearly as near has the point clearly above it: a wall
+            # thinner than its facets' sag (a 1.5 mm pendant bar 89 m long, meshed coarse, task 0378) has its outer
+            # facets cutting through its bore, and a rod deep in the bore found an outer facet nearest
+            if self._contradicted(p, dist):
+                return self._inside_by_rays(p, dist=dist)
+            return True
         if s < 0.5 * dist:
             # beside an edge or a corner: the face says little. Beside a sharp outer edge (the cut end of a U-shaped
             # claw, task 0067) a point outside lies well "below" the face whose edge is nearest: "below" by half its
             # distance called points 15 mm outside an arm 15 … 60 mm inside it
             return self._inside_by_rays(p, dist=dist)
+        return False
+
+    def _contradicted(self, p, dist: float) -> bool:
+        """Whether a face within ``CONTRA_REACH`` of the nearest one has point p (centred space) clearly above it."""
+        r = dist * (1.0 + CONTRA_SHARE) + CONTRA_MIN
+        sg = self.sign
+        for loc, nor, _i, d in self.ptree.find_nearest_range(p, r):
+            if loc is None or d <= ON_SURFACE:
+                continue
+            s = sg * ((p[0] - loc[0]) * nor[0] + (p[1] - loc[1]) * nor[1] + (p[2] - loc[2]) * nor[2])
+            if s > 0.5 * d:
+                return True
         return False
 
     def _orient(self) -> None:
@@ -467,6 +485,8 @@ RAY_CONFIRM = 5.0 * core.MM              # a point this deep inside by rays is c
 RAY_STEP = 2e-6                          # m past a face before looking for the next one
 FACING = 0.999                           # a point straight below a face: -side > this × its distance (else rays)
 ON_SURFACE = 1e-5                        # m: a point closer than this to a surface touches it (not inside)
+CONTRA_SHARE = 0.25                      # a face this share further than the nearest one (+ CONTRA_MIN) that has the
+CONTRA_MIN = 1.0 * core.MM               # point clearly above it makes rays decide (task 0378: thin walls, coarse facets)
 SEP_NEED = 0.25                          # m: a distance bound this big is enough (task 0092; the pair is skipped
                                          # until the two have moved that much against each other)
 BAND_MARGIN = 1.0 * core.MM              # a part this far from the room a turning part's features sweep is clear of it
@@ -478,6 +498,7 @@ SEP_TRIS = 20_000                        # two parts with more faces than this t
 CARRIERS_BIG = 4                         # carriers tried for a turning body: the biggest bodies it meets (task 0092)
 CARRIERS_NEAR = 12                       # … and the smallest ones
 POLISH = 2                               # the deepest few sampled points are moved to the deepest spot nearby
+MODEL_PAIRS = 4000                       # pairs inside one body measured at most (task 0378), the deepest boxes first
 QUICK = 96                               # corners tried first when one deep point is enough
 
 
@@ -520,6 +541,13 @@ class _Meshes(dict):
         v, t = self.raw.pop(name)
         m = self[name] = Mesh(v, t)
         return m
+
+    def drop(self, name: str) -> None:
+        """Let a made mesh and its trees go, keeping its numbers (task 0378: the overlaps in the model itself test many
+        standing parts once each). Its faces as they were turned: making it again turns none."""
+        m = self.pop(name, None)
+        if m is not None:
+            self.raw[name] = (m.v.astype(np.float32), m.t.astype(np.int32))
 
 
 def _box_of(m: Mesh, rel: np.ndarray) -> tuple:
@@ -814,6 +842,38 @@ def _jumps(scene, objs: list) -> dict:
     return out
 
 
+def _moves(ob) -> bool:
+    """Whether an object can move against its parent: keys, drivers or constraints (a joint's motion empty, a
+    cylinder's barrel aiming at its rod pin, a model's free move, the vessel's Child Of)."""
+    ad = ob.animation_data
+    return bool(ob.constraints) or (ad is not None and (ad.action is not None or len(ad.drivers) > 0))
+
+
+def _movers(objs: list) -> tuple:
+    """(names of the objects above the parts that can move, per part the indices of the movers above it (nearest
+    first), per mover the index of the next mover above it (-1: none))."""
+    names: list = []
+    at: dict = {}
+    per = []
+    for ob in objs:
+        chain = []
+        o = ob.parent
+        while o is not None:
+            if _moves(o):
+                i = at.get(o.name)
+                if i is None:
+                    i = at[o.name] = len(names)
+                    names.append(o.name)
+                chain.append(i)
+            o = o.parent
+        per.append(chain)
+    up = [-1] * len(names)
+    for chain in per:
+        for a, b in zip(chain, chain[1:]):
+            up[a] = b
+    return names, per, up
+
+
 def _set_time(scene, t: float) -> None:
     f = math.floor(t + 1e-9)
     scene.frame_set(int(f), subframe=float(t - f))
@@ -834,13 +894,16 @@ def _arc(m0: np.ndarray, m1: np.ndarray) -> np.ndarray:
 class Check:
     """One run of the check. ``steps()`` yields the share done (0 … 1); ``rows`` and ``stats`` at the end."""
 
-    def __init__(self, scene, depth: float | None = None, near: float | None = None):
+    def __init__(self, scene, depth: float | None = None, near: float | None = None, model: bool | None = None):
         c = settings(scene)
         self.scene = scene
         self.depth = float(c.depth if depth is None else depth)
         self.near = float((c.near_distance if c.use_near else 0.0) if near is None else near)
         self.rows: list = []
         self.stats: dict = {}
+        self.model = bool(getattr(c, "model_overlaps", False) if model is None else model)
+        self.model_pairs = self.model_tests = 0
+        self.model_rows: list = []            # task 0378: overlaps in the model itself (kind MODEL), not in ``rows``
 
     # -- set-up ---------------------------------------------------------------
     def _setup(self):
@@ -880,6 +943,7 @@ class Check:
         self.labels = [label(ob) for ob in self.objs]
         self.times = sample_times(scene)
         self.jumps = _jumps(scene, self.objs)
+        self.movers, self.mover_of, self.mover_up = _movers(self.objs)
 
     def _read(self):
         """Every part's world matrix and visibility at every moment (yields progress 0 … 0.4)."""
@@ -892,6 +956,8 @@ class Check:
         hb = np.empty(n_all, dtype=bool)
         T = len(self.times)
         self.mats = np.empty((T, len(sel), 4, 4))
+        msel = np.array([index[n] for n in self.movers], dtype=np.int64)
+        self.mmats = np.empty((T, len(msel), 4, 4))          # the moving empties above the parts (task 0378)
         self.vis = np.empty((T, len(sel)), dtype=bool)
         # the guard (milling and coolant skip their per-frame work) is held only while frames are read, never across
         # a ``yield``: between two ticks the user may scrub, and milling and coolant must follow (task 0072, 0068
@@ -909,6 +975,7 @@ class Check:
                         all_obs.foreach_get("matrix_world", buf)
                         all_obs.foreach_get("hide_render", hb)
                         self.mats[k] = buf.reshape(n_all, 4, 4)[sel].transpose(0, 2, 1)    # stored by columns
+                        self.mmats[k] = buf.reshape(n_all, 4, 4)[msel].transpose(0, 2, 1)
                         self.vis[k] = ~hb[sel]
                     k += 1
                 finally:
@@ -1232,8 +1299,10 @@ class Check:
         go = np.flatnonzero(n > 0)
         if len(go):
             Pg, Qg = P[go], Q[go]
-            path = (core.motion_many(mk[Pg], mk1[Pg], self.lo[Pg], self.hi[Pg]) * _arc(mk[Pg], mk1[Pg])
-                    + core.motion_many(mk[Qg], mk1[Qg], self.lo[Qg], self.hi[Qg]) * _arc(mk[Qg], mk1[Qg]))
+            # (task 0378) each body moves on its carrier between the frames (``_place_between``): the bound is that
+            # path's, worked out link by link along its chain of carriers (``_path_between``)
+            reach = self._path_between(k, {int(groups[x]) for x in np.concatenate([Pg, Qg])}, dmat)
+            path = (np.array([reach[int(groups[x])] for x in Pg]) + np.array([reach[int(groups[x])] for x in Qg]))
             for i, w in zip(go, path):
                 p, q = int(P[i]), int(Q[i])
                 need = w + max(self.near, 0.0)
@@ -1276,7 +1345,9 @@ class Check:
                     break
                 f = s_ / (nn + 1)
                 t = t0 + (t1 - t0) * f
-                dm = {g: core.screw_between(dmat[k, g], dmat[k + 1, g], f) for g in gs}
+                dm: dict = {}
+                for g in gs:
+                    self._place_between(k, g, f, dmat, dm)
                 DP = np.stack([dm[int(groups[x])] for x in Ps])
                 DQ = np.stack([dm[int(groups[x])] for x in Qs])
                 self._check_pairs(Ps, Qs, DP @ self.mats[0, Ps], DQ @ self.mats[0, Qs], t)
@@ -1287,6 +1358,80 @@ class Check:
                                   for p, q in zip(Ps, Qs)], dtype=bool)
                 Ps, Qs = Ps[~found], Qs[~found]
         return added
+
+    # -- between two frames: along the joints (task 0378) -------------------------
+    def _carriers(self, groups: np.ndarray) -> np.ndarray:
+        """The chain each body moves on between two frames (task 0378). Nodes: the bodies 0 … G-1, then the moving
+        empties above the parts (``self.movers``: a joint's motion empty, a cylinder's barrel and rod) G … G+A-1.
+        Returns each node's carrier (-1 = the world): for a body, the first mover above its part highest in Blender's
+        parent chain; for a mover, the next mover above it. Their motions (from the start) are ``self.dnode``."""
+        G = int(groups.max()) + 1 if len(groups) else 0
+        A = len(self.movers)
+        depth = np.array([len(c) for c in self.mover_of], dtype=np.int64)
+        out = np.full(G + A, -1, dtype=np.int64)
+        for g in range(G):
+            mem = np.flatnonzero(groups == g)
+            chain = self.mover_of[int(mem[np.argmax(depth[mem])])]      # the part with the most movers above it
+            if chain:
+                out[g] = G + chain[0]
+        for a in range(A):
+            up = self.mover_up[a]
+            out[G + a] = -1 if up < 0 else G + up
+        return out
+
+    def _dnode(self, t: int, x: int, dmat: np.ndarray) -> np.ndarray:
+        G = dmat.shape[1]
+        return dmat[t, x] if x < G else self.dmover[t, x - G]
+
+    def _link(self, k: int, g: int, dmat: np.ndarray) -> tuple:
+        """Node g's place on its carrier at moments k and k+1 (the carrier's start space; the world's for -1)."""
+        c = int(self.carrier[g])
+        a0, a1 = self._dnode(k, g, dmat), self._dnode(k + 1, g, dmat)
+        if c < 0:
+            return a0, a1
+        return np.linalg.inv(self._dnode(k, c, dmat)) @ a0, np.linalg.inv(self._dnode(k + 1, c, dmat)) @ a1
+
+    def _place_between(self, k: int, g: int, f: float, dmat: np.ndarray, out: dict) -> np.ndarray:
+        """Body g's motion (from the start) a share f of the way from moment k to k+1: its carrier's, and on it a screw
+        from its place on the carrier at k to that at k+1 (exact for a joint that turns or slides evenly, one joint on
+        another: a telescope section slides straight out of the one below while the boom luffs; each body as a screw of
+        its own in the world put nested sections millimetres into each other between frames, task 0204)."""
+        hit = out.get(g)
+        if hit is not None:
+            return hit
+        a, b = self._link(k, g, dmat)
+        m = core.screw_between(a, b, f)
+        c = int(self.carrier[g])
+        if c >= 0:
+            m = self._place_between(k, c, f, dmat, out) @ m
+        out[g] = m
+        return m
+
+    def _path_between(self, k: int, gs: set, dmat: np.ndarray) -> dict:
+        """{body: how far (m) any of its points can travel from moment k to k+1 along ``_place_between``}. A point's
+        speed is the sum of its speeds on each link of the chain; on one link (a screw) it is largest at a corner of a
+        box that holds the point's places on that link, and a screw's path is at most (θ/2) / sin(θ/2) × its chord.
+        The box on a link is the body's box carried there at both moments, grown by the path on the links below."""
+        out = {}
+        for g in gs:
+            m0 = self.mats[0, self.members[g]]
+            lo, hi = core.world_boxes(m0, self.lo[self.members[g]], self.hi[self.members[g]])
+            lo, hi = lo.min(axis=0), hi.max(axis=0)
+            pts = core.corners(lo[None], hi[None])[0]                    # the body's start box (start space)
+            pa = pts.copy()
+            pb = pts.copy()
+            total, h = 0.0, g
+            for _guard in range(len(self.carrier) + 1):
+                a, b = self._link(k, h, dmat)
+                blo = np.minimum(pa.min(axis=0), pb.min(axis=0)) - total
+                bhi = np.maximum(pa.max(axis=0), pb.max(axis=0)) + total
+                total += float(core.motion(a, b, blo, bhi) * _arc(a[None], b[None])[0])
+                pa, pb = core.transform(a, pa), core.transform(b, pb)
+                h = int(self.carrier[h])
+                if h < 0:
+                    break
+            out[g] = total
+        return out
 
     # -- parts that turn in place (task 0092) -----------------------------------
     def _hold_still(self, groups: np.ndarray) -> int:
@@ -1683,6 +1828,9 @@ class Check:
         self.spent, self.body_spins, self.sep_need, self.sep_after, self.saved = {}, {}, {}, {}, {}
         self.skip = self._mounted(groups)
         self.groups = groups
+        self.carrier = self._carriers(groups)
+        self.dmover = (self.mmats @ np.linalg.inv(self.mmats[0])[None] if self.mmats.shape[1]
+                       else np.zeros((T, 0, 4, 4)))
         # each group's box at the start (world) and its motion D(t) (from its first part)
         rep = [int(m[0]) for m in self.members]
         w_lo, w_hi = [], []
@@ -1733,6 +1881,9 @@ class Check:
                         self._deepest(p, q, r)
                     rows.append(r)
         rows += self._program_rows()
+        t0 = time.perf_counter()
+        self.model_rows = core.sort_rows(self._model_rows(groups))
+        t_model = time.perf_counter() - t0
         for fn in ROW_HOOKS:
             try:
                 rows += list(fn(self) or ())
@@ -1746,8 +1897,77 @@ class Check:
                       "still_pairs": self.still_pairs, "pair_windows": self.pair_windows,
                       "period_windows": self.period_windows,
                       "far": self.far,
-                      "round_tests": len(self.round_memo)}
+                      "round_tests": len(self.round_memo), "model_pairs": self.model_pairs,
+                      "model_tests": self.model_tests, "model_s": t_model}
         yield 1.0
+
+    def _model_rows(self, groups: np.ndarray) -> list:
+        """Task 0378 (0229): parts that stand still against each other are one body and never compared by the motion
+        check. Here they are, once, at the animation's first moment: a pair deeper in each other than the clash depth
+        is one row "in the model itself" (kind MODEL, ``self.model_rows``). Always: a part held still on its carrier
+        (it turns in place: a roller drawn 5 mm into the deck, a post through a roller – they rub as it turns).
+        With ``self.model`` ("Overlaps in the model itself" ticked) also the parts of one body as read (a frame and
+        what is welded or bolted to it: CAD and the app's own makers often draw members a little into each other).
+        Touching faces are not deeper than the clash depth; fasteners are left out (a bolt or screw in a hole drawn
+        at its core diameter, a stud in a tapped hole); tools and workpieces too (their own rules). At most
+        ``MODEL_PAIRS`` pairs are measured, the deepest boxes first; meshes made only for this pass are let go when
+        their last pair is done (task 0327's memory)."""
+        from . import sequence
+        if not len(groups):
+            return []
+        keep_real = set(self.tools) | set(self.wps) | ({self.mill.name} if self.mill is not None else set())
+        shown = self.vis.any(axis=0)
+        ok = np.array([bool(shown[i]) and self.names[i] not in keep_real and not sequence.is_fastener(ob)
+                       for i, ob in enumerate(self.objs)], dtype=bool)
+        lo, hi = core.world_boxes(self.mats[0], self.lo, self.hi)
+        found = []
+        for mem in self.members:
+            mem = mem[ok[mem]]
+            if len(mem) < 2:
+                continue
+            if not self.model and len(np.unique(self.orig[mem])) < 2:
+                continue                                    # nothing held still in this body
+            bp = core.box_pairs(lo[mem], hi[mem], lo[mem], hi[mem], -self.depth)
+            bp = bp[bp[:, 0] < bp[:, 1]]
+            if not self.model:
+                bp = bp[self.orig[mem[bp[:, 0]]] != self.orig[mem[bp[:, 1]]]]
+            if not len(bp):
+                continue
+            P, Q = mem[bp[:, 0]], mem[bp[:, 1]]
+            ov = np.min(np.minimum(hi[P], hi[Q]) - np.maximum(lo[P], lo[Q]), axis=1)   # how deep the boxes meet
+            found += [(-float(o), int(p), int(q)) for o, p, q in zip(ov, P, Q) if (int(p), int(q)) not in self.skip]
+        found.sort()
+        found = found[:MODEL_PAIRS]
+        self.model_pairs = len(found)
+        uses: dict = {}
+        for _o, p, q in found:
+            for x in (self.mesh_key[p], self.mesh_key[q]):
+                uses[x] = uses.get(x, 0) + 1
+        had = set(self.meshes.keys())
+        t = self.times[0]
+        out = []
+        for _o, p, q in found:
+            mp, mq = self.mats[0, p], self.mats[0, q]
+            rel = np.linalg.inv(mp) @ mq
+            if not self._big(p, q) or self._separation(p, q, rel, self.depth) <= 0.0:
+                self.model_tests += 1
+                nr, self.near = self.near, 0.0
+                try:
+                    d, _g = self._narrow(p, q, t, rel, (), (), enough=self.depth)
+                    if d > self.depth:
+                        d = max(d, self._narrow(p, q, t, rel, (), (), fine=True)[0])
+                finally:
+                    self.near = nr
+                if d > self.depth:
+                    f = int(math.floor(t + 1e-6))
+                    r = core.Row("MODEL", self.labels[p], self.labels[q], f, f, t, d, [core.Hit(t, d, 0.0)])
+                    r.names = (self.names[p], self.names[q])
+                    out.append(r)
+            for x in (self.mesh_key[p], self.mesh_key[q]):
+                uses[x] -= 1
+                if not uses[x] and x not in had:
+                    self.meshes.drop(x)
+        return out
 
     def _program_rows(self) -> list:
         """Task 0096: a tool put in without a G43 for it whose tip runs below the program (the Build's check line). Its
@@ -1806,7 +2026,8 @@ def save(scene, run: Check) -> bool:
     c = settings(scene)
     c.rows.clear()
     clash_rows = [r for r in run.rows if r.kind == "CLASH"]
-    for r in run.rows[:core.MAX_ROWS]:
+    model_rows = list(getattr(run, "model_rows", []))
+    for r in run.rows[:core.MAX_ROWS] + model_rows[:core.MAX_ROWS]:
         it = c.rows.add()
         it.kind = r.kind
         it.part_a, it.part_b = r.names
@@ -1815,6 +2036,7 @@ def save(scene, run: Check) -> bool:
         it.deep = r.t_deep
         it.depth = r.depth
     c.clashes = len(clash_rows)
+    c.in_model = len(model_rows)
     c.near_misses = len(run.rows) - len(clash_rows)
     c.anim = scene.fresing.anim_baked
     c.signature = build_signature(scene)
@@ -1845,7 +2067,7 @@ def clear(scene) -> None:
     c = settings(scene)
     c.rows.clear()
     c.checked = False
-    c.clashes = c.near_misses = 0
+    c.clashes = c.near_misses = c.in_model = 0
     c.signature = ""
     clear_markers(scene)
     hide_red()

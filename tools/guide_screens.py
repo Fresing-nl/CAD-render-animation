@@ -1899,6 +1899,16 @@ elif MODE == "clash":
 
     def _clash_setup():
         sc = bpy.context.scene
+        # task 0378: the low block drawn 4 mm down into the base plate, "Overlaps in the model itself" ticked: the
+        # picture shows that list too (as the PC check's line animation.clash_model)
+        blk = next(o for o in sc.objects if o.get("fr_name") == "BLOCK")
+        blk.location.z -= 0.004
+        bpy.context.view_layer.update()
+        flat = [v for row in blk.matrix_basis for v in row]
+        build_mod = mod("blender.build")
+        blk[build_mod.PROP_CAD_BASIS] = flat
+        blk[build_mod.PROP_REST_BASIS] = flat
+        sc.fresing.clash.model_overlaps = True
         a = sc.fresing.animations.add()
         a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
         mod("blender.tour").clash_arms(sc, a)

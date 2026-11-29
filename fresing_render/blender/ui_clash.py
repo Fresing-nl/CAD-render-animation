@@ -10,15 +10,42 @@ from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status,
                  steps, wrap)
 
 
-class FRESING_UL_clashes(bpy.types.UIList):
+_ICON = {"CLASH": "ERROR", "NEAR": "INFO", "MODEL": "MOD_BOOLEAN"}
+
+
+class _Rows:
+    """A list of the check's rows: the clashes and near misses, or (``model``) the overlaps in the model itself (task
+    0378). A mixin: subclassing a registered Blender class breaks it (CLAUDE.md section 8)."""
+    model = False
+
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
-        near = item.kind == "NEAR"
-        row.label(text=f"{item.label_a} × {item.label_b}", icon="INFO" if near else "ERROR")
+        row.label(text=f"{item.label_a} × {item.label_b}", icon=_ICON.get(item.kind, "ERROR"))
         sub = row.row(align=True)
         sub.alignment = "RIGHT"
+        if item.kind == "MODEL":
+            sub.label(text=core.mm(item.depth))
+            return
         frames = str(item.frame_from) if item.frame_to <= item.frame_from else f"{item.frame_from}–{item.frame_to}"
         sub.label(text=f"{frames} · {core.mm(item.depth)}")
+
+    def filter_items(self, context, data, propname):
+        rows = getattr(data, propname)
+        kinds = [0] * len(rows)
+        rows.foreach_get("kind", kinds)
+        model = 2                                       # the enum's third item: MODEL
+        flt = [self.bitflag_filter_item if (k == model) == self.model else 0 for k in kinds]
+        return flt, []
+
+
+class FRESING_UL_clashes(_Rows, bpy.types.UIList):
+    """The clashes and near misses."""
+    model = False
+
+
+class FRESING_UL_clash_model(_Rows, bpy.types.UIList):
+    """Task 0378: the overlaps in the model itself (parts that stand still against each other)."""
+    model = True
 
 
 class FRESING_PT_clash(_Panel, bpy.types.Panel):
@@ -69,6 +96,7 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
         col.prop(c, "depth", text="Clash depth")
         layout.prop(c, "use_near", text="Warn about near misses")
         layout.prop(c, "hoses", text="Check hoses that avoid parts")
+        layout.prop(c, "model_overlaps", text="Overlaps in the model itself")
         if c.use_near:
             col = split_props(layout)
             col.prop(c, "near_distance", text="Closer than")
@@ -101,19 +129,34 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
              icon="ERROR" if st["clashes"] else "CHECKMARK", alert=bool(st["clashes"]))
         if not c.rows:
             return
-        gap(layout)
-        layout.template_list("FRESING_UL_clashes", "", c, "rows", c, "rows_index",
-                             rows=list_rows(len(c.rows), 3, 8))
-        if len(c.rows) < st["clashes"] + st["near"]:
-            layout.label(text=f"The first {len(c.rows)} are listed (deepest first)")
+        n_model = sum(1 for r in c.rows if r.kind == "MODEL")
+        n_motion = len(c.rows) - n_model
+        if n_motion:
+            gap(layout)
+            layout.template_list("FRESING_UL_clashes", "", c, "rows", c, "rows_index",
+                                 rows=list_rows(n_motion, 3, 8))
+        if n_motion < st["clashes"] + st["near"]:
+            layout.label(text=f"The first {n_motion} are listed (deepest first)")
+        if n_model or st["model"]:
+            # task 0378: parts that stand still against each other, drawn into each other – a fold that hides them
+            gap(layout)
+            body = fold(layout, "fresing_clash_model", "In the model itself", state=str(st["model"]))
+            if body is not None:
+                wrap(body, context, "Parts that never move against each other but are drawn into each other in "
+                                    "the CAD model: not a motion clash", icon="INFO")
+                body.template_list("FRESING_UL_clash_model", "", c, "rows", c, "rows_index",
+                                   rows=list_rows(n_model, 3, 8))
         if 0 <= c.rows_index < len(c.rows):
             r = c.rows[c.rows_index]
             box = layout.box()
-            wrap(box, context, f"{r.label_a} × {r.label_b}", icon="INFO" if r.kind == "NEAR" else "ERROR")
+            wrap(box, context, f"{r.label_a} × {r.label_b}", icon=_ICON.get(r.kind, "ERROR"))
             frames = (f"frame {r.frame_from}" if r.frame_to <= r.frame_from
                       else f"frames {r.frame_from}–{r.frame_to}")
             at = f"{r.deep:.0f}" if abs(r.deep - round(r.deep)) < 1e-6 else f"{r.deep:.2f}"
-            if r.kind == "NEAR":
+            if r.kind == "MODEL":
+                wrap(box, context, f"Drawn {core.mm(r.depth)} into each other in the model itself (they stand still "
+                                   f"against each other)", inset=12)
+            elif r.kind == "NEAR":
                 wrap(box, context, f"Closer than {core.mm(c.near_distance)} in {frames}: {core.mm(r.depth)} apart "
                                    f"at frame {at}", inset=12)
             else:
@@ -128,4 +171,4 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
             body.operator("fresing.clash_clear", text="Clear the result", icon="TRASH")
 
 
-CLASSES = (FRESING_UL_clashes, FRESING_PT_clash)
+CLASSES = (FRESING_UL_clashes, FRESING_UL_clash_model, FRESING_PT_clash)

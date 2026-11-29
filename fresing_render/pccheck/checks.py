@@ -2757,6 +2757,42 @@ def animation_clash(ctx):
     return f"{clash.core.row_text(r)}; post found at frame {post[0].t_deep:.2f}; {run.stats['seconds']:.1f} s"
 
 
+@line("animation.clash_model", "Clash check: overlaps in the model itself", "0.2.281",
+      what="The clash test model with its low block drawn 4 mm down into the base plate (both stand still): with "
+           "'Overlaps in the model itself' off the check lists only the arms' clash; ticked, it also lists BLOCK × BASE "
+           "about 4 mm deep in its own list, not as a clash; the pins standing on the plate (touching) are not listed")
+def animation_clash_model(ctx):
+    from ..blender import animation, build, clash, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    block = _ob(scene, "BLOCK")
+    block.location.z -= 0.004
+    scene.view_layer.update()
+    flat = [v for row in block.matrix_basis for v in row]
+    block[build.PROP_CAD_BASIS] = flat                  # its own place in the model (Build puts parts there)
+    block[build.PROP_REST_BASIS] = flat
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+    animation.bake(scene, a)
+    s.clash.model_overlaps = False
+    run = clash.check(scene)
+    _check(len(run.rows) == 1 and not run.model_rows,
+           f"with the tick off: {len(run.rows)} clashes and {len(run.model_rows)} overlaps in the model, not 1 and 0")
+    s.clash.model_overlaps = True
+    t0 = time.time()
+    run = clash.check(scene)
+    ctx.metric("clash check", time.time() - t0, "s")
+    got = [clash.core.row_text(r) for r in run.model_rows]
+    _check(len(run.model_rows) == 1 and {run.model_rows[0].a, run.model_rows[0].b} == {"BLOCK", "BASE"},
+           "overlaps in the model itself: " + ("; ".join(got) or "none") + " – not only BLOCK × BASE")
+    d = run.model_rows[0].depth * 1000
+    _check(abs(d - 4.0) < 0.3, f"BLOCK × BASE is {d:.2f} mm deep, not 4.0 mm")
+    _check(len(run.rows) == 1 and s.clash.clashes == 1 and s.clash.in_model == 1,
+           f"kept with the project: {s.clash.clashes} clashes, {s.clash.in_model} overlaps in the model, not 1 and 1")
+    return f"{got[0]}; the arms' clash still 1 row"
+
+
 @line("animation.sequence", "Assembly sequence: take apart, put together", "0.2.79",
       what="A spindle unit of 12 parts is taken apart along its own axis (bolts and nut first, staggered, trail "
            "lines) and put together again: every part ends within 0.01 mm of its place, and nothing runs into "

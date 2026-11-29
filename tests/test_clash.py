@@ -412,8 +412,10 @@ def test_points_beside_a_sharp_outer_edge_are_outside(deg, monkeypatch):
     a = math.radians(deg / 2)
     p = np.array([[0.02 * math.cos(a), 0.0, 0.02 * math.sin(a)]])
     assert abs(m.depths(p)[0][0] - 0.02 * math.sin(a)) < 1e-6
-    # the rule before 0.2.54 ("below the nearest face by half the distance") called some of them inside
+    # the rule before 0.2.54 ("below the nearest face by half the distance") called some of them inside (without
+    # task 0378's second look at the faces nearly as near, which would catch them too)
     monkeypatch.setattr(clash, "FACING", 0.5)
+    monkeypatch.setattr(clash.Mesh, "_contradicted", lambda self, p, dist: False)
     assert np.any(m.depths(np.array(out))[0] > 0)
 
 
