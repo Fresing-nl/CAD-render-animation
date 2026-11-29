@@ -6648,6 +6648,39 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
 
+def _check_assets_tab(scene):
+    """Task 0357: Settings > Assets – reads only (the user's pack, switch and projects are never changed by the tour):
+    the tab draws, the check button and the switch are there, the page says whether a pack is on this PC, and what the
+    switch would decide for a new project."""
+    import bpy
+
+    from ..core import assets_view as view
+    from . import assets, ops_assets, prefs, ui_settings
+    _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+    _check(hasattr(bpy.ops.fresing, "assets_check"), "the button Check the pack is missing")
+    p = prefs.get()
+    _check(p is None or hasattr(p, "assets_use"), "the switch for new projects is missing")
+    found = assets.registry().found
+    if found.pack is None:
+        _check(not view.facts(found) and view.state_text(found), "no pack, but the page has facts")
+        _check(assets.new_source() == "code", "with no pack a new project does not use the built-in looks")
+        return "no Fresing assets pack on this PC: the page says so; new projects use the built-in looks"
+    rows = dict(view.facts(found))
+    _check(rows["Version"] and rows["Place"], f"the pack's facts are incomplete: {rows}")
+    return f"pack {rows['Version']}, {rows['Size']}: " + view.switch_note(True, assets.use_pack())
+
+
+stop("assets_tab", OUT, HUB_SET, "Settings: the Fresing assets pack",
+     "Fresing > Settings… > the tab Assets says whether the Fresing assets pack is on this PC. With a pack: its version, "
+     "its number of looks, its size, its place and its licence, with Open the folder and Open the licence. Check the "
+     "pack reads every file and says \"all there and unchanged\". Under New projects the switch \"Use the Fresing "
+     "assets pack for new projects\" is ticked (untick it for a slow PC or for testing: new projects then use the app's "
+     "built-in looks; projects you open keep the looks they were made with). With no pack the page says so and "
+     "everything else works as before.",
+     where="Fresing menu > Settings… > Assets", since="0.2.288",
+     shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
+
+
 def _check_locations(scene):
     """Task 0272: Locations and Exports in Fresing Settings – what the tour reads only (the user's own folders and
     set-ups are never changed by the tour): both tabs draw, every kind has its folders, every output has its folder,

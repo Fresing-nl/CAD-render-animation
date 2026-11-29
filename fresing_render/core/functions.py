@@ -83,6 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
+    "settings.assets",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -953,6 +954,11 @@ fn(id="settings.exports", short="Export places", title="Export places: where pic
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="export-places", tour=("locations",),
    pccheck=("settings.locations",), since="0.2.210")
 
+fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settings > Assets shows whether the pack is "
+   "on this PC – version, size, place, licence –, Check the pack reads every file, and the switch \"Use the Fresing "
+   "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.assets_check", guide="assets-pack", tour=("assets_tab",),
+   pccheck=("assets.pack",), since="0.2.288")           # task 0357
 fn(id="settings.graphics", headline=True, short="Graphics card", title="Always the graphics card: NVIDIA, AMD or Intel "
    "Arc before the processor's built-in graphics – for the window and for renders; a calm notice with Show me how when "
    "not; Settings > General > Graphics", family="help", panel="TOPBAR_MT_fresing", button="fresing.gpu_how",

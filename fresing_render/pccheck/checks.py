@@ -6956,6 +6956,77 @@ def settings_keys(ctx):
     return f"{len(rows)} keys in {len(groups)} groups; {len(own)} Fresing keys; a change, a clash and Reset work"
 
 
+@line("assets.pack", "Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the "
+      "switch for new projects", "0.2.288",
+      what="A small made-up pack is put where the app looks for one: Settings > Assets draws it with its version, size, "
+           "place and licence, Check the pack reads every file and passes, a changed file is found, the switch decides "
+           "what a new project starts with, and with no pack the page says so and the app still works (the pack of "
+           "your own PC is never touched)")
+def assets_pack(ctx):
+    import os
+    import shutil
+    import time
+
+    import bpy
+
+    from ..blender import assets, ops_assets, prefs, ui_settings
+    from ..core import assets_pack as ap
+    from ..core import assets_view as view
+    from . import assets_test_pack as tp
+    _check("assets" in ui_settings.KEYS, "the tab Assets is not in Fresing Settings")
+    p = prefs.get()
+    _check(p is not None and hasattr(p, "assets_use"), "the switch for new projects is missing")
+    _check(hasattr(bpy.ops.fresing, "assets_check"), "the button Check the pack is missing")
+    was_env, was_switch = os.environ.get(ap.ENV), p.assets_use
+    folder = os.path.join(ctx.work, "assets pack é", ap.FOLDER)
+    empty = os.path.join(ctx.work, "assets none")
+    try:
+        os.makedirs(empty, exist_ok=True)
+        tp.make(folder, "1.0.0")
+        os.environ[ap.ENV] = folder
+        assets.forget()
+        ops_assets.reset()
+        reg = assets.registry()
+        _check(reg.pack is not None and reg.version == "1.0.0", "the test pack was not found")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        rows = dict(view.facts(reg.found))
+        _check(rows["Version"] == "1.0.0" and rows["Place"] == folder and rows["Licence"], f"facts: {rows}")
+        _check(os.path.isfile(view.licence_path(reg.found)), "the licence file is not there")
+        t0 = time.time()
+        good = ops_assets.check_now()
+        took = time.time() - t0
+        _check(ops_assets.STATE["ok"] is True, f"Check the pack: {good}")
+        p.assets_use = True
+        _check(assets.new_source(reg) == "pack", "a new project does not start with the pack")
+        p.assets_use = False
+        _check(assets.new_source(reg) == "code", "the switch does not stop the pack for new projects")
+        p.assets_use = True
+        bad = os.path.join(ctx.work, "assets pack changed", ap.FOLDER)
+        shutil.copytree(folder, bad)
+        rel = next(r for r in sorted(reg.pack.files) if r.endswith(".blend"))
+        with open(os.path.join(bad, rel), "ab") as fh:
+            fh.write(b"x")
+        os.environ[ap.ENV] = bad
+        assets.forget()
+        _check(ops_assets.check_now().find(rel) >= 0 and ops_assets.STATE["ok"] is False,
+               "a changed file was not found by Check the pack")
+        os.environ[ap.ENV] = empty
+        assets.forget()
+        ops_assets.reset()
+        _check(assets.registry().pack is None and "assets" in ui_settings.draw_all(bpy.context),
+               "with no pack the page does not draw")
+        _check(assets.new_source() == "code", "with no pack a new project does not use the built-in looks")
+    finally:
+        p.assets_use = was_switch
+        if was_env is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = was_env
+        assets.forget()
+        ops_assets.reset()
+    return f"{rows['Version']}, {rows['Size']}; checked in {took:.1f} s; a changed file found; the switch and no pack work"
+
+
 @line("app.windows", "Function windows: Make a crane and the other forms in a window of their own", "0.2.217",
       what="Every function that opens a form (Make a crane, Save as my own workspace, Restore a backup, the PC check, "
            "Learn … 23 of them) has its values as the window's own, draws its form there, and its Make runs the "

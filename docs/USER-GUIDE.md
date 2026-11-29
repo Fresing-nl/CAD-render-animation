@@ -435,6 +435,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **General** | The default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
+| **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Lessons** | How a lesson shows the button, a folded section and a part; its colour; **Play on** |
@@ -449,6 +450,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
 <img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
+<img class="panel" src="img/settings_assets.png" alt="Fresing Settings, tab Assets: the pack's version, size, place and licence, Check the pack, the switch for new projects">
 <img class="panel" src="img/settings_exports.png" alt="Fresing Settings, tab Exports: the export places, the default, Also save a copy to">
 <img class="panel" src="img/settings_about.png" alt="Fresing Settings, tab About: version, licence and the licence buttons">
 
@@ -566,6 +568,22 @@ share"), and **Add an export place…** adds your own (with or without a folder 
 Each project's outputs show **Save to** – in 5 Scene & Render > Render image > Files & graphics card, in 7 Render
 queue and in the Web 3D model panel: **Default** or any place of the list. A folder typed into **Own folder** (as in
 older versions) wins over it.
+
+<a id="assets-pack"></a>
+### The Fresing assets pack
+
+Fresing's own looks come as a **pack** – a folder named *Fresing Assets* next to the app. **Fresing Settings > Assets**
+shows whether the pack is on this PC: its **version**, how many looks it holds, its **size**, its **place** and its
+**licence** (**Open the folder** and **Open the licence** open them). **Check the pack** reads every file of the pack and
+compares it with the pack's own list; it takes a few seconds for a big pack, changes nothing and says "all there and
+unchanged" – or which file is missing or has changed.
+
+Under **New projects** the switch **Use the Fresing assets pack for new projects** is ticked when a pack is there. Untick it
+for a slow PC or for testing: new projects then start with the app's built-in looks. A project you **open** keeps the looks
+it was made with whatever the switch says; under the switch the page names what the open project uses.
+
+With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
+the facts only; the switch and **Check the pack** are greyed.
 
 <a id="blender-editors"></a>
 ### Blender's Outliner and Properties (hidden)
