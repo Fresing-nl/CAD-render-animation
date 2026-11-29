@@ -74,6 +74,8 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
     left out, so always disabled);
   - **lifting:** the load's mass / CoG, top, bottom and radius read `logic.world`;
   - **measure:** `world_picks` (every frame change) reads `logic.world` – a measurement on a hidden part follows it;
+  - **milling:** `machining.sample` runs awake – a hidden spindle head still moves and cuts (GitHub's first full run
+    found it: `test_air.py` hides Z.ASM and got no chips);
   - **sea / deck model box** (`surroundings._model_box`, counts hidden parts on purpose) and **exploded views**
     (`states.explode`, a shown subassembly's hidden parts) run awake.
   - Checked and left as they are: clash (hidden parts are read but masked by `hide_render`; excluded filtered), web 3D
@@ -102,8 +104,7 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 - GitHub: see the run count below.
 
 **Open points / follow-up tasks:**
-- `machining.sample` reads the workpiece and bits as they are: a user who hides the workpiece or a bit gets its place
-  from before it was hidden (rare; not changed). `trails`, `flex.candidates` read hidden links' places (low).
+- `trails`, `flex.candidates` read hidden links' places (low; not changed).
 - **Shared files touched this wave:** `measure.py` (0395's) one line, `surroundings.py` (0361's) a decorator above
   `_model_box`, `joints.py` `cad_pose`, `handlers.py` `_on_load` one block – small, each in its own spot.
 - Hiding 4,876 parts one by one takes ~20 s on the web machine (`hide_set` per object); a faster bulk hide is possible.

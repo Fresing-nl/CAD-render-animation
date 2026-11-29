@@ -1769,7 +1769,8 @@ the release → Delete); the next run on `main` publishes it again.
   the eye; study 0381: half of 11,500 objects hidden = 19.4 ms per update with the eye, 8.4 ms disabled). A disabled
   object's `matrix_world` is NOT updated when its joint or parent moves (unless a shown child needs it): read a hidden
   part's place with `logic.world(ob)`, or run a batch read inside `with logic.awake(scene):` (`@logic.reads_hidden`;
-  `joints.cad_pose` already does, so joint edits, copies and model updates are right). A driver on a child that reads a
+  `joints.cad_pose` and `machining.sample` already do, so joint edits, copies, model updates and a hidden spindle
+  head that still cuts are right – the last one found by `test_air.py` on GitHub). A driver on a child that reads a
   disabled part (decals' hide) is not re-run by itself: `set_visible_flags` tags such children. A part hidden by hand
   in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
