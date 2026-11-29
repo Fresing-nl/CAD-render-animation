@@ -201,6 +201,28 @@ def _draw(self, context):
     return None
 
 
+TITLE = "Fresing"             # task 0388 (0380 row 30): the menu's title – Blender's own says "Object"
+
+
+def open_menu(context) -> None:
+    """Open the menu with the app's title: Blender's ``wm.call_menu`` titles it with the menu class's label ("Object"),
+    which a registered class cannot change. The draw list is drawn as Blender would – the Fresing menu (swapped in
+    for Blender's own entry) and the items other add-ons appended."""
+    cls = getattr(bpy.types, MENU, None)
+    if cls is None or context.window_manager is None or bpy.app.background:
+        return
+    from . import quiet
+    funcs = list(quiet.draw_funcs(cls))
+
+    def draw(menu, ctx):
+        for fn in funcs:
+            try:
+                fn(menu, ctx)
+            except Exception as exc:  # noqa: BLE001 - another add-on's item must not empty the menu
+                print("Fresing Render: a right-click menu item not drawn:", exc)
+    context.window_manager.popup_menu(draw, title=TITLE, icon="NONE")
+
+
 def apply(quiet_on: bool) -> None:
     """Swap Blender's own object-menu drawing for the Fresing menu (``quiet_on``) or put it back."""
     if bpy.app.background:
@@ -316,11 +338,11 @@ class FRESING_OT_view_menu(bpy.types.Operator):
         OPENED[0] += 1
         hit = None if over_panel(context, event) else _raycast(context, event)
         pick(context, hit)
-        bpy.ops.wm.call_menu(name=MENU)
+        open_menu(context)
         return {"FINISHED"}
 
     def execute(self, context):             # scripts and tests: the menu on what was picked last
-        bpy.ops.wm.call_menu(name=MENU)
+        open_menu(context)
         return {"FINISHED"}
 
 

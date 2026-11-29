@@ -310,7 +310,7 @@ def s_client_file():
 @step
 def s_finish():
     with override():
-        check("out of the Client view: Blender's key settings can be opened", bpy.ops.fresing.keys_blender.poll())
+        check("All functions: Blender's key settings greyed too (task 0388)", not bpy.ops.fresing.keys_blender.poll())
     bpy.context.preferences.view.show_tooltips = STATE.get("tooltips", True)
     try:
         bpy.utils.unregister_class(FR_TEST_PT_other)

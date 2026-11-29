@@ -36,9 +36,9 @@ MODS = ("ctrl", "shift", "alt")
 # Fresing's own keys that can be changed: id -> (operator, default key, default modifiers, what it does). Each
 # matches one entry of ``lock.APP_KEYS``; the others there (right-click menu, G / R / S) stay as they are.
 OWN = {
-    "render_image": ("fresing.key_render", "F12", {}, "Render the picture (as Render image)"),
+    "render_image": ("fresing.key_render", "F12", {}, "Render the picture (as Render image; also in Full access)"),
     "render_animation": ("fresing.key_render", "F12", {"ctrl": True},
-                         "Render the animation (in the background)"),
+                         "Render the animation (in the background; also in Full access)"),
     "remove_x": ("fresing.remove_key", "X", {"any": True}, "Remove what is selected (asks first)"),
     "remove_delete": ("fresing.remove_key", "DEL", {"any": True},
                       "Remove what is selected (asks first)"),
@@ -63,7 +63,7 @@ MODIFIER_KEYS = {"LEFT_CTRL", "RIGHT_CTRL", "LEFT_SHIFT", "RIGHT_SHIFT", "LEFT_A
 NAMES = {"DEL": "Delete", "TAB": "Tab", "PAGE_UP": "Page Up", "PAGE_DOWN": "Page Down", "HOME": "Home", "END": "End",
          "INSERT": "Insert", "SPACE": "Space", "BACK_SPACE": "Backspace", "RET": "Return", "ESC": "Esc",
          "ZERO": "0", "ONE": "1", "TWO": "2", "THREE": "3", "FOUR": "4", "FIVE": "5", "SIX": "6", "SEVEN": "7",
-         "EIGHT": "8", "NINE": "9", "ACCENT_GRAVE": "`", "MINUS": "-", "EQUAL": "=", "COMMA": ",", "PERIOD": ".",
+         "EIGHT": "8", "NINE": "9", "ACCENT_GRAVE": "` (left of 1)", "MINUS": "-", "EQUAL": "=", "COMMA": ",", "PERIOD": ".",
          "SLASH": "/", "BACK_SLASH": "\\", "SEMI_COLON": ";", "QUOTE": "'", "LEFT_BRACKET": "[",
          "RIGHT_BRACKET": "]", "UP_ARROW": "Up", "DOWN_ARROW": "Down", "LEFT_ARROW": "Left", "RIGHT_ARROW": "Right",
          "RIGHTMOUSE": "Right mouse", "LEFTMOUSE": "Left mouse", "MIDDLEMOUSE": "Middle mouse", "APP": "Menu key",
@@ -275,6 +275,6 @@ def sheet_html(rows: list, version: str = "", date: str = "") -> str:
             "<button class=\"print\" onclick=\"window.print()\">Print / save as PDF</button>"
             f"<header><h1><span>Fresing</span> Render – keys</h1><div class=\"meta\">{meta}</div></header>"
             f"<div class=\"cols\">{''.join(parts)}</div>"
-            "<footer>Outside Full access (every workspace but Full access). In Full access every key is Blender's own: "
-            "Fresing &gt; Show all of Blender. Change Fresing's own keys in Fresing &gt; Settings… &gt; Keys.</footer>"
+            "<footer>Outside Full access (every workspace but Full access). In Full access every key is Blender's own "
+            "but F12 / Ctrl+F12 and Alt+M: Fresing &gt; Show all of Blender. Change Fresing's own keys in Fresing &gt; Settings… &gt; Keys.</footer>"
             "</div></body></html>")

@@ -449,6 +449,93 @@ def s_tab_back():
     return 1.0
 
 
+# --- task 0388 (0380 rows 6, 19, 29, 30) ------------------------------------------------------------------------------
+
+def timeline():
+    return next((a for a in win0().screen.areas if a.type in ("DOPESHEET_EDITOR", "GRAPH_EDITOR")), None)
+
+
+@step
+def s_0388_full():
+    workspace("Full access")
+    return 1.5
+
+
+@step
+def s_0388_full_on():
+    q = mod("blender.quiet")
+    check("0388: Full access on the app's layout", win0().workspace.name == "Layout", win0().workspace.name)
+    _w, area, _r = view()
+    check("0388 row 30: Blender's text over the view back in Full access", area.spaces.active.overlay.show_text)
+    with override():
+        check("0388 row 19: F12 is the app's render in Full access", bpy.ops.fresing.key_render.poll())
+        check("0388 row 29: Blender's key settings can be opened in Full access", bpy.ops.fresing.keys_blender.poll())
+    STATE["render"] = q.DRAWN["render"]
+    with override():
+        bpy.ops.wm.call_menu(name="TOPBAR_MT_render")
+    return 0.8
+
+
+@step
+def s_0388_render_menu():
+    q = mod("blender.quiet")
+    check("0388 row 19: the Render menu in Full access is the app's (with Render > Blender)",
+          q.DRAWN["render"] > STATE["render"], str(q.DRAWN))
+    shot("0388_render_menu_full")
+    key("ESC")
+    tl = timeline()
+    STATE["tl"] = (tl.x, tl.y, tl.ui_type) if tl else None
+    check("0388 row 29: the app's layout has a timeline", tl is not None and tl.ui_type == "TIMELINE",
+          str(tl and tl.ui_type))
+    if tl is not None:
+        tl.ui_type = "FCURVES"                                  # a Graph Editor put in the timeline's place
+    with override():
+        bpy.ops.mesh.primitive_cube_add()                      # Modeling enters Edit Mode on it
+    STATE["cube"] = bpy.context.view_layer.objects.active.name
+    return 1.0
+
+
+@step
+def s_0388_modeling():
+    tl = next((a for a in win0().screen.areas if (a.x, a.y) == STATE["tl"][:2]), None) if STATE["tl"] else None
+    check("0388 row 29: ... the Graph Editor is there", tl is not None and tl.ui_type == "FCURVES",
+          str(tl and tl.ui_type))
+    win0().workspace = bpy.data.workspaces["Modeling"]         # Blender's Modeling tab
+    return 1.5
+
+
+@step
+def s_0388_modeling_on():
+    check("0388 row 6: Full access, Blender's Modeling tab (Edit Mode)", win0().workspace.name == "Modeling"
+          and bpy.context.mode == "EDIT_MESH", f"{win0().workspace.name}, {bpy.context.mode}")
+    show_all()                                                 # Fresing > Back to the Fresing window
+    return 2.5
+
+
+@step
+def s_0388_back():
+    q = mod("blender.quiet")
+    check("0388 row 6: Back from Modeling lands on the app's layout", win0().workspace.name == "Layout",
+          win0().workspace.name)
+    check("0388 row 6: ... in Object Mode", bpy.context.mode == "OBJECT", bpy.context.mode)
+    tl = next((a for a in win0().screen.areas if (a.x, a.y) == STATE["tl"][:2]), None) if STATE["tl"] else None
+    check("0388 row 29: Back puts the timeline back in place of the Graph Editor",
+          tl is not None and tl.ui_type == "TIMELINE", str(tl and tl.ui_type))
+    quiet_ok("0388 row 6: back from Modeling")
+    _w, area, _r = view()
+    check("0388 row 30: no 'Camera Perspective / Scene Collection' text over the quiet view",
+          not area.spaces.active.overlay.show_text)
+    with override():
+        check("0388 row 29: Blender's key settings greyed outside Full access", not bpy.ops.fresing.keys_blender.poll())
+    check("0388 row 6: Back never remembers a Blender tab", q.back_workspace() == "Layout", q.back_workspace())
+    shot("0388_back_from_modeling")
+    cube = bpy.data.objects.get(STATE["cube"])
+    if cube is not None:
+        bpy.data.objects.remove(cube)
+    workspace("Client view")
+    return 1.0
+
+
 def key(k, **mods):
     win, area, _r = view()
     x, y = area.x + area.width // 3, area.y + area.height // 2

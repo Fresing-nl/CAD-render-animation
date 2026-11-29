@@ -897,26 +897,28 @@ fn(id="help.blender_editors", headline=True, short="Blender editors", title="Ble
    guide="blender-editors", pccheck=("app.editors",), since="0.2.179")
 fn(id="help.quiet_window", headline=True, short="Quiet window", title="A quiet window: the 3D view header, top bar, "
    "start-up screen and File > New without Blender's editing parts", family="help", panel="VIEW3D_HT_header",
-   button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",), since="0.2.184", changed="0.2.258",
+   button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",), since="0.2.184", changed="",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.blender_all", short="All of Blender", title="Fresing > Show all of Blender / Back to the Fresing window", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",),
-   since="0.2.184", changed="0.2.258", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   since="0.2.184", changed="", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0367: the top-bar menus File, Render, Window, Help and the side panel's Blender tabs (study 0222 package C)
 fn(id="help.quiet_menus", short="Shorter menus", title="Shorter top-bar menus (File, Render, Window, Help with a "
-   "sub-menu Blender) and only the Fresing tab in the side panel outside Full access", family="help",
+   "sub-menu Blender) and only the Fresing tab in the side panel outside Full access; the app's Render menu in Full "
+   "access too (Blender's under Render > Blender)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-menus", pccheck=("app.menus",),
-   since="0.2.270", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   since="0.2.270", changed="", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 
 # task 0253: Blender's keys outside Full access, F12 / Ctrl+F12, the right-click menu (study 0222 package B)
 fn(id="help.blender_keys", short="Blender keys", title="Blender's keys that delete or change parts do nothing outside Full "
-   "access; F12 / Ctrl+F12 render with the app", family="help", panel="VIEW3D_HT_header", button="fresing.key_render",
-   guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.258",
+   "access; F12 / Ctrl+F12 render with the app (also in Full access)", family="help", panel="VIEW3D_HT_header",
+   button="fresing.key_render",
+   guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.right_click", headline=True, short="Right-click menu", title="Right-click on a part: a short Fresing menu "
    "(zoom to it, show in the tree, hide, show only, label here, add joint here)", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_menu", guide="keys-and-right-click", tour=("keys",),
-   pccheck=("app.keys",), since="0.2.202")
+   pccheck=("app.keys",), since="0.2.202", changed="")
 fn(id="settings.keys", headline=True, short="Keys", title="Keys: every key of the app in one list – moving the view, "
    "selecting, Fresing's own, Blender's –, search, change Fresing's own keys (kept over a restart), a printable key "
    "sheet; Fresing > Keys…", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",

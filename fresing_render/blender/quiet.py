@@ -58,13 +58,14 @@ ON = [False]                  # the quiet window is drawn
 _SEEN_LOUD = [False]          # task 0332: Blender's own drawing was on since the start (Full access was used)
 KEEP = "fr_ws_before_all"     # per scene: the workspace Show all of Blender came from (JSON of the three fields)
 DRAWN = {"header": 0, "header_blender": 0, "splash": 0, "file_new": 0, "edit": 0, "file_context": 0, "image": 0,
-         "file": 0, "render": 0, "window": 0, "help": 0, "help_blender": 0}   # draws counted (tests, the PC check)
+         "file": 0, "render": 0, "window": 0, "help": 0, "help_blender": 0, "render_blender": 0, "status_quiet": 0,
+         "image_compact": 0}   # draws counted (tests, the PC check)
 LOCKED_TEXT = "Not in the Client view – Workspace > Full access unlocks it"
 SHOW_TEXT = "Show all of Blender"
 BACK_TEXT = "Back to the Fresing window"
 APP_LAYOUT = "Layout"         # the Blender workspace that holds the app's layout (a fresh start's, the app template's)
-EDIT_KEEPS = ("ed.undo", "ed.redo", "TOPBAR_MT_undo_history", "wm.search_menu", "fresing.settings")
-EDIT_DROPS = ("wm.call_panel", "wm.batch_rename", "lock_object_mode", "screen.userpref_show")
+EDIT_KEEPS = ("ed.undo", "ed.redo", "TOPBAR_MT_undo_history", "fresing.settings")
+EDIT_DROPS = ("wm.call_panel", "wm.batch_rename", "lock_object_mode", "screen.userpref_show", "wm.search_menu")
 # task 0367: what the quiet File / Render / Window menus hold, in order (tests, the PC check) and what they leave out
 FILE_KEEPS = ("wm.read_homefile", "wm.open_mainfile", "TOPBAR_MT_file_open_recent", "wm.revert_mainfile",
               "TOPBAR_MT_file_recover", "fresing.save", "fresing.save_as", "wm.save_as_mainfile",
@@ -72,12 +73,13 @@ FILE_KEEPS = ("wm.read_homefile", "wm.open_mainfile", "TOPBAR_MT_file_open_recen
 FILE_DROPS = ("wm.link", "wm.append", "TOPBAR_MT_file_previews", "TOPBAR_MT_file_import", "TOPBAR_MT_file_export",
               "wm.collection_export_all", "TOPBAR_MT_file_external_data", "TOPBAR_MT_file_cleanup",
               "TOPBAR_MT_file_defaults")
-RENDER_KEEPS = ("fresing.render", "fresing.key_render", "fresing.make_window", "render.view_show")
+RENDER_KEEPS = ("fresing.key_render", "fresing.key_render", "fresing.make_window", "render.view_show")
 RENDER_DROPS = ("render.render", "sound.mixdown", "render.play_rendered_anim", "use_lock_interface")
 WINDOW_KEEPS = ("wm.window_fullscreen_toggle", "show_statusbar", "screen.screenshot")
 WINDOW_DROPS = ("wm.window_new", "wm.window_new_main", "screen.workspace_cycle", "screen.screenshot_area",
                 "wm.console_toggle", "wm.set_stereo_3d")
 HELP_MENU = "TOPBAR_MT_fresing_help_blender"
+RENDER_MENU = "TOPBAR_MT_fresing_render_blender"   # task 0388: Blender's own render, Full access only
 
 # what the quiet 3D view header keeps (tests, the PC check)
 HEADER_KEEPS = ("editor type", "View menu", "gizmos", "overlays", "X-ray", "shading")
@@ -232,15 +234,15 @@ def _file_new(self, context):
 
 
 def _edit(self, context):
-    """Edit (task 0332): undo, redo, search and the app's own settings – nothing that renames or opens Blender's
-    Preferences (an extension can be switched off there; Fresing Settings holds the app's settings)."""
+    """Edit (task 0332): undo, redo and the app's own settings – nothing that renames or opens Blender's Preferences
+    (an extension can be switched off there; Fresing Settings holds the app's settings). Task 0388 (0380 row 4): no
+    Menu Search – it finds every one of Blender's menu entries (Add > Cube, Delete, Save System Info) and added a cube to
+    a project locked in the Client view; F3 is swallowed outside Full access (lock.BLENDER_KEYS)."""
     DRAWN["edit"] += 1
     layout = self.layout
     layout.operator("ed.undo", icon="LOOP_BACK")
     layout.operator("ed.redo", icon="LOOP_FORWARDS")
     layout.menu("TOPBAR_MT_undo_history")
-    layout.separator()
-    layout.operator("wm.search_menu", text="Menu Search...", icon="VIEWZOOM")
     if _has("fresing.settings"):
         layout.separator()
         layout.operator("fresing.settings", text="Fresing Settings...", icon="PREFERENCES")
@@ -295,11 +297,20 @@ def _file(self, context):
 
 def _render(self, context):
     """Render (task 0367): the app's renders – the picture of the active camera, the selected animation, the render
-    queue – and the last render again (F11). Blender's own Render Image / Animation would skip the app's settings."""
+    queue – and the last render again (F11). Blender's own Render Image / Animation would skip the app's settings.
+    Task 0388 (0380 row 19, the owner's choice 29 Nov): the same in Full access, with Blender's own Render menu in the
+    sub-menu Render > Blender at the bottom. Without a Fresing project in the scene: Blender's own menu."""
+    scene = getattr(context, "scene", None)
+    if (scene is None or getattr(scene, "fresing", None) is None or not _has("fresing.key_render")):
+        orig = blender_draw(bpy.types.TOPBAR_MT_render)
+        if orig is not None:
+            return orig(self, context)
     DRAWN["render"] += 1
     layout = self.layout
     layout.operator_context = "INVOKE_DEFAULT"
-    _op(layout, "fresing.render", text="Render Image", icon="RENDER_STILL")
+    props = _op(layout, "fresing.key_render", text="Render Image", icon="RENDER_STILL")
+    if props is not None:                            # its tooltip names no box (0380 row 30): the key's own words
+        props.animation = False
     props = _op(layout, "fresing.key_render", text="Render Animation", icon="RENDER_ANIMATION")
     if props is not None:
         props.animation = True
@@ -308,6 +319,10 @@ def _render(self, context):
         props.key = "queue"
     layout.separator()
     layout.operator("render.view_show", text="View Last Render", icon="IMAGE")
+    from . import lock
+    if not ON[0] and lock._SHOWN[0] is True:         # Full access: Blender's own render one level down
+        layout.separator()
+        layout.menu(RENDER_MENU, text="Blender", icon="BLENDER")
 
 
 def _window(self, context):
@@ -354,6 +369,56 @@ class TOPBAR_MT_fresing_help_blender(bpy.types.Menu):
             orig = funcs[i] if i >= 0 else None
         if orig is not None:
             orig(self, context)
+
+
+class TOPBAR_MT_fresing_render_blender(bpy.types.Menu):
+    """Blender's own render: Render Image and Render Animation with the scene's own settings (not the app's size,
+    quality and folder; nothing is saved by itself), Render Audio, View Render, View Animation, Lock Interface"""
+
+    bl_idname = RENDER_MENU
+    bl_label = "Blender"
+
+    def draw(self, context):
+        DRAWN["render_blender"] += 1
+        cls = getattr(bpy.types, "TOPBAR_MT_render", None)
+        orig = blender_draw(cls) if cls is not None else None
+        if orig is None and cls is not None:
+            funcs = draw_funcs(cls)
+            i = _own(cls, funcs)
+            orig = funcs[i] if i >= 0 else None
+        if orig is not None and orig is not _render:
+            orig(self, context)
+
+
+def _status(self, context):
+    """The status bar (task 0388, 0380 row 30): while quiet, no "Anim Player" job while an animation plays – Space
+    stops it, as the app says. Every other job (a render, a bake) is shown as Blender shows it."""
+    layout = self.layout
+    layout.template_input_status()
+    layout.separator_spacer()
+    layout.template_reports_banner()
+    screen = context.screen
+    if not (ON[0] and screen is not None and screen.is_animation_playing and not _jobs_running()):
+        layout.template_running_jobs()
+    else:
+        DRAWN["status_quiet"] += 1
+    layout.separator_spacer()
+    row = layout.row()
+    row.alignment = "RIGHT"
+    layout.template_status_info()
+
+
+JOB_TYPES = ("RENDER", "RENDER_PREVIEW", "OBJECT_BAKE", "COMPOSITE", "SHADER_COMPILATION")
+
+
+def _jobs_running() -> bool:
+    for kind in JOB_TYPES:
+        try:
+            if bpy.app.is_job_running(kind):
+                return True
+        except (TypeError, ValueError):
+            pass
+    return False
 
 
 class _Rec:
@@ -471,13 +536,30 @@ def _image_header(self, context):
     layout.operator("image.view_all", text="Fit", icon="FULLSCREEN_EXIT").fit_view = True
     layout.separator_spacer()
     text, icon, path = render_words(context.scene)
-    layout.label(text=text, icon=icon)
+    region = getattr(context, "region", None)
+    compact = region is not None and region.width < header_width(text, bool(path))     # 0380 row 30: the F12 window
+    if compact:                                      # (511 px under xvfb) cut Show in folder and Close: icons only
+        DRAWN["image_compact"] += 1
+    layout.label(text="" if compact else text, icon=icon)
     if path:
         row = layout.row(align=True)
-        row.operator("fresing.open_file", text="Open", icon="IMAGE").path = path
-        row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = path
+        row.operator("fresing.open_file", text="" if compact else "Open", icon="IMAGE").path = path
+        row.operator("fresing.show_in_folder", text="" if compact else "Show in folder",
+                     icon="FILE_FOLDER").path = path
     layout.separator_spacer()
-    layout.operator("render.view_cancel", text="Close", icon="X")
+    layout.operator("render.view_cancel", text="" if compact else "Close", icon="X")
+
+
+def header_width(text: str, saved: bool) -> int:
+    """About how many pixels the render header needs with words (task 0388): View, Fit, the text, Open, Show in folder,
+    Close – at the UI scale. Narrower: icons only, so every button stays whole."""
+    try:
+        scale = bpy.context.preferences.system.ui_scale
+    except AttributeError:
+        scale = 1.0
+    scale = scale if scale and scale > 0 else 1.0        # 0 in a background Blender
+    chars = len(text) + len("View Fit Close") + (len("Open Show in folder") if saved else 0)
+    return int((7 * chars + 22 * (6 if saved else 4) + 40) * scale)
 
 
 def _has(idname: str) -> bool:
@@ -544,6 +626,7 @@ def _classes():
             (getattr(t, "TOPBAR_MT_render", None), _render),                 # swaps File first: then it asks
             (getattr(t, "TOPBAR_MT_window", None), _window),                 # ``file_menu``)
             (getattr(t, "TOPBAR_MT_help", None), _help),
+            (getattr(t, "STATUSBAR_HT_header", None), _status),              # task 0388: no "Anim Player" while quiet
             (getattr(t, "VIEW3D_PT_tools_active", None), _no_tools))      # task 0260: the left panel without Blender's tools
 
 
@@ -568,8 +651,12 @@ def _views(include_setup: bool = False):
                 yield area
 
 
-_TOOL = {"show": None, "tries": 0, "hud": None, "workspace": ""}
-LOUD_WS = [""]                # task 0332: the main window's Blender workspace when Full access began ("" = not known)
+_TOOL = {"show": None, "tries": 0, "hud": None, "workspace": "", "verify": "", "moves": 0, "text": None,
+         "areas": False}
+LOUD_WS = [""]                # task 0332: the main window's Blender workspace when Full access began ("" = not known);
+#                               task 0388: only kept for a look – Back never goes there (it may be a Blender tab)
+LAYOUT_AREAS: list = []       # task 0388: the app layout's areas when Full access began: (x, y, ui_type)
+MOVE_TRIES = 30               # ticks (0.1 s) a refused workspace switch is tried again
 
 
 def main_windows():
@@ -578,17 +665,28 @@ def main_windows():
 
 
 def back_workspace() -> str:
-    """The Blender workspace the main window goes back to when it turns quiet (task 0332): the one it had when Full
-    access began, else the app's own ("Layout"); '' when neither is in the file."""
-    for name in (LOUD_WS[0], APP_LAYOUT):
-        if name and bpy.data.workspaces.get(name) is not None:
-            return name
-    return ""
+    """The Blender workspace the main window goes back to when it turns quiet: always the app's own layout ("Layout",
+    a fresh start's) – '' when the file has none. Task 0388 (0380 row 6): never the tab the window had when Full access
+    began – after one Back that did not land, that was a Blender tab (Modeling), and every later Back went there."""
+    return APP_LAYOUT if bpy.data.workspaces.get(APP_LAYOUT) is not None else ""
+
+
+def _maximised_back(win) -> None:
+    """A maximised area (Ctrl+Space) or a full-screen area (a render) refuses a workspace switch: back first."""
+    screen = win.screen
+    if screen is None or not screen.show_fullscreen:
+        return
+    area = next((a for a in screen.areas), None)
+    if area is None:
+        return
+    with bpy.context.temp_override(window=win, screen=screen, area=area):
+        bpy.ops.screen.back_to_previous()
 
 
 def _go_back_workspace() -> bool:
     """Put every main window on ``_TOOL["workspace"]``. True when a window was switched (its screen changes at the
-    next event: the views are set at the tick after)."""
+    next event: the views are set at the tick after). Task 0388: the switch is checked at the next tick
+    (``_TOOL["verify"]``) and tried again when Blender did not take it."""
     name = _TOOL["workspace"]
     _TOOL["workspace"] = ""
     ws = bpy.data.workspaces.get(name) if name else None
@@ -597,9 +695,65 @@ def _go_back_workspace() -> bool:
     moved = False
     for win in main_windows():
         if win.workspace != ws:
+            try:
+                _maximised_back(win)
+            except Exception as exc:  # noqa: BLE001 - the switch is still tried
+                print("Fresing Render: maximised area not put back:", exc)
             win.workspace = ws
             moved = True
+    if moved:
+        _TOOL["verify"] = name
+        _TOOL["areas"] = True
     return moved
+
+
+def _landed() -> bool:
+    """After a switch: is every main window on the workspace it was sent to? If not, send it again (up to
+    ``MOVE_TRIES`` times). True while it still has to land."""
+    name = _TOOL["verify"]
+    if not name:
+        return False
+    if all(w.workspace is not None and w.workspace.name == name for w in main_windows()):
+        _TOOL["verify"] = ""
+        return False
+    _TOOL["moves"] += 1
+    if _TOOL["moves"] > MOVE_TRIES:
+        print(f"Fresing Render: the window did not go back to the workspace {name}")
+        _TOOL["verify"] = ""
+        return False
+    _TOOL["workspace"] = name
+    _go_back_workspace()
+    return True
+
+
+def layout_areas(win=None) -> list:
+    """The areas of the app layout's screen: (x, y, ui_type) – an area that gets another editor keeps its corner."""
+    win = win or next(iter(main_windows()), None)
+    ws = bpy.data.workspaces.get(APP_LAYOUT)
+    if win is None or ws is None or win.workspace != ws or win.screen is None:
+        return []
+    return [(a.x, a.y, a.ui_type) for a in win.screen.areas]
+
+
+def _restore_areas() -> int:
+    """Task 0388 (0380 row 29): an area of the app's layout given another editor in Full access (a Graph Editor in the
+    timeline's place) gets its editor back. Matched by the area's corner. Returns how many were changed."""
+    n = 0
+    if not LAYOUT_AREAS:
+        return 0
+    ws = bpy.data.workspaces.get(APP_LAYOUT)
+    for win in main_windows():
+        if ws is None or win.workspace != ws or win.screen is None:
+            continue
+        for area in win.screen.areas:
+            was = next((t for x, y, t in LAYOUT_AREAS if x == area.x and y == area.y), None)
+            if was and area.ui_type != was:
+                try:
+                    area.ui_type = was
+                    n += 1
+                except (TypeError, ValueError, RuntimeError) as exc:
+                    print("Fresing Render: an area's editor not put back:", exc)
+    return n
 
 
 def _set_hud(area, show: bool) -> None:
@@ -622,12 +776,20 @@ def _tool_header_tick():
     if (not editors.settled() or editors.busy()) and _TOOL["tries"] < 100:
         return 0.1
     try:
-        if _TOOL["workspace"] and _go_back_workspace():
+        if (_TOOL["workspace"] and _go_back_workspace()) or _landed():
             _TOOL["tries"] = 0
             return 0.1                       # the new screen is set at the next event: its views at the next tick
     except Exception as exc:  # noqa: BLE001 - never break the switch over the layout
         print("Fresing Render: workspace not put back:", exc)
-    show, hud = _TOOL["show"], _TOOL["hud"]
+    if _TOOL["areas"]:                       # task 0388: the app layout's editors back (a Graph Editor in the timeline)
+        _TOOL["areas"] = False
+        try:
+            if _restore_areas():
+                _TOOL["tries"] = 0
+                return 0.1                   # an area's editor changed: its views are set at the next tick
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render: the app layout's editors not put back:", exc)
+    show, hud, text = _TOOL["show"], _TOOL["hud"], _TOOL["text"]
     try:
         for area in _views():
             sp = area.spaces.active
@@ -635,19 +797,25 @@ def _tool_header_tick():
                 sp.show_region_tool_header = show
             if hud is not None and sp.show_region_hud != hud:
                 _set_hud(area, hud)
+            if text is not None and sp.overlay.show_text != text:
+                sp.overlay.show_text = text  # task 0388 (0380 row 30): no "Camera Perspective / (1) Scene …" text
+        _TOOL["text"] = None                 # set once: the user may switch it in Full access
     except Exception as exc:  # noqa: BLE001 - never break the switch over the layout
         print("Fresing Render: tool header row not set:", exc)
     return None
 
 
-def tool_header(show: bool | None, hud: bool | None = None, workspace: str = "") -> None:
-    """Show or hide the tool header row (``show``) and the redo panel (``hud``) of every 3D view (not the Set-up
-    window) – None leaves it – and put the main window back on ``workspace`` first; from a timer."""
+def tool_header(show: bool | None, hud: bool | None = None, workspace: str = "", text: bool | None = None) -> None:
+    """Show or hide the tool header row (``show``), the redo panel (``hud``) and the view's text (``text``: "Camera
+    Perspective", the collection and object name) of every 3D view (not the Set-up window) – None leaves it – and put
+    the main window back on ``workspace`` first, with the app layout's editors; from a timer."""
     if bpy.app.background:
         return
     _TOOL["show"], _TOOL["hud"], _TOOL["tries"] = (None if show is None else bool(show)), hud, 0
+    if text is not None:                     # a later call without it keeps one not set yet (it is cleared once set)
+        _TOOL["text"] = text
     if workspace:
-        _TOOL["workspace"] = workspace
+        _TOOL["workspace"], _TOOL["moves"] = workspace, 0
     if not bpy.app.timers.is_registered(_tool_header_tick):
         bpy.app.timers.register(_tool_header_tick, first_interval=0.05)
 
@@ -662,7 +830,7 @@ def apply(quiet: bool, toolbar: bool = False) -> bool:
     for cls, fn in _classes():
         if cls is None:
             continue
-        if quiet:
+        if quiet or fn is _render:           # task 0388: the app's Render menu in Full access too (Render > Blender)
             swap(cls, fn)
         else:
             unswap(cls)
@@ -673,14 +841,13 @@ def apply(quiet: bool, toolbar: bool = False) -> bool:
         else:
             _unpatch(upper, "draw_right")
     back = ""
-    if changed and not quiet:                # task 0332: Full access begins – remember the app's Blender workspace
+    if changed and not quiet:                # task 0332: Full access begins – what the window shows (a look only)
         wins = main_windows()
         LOUD_WS[0] = wins[0].workspace.name if wins and wins[0].workspace is not None else ""
-    elif changed and quiet and ON[0] is False and _SEEN_LOUD[0]:
-        back = back_workspace()
-        wins = main_windows()
-        if back and all(w.workspace is not None and w.workspace.name == back for w in wins):
-            back = ""
+        LAYOUT_AREAS[:] = layout_areas(wins[0] if wins else None) or LAYOUT_AREAS   # task 0388: the app's editors
+    elif quiet:                              # task 0388 (0380 row 6): a quiet window is never on a Blender tab –
+        back = back_workspace()              # always the app's layout (tried again until it lands), with its editors
+        _TOOL["areas"] = bool(changed and _SEEN_LOUD[0])
     if not quiet:
         _SEEN_LOUD[0] = True
     ON[0] = quiet
@@ -698,9 +865,9 @@ def apply(quiet: bool, toolbar: bool = False) -> bool:
         except Exception:  # noqa: BLE001
             pass
     if quiet:
-        tool_header(False, hud=False, workspace=back)
+        tool_header(False, hud=False, workspace=back, text=False)
     else:
-        tool_header(True if toolbar else None, hud=True)
+        tool_header(True if toolbar else None, hud=True, text=True if changed else None)
     if changed:
         from . import lock
         lock._topbar_redraw()
@@ -752,6 +919,7 @@ def unregister() -> None:
     ON[0] = False
     _SEEN_LOUD[0] = False
     LOUD_WS[0] = ""
+    LAYOUT_AREAS.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -853,4 +1021,4 @@ class FRESING_OT_blender_all(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_blender_all, TOPBAR_MT_fresing_help_blender)
+CLASSES = (FRESING_OT_blender_all, TOPBAR_MT_fresing_help_blender, TOPBAR_MT_fresing_render_blender)

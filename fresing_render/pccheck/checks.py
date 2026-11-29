@@ -6231,8 +6231,9 @@ def app_keys(ctx):
         _check(lock.SWALLOWED[0] == sw + 1, "the Client view does not give its own message for a Blender key")
         workspaces.switch(scene, "Full access")
         _check(not lock.keys_quiet() and not bpy.ops.fresing.blender_key.poll()
-               and not bpy.ops.fresing.key_render.poll() and not bpy.ops.fresing.view_menu.poll(),
+               and not bpy.ops.fresing.view_menu.poll(),
                "Full access does not give Blender's keys back")
+        _check(bpy.ops.fresing.key_render.poll(), "F12 is not the app's render in Full access")   # task 0388
     finally:
         workspaces.switch(scene, "Full access")
         try:
@@ -6285,6 +6286,8 @@ def app_menus(ctx):
         _check(not bpy.ops.fresing.keys_blender.poll(), "Blender's key settings are not greyed in the Client view")
         workspaces.switch(scene, "Full access")
         _check(bpy.ops.fresing.keys_blender.poll(), "Blender's key settings are greyed in Full access")
+        workspaces.switch(scene, "All functions")       # task 0388: greyed in every workspace but Full access
+        _check(not bpy.ops.fresing.keys_blender.poll(), "Blender's key settings are not greyed in All functions")
     finally:
         try:
             workspaces.switch(scene, before if before != "Client view" else "All functions")

@@ -610,12 +610,17 @@ are hidden, so the window shows only what you need to look at your model and mak
     **Save Copy…**, the app's **Import STEP…** and **Import mesh model…**, **Quit**. Blender's Link, Append, Data
     Previews, its own Import / Export lists, External Data, Clean Up and Defaults are not shown. (The Client view has its
     own, shorter File menu.)
-  - **Edit**: **Undo**, **Redo**, **Undo History**, **Menu Search** and **Fresing Settings…** – no Rename, Batch Rename
-    or Blender's Preferences (<kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd> and <kbd>Ctrl</kbd>+<kbd>,</kbd> do nothing
-    either). <kbd>F4</kbd>'s file menu has New, Open and Open Recent.
+  - **Edit**: **Undo**, **Redo**, **Undo History** and **Fresing Settings…** – no Rename, Batch Rename, Blender's
+    Preferences or Menu Search (<kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>,</kbd> and
+    <kbd>F3</kbd> do nothing either: Menu Search finds every one of Blender's menu entries – Add a cube, Delete … – and
+    in the Client view it could change the locked project). <kbd>F4</kbd>'s file menu has New, Open and Open Recent.
   - **Render**: the app's **Render Image** (the blue Render image button, <kbd>F12</kbd>), **Render Animation** (the
     selected animation through the render queue, <kbd>Ctrl</kbd>+<kbd>F12</kbd>), **Render Queue…** (Make's queue window)
-    and **View Last Render** (<kbd>F11</kbd>).
+    and **View Last Render** (<kbd>F11</kbd>). **Render Animation** and <kbd>Ctrl</kbd>+<kbd>F12</kbd> start only that
+    animation: jobs already waiting in 7 Render queue stay waiting (a queue that is already rendering takes it in its
+    turn). In **Full access** the Render menu, <kbd>F12</kbd> and <kbd>Ctrl</kbd>+<kbd>F12</kbd> are the app's too;
+    Blender's own render (Render Image, Render Animation, View Render … with the scene's own settings, nothing saved
+    by itself) is in the sub-menu **Render > Blender** at the bottom.
   - **Window**: **Toggle Window Fullscreen**, **Show Status Bar** and **Save Screenshot…** – no new windows and no Next /
     Previous Workspace.
   - **Help**: Fresing's lines as before; Blender's own (Manual, Support, User Communities, Release Notes, Report a Bug,
@@ -629,8 +634,10 @@ are hidden, so the window shows only what you need to look at your model and mak
   …): it only offered the same choice again.
 - **After a render** (the blue **Render image** button or <kbd>F12</kbd>) the picture shows whole, fitted into its
   window, and the window's top row says what was saved: **Saved: <file name>**, **Open**, **Show in folder**,
-  **Close** (and **View** / **Fit** to zoom). Blender's slots, view layer, passes and its *Frame / Time / Mem* line are
-  not shown.
+  **Close** (and **View** / **Fit** to zoom) – in a narrow window as icons only, so every button stays whole. Blender's
+  slots, view layer, passes and its *Frame / Time / Mem* line are not shown.
+- **No text over the 3D view** (Blender's *Camera Perspective* and *(1) Scene Collection | <part>*), and no
+  *Anim Player* in the status bar while an animation plays (**Space** stops it). Full access shows them again.
 
 <img src="img/quiet_splash.png" alt="The start-up screen with the app's own lines">
 
@@ -638,7 +645,8 @@ are hidden, so the window shows only what you need to look at your model and mak
 Blender's menus (also its full File, Edit, Render, Window and Help menus), tools, workspace tabs, side-panel tabs, the
 Scene and View Layer fields, its start-up screen and File > New list come back at once. Nothing in your project is changed. The entry then says **Back to the Fresing window**: it hides them
 again and puts the project back in the workspace it was in before – and the window back in the app's layout, also
-when you picked one of Blender's own tabs (Animation, Shading …) meanwhile. Picking **Workspace > Full access** at the
+when you picked one of Blender's own tabs (Animation, Modeling, Shading …) meanwhile, with the app's editors: a
+Graph Editor you put in the timeline's place is the timeline again. Picking **Workspace > Full access** at the
 top of the Fresing tab does the same; leaving it hides everything again.
 
 - In the **Client view** the entry is greyed (Workspace > Full access unlocks the project first).
@@ -656,19 +664,22 @@ Fresing > Show all of Blender gives you Blender's keys"*:
   **Ctrl+A** (apply), **M**, **Shift+M** (collections), **Shift+A** (add), **Ctrl+H**, **Ctrl+0 … Ctrl+5**, **Tab**,
   **Ctrl+Tab** (Edit Mode and the other modes), **Ctrl+Page Up / Page Down** (Blender's workspaces) and **I**,
   **Alt+I**, **K** (keyframes – they would mix with the keys Build makes), **F2** and **Ctrl+F2** (rename, batch
-  rename) and **Ctrl+,** (Blender's Preferences – the app's own settings are in **Fresing Settings**).
+  rename), **Ctrl+,** (Blender's Preferences – the app's own settings are in **Fresing Settings**) and **F3** (Blender's
+  Menu Search: it reaches every one of Blender's menu entries).
 - **Delete** and **X** (also with Shift) open the app's **Remove** window for what is selected: it lists what goes,
   and nothing is lost until you click Remove ([Remove](#remove-model)).
 - **Ctrl+C** copies what is selected and **Ctrl+V** pastes a copy beside it, with its joints and mechanisms
   ([Copy and paste](#copy-paste)).
 - **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** shows everything again, **A** selects all, **Home** and the
   number pad move the view, **Z** and **Ctrl+Space** for the shading and a bigger view, **Space** plays, **Ctrl+Z**
-  undoes, **F3** searches, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens.
+  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens.
 - **F12** renders a picture with the app – the same as the blue **Render image** button. **Ctrl+F12** renders the
-  animation picked in 6 Animation in the background, as Make's **Render animation** does.
+  animation picked in 6 Animation in the background, as Make's **Render animation** does – only that job starts; jobs
+  already waiting in the queue stay waiting. Both stay the app's in **Full access** (Blender's own render: **Render >
+  Blender**).
 
 **Right-click on a part** in the 3D view: the part becomes the selected one (as a left click makes it – with the pick
-mode "Subassembly", its subassembly) and a short menu opens:
+mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
 
 <img src="img/view_right_click.png" alt="A right-click on the boom: Zoom to it, Show in 2 Structure, Hide, Show only this, Add a label here, Add joint here, Unlock so it can move, Move / turn, Copy, Remove">
 
@@ -689,8 +700,8 @@ beside the original). In the **Client view** the menu has only Zoom, Show in
 2 Structure, Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
 the project stay as they are, and leaving the Client view shows those parts again.
 
-**Blender's keys and menu back:** **Fresing > Show all of Blender** (or Workspace > Full access) gives every key and
-Blender's own right-click menu back at once; **Back to the Fresing window** takes them away again. If you moved one of
+**Blender's keys and menu back:** **Fresing > Show all of Blender** (or Workspace > Full access) gives every key but
+F12, Ctrl+F12 and Alt+M and Blender's own right-click menu back at once; **Back to the Fresing window** takes them away again. If you moved one of
 these actions to another key in Blender's Preferences, that key is not swallowed: only the keys above are.
 
 <a id="keys"></a>
@@ -720,8 +731,8 @@ like every other setting). **Esc** or a click elsewhere leaves it as it was.
 browser: print it there or save it as a PDF.
 
 **Blender's own key settings** opens Blender's Preferences > Keymap. That is Blender's list: it changes Blender's keys
-(used in Full access), not Fresing's. In the Client view the button is greyed: Blender's Preferences stay closed there
-(Workspace > Full access unlocks it).
+(used in Full access), not Fresing's. It works only in **Full access**: in every other workspace the button is greyed,
+as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the Client view Workspace > Full access).
 
 <a id="saving"></a>
 ### Saving a project – its name

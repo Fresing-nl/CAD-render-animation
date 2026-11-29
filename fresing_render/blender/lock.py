@@ -31,10 +31,11 @@ the owner's pick: these stay).
 **Blender's keys** (task 0253, study 0222 package B): outside Full access – every workspace but Full access, the same
 switch as the quiet window (``blender_ui``) – Blender's harmful keys (``BLENDER_KEYS``: delete, duplicate, join,
 parent, apply, collections, add, modes, subdivision, workspace, keyframes; task 0332: F2 / Ctrl+F2 rename, Ctrl+,
-Preferences) run ``fresing.blender_key``, which changes
-nothing and says how to get them back; F12 / Ctrl+F12 are the app's Render image / Render animation
-(``fresing.key_render``); the right mouse opens the Fresing menu (``context_menu.py``). Their ``poll`` asks
-``keys_quiet``, so in Full access every key is Blender's at once. In the Client view the swallowed keys give the lock's
+Preferences; task 0388: F3 Menu Search) run ``fresing.blender_key``, which changes
+nothing and says how to get them back; the right mouse opens the Fresing menu (``context_menu.py``). Their ``poll``
+asks ``keys_quiet``, so in Full access those keys are Blender's at once. F12 / Ctrl+F12 are the app's Render image /
+Render animation (``fresing.key_render``) in every workspace, Full access too (task 0388, the owner's choice 29 Nov:
+Blender's own render is under Render > Blender there). In the Client view the swallowed keys give the lock's
 message (and count in ``SWALLOWED``).
 
 **Blender's own tabs** (Layout, Modeling, Sculpting …): hidden in every workspace except Full access by drawing the
@@ -495,7 +496,7 @@ def keys_quiet() -> bool:
 
 
 # (keymap, space, key, modifiers, what it is in Blender) – swallowed outside Full access. H / Alt+H / Shift+H, A,
-# G / R / S, Home, the numpad, Z, Space, Ctrl+Space, Ctrl+Z, F3, N, F11, Ctrl+S / Ctrl+O stay Blender's.
+# G / R / S, Home, the numpad, Z, Space, Ctrl+Space, Ctrl+Z, N, F11, Ctrl+S / Ctrl+O stay Blender's.
 BLENDER_KEYS = (
     ("Object Non-modal", "EMPTY", "TAB", {}, "Edit Mode"),
     ("Object Non-modal", "EMPTY", "TAB", {"ctrl": True}, "mode menu"),
@@ -522,10 +523,14 @@ BLENDER_KEYS = (
     ("Window", "EMPTY", "F2", {}, "rename"),
     ("Window", "EMPTY", "F2", {"ctrl": True}, "batch rename"),
     ("Screen", "EMPTY", "COMMA", {"ctrl": True}, "Blender's Preferences"),
+    # task 0388 (0380 row 4): Menu Search finds every one of Blender's menu entries – Add > Cube, Delete, Save System
+    # Info – so in the Client view it added a cube to the locked project; outside Full access it is off (the quiet
+    # Edit menu leaves it out too)
+    ("Window", "EMPTY", "F3", {}, "Menu Search"),
     ("Outliner", "OUTLINER", "X", {"any": True}, "delete"),
     ("Outliner", "OUTLINER", "DEL", {"any": True}, "delete"),
 )
-# F12 / Ctrl+F12 = the app's Render image / Render animation; the right mouse / Menu key = the Fresing menu; G / R / S
+# F12 / Ctrl+F12 = the app's Render image / Render animation (every workspace, task 0388); the right mouse / Menu key = the Fresing menu; G / R / S
 # first ask place.py whether what is selected can move (task 0307), then pass the key on to Blender's
 APP_KEYS = (("Screen", "EMPTY", "F12", {}, "fresing.key_render", {"animation": False}),
             ("Screen", "EMPTY", "F12", {"ctrl": True}, "fresing.key_render", {"animation": True}),
@@ -598,9 +603,18 @@ class FRESING_OT_blender_key(bpy.types.Operator):
         return {"FINISHED"}
 
 
+RENDER_TEXT = {False: "Renders the picture of the active camera with the app, as the blue Render image button: at the "
+                      "size and quality of 5 Scene & Render > Render, saved in the project's render folder. When it "
+                      "is done, the picture's window has Open and Show in folder",
+               True: "Renders the selected animation in the background, as Make's Render animation: only this job "
+                     "starts – jobs already waiting in 7 Render queue stay waiting. Keep working, or close the app: "
+                     "it keeps going"}
+
+
 class FRESING_OT_key_render(bpy.types.Operator):
     """F12 renders the picture of the active camera with the app, as the blue Render image button; Ctrl+F12 renders
-    this animation in the background, as Make's Render animation. In Full access they are Blender's own again"""
+    the selected animation in the background, as Make's Render animation. In every workspace, Full access too:
+    Blender's own render is under Render > Blender there"""
 
     bl_idname = "fresing.key_render"
     bl_label = "Render (F12)"
@@ -610,21 +624,64 @@ class FRESING_OT_key_render(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
+        """Task 0388 (0380 row 19, the owner's choice 29 Nov): the app's render in Full access too."""
         scene = getattr(context, "scene", None)
-        return keys_quiet() and scene is not None and getattr(scene, "fresing", None) is not None
+        return scene is not None and getattr(scene, "fresing", None) is not None
+
+    @classmethod
+    def description(cls, context, props):
+        return RENDER_TEXT[bool(props.animation)]
+
+    def invoke(self, context, event):
+        """Ctrl+F12 asks first when another project's queue of this session still renders (one graphics card)."""
+        from . import queue
+        if self.animation and not queue.is_running(context.scene):
+            note = queue.describe_others(context.scene)
+            if note:
+                return context.window_manager.invoke_confirm(self, event, title="Start a second render queue?",
+                                                             message=note, confirm_text="Start anyway",
+                                                             icon="WARNING")
+        return self.execute(context)
 
     def execute(self, context):
         if not self.animation:
             res = bpy.ops.fresing.render("INVOKE_DEFAULT")
-        else:
-            s = context.scene.fresing
-            if not len(s.animations):
-                from ..core import places
-                self.report({"WARNING"}, f"No animation yet: make one in {places.where('animation')}")
-                return {"CANCELLED"}
-            a = s.animations[min(s.animations_index, len(s.animations) - 1)]
-            res = bpy.ops.fresing.queue_add("INVOKE_DEFAULT", kind="ANIMATION", name=a.name, start=True)
-        return {"FINISHED"} if res & {"FINISHED", "RUNNING_MODAL"} else {"CANCELLED"}
+            return {"FINISHED"} if res & {"FINISHED", "RUNNING_MODAL"} else {"CANCELLED"}
+        return render_animation(self, context)
+
+
+def render_animation(op, context) -> set:
+    """Ctrl+F12 / Render > Render Animation (task 0388, 0380 row 14): the selected animation is added to the queue and
+    **only this job** starts – the jobs already waiting stay waiting (they may be a night's work the user lined up, or
+    wait for a delayed start). A queue that already runs renders it in its turn."""
+    from . import queue
+    s = context.scene.fresing
+    if not len(s.animations):
+        from ..core import places
+        op.report({"WARNING"}, f"No animation yet: make one in {places.where('animation')}")
+        return {"CANCELLED"}
+    a = s.animations[min(s.animations_index, len(s.animations) - 1)]
+    before = {j.job_id for j in s.queue}
+    res = bpy.ops.fresing.queue_add("EXEC_DEFAULT", kind="ANIMATION", name=a.name, start=False)
+    if not res & {"FINISHED"}:
+        return {"CANCELLED"}
+    new = {j.job_id for j in s.queue} - before
+    if queue.is_running(context.scene):
+        msg = f"{a.name} added to the render queue: it renders after the jobs before it (7 Render queue)"
+    else:
+        try:
+            qdir = queue.start(context, only=new)
+        except (RuntimeError, OSError) as exc:
+            op.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+        msg = f"Rendering {a.name} in the background ({qdir})"
+        if others:
+            from ..core.words import plural
+            msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
+    s.last_message = msg
+    op.report({"INFO"}, msg)
+    return {"FINISHED"}
 
 
 _KEYMAPS: list = []

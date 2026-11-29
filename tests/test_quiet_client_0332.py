@@ -95,7 +95,7 @@ def test_in_the_client_view_rename_and_preferences_get_the_locks_message():
 def test_the_quiet_edit_menu_has_no_rename_and_no_preferences():
     ids = [i for _kind, i, _t in _drawn(quiet._edit)]
     assert ids[:3] == ["ed.undo", "ed.redo", "TOPBAR_MT_undo_history"]
-    assert "wm.search_menu" in ids and "fresing.settings" in ids
+    assert "wm.search_menu" not in ids and "fresing.settings" in ids     # task 0388: no Menu Search
     for gone in quiet.EDIT_DROPS:
         assert gone not in ids, gone
     assert set(ids) <= set(quiet.EDIT_KEEPS)
@@ -143,15 +143,14 @@ def test_another_image_keeps_blenders_header():
 
 # --- row 5: back to the app's Blender workspace --------------------------------------------------------------------
 
-def test_back_goes_to_the_workspace_full_access_began_in_else_layout():
+def test_back_goes_to_the_apps_layout():
+    """Task 0388 (0380 row 6) replaced 0332's rule "the tab Full access began in": that tab could itself be a Blender
+    tab (Modeling), and every later Back went there."""
     bpy.ops.wm.read_homefile()                       # Blender's workspaces: Layout, Animation …
     assert bpy.data.workspaces.get("Layout") is not None
-    quiet.LOUD_WS[0] = ""
-    assert quiet.back_workspace() == "Layout"
-    quiet.LOUD_WS[0] = "Animation"
-    assert quiet.back_workspace() == "Animation"
-    quiet.LOUD_WS[0] = "Gone"                         # not in this file: the app's own
-    assert quiet.back_workspace() == "Layout"
+    for was in ("", "Animation", "Modeling", "Gone"):
+        quiet.LOUD_WS[0] = was
+        assert quiet.back_workspace() == "Layout", was
     quiet.LOUD_WS[0] = ""
 
 

@@ -424,6 +424,23 @@ def s_client_key():
     lock = mod("blender.lock")
     check("Client view: Shift+D is swallowed with the lock's message", lock.SWALLOWED[0] == S["sw"] + 1)
     check("Client view: nothing deleted or added", len(bpy.context.scene.objects) == S["count"])
+    S["sw"] = lock.SWALLOWED[0]
+    press("F3")                                      # task 0388 (0380 row 4): Menu Search added a cube here
+    return 0.5
+
+
+@step
+def s_client_f3():
+    lock = mod("blender.lock")
+    check("Client view: F3 (Menu Search) is swallowed with the lock's message (task 0388)",
+          lock.SWALLOWED[0] == S["sw"] + 1 and lock.LAST_KEY[0] == "F3", f"{lock.SWALLOWED[0]}, {lock.LAST_KEY[0]}")
+    press("RET")                                     # a search box would take Return: nothing may be added
+    return 0.5
+
+
+@step
+def s_client_f3_ret():
+    check("Client view: F3 + Return adds nothing (task 0388)", len(bpy.context.scene.objects) == S["count"])
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Full access")
     return 1.0
@@ -471,7 +488,7 @@ def s_full_deleted():
     n = len(bpy.context.scene.objects)
     check("Full access: Delete deletes the selected part as before", n < S["before_del"],
           f"{n} objects, {S['before_del']} before")
-    check("Full access: F12 is Blender's (the app's F12 is off)", not bpy.ops.fresing.key_render.poll())
+    check("Full access: F12 is still the app's render (task 0388)", bpy.ops.fresing.key_render.poll())
     return 0.3
 
 

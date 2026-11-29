@@ -76,7 +76,7 @@ def test_the_keys_a_user_needs_stay_blenders():
     plain = {(k, tuple(sorted(m.items()))) for km, _sp, k, m, _w in lock.BLENDER_KEYS if km != "User Interface"}
     for key, mods in (("H", {}), ("H", {"alt": True}), ("H", {"shift": True}), ("A", {}), ("G", {}), ("R", {}),
                       ("S", {}), ("HOME", {}), ("Z", {}), ("SPACE", {}), ("SPACE", {"ctrl": True}),
-                      ("Z", {"ctrl": True}), ("F3", {}), ("N", {}), ("F11", {}), ("S", {"ctrl": True}),
+                      ("Z", {"ctrl": True}), ("N", {}), ("F11", {}), ("S", {"ctrl": True}),
                       ("O", {"ctrl": True})):
         assert (key, tuple(sorted(mods.items()))) not in plain, (key, mods)
     assert not any(k in ("F12",) for _km, _sp, k, _m, _w in lock.BLENDER_KEYS)
@@ -98,7 +98,7 @@ def test_the_keys_switch_with_full_access(crane):
         workspaces.switch(crane, name)
         assert lock.keys_quiet() is quiet, name
         assert bpy.ops.fresing.blender_key.poll() is quiet, name
-        assert bpy.ops.fresing.key_render.poll() is quiet, name
+        assert bpy.ops.fresing.key_render.poll(), name          # task 0388: F12 is the app's in Full access too
     workspaces.switch(crane, "All functions")
 
 
