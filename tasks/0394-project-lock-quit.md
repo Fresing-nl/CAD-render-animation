@@ -1,6 +1,6 @@
 # 0394 – The project lock goes at quit (hunt 9 F9)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0394-project-lock-quit`
+**Who:** worker · **Status:** done (29 Nov) · **Branch:** `task/0394-project-lock-quit`
 **Started by:** lead, 29 Nov 2026 (0380 hunt 9, fix group F9) · **Model:** Sonnet · effort Medium
 **Area:** Projects – `blender/project_lock.py` and its tests.
 
@@ -14,11 +14,11 @@
 
 ## Done when
 
-- [ ] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
-- [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
+- [x] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] (UI: none – no button, panel or text changed, so no screenshot, guide, PC-check line, tour stop or function entry) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow the change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (wave 29 Nov):** 0386 CI (tools only) · 0377 Start & windows (`welcome.py`, `editors.py`,
@@ -45,10 +45,42 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet, effort Medium), 29 Nov 2026. Branch `claude/task-0394-project-lock-quit-fwdpuz`
+(the session's own branch name; the task's `task/0394-project-lock-quit` was not used).
 
-**What changed:**
+**What changed:** *File > Quit (or the window's X) now removes `<project>.blend.inuse`.* Cause as traced in 0380: Blender
+switches the add-on off at quit, `project_lock.unregister()` took the `atexit` handler away and released nothing. Now
+`unregister()` first calls a new `_let_go()` (release this window's file, forget the project, never raises – a lock file
+must not stop the app from closing); `_at_exit` uses it too, so a second release is harmless. One file changed:
+`blender/project_lock.py`. A colleague's fresh lock is left alone (`release` only removes a lock with this window's own
+number), a crash still leaves the file and the 15-minute rule frees it (unchanged). Checked ways of ending: File > Quit,
+a project with an unsaved change (what "Don't save" ends in – the same `wm.quit_blender`), Quit while a render runs,
+a colleague's lock, a crash. The window's X ends in the same Blender exit as File > Quit (not clicked: no way to click a
+title bar under the virtual screen).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux, Blender 5.2.3 under xvfb):
+- `tests/test_phase2.py`: three new tests – the lock goes when the add-on is switched off (**failed before the fix**: "the
+  .inuse file stayed after Quit"), a colleague's lock and a never-saved project are left alone, an error while releasing
+  never stops `unregister()`. The 5 lock tests of the file pass; `tests/test_ci_tools.py` 89 passed.
+- New real-app test `tools/ui_test_projectlock.py` (key `projectlock`, group `scenes`, 13 checks, 0.7 min): the test app saves
+  a project in a folder with an accent and sees its own file, then starts the real app five times on copies of it –
+  clean Quit, an unsaved change, a Cycles render running (`is_job_running("RENDER")` true) when it quits, a colleague's
+  fresh lock, the process ending at once (`os._exit`, as a crash does) – and looks in the folder after each. **Before the
+  fix** the first case already failed ("File > Quit takes the in-use file away" FAIL, 0.2.279 code, run stopped there);
+  **after** 13/13.
+- GitHub run of the branch: see below / the claim section.
+
+**Windows job – not added, on purpose.** The in-use file is written only in a Blender with a window
+(`bpy.app.background` skips it, `project_lock._take`), and every Windows step of `ci_windows_install.ps1` runs Blender with
+`--background` (the runners have no graphics card for a window). So the Windows job could not show the file at all. What
+Windows does differently: `os.remove` of an `.inuse` file a colleague has open for reading is refused – `release`
+catches the `OSError`, the file then stays up to 15 min (as before). Owner's check below.
 
 **Open points / follow-up tasks:**
+- `__init__.unregister()` calls `project_lock.unregister()` in the middle of ~60 other `unregister` calls; if an earlier one
+  raised, the lock would be skipped again. Not seen; a one-line `project_lock.unregister()` earlier would make it
+  certain (`__init__.py` belongs to 0377 this wave – left alone).
+- The check of a real X click on the window and of Windows' own behaviour is the owner's (below).
+- **Owner's check (Windows, 2 min):** 1. Put a project on a shared or normal folder, open it in Fresing Render. 2. Look in
+  the folder: `<name>.blend.inuse` is there. 3. Close the app with File > Quit (and once with the window's X). 4. Look
+  again: the `.inuse` file is gone.
