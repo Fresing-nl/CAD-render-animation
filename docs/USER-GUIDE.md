@@ -1397,6 +1397,27 @@ them back.
 > window, or save the second under another name. When the first window closes (or crashed), the
 > second one takes the project over within two minutes.
 
+<a id="export-mesh"></a>
+### Export mesh (STL, OBJ, glTF)
+
+**File > Export mesh…** saves the model – or what is selected – as a mesh file for another program. Pick the file; on
+the right of the file window choose:
+
+- **Format**: **STL** (triangles only, no colours: 3D printing, CAD and FEA programs), **OBJ** (with the looks'
+  colours as materials, a `.mtl` file beside it) or **glTF (.glb)** (one file with the looks' colours: web viewers,
+  game engines, 3D programs).
+- **What**: the **Selection** (a part, a subassembly, a model or several – everything under it) or the **Whole
+  model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
+- **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
+- **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
+  `BOLT 2.stl` …).
+
+Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
+hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The
+looks go as plain colours (with their metal and roughness) – never a picture of a look or of the Fresing assets pack.
+On a big model the status bar shows how far it is; **Esc** stops it. In the Client view Export mesh is off.
+
+
 <a id="structure"></a>
 ## 2 Structure – find, select, hide and lock parts
 
@@ -3449,6 +3470,12 @@ Good to know:
 - What it measures is the CAD part's shape as imported: flat faces as planes, holes and shafts by their axis and
   radius, the edges where two faces meet – the same face data the 3D page uses. A mesh model (glTF, OBJ) has no CAD
   faces: there it measures between points.
+
+<a id="measure-size"></a>
+**Size.** Under the measure buttons the drop-down shows the size of what is selected – a part, a subassembly, a model
+or several: `Size: 5 000 × 3 000 × 500 mm`. It is the box round its shown parts along the 3D view's **X × Y × Z** (the
+world's axes, not the part's own: a part turned by 30° gives the box round it as it stands), in the units below; it
+follows the selection. Click the line to copy it. Nothing selected: it says so.
 
 <a id="milling"></a>
 ### Milling

@@ -212,15 +212,29 @@ def _redraw() -> None:
 CLASSES = (TOPBAR_MT_fresing, TOPBAR_MT_fresing_mark)
 
 
+def _draw_export(self, context):
+    """Task 0395: Full access's File > Export gets Export mesh… (the quiet File menu draws it in quiet.py)."""
+    from . import ops_export_mesh
+    self.layout.separator()
+    ops_export_mesh.menu_line(self.layout)
+
+
 def register_handlers() -> None:
     menu = bpy.types.TOPBAR_MT_editor_menus
     menu.remove(_draw_in_editor_menus)
     menu.append(_draw_in_editor_menus)
+    export = getattr(bpy.types, "TOPBAR_MT_file_export", None)
+    if export is not None:
+        export.remove(_draw_export)
+        export.prepend(_draw_export)
     _swap_mark()                                  # task 0279: the Fr mark in place of Blender's logo
 
 
 def unregister_handlers() -> None:
     bpy.types.TOPBAR_MT_editor_menus.remove(_draw_in_editor_menus)
+    export = getattr(bpy.types, "TOPBAR_MT_file_export", None)
+    if export is not None:
+        export.remove(_draw_export)
     _unswap_mark()
     coll = _PREVIEWS.pop("mark", None)
     if coll is not None:

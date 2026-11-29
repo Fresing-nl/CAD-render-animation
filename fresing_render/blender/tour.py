@@ -1606,6 +1606,33 @@ def _check_cutaway(scene):
     return f"{len(names)} parts cut, slid {moved * 1000:.0f} mm into the middle"
 
 
+def _check_size_export(scene):
+    """Task 0395: the base's size as Measure says it, and an STL of the shown crane with every shown triangle."""
+    import os
+    import struct
+    import tempfile
+
+    import bpy
+
+    from . import measure
+    base = _ob(scene, "BASE")
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    scene.fresing_measure.units = "MM"
+    text = measure.size_line(bpy.context)
+    _check(text == "Size: 5 000 × 3 000 × 500 mm", f"the base reads '{text}', not 'Size: 5 000 × 3 000 × 500 mm'")
+    path = os.path.join(tempfile.mkdtemp(prefix="fr_tour_export_"), "crane.stl")
+    _check(bpy.ops.fresing.export_mesh(filepath=path, fmt="STL", what="MODEL", units="MM") == {"FINISHED"},
+           "Export mesh wrote no STL")
+    with open(path, "rb") as fh:
+        fh.read(80)
+        n = struct.unpack("<I", fh.read(4))[0]
+    _check(n > 1000, f"the STL has only {n} triangles")
+    return f"5 000 × 3 000 × 500 mm; STL of {n} triangles"
+
+
 @tour_set("measure", "Measure", "test_crane_a.step", added="0.2.244")
 def build_measure(b: Build):
     """Task 0322: the crane's base measured – its thickness, two bolt holes, a hole's Ø and, through a slice that takes
@@ -5374,6 +5401,12 @@ stop("measure", LOOK, "measure", "Measure in the 3D view",
      "face to the back face '1 500.00 mm'. Then click Measure on the top bar (or press M), click a face, another face: "
      "a new label. Corners, edge middles and hole centres snap; Shift does not.", where="Top bar > Measure (key M)",
      since="0.2.244", check=_check_measure)
+stop("size_export", LOOK, "measure", "Size line and Export mesh",
+     "The crane's base is selected. Open Measure on the top bar: under the measure buttons it reads 'Size: 5 000 × "
+     "3 000 × 500 mm'; click the line to copy it. Click the boom in the view: the size changes to the boom's. Then "
+     "File > Export mesh…: pick STL, Whole model, mm and Export – an STL of the crane is saved (open it in a 3D-printing "
+     "or CAD program to look); OBJ and glTF carry the looks' colours.", where="Top bar > Measure (Size line); File > "
+     "Export mesh…", since="0.2.287", shot="Measure in the 3D view", select=("BASE",), check=_check_size_export)
 stop("cut_look", LOOK, "mill", "Cut faces and raw stock",
      "The steel block has dark mill scale outside; the walls and floor of the milled slot look freshly machined "
      "(bright steel).", where="4 Motion > Milling > Cut faces; 3 Looks (the block's group)",

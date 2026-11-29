@@ -86,6 +86,7 @@ _COMMON = (
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
+    "view.size",                     # task 0395: the selection's size, in the Measure drop-down
 )
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
@@ -829,6 +830,17 @@ fn(id="view.measure", short="Measure", title="Measure in the 3D view: distance, 
    pccheck=("view.measure",), since="0.2.244", headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 90, "read the size off the drawing or measure it in the CAD program and type it in"))
+# task 0395: the selection's size in the Measure drop-down; File > Export mesh… (STL / OBJ / glTF)
+fn(id="view.size", short="Size", title="The size of what is selected: X × Y × Z of the box round its shown parts",
+   family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure_size_copy", guide="measure-size",
+   tour=("size_export",), pccheck=("view.size_export",), since="0.2.287",
+   workspaces=_WORK + ("client", "lifting"),
+   manual_estimate=("use", 60, "read the overall size off the drawing or the CAD program"))
+fn(id="import.export_mesh", short="Export mesh", title="Export mesh: STL, OBJ or glTF of the selection or the whole "
+   "model", family="import", panel="TOPBAR_MT_file", button="fresing.export_mesh", text="Export mesh…",
+   guide="export-mesh", tour=("size_export",), pccheck=("view.size_export",), since="0.2.287",
+   workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 300, "open the model in another program and export it from there"))
 fn(id="animation.lead_motion_step", short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
    pccheck=("motion.lead_motion",), since="0.2.236", workspaces=_WORK + ("lifting",))
