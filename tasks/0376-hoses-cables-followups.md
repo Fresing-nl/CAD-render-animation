@@ -1,6 +1,6 @@
 # 0376 – Hoses and cables follow-ups (0243's open points)
 
-**Who:** worker · **Status:** running · **Branch:** `ccr-4d00665e-ncnjeu`
+**Who:** worker · **Status:** done (0.2.288) · **Branch:** `ccr-4d00665e-ncnjeu`
 **Started by:** lead, 29 Nov 2026 (0243's open points; 0374 done) · **Model:** Opus · effort Medium
 **Area:** Flex lane – `core/flex.py`, `core/flex_kinds.py`, `blender/flex.py`, `ops_flex.py`, `ui_flex.py`,
 `cable_looks.py` (this wave yours; 0363 wires cable looks after you merged). **Not:** `core/workspaces.py` (0391),
@@ -118,3 +118,7 @@ instead of `task/0376-…` – its push rights cover only that branch and `main`
 **Owner's check:** Draw a drag chain and set its Type to Open: a row of dark cables shows inside and rolls with the
 chain; untick "Cables inside" and it is empty. Give a hose Kind "Hydraulic hose" and ID band "Red": a red ring near
 each fitting in a render.
+
+**Runs:** 2 full runs – the `[full run]` (46270287043, green, 45.7 min) and the merge with version 0.2.288
+(46280268197, green, 50.9 min; it ran full, not catch-up, because `main` brought shared files). The claim waited
+~1.5 h behind task 0389.
