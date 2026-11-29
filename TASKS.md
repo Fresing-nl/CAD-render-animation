@@ -125,7 +125,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Who | Model · effort | Status | Branch / file |
 | --- | --- | --- | --- | --- | --- |
-| 0376 | **Hoses and cables follow-ups (0243):** hydraulic hose ID band (red / blue / yellow / green / white near each end), cables drawn inside open and half-open drag chains (tick to leave out), a CAD rope keeps its measured Ø (warning names Ø and sheave D/d, none on the model's own sheaves), CAD chain links show pitch and size, Client view play / render / queue tested; web 3D page draws hose looks plain (patterns open) | 0.2.288 |
 | 0136 | Fix: web 3D export crashes with a moving cable not built; marine growth follows the sea (0131 rows) | worker | Sonnet · Medium | done 15 Nov – 0.2.106 (rows 1, 12 of 0131) | tasks/0136-export-crash-waterline.md |
 | 0137 | Cable fixes: swivel and let-go kept, renames carried, sea cable re-worked after a vessel change, old projects (0131 rows) | worker | Opus · Medium | done 15 Nov – 0.2.110 (rows 2, 5, 7, 14, 16a of 0131) | tasks/0137-cable-data-kept.md |
 | 0138 | Fix: the demo's Build gives a different result depending on the frame shown (0131 rows) | worker | Opus · Medium | done 16 Nov – 0.2.113 (row 6 of 0131; Build starts from frame 1, touch-down at the first frame) | tasks/0138-demo-build-any-frame.md |
@@ -263,6 +262,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0376 | **Hoses and cables follow-ups (0243):** hydraulic hose ID band (red / blue / yellow / green / white near each end), cables drawn inside open and half-open drag chains (tick to leave out), a CAD rope keeps its measured Ø (warning names Ø and sheave D/d, none on the model's own sheaves), CAD chain links show pitch and size, Client view play / render / queue tested; web 3D page draws hose looks plain (patterns open) | 0.2.288 |
 | 0386 | **CI: every catch-up also runs the PC check + test tour**; 10 → 8 real-app groups (after 0379); new test times; check the first catch-up (owner 28 Nov: 4–10 updates often land before his PC check) – done 29 Nov | no version |
 | 0378 | Clash small points: a rod end deep in a long thin bore no longer reads as inside (rays where the nearest face is contradicted), parts riding on moving joints followed along their joints between frames (nested telescope sections clean at 0.25 / 0.6 s), overlaps in the model itself listed once per pair in their own fold (tick for every standing pair; fasteners and touching faces left out); all 12 built-in cranes clean with barrel × rod; stress model same 42 rows, peak +631 MB (was +644) | 0.2.285 |
 | 0387 | **Animation keeps every edit** (hunt 9 F2, rows 2, 3, 7, 17, 20, 27, 30): hand-changed keys and own curves kept per animation through lead sliders, turntable, Hide, Go to scene, Fit camera, another Build (only Stop lets them go); Build leaves Quality / Size; Edit keys in the Graph Editor (Full access); 4 Motion's state on one fixed row | 0.2.284 |
