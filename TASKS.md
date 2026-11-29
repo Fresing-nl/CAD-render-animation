@@ -254,7 +254,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0390 | **Model update: clean names and what changed** (hunt 9 F5): no ".001" names, changed shapes listed; rows 12, 13 – merge before 0340 | worker | Opus · Medium | running (29 Nov) – branch task/0390-model-update-names | tasks/0390-model-update-names.md |
 | 0391 | **Workspaces small points** (hunt 9 F6): Animator = Video producer's tools, Builder keeps 3 Looks (owner 29 Nov, no Engineer workspace), colleague window, newer-project copy; rows 21, 22, 23 | worker | Sonnet · Medium | open – can start (brief 29 Nov) | tasks/0391-workspaces-small-points.md |
 | 0392 | **Coolant: Esc stops playback, not the liquid; Flow starts the work-out** (hunt 9 F7): rows 18, 26 | worker | Sonnet · Medium | open – can start (brief 29 Nov) | tasks/0392-coolant-esc-flow.md |
-| 0393 | **3D page window fits its buttons** (hunt 9 F8): row 16 + labels | worker | Sonnet · Medium | open – can start (brief 29 Nov) | tasks/0393-web3d-window.md |
 | 0394 | **The project lock goes at quit** (hunt 9 F9): row 9 | worker | Sonnet · Medium | running (29 Nov) | tasks/0394-project-lock-quit.md |
 | 0395 | **Size line + File > Export mesh (STL / OBJ / glTF)** (hunt 9 row 24, owner 29 Nov) | worker | Opus · Medium | open – can start (brief 29 Nov) | tasks/0395-size-export-mesh.md |
 | 0381a | **Hidden and left-out parts "disabled in viewports"** (0381 step 1): `hide_viewport`, stale-matrix reads fixed, Stress line "drag with half hidden" | worker | Opus · Medium | waits – after 0387 (Motion lane) | tasks/0381a-hide-viewport.md |
@@ -263,6 +262,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0393 | **3D page window fits its buttons:** Export… / Open page are the first buttons of Make > 3D page, labels "Animation" / "Motion sliders" fit (hunt 9 F8) | 0.2.281 |
 | 0377 | **Start and windows:** the welcome box wraps its lines so nothing is cut off at 1920 and 2560 px (0241), a new main window or workspace is tidied at once (0221), keyboard work counts as presence in My usage (0271) | 0.2.280 |
 | 0383 | **CI catch-up + version claim** – mode `catchup` (after a green `[full run]`, a merge of main + version runs only what main brought, the tests the branch changed and the build; proves the tree, main reuses it; core shared files → full), mode `stale`, `ci_status.py --claim / --unclaim / --claimed` (Amsterdam time), 8 pytest groups, the demo made in its own job, matrices slowest first: 24 jobs per full run, at most 21 at once (was 26 / 22) | – (tools; 28 Nov) |
 | 0371 | **Demo project: Make it after Cancel works every time** – the build and every program it starts as one job object / process group, Make it waits until nothing of the last build runs (a timer when the modal is dropped), a reader stop names its file and the code in words, the log line by line, no `_RestrictData` lines at start; PC check `demo.cancel`, real-app Cancel + Make it again; crash not reproduced on Linux (public demo + kit 2 scaled down); test_tour's time box 240 → 360 s (owner's OK) | 0.2.277 |
