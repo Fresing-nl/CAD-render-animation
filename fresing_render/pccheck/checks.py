@@ -3075,6 +3075,8 @@ def model_update(ctx):
     _check((_tip(scene) - tip).length < 1e-4, "the boom moved")
     _check(logic.is_hidden(_ob(scene, "COVER")), "the hidden cover is shown again")
     _check([x.text for x in s.report_new] == ["BOOM.LAMP"], "the new part of revision B was not reported")
+    _check(build.model_roots(scene)[0].name == "TEST.CRANE" and _ob(scene, "BOOM").name == "BOOM",
+           "the model's parts got new names (\".001\") in the update")             # task 0390
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 

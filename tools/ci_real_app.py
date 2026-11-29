@@ -78,7 +78,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 12, "keys": 30, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
               "move": 27, "importagain": 18, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 16,
               "firstsetup": 43,
-              "leadmotions": 27, "materials": 28}
+              "leadmotions": 27, "materials": 28, "projectlock": 13}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -102,7 +102,7 @@ GROUPS = {
     "tour": ["tour", "toolbox", "forms", "welds"],   # welds: task 0319 (~40 s)     # forms: task 0282 (~1 min); toolbox: task 0217 (~2 min: two small house bakes); the automatic test tour (task 0060: with paths-heavy it took 18 min);
     "tour-b": ["tour2", "highlight", "start", "route", "workspaces2"],   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
     "ui": ["ui1", "spool", "layout", "left", "settings", "locations"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
-    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni"],   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
+    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions"],   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
@@ -110,6 +110,9 @@ GROUPS = {
 }
 
 TESTS = {
+    "projectlock": ("Real app: the project's in-use file goes at File > Quit – also with an unsaved change and during a "
+                    "render, a colleague's file stays, after a crash the file stays and the 15-minute rule frees it "
+                    "(ui_test_projectlock.py)", "ui_test_projectlock.py", True),
     "measure": ("Real app: Measure in the 3D view – the top bar's button opens its drop-down, M over the view starts it, "
                 "two clicks measure (top face to front face 90°), a click on a label copies it, Edge length from the "
                 "drop-down, the Client view measures, in Full access M is Blender's and Alt+M measures "

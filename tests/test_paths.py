@@ -1595,6 +1595,7 @@ def test_model_update_keeps_the_cable(rope):
     before = rings(it.part)[0]
     ratios = [c.ratio for c in it.contacts]
     old_part = it.part.name
+    it.part["fr_test_old"] = True                     # the old revision's object (names stay: task 0390)
     joints_before = sorted(j.name for j in sc.fresing.joints)
     root = next(r for r in build.model_roots(sc))
     assert bpy.ops.fresing.import_step(filepath=MODEL_B, quality="draft", update_root=root.name) == {"FINISHED"}
@@ -1602,7 +1603,8 @@ def test_model_update_keeps_the_cable(rope):
     notes = [n.text for n in sc.fresing.report_notes]
     print("\nmodel update, notes about the cable:", [n for n in notes if "able" in n or "oint" in n])
     it = cable(sc)
-    assert len(paths.items(sc)) == 1 and it.part is not None and it.part.name != old_part
+    assert len(paths.items(sc)) == 1 and it.part is not None and "fr_test_old" not in it.part
+    assert it.part.name == old_part                     # task 0390: the new part keeps the old one's name
     assert it.part.get(build.PROP_NAME) == "WIRE ROPE" and it.part.name in sc.objects
     assert [c.name for c in it.contacts] == ORDER and [c.kind for c in it.contacts] == KINDS
     assert sorted(j.name for j in sc.fresing.joints) == joints_before

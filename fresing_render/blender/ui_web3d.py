@@ -39,6 +39,7 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         rt = web3d.runtime(scene)
         hint(layout, context, "One 3D file of the machine as it is shown now, with its looks, and a page that shows "
                               "it in any web browser: drag to turn, scroll to zoom.")
+        draw_export(layout, context, w, rt)
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
         gap(layout)
@@ -53,12 +54,12 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         col.prop(w, "compress", text="Smaller file")
         built = animation.has_keys(scene)
         if built:
-            col.prop(w, "animation", text="Include animation")
+            col.prop(w, "animation", text="Animation")
         else:                                     # task 0336 (0328 row 15): say why it is greyed, offer the Build
             row = col.split(factor=0.4, align=True)
             left = row.row()
             left.alignment = "RIGHT"
-            left.label(text="Include animation")
+            left.label(text="Animation")
             row.operator("fresing.anim_build", text="Build & play first", icon="PLAY")
         if built and web3d_film.camera(scene) is None:
             wrap(col, context, "No Film button: the built animation's camera does not move.", icon="SEQUENCE")
@@ -69,11 +70,11 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
             sub.prop(w, "film_labels", text="Film: labels")
             sub.prop(w, "film_cards", text="Film: title and end card")
             wrap(col, context, "The page gets a Film button: the motion seen through the video's camera"
-                 + ("" if w.animation else " (tick Include animation)") + ".", icon="SEQUENCE")
+                 + ("" if w.animation else " (tick Animation)") + ".", icon="SEQUENCE")
         from . import web3d_lead                  # task 0310: the lead motions as sliders on the page
         lms = web3d_lead.wanted(scene)
         if lms:
-            col.prop(w, "lead_sliders", text="Lead motions as sliders")
+            col.prop(w, "lead_sliders", text="Motion sliders")
             if w.lead_sliders:
                 from ..core.words import plural
                 shown = ", ".join(lm.name for lm in lms[:3]) + (", …" if len(lms) > 3 else "")
@@ -83,28 +84,6 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         draw_light(context, layout, w)
         draw_player(context, layout)
 
-        gap(layout)
-        if rt.get("running"):
-            row = big_row(layout, MEDIUM)
-            row.label(text=f"{rt.get('text', 'Working')} … {rt.get('progress', 0.0) * 100:.0f}%", icon="SORTTIME")
-            row.operator("fresing.web3d_cancel", text="Cancel", icon="CANCEL")
-            return
-        # task 0336 (0328 row 14): Open page and the folder on Export's own row – after an export they are where the
-        # eye is (in the Make window the box under it lay below the window's edge); greyed until there is a page
-        done = bool(w.last_text and os.path.exists(w.last_path))
-        page = bool(done and w.last_html and os.path.exists(w.last_html))
-        row = big_row(layout, BIG)
-        big(row, "fresing.web3d_export", "Export…", "EXPORT", BIG)   # through big(): tools/ui_test_panel.py spies on it
-        sub = row.row(align=True)
-        sub.enabled = page
-        sub.operator("fresing.open_file", text="Open page", icon="URL").path = w.last_html if page else ""
-        sub = row.row(align=True)
-        sub.enabled = done
-        sub.operator("fresing.show_in_folder", text="", icon="FILE_FOLDER").path = w.last_path if done else ""
-        if done:
-            box = layout.box()
-            box.label(text=os.path.basename(w.last_path), icon="FILE_3D")
-            wrap(box, context, w.last_text, inset=12)
         gap(layout)
         wrap(layout, context, "Not in the web model: edge wear, the shine along brushed or turned metal, tool marks, "
                               "the cutaway of parts (the sea's cut-away is on the page), milling, chips and coolant (as at the frame shown)"
@@ -129,6 +108,31 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
                     text += (f". Fine: {f['mm']:.0f} mm per pixel, +{core.mb(f['bytes'] - n['bytes'])}, "
                              f"+{f['seconds'] - n['seconds']:.0f} s; heavier on phones")
                 wrap(layout, context, text, inset=12, icon="TIME")
+
+
+def draw_export(layout, context, w, rt) -> None:
+    """Export… (with Open page and the folder) or the progress – at the TOP of the panel (task 0393, 0380 row 16): the
+    settings under it grow with the lead motions, the Film ticks and the views, and in the Make window (a fixed
+    height) the buttons at the bottom lay half or wholly below its edge."""
+    if rt.get("running"):
+        row = big_row(layout, MEDIUM)
+        row.label(text=f"{rt.get('text', 'Working')} … {rt.get('progress', 0.0) * 100:.0f}%", icon="SORTTIME")
+        row.operator("fresing.web3d_cancel", text="Cancel", icon="CANCEL")
+        return
+    done = bool(w.last_text and os.path.exists(w.last_path))
+    page = bool(done and w.last_html and os.path.exists(w.last_html))
+    row = big_row(layout, BIG)
+    big(row, "fresing.web3d_export", "Export…", "EXPORT", BIG)   # through big(): tools/ui_test_panel.py spies on it
+    sub = row.row(align=True)
+    sub.enabled = page
+    sub.operator("fresing.open_file", text="Open page", icon="URL").path = w.last_html if page else ""
+    sub = row.row(align=True)
+    sub.enabled = done
+    sub.operator("fresing.show_in_folder", text="", icon="FILE_FOLDER").path = w.last_path if done else ""
+    if done:
+        box = layout.box()
+        box.label(text=os.path.basename(w.last_path), icon="FILE_3D")
+        wrap(box, context, w.last_text, inset=12)
 
 
 def draw_views(context, layout, scene, w):
@@ -171,7 +175,7 @@ def draw_views(context, layout, scene, w):
 PLAYER = (                                # task 0134: what the page offers the visitor (one short list)
     ("PREFERENCES", "Gear: surroundings on/off, quality, pictures a second, graphics card, auto-turn, sun"),
     ("PLAY", "Motion: Space plays and pauses, a time line to drag, speed ½× 1× 2×"),
-    ("SEQUENCE", "Film: the motion seen through the video's camera (only with Include animation and a built "
+    ("SEQUENCE", "Film: the motion seen through the video's camera (only with Animation ticked and a built "
                  "Animation camera); a drag leaves it, Film takes you back"),
     ("OPTIONS", "Motions: one slider per lead motion (top bar > Lead motions) with ▶ and Back to start; a slider "
                 "pauses the animation, Play gives it back"),
