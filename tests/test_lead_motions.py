@@ -343,3 +343,63 @@ def test_the_top_bar_shows_the_button_in_every_workspace(scene):
     assert ui_topbar._draw_in_editor_menus in funcs
     f = F.FUNCTIONS["motion.lead_motions"]
     assert all(f.shown_in(k) for k in F.WORKSPACE_KEYS)
+
+
+# ---- task 0389 (hunt 9 rows 5, 8, 28) ----
+
+def _built(sc):
+    lm = boom_and_trolley(sc)
+    a = _anim(sc)
+    lead_motions.add_step(sc, a, lm, 0.0, 100.0, start=0.0, seconds=2.0, use_from=True)
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    assert animation.has_keys(sc)
+    return lm
+
+
+def test_client_view_lead_motion_sets_the_build_aside_and_back_to_start_builds_it_again(scene):
+    """Row 5: before the fix the Build came off for good, Play went and nothing could build it again."""
+    from fresing_render.blender import ui_left, workspaces
+    sc = scene
+    lm = _built(sc)
+    workspaces.switch(sc, "Client view")
+    try:
+        class Ctx:
+            scene = sc
+            screen = bpy.context.screen
+        assert ui_left.client_play(Ctx)
+        lm.position = 100.0
+        assert not animation.has_keys(sc) and lead_motions.set_aside(sc)
+        assert val(sc, "Trolley") == pytest.approx(1.5, abs=1e-6)
+        assert ui_left.client_play(Ctx)                  # the button is still there (as Back to start)
+        assert bpy.ops.fresing.lead_back_to_start() == {"FINISHED"}
+        assert animation.has_keys(sc) and not lead_motions.set_aside(sc)
+        assert sc.get(animation.PRINT) is not None
+    finally:
+        workspaces.switch(sc, "All functions")
+
+
+def test_outside_the_client_view_the_build_still_just_comes_off(scene):
+    sc = scene
+    lm = _built(sc)
+    lm.position = 100.0
+    assert not animation.has_keys(sc) and not lead_motions.set_aside(sc)
+    assert lead_motions.BUILT_OFF == sc.fresing.last_message
+
+
+def test_left_panel_messages_show_last_message_and_look_only_once(scene):
+    """Rows 8 and 28."""
+    from fresing_render.blender import compat, ui_left
+    sc = scene
+
+    class Ctx:
+        scene = sc
+    sc.fresing.last_message = "Hello"
+    sc.fresing.report_title = ""
+    assert ui_left.messages(Ctx) == [("INFO", "Hello")]
+    sc.fresing.report_title = "Hello"                   # the import report already says it
+    assert ui_left.messages(Ctx) == []
+    compat.STATE["newer"] = {"format": 99, "saved_by": "9.9", "path": "", "note": "From a newer app: look only"}
+    try:
+        assert ("ERROR", "From a newer app: look only") in ui_left.messages(Ctx)
+    finally:
+        compat.STATE["newer"] = None

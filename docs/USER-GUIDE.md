@@ -287,6 +287,11 @@ For showing a finished project, or handing the PC to someone who should only loo
   show the Info area instead, within a tenth of a second;
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> never frees a part or the camera, also right after an import, and never takes the project
   out of the Client view (undo of earlier work still happens; only the Workspace switcher leaves the Client view);
+- a **Lead motion** (top bar) can move the machine over a built animation: the animation is set aside while you
+  move it, and **Back to start** (the button where Play stood) puts it back; while an animation plays the button
+  says **Pause**;
+- what you need to know – a project from a newer app (look only), a lead motion that set the animation aside – shows
+  under **Live preview** in the left panel, in every workspace;
 - <kbd>X</kbd> and <kbd>Delete</kbd> do nothing, also with <kbd>Shift</kbd>, and a part that was selected before you
   switched is no longer selected;
 - File > Save As, Import and Export are off;
