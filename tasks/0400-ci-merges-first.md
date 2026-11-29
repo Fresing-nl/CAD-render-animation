@@ -34,6 +34,14 @@ additively and merge `main` first. No version of its own (like 0386).
    branch's second green `[full run]` comes without a code change in between. Fewer cancelled runs: say in CLAUDE.md to
    wait for a run (or push only `tasks/`) rather than push code every few minutes, and measure what the `stale` cancel
    still wastes.
+4b. **Sessions that go quiet while holding the claim** (added 29 Nov 16:58, owner): 0389 held the claim from 15:10,
+   its run was green at 15:32 and nothing happened until the owner wrote to it at 16:35 (0386 sat 15 h, 0377 hours).
+   - `tools/ci_status.py --wait`: blocks up to ~10 min per call (polls the run), prints the state and exits with a code
+     the worker acts on (green / red / still running); CLAUDE.md tells workers to keep calling it until their run is done.
+   - CLAUDE.md rule: **a worker never ends its turn while it holds the version claim** unless its last line starts
+     "WAITING FOR YOU:".
+   - A warning in the run summary (precheck of any run, `main` included) when the claim in `tasks/MERGING.md` is held
+     > 20 min after that branch's run went green with no merge – naming the task, so the owner sees it on GitHub.
 5. **Running sessions:** today's commit tags and modes keep working (branches started before this task must still merge
    green). In the report give the lead **one paste line** for sessions started before 0400 merged.
 6. Report: before / after numbers (slot-minutes per merged task, time from claim to release) from runs after the change
