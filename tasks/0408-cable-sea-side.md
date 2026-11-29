@@ -73,6 +73,30 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 (one entry each), the guide. Whoever merges second updates its branch to `main`; one merge at a time via
 `tasks/MERGING.md` (CLAUDE.md section 2).
 
+## Design (worker, 29 Nov 2026 – the interfaces the independent tester writes against)
+
+Pure NumPy, metres / radians, as today.
+
+1. **Start never jumps** – `core/catenary.hang_off_steady(...)` keeps its signature and result keys. New: along
+   neighbouring frames the free bend's turn is eased over time like the leave point (0374's `_slide`): it changes by
+   at most a bounded amount per frame plus what the wheel / the length moved, so `res["T"]` (the catenary's start)
+   moves no more than ~0.3 m between neighbouring frames beyond what the wheel itself moved. A moment that stands
+   still long enough ends on its own answer (as `hang_off` gives it). `hang_off` (one moment / no time) is unchanged
+   in what it answers.
+2. **Noisy / coarse CAD cables** – `core/paths.read_cable(points, radius, rounds)` and `core/paths.centreline(verts,
+   tris)` keep their signatures. A spline with 20 µm noise reads within ~2 mm; 0.1 mm noise reads; a coil from a
+   faceted tube with rings every 3 cm reads (`centreline` of such a tube, then `read_cable`). What still cannot be read
+   is refused in words, never an exception; a refusal of a tube that looks coarse says "try Normal" (the import
+   quality) in plain words.
+3. **Seabed corner** – `hang_off` / `hang_off_steady` results get two new keys: `bend_turn` (F,) the free bend's whole
+   turn (rad) and `bend_len` (F,) its length (m). Where the free bend reaches the seabed it no longer stops there
+   pointing down: a second, reverse turn of the same radius (`bend2`, rad) brings it onto the seabed level, and – for a
+   piled cable – a straight drop between the two turns. `bend_points(res, n)` draws the whole of it (n points of equal
+   turn / length, ending exactly at `res["T"]`, the catenary's start; arc lengths from the wheel's leave point up to
+   `bend_len`). `res["bend"]` stays the first turn (as `kink`). Drawn with a point per 0.5° of `bend_turn`, no turn
+   between neighbouring drawn points of the wheel's arc, the bend and the catenary's first points is above ~4°.
+4. Exactness checks of 0374 point 3 untouched; old projects: nothing saved changes (derived shapes only).
+
 ---
 
 ## Report (filled in by the chat that did the task)
