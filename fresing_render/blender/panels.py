@@ -492,7 +492,7 @@ def _note_panel(panel, cls) -> None:
 
 def _find_c_panels(panel_addr: int, cls):
     """(Transform's type, its own poll, Vertex Weights' poll) or None when anything read does not match."""
-    if bpy.app.version[:2] != (5, 2) or not panel_addr or getattr(cls, "bl_region_type", "") != "UI":
+    if bpy.app.version[:2] not in ((5, 2), (5, 3)) or not panel_addr or getattr(cls, "bl_region_type", "") != "UI":
         return None
     o = C_OFF
     pt = _ptr(panel_addr + o["panel_type"])
