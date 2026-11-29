@@ -138,8 +138,11 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
 - The precheck job itself (and main's single jobs) still queues behind *started* jobs; the reserve keeps that short
   once every running session is on the new rules.
 - `version raised` branch runs (44 in 2 days) are full runs by design; most were catch-ups before 0383's rules.
+- **A branch gets the width cap only from its own copy of the workflow:** branches that have not merged `main` since
+  0400 still run every job at once (29 Nov 16:47: a `main` run waited while 0399, 0392, 0381a ran 17–20 jobs each).
 - **Paste line for sessions started before 0400 merged:** "Task 0400 is merged: fetch main and read CLAUDE.md
-  section 2 (ONE `[full run]`, the merge path first, the claim rule). While building push lane runs only; ONE
+  section 2 (ONE `[full run]`, the merge path first, the claim rule). Merge main into your branch with your next code
+  push (only then do your runs share the slots). While building push lane runs only; ONE
   `[full run]` at the end; while you hold the version claim keep calling `python3 tools/ci_status.py --wait` (it
   returns within 9 min) until green or red – never end your turn holding the claim unless your last line starts
   WAITING FOR YOU:."
