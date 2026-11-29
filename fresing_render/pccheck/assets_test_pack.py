@@ -402,7 +402,7 @@ def _material_style(mk: _Maker, name: str, rough: float):
 def toolmarks_group(mk: _Maker):
     """The tool-marks interface (every socket of the app's own "FR tool marks"), a plain inside: the roughness is
     ``TOOLMARKS_ROUGH``, the rest of what comes in goes out."""
-    from fresing_render.core import assets_small as S
+    from ..core import assets_small as S
     vec = ("Normal", "Tangent")
     ins = [(n, "NodeSocketVector" if n in vec else "NodeSocketFloat", None) for n in S.TOOLMARKS_INPUTS]
     outs = [(n, "NodeSocketVector" if n in vec else "NodeSocketFloat") for n in S.TOOLMARKS_OUTPUTS]
