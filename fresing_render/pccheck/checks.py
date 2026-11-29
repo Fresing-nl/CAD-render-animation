@@ -2757,7 +2757,7 @@ def animation_clash(ctx):
     return f"{clash.core.row_text(r)}; post found at frame {post[0].t_deep:.2f}; {run.stats['seconds']:.1f} s"
 
 
-@line("animation.clash_model", "Clash check: overlaps in the model itself", "0.2.281",
+@line("animation.clash_model", "Clash check: overlaps in the model itself", "0.2.279",
       what="The clash test model with its low block drawn 4 mm down into the base plate (both stand still): with "
            "'Overlaps in the model itself' off the check lists only the arms' clash; ticked, it also lists BLOCK × BASE "
            "about 4 mm deep in its own list, not as a clash; the pins standing on the plate (touching) are not listed")
