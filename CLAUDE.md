@@ -166,15 +166,30 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   clash costs a run – the `precheck` job catches it in about a minute ("someone took your version number: merge main
   and renumber to 0.2.NN") before any test starts.
 - **Push when the work is ready, not after every edit.** A newer push to the same branch cancels the running
-  run. Run the tests of your area locally first; push once with code, tests and guide together. Reports,
-  `TASKS.md` and `tasks/` files go in a **separate last push** that touches only those (no run starts).
+  run – and that run has already held runners others waited for (2 days to 29 Nov: 20 cancelled full runs threw away
+  4,000 slot-minutes, 13 % of all). Run the tests of your area locally first; push once with code, tests and guide
+  together, then **wait for that run** (`ci_status.py --wait`) before the next code push. Reports, `TASKS.md` and
+  `tasks/` files go in a **separate last push** that touches only those (no run starts).
 - **Lane runs while you build (task 0171).** A branch push whose version is **not raised yet** runs only the tests
   that name the files your branch changed (mode **lane**: e.g. a change in `blender/web3d.py` starts 2 pytest jobs,
-  no real app, no Windows). The precheck lists what it picked and why. A shared file (`props.py`, `ui.py`,
-  `reimport.py`, `animation.py`, `handlers.py`, `build.py`, `tour.py`, `pccheck/`, `importer/`, packaging,
-  `installer/`, `tools/ci_*`, `.github/`) or a file no test names gives a full run. A lane run is **not a release
-  check** and proves nothing. When the branch is finished, its last code push carries **`[full run]`** in the commit
-  message (version still not raised): that green full run is the basis of the catch-up after the claim (task 0383).
+  no real app, no Windows). The precheck lists what it picked and why. Task 0400 made them real (before it, 2 of 126
+  runs were lane runs): a test counts only when it uses the module (an import, `module.x`, `mod("blender.module")`);
+  the files every task appends to (`functions.py`, `tour.py`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
+  their own checks; `__init__.py`, `props.py` and `ui.py` stay lane when your change there only **adds**; a file no test
+  names is followed to the files that import it; picked real-app tests run alone, packed into a job or two; Windows
+  only when the changed lines touch Windows code. Still a full run: an edit (not an addition) of `props.py` / `ui.py` /
+  `__init__.py`, `reimport.py`, `animation.py`, `handlers.py`, `build.py`, `importer/`, packaging, `installer/`. A lane
+  run is **not a release check** and proves nothing.
+- **ONE `[full run]` per task (task 0400).** While building: lane runs only. When the branch is finished, its last
+  code push carries **`[full run]`** in the commit message (version still not raised): that green full run is the
+  basis of the catch-up after the claim (task 0383). A second `[full run]` only after a red one – the precheck warns in
+  the run summary at a second one, and when a catch-up would have done (after a merge of `main`, never write `[full
+  run]` again). Measured 27–29 Nov: a full run is ~24 jobs and ~330 slot-minutes; tasks ran 2–7 of them.
+- **The merge path first (task 0400).** The account runs 40 jobs at once and GitHub queues first come, first served.
+  Runs on `main` and the catch-up of the task holding the claim run every job at once; every other run (lane runs,
+  a branch's `[full run]`) gets a share of what is left after a reserve – the precheck's "Width" line says how many
+  jobs at once, so a `[full run]` may take longer while many tasks build. Nothing to do for it; `python3
+  tools/ci_usage.py --since <time>` measures where the slots went.
 - **Documentation-only pushes are cheap.** A push that changes only `docs/`, `CHANGELOG.md`, `CLAUDE.md`,
   `README.md`, `TASKS.md`, `tasks/` and at most the version line of the two version files, on top of a commit
   whose run is green, runs mode **docs**: build, tooltip check, guide and their tests, a few minutes.
@@ -190,7 +205,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   `main` plus only the version lines, version stamps set to the new version (a tour set's `changed=`, a function's or
   PC-check line's `since=`), the CHANGELOG heading, `tests/data/tour_versions.json` and documents runs mode
   **catchup**: the tests that name a file `main` brought since it parted from G, every test file / real-app test the
-  branch itself changed, the build and the documentation checks – typically 5–15 jobs, ~15 min. Files every task
+  branch itself changed, the build and the documentation checks, and always the PC check and the test tour (task
+  0386: 4 real-app jobs) – typically 8–18 jobs, ~20 min. Files every task
   appends to (the function list, the test tour, the PC check, the CI files) get their own checks; a **core** shared
   file from `main` (`props.py`, `ui.py`, `reimport.py`, `animation.py`, `handlers.py`, `build.py`, the package's
   `__init__.py` beyond its version line, `importer/`, `installer/`, packaging), any other code change after the merge, a conflict outside documents that you settled by
@@ -211,6 +227,13 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
   4. **Green:** fast-forward `main` (a reuse run publishes the release).
   5. **Unclaim:** `python3 tools/ci_status.py --unclaim` right after the fast-forward, then the report push.
+
+  **A worker never ends its turn while it holds the version claim** (task 0400; owner 29 Nov: 0389 sat 63 min after its
+  green run, 0386 15 h, 0377 hours – every other task waited behind them) – unless its last line starts **"WAITING FOR
+  YOU:"** and says what it needs. Wait with `python3 tools/ci_status.py --wait`: one call waits at most 9 minutes (a
+  tool call ends at 10) and exits 0 = green, 1 = red, 2 = still running → **call it again**, in the foreground, until
+  it is 0 or 1; never move the wait to the background and stop. Every run's precheck warns on GitHub when the claim is
+  held more than 20 minutes after its branch's run went green and `main` does not have it (`--claimed` shows it too).
 
   A claim older than 90 min with no push on its branch (`--claimed` says so): ask the owner (the session may have
   stopped) – never take it over. A lead sentence for a new task never fixes a version number in advance.
@@ -877,7 +900,7 @@ free runners (4 cores, no graphics card). A newer push to the same branch cancel
 run; runs on `main` always finish. Since task 0036 the tests run as parallel jobs: a full run takes about
 12 minutes when it runs alone (task 0108, 13 Nov 2026: 12.4 min, run 43476950544; before it 15–20 min, the demo project's clash check alone 13 min; task 0063: 8.8–11.9;
 task 0036: median 12.8; before that 24–50; 28 Nov 2026 with ~5 tasks at once: 30–75 min). Task 0383: a full run starts
-at most 20 test jobs at once (8 pytest + 1 demo + 10 real-app + the build; then 2 Windows), so two full runs fit the
+at most 20 test jobs at once (task 0386: 10 pytest + 1 demo + 8 real-app + the build; then 2 Windows), so two full runs fit the
 owner's GitHub Pro limit of 40 jobs at a time per account (Free: 20); every matrix starts with its slowest group
 (`ci_groups.slowest_first`, from `tools/ci_times.json`). Runs of more tasks queue behind each other: keep jobs short
 and few. **A test longer than ~8 minutes sets the run's length:** split it (by test file; or as the old demo's
@@ -913,26 +936,36 @@ as one whole check – `tests/clash_windows_child.py`, proved in `tests/test_cla
   real-app tour / tour2, `pccheck/` → `test_pccheck.py` + real-app pccheck / pccheck2 (heavy: pccheckheavy),
   `tools/ci_*` / `.github/` → `test_ci_tools.py`; any other shared file → full), plus the test files and real-app
   tests the branch changed, plus the build
-  with the documentation checks and `test_tour_versions.py`; Windows part A only when `main` brought Windows code. The
+  with the documentation checks and `test_tour_versions.py`, **plus always the PC check (both halves) and the test tour
+  (both halves)** on the merged code (task 0386, `ci_groups.CATCHUP_ALWAYS`, looked up by test name: the owner often
+  installs only every 4–10 updates); Windows part A only when `main` brought Windows code. The
   verdict is "Tests - verdict (catch-up)"; such a run **proves its tree** (docs and reuse runs may stand on it), so
   `main`'s fast-forward is a reuse. What it can miss: a test that reaches a module `main` changed only indirectly
   (it does not name it) and fails only with the branch's change – the same blind spot as lane runs, accepted because
-  both sides ran every test green on their own (G's full run, and `main`'s own full or catch-up run); the PC check
-  and the test tour on the combination run at the owner's PC check after the update.
+  both sides ran every test green on their own (G's full run, and `main`'s own full or catch-up run). The PC check
+  Heavy (scaled down) runs with the PC check's group; the Windows PC check runs on the combination only when `main`
+  brought Windows code.
 - **stale** (task 0383) – a branch run whose branch on GitHub has moved on to a commit that changes more than the task
   list (that push has its own run): the precheck cancels its own run (`actions: write` on that job only) before any test
   job starts. Measured over 300 runs (24–28 Nov): `cancel-in-progress` already stopped every older branch run once the
   newer one existed; this closes the gap of the first seconds. `main` is never stopped (a main run publishes its
   version).
 
+**Width (task 0400):** the precheck also gives each matrix its `max-parallel` (output `par`): the merge path (`main`,
+the claim holder's catch-up, a run started by hand) runs every job at once; work in progress shares 40 minus a reserve
+(16 while a claim is held, else 6) over the work-in-progress runs going now, 2 … 24 jobs each
+(`ci_precheck.share`). Jobs held back by `max-parallel` are not queued at GitHub, so a merge run's jobs get a runner
+at once. Its warnings (a second `[full run]`, a catch-up without the claim, a claim sitting after a green run) show in
+the run summary and as annotations; they never fail a run.
+
 When the precheck fails, nothing else starts. On `main` with a new version, three release jobs follow (below):
 
 | Job | What it does | Time (run 42261621440) |
 | --- | --- | --- |
 | Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); `MIN_CHECKS` names every real-app test, `MIN_LINES_FULL` ≥ the PC check's Full lines; every test in exactly one group; `TASKS.md` tables parse; picks the mode and the groups | 0.1 min |
-| Linux - test suite 1 … 8 | pytest, the `tests/test_*.py` files split in 8 groups (`PYTEST_GROUPS`, task 0108; 8 since task 0383) balanced by `tools/ci_times.json` – the slowest of each file's last 3 recorded runs (`tools/ci_groups.py`, a new file joins by itself); one group also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | 16–30 min with 9 groups (28 Nov, run 46173220142), ~28 planned with 8; `test_air.py`'s queued render varies most |
+| Linux - test suite 1 … 10 | pytest, the `tests/test_*.py` files split in 10 groups (`PYTEST_GROUPS`, task 0108; 8 since task 0383, 10 since 0386 – with 8 group 3 hit the 40-min job limit twice) balanced by `tools/ci_times.json` – the slowest of each file's last 3 recorded runs (`tools/ci_groups.py`, a new file joins by itself); one group also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | 16–30 min with 9 groups (28 Nov, run 46173220142), 18–38 with 8, ~23 planned with 10; `test_air.py`'s queued render varies most |
 | Linux - test suite demo 1 | task 0145: the files that open the made demo project (they import `tests/demo_made.py`: `test_demo_project*.py`; task 0247: one group) run in `DEMO_GROUPS` groups of their own (`tools/ci_groups.py`). Each demo job first makes the demo (`python tests/demo_made.py <dir>`, ~1.5 min) and sets `FRESING_DEMO_MADE` (task 0383: the separate make job and its artifact were one more job for one group). On a chat machine the first demo file of a pytest session makes it, the others reuse it. A new demo check: a `test_demo_project_<topic>.py` with `from demo_made import made`, not a longer file | ~4 min (make ~1.5 + checks; the cable-lay demo took 3.7 + 4 x 6–10) |
-| Linux - real app pccheck / pccheck-b / callouts / paths-heavy / tour / tour-b / ui / scenes / motion / machines | `tools/ci_real_app.py --group <name>`, groups in `GROUPS` next to `MIN_CHECKS`: pccheck + pccheck-b = the PC check (Full, from the installed launcher, judged by `tools/ci_check_pccheck.py`) in two halves – `pccheck2` runs `video.labels`, `queue.time_test`, `render.eevee` and `queue.eevee` (+ `import.crane` they need; task 0108), `pccheck` all other Full lines (`tools/ci_pccheck_lines.py`; the precheck fails when they stop adding up to every Full line); machines = milling, cylinder, linkage, waycover, gcode, tourui, doublearm (`ui_test_doublearm.py`, task 0064) … and `paths_test_blender.py` (task 0108); callouts = `ui_test_callouts.py` (its queued video takes 5–10 min, so alone); paths-heavy = the PC check Heavy (scaled down, task 0033); tour + tour-b = the automatic test tour in two halves, every other stop each, both make the tour projects first (`tools/ci_pccheck_lines.py tour1` / `tour2`, task 0108; mode Tour,
+| Linux - real app pccheck / pccheck-b / tour / tour-b / ui / scenes / motion / machines (task 0386: 8 groups; paths-heavy's PC check Heavy is in pccheck, its other tests in ui, callouts in machines) | `tools/ci_real_app.py --group <name>`, groups in `GROUPS` next to `MIN_CHECKS`: pccheck + pccheck-b = the PC check (Full, from the installed launcher, judged by `tools/ci_check_pccheck.py`) in two halves – `pccheck2` runs `video.labels`, `queue.time_test`, `render.eevee` and `queue.eevee` (+ `import.crane` they need; task 0108), `pccheck` all other Full lines (`tools/ci_pccheck_lines.py`; the precheck fails when they stop adding up to every Full line); machines = milling, cylinder, linkage, waycover, gcode, tourui, doublearm (`ui_test_doublearm.py`, task 0064) … and `paths_test_blender.py` (task 0108); callouts = `ui_test_callouts.py` (its queued video takes 5–10 min, so alone); paths-heavy = the PC check Heavy (scaled down, task 0033); tour + tour-b = the automatic test tour in two halves, every other stop each, both make the tour projects first (`tools/ci_pccheck_lines.py tour1` / `tour2`, task 0108; mode Tour,
 task 0059; its own group since task 0060); the other groups' tests: `GROUPS` in `tools/ci_real_app.py` (`python tools/ci_groups.py` prints every group; task 0108 moved ui2 + faces to motion, rulesets + decals to scenes, paths to machines); Blender 5.2.3 under xvfb, each group installs the extension itself; each test must report at least its number of checks (`MIN_CHECKS`) | pccheck 11–12.4, callouts 5.7–13.8 (with paths), ui 6.5–9.7, scenes 8.2, motion 7.5–9.6 min |
 | Build the Windows installer zip | `tools/build_release.py`, as for a release, plus an "old" build (`--version-as 0.0.1 --template-from tests/data/old_app_template`); installer, old installer and the update listing go to the Windows job; mode docs: also `tooltip_report.py --strict`, `build_guide.py` and the documentation tests | 0.6 min |
 | Windows - install A / B (task 0171: two jobs at once, `-Part a` / `-Part b`, `WINDOWS_PARTS` in `tools/ci_groups.py`) | **A:** `tools/ci_windows_install.ps1`: the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart); then the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair) over it, checks files and shortcuts, runs the self-test and the PC check (the Windows lines of Full, then Heavy scaled down) from their Start-menu shortcuts, then `Uninstall.bat`. **B:** `Install.bat` once, files, the PC check Heavy (scaled
@@ -955,13 +988,14 @@ self-test into "skipped: no graphics card"; every other self-test line must be O
 **Reading the results from a chat** (the `gh` command works through the chat's proxy):
 
 ```bash
-python3 tools/ci_status.py --wait              # run of the current commit (HEAD); waits until it is done
+python3 tools/ci_status.py --wait              # run of the current commit (HEAD); waits ≤ 9 min, exit 2 = call again
 python3 tools/ci_status.py --branch main --wait  # run of the newest commit on main
 python3 tools/ci_status.py --run <id> --log "Windows"   # whole log of the jobs matching "Windows"
 python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/ci_times.json (balances groups)
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383)
 python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (section 2, "One merge at a time")
+python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```
 
 It only shows the run of exactly that commit (never an older one), prints its mode (full / docs / reuse),

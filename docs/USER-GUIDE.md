@@ -184,10 +184,10 @@ the Fresing tab picks what the side panel shows:
 | **Lifting plans** | 8 Lifting plan, import, structure, looks, scene, animation, render queue | CNC, milling, cables, sea, joints by hand |
 | **Sales** | saved scenes, looks and paint schemes, logos, surroundings and weather, pictures, turntable, product video, video finishing, 3D page, render queue; **moving the joints** (sliders, poses, back to CAD) to show the machine working | import, structure, adding and setting up joints (the project is **not** locked: unlike the Client view you can still move joints and change looks, scenes and outputs) |
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
-| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather, turntable, labels, video finishing, render queue | CNC, milling, cables, sea, web 3D model |
+| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, labels, video finishing, render queue and every paint scheme (the same tools as Video producer) | CNC, milling, cables, sea, web 3D model |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
 | **Welding** | import, structure, the parts' looks, Welds, surroundings, light, camera, picture, Render this view | motion, animation, video, queue |
-| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check | looks beyond materials, video finishing, 3D page |
+| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, video finishing, 3D page |
 | **Video producer** | animation steps, camera paths, weather and time (with its presets and the change at the playhead), turntable, Render this view, the joint sliders, Save start scene, labels, picture cards, music, brand kit, watermark, captions, render queue | import, structure, making joints |
 | **Houses** | House from House Planner, surroundings, weather and time, light, camera, picture, turntable, 3D page | machine motion, CNC, cables |
 | **Full access** | everything, plus Blender's own tabs, toolbar and menus | – |
@@ -195,7 +195,7 @@ the Fresing tab picks what the side panel shows:
 <a id="colleague-project"></a>
 **A colleague's project opens in your workspace.** A project that someone else saved in another workspace opens in
 **your own** workspace (the one you chose for new projects), so a sales person is never greeted by a machine builder's
-panels. A small window says whose workspace it was and offers **Switch to theirs**; **OK** keeps yours. Tick
+panels. A small window says whose workspace it was (the name they were signed in to their PC with) and offers **Switch to theirs**; **Close** keeps yours – and **Switch to theirs** stays in the **Workspace** list afterwards. A project from a *newer* Fresing Render shows only the look-only note, not this window, and a copy made with Save As stays look-only too. Tick
 **Don't show this again**, or turn the window off in **Fresing Settings > General > Say when a colleague's project opens
 in my workspace**. A Client view project stays locked and keeps its own workspace. The right-click menu and **Make**
 follow the workspace as well: Sales sees no *Add joint here…*, Make has **Render animation**, and the Client view
@@ -218,7 +218,7 @@ with its own icon in the list:
 | Workspace | Shows | Does not show |
 | --- | --- | --- |
 | **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
-| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | Looks beyond the materials, surroundings, video finishing, render queue, 3D page |
+| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, video finishing, render queue, 3D page |
 | **Video producer** | Saved scenes, poses, surroundings, light, camera; every animation step, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 
@@ -287,6 +287,11 @@ For showing a finished project, or handing the PC to someone who should only loo
   show the Info area instead, within a tenth of a second;
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> never frees a part or the camera, also right after an import, and never takes the project
   out of the Client view (undo of earlier work still happens; only the Workspace switcher leaves the Client view);
+- a **Lead motion** (top bar) can move the machine over a built animation: the animation is set aside while you
+  move it, and **Back to start** (the button where Play stood) puts it back; while an animation plays the button
+  says **Pause**;
+- what you need to know – a project from a newer app (look only), a lead motion that set the animation aside – shows
+  under **Live preview** in the left panel, in every workspace;
 - <kbd>X</kbd> and <kbd>Delete</kbd> do nothing, also with <kbd>Shift</kbd>, and a part that was selected before you
   switched is no longer selected;
 - File > Save As, Import and Export are off;
@@ -435,6 +440,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **General** | The default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
+| **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Lessons** | How a lesson shows the button, a folded section and a part; its colour; **Play on** |
@@ -449,6 +455,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
 <img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
+<img class="panel" src="img/settings_assets.png" alt="Fresing Settings, tab Assets: the pack's version, size, place and licence, Check the pack, the switch for new projects">
 <img class="panel" src="img/settings_exports.png" alt="Fresing Settings, tab Exports: the export places, the default, Also save a copy to">
 <img class="panel" src="img/settings_about.png" alt="Fresing Settings, tab About: version, licence and the licence buttons">
 
@@ -566,6 +573,22 @@ share"), and **Add an export place…** adds your own (with or without a folder 
 Each project's outputs show **Save to** – in 5 Scene & Render > Render image > Files & graphics card, in 7 Render
 queue and in the Web 3D model panel: **Default** or any place of the list. A folder typed into **Own folder** (as in
 older versions) wins over it.
+
+<a id="assets-pack"></a>
+### The Fresing assets pack
+
+Fresing's own looks come as a **pack** – a folder named *Fresing Assets* next to the app. **Fresing Settings > Assets**
+shows whether the pack is on this PC: its **version**, how many looks it holds, its **size**, its **place** and its
+**licence** (**Open the folder** and **Open the licence** open them). **Check the pack** reads every file of the pack and
+compares it with the pack's own list; it takes a few seconds for a big pack, changes nothing and says "all there and
+unchanged" – or which file is missing or has changed.
+
+Under **New projects** the switch **Use the Fresing assets pack for new projects** is ticked when a pack is there. Untick it
+for a slow PC or for testing: new projects then start with the app's built-in looks. A project you **open** keeps the looks
+it was made with whatever the switch says; under the switch the page names what the open project uses.
+
+With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
+the facts only; the switch and **Check the pack** are greyed.
 
 <a id="blender-editors"></a>
 ### Blender's Outliner and Properties (hidden)
@@ -945,6 +968,23 @@ move the lesson back too, and a project you saved half-way and open again shows 
 From your [learning list](#learning-list) (**Show me**, **Build**) and from the question about a panel you never use
 (**Show me in a lesson**), a function that has a lesson opens it at its own step: the steps before it are done for you.
 
+
+<a id="learn-fresing-projects"></a>
+### Fresing projects
+
+When the **Fresing assets pack** is installed, the Learn window ends with a list **Fresing projects**: projects Fresing made
+to learn from, each with an **Open a copy** button. It opens a **copy** of the project as a new project – the file in the pack
+is never opened or changed, so change the copy as you like and save it where you want. Save your open project first: the
+copy replaces it.
+
+Without the pack (or with the pack switched off in the settings) the list is not there, and everything else in the Learn
+window works as before. The sample projects of View, Show me and Build it yourself give the same steps and the same numbers
+with and without the pack.
+
+When the pack is there, the **small looks** also come from it, in a project that uses the pack's looks: the tool marks on
+cut faces, the marine growth, the weld beads and heat zones, the chips and the ready-made stickers. A project made before
+the pack keeps its looks. Without the pack the app draws all of them itself, as
+before.
 
 <a id="usage"></a>
 ## Your usage and the favourites bar
@@ -1396,6 +1436,27 @@ them back.
 > window says "In use by you, in another Fresing Render window on this PC". Work on in the first
 > window, or save the second under another name. When the first window closes (or crashed), the
 > second one takes the project over within two minutes.
+
+<a id="export-mesh"></a>
+### Export mesh (STL, OBJ, glTF)
+
+**File > Export mesh…** saves the model – or what is selected – as a mesh file for another program. Pick the file; on
+the right of the file window choose:
+
+- **Format**: **STL** (triangles only, no colours: 3D printing, CAD and FEA programs), **OBJ** (with the looks'
+  colours as materials, a `.mtl` file beside it) or **glTF (.glb)** (one file with the looks' colours: web viewers,
+  game engines, 3D programs).
+- **What**: the **Selection** (a part, a subassembly, a model or several – everything under it) or the **Whole
+  model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
+- **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
+- **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
+  `BOLT 2.stl` …).
+
+Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
+hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The
+looks go as plain colours (with their metal and roughness) – never a picture of a look or of the Fresing assets pack.
+On a big model the status bar shows how far it is; **Esc** stops it. In the Client view Export mesh is off.
+
 
 <a id="structure"></a>
 ## 2 Structure – find, select, hide and lock parts
@@ -2734,6 +2795,14 @@ numbers at once.
 - The sizes without a public standard (cables, sleeves, drag chains) are invented round numbers, not a maker's
   catalogue.
 
+<a id="flex-id-band"></a>
+**ID band.** A hydraulic hose has one more choice under Size: **ID band** – None, red, yellow, blue, green or white.
+It draws a coloured band round the hose near each end, as makers mark hoses to tell circuits apart (the band starts
+about 1.2 × the hose's Ø from the fitting and is as wide; at least 20 mm). It is part of the hose's look – no extra
+part – so hoses with different bands still share one material in 3 Looks, and the band shows in renders, the render
+queue and the Client view. The 3D web page shows the hose kinds' plain colour (no printed line, braid, sleeve wrap or
+band yet).
+
 <a id="flex-avoid"></a>
 #### Avoid other parts
 
@@ -2798,8 +2867,21 @@ A drag chain the app draws (drawn with **Draw drag chain**, or a CAD chain that 
 Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 25 x 50": inside height
 x inside width, in mm) sets the link's width, height and length and the bend radius nearest the one it has; the
 number of links changes so the chain keeps its length. A drawn chain keeps a bend no bigger than half the gap
-between its brackets (a bigger one could not come back to the moving bracket). A chain of real CAD links keeps its
-links' own shape: it has no type or size. A drawn chain starts as an open chain of the nearest size.
+between its brackets (a bigger one could not come back to the moving bracket). A drawn chain starts as an open chain
+of the nearest size.
+
+<a id="chain-fill"></a>
+**Cables inside.** An open, half-open or steel chain the app draws is drawn with a row of cables inside (dark grey,
+as many as fit side by side; two rows in a tall chain), so it does not look empty – they run from the fixed bracket
+to the moving one and roll with the chain. Untick **Cables inside** (under Size) to draw it empty, for example when
+the CAD model has its own hoses in it. A closed chain hides them (the tick is grey). New chains start with it on;
+a chain from an older project keeps its look until you tick it. The cables are one material, the group "Cables in
+drag chains" in 3 Looks.
+
+<a id="chain-cad-links"></a>
+**A chain of real CAD links** keeps its links' own shape: it has no type or size. The panel says what was read from
+the links – "Read from its links: link 40 mm, 60 x 20 mm (width x height), bend 80 mm" – and the nearest standard
+size, as a guide when you draw a chain like it.
 
 <a id="cables"></a>
 ### Cables and paths
@@ -2886,8 +2968,16 @@ metres of cable paid out, so the same cable can be moved by hand in 4 Motion, li
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
 **Custom**. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
-of the colour). **Own look** (every cable from before this version) keeps the look you picked. A rope too thick for
-its sheaves says so: "bends tighter than its smallest bend … at SHEAVE 2" – pick a thinner size or bigger sheaves.
+of the colour). **Own look** (every cable from before this version) keeps the look you picked.
+
+<a id="cable-cad-rope"></a>
+**A wire rope read from CAD** keeps the diameter the CAD part has (when it lies within the table, 6 … 64 mm): its
+Size reads **As measured in the CAD file**, and the smallest bend follows the rope rule (10 × Ø: a sheave at least
+20 × the rope's Ø). The sheaves the CAD model itself wraps the rope round are its designer's choice: they are not
+judged by that rule, so a new rope kind brings no warning there. A smallest bend you type yourself, a drawn cable
+and sheaves the rope only reaches in the motion are checked, and the warning says which rope and sheave it checked:
+"bends tighter than its smallest bend (MBR 240 mm) at 'SHEAVE 2': 180 mm (Ø 24.0 mm rope, sheave D/d 15.0; the rule
+asks at least 20)" – pick a thinner size or bigger sheaves.
 
 **The look**
 
@@ -3450,6 +3540,12 @@ Good to know:
   radius, the edges where two faces meet – the same face data the 3D page uses. A mesh model (glTF, OBJ) has no CAD
   faces: there it measures between points.
 
+<a id="measure-size"></a>
+**Size.** Under the measure buttons the drop-down shows the size of what is selected – a part, a subassembly, a model
+or several: `Size: 5 000 × 3 000 × 500 mm`. It is the box round its shown parts along the 3D view's **X × Y × Z** (the
+world's axes, not the part's own: a part turned by 30° gives the box round it as it stands), in the units below; it
+follows the selection. Click the line to copy it. Nothing selected: it says so.
+
 <a id="milling"></a>
 ### Milling
 
@@ -3804,8 +3900,9 @@ sheen.
 3. **Detail**: **Draft** (4 mm squares on the table, 10 mm in the tray) to try things, about 4 times quicker;
    **Normal** (2 mm and 5 mm) for the final video.
 4. Press **Build & play**. A moment later the app works the liquid out by itself; the panel shows how far
-   ("Working it out: 45 %") and you can keep working. **Cancel** stops it (it then waits until you build again
-   or press **Work out**).
+   ("Working it out: 45 %") and you can keep working. **Cancel** stops it (it then waits until you build again,
+   change a setting – Flow, Detail or the like – or press **Work out**). **Esc** does not stop it: it stops
+   the playback, as everywhere else.
 5. **EEVEE look** (Cycles always shows the liquid milky and see-through): **Clear** (see-through with ray-traced
    refraction, the closest to Cycles, may look grainy at few samples), **Milky** (smooth at any sample count, the
    table does not show through) or **Blended** (smooth, the table shows through faintly). Pick the one that looks
@@ -4334,7 +4431,11 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
   from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
   The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
-  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them.
+  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
+  assets pack is installed, its own photos come first in that list, marked **Fresing** with a small picture; the
+  photo you pick is kept inside the project (**Photo** then reads `fresing:` and its name), so the project opens
+  with it on a PC without the pack too. The light looks above also take the pack's light pictures in a project
+  made with the pack; a project made without it keeps the app's own pictures.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
 - **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.

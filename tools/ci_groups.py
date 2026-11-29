@@ -26,6 +26,19 @@ or real-app test is picked when it names a changed module (its file name as a wo
 `ops_web3d.py`, `core/web3d.py`); shared files (`FULL_FILES`, `FULL_PREFIXES`) and a file that no test names give a
 full run instead ("when in doubt, everything"). The PC check and the test tour are never part of a lane run (they
 cover every module); they run in the full run that comes with the version raise.
+
+Task 0400 – lane runs that happen and stay small (before it, 2 of 126 runs in two days were lane runs: nearly every
+branch touched a shared file):
+- a test names a module only as a whole word that is not part of a longer name (``matrix_world`` does not name
+  ``world.py``), and first by an import or an attribute (``import measure``, ``measure.labels``); only when no test
+  names it that way are plain mentions taken (``_strict`` / ``_names``);
+- the files every task appends to (the function list, the test tour, the PC check, the CI files: ``LANE_REGISTRY``)
+  run their own checks in a lane run too, without the real-app PC check and tour;
+- ``fresing_render/__init__.py``, ``props.py`` and ``ui.py`` (``ADDITIVE_FILES``): a change that only adds (lines,
+  or words to a line) runs the tests of the modules its new lines name plus ``ADDITIVE_TESTS`` (every bpy test
+  registers the whole add-on); any other change there stays a full run. Needs the diff (``diff_of``);
+- a file no test names is followed to the files that import it (two steps): their tests run;
+- a real-app job of a lane run runs only the picked tests of its group (``only``), not the whole group.
 """
 
 from __future__ import annotations
@@ -39,7 +52,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TIMES = os.path.join(ROOT, "tools", "ci_times.json")
-PYTEST_GROUPS = 8                                  # task 0063: 4 groups took 8-14 min; task 0108: 7 groups 7-14 min, 9 plan ~10
+PYTEST_GROUPS = 10                                 # task 0063: 4 groups 8-14 min; 0108: 7 groups 7-14; 0383: 8 (18-38 min, group 3 hit the 40-min job limit twice); 0386: 10
                                                    # (slowest of 3 runs); task 0383: 8 – one full run fits GitHub Free's 20
                                                    # jobs at once (8 pytest + 1 demo + the real-app groups + build)
 DEMO_GROUPS = 1                                    # task 0145: the demo's checks after one make (task 0247: ~5 min)
@@ -188,8 +201,13 @@ WINDOWS_MARK = re.compile(r"""os\.name\s*==\s*["']nt|sys\.platform|ctypes|CREATE
 REALPACK_FILES = {"fresing_render/core/assets_pack.py", "fresing_render/core/assets_registry.py", "tools/assets_check.py"}
 REALPACK_TESTS = "tests/real_pack/"                        # the with-pack tests: only that job runs them
 SELFTEST_FILES = {"fresing_render/selftest.py"}            # the packaged self-test runs in the lane run too
-LANE_GROUP_SECS = 600.0                                    # a lane run's pytest groups: about 10 minutes each
+LANE_GROUP_SECS = 900.0                                    # a lane run's pytest groups: about 15 minutes each (0400: was 10;
+                                                           # each job costs ~1-2 min of set-up, and the width cap runs them
+                                                           # a few at a time anyway)
 LANE_SKIP_REALAPP = {"pccheck", "pccheck2", "pccheckheavy", "tour", "tour2"}   # cover everything: full run only
+# Task 0386: every catch-up (= every merge to main) runs the PC check (Full, both halves) and the test tour (both halves)
+# on the merged code – the owner often installs only every 4-10 updates. Looked up by test name, never by group name.
+CATCHUP_ALWAYS = ("pccheck", "pccheck2", "tour", "tour2")
 # Task 0383: shared files that every feature task appends its own entries to (the function list, the test tour, the PC
 # check, the CI counts). When MAIN brings one in a catch-up, it ran every test on main already; what is new is only its
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).
@@ -206,6 +224,60 @@ CATCHUP_REGISTRY_PREFIXES = {
     "tools/ci_": ({"tests/test_ci_tools.py"}, set()),
     ".github/": ({"tests/test_ci_tools.py"}, set()),
 }
+
+
+# Task 0400: in a LANE run the same shared files run their own pytest checks (no real-app PC check / tour: those cover
+# every module and run with the full run at the end); a catch-up still runs the real-app ones too.
+LANE_REGISTRY_FILES = set(CATCHUP_REGISTRY) | {"fresing_render/core/places.py"}
+LANE_REGISTRY_EXTRA = {"fresing_render/core/places.py": ({"tests/test_places.py"}, set())}
+# Task 0400: shared files every task adds its own rows to. A change that only ADDS is a lane run: the tests of the
+# modules its new lines name, plus these (they register the whole add-on and check the panels and tooltips).
+ADDITIVE_FILES = {"fresing_render/__init__.py", "fresing_render/blender/props.py", "fresing_render/blender/ui.py"}
+ADDITIVE_TESTS = {"tests/test_blender.py", "tests/test_places.py", "tests/test_functions.py"}
+IMPORT_HOPS = 2                                    # a file no test names: follow the files that import it this far
+
+
+def lane_registry(path: str) -> tuple[set, set] | None:
+    """(test files, real-app tests) of a shared file in a lane run, None when it is not one of them."""
+    if path in LANE_REGISTRY_EXTRA:
+        return LANE_REGISTRY_EXTRA[path]
+    reg = catchup_registry(path)
+    return None if reg is None else (reg[0], set())
+
+
+def added_only(diff: str) -> tuple[bool, set[str]]:
+    """(the change only adds, the words of its added lines) for a unified diff (``git diff -U0``). Only adds: every
+    removed line comes back as an added line holding all of its words (``CLASSES = a + b`` → ``CLASSES = a + b + c``).
+    A diff of nothing (the file is the same) counts as adding nothing."""
+    plus = [ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+    minus = [ln[1:] for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---")]
+    words = lambda t: re.findall(r"[A-Za-z_][A-Za-z0-9_]*|\S", t)
+    pool = [list(words(p)) for p in plus]
+    for m in minus:
+        need = words(m)
+        if not need:
+            continue
+        hit = next((i for i, w in enumerate(pool) if _contains(w, need)), None)
+        if hit is None:
+            return False, set()
+    new: set[str] = set()
+    for p in plus:
+        new |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", p))
+    return True, new
+
+
+def _changed_lines(diff: str) -> str:
+    """The added and removed lines of a unified diff (task 0400: a lane run builds and runs Windows part A only when
+    the change itself touches Windows code, not every file that has some)."""
+    return "\n".join(ln[1:] for ln in diff.splitlines()
+                     if ln[:1] in "+-" and not ln.startswith(("+++", "---")))
+
+
+def _contains(have: list[str], need: list[str]) -> bool:
+    """Every word of ``need`` is in ``have``, as often (a line that grew keeps what it had)."""
+    from collections import Counter
+    h, n = Counter(have), Counter(need)
+    return all(h[k] >= v for k, v in n.items())
 
 
 def catchup_registry(path: str) -> tuple[set, set] | None:
@@ -227,7 +299,25 @@ def _keys(path: str) -> set[str]:
 
 
 def _names(text: str, keys: set[str]) -> bool:
-    return any(re.search(rf"(?<![A-Za-z0-9]){re.escape(k)}(?![A-Za-z0-9])", text) for k in keys)
+    """The text mentions one of the keys as a name of its own (task 0400: ``matrix_world`` no longer names world.py)."""
+    return any(re.search(rf"(?<![A-Za-z0-9_]){re.escape(k)}(?![A-Za-z0-9_])", text) for k in keys)
+
+
+def _strict(text: str, keys: set[str]) -> bool:
+    """The text uses one of the keys as a module (task 0400): an import of it, an attribute of it (``measure.x``),
+    its file name (``measure.py``) or a quoted module name (``"measure"``, ``"blender.measure"`` – the real-app scripts'
+    ``mod(...)``, ``importlib``)."""
+    for k in keys:
+        e = re.escape(k)
+        if "." in k:                                   # a file name key ("measure.py")
+            if re.search(rf"(?<![A-Za-z0-9_]){e}(?![A-Za-z0-9_])", text):
+                return True
+            continue
+        if re.search(rf"(?<![A-Za-z0-9_.]){e}\.[A-Za-z_]", text) or re.search(rf"[\"'](?:[\w]+\.)*{e}[\"']", text) or \
+                re.search(rf"(?m)^\s*(?:from\s+[\w.]*\b{e}\b|from\s+[\w.]+\s+import\s+[^\n#]*(?<![A-Za-z0-9_]){e}"
+                          rf"(?![A-Za-z0-9_])|import\s+[^\n#]*(?<![A-Za-z0-9_]){e}(?![A-Za-z0-9_]))", text):
+            return True
+    return False
 
 
 def _read(root: str, rel: str) -> str:
@@ -238,8 +328,27 @@ def _read(root: str, rel: str) -> str:
         return ""
 
 
+def _importers(root: str, rel: str, sources: dict[str, str]) -> set[str]:
+    """The source files that import the module ``rel`` (by its stem, as a module)."""
+    stem = os.path.basename(rel).rsplit(".", 1)[0]
+    if len(stem) < 3:
+        return set()
+    return {f for f, txt in sources.items() if f != rel and _strict(txt, {stem})}
+
+
+def _sources(root: str) -> dict[str, str]:
+    out = {}
+    for base in ("fresing_render", "tools"):
+        for dp, _dn, fn in os.walk(os.path.join(root, base)):
+            for n in fn:
+                if n.endswith(".py"):
+                    rel = os.path.relpath(os.path.join(dp, n), root).replace(os.sep, "/")
+                    out[rel] = _read(root, rel)
+    return out
+
+
 def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, extra: list[str] = (),
-              catchup: bool = False) -> dict:
+              catchup: bool = False, diff_of=None) -> dict:
     """What a lane run of these changed files needs.
 
     {"full": True, "why": [...]} when a shared file changed or a file is named by no test; else {"full": False,
@@ -248,7 +357,10 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
     ``extra`` (task 0383, the catch-up): the branch's own changed files; of them only the test files and real-app test
     scripts are added (they ran green in the branch's full run, on the main it left). They never make the run full. ``catchup``: the plan
     always builds (the release takes the run's installer), and a plan with no test at all is still a plan (only the
-    build and its documentation checks), not a full run."""
+    build and its documentation checks), not a full run.
+
+    ``diff_of(path)`` (task 0400): the file's diff (``git diff -U0``) – needed to judge ADDITIVE_FILES; without it they
+    stay a full run."""
     times = load_times() if times is None else times
     secs = times.get("pytest_files", {})
     tests = test_files(root)
@@ -262,29 +374,49 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
     why: list[str] = []
     full: list[str] = []
     windows = selftest = realpack = False
+    sources = None
+    module_stems = {os.path.basename(p)[:-3] for d in ("blender", "core") for p in
+                    glob.glob(os.path.join(root, "fresing_render", d, "*.py"))}
     for f in sorted(set(files)):
         realpack = realpack or f in REALPACK_FILES or f.startswith(REALPACK_TESTS)
         if f.startswith(REALPACK_TESTS):
             why.append(f"{f}: the real assets pack's job")
             continue
-        if f in FULL_FILES or f.startswith(FULL_PREFIXES):
-            reg = catchup_registry(f) if catchup else None
-            if reg is None:
-                full.append(f"{f} is shared by every lane")
+        if f in ADDITIVE_FILES and not catchup and diff_of is not None:
+            only_adds, words = added_only(diff_of(f))
+            if only_adds:
+                mods = {w for w in words if w in module_stems}
+                hit = {x for x in ADDITIVE_TESTS if x in texts}
+                for m in sorted(mods):
+                    hit |= {t for t, txt in texts.items() if _strict(txt, _keys(m + ".py"))}
+                picked |= hit
+                why.append(f"{f}: only adds ({', '.join(sorted(mods)[:4]) or 'no module named'}): "
+                           f"{len(hit)} test file{'s' if len(hit) != 1 else ''}")
                 continue
-            hit = {x for x in reg[0] if x in texts}        # its own checks; a tools/ci_x.py also the tests naming ci_x
-            if f.startswith("tools/ci_"):
-                hit |= {x for x, txt in texts.items() if _names(txt, _keys(f))}
-            picked |= hit
-            real |= reg[1]
-            why.append(f"{f} (main appends to it): {len(hit)} test file{'s' if len(hit) != 1 else ''}"
-                       + (f", real app {', '.join(sorted(reg[1]))}" if reg[1] else ""))
-            continue
+        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES:
+            reg = catchup_registry(f) if catchup else lane_registry(f)
+            if reg is None:
+                if f in LANE_REGISTRY_FILES:           # not shared after all (places.py in a catch-up): as any file
+                    pass
+                else:
+                    full.append(f"{f} is shared by every lane")
+                    continue
+            else:
+                hit = {x for x in reg[0] if x in texts}    # its own checks; a tools/ci_x.py also the tests naming ci_x
+                if f.startswith("tools/ci_"):
+                    hit |= {x for x, txt in texts.items() if _names(txt, _keys(f))}
+                picked |= hit
+                real |= reg[1]
+                why.append(f"{f} ({'main appends to it' if catchup else 'shared: its own checks'}): {len(hit)} test "
+                           f"file{'s' if len(hit) != 1 else ''}"
+                           + (f", real app {', '.join(sorted(reg[1]))}" if reg[1] else ""))
+                continue
         if f in NO_TESTS or f.startswith(NO_TESTS):
             continue
         doc = next((t for k, t in DOC_TESTS.items() if f == k or (k.endswith("/") and f.startswith(k))), None)
         if f.endswith((".ps1", ".bat")) or f in WINDOWS_FILES or \
-                (f.endswith(".py") and f.startswith(("fresing_render/", "tools/")) and WINDOWS_MARK.search(_read(root, f))):
+                (f.endswith(".py") and f.startswith(("fresing_render/", "tools/")) and WINDOWS_MARK.search(
+                    _read(root, f) if diff_of is None or catchup else _changed_lines(diff_of(f)))):
             windows = True
             why.append(f"{f}: Windows code → build + Windows part A")
         selftest = selftest or f in SELFTEST_FILES
@@ -293,8 +425,26 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             why.append(f"{f}: itself")
             continue
         keys = _keys(f)
-        hit = {t for t, txt in texts.items() if _names(txt, keys)}
-        hit_real = {k for k, txt in script_text.items() if _names(txt, keys) or os.path.basename(f) == scripts[k]}
+        hit = {t for t, txt in texts.items() if _strict(txt, keys)}
+        hit_real = {k for k, txt in script_text.items() if _strict(txt, keys) or os.path.basename(f) == scripts[k]}
+        how = ""
+        if not hit and not hit_real:                   # no test uses it as a module: plain mentions
+            hit = {t for t, txt in texts.items() if _names(txt, keys)}
+            hit_real = {k for k, txt in script_text.items() if _names(txt, keys)}
+            how = " (named in passing)" if hit or hit_real else ""
+        if not hit and not hit_real and f.endswith(".py") and f.startswith(("fresing_render/", "tools/")):
+            if sources is None:
+                sources = _sources(root)
+            seen, front = {f}, {f}
+            for _ in range(IMPORT_HOPS):               # who imports it, and who imports them: their tests
+                front = {i for x in front for i in _importers(root, x, sources)} - seen
+                seen |= front
+                for x in front:
+                    hit |= {t for t, txt in texts.items() if _strict(txt, _keys(x))}
+                    hit_real |= {k for k, txt in script_text.items() if _strict(txt, _keys(x))}
+                if hit or hit_real:
+                    how = f" (through {', '.join(sorted(os.path.basename(x) for x in front)[:3])}, which import it)"
+                    break
         if doc:
             hit.add(doc)
         if not hit and not hit_real:
@@ -305,7 +455,7 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
         picked |= hit
         real |= hit_real
         why.append(f"{f}: {len(hit)} test file{'s' if len(hit) != 1 else ''}"
-                   + (f", real app {', '.join(sorted(hit_real))}" if hit_real else ""))
+                   + (f", real app {', '.join(sorted(hit_real))}" if hit_real else "") + how)
     if full:
         return {"full": True, "why": full}
     for f in sorted(set(extra) - set(files)):             # the branch's own tests (catch-up): run them, nothing more
@@ -328,8 +478,18 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
                  "minutes": round(g["secs"] / 60, 1)}
                 for g in pytest_groups(fs, secs, n=n, selftest=selftest_on, prefix=prefix)]
 
+    if catchup:
+        new = set(CATCHUP_ALWAYS) - real
+        real |= set(CATCHUP_ALWAYS)
+        if new:
+            why.append(f"every merge runs the PC check and the test tour: real app {', '.join(sorted(new))}")
     groups = {k: v for k, v in ci_real_app.GROUPS.items()}
-    realapp = [{"name": g, "tests": ",".join(ts)} for g, ts in groups.items() if real & set(ts)]
+    jobs = times.get("jobs", {})
+    if catchup:
+        realapp = [{"name": g, "tests": ",".join(ts), "minutes": jobs.get(REAL_APP_JOB + g, 0.0), "only": ""}
+                   for g, ts in groups.items() if real & set(ts)]
+    else:
+        realapp = pack_real_app(real, groups, jobs)
     plan = {"full": False, "why": why,
             "pytest": regroup(plain, PYTEST_GROUPS, selftest, ""),
             "demo": regroup(sorted(demo_set), DEMO_GROUPS, False, "demo "),
@@ -339,13 +499,41 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             "realpack": realpack}
     if catchup:
         for k in ("pytest", "demo", "realapp"):
-            plan[k] = slowest_first(plan[k]) if k != "realapp" else plan[k]
-        if not (plan["pytest"] or plan["demo"] or plan["realapp"] or plan["windows"]):
-            plan["why"].append("no test file names what main brought: the build and its documentation checks only")
+            plan[k] = slowest_first(plan[k])
+        if not (plan["pytest"] or plan["demo"] or plan["windows"]) and real == set(CATCHUP_ALWAYS):
+            plan["why"].append("no test file names what main brought: the build, its documentation checks, the PC "
+                               "check and the test tour")
         return plan
     if not (plan["pytest"] or plan["demo"] or plan["realapp"] or plan["windows"] or plan["realpack"]):
         return {"full": True, "why": ["no test is named by the changed files: everything"]}
     return plan
+
+
+LANE_REAL_MIN = 12.0                               # task 0400: a lane run's real-app job holds about this many minutes
+
+
+def pack_real_app(real: set[str], groups: dict, jobs: dict) -> list[dict]:
+    """Task 0400: a lane run's picked real-app tests packed into as few jobs as fit LANE_REAL_MIN each (one job costs
+    ~2-3 min of set-up: Blender, the virtual screen); a test's minutes are its group's recorded job time shared out
+    over the group's tests. Each job runs only its tests (``only``)."""
+    est = {}
+    for g, ts in groups.items():
+        per = float(jobs.get(REAL_APP_JOB + g, 0.0) or 8.0) / max(1, len(ts))
+        for t in ts:
+            est[t] = per
+    order = [t for ts in groups.values() for t in ts if t in real]
+    order += sorted(real - set(order))                 # a test in no group (cannot happen: the precheck checks it)
+    packs: list[dict] = []
+    for t in sorted(order, key=lambda t: -est.get(t, 4.0)):
+        m = est.get(t, 4.0)
+        box = next((p for p in packs if p["minutes"] + m <= LANE_REAL_MIN), None)
+        if box is None:
+            box = {"name": f"lane {len(packs) + 1}", "tests": "", "minutes": 0.0, "only": ""}
+            packs.append(box)
+        box["only"] = ",".join([x for x in box["only"].split(",") if x] + [t])
+        box["tests"] = box["only"]
+        box["minutes"] = round(box["minutes"] + m, 1)
+    return packs
 
 
 def catchup_plan(main_files: list[str], branch_files: list[str], root: str = ROOT, times: dict | None = None) -> dict:
@@ -364,7 +552,7 @@ def describe(plan: dict) -> list[str]:
     out += [f"pytest group {g['name']}: ~{g['minutes']} min{' + packaged self-test' if g['selftest'] else ''}: "
             f"{g['files']}" for g in plan["pytest"]]
     out += [f"pytest group {g['name']} (after the demo is made): ~{g['minutes']} min: {g['files']}" for g in plan["demo"]]
-    out += [f"real-app group {g['name']}: {g['tests']}" for g in plan["realapp"]]
+    out += [f"real-app group {g['name']}: {g.get('only') or g['tests']}" for g in plan["realapp"]]
     out += [f"Windows part {p['name']}: {p['what']}" for p in plan["windows"]]
     if not plan["windows"]:
         out.append("the installer is built (the release takes it), no Windows job (no Windows code changed)"

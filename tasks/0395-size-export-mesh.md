@@ -1,6 +1,6 @@
 # 0395 – Size line and File > Export mesh (hunt 9 row 24, owner 29 Nov)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0395-size-export-mesh`
+**Who:** worker · **Status:** done (0.2.291) · **Branch:** `task/0395-size-export-mesh`
 **Started by:** lead, 29 Nov 2026 (0380 row 24; owner picked both, 29 Nov 00:4x) · **Model:** Opus · effort Medium
 **Area:** Measure lane – `blender/measure.py`, `core/measure.py`, `ui_measure.py`; new `blender/ops_export_mesh.py`
 (+ test); additive: one File-menu entry in `ui_topbar.py`, `core/functions.py` entries, `tour.py` stop, the guide.
@@ -60,10 +60,61 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 29 Nov 2026 (branch `ccr-ffc5e60b-3qopgb` – the session's own branch
+name, not `task/0395-…`).
 
 **What changed:**
 
-**Tested and measured** (name the machine and the model):
+- **A – Size line:** Measure's drop-down shows "Size: 5 000 × 3 000 × 500 mm" under the measure buttons (always one
+  row: "Size: select a part, subassembly or model" when nothing is selected – the panel stays still). It is the box
+  round the selection's **shown** parts along the **world** X × Y × Z (said in its tooltip), in Measure's units
+  (mm whole numbers ≥ 10 mm, else one decimal; m three, inch two decimals; spaces between thousands as the rest of
+  Measure). A click copies it (`fresing.measure_size_copy`, allowed in the Client view by the existing
+  `fresing.measure` prefix). Tight boxes: a part turned by quarter turns uses its own box, any other its points.
+  Kept while nothing changes (key: selection, frame, `logic._TREE["gen"]`, shown-object count). Row A's Place line:
+  left out – `ui_place.py` is under **Not** in this brief.
+- **B – File > Export mesh…** (`blender/ops_export_mesh.py`, `core/export_mesh.py`): STL / OBJ / glTF (.glb), the
+  selection or the whole model, mm or m (STL mm, OBJ and glTF m by default), one STL per part (a folder named after
+  the file). File browser with the four choices on its right (tooltips on all). Blender's own exporters on a
+  temporary scene; plain Principled materials from each look's solid-view colour / metal / roughness – no picture of
+  a look, a sticker or the pack is ever written (`export_image_format="NONE"`, OBJ `path_mode="STRIP"`, no UVs).
+  Hidden / left-out parts out, weld beads along, stickers out, modifiers (hoses, cables, tracks) as drawn. Modal job
+  with progress in the status bar, Esc cancels. Up to 1 000 parts one object per part (names kept); above that one
+  object per subassembly under the model root (Blender's clean-up of 11 228 temporary objects took 48 s). The glTF
+  exporter switches the window's scene to the scene it exports – a temporary scene crashed it – so for .glb the
+  export collection hangs in the project's scene for that one call (`collection=`).
+  Menus: Full access's File > Export (`ui_topbar._draw_export`), the quiet File menu (`quiet._file`, one line +
+  `FILE_KEEPS`). The Client view's own File menu has no Export; the operator is not in `lock.ALLOWED`.
+- Function list `view.size`, `import.export_mesh`; tour stop `size_export` (set "measure"); PC-check line
+  `view.size_export`; guide sections `#measure-size`, `#export-mesh`; new guide picture `measure_menu.png`;
+  `ui_test_measure.py` checks the Size line in the real app (17 checks).
+
+**Tested and measured** (4-core web machine, no graphics card):
+
+- `tests/test_export_mesh.py` (10 tests, new – fail before: the modules did not exist): size words, file names, size
+  of the base (5 000 × 3 000 × 500 mm), the whole crane = exact point box, a base turned 30° = its points' box (not
+  its turned box), hidden part out; STL triangle count and bounds = the shown parts' in mm; one STL per part (hidden
+  out, unique names); OBJ / .glb colours = the look's, no `map_` / images; the joined big path; nothing left behind;
+  refused with nothing selected and in the Client view; the menus.
+- Locally green: test_measure, test_functions, test_user_guide, test_quiet_menus_0367, test_client_view_0388,
+  test_fr_mark, test_pccheck (except the `since` check until the version is raised), test_tour (measure stops);
+  real app `measure` 17/17, `menus` 34/34; PC-check lines `view.measure`, `view.size_export` OK (1.0 s).
+- **Stress model** (11 228 parts, Normal): Size of the whole model 75–113 ms when worked out (first version 320–660 ms,
+  then vectorised with `foreach_get`), 1.7 ms when kept; crane 1.1 ms. Export, whole model: STL 5.5 s, OBJ 7.3 s,
+  glTF 11.7 s, one STL per part 41 s (11 228 files). Before the per-subassembly join: STL 57.5 s (48.7 s of it
+  Blender's `batch_remove`).
 
 **Open points / follow-up tasks:**
+
+- Over 1 000 parts OBJ / glTF carry one object per subassembly, not per part (part names lost there).
+- Units of glTF can be set to mm though glTF counts in metres (the tooltip says so); fine for programs that ask.
+- No Size line under Place (brief: `ui_place.py` not this task's).
+
+**GitHub runs:** 4 full runs. 1: two bookkeeping checks red (the Client view's allow-list count + 1 for Copy the size;
+the measure tour set's version record), cancelled by the fix push; 2: the new stamps said 0.2.287 while the branch was
+still 0.2.286 (red in test_pccheck); 3: green (46278024872); 4: the merge of main + 0.2.291 ran full because main had
+brought shared files – green (46292229673), main fast-forwarded to it. The claim waited ~2 h behind 0376, 0392, 0361.
+Leftover branch: `ccr-ffc5e60b-3qopgb` (the owner can delete it).
+
+**Owner's check:** select a part, open Measure on the top bar and read its Size; then File > Export mesh…, STL,
+Whole model, Export, and open the STL in your slicer or Inventor – it should be in mm and the right size.

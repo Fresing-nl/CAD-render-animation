@@ -157,7 +157,8 @@ def newer_note(saved_by: str, this_version: str) -> str:
     by = (saved_by or "").strip() or "a newer version"
     head = f"Saved by Fresing Render {by}" if by[0].isdigit() else f"Saved by {by} of Fresing Render"
     return (f"{head}, newer than this one ({this_version}). Update the app to work on it – Fresing > Check for "
-            "updates. Saving is off so nothing in it is lost.")
+            "updates. Saving is off so nothing in it is lost – a copy made with Save As stays look-only too, until you "
+            "update.")
 
 
 def aside_name(path: str, saved_by: str, exists=os.path.exists) -> str:
