@@ -1,6 +1,6 @@
 # 0395 – Size line and File > Export mesh (hunt 9 row 24, owner 29 Nov)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0395-size-export-mesh`
+**Who:** worker · **Status:** done (0.2.291) · **Branch:** `task/0395-size-export-mesh`
 **Started by:** lead, 29 Nov 2026 (0380 row 24; owner picked both, 29 Nov 00:4x) · **Model:** Opus · effort Medium
 **Area:** Measure lane – `blender/measure.py`, `core/measure.py`, `ui_measure.py`; new `blender/ops_export_mesh.py`
 (+ test); additive: one File-menu entry in `ui_topbar.py`, `core/functions.py` entries, `tour.py` stop, the guide.
@@ -109,6 +109,12 @@ name, not `task/0395-…`).
 - Over 1 000 parts OBJ / glTF carry one object per subassembly, not per part (part names lost there).
 - Units of glTF can be set to mm though glTF counts in metres (the tooltip says so); fine for programs that ask.
 - No Size line under Place (brief: `ui_place.py` not this task's).
+
+**GitHub runs:** 4 full runs. 1: two bookkeeping checks red (the Client view's allow-list count + 1 for Copy the size;
+the measure tour set's version record), cancelled by the fix push; 2: the new stamps said 0.2.287 while the branch was
+still 0.2.286 (red in test_pccheck); 3: green (46278024872); 4: the merge of main + 0.2.291 ran full because main had
+brought shared files – green (46292229673), main fast-forwarded to it. The claim waited ~2 h behind 0376, 0392, 0361.
+Leftover branch: `ccr-ffc5e60b-3qopgb` (the owner can delete it).
 
 **Owner's check:** select a part, open Measure on the top bar and read its Size; then File > Export mesh…, STL,
 Whole model, Export, and open the STL in your slicer or Inventor – it should be in mm and the right size.
