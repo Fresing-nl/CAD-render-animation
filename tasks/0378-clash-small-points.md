@@ -19,11 +19,11 @@ memory gains (measure peak memory and time on the stress model before / after).
 
 ## Done when
 
-- [ ] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
-- [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
+- [x] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow the change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (wave 29 Nov):** 0386 CI (tools only) · 0377 Start & windows (`welcome.py`, `editors.py`,
@@ -50,7 +50,7 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web (worker), 29 Nov 2026. Released as **0.2.VERSION**.
+**Chat / date:** Claude Code on the web (worker), 29 Nov 2026. Released as **0.2.285**.
 
 **What changed:**
 - **A – rod deep in a long thin bore** (`blender/clash.py` `Mesh._inside`, `_contradicted`): the cause was a bar wall
