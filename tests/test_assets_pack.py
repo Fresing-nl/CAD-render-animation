@@ -381,7 +381,7 @@ def test_code_ids_are_read_from_the_code():
     assert set(c) == set(ap.KINDS)
     assert c["material"] == set(materials_lib.UIDS) and len(c["material"]) >= 87
     assert c["finish"] == set(finishes.FINISHES) and c["finish"] <= c["material"]      # finish ids are material ids
-    assert c["light"] == set(studio.LOOKS) and "PRODUCT" in c["light"]
+    assert c["light"] == set(studio.LOOKS) | {"STUDIO"} and "PRODUCT" in c["light"]   # 0361: Soft studio's picture
     assert c["environment"] == {k.id for k in surroundings.KINDS} and "FACTORY" in c["environment"]
     assert c["prop"] == set(surroundings.PROPS) and c["person"] == set(props_detail.OUTFITS)
     assert c["decal"] == set(decal_art.STICKER_KEYS) and c["cable_look"] == set(cable_looks.KINDS)

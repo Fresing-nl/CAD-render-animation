@@ -38,6 +38,7 @@ def draw_menu(layout, context) -> None:
     hint = col.row()
     hint.enabled = False
     hint.label(text=KEYS)
+    size_row(col, context)                       # task 0395: the selection's size (always one row: the panel stays still)
     col.separator()
     box = col.box()
     head = box.row()
@@ -66,6 +67,15 @@ def draw_menu(layout, context) -> None:
     col.prop(st, "keep")
     col.prop(st, "in_renders")
     col.prop(st, "label_size", slider=True)
+
+
+def size_row(layout, context) -> None:
+    """'Size: 5 000 × 3 000 × 500 mm' of what is selected (world X × Y × Z, Measure's units); a click copies it."""
+    text = measure.size_line(context)
+    row = layout.row()
+    row.alignment = "LEFT"
+    row.enabled = text != core.NO_SIZE
+    row.operator("fresing.measure_size_copy", text=text, icon="CUBE", emboss=False)
 
 
 class TOPBAR_PT_fresing_measure(bpy.types.Panel):

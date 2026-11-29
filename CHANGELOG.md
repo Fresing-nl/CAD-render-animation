@@ -5,6 +5,54 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.293 – 29 Nov 2026 – The Fresing assets pack: Fresing projects in the Learn window, small looks from the pack (task 0363)
+
+- **Fresing projects.** When the Fresing assets pack is installed, the Learn window ends with a list of Fresing's own
+  learning projects. **Open a copy** opens a copy as a new project; the pack's file is never opened or changed. Without
+  the pack the list is not there.
+- **Small looks can come from the pack**: tool marks on cut faces, marine growth, weld beads and heat zones, chips and
+  the ready-made stickers. Without the pack, and in a project made before the pack, they look exactly as before.
+- Nothing changes on screen until the real pack exists. Cable looks follow later.
+
+## 0.2.292 – 29 Nov 2026 – Workspaces: the same tools in Animator and Video producer, a clearer colleague window (task 0391)
+
+- **Animator has the same tools as Video producer** (weather presets, change at the playhead, weather step, people,
+  Save start scene, Render this view, shapes, every paint scheme). **Machine builder keeps its three Looks** (sorting
+  rules, rule sets, Adjust a look). No new workspace was added.
+- **The colleague window is simpler.** It says who saved the project ("Someone signed in to their PC as 'anna.berg'"),
+  has one Close button, and "Switch to theirs" stays in the Workspace list.
+- **A newer project shows only the look-only note**, and the note says a copy made with Save As stays look-only too.
+- **Better words:** the Backups test-tour stop names Fresing Settings > Backups, and the offline update check says
+  where online access is switched on.
+
+## 0.2.291 – 29 Nov 2026 – Size line in Measure, File > Export mesh (STL / OBJ / glTF) (task 0395)
+
+- **Measure shows the size of what is selected.** Open Measure on the top bar: under the measure buttons it reads
+  "Size: 5 000 × 3 000 × 500 mm" for the selected part, subassembly, model or several of them – the box round their
+  shown parts along the 3D view's X × Y × Z, in Measure's units. Click the line to copy it. It works in every
+  workspace and in the Client view (before, only Blender's hidden Item tab showed a size).
+- **File > Export mesh…** saves the selection or the whole model as **STL** (mm by default; one file, or one file per
+  part), **OBJ** or **glTF (.glb)** (m by default, with the looks' colours). Only what the view shows goes in: hidden
+  and left-out parts stay out, fasteners and welds go along, hoses and cables as drawn. No pictures are written – the
+  looks go as plain colours. A big model shows its progress in the status bar (Esc stops it): the 11,000-part stress
+  model took 6 s as STL, 7 s as OBJ and 12 s as glTF on the 4-core test machine. Off in the Client view.
+## 0.2.290 – 29 Nov 2026 – Light pictures and 360° photos from the Fresing assets pack (task 0361)
+
+- **Ready for the Fresing assets pack's light.** In a project made with the pack, the light looks take the pack's own
+  light pictures under the same names; a project made without it looks exactly as before.
+- **Fresing 360° photos in the photo list.** With the pack installed, the list next to **Photo** shows the pack's
+  360° photos first, marked **Fresing** with a small picture. A photo you pick is kept inside the project, so it
+  opens with it on a PC without the pack too. Nothing changes until a pack is installed.
+
+## 0.2.289 – 29 Nov 2026 – Coolant liquid: Esc stops the playback only, Flow starts the work-out (task 0392)
+
+- **Esc no longer stops the liquid.** While the coolant liquid is being worked out, Esc stops the playback as it does
+  everywhere else; only **Cancel** stops the work-out.
+- **Flow acts like the other liquid settings.** Changing Flow after the liquid was worked out now starts the
+  work-out again by itself, instead of only saying "Not worked out for this Build yet".
+- Cancel's tooltip and the guide now say that the work-out starts again when you build again, change a setting or
+  press Work out the liquid.
+
 ## 0.2.288 – 29 Nov 2026 – Hoses and cables: ID bands, cables inside drag chains, CAD ropes and links (task 0376)
 
 - **ID band on hydraulic hoses.** A hydraulic hose can carry a coloured band near each end (4 Motion > Hoses and drag

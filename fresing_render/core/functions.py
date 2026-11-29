@@ -86,6 +86,7 @@ _COMMON = (
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
+    "view.size",                     # task 0395: the selection's size, in the Measure drop-down
 )
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
@@ -125,6 +126,10 @@ TASK_WORKSPACES = {
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later",
         "animation.lead_motion_step",
+        # task 0391 (owner 29 Nov): the same tools as Video producer – weather presets and the change at the playhead,
+        # the weather step, people, Save start scene, Render this view, shapes, every paint scheme
+        "scene.weather_presets", "animation.weather_change", "animation.weather_step", "animation.people",
+        "scene.start_scene_save", "scene.render_view", "scene.shapes", "queue.schemes",
     ),
     # look at a finished model
     "reviewer": _COMMON + (
@@ -154,6 +159,7 @@ TASK_WORKSPACES = {
         "flex.kinds", "flex.chain_types", "flex.id_band", "flex.chain_fill", "machines.tracks", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.motor", "animation.build", "animation.clash",
         "scene.camera", "scene.render_view",
+        "looks.rules", "looks.rule_sets", "looks.adjust",      # task 0391 (owner 29 Nov): the groups list stays
     ),
     # task 0321: the video from a model that already moves – animation steps, camera paths, labels, picture cards, music,
     # brand kit, watermark, captions, render queue (0294's proposal)
@@ -264,7 +270,7 @@ fn(id="panel.workspace", headline=True, title="Workspaces: show only the functio
    since="0.2.152", changed="0.2.226")
 fn(id="panel.colleague_workspace", title="A colleague's project opens in your own workspace, and says so once",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_theirs", guide="colleague-project",
-   pccheck=("workspace.round3",), since="0.2.259")
+   pccheck=("workspace.round3",), since="0.2.259", changed="0.2.292")
 fn(id="panel.families", title="Functions in this project: families on and off", family="panel",
    panel="FRESING_PT_workspace", button="fresing.family_toggle", guide="families", tour=("workspace",), pccheck=("panel.workspaces",),
    since="0.2.152", changed="0.2.258")
@@ -330,7 +336,7 @@ fn(id="learn.window", short="Learn", headline=True, title="Learn: sample project
    pccheck=("app.lessons",), since="0.2.189", changed="0.2.197")
 fn(id="learn.fresing_projects", short="Fresing projects", title="Fresing projects: learning projects of the Fresing assets pack, opened as a copy",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_project", text="Open a copy", guide="learn-fresing-projects",
-   pccheck=("assets.small",), since="0.2.288")
+   pccheck=("assets.small",), since="0.2.293")
 fn(id="learn.show_me", short="Show me", title="Show me: the app does each step of a lesson", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.learn_start", text="Show me", guide="learn-show-me", tour=("lessons",), pccheck=("app.lessons",),
    since="0.2.189", changed="0.2.197")
@@ -840,6 +846,17 @@ fn(id="view.measure", short="Measure", title="Measure in the 3D view: distance, 
    pccheck=("view.measure",), since="0.2.244", headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 90, "read the size off the drawing or measure it in the CAD program and type it in"))
+# task 0395: the selection's size in the Measure drop-down; File > Export mesh… (STL / OBJ / glTF)
+fn(id="view.size", short="Size", title="The size of what is selected: X × Y × Z of the box round its shown parts",
+   family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure_size_copy", guide="measure-size",
+   tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
+   workspaces=_WORK + ("client", "lifting"),
+   manual_estimate=("use", 60, "read the overall size off the drawing or the CAD program"))
+fn(id="import.export_mesh", short="Export mesh", title="Export mesh: STL, OBJ or glTF of the selection or the whole "
+   "model", family="import", panel="TOPBAR_MT_file", button="fresing.export_mesh", text="Export mesh…",
+   guide="export-mesh", tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
+   workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 300, "open the model in another program and export it from there"))
 fn(id="animation.lead_motion_step", short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
    pccheck=("motion.lead_motion",), since="0.2.236", workspaces=_WORK + ("lifting",))

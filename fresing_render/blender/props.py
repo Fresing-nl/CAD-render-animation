@@ -2235,6 +2235,13 @@ def _liquid_changed(self, context):
     liquid.settings_changed(context.scene)
 
 
+def _flow_changed(self, context):
+    """Flow changed: the streams are drawn again, and the liquid on the machine (its fingerprint holds the flow rate)
+    is shown or worked out again like after any other setting (task 0392)."""
+    _coolant_look_changed(self, context)
+    _liquid_changed(self, context)
+
+
 class FRCoolantNozzle(bpy.types.PropertyGroup):
     """A coolant nozzle that is a part of the model (on the spindle head): where the liquid comes out and which
     way, in the part's own space."""
@@ -2292,7 +2299,7 @@ class FRCoolant(bpy.types.PropertyGroup):
                ("OIL", "Cutting oil", "Neat cutting oil: clear, slightly yellow")],
         description="What the coolant looks like: milky emulsion or clear cutting oil")
     flow: FloatProperty(
-        name="Flow", default=0.7, min=0.1, max=1.0, subtype="FACTOR", update=_coolant_look_changed,
+        name="Flow", default=0.7, min=0.1, max=1.0, subtype="FACTOR", update=_flow_changed,
         description="How much coolant flows: low gives thin streams and few drops, full flood thick streams and "
                     "a lot of splash")
     dry_time: FloatProperty(

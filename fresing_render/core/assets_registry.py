@@ -50,8 +50,8 @@ def _finishes():
 
 
 def _lights():
-    from . import studio
-    return studio.LOOKS
+    from . import studio                # the looks' pictures, and Soft studio's (``lighting`` STUDIO, task 0361)
+    return [*studio.LOOKS, "STUDIO"]
 
 
 def _environments():

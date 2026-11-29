@@ -184,10 +184,10 @@ the Fresing tab picks what the side panel shows:
 | **Lifting plans** | 8 Lifting plan, import, structure, looks, scene, animation, render queue | CNC, milling, cables, sea, joints by hand |
 | **Sales** | saved scenes, looks and paint schemes, logos, surroundings and weather, pictures, turntable, product video, video finishing, 3D page, render queue; **moving the joints** (sliders, poses, back to CAD) to show the machine working | import, structure, adding and setting up joints (the project is **not** locked: unlike the Client view you can still move joints and change looks, scenes and outputs) |
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
-| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather, turntable, labels, video finishing, render queue | CNC, milling, cables, sea, web 3D model |
+| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, labels, video finishing, render queue and every paint scheme (the same tools as Video producer) | CNC, milling, cables, sea, web 3D model |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
 | **Welding** | import, structure, the parts' looks, Welds, surroundings, light, camera, picture, Render this view | motion, animation, video, queue |
-| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check | looks beyond materials, video finishing, 3D page |
+| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, video finishing, 3D page |
 | **Video producer** | animation steps, camera paths, weather and time (with its presets and the change at the playhead), turntable, Render this view, the joint sliders, Save start scene, labels, picture cards, music, brand kit, watermark, captions, render queue | import, structure, making joints |
 | **Houses** | House from House Planner, surroundings, weather and time, light, camera, picture, turntable, 3D page | machine motion, CNC, cables |
 | **Full access** | everything, plus Blender's own tabs, toolbar and menus | – |
@@ -195,7 +195,7 @@ the Fresing tab picks what the side panel shows:
 <a id="colleague-project"></a>
 **A colleague's project opens in your workspace.** A project that someone else saved in another workspace opens in
 **your own** workspace (the one you chose for new projects), so a sales person is never greeted by a machine builder's
-panels. A small window says whose workspace it was and offers **Switch to theirs**; **OK** keeps yours. Tick
+panels. A small window says whose workspace it was (the name they were signed in to their PC with) and offers **Switch to theirs**; **Close** keeps yours – and **Switch to theirs** stays in the **Workspace** list afterwards. A project from a *newer* Fresing Render shows only the look-only note, not this window, and a copy made with Save As stays look-only too. Tick
 **Don't show this again**, or turn the window off in **Fresing Settings > General > Say when a colleague's project opens
 in my workspace**. A Client view project stays locked and keeps its own workspace. The right-click menu and **Make**
 follow the workspace as well: Sales sees no *Add joint here…*, Make has **Render animation**, and the Client view
@@ -218,7 +218,7 @@ with its own icon in the list:
 | Workspace | Shows | Does not show |
 | --- | --- | --- |
 | **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
-| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | Looks beyond the materials, surroundings, video finishing, render queue, 3D page |
+| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, video finishing, render queue, 3D page |
 | **Video producer** | Saved scenes, poses, surroundings, light, camera; every animation step, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 
@@ -1418,6 +1418,27 @@ them back.
 > window says "In use by you, in another Fresing Render window on this PC". Work on in the first
 > window, or save the second under another name. When the first window closes (or crashed), the
 > second one takes the project over within two minutes.
+
+<a id="export-mesh"></a>
+### Export mesh (STL, OBJ, glTF)
+
+**File > Export mesh…** saves the model – or what is selected – as a mesh file for another program. Pick the file; on
+the right of the file window choose:
+
+- **Format**: **STL** (triangles only, no colours: 3D printing, CAD and FEA programs), **OBJ** (with the looks'
+  colours as materials, a `.mtl` file beside it) or **glTF (.glb)** (one file with the looks' colours: web viewers,
+  game engines, 3D programs).
+- **What**: the **Selection** (a part, a subassembly, a model or several – everything under it) or the **Whole
+  model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
+- **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
+- **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
+  `BOLT 2.stl` …).
+
+Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
+hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The
+looks go as plain colours (with their metal and roughness) – never a picture of a look or of the Fresing assets pack.
+On a big model the status bar shows how far it is; **Esc** stops it. In the Client view Export mesh is off.
+
 
 <a id="structure"></a>
 ## 2 Structure – find, select, hide and lock parts
@@ -3501,6 +3522,12 @@ Good to know:
   radius, the edges where two faces meet – the same face data the 3D page uses. A mesh model (glTF, OBJ) has no CAD
   faces: there it measures between points.
 
+<a id="measure-size"></a>
+**Size.** Under the measure buttons the drop-down shows the size of what is selected – a part, a subassembly, a model
+or several: `Size: 5 000 × 3 000 × 500 mm`. It is the box round its shown parts along the 3D view's **X × Y × Z** (the
+world's axes, not the part's own: a part turned by 30° gives the box round it as it stands), in the units below; it
+follows the selection. Click the line to copy it. Nothing selected: it says so.
+
 <a id="milling"></a>
 ### Milling
 
@@ -3855,8 +3882,9 @@ sheen.
 3. **Detail**: **Draft** (4 mm squares on the table, 10 mm in the tray) to try things, about 4 times quicker;
    **Normal** (2 mm and 5 mm) for the final video.
 4. Press **Build & play**. A moment later the app works the liquid out by itself; the panel shows how far
-   ("Working it out: 45 %") and you can keep working. **Cancel** stops it (it then waits until you build again
-   or press **Work out**).
+   ("Working it out: 45 %") and you can keep working. **Cancel** stops it (it then waits until you build again,
+   change a setting – Flow, Detail or the like – or press **Work out**). **Esc** does not stop it: it stops
+   the playback, as everywhere else.
 5. **EEVEE look** (Cycles always shows the liquid milky and see-through): **Clear** (see-through with ray-traced
    refraction, the closest to Cycles, may look grainy at few samples), **Milky** (smooth at any sample count, the
    table does not show through) or **Blended** (smooth, the table shows through faintly). Pick the one that looks
@@ -4385,7 +4413,11 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
   from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
   The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
-  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them.
+  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
+  assets pack is installed, its own photos come first in that list, marked **Fresing** with a small picture; the
+  photo you pick is kept inside the project (**Photo** then reads `fresing:` and its name), so the project opens
+  with it on a PC without the pack too. The light looks above also take the pack's light pictures in a project
+  made with the pack; a project made without it keeps the app's own pictures.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
 - **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
