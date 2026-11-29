@@ -1313,9 +1313,12 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
    deck) stay too, whichever of the two you update.
 3. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
-   a material) and **Missing**, parts whose faces changed so their painted faces are gone (paint
-   them again) and labels whose part is gone (pick their point again). × closes the report.
-4. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
+   a material) and **Missing**, the parts that **changed shape** (for example "14 parts changed shape: BOOM TIP
+   SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
+   faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
+   again). × closes the report.
+4. The model and its parts keep their names: a part is called the same after the update as before it.
+5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
 

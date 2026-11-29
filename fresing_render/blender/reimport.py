@@ -24,6 +24,7 @@ import re
 import time
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import places
@@ -763,7 +764,7 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
             continue
         label = other.get(build.PROP_NAME, other.name)
         keep = [(x.text, x.uid) for x in scene.fresing.report_new], [(x.text, x.uid) for x in scene.fresing.report_missing], \
-            [x.text for x in scene.fresing.report_notes]
+            [(x.text, x.uid) for x in scene.fresing.report_notes]
         try:
             update_model(context, other, cache_dir, copies=False)
             n = f"The copy '{label}' was updated too"
@@ -779,8 +780,9 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         for text, uid in keep[1]:
             line = s.report_missing.add()
             line.text, line.uid = text, uid
-        for text in keep[2]:
-            s.report_notes.add().text = text
+        for text, uid in keep[2]:
+            line = s.report_notes.add()
+            line.text, line.uid = text, uid
         s.report_notes.add().text = n
         s.report_title = title
         out["notes"].append(n)
@@ -900,6 +902,91 @@ def _repoint(scene, by_name: dict, notes: list[str]) -> None:
                              "where it was (pick it again in 5 Scene & Render > Camera)")
 
 
+CHANGED = "changed:"          # a report note whose ``uid`` starts so holds the changed parts' IDs, one per line
+SHOWN = 6                     # names in the changed-shape line before "… and N more" (as the New line)
+
+
+def changed_parts(pairs) -> list[tuple[str, str]]:
+    """Task 0390 (0380 row 13): the kept parts whose shape changed in the new revision – another number of triangles
+    or another size (0.1 mm), or paired as changed by a group rule (task 0237, 0325). [(name, the new part's ID)],
+    sorted by name."""
+    out = []
+    memo: dict = {}
+    for o, n in pairs:
+        if o["kind"] != "part" or "ob" not in n:
+            continue
+        if o.get("changed") or (o.get("shape") is not None and n.get("shape") is not None
+                                and o["shape"] != n["shape"]) or _other_points(o["ob"], n["ob"], memo):
+            ob = n["ob"]
+            out.append((ob.get(build.PROP_NAME, ob.name), ob.get(build.PROP_UID, "")))
+    out.sort(key=lambda t: (t[0].lower(), t[1]))
+    return out
+
+
+def _other_points(ob_old, ob_new, memo: dict) -> bool:
+    """Same triangle count and size, yet another shape (a handrail's posts moved: 0380 row 13)? The meshes' points
+    are compared as a set (rounded to 1 µm; the order of points may differ between two readings of the same part,
+    and a colour change alone keeps them). A mesh the update kept from the old revision is the same object: no work."""
+    a, b = ob_old.data, ob_new.data
+    if ob_old.type != "MESH" or ob_new.type != "MESH" or a is None or b is None or a == b:
+        return False
+    key = (a.as_pointer(), b.as_pointer())
+    if key not in memo:
+        memo[key] = len(a.vertices) != len(b.vertices) or not np.array_equal(_point_set(a), _point_set(b))
+    return memo[key]
+
+
+def _point_set(me) -> np.ndarray:
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = np.round(co.reshape(-1, 3).astype(np.float64) * 1e6).astype(np.int64)
+    return co[np.lexsort(co.T[::-1])] if len(co) else co
+
+
+def changed_line(names: list[str]) -> str:
+    """"14 parts changed shape: SHEAVE, STIFFENER … and 8 more – their work is kept"."""
+    shown = ", ".join(names[:SHOWN]) + (f" … and {len(names) - SHOWN} more" if len(names) > SHOWN else "")
+    return (f"{plural(len(names), 'part')} changed shape: {shown} – "
+            + ("its work is kept" if len(names) == 1 else "their work is kept"))
+
+
+_SUFFIX = re.compile(r"\.\d{3,}$")                   # Blender's ".001" for a name already taken
+
+
+def _wanted_names(pairs_ob, new_objs) -> list:
+    """Task 0390 (0380 row 12): the new revision is built while the old model is still there, so Blender gives its
+    objects ".001" names. Each new object should get the name its old part had (repeated bolts keep their own
+    numbers); a new part the name it would have had alone (its CAD name). Worked out before the old model goes (its
+    names are read here), taken by ``_take_names`` after. Returns [(new object, name)], the paired ones first."""
+    out, seen = [], set()
+    for ob_old, ob_new in sorted(pairs_ob, key=lambda p: build.logical_parent(p[1]) is not None):
+        if ob_new.as_pointer() in seen:          # a made root paired twice (``_made_root``): the model root's name
+            continue
+        seen.add(ob_new.as_pointer())
+        if ob_new.name != ob_old.name:
+            out.append((ob_new, ob_old.name))
+    for ob in new_objs:
+        if ob.as_pointer() in seen or not _SUFFIX.search(ob.name):
+            continue
+        name = ob.get(build.PROP_NAME, "")
+        if name and ob.name != name and _SUFFIX.sub("", ob.name) == name:
+            out.append((ob, name))
+    return out
+
+
+def _take_names(wanted) -> int:
+    """Give each new object its wanted name where no other object has it now. Everything the app keeps points at
+    parts by ID or by the object itself (joints, looks, poses, saved scenes, welds), never by its name, so a rename
+    loses nothing. Returns how many were renamed."""
+    n = 0
+    objects = bpy.data.objects
+    for ob, name in wanted:
+        if ob.name != name and objects.get(name) is None:
+            ob.name = name
+            n += ob.name == name
+    return n
+
+
 def _carry_over(context, st) -> dict:
     scene = context.scene
     s = scene.fresing
@@ -996,6 +1083,7 @@ def _carry_over(context, st) -> dict:
                                               new_root)
     weld_notes = list(weld_notes) + cad_notes
     st.welds_undo = _both(st.welds_undo, cad_undo)
+    changed = changed_parts(pairs)               # task 0390: read while the old meshes are still there
     lap("faces, decals, welds")
 
     matched_new = {id(n) for _o, n in pairs}
@@ -1022,6 +1110,7 @@ def _carry_over(context, st) -> dict:
     matched = {o.name for o, _n in pairs_ob}
     _repoint(scene, {o.name: None for o in old_objs if o.name not in matched}, notes)   # their part is gone
     old_name = old_collections[0].name if old_collections else None
+    wanted = _wanted_names(pairs_ob, new_objs)
     bpy.data.batch_remove([ob for ob in old_objs])
     bpy.data.batch_remove([me for me in old_meshes if me.users == 0])  # one by one was quadratic (0131 row 15)
     from . import hover, mesh_import
@@ -1034,6 +1123,7 @@ def _carry_over(context, st) -> dict:
     _put_back([(c, p) for c, p in aside if _alive(c)])       # not emptied (a child collection): back in place
     if old_name and new_root.users_collection and old_name not in bpy.data.collections:
         new_root.users_collection[0].name = old_name
+    _take_names(wanted)                          # task 0390 (0380 row 12): no ".001" names after an update
     copy_mod.after_root(new_root, kept_root)
     bpy.context.view_layer.update()
     lap("remove old")
@@ -1068,6 +1158,11 @@ def _carry_over(context, st) -> dict:
         s.report_notes.add().text = n
     for n in weld_notes:
         s.report_notes.add().text = n
+    if changed:                                  # task 0390 (0380 row 13): what changed shape, by name
+        line = s.report_notes.add()
+        line.text = changed_line([name for name, _uid in changed])
+        line.uid = CHANGED + "\n".join(uid for _name, uid in changed)
     kept = sum(1 for o, _n in pairs if o["kind"] == "part")
     s.report_title = f"Model updated: {plural(kept, 'part')} kept, {len(new_parts)} new, {len(missing)} missing"
-    return {"kept": kept, "new": len(new_parts), "missing": len(missing), "notes": notes, "root": new_root}
+    return {"kept": kept, "new": len(new_parts), "missing": len(missing), "changed": len(changed), "notes": notes,
+            "root": new_root}

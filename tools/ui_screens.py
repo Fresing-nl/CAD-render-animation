@@ -117,10 +117,22 @@ def s_import():
     return 1.0
 
 
+_UPDATING: list = []
+
+
 @step
 def s_wait_import():
     if bpy.context.scene.fresing.model_count == 0:
         log("waiting:", bpy.context.scene.fresing.last_message)
+        return "wait"
+    upd = os.environ.get("UISHOT_UPDATE")             # task 0390: a model update to this STEP, for its report
+    if upd and not bpy.context.scene.fresing.report_title:
+        if _UPDATING:
+            return "wait"
+        _UPDATING.append(upd)
+        root = mod("blender.build").model_roots(bpy.context.scene)[0]
+        with override():
+            log("update", bpy.ops.fresing.import_step(filepath=upd, quality="normal", update_root=root.name))
         return "wait"
     return 0.5
 
