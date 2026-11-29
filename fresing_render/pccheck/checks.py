@@ -7340,7 +7340,7 @@ def app_lessons(ctx):
             f"{time.time() - t1:.1f} s; nothing left running")
 
 
-@line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.290",
+@line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.288",
       what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
            "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "
            "the pack's learning project and a copy of it opens; without the pack nothing of it is listed")

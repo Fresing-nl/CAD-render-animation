@@ -78,13 +78,15 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
   (`MIN_LINES_FULL` 171), usage list (`fresing.learn_project` not counted as a use).
 
 **Not done, and why (no silent drops):**
-- **Cable looks** – the task says after 0376 has merged; 0376 was still running, so `cable_looks.py` is untouched and
-  `cable_look` keeps contract 0 (a pack row for it is left out as "needs a newer app"). Follow-up when 0376 is merged:
-  a dispatch in `cable_looks.apply` as `marine_looks.apply` has it (`assets_looks.group("cable_look:<KIND>")`).
+- **Cable looks** – 0376 merged (0.2.288) while this task ran, but a pack look cannot replace the code nodes there yet:
+  `web3d_drawn.py` reads the code look's named nodes (`NODE_PATTERN`, `NODE_YARN` … via `cable_looks.nodes_of`) to draw
+  the cable on the 3D page, and the tests read them too. So `cable_looks.py` is untouched and `cable_look` keeps
+  contract 0 (a pack row is left out as "needs a newer app"). Follow-up: decide with Flex / Web 3D what a pack cable
+  look must carry (the named nodes' numbers) before a dispatch like `marine_looks.apply`'s.
 - **No tour stop**: the pack's projects are not a tour set (the tour is built from code and has to give the same numbers
   with and without the pack); a stop would need a pack. The PC-check line `assets.small` covers it with the test pack.
-- **`lock.ALLOWED`**: `fresing.learn_project` is not in it (lock.py is 0388's this wave): in the Client view the Learn
-  window's other buttons are not allowed either. Add it after 0388 has merged if the Learn window should work there.
+- **Client view**: `fresing.learn_project` is allowed there by the `fresing.learn_` prefix (like Learn's other buttons;
+  it opens a new project, never changes the locked one); the allow-list count test went 152 → 153. `lock.py` untouched.
 - No screenshot of the Learn window: it is a function window drawn with the new rows; its drawing is tested with and
   without the pack (`test_the_learn_window_draws_with_and_without_the_pack`).
 
