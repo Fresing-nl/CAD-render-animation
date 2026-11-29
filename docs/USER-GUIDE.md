@@ -5639,7 +5639,7 @@ What counts:
   another one in one frame step. Between two frames every part moves on its own joint, the way the joints move it:
   a telescope section slides straight out of the one around it while the boom luffs, a cylinder's rod slides along
   its barrel. So a coarse animation (a pose every few frames) gives the same answer as a smooth one (before version
-  0.2.279 nested sections could show a few millimetres into each other between frames).
+  0.2.285 nested sections could show a few millimetres into each other between frames).
 - A rod deep in a long, thin bore (a cylinder or a pendant bar many metres long) is not mistaken for being inside the
   bar, also when the bar's wall is thinner than its mesh's facets.
 - A step that puts parts somewhere else at once on purpose is a cut, not a move: a **Put together** with nothing

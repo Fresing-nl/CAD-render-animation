@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.285 – 29 Nov 2026 – Clash check: rods in long bores, joints between frames, overlaps in the model itself (task 0378)
+
+- **No more false clashes of a rod deep in a long, thin bore.** Where a cylinder's wall is thinner than the facets of
+  its round faces, a rod end far inside its barrel could read as "inside the wall". The check now looks again with
+  rays where the nearest face disagrees with the faces around it: the 12 built-in cranes' barrels and rods are clean.
+- **Parts that ride on moving joints are followed along their joints between frames.** Nested telescope sections no
+  longer show a few millimetres into each other between frames; a real clash still shows.
+- **Overlaps in the model itself.** A new fold under 6 Animation > Clash check lists parts that already overlap in the
+  model as drawn (not by the motion), once per pair, as "in the model itself". Tick **Check overlaps in the model
+  itself** to look at every standing pair; fasteners in their holes and faces that only touch are left out.
+
 ## 0.2.284 – 29 Nov 2026 – The animation keeps your own key changes (task 0387)
 
 - **A key you changed by hand stays.** Until now a key of a built animation that you changed in the Graph Editor was

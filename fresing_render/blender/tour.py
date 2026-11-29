@@ -3269,7 +3269,7 @@ def clash_arms(scene, a, seconds: float = 1.0) -> None:
         _joint_step(a, name, k * seconds, seconds, math.radians(deg))
 
 
-@tour_set("clash", "Clash check", "test_clash.step", added="0.2.53", changed="0.2.279")
+@tour_set("clash", "Clash check", "test_clash.step", added="0.2.53", changed="0.2.285")
 def build_clash(b: Build):
     sc = b.scene
     _look("PRODUCT")
@@ -5714,7 +5714,7 @@ stop("clash", MOTION, "clash", "Clash check: two arms meet",
      "lists ARM.A × ARM.B, deepest 6.0 mm at the last frame; that row is clicked: both arms are selected and drawn "
      "red in the 3D view (their own colour stays in renders). The pins the arms turn on are not listed, also not "
      "under 'In the model itself' (no such list shows).", where="6 Animation > Clash check",
-     since="0.2.53", changed="0.2.279", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_clash,
+     since="0.2.53", changed="0.2.285", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_clash,
      setup=_clash_setup)
 
 stop("sequence", MOTION, "sequence", "Assembly sequence",
