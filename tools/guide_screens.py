@@ -1311,6 +1311,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 if MODE == "flex_panels":
                     fx.set_up_test_hoses(sc)
                     sc.fresing.flex[0].hose_kind = "HYDRAULIC"         # task 0243: Kind · Colour · Size shown
+                    sc.fresing.flex[0].id_band = "RED"                 # task 0376: the ID band row
                 else:
                     fx.set_up_test_chains(sc)
             sc.fresing.flex_index = 0

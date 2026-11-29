@@ -287,6 +287,11 @@ For showing a finished project, or handing the PC to someone who should only loo
   show the Info area instead, within a tenth of a second;
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> never frees a part or the camera, also right after an import, and never takes the project
   out of the Client view (undo of earlier work still happens; only the Workspace switcher leaves the Client view);
+- a **Lead motion** (top bar) can move the machine over a built animation: the animation is set aside while you
+  move it, and **Back to start** (the button where Play stood) puts it back; while an animation plays the button
+  says **Pause**;
+- what you need to know – a project from a newer app (look only), a lead motion that set the animation aside – shows
+  under **Live preview** in the left panel, in every workspace;
 - <kbd>X</kbd> and <kbd>Delete</kbd> do nothing, also with <kbd>Shift</kbd>, and a part that was selected before you
   switched is no longer selected;
 - File > Save As, Import and Export are off;
@@ -2751,6 +2756,14 @@ numbers at once.
 - The sizes without a public standard (cables, sleeves, drag chains) are invented round numbers, not a maker's
   catalogue.
 
+<a id="flex-id-band"></a>
+**ID band.** A hydraulic hose has one more choice under Size: **ID band** – None, red, yellow, blue, green or white.
+It draws a coloured band round the hose near each end, as makers mark hoses to tell circuits apart (the band starts
+about 1.2 × the hose's Ø from the fitting and is as wide; at least 20 mm). It is part of the hose's look – no extra
+part – so hoses with different bands still share one material in 3 Looks, and the band shows in renders, the render
+queue and the Client view. The 3D web page shows the hose kinds' plain colour (no printed line, braid, sleeve wrap or
+band yet).
+
 <a id="flex-avoid"></a>
 #### Avoid other parts
 
@@ -2815,8 +2828,21 @@ A drag chain the app draws (drawn with **Draw drag chain**, or a CAD chain that 
 Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 25 x 50": inside height
 x inside width, in mm) sets the link's width, height and length and the bend radius nearest the one it has; the
 number of links changes so the chain keeps its length. A drawn chain keeps a bend no bigger than half the gap
-between its brackets (a bigger one could not come back to the moving bracket). A chain of real CAD links keeps its
-links' own shape: it has no type or size. A drawn chain starts as an open chain of the nearest size.
+between its brackets (a bigger one could not come back to the moving bracket). A drawn chain starts as an open chain
+of the nearest size.
+
+<a id="chain-fill"></a>
+**Cables inside.** An open, half-open or steel chain the app draws is drawn with a row of cables inside (dark grey,
+as many as fit side by side; two rows in a tall chain), so it does not look empty – they run from the fixed bracket
+to the moving one and roll with the chain. Untick **Cables inside** (under Size) to draw it empty, for example when
+the CAD model has its own hoses in it. A closed chain hides them (the tick is grey). New chains start with it on;
+a chain from an older project keeps its look until you tick it. The cables are one material, the group "Cables in
+drag chains" in 3 Looks.
+
+<a id="chain-cad-links"></a>
+**A chain of real CAD links** keeps its links' own shape: it has no type or size. The panel says what was read from
+the links – "Read from its links: link 40 mm, 60 x 20 mm (width x height), bend 80 mm" – and the nearest standard
+size, as a guide when you draw a chain like it.
 
 <a id="cables"></a>
 ### Cables and paths
@@ -2903,8 +2929,16 @@ metres of cable paid out, so the same cable can be moved by hand in 4 Motion, li
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
 **Custom**. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
-of the colour). **Own look** (every cable from before this version) keeps the look you picked. A rope too thick for
-its sheaves says so: "bends tighter than its smallest bend … at SHEAVE 2" – pick a thinner size or bigger sheaves.
+of the colour). **Own look** (every cable from before this version) keeps the look you picked.
+
+<a id="cable-cad-rope"></a>
+**A wire rope read from CAD** keeps the diameter the CAD part has (when it lies within the table, 6 … 64 mm): its
+Size reads **As measured in the CAD file**, and the smallest bend follows the rope rule (10 × Ø: a sheave at least
+20 × the rope's Ø). The sheaves the CAD model itself wraps the rope round are its designer's choice: they are not
+judged by that rule, so a new rope kind brings no warning there. A smallest bend you type yourself, a drawn cable
+and sheaves the rope only reaches in the motion are checked, and the warning says which rope and sheave it checked:
+"bends tighter than its smallest bend (MBR 240 mm) at 'SHEAVE 2': 180 mm (Ø 24.0 mm rope, sheave D/d 15.0; the rule
+asks at least 20)" – pick a thinner size or bigger sheaves.
 
 **The look**
 

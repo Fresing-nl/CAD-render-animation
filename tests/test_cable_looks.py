@@ -343,7 +343,8 @@ def test_material_is_built_by_the_apps_own_path(scene):
         assert t.ob.material_slots[0].material is mat
         nodes = CL.nodes_of(mat)
         want = {CL.NODE_ATTR, CL.NODE_PAY, CL.NODE_LOOK, CL.NODE_PATTERN, CL.NODE_HAS}
-        own = {"ROPE": {CL.NODE_WIRES}, "SERVED": {CL.NODE_YARN, CL.NODE_PAINT}}.get(kind, set())
+        own = {"ROPE": {CL.NODE_WIRES}, "SERVED": {CL.NODE_YARN, CL.NODE_PAINT},
+               "HOSE": {CL.NODE_BAND}}.get(kind, set())                    # (task 0376: the hose's ID band)
         assert set(nodes) == want | own
         a, p, lk = nodes[CL.NODE_ATTR], nodes[CL.NODE_PAY], nodes[CL.NODE_LOOK]
         assert (a.attribute_type, a.attribute_name) == ("GEOMETRY", "fr_cable")
@@ -378,7 +379,8 @@ def _only_nodes_both_engines_know(mat):
                    for n in nodes)
     assert mat.node_tree.animation_data is None                                   # no drivers inside the material
     served = CL.NODE_YARN in nodes                                                # + yarn, band, their colours
-    assert sum(n.bl_idname == "ShaderNodeAttribute" for n in nodes) == (7 if served else 3)
+    hose = CL.NODE_BAND in nodes                                                  # + the ID band and the length
+    assert sum(n.bl_idname == "ShaderNodeAttribute" for n in nodes) == (7 if served else 5 if hose else 3)
 
 
 def test_stripes_move_by_exactly_the_paid_out_length(scene, tmp_path):

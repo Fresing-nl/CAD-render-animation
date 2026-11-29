@@ -68,7 +68,9 @@ MOD = "FR flex"                         # the modifier's name on a flex part
 SHAPES = "FR flex shapes"
 COLLECTION = "Flex parts"
 TREES = {"HOSE": "FR flex hose", "LINK": "FR flex link", "CHAIN": "FR flex chain"}
-VERSION = 3                             # of the node trees (3: the hose has fr_cable, task 0243): an older tree is made again
+VERSION = 4                             # of the node trees (3: the hose has fr_cable, task 0243; 4: the hose's
+#                                         length for its ID band, the cables inside an open chain, task 0376): an older
+#                                         tree is made again
 POINTS = 33                             # centreline points of a hose (what the solver gives)
 DRAWN = POINTS + 2                      # … and what is kept: one more point close to each end (see ``_with_ends``)
 END_SHARE = 0.25                        # that point lies this share of the first (last) piece from the end
@@ -86,11 +88,14 @@ _FRAMES, _PER, _FIRST = "fr_flex_frames", "fr_flex_per", "fr_flex_first"       #
 _ENDS, _ENDS_OBS, _ENDS_FIRST = "fr_flex_ends", "fr_flex_ends_obs", "fr_flex_ends_first"   # the places read at Build
 _INPUTS = (("Shapes", "NodeSocketObject"), ("First", "NodeSocketInt"), ("Frames", "NodeSocketInt"),
            ("Per frame", "NodeSocketInt"), ("Offset", "NodeSocketInt"), ("Count", "NodeSocketInt"),
-           ("Radius", "NodeSocketFloat"), ("Link", "NodeSocketObject"))
+           ("Radius", "NodeSocketFloat"), ("Link", "NodeSocketObject"),
+           # task 0376 row B: the cables inside an open chain (core/flex_chain.fill_layout; Fill 0 = none)
+           ("Pitch", "NodeSocketFloat"), ("Fill", "NodeSocketInt"), ("Fill rows", "NodeSocketInt"),
+           ("Fill size", "NodeSocketFloat"), ("Fill gap", "NodeSocketFloat"), ("Fill gap y", "NodeSocketFloat"))
 
 # runtime only: nothing here outlives undo, redo or a file load, and no Blender object is kept
 _STATE = {"busy": 0, "last": {}, "arrays": {}, "solves": 0, "steps": 0, "inputs": {}, "read": None, "solved": {},
-          "moved_rigid": 0, "motion_scene": None, "seed": {}}
+          "moved_rigid": 0, "motion_scene": None, "seed": {}, "sizes": {}}
 RIGID_TOL = 2e-5                        # m (and rad): the two end parts kept their places to each other (float32)
 GRAVITY_TURN = math.radians(0.5)        # a hose moved as a whole may turn this far against gravity (task 0121)
 MOTION_WAIT = 0.4                       # s: a vessel-motion slider rests this long before the hoses are baked again
@@ -659,6 +664,7 @@ def add_chain(scene, links: list, part=None):
     item = s.flex.add()
     with _quiet(item):
         item.name = _unique(scene, base or "Drag chain")
+        item.fill_cables = part is not None       # task 0376: the app draws the links: cables inside
     _store_chain(item, geo, part)
     s.flex_index = len(s.flex) - 1
     _rebuild(scene)
@@ -1020,6 +1026,7 @@ def draw_chain(scene, fixed: dict, moving: dict, name: str = "", flip: bool = Fa
         item.radius, item.pitch, item.width, item.height = radius, pitch, width, height
         item.mode = "STRAIGHT"
         item["flip"] = bool(flip)
+        item.fill_cables = True                   # task 0376: a new chain has cables inside
     item = s.flex[index]
     with _quiet(item):
         item.count = _chain_size(scene, item)["count"]
@@ -1238,6 +1245,87 @@ def _made_link(scene, item):
     return ob
 
 
+def cad_link_size(item) -> dict | None:
+    """Task 0376 row E: what a chain of CAD links is, read from the links themselves – {"pitch", "width", "height",
+    "radius"} in m (width across the chain, height = the thickness of one run, from the links' meshes put in their
+    pin frames), and the nearest standard size of the open-chain table ("nearest": its label). None for a chain the
+    app draws, or when the links cannot be read."""
+    if item.kind != "CHAIN" or item.made_links:
+        return None
+    obs = [ob for ob in link_objects(item) if ob is not None]
+    key = (item.link_uids, tuple(ob.name for ob in obs), round(float(item.pitch), 7), round(float(item.radius), 7))
+    hit = _STATE["sizes"].get(item.name)
+    if hit is not None and hit[0] == key:
+        return hit[1]
+    pts = []
+    try:
+        for ob in obs[:8]:                     # (the links of one chain are alike: a few say it)
+            if LOCAL not in ob or ob.type != "MESH" or ob.data is None or not len(ob.data.vertices):
+                continue
+            local = np.array(ob[LOCAL], dtype=float).reshape(4, 4)
+            v, _t = _mesh_arrays(ob.data)
+            pts.append(_at(local, v))
+    except (ReferenceError, ValueError):
+        pts = []
+    out = None
+    if pts:
+        width, height = CH.link_size(np.concatenate(pts))
+        if width > 0.0 and height > 0.0:
+            from ..core import flex_kinds
+            near = flex_kinds.nearest_size("OPEN", width=width)
+            out = {"pitch": float(item.pitch), "width": width, "height": height, "radius": float(item.radius),
+                   "nearest": near.label if near is not None else ""}
+    _STATE["sizes"][item.name] = (key, out)
+    return out
+
+
+FILL_FLAG = "fr_chain_fill"              # (inside the chain's node tree only: the cables' faces)
+FILL_GROUP = "Cables in drag chains"     # task 0376 row B: the cables drawn inside open chains (material slot 1)
+FILL_MATERIAL = ("plastic_matte", "#3C3F44")
+
+
+def fill_on(item) -> bool:
+    """Task 0376 row B: are cables drawn inside this chain? An app-made chain of an open type (open, half-open,
+    steel) with "Cables inside" ticked – new chains have it, older projects' chains keep their look."""
+    return (item.kind == "CHAIN" and bool(item.made_links) and bool(getattr(item, "fill_cables", False)) and
+            link_type(item) in CH.FILL_TYPES)
+
+
+def fill_of(item) -> CH.Fill:
+    """The cables inside this chain (none when ``fill_on`` is False)."""
+    if not fill_on(item):
+        return CH.Fill()
+    return CH.fill_layout(link_type(item), float(item.width), float(item.height))
+
+
+def _fill_material():
+    from . import materials
+    return materials.ensure_material(FILL_GROUP, *FILL_MATERIAL)
+
+
+def _fill_slot(ob, on: bool) -> None:
+    """The chain part's material slot 1 holds the cables' material while it has cables inside (an object slot, as
+    slot 0: the part's own mesh keeps no material)."""
+    try:
+        if ob.type != "MESH" or ob.data is None:
+            return
+        if not on:
+            if len(ob.material_slots) > 1 and ob.material_slots[1].material is not None and \
+                    ob.material_slots[1].material.name == "FR " + FILL_GROUP:
+                ob.material_slots[1].material = None
+            return
+        while len(ob.material_slots) < 2:
+            ob.data.materials.append(None)
+        slot = ob.material_slots[1]
+        if slot.link != "OBJECT":
+            slot.link = "OBJECT"
+        mat = _fill_material()
+        if slot.material is not mat:
+            slot.material = mat
+    except ReferenceError:
+        pass
+
+
 def _remove_made_link(item) -> None:
     ob = bpy.data.objects.get(_made_link_name(item)) if _made_link_name(item) else None
     if ob is None:
@@ -1364,8 +1452,9 @@ def _build_hose(ng) -> None:
     b.link(kind.outputs[0], fine.inputs[0])
     fine.inputs["Resolution"].default_value = SMOOTH
     # task 0243: the attribute the hose patterns read (blender/cable_looks.py): (cos φ, sin φ, metres along)
-    from . import paths
+    from . import cable_looks, paths
     path, along = paths._capture(b, fine.outputs[0], _sock(b.new("GeometryNodeSplineParameter").outputs, "Length"))
+    path, total = paths._capture(b, path, b.new("GeometryNodeSplineLength").outputs["Length"])   # task 0376: ID band
     circle = b.new("GeometryNodeCurvePrimitiveCircle")
     circle.inputs["Resolution"].default_value = SIDES
     b.link(gin.outputs["Radius"], circle.inputs["Radius"])
@@ -1375,7 +1464,12 @@ def _build_hose(ng) -> None:
     b.link(path, tube.inputs["Curve"])
     b.link(profile, tube.inputs["Profile Curve"])
     tube.inputs["Fill Caps"].default_value = True
-    b.link(_slot(b, _shade(b, paths.store_look_attribute(b, tube.outputs[0], share, along))), gout.inputs[0])
+    looked = paths.store_look_attribute(b, tube.outputs[0], share, along)
+    store = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="POINT")
+    store.inputs["Name"].default_value = cable_looks.LEN_ATTR
+    b.link(looked, store.inputs["Geometry"])
+    b.link(total, _sock(store.inputs, "Value"))
+    b.link(_slot(b, _shade(b, store.outputs[0])), gout.inputs[0])
 
 
 def _shade(b: _Nodes, geometry):
@@ -1435,7 +1529,8 @@ def _build_chain(ng) -> None:
     b = _Nodes(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     shapes = _shapes_geometry(b, gin)
-    line, index = _line(b, gin, _moment(b, gin))
+    base = _moment(b, gin)
+    line, index = _line(b, gin, base)
     place = b.new("GeometryNodeSetPosition")
     b.link(line, place.inputs["Geometry"])
     b.link(_sample(b, shapes, index), place.inputs["Position"])
@@ -1447,7 +1542,112 @@ def _build_chain(ng) -> None:
     b.link(_rotation(b, _sample(b, shapes, index, "fr_x"), _sample(b, shapes, index, "fr_z")), inst.inputs["Rotation"])
     real = b.new("GeometryNodeRealizeInstances")
     b.link(inst.outputs[0], real.inputs[0])
-    b.link(_slot(b, _move(b, real.outputs[0], _to_own_space(b))), gout.inputs[0])
+    both = b.new("GeometryNodeJoinGeometry")
+    b.link(_slot(b, real.outputs[0]), both.inputs[0])
+    b.link(_fill(b, gin, shapes, base), both.inputs[0])
+    # the cables' faces take slot 1 (set after the join: a join maps each piece's material list into one)
+    flag = b.new("GeometryNodeInputNamedAttribute", data_type="BOOLEAN")
+    flag.inputs["Name"].default_value = FILL_FLAG
+    slot = b.new("GeometryNodeSetMaterialIndex")
+    b.link(both.outputs[0], slot.inputs["Geometry"])
+    b.link(_sock(flag.outputs, "Attribute"), slot.inputs["Selection"])
+    slot.inputs["Material Index"].default_value = 1
+    drop = b.new("GeometryNodeRemoveAttribute")
+    b.link(slot.outputs[0], drop.inputs["Geometry"])
+    drop.inputs["Name"].default_value = FILL_FLAG
+    b.link(_move(b, drop.outputs[0], _to_own_space(b)), gout.inputs[0])
+
+
+def _fill(b: _Nodes, gin, shapes, base):
+    """Task 0376 row B: the cables inside an open chain – ``Fill`` x ``Fill rows`` round tubes of Ø ``Fill size``,
+    ``Fill gap`` / ``Fill gap y`` apart (core/flex_chain.fill_layout), swept along the link middles (each pin + half
+    a link along its x) from the fixed end's pin to the moving end's, across the chain along each link's z. Their
+    faces are marked ``FILL_FLAG`` (they take material slot 1, ``FILL_MATERIAL``). ``Fill`` 0: nothing."""
+    # the path: Count + 1 points – pin k for k < Count, and the last link's far pin (its pin + x · pitch)
+    line = b.new("GeometryNodeMeshLine")
+    plus = b.new("FunctionNodeIntegerMath", operation="ADD")
+    b.link(gin.outputs["Count"], plus.inputs[0])
+    plus.inputs[1].default_value = 1
+    some = b.new("FunctionNodeIntegerMath", operation="MINIMUM")      # no cables: no path either (an empty profile
+    b.link(gin.outputs["Fill"], some.inputs[0])                       # would leave the bare line of the path)
+    some.inputs[1].default_value = 1
+    points = b.new("FunctionNodeIntegerMath", operation="MULTIPLY")
+    b.link(plus.outputs[0], points.inputs[0])
+    b.link(some.outputs[0], points.inputs[1])
+    b.link(points.outputs[0], line.inputs["Count"])
+    line.inputs["Offset"].default_value = (0.0, 0.0, 0.0)
+    own = b.new("GeometryNodeInputIndex")
+    last = b.new("FunctionNodeIntegerMath", operation="SUBTRACT")
+    b.link(gin.outputs["Count"], last.inputs[0])
+    last.inputs[1].default_value = 1
+    k = b.new("FunctionNodeIntegerMath", operation="MINIMUM")
+    b.link(own.outputs[0], k.inputs[0])
+    b.link(last.outputs[0], k.inputs[1])
+    at = b.new("FunctionNodeIntegerMath", operation="ADD")
+    b.link(base, at.inputs[0])           # the slice's first point at the frame shown
+    b.link(k.outputs[0], at.inputs[1])
+    beyond = b.new("FunctionNodeCompare", data_type="INT", operation="GREATER_THAN")
+    b.link(own.outputs[0], _sock(beyond.inputs, "A"))
+    b.link(last.outputs[0], _sock(beyond.inputs, "B"))
+    reach = b.new("ShaderNodeMath", operation="MULTIPLY")
+    b.link(beyond.outputs[0], reach.inputs[0])
+    b.link(gin.outputs["Pitch"], reach.inputs[1])
+    ahead = b.new("ShaderNodeVectorMath", operation="SCALE")
+    b.link(_sample(b, shapes, at.outputs[0], "fr_x"), ahead.inputs[0])
+    b.link(reach.outputs[0], ahead.inputs["Scale"])
+    pos = b.new("ShaderNodeVectorMath", operation="ADD")
+    b.link(_sample(b, shapes, at.outputs[0]), pos.inputs[0])
+    b.link(ahead.outputs[0], pos.inputs[1])
+    place = b.new("GeometryNodeSetPosition")
+    b.link(line.outputs["Mesh"], place.inputs["Geometry"])
+    b.link(pos.outputs[0], place.inputs["Position"])
+    across = b.new("GeometryNodeCaptureAttribute", domain="POINT")
+    across.capture_items.new("VECTOR", "Across")
+    b.link(place.outputs[0], across.inputs["Geometry"])
+    b.link(_sample(b, shapes, at.outputs[0], "fr_z"), across.inputs["Across"])
+    curve = b.new("GeometryNodeMeshToCurve")
+    b.link(across.outputs["Geometry"], curve.inputs["Mesh"])
+    kind = b.new("GeometryNodeCurveSplineType", spline_type="CATMULL_ROM")
+    b.link(curve.outputs[0], kind.inputs["Curve"])
+    fine = b.new("GeometryNodeSetSplineResolution")
+    b.link(kind.outputs[0], fine.inputs[0])
+    fine.inputs["Resolution"].default_value = 4
+    normal = b.new("GeometryNodeSetCurveNormal")
+    normal.inputs["Mode"].default_value = "Free"
+    b.link(fine.outputs[0], normal.inputs["Curve"])
+    b.link(across.outputs["Across"], normal.inputs["Normal"])
+    # the profile: a grid of circles (x = across the chain, y = towards the moving run)
+    grid = b.new("GeometryNodeMeshGrid")
+    for a, bb, name in (("Fill", "Fill gap", "Size X"), ("Fill rows", "Fill gap y", "Size Y")):
+        n1 = b.new("ShaderNodeMath", operation="SUBTRACT")
+        b.link(gin.outputs[a], n1.inputs[0])
+        n1.inputs[1].default_value = 1.0
+        span = b.new("ShaderNodeMath", operation="MULTIPLY")
+        b.link(n1.outputs[0], span.inputs[0])
+        b.link(gin.outputs[bb], span.inputs[1])
+        b.link(span.outputs[0], grid.inputs[name])
+    b.link(gin.outputs["Fill"], grid.inputs["Vertices X"])
+    b.link(gin.outputs["Fill rows"], grid.inputs["Vertices Y"])
+    ring = b.new("GeometryNodeCurvePrimitiveCircle")
+    ring.inputs["Resolution"].default_value = 10
+    half = b.new("ShaderNodeMath", operation="MULTIPLY")
+    b.link(gin.outputs["Fill size"], half.inputs[0])
+    half.inputs[1].default_value = 0.5
+    b.link(half.outputs[0], ring.inputs["Radius"])
+    rings = b.new("GeometryNodeInstanceOnPoints")
+    b.link(grid.outputs["Mesh"], rings.inputs["Points"])
+    b.link(ring.outputs["Curve"], rings.inputs["Instance"])
+    profile = b.new("GeometryNodeRealizeInstances")
+    b.link(rings.outputs[0], profile.inputs[0])
+    tube = b.new("GeometryNodeCurveToMesh")
+    b.link(normal.outputs[0], tube.inputs["Curve"])
+    b.link(profile.outputs[0], tube.inputs["Profile Curve"])
+    tube.inputs["Fill Caps"].default_value = True
+    mark = b.new("GeometryNodeStoreNamedAttribute", data_type="BOOLEAN", domain="FACE")
+    mark.inputs["Name"].default_value = FILL_FLAG
+    b.link(_shade(b, tube.outputs[0]), mark.inputs["Geometry"])
+    _sock(mark.inputs, "Value").default_value = True
+    return mark.outputs[0]
 
 
 _BUILDERS = {"HOSE": _build_hose, "LINK": _build_link, "CHAIN": _build_chain}
@@ -1653,10 +1853,15 @@ def _sync(scene) -> None:
             if mod.node_group != tree:
                 mod.node_group = tree
                 changed = True
+            fill = fill_of(it) if kind == "CHAIN" else CH.Fill()
             values = {"Shapes": sh, "First": first, "Frames": frames, "Per frame": per,
                       "Offset": int(it.offset) + (k if kind == "LINK" else 0),
                       "Count": 1 if kind == "LINK" else int(it.points),
-                      "Radius": 0.5 * float(it.diameter), "Link": link}
+                      "Radius": 0.5 * float(it.diameter), "Link": link,
+                      "Pitch": float(it.pitch), "Fill": int(fill.cols), "Fill rows": int(fill.rows),
+                      "Fill size": float(fill.size), "Fill gap": float(fill.gap_z), "Fill gap y": float(fill.gap_y)}
+            if kind == "CHAIN":
+                _fill_slot(ob, fill.cols > 0)
             for name, value in values.items():
                 changed |= _put(mod, ins[name], value)
             if not (mod.show_viewport and mod.show_render):
@@ -2746,6 +2951,7 @@ def forget() -> None:
     _STATE["solved"].clear()
     _STATE["arrays"].clear()
     _STATE["inputs"].clear()
+    _STATE["sizes"].clear()
     _STATE["read"] = None
 
 
