@@ -225,7 +225,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   3. **Merge `main` once + raise the version** to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
-  4. **Green:** fast-forward `main` (a reuse run publishes the release).
+  4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim: do
+     not fast-forward), then fast-forward `main` (a reuse run publishes the release).
   5. **Unclaim:** `python3 tools/ci_status.py --unclaim` right after the fast-forward, then the report push.
 
   **A worker never ends its turn while it holds the version claim** (task 0400; owner 29 Nov: 0389 sat 63 min after its
@@ -235,8 +236,12 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   it is 0 or 1; never move the wait to the background and stop. Every run's precheck warns on GitHub when the claim is
   held more than 20 minutes after its branch's run went green and `main` does not have it (`--claimed` shows it too).
 
-  A claim older than 90 min with no push on its branch (`--claimed` says so): ask the owner (the session may have
-  stopped) – never take it over. A lead sentence for a new task never fixes a version number in advance.
+  **A claim runs out by itself (task 0438):** older than 45 min, no push on its branch for 45 min, no run of its branch
+  queued or going, and `main` without its branch's head – the next `--claim` takes it over (the next free number; a
+  line "took over from task NNNN …" under the claim). A claim whose task merged but never unclaimed (0382, 30 Nov) is
+  freed by the next `--claim`. The old holder's `--wait` and `--check` then say "You lost the version claim …" and exit
+  3: do not fast-forward; claim again once your branch is green (a new number). `--unclaim --force` is for the lead
+  only. A lead sentence for a new task never fixes a version number in advance.
 - **A red run:** read the failing step with `ci_status.py` (do not re-run blindly). Run **the failing groups
   locally**, fix everything you find and push **once**. Never push one fix at a time: each push cancels the running
   run, and that run has already held runners other tasks were waiting for (28 Nov: 0347 pushed 7× in an hour). A
@@ -995,6 +1000,7 @@ python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383)
 python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (section 2, "One merge at a time")
+python3 tools/ci_status.py --check              # do I still hold the claim? exit 3 = lost (task 0438) – before the fast-forward
 python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```
 
@@ -1106,12 +1112,18 @@ small render of every item shows no pink and no black. OK / one line per problem
   0341 → 0287; **0345** (parts keep their identity through a model update); **0352** compatibility kit; **0353**
   format number on outputs; 0344's groundwork; the build tasks of **0305** (animation panel, exploded views) and
   **0286** (libraries) after the owner's picks. New features that only add data may come after the baseline.
+- **A new saved field** (a setting of a property group on a saved datablock, or an `fr_` key written in code; task
+  0416a): `python3 tools/compat_fields.py --record` (the venv's Python), then mark it in `tests/data/compat/fields.json`
+  as choice / derived / stamp / name – before your claim. The file also freezes every enum's item numbers (Blender
+  stores the number) and every default (Blender does not store one): new items only at the end; a changed number or
+  default is re-recorded before the baseline and needs a chain step after it (`tests/test_compat_fields.py`).
 - **Keep saved data small (owner 25 Nov 22:5x).** A project stores the user's choices and work (model link, joints,
   keys, looks picked, settings); everything that can be worked out again – bakes, caches, meshes made by the app,
   liquid, cable shapes, baked lights – is rebuilt from those choices, never upgraded. New saved data gets a name in the
   project's format list (0352) and an upgrade step when it changes; derived data gets none.
 - **Project format and the upgrade chain (task 0352).** Every save stamps each local scene with `fr_format`
-  (`core/compat.FORMAT`) and `fr_saved_by` (the app version) – plain custom properties, readable by any version.
+  (`core/compat.FORMAT`) and `fr_app_version` (the app version; `fr_saved_by` before task 0416a, still read) – plain custom
+  properties, readable by any version.
   **From the baseline on:** a change in what a project stores (a new, renamed or re-meant choice) = raise `FORMAT` by
   one + ONE step in `core/compat.STEPS` (from the old number to the new one; it runs once per file with the scenes
   below it, touches shared data once, is safe to run again – the chain stops at a failing step and retries at the next

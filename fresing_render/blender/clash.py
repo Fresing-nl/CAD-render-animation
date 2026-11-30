@@ -501,6 +501,7 @@ CARRIERS_BIG = 4                         # carriers tried for a turning body: th
 CARRIERS_NEAR = 12                       # … and the smallest ones
 POLISH = 2                               # the deepest few sampled points are moved to the deepest spot nearby
 MODEL_PAIRS = 4000                       # pairs inside one body measured at most (task 0378), the deepest boxes first
+MODEL_FINE = 40                          # of those in each other, the deepest measured closely (task 0425)
 QUICK = 96                               # corners tried first when one deep point is enough
 
 
@@ -1947,28 +1948,48 @@ class Check:
                 uses[x] = uses.get(x, 0) + 1
         had = set(self.meshes.keys())
         t = self.times[0]
-        out = []
+
+        def release(p, q):
+            for x in (self.mesh_key[p], self.mesh_key[q]):
+                uses[x] -= 1
+                if not uses[x] and x not in had:
+                    self.meshes.drop(x)
+        hits = []
         for _o, p, q in found:
             mp, mq = self.mats[0, p], self.mats[0, q]
             rel = np.linalg.inv(mp) @ mq
+            d = 0.0
             if not self._big(p, q) or self._separation(p, q, rel, self.depth) <= 0.0:
                 self.model_tests += 1
                 nr, self.near = self.near, 0.0
                 try:
                     d, _g = self._narrow(p, q, t, rel, (), (), enough=self.depth)
-                    if d > self.depth:
-                        d = max(d, self._narrow(p, q, t, rel, (), (), fine=True)[0])
+                    if d > self.depth:              # in each other: the whole (coarse) look for how deep
+                        d = max(d, self._narrow(p, q, t, rel, (), ())[0])
                 finally:
                     self.near = nr
-                if d > self.depth:
-                    f = int(math.floor(t + 1e-6))
-                    r = core.Row("MODEL", self.labels[p], self.labels[q], f, f, t, d, [core.Hit(t, d, 0.0)])
-                    r.names = (self.names[p], self.names[q])
-                    out.append(r)
-            for x in (self.mesh_key[p], self.mesh_key[q]):
-                uses[x] -= 1
-                if not uses[x] and x not in had:
-                    self.meshes.drop(x)
+            if d > self.depth:
+                hits.append((d, p, q, rel))
+            release(p, q)
+        # task 0425: the closer look (``fine``, ~75 ms a pair on the stress model: 29 of the 36 s of 394 rows) only for
+        # the deepest ``MODEL_FINE`` – the rest keep the coarse depth, which is never deeper than the truth. Their
+        # meshes are made again from the kept numbers and let go after
+        hits.sort(key=lambda h: (-h[0], h[1], h[2]))
+        out = []
+        for k, (d, p, q, rel) in enumerate(hits):
+            if k < MODEL_FINE:
+                nr, self.near = self.near, 0.0
+                try:
+                    d = max(d, self._narrow(p, q, t, rel, (), (), fine=True)[0])
+                finally:
+                    self.near = nr
+                for x in (self.mesh_key[p], self.mesh_key[q]):
+                    if x not in had:
+                        self.meshes.drop(x)
+            f = int(math.floor(t + 1e-6))
+            r = core.Row("MODEL", self.labels[p], self.labels[q], f, f, t, d, [core.Hit(t, d, 0.0)])
+            r.names = (self.names[p], self.names[q])
+            out.append(r)
         return out
 
     def _program_rows(self) -> list:
@@ -2029,9 +2050,11 @@ def save(scene, run: Check) -> bool:
     c.rows.clear()
     clash_rows = [r for r in run.rows if r.kind == "CLASH"]
     model_rows = list(getattr(run, "model_rows", []))
-    for r in run.rows[:core.MAX_ROWS] + model_rows[:core.MAX_ROWS]:
+    listed = [(r, 1) for r in run.rows[:core.MAX_ROWS]] + core.grouped_model_rows(model_rows, core.MAX_ROWS)
+    for r, pairs in listed:
         it = c.rows.add()
         it.kind = r.kind
+        it.pairs = pairs                 # task 0425: a group of model rows – its size on its first row, 0 on the rest
         it.part_a, it.part_b = r.names
         it.label_a, it.label_b = r.a, r.b
         it.frame_from, it.frame_to = r.frame_from, r.frame_to

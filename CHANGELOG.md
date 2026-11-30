@@ -5,6 +5,65 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.301 – 30 Nov 2026 – Built-in cranes without overlaps; model overlaps grouped (task 0425)
+
+- **The app's own cranes and test loads are drawn clean.** "Overlaps in the model itself" (6 Animation > Clash check)
+  found 17 overlaps in the built-in AT-40 (the cab 380 mm in the chassis, the hook in its block …), hundreds in the
+  crawler cranes (lacing in the chords) and 12 in the test loads (container corner castings, IBC eyes). All 12 built-in
+  cranes and the test loads now have none. The cranes look the same; a few parts sit a little differently (the cab and
+  bonnet on the chassis, the hook block's neck shorter).
+- **Overlaps in the model itself are grouped by part names**: "PL15 GUSSET × HANDRAIL SECTION: 4 pairs", the group with
+  the deepest pair first (copy numbers, frame-member lengths and item codes do not count). Click a row to see its
+  deepest pair; tick **Every pair** to list each pair. The stress test model's 394 rows are now 68.
+- **The check with "Overlaps in the model itself" is quicker**: on the stress test model 55–65 s → 35 s (only the 40
+  deepest pairs are measured closely).
+
+## 0.2.300 – 30 Nov 2026 – Client view lock round 3 (task 0421)
+
+- **H, Shift+H and Alt+H in the Client view** hide the part under the mouse, show only that part, and show everything
+  again – in the view only, like the right-click menu. Renders and the saved project stay as they were, and the joint
+  and cylinder helpers never show.
+- **Show all brings every part back**, also parts hidden with Blender's own hide keys before (a project saved empty
+  that way gets its parts back).
+- **Stray Blender keys do nothing** outside Full access: Shift+F1 … Shift+F12 (other editors – Shift+F5 still brings
+  back the 3D view), Ctrl+G, Ctrl+L, Shift+S and F9. In the Client view also T, N and Ctrl+Space.
+- **F11** says "No picture yet in this session: F12 renders one" instead of opening an empty window.
+- **Space after a lead motion** in the Client view goes back to the start, puts the animation back and plays it.
+- **Measure > Size works in the Client view:** the size of the part you clicked last, or of the whole model.
+
+## 0.2.299 – 30 Nov 2026 – Never save over a colleague's open project (task 0419)
+
+- **A project a colleague has open is never saved over.** When someone else has the project open (on a shared
+  drive), Ctrl+S and Save now say "In use by <name> since <time> – use Save As…" and keep your changes; the message
+  has a Save As… button. Blender's own File > Save and the Save button of the question when you close the app cannot
+  write over it either: the save fails, the file stays as your colleague has it, and the app stays open so you can
+  Save As. A project whose colleague's PC stopped (no sign of life for 15 minutes) saves as before.
+
+## 0.2.298 – 30 Nov 2026 – Groundwork for keeping old projects working (task 0416a)
+
+- Nothing changes in what you see. Behind the scenes the app now keeps a checked list of every setting a project
+  stores, so a later version can never quietly change what an older project means.
+- Projects now record the app version that saved them as `fr_app_version` (older projects are still read).
+
+## 0.2.297 – 30 Nov 2026 – Model update of a big model quicker (task 0428)
+
+- **A model update of a big model is quicker again.** Giving the new parts back their old names (0.2.283) looked up
+  every name one by one, and that grew with the square of the number of parts. It now checks them all at once: on the
+  11,000-part stress model with 1 % changed, the step "remove old" took 14 s instead of 28 s on the test machine
+  (the names alone 3 s instead of 17 s). The names stay as they were.
+
+## 0.2.296 – 30 Nov 2026 – The 3D page's light like the app's render (task 0382)
+
+- **The 3D page is lit from the same side as the app's render.** Its light picture was turned half way round: a
+  studio look's main light came from behind the model on the page. Every studio look and 360° photo now lights the
+  page as Render image does (tops and fronts within about 10 of 255 on the test cubes, before up to 75).
+- **No double sun in studio looks**: the bright spot of the light picture is now the page's sun, not added on top;
+  the shadow under the model is as faint as in the app.
+- **Polished metal reflects the floor**, not a near-black ground: bare steel shows grey, a stainless post bright.
+- **Overcast** lights the page like the app's overcast sky; a clear sky over the app's floor gets the floor's light too.
+- **Heat tint fades out at an open seam's ends** on the page, as in the app.
+- **The slice panel moves off its handles** (desktop and phone), so both can be used.
+
 ## 0.2.295 – 29 Nov 2026 – Quicker playback in big models without coolant (task 0398)
 
 - **Playing a big model is about 5 ms a frame quicker** when the project has no coolant liquid: the liquid no longer

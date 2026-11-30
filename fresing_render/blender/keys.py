@@ -25,20 +25,20 @@ from ..core import keys as core
 
 # Blender keys that still work outside Full access: (what, key, where)
 KEPT = (
-    ("Hide what is selected", "H", "3D view"),
-    ("Show everything hidden again", "Alt+H", "3D view"),
-    ("Hide everything else", "Shift+H", "3D view"),
+    ("Hide what is selected (Client view: the part under the mouse, in the view only)", "H", "3D view"),
+    ("Show everything hidden again (Client view: Show all)", "Alt+H", "3D view"),
+    ("Hide everything else (Client view: show only the part under the mouse)", "Shift+H", "3D view"),
     ("Undo", "Ctrl+Z", "everywhere"),
     ("Redo", "Ctrl+Shift+Z", "everywhere"),
-    ("Play / stop the animation", "Space", "everywhere"),
-    ("Make this area fill the window (and back)", "Ctrl+Space", "everywhere"),
-    ("Show / hide the side panel", "N", "3D view"),
-    ("Full screen", "F11", "everywhere"),
+    ("Play / stop the animation (Client view after a lead motion: Back to start, then play)", "Space", "everywhere"),
+    ("Make this area fill the window (and back; not in the Client view)", "Ctrl+Space", "everywhere"),
+    ("Show / hide the side panel (not in the Client view)", "N", "3D view"),
+    ("Show / hide the left panel (not in the Client view)", "T", "3D view"),
+    ("View the last render (once something was rendered)", "F11", "everywhere"),
     ("Save the project", "Ctrl+S", "everywhere"),
     ("Open a project", "Ctrl+O", "everywhere"),
     ("New project", "Ctrl+N", "everywhere"),
     ("Shading (pie menu)", "Z", "3D view"),
-    ("Snap menu", "Shift+S", "3D view"),
     ("Exact move: after G / R / S", "X / Y / Z, a number", "3D view"),
 )
 
