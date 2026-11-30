@@ -1,6 +1,6 @@
 # 0439 – AI user tests, wave 1, block B1: newcomers (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0439-ai-user-tests-b1`
+**Who:** worker · **Status:** running (30 Nov 06:53) · **Branch:** `task/0439-ai-user-tests-b1`
 **Started by:** lead, 30 Nov 2026 (owner 07:4x: "AI user-test wave 1"; method = study 0436) · **Model:** Opus · effort
 High (the block's worker); helpers as in the table below
 **Area:** none in the app – findings only. Pushes touch only `tasks/0439-ai-user-tests-b1.md`, `tasks/0439/` and
