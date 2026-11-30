@@ -402,6 +402,9 @@ def s_start():
     win, area, region, sb = ui()
     win.event_simulate(type="ESC", value="PRESS", x=region.x + 300, y=region.y + 300)
     win.event_simulate(type="ESC", value="RELEASE", x=region.x + 300, y=region.y + 300)
+    # task 0417 trial: Blender 5.3 loses the first simulated click - spend it on the status bar
+    win.event_simulate(type="LEFTMOUSE", value="PRESS", x=win.width // 2, y=8)
+    win.event_simulate(type="LEFTMOUSE", value="RELEASE", x=win.width // 2, y=8)
     return 1.0
 
 
