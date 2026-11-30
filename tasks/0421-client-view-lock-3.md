@@ -1,6 +1,6 @@
 # 0421 – Client view lock round 3: Shift+H, stray Blender keys, Measure size, Space
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0421-client-view-lock-3`
+**Who:** worker · **Status:** running · **Branch:** `claude/keen-hawking-t8l2ls`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F3) · **Model:** Opus · effort Medium
 **Area:** Client view lock – `blender/lock.py` (`BLENDER_KEYS` ~500, `_guard` ~349, `_hold` ~280), `blender/context_menu.py` (`ctx_show_all`), `blender/measure.py` (`selection_size` ~1291) **only after 0381a has merged** (update your branch to `main` first), their tests, the guide's Client view section.
 **Not:** `ui_left.py`, `lead_motions.py` (0423), `quiet.py` (0429).

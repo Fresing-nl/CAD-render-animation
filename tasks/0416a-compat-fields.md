@@ -1,6 +1,6 @@
 # 0416a – The checked format list: every saved field listed, enum numbers and defaults frozen
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0416a-compat-fields`
+**Who:** worker · **Status:** running · **Branch:** `claude/admiring-faraday-ariq4t`
 **Started by:** lead, 30 Nov 2026 (0416's baseline-day checklist (d) step 2; `tasks/0416-baseline-readiness.md`) · **Model:** Opus · effort Medium
 **Area:** Compatibility – `core/compat.py` or a new `core/compat_fields.py` (pure), `blender/compat.py` (the summary), new `tools/compat_fields.py` (`--record`), new `tests/test_compat_fields.py`, new `tests/data/compat/fields.json`, `tools/ci_precheck.py` (one line only if the list must be checked there), CLAUDE.md section 6 (one rule line).
 **Not:** `FORMAT` / `BASELINE_FORMAT` and the plain line for pre-baseline projects (baseline day); no chain step; no new saved field.

@@ -5,6 +5,31 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.298 – 30 Nov 2026 – Groundwork for keeping old projects working (task 0416a)
+
+- Nothing changes in what you see. Behind the scenes the app now keeps a checked list of every setting a project
+  stores, so a later version can never quietly change what an older project means.
+- Projects now record the app version that saved them as `fr_app_version` (older projects are still read).
+
+## 0.2.297 – 30 Nov 2026 – Model update of a big model quicker (task 0428)
+
+- **A model update of a big model is quicker again.** Giving the new parts back their old names (0.2.283) looked up
+  every name one by one, and that grew with the square of the number of parts. It now checks them all at once: on the
+  11,000-part stress model with 1 % changed, the step "remove old" took 14 s instead of 28 s on the test machine
+  (the names alone 3 s instead of 17 s). The names stay as they were.
+
+## 0.2.296 – 30 Nov 2026 – The 3D page's light like the app's render (task 0382)
+
+- **The 3D page is lit from the same side as the app's render.** Its light picture was turned half way round: a
+  studio look's main light came from behind the model on the page. Every studio look and 360° photo now lights the
+  page as Render image does (tops and fronts within about 10 of 255 on the test cubes, before up to 75).
+- **No double sun in studio looks**: the bright spot of the light picture is now the page's sun, not added on top;
+  the shadow under the model is as faint as in the app.
+- **Polished metal reflects the floor**, not a near-black ground: bare steel shows grey, a stainless post bright.
+- **Overcast** lights the page like the app's overcast sky; a clear sky over the app's floor gets the floor's light too.
+- **Heat tint fades out at an open seam's ends** on the page, as in the app.
+- **The slice panel moves off its handles** (desktop and phone), so both can be used.
+
 ## 0.2.295 – 29 Nov 2026 – Quicker playback in big models without coolant (task 0398)
 
 - **Playing a big model is about 5 ms a frame quicker** when the project has no coolant liquid: the liquid no longer
