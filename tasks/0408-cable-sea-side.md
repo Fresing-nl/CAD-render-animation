@@ -145,11 +145,13 @@ changed by this task), the sea hang-off (`test_catenary.py` hang-off / anchor te
   the app's own limit, 5 mm here); 10 cm: refused with "import it at Normal". Public test models' CAD cables at Draft
   (`test_paths_a` wire rope, `test_sea` cable, real Blender import): read 0.79 / 0.86 mm, not rough (no smoothing),
   Normal 0.19 / 0.16 mm. The stress model's tray cables were not read (made only at run time by the PC check).
-- Point 5, speed: the public sea test model (`test_sea`, 4,501 frames, bpy): Build **0.98–1.08 s before, 1.01–1.04 s
+- Point 5, speed (after the speed-ups of the second push): 0374's 4,500-moment speed tests (pure, alone on this
+  machine): tilted gutter beside the lay **0.44 s on main → 0.59–0.68 s**, flat gutter lowered **0.44 → 0.59 s**
+  (limits 1.2 s; GitHub's runner took ~1.5 x this machine's time). The public sea test model (`test_sea`, 4,501 frames, bpy): Build **0.98–1.08 s before, 1.01–1.04 s
   after**, its sea solve 0.17–0.20 → 0.18–0.23 s; frame cost (best of 2 x 40 frames) 1.56–1.97 → 1.69–2.12 ms (same
   within the noise of this machine). The public demo "Vessel in a wind park" has no sea cable (its only cable, the crane
   wire, is on its drum): nothing of this task runs there – not measured. 4,500 moments of a tilted gutter beside the lay
-  (0374's speed test): 0.54 → ~1.0 s (limit 1.2 s; the landing's searches – see Open points).
+  (0374's speed test): see the speed line above.
 - Locally green: test_catenary, test_catenary_bight, test_cable_speed, test_cable_lay_0374_independent,
   test_flex_followups_independent, test_cable_sea_side_0408_independent (new), test_paths_core, test_paths_independent,
   test_paths_sea(_independent), test_paths_settle, test_paths_seabed_speed, test_sea_after_build, test_label_fields,
@@ -171,8 +173,8 @@ known fault.
 2. **The lay line folds where a cable reaches it from the side**: a cable on the seabed beside the lay line goes onto it
    at up to 30° (landing) – a NORMAL / PILED catenary with its end off the line by metres folds by 30–115° at the
    touch-down on the seabed (older than this task: the catenary lies in one vertical plane to a touch-down on the line).
-3. The speed of 4,500 near-seabed moments doubled (0.54 → ~1.0 s); the landing's turn on the seabed is a look + regula
-   falsi over a hang per step.
+3. 4,500 near-seabed moments cost ~1.35 x what they did on main (0.44 → 0.59–0.68 s): the landing's turn on the seabed
+   is a look + regula falsi over a hang per step, and the blended frames' seabed check.
 4. For **0409**: `paths.py` was touched only in `paths_sea.py`'s drawing and the let-go mask; `bend_points` has `lo` /
    `hi`; the drum side is free. The 5 exactness checks of 0374 point 3 are untouched.
 
@@ -181,6 +183,8 @@ shot 11 (the D tipped flat and set down): the cable should come off the gutter a
 S, never folded at the seabed, and the catenary should not jump while the D tips through flat (a short soft kink for
 about a second where it comes onto the seabed is the known open point 1).
 
-**GitHub runs:** (filled in below)
+**GitHub runs:** full run 1 (62bb635, run 46324035120): red – only 0374's speed test (1.5 s on the runner, limit
+1.2 s); full run 2 (978c215, run 46333614133, after the speed-ups): green, 173 min from start to end (it queued behind
+other tasks' runs). The version claim was held by task 0382 when this branch was ready.
 
 **Subagents:** one independent tester (see above); its faults were fixed by the worker.
