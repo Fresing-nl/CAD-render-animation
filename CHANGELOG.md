@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.298 – 30 Nov 2026 – Groundwork for keeping old projects working (task 0416a)
+
+- Nothing changes in what you see. Behind the scenes the app now keeps a checked list of every setting a project
+  stores, so a later version can never quietly change what an older project means.
+- Projects now record the app version that saved them as `fr_app_version` (older projects are still read).
+
 ## 0.2.297 – 30 Nov 2026 – Model update of a big model quicker (task 0428)
 
 - **A model update of a big model is quicker again.** Giving the new parts back their old names (0.2.283) looked up
