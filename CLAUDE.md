@@ -444,6 +444,9 @@ fresing_render/            the Blender extension (Python package)
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
     idprops.py             store_array: arrays into ID properties safely (task 0038)
+    tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
+                           or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
+                           `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
     rebake.py              the re-bake after a sea / vessel / water change after Build (task 0160): one long job
                            (``fresing.rebake`` in ops_paths.py) for hoses and sea cables – the pass through the frames
                            in steps (``flex.read_steps``), then the solves from what was read (``_motion_bake(kept=)``);
@@ -1812,3 +1815,8 @@ the release → Delete); the next run on `main` publishes it again.
   stood in columns of 3–4 cm. The cap now takes the sliding gravity where that is larger, and the bar's charts drip
   off when steeper than 60° (`Chart.drip_below`). Cells whose middle lies on a part's end face read that face seen
   edge on (a 13 mm step): a chart over a part's length keeps only whole cells. Drops are 64 % of a bake on disk.
+- `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
+  (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
+  whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
+  0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
+  walks `scene.objects`).
