@@ -1,6 +1,6 @@
 # 0458 – Study: a lifting-equipment builder (shackles, chains, master links, hoists) and manual hoists
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0458-study-lifting-gear-builder`
+**Who:** worker · **Status:** running (30 Nov) · **Branch:** `task/0458-study-lifting-gear-builder`
 **Started by:** lead, 30 Nov 2026 (owner's request 12:20) · **Model:** Opus · effort High
 **Area:** none in the app – findings, design, prototypes on the branch, a pick page. Pushes to `main` touch only
 `tasks/0458-study-lifting-gear-builder.md`, `tasks/0458/`, `tasks/0458_page/` and `TASKS.md`, each with `[skip ci]`.
