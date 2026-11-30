@@ -61,10 +61,18 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet · Medium, 30 Nov 2026
 
-**What changed:**
+**What changed:** A Flow or Detail change (any liquid setting) while the liquid is being worked out now stops that work-out
+and starts a new one at once with the new setting (`liquid.settings_changed` sets `restart` + `cancel`; the modal in
+`ops_liquid.py` stops without the "not worked out (stopped)" warning, no "declined" mark, and asks `liquid.request`).
+A change during the very last step is caught too (no "worked out in N s" for a dropped result). The Ctrl+Z note for the
+liquid now says "press Cancel first" (`longjob.undo_note(esc=False)`); the other long jobs keep "Cancel (or Esc)".
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine): `tests/test_liquid_esc_flow.py` (2 new tests: the restart, the note) and
+`tests/test_fixes_0120.py` green locally; one `[full run]` green on GitHub (run 46327982574; it took 390 min start to end,
+queued behind other tasks). The real tour-set "liquid" Build & play + Flow change (hC) was not run by hand; the modal path
+is tested with the operator's own `modal`.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** none. **Owner's check:** tour set "liquid", Draft, Build & play, and while the
+coolant works out change Flow: the status must say it is working again from 0 %, never "worked out" for the old setting.
