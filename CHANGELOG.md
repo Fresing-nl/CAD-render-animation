@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.299 – 30 Nov 2026 – Never save over a colleague's open project (task 0419)
+
+- **A project a colleague has open is never saved over.** When someone else has the project open (on a shared
+  drive), Ctrl+S and Save now say "In use by <name> since <time> – use Save As…" and keep your changes; the message
+  has a Save As… button. Blender's own File > Save and the Save button of the question when you close the app cannot
+  write over it either: the save fails, the file stays as your colleague has it, and the app stays open so you can
+  Save As. A project whose colleague's PC stopped (no sign of life for 15 minutes) saves as before.
+
 ## 0.2.298 – 30 Nov 2026 – Groundwork for keeping old projects working (task 0416a)
 
 - Nothing changes in what you see. Behind the scenes the app now keeps a checked list of every setting a project
