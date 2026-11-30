@@ -29,6 +29,7 @@ look at the file.
 from __future__ import annotations
 
 import re
+import time
 from collections import Counter
 
 # entity types this module needs
@@ -388,3 +389,334 @@ def read_text(text: str, faces: dict | None = None) -> dict:
     for name in clash:
         del out[name]
     return out
+
+
+# --------------------------------------------------------------------------------------------
+# task 0340: the quick look at a file before it is imported (the import settings' colour rows)
+# --------------------------------------------------------------------------------------------
+
+_SCAN_WANTED = _WANTED + (
+    "NEXT_ASSEMBLY_USAGE_OCCURRENCE", "CLOSED_SHELL", "OPEN_SHELL", "MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS",
+    "SHELL_BASED_SURFACE_MODEL", "DRAUGHTING_PRE_DEFINED_COLOUR",
+)
+_SCAN_ENTITY = re.compile(
+    r"#(\d+)\s*=\s*(" + "|".join(sorted(_SCAN_WANTED, key=len, reverse=True)) + r"|[A-Z_]*SHAPE_REPRESENTATION)\s*\(")
+_FILE_NAME = re.compile(r"FILE_NAME\s*\((.*?)\)\s*;", re.S)
+_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+_SCHEMA = re.compile(r"FILE_SCHEMA\s*\(\s*\(\s*'([^']*)'")
+# the colours a DRAUGHTING_PRE_DEFINED_COLOUR may name (ISO 10303-46)
+_PRE_DEFINED = {"black": "#000000", "red": "#FF0000", "green": "#00FF00", "blue": "#0000FF", "yellow": "#FFFF00",
+                "magenta": "#FF00FF", "cyan": "#00FFFF", "white": "#FFFFFF"}
+
+
+def _hex(r: float, g: float, b: float) -> str:
+    return "#%02X%02X%02X" % tuple(max(0, min(255, round(float(c) * 255))) for c in (r, g, b))
+
+
+def scan(path: str) -> dict:
+    """What the import settings need from a STEP file, read from its text before the import (task 0340): its parts with
+    their placed copies, colours (the body's, the faces'), material and appearance names, and the colours set on
+    assembly occurrences. Unlike ``read`` it also reads files whose styles have no names (Inventor writes none).
+
+    Returns {"parts": [{"name", "count", "colour", "material", "appearance", "faces": {hex: faces},
+    "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "system": originating system, "schema",
+    "seconds"}. Colours are "#RRGGBB"; counts are placed copies (a part used 4 times counts 4)."""
+    t0 = time.time()
+    with open(path, "rb") as fh:
+        data = fh.read()
+    out = scan_text(data.decode("latin-1"))
+    out["seconds"] = round(time.time() - t0, 3)
+    return out
+
+
+def scan_text(text: str) -> dict:
+    """``scan`` on the file's text (see there)."""
+    product: dict[int, str] = {}
+    formation: dict[int, int] = {}
+    pdef: dict[int, int] = {}
+    pds: dict[int, int] = {}                  # PRODUCT_DEFINITION_SHAPE -> its definition (a PD or an occurrence)
+    rep_items: dict[int, list] = {}
+    rep_of_pds: list[tuple[int, int]] = []
+    rep_links: list[tuple[int, int]] = []
+    propdef: dict[int, tuple] = {}
+    pdr: list[tuple[int, int]] = []
+    dri: dict[int, tuple] = {}
+    designations: list[tuple] = []
+    styled: list[tuple] = []                  # (style assignments, item, over-ridden item or None)
+    psa: dict[int, list] = {}
+    psa_context: dict[int, int] = {}          # PRESENTATION_STYLE_BY_CONTEXT -> its context
+    ssu: dict[int, int] = {}
+    sss: dict[int, tuple] = {}
+    ssfa: dict[int, int] = {}
+    fas: dict[int, tuple] = {}
+    fasc: dict[int, tuple] = {}
+    rgb_name: dict[int, str] = {}
+    rgb_hex: dict[int, str] = {}
+    nauo: dict[int, tuple] = {}               # occurrence -> (relating PD, related PD)
+    shell_faces: dict[int, list] = {}
+    solid_shells: dict[int, list] = {}
+
+    for m in _SCAN_ENTITY.finditer(text):
+        etype = m.group(2)
+        if etype == "CONTEXT_DEPENDENT_SHAPE_REPRESENTATION":
+            continue
+        try:
+            a, _end = parse_args(text, m.end() - 1)
+        except (ValueError, AttributeError, IndexError):
+            continue
+        eid = int(m.group(1))
+        try:
+            if etype == "PRODUCT":
+                product[eid] = _text_of(a[1]) or _text_of(a[0])
+            elif etype.startswith("PRODUCT_DEFINITION_FORMATION"):
+                formation[eid] = a[2]
+            elif etype.startswith("PRODUCT_DEFINITION_WITH") or etype == "PRODUCT_DEFINITION":
+                pdef[eid] = a[2]
+            elif etype == "PRODUCT_DEFINITION_SHAPE":
+                pds[eid] = a[2]
+            elif etype == "SHAPE_DEFINITION_REPRESENTATION":
+                rep_of_pds.append((a[0], a[1]))
+            elif etype == "SHAPE_REPRESENTATION_RELATIONSHIP":
+                rep_links.append((a[2], a[3]))
+            elif etype.endswith("SHAPE_REPRESENTATION") or etype == "REPRESENTATION":
+                rep_items[eid] = _refs(a[1])
+            elif etype == "PROPERTY_DEFINITION":
+                propdef[eid] = (_text_of(a[0]), _text_of(a[1]), a[2])
+            elif etype == "PROPERTY_DEFINITION_REPRESENTATION":
+                pdr.append((a[0], a[1]))
+            elif etype == "DESCRIPTIVE_REPRESENTATION_ITEM":
+                dri[eid] = (_text_of(a[0]), _text_of(a[1]))
+            elif etype == "MATERIAL_DESIGNATION":
+                designations.append((_text_of(a[0]), _refs(a[1])))
+            elif etype == "OVER_RIDING_STYLED_ITEM":
+                styled.append((_refs(a[1]), a[2], a[3] if len(a) > 3 else None))
+            elif etype == "STYLED_ITEM":
+                styled.append((_refs(a[1]), a[2], None))
+            elif etype == "PRESENTATION_STYLE_BY_CONTEXT":
+                psa[eid] = _refs(a[0])
+                psa_context[eid] = a[1]
+            elif etype == "PRESENTATION_STYLE_ASSIGNMENT":
+                psa[eid] = _refs(a[0])
+            elif etype == "SURFACE_STYLE_USAGE":
+                ssu[eid] = a[1]
+            elif etype == "SURFACE_SIDE_STYLE":
+                sss[eid] = (_text_of(a[0]), _refs(a[1]))
+            elif etype == "SURFACE_STYLE_FILL_AREA":
+                ssfa[eid] = a[0]
+            elif etype == "FILL_AREA_STYLE":
+                fas[eid] = (_text_of(a[0]), _refs(a[1]))
+            elif etype == "FILL_AREA_STYLE_COLOUR":
+                fasc[eid] = (_text_of(a[0]), a[1])
+            elif etype == "COLOUR_RGB":
+                rgb_name[eid] = _text_of(a[0])
+                if all(isinstance(v, float) for v in a[1:4]):
+                    rgb_hex[eid] = _hex(*a[1:4])
+            elif etype == "DRAUGHTING_PRE_DEFINED_COLOUR":
+                hexv = _PRE_DEFINED.get(_text_of(a[0]).lower())
+                if hexv:
+                    rgb_hex[eid] = hexv
+            elif etype == "NEXT_ASSEMBLY_USAGE_OCCURRENCE":
+                nauo[eid] = (a[3], a[4])
+            elif etype in ("CLOSED_SHELL", "OPEN_SHELL"):
+                shell_faces[eid] = _refs(a[1])
+            elif etype == "MANIFOLD_SOLID_BREP":
+                solid_shells[eid] = _refs(a[1])
+            elif etype == "BREP_WITH_VOIDS":
+                solid_shells[eid] = _refs(a[1]) + _refs(a[2])
+            elif etype == "SHELL_BASED_SURFACE_MODEL":
+                solid_shells[eid] = _refs(a[1])
+        except (IndexError, TypeError):
+            continue
+
+    def pd_of(ref):
+        if ref in pdef:
+            return ref
+        if ref in pds and pds[ref] in pdef:
+            return pds[ref]
+        return None
+
+    def name_of_pd(pd: int) -> str:
+        return product.get(formation.get(pdef.get(pd, -1), -1), "")
+
+    # materials per product definition (as ``read_text``)
+    materials: dict[int, str] = {}
+    for prop, rep in pdr:
+        if prop not in propdef:
+            continue
+        pname, pdesc, definition = propdef[prop]
+        label = f"{pname} {pdesc}".lower()
+        if "material" not in label or "density" in label:
+            continue
+        pd = pd_of(definition)
+        if pd is None:
+            continue
+        for item in rep_items.get(rep, ()):
+            if item in dri:
+                value = dri[item][0] or dri[item][1]
+                if value:
+                    materials.setdefault(pd, value)
+                    break
+    for name, items in designations:
+        for item in items:
+            pd = pd_of(item)
+            if pd is None and item in propdef:
+                pd = pd_of(propdef[item][2])
+            if pd is not None and name:
+                materials.setdefault(pd, name)
+
+    # which product an item (solid, shell, face) belongs to
+    pd_of_rep: dict[int, int] = {}
+    for p, rep in rep_of_pds:
+        pd = pd_of(p)
+        if pd is not None:
+            pd_of_rep.setdefault(rep, pd)
+    for _round in range(3):                   # SHAPE_REPRESENTATION -> its B-rep (a chain of links)
+        for r1, r2 in rep_links:
+            if r1 in pd_of_rep and r2 not in pd_of_rep:
+                pd_of_rep[r2] = pd_of_rep[r1]
+            elif r2 in pd_of_rep and r1 not in pd_of_rep:
+                pd_of_rep[r1] = pd_of_rep[r2]
+    pd_of_item: dict[int, int] = {}
+    for rep, items in rep_items.items():
+        pd = pd_of_rep.get(rep)
+        if pd is not None:
+            for item in items:
+                pd_of_item.setdefault(item, pd)
+    face_pd: dict[int, int] = {}
+    if any(item not in pd_of_item for _s, item, _o in styled):   # only files with styles on faces need this walk
+        for solid, shells in solid_shells.items():
+            pd = pd_of_item.get(solid)
+            if pd is None:
+                continue
+            for sh in shells:
+                for f in shell_faces.get(sh, ()):
+                    face_pd.setdefault(f, pd)
+        for sh, faces in shell_faces.items():              # shells that are items themselves
+            pd = pd_of_item.get(sh)
+            if pd is not None:
+                for f in faces:
+                    face_pd.setdefault(f, pd)
+
+    def style_of(assignment: int):
+        """(hex colour, name) of a surface style."""
+        for usage in psa.get(assignment, ()):
+            side = ssu.get(usage)
+            if side not in sss:
+                continue
+            side_name, elements = sss[side]
+            for el in elements:
+                fill = ssfa.get(el)
+                if fill not in fas:
+                    continue
+                fill_name, colours = fas[fill]
+                for c in colours:
+                    if c in fasc and fasc[c][1] in rgb_hex:
+                        names = [fill_name, side_name, fasc[c][0], rgb_name.get(fasc[c][1], "")]
+                        return rgb_hex[fasc[c][1]], next((n for n in names if n), "")
+        return None, ""
+
+    # placed copies: walk the assembly tree from its tops
+    children: dict[int, list] = {}
+    related: set = set()
+    occ_of_pds: dict[int, int] = {}            # a placement's PRODUCT_DEFINITION_SHAPE -> its occurrence
+    for occ, (parent, child) in nauo.items():
+        children.setdefault(parent, []).append(child)
+        related.add(child)
+    for p, d in pds.items():
+        if d in nauo:
+            occ_of_pds[p] = d
+    parents_of: dict[int, list] = {}            # PD -> the PD of each occurrence it is placed in (one per placement)
+    for occ, (par, ch) in nauo.items():
+        parents_of.setdefault(ch, []).append(par)
+    memo: dict[int, int] = {}
+
+    def placed(pd: int) -> int:
+        """How many times a product definition is placed in the whole tree (a top counts once)."""
+        stack, visiting = [pd], set()
+        while stack:
+            node = stack[-1]
+            if node in memo:
+                stack.pop()
+                continue
+            visiting.add(node)
+            todo = [p for p in parents_of.get(node, ()) if p not in memo and p not in visiting]
+            if todo:
+                stack.extend(todo)
+                continue
+            ps = parents_of.get(node)
+            memo[node] = sum(memo.get(p, 1) for p in ps) if ps else 1
+            visiting.discard(node)
+            stack.pop()
+        return memo[pd]
+
+    body: dict[int, dict] = {}
+    appearance: dict[int, dict] = {}
+    faces: dict[int, dict] = {}
+    face_names: dict[int, dict] = {}
+    occurrences: dict[str, int] = {}
+    overridden: dict[int, int] = {}            # PD -> copies whose occurrence colour replaces the body colour
+    seen_occ: set = set()
+    for assignments, item, over in styled:
+        hexv = name = None
+        ctx = None
+        for a in assignments:
+            hexv, name = style_of(a)
+            ctx = psa_context.get(a)
+            if hexv:
+                break
+        if not hexv:
+            continue
+        if ctx is not None:                    # a colour set on an occurrence (an override in the assembly)
+            pds_ref = next((p for p, rep in rep_of_pds if rep == ctx), None)
+            occ = occ_of_pds.get(pds_ref) if pds_ref is not None else None
+            if occ is not None:
+                if (occ, hexv) not in seen_occ:      # one override per occurrence and colour (a writer may repeat it)
+                    seen_occ.add((occ, hexv))
+                    par, ch = nauo[occ]
+                    n = placed(par)
+                    occurrences[hexv] = occurrences.get(hexv, 0) + n
+                    overridden[ch] = overridden.get(ch, 0) + n
+                continue
+        pd = pd_of_item.get(item)
+        if pd is not None:
+            body.setdefault(pd, {})
+            body[pd][hexv] = body[pd].get(hexv, 0) + 1
+            if name:
+                appearance.setdefault(pd, {})[name] = appearance.get(pd, {}).get(name, 0) + 1
+            continue
+        pd = face_pd.get(item)
+        if pd is not None:
+            faces.setdefault(pd, {})
+            faces[pd][hexv] = faces[pd].get(hexv, 0) + 1
+            if name:
+                face_names.setdefault(pd, {})[hexv] = name
+            continue
+        occurrences[hexv] = occurrences.get(hexv, 0) + 1      # styled, but on nothing this scan can place
+
+    parts = []
+    for pd in pdef:
+        if pd in children:                     # an assembly
+            continue
+        if pd not in body and pd not in faces and pd not in materials and not any(
+                v == pd for v in pd_of_item.values()):
+            continue
+        n = placed(pd)
+        colour = max(body[pd].items(), key=lambda kv: kv[1])[0] if pd in body else ""
+        if not colour and faces.get(pd):       # no body colour: the face colour most faces have (as the reader)
+            colour = max(faces[pd].items(), key=lambda kv: kv[1])[0]
+        app = max(appearance[pd].items(), key=lambda kv: kv[1])[0] if pd in appearance else ""
+        parts.append({"name": name_of_pd(pd), "count": max(0, n - overridden.get(pd, 0)), "copies": n,
+                      "colour": colour, "material": materials.get(pd, ""), "appearance": app,
+                      "faces": faces.get(pd, {}), "face_names": face_names.get(pd, {})})
+    return {"parts": parts, "occurrences": occurrences, "system": originating_system(text[:20000]),
+            "schema": (_SCHEMA.search(text[:20000]) or [None, ""])[1]}
+
+
+def originating_system(head: str) -> str:
+    """The program that wrote the file (FILE_NAME's originating_system: "Autodesk Inventor 2027", "Autodesk
+    Translation Framework v15.15.0.0" = Fusion …), '' when the header does not say."""
+    m = _FILE_NAME.search(head)
+    if not m:
+        return ""
+    strings = re.findall(r"'((?:[^']|'')*)'", _COMMENT.sub("", m.group(1)))
+    return decode(strings[-2]) if len(strings) >= 2 else ""

@@ -179,6 +179,60 @@ gives the start prompt then.
 
 ---
 
+## Design (worker, 30 Nov – after the owner's OK; the plan subagents and the review read)
+
+**The rule (pure, `core/`)** – `core/import_options.py`: `part_default(look, appearance, material, colour)`,
+`face_default(colour, part_colour, look)`, `decide(choice, default, finish)`, `OWN_COLOURS` (hex, metal, source),
+`Row` + `rows_from_tree(tree.json, face_counts)` / `rows_from_scan(scan)` / `merge(rows, stored)`, `paint_group(hex)`
+= "Colour #RRGGBB" (today's colour group: one group per paint colour however its parts got it; names in words = 0287),
+`is_generic_rule(target)`. `core/colour_words.py`: `words(hex)` ("RAL 2000 Yellow orange" within ΔE 5, else
+"Dark blue" …), `plain`, `nearest_ral`, `delta_e` – for the popup rows (hex only in tooltips; 0287 can name groups with
+it). No change to `core/rules.py`: a new default rule reaches neither existing projects nor rule sets (no upgrade path
+before the baseline), and renaming groups by sorting would move old projects' looks.
+
+**Saved data** (one property group on the model root, lead's note 1; 0342 / 0341 add fields): `Object.fresing_import`
+= `FRImportSettings` {`stored` (False = a model imported before 0340: the sorting stays as it was), `finish` (enum
+PAINT 0 / MATERIAL 1), `paint_look` (library id, default "paint_satin"), `welds` (default on), `rows` = collection of
+`FRImportColour` {`name` = "#RRGGBB", `choice` (enum PAINT 0 / MATERIAL 1), `look` (library id or picker key, '' =
+default)}}. Every row is stored with its decision made explicit at the import, so a later app version never changes a
+project's look by itself. Detail and Up axis stay where they are (`fr_quality`, `fr_up_axis`, the scene's
+`import_quality` / `import_up_axis`). New derived key `fr_cad_base`: the CAD material under a named appearance (a Fusion
+paint on steel), so Material can show it. All listed in `tests/data/compat/fields.json`.
+
+**The pre-scan** – `importer/step_meta.scan(path)` / `scan_text`, additive (today's `read` unchanged): every part with
+its placed copies (the assembly tree), the body's colour, the faces' colours (faces → shell → solid → part), material and
+appearance names, colours set on occurrences, the originating system. Files without any names are read too. Small files
+in the app's process; big ones in a helper process (the pure-Python parse would hold Blender's UI) – the window shows
+"Reading the file…" and fills its rows when the scan is done; Continue before that = the defaults, worked out at import.
+
+**Where the rule acts** – the sorting, only for models with `stored` settings:
+- `blender/logic.py` `sort_plan`: after the rules, `import_settings.adjust(...)` – a part with a metal CAD material whose
+  row says Paint, sorted by a generic rule (CAD material, colour, Unsorted), goes to its colour's group; a colour-only
+  part whose row says Material is sorted again without its colour; a named-paint part (Fusion) whose row says Material
+  is sorted again with its base material. Fastener rules, part types and the user's own rules stay first.
+- `blender/faces.py` `plan`: a CAD face set whose row says Material goes to its part's material group (the group before
+  the paint: a bare machined face on a painted part); Paint = today's routing.
+- `logic.apply_rules`: a group the layer makes new takes the row's look or the model's Paint look.
+
+**The window** – `blender/import_settings.py`: `fresing.import_settings`, a function window (`form_window.open`, in
+`WINDOWS`): file name + part count, Finish (Keep CAD paint / CAD material only), Paint look, Colours in this file (a
+list: swatch, colour in words, parts / faces, Paint / Material, a fold-out with the paints and every library material,
+own materials included; scrolls past 8), Welds (on; "named as welds in the file: N" – beads found by shape are found
+while importing, so it is never greyed), Detail, Up axis, room for 0342's rows; Cancel / Continue (Esc / Enter);
+centred. Rows live in module state + `WindowManager.fresing_import_rows` (a form cannot hold a collection).
+`ops_import.py`: the button, a drop, Import again and Update set a hidden `ask` flag in `invoke`; `execute` with `ask`
+opens the window instead of importing; Continue runs `import_step` with the choices. Scripted calls (EXEC: tests, tour,
+PC check, demo kits, queue, toolbox inbox) never open it and use the defaults. The file browser's side panel says
+"Settings come after you pick the file". `finish_import` stores the settings before the first sort; a model update
+reads the old root's settings before it builds and puts them on the new root before its sort (`reimport._carry_over`,
+additive); new colours keep the default and are named in the update report.
+
+**Welds off** – no `weld_cad.after_import`; the weld bodies `weld_cad.detect` finds are left out (`logic.exclude`) and
+marked `fr_weld_off` (Show all keeps them out); a model update skips `weld_cad.carry_over` and leaves the new ones out.
+
+**Subagents** – an independent tester (tests from the brief and this design, not from the code) and the independent
+review of step 3; both get no worker code to copy, and their findings go back to the worker.
+
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:** Claude Code on the web (worker, branch `claude/eager-goldberg-kearb4`), 30 Nov 2026 – step 1 done,
