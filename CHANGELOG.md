@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.300 – 30 Nov 2026 – Client view lock round 3 (task 0421)
+
+- **H, Shift+H and Alt+H in the Client view** hide the part under the mouse, show only that part, and show everything
+  again – in the view only, like the right-click menu. Renders and the saved project stay as they were, and the joint
+  and cylinder helpers never show.
+- **Show all brings every part back**, also parts hidden with Blender's own hide keys before (a project saved empty
+  that way gets its parts back).
+- **Stray Blender keys do nothing** outside Full access: Shift+F1 … Shift+F12 (other editors – Shift+F5 still brings
+  back the 3D view), Ctrl+G, Ctrl+L, Shift+S and F9. In the Client view also T, N and Ctrl+Space.
+- **F11** says "No picture yet in this session: F12 renders one" instead of opening an empty window.
+- **Space after a lead motion** in the Client view goes back to the start, puts the animation back and plays it.
+- **Measure > Size works in the Client view:** the size of the part you clicked last, or of the whole model.
+
 ## 0.2.299 – 30 Nov 2026 – Never save over a colleague's open project (task 0419)
 
 - **A project a colleague has open is never saved over.** When someone else has the project open (on a shared
