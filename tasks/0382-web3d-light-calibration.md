@@ -1,6 +1,6 @@
 # 0382 – 3D page light calibration (0369's open points, hunt 9 row 15, 0218 slice panel)
 
-**Who:** worker · **Status:** running · **Branch:** `task/0382-web3d-light-calibration`
+**Who:** worker · **Status:** done (0.2.296) · **Branch:** `task/0382-web3d-light-calibration`
 **Started by:** lead, 29 Nov 2026 (0369's open points; 0353 done) · **Model:** Opus · effort Medium
 **Area:** Web 3D – `blender/web3d.py`, `web3d_env.py`, `core/web3d.py`, `web/fr_page.js` and the page tests.
 **Not:** `ui_web3d.py`, `ops_make.py` (0393 beside you), `world.py` (0361; it touches `web3d_env.py` only after you
@@ -22,11 +22,11 @@ merged). Keep 0353's format number rules: no format change unless needed (then r
 
 ## Done when
 
-- [ ] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
-- [ ] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
-- [ ] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
+- [x] Every row fixed or, if a row turns out wrong or much bigger, a line in the report saying why (no silent drops)
+- [x] A test per row that fails before the fix and passes after; full suite passes (also on GitHub)
+- [x] (UI) screenshots checked with `tools/ui_screens.py`; every new button has a tooltip; the user guide, PC-check line,
       tour stop and function-list entry follow the change (`since=` / `changed=`)
-- [ ] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
+- [x] Report below filled in (incl. **Open points** and an **Owner's check** line when he should try something),
       merged with the version claim, released (CLAUDE.md section 7)
 
 **Running beside it (wave 29 Nov):** 0386 CI (tools only) · 0377 Start & windows (`welcome.py`, `editors.py`,
@@ -110,7 +110,17 @@ lighter on the page: the page has no ambient occlusion (not a calibration). Some
   unchanged; the page in Chromium uses them), `test_web3d_env.py` (split, floor, shadow share), `test_web3d_welds_blender.py`
   (`_FR_END`, `fr_fade`, page fades every heat zone), `test_web_tools.py` (panel off the handles at 900 x 600 and on a
   phone). Locally: every `test_web3d*.py`, `test_web_*.py`, `test_functions.py`, `test_welds.py`; PC check line
-  `web3d.welds` OK (14.5 s, page drawn). GitHub: below.
+  `web3d.welds` OK (14.5 s, page drawn).
+
+**GitHub runs: 2 full + 1 docs.** `[full run]` 46272625055 (3f529c4) green; after the claim (0.2.296) the merge of
+`main` brought shared core files, so the catch-up ran as a full run, 46323425182 (0784c61) green (204 min – runners
+busy); `main` then had moved by task-list files only, merged once more (543f08b, no run), fast-forward → docs run
+46367619963 green and released. The claim was held 00:26 → ~07:40: the full run took 3.4 h, then the push to `main` was
+refused once by this session's own safety check until the lead's message. No independent review (no Windows code).
+Screenshots: no side-panel change (only the page); the page's panel checked by `test_web_tools.py` at two sizes.
+
+**Release:** https://github.com/smholte/CAD-render-animation/releases/tag/v0.2.296 · leftover branch for the owner to
+delete: `task/0382-web3d-light-calibration`.
 
 **Owner's check (row E, your RTX 3090):**
 1. Fresing menu > **Open the Learning hub**; Test tour panel: **Pick stop** > **Welds**, **Go**.
