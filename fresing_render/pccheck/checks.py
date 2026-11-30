@@ -7158,6 +7158,84 @@ def assets_pack(ctx):
     return f"{rows['Version']}, {rows['Size']}; checked in {took:.1f} s; a changed file found; the switch and no pack work"
 
 
+@line("assets.update", "Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the "
+      "next start", "0.2.295",
+      what="A made-up pack 1.0.0 is put into a test install folder and a made-up 1.1.0 into a test update folder (as an "
+           "IT department's approved one): Updates offers 1.1.0 with its size, Download fetches it and checks every "
+           "file, nothing changes until the next start, then it is put in place with a file of your own kept; a "
+           "damaged download is refused and changes nothing (the pack of your own PC is never touched)")
+def assets_update(ctx):
+    import json
+    import os
+    import time
+    import zipfile
+
+    import bpy
+
+    from ..blender import assets, assets_install as bai, ui_settings
+    from ..core import assets_install as ai
+    from ..core import assets_pack as ap
+    from . import assets_test_pack as tp
+    _check(hasattr(bpy.ops.fresing, "assets_download"), "the button Download is missing")
+    base = os.path.join(ctx.work, "assets update é")
+    inst = os.path.join(base, "FresingRender")
+    approved = os.path.join(base, "approved folder")
+    os.makedirs(inst, exist_ok=True)
+    os.makedirs(approved, exist_ok=True)
+    zips = {}
+    for v in ("1.0.0", "1.1.0"):
+        src = os.path.join(base, "made " + v, ap.FOLDER)
+        tp.make(src, v)
+        zips[v] = ai.write_zip(src, os.path.join(approved if v == "1.1.0" else base, f"FresingAssets-{v}.zip"))
+    with zipfile.ZipFile(zips["1.0.0"]) as zf:
+        zf.extractall(inst)                                  # what Install.bat leaves
+    with open(os.path.join(inst, ap.FOLDER, "my notes.txt"), "w", encoding="utf-8") as fh:
+        fh.write("mine")
+    with open(os.path.join(approved, ai.LISTING), "w", encoding="utf-8") as fh:
+        json.dump(ai.listing_from_pin(ai.pin_for(zips["1.1.0"], "1.1.0")), fh)
+    index = os.path.join(approved, "index.json")
+    with open(index, "w", encoding="utf-8") as fh:
+        fh.write('{"version": "v1", "data": []}')
+    saved = {k: os.environ.get(k) for k in (ap.ENV,)}
+    keep = (dict(bai.STATE), dict(bai.DL), bai.TEST["install_dir"], bai.download_dir)
+    try:
+        os.environ.pop(ap.ENV, None)
+        bai.TEST["install_dir"] = inst
+        bai.STATE.update(company={"folder": "", "update": True, "badge": ""}, swap={}, check={"state": "idle"})
+        bai.download_dir = lambda: os.path.join(base, "download")
+        offer = bai.check(index)
+        _check(offer["state"] == "available" and offer["version"] == "1.1.0", f"no pack update offered: {offer}")
+        bai.STATE["check"] = offer
+        _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+        bad = dict(offer, listing=dict(offer["listing"], sha256="0" * 64))
+        bai.STATE["check"] = bad
+        bai.start_download(blocking=True)
+        _check("checksum" in (bai.DL.get("error") or "") and not ai.staged(inst),
+               f"a damaged download was not refused: {bai.DL.get('error')}")
+        bai.STATE["check"] = offer
+        t0 = time.time()
+        bai.start_download(blocking=True)
+        took = time.time() - t0
+        _check(not bai.DL.get("error") and ai.staged(inst) == "1.1.0", f"Download: {bai.DL.get('error')}")
+        _check(bai.installed() == "1.0.0", "the pack changed before the next start")
+        res = bai.swap_at_start()
+        _check(res.get("state") == "swapped" and bai.installed() == "1.1.0", f"the swap at the start: {res}")
+        _check(os.path.isfile(os.path.join(inst, ap.FOLDER, "my notes.txt")), "a file of your own was not kept")
+        _check(bai.check(index)["state"] == "none", "the same pack is offered again")
+    finally:
+        bai.STATE.clear()
+        bai.STATE.update(keep[0])
+        bai.DL.clear()
+        bai.DL.update(keep[1])
+        bai.TEST["install_dir"] = keep[2]
+        bai.download_dir = keep[3]
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+        assets.forget()
+    return f"1.1.0 offered, downloaded and checked in {took:.2f} s, put in place at the start; a damaged one refused"
+
+
 @line("app.windows", "Function windows: Make a crane and the other forms in a window of their own", "0.2.217",
       what="Every function that opens a form (Make a crane, Save as my own workspace, Restore a backup, the PC check, "
            "Learn … 23 of them) has its values as the window's own, draws its form there, and its Make runs the "

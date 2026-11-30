@@ -6728,6 +6728,31 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
 
+def _check_assets_update(scene):
+    """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
+    the tab draws, the buttons are there, and what the lines say on this PC."""
+    import bpy
+
+    from . import assets_install, ui_settings
+    _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+    _check(hasattr(bpy.ops.fresing, "assets_download") and hasattr(bpy.ops.fresing, "assets_update_check"),
+           "the buttons Download / Look for a pack update are missing")
+    have = assets_install.installed()
+    st = assets_install.STATE["check"]
+    why = assets_install.blocked()
+    return (f"pack {have or 'not installed'}; " + (why or st.get("line") or "not looked for yet"))[:120]
+
+
+stop("assets_update", OUT, HUB_SET, "Settings: a newer assets pack",
+     "Fresing > Settings… > the tab Updates has a box \"Fresing assets pack – installed 1.0.0\" (or \"not "
+     "installed\"). When a newer pack is out, it says so with its size and a Download button; Download shows its "
+     "progress, checks every file and then says it is put in place when you start Fresing Render again – nothing "
+     "changes before that, and your projects keep their looks. Look for a pack update asks again. On a company PC whose "
+     "set-up brings the pack, the box says so instead. Help > About names the pack in use.",
+     where="Fresing menu > Settings… > Updates", since="0.2.295",
+     shot="Tour view", check=_check_assets_update, auto=lambda ctx, scene, st: "")
+
+
 def _check_assets_tab(scene):
     """Task 0357: Settings > Assets – reads only (the user's pack, switch and projects are never changed by the tour):
     the tab draws, the check button and the switch are there, the page says whether a pack is on this PC, and what the

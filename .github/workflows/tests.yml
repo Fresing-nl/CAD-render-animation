@@ -377,6 +377,10 @@ jobs:
       - name: Build an old version to update from (the same code as 0.0.1, with the 0.2.10 app template)
         run: python tools/build_release.py --dist dist-old --version-as 0.0.1 --template-from tests/data/old_app_template
 
+      - name: The assets pack for the Windows install test (task 0358 – the made-up test pack until a real one is pinned)
+        if: ${{ needs.precheck.outputs.mode != 'docs' }}
+        run: python tools/make_test_assets_zip.py dist/assets-test
+
       - name: Documentation checks (docs-only push or catch-up; a full run does these in the test suite)
         if: ${{ needs.precheck.outputs.mode == 'docs' || needs.precheck.outputs.mode == 'catchup' }}
         run: |
@@ -404,6 +408,13 @@ jobs:
         with:
           name: windows-installer-old
           path: dist-old/FresingRender-0.0.1-windows.zip
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ needs.precheck.outputs.mode != 'docs' }}
+        with:
+          name: assets-test-pack
+          path: dist/assets-test/
           retention-days: 7
 
       - name: Minutes
@@ -454,6 +465,54 @@ jobs:
           name: update-listing
           path: ${{ runner.temp }}/update-listing
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: assets-test-pack
+          path: ${{ runner.temp }}/assets-test
+
+      # Task 0358: the pack the installer gets – the one installer/assets_pin.json names (GitHub's cache, else the public
+      # release, checked like Blender's zip), and until a real pack is pinned (task 0365) the made-up test pack + its pin
+      - name: The assets pack for the install (pinned, or the test pack)
+        id: pack
+        run: |
+          if (Test-Path -LiteralPath installer/assets_pin.json) {
+            $pinPath = (Resolve-Path installer/assets_pin.json).Path
+            $dir = Join-Path $env:RUNNER_TEMP "assets-pack"
+            "real=true" >> $env:GITHUB_OUTPUT
+          } else {
+            $pinPath = Join-Path $env:RUNNER_TEMP "assets-test\assets_pin.json"
+            $dir = Join-Path $env:RUNNER_TEMP "assets-test"
+            "real=false" >> $env:GITHUB_OUTPUT
+          }
+          $pin = Get-Content -LiteralPath $pinPath -Raw | ConvertFrom-Json
+          "pin=$pinPath" >> $env:GITHUB_OUTPUT
+          "zip=$(Join-Path $dir $pin.file)" >> $env:GITHUB_OUTPUT
+          "version=$($pin.version)" >> $env:GITHUB_OUTPUT
+          "sha256=$($pin.sha256)" >> $env:GITHUB_OUTPUT
+          "url=$($pin.url)" >> $env:GITHUB_OUTPUT
+          "Assets pack for the install: $($pin.file) $(if ($dir -like '*assets-test') { '(the made-up test pack)' } else { '(pinned)' })"
+
+      - name: The pinned assets pack from the cache
+        if: steps.pack.outputs.real == 'true'
+        id: cache-pack
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/assets-pack
+          key: assets-windows-${{ steps.pack.outputs.version }}-${{ steps.pack.outputs.sha256 }}
+
+      - name: Download the pinned assets pack (only when not cached)
+        if: steps.pack.outputs.real == 'true' && steps.cache-pack.outputs.cache-hit != 'true'
+        env:
+          ZIP: ${{ steps.pack.outputs.zip }}
+          URL: ${{ steps.pack.outputs.url }}
+          SHA: ${{ steps.pack.outputs.sha256 }}
+        run: |
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $env:ZIP) | Out-Null
+          curl.exe -sSfL --retry 3 -o $env:ZIP $env:URL
+          if ($LASTEXITCODE -ne 0) { throw "download failed" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:ZIP).Hash.ToLower()
+          if ($hash -ne $env:SHA) { Remove-Item $env:ZIP; throw "checksum mismatch: $hash" }
+
       - name: Blender version and checksum (pinned in the installer)
         id: pin
         run: |
@@ -490,14 +549,16 @@ jobs:
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           PART: ${{ matrix.part.part }}
+          ASSETS_ZIP: ${{ steps.pack.outputs.zip }}
+          ASSETS_PIN: ${{ steps.pack.outputs.pin }}
         run: |
           $release = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
           $blender = Join-Path $env:RUNNER_TEMP "blender-zip\blender-$($env:BLENDER_VERSION)-windows-x64.zip"
-          $more = @{}
+          $more = @{ AssetsZip = $env:ASSETS_ZIP; AssetsPin = $env:ASSETS_PIN }      # task 0358
           if ($env:PART -eq "a") {
             $old = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release-old") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
-            $more = @{ OldReleaseZip = $old.FullName; UpdateRepo = (Join-Path $env:RUNNER_TEMP "update-listing")
-                       PcCheckOnly = (python tools/ci_pccheck_lines.py windows) }
+            $more += @{ OldReleaseZip = $old.FullName; UpdateRepo = (Join-Path $env:RUNNER_TEMP "update-listing")
+                        PcCheckOnly = (python tools/ci_pccheck_lines.py windows) }
           }
           ./tools/ci_windows_install.ps1 -Part $env:PART -ReleaseZip $release.FullName -BlenderZip $blender `
             -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results @more
@@ -737,7 +798,7 @@ jobs:
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Fresing Render $VERSION" \
             --notes-file release-out/notes.md $flags \
             release-out/FresingRender-*-windows.zip release-out/fresing_render-*.zip \
-            release-out/index.json release-out/changelog.json
+            release-out/index.json release-out/changelog.json $(ls release-out/assets.json 2>/dev/null)
           url="https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
           echo "### Published: [Fresing Render $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"
           echo "⏱️ since the commit was made: $(( ($(date +%s) - $(date -d "$RUN_STARTED" +%s)) / 60 )) min" >> "$GITHUB_STEP_SUMMARY"

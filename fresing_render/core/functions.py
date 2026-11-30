@@ -977,6 +977,11 @@ fn(id="settings.locations", short="Locations", title="Locations: folders for STE
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.settings", guide="locations", tour=("locations",), pccheck=("settings.locations",),
    since="0.2.210")
+fn(id="settings.assets_update", short="Pack update", title="Fresing assets pack update: Fresing Settings > Updates "
+   "offers a newer pack with its size – Download, every file checked, put in place at the next start (Install.bat "
+   "brings the pack with a new install; projects keep their looks)", family="help", panel="TOPBAR_MT_fresing",
+   button="fresing.settings", guide="assets-update", tour=("assets_update",), pccheck=("assets.update",),
+   since="0.2.295")           # task 0358
 fn(id="settings.exports", short="Export places", title="Export places: where pictures, videos and 3D pages go – next "
    "to the project, Pictures, a company share –, the default, and also a copy to a second place", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="export-places", tour=("locations",),

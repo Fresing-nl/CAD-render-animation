@@ -455,7 +455,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Lessons** | How a lesson shows the button, a folded section and a part; its colour; **Play on** |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
-| **Updates** | The check at start-up, **Check now**, the installed version, the last result |
+| **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
 | **My usage** | What the app counted about your work ([below](#my-usage)) |
 | **About** | Version, licence, third-party licences, using it in a company ([About](#about-licences)) |
 
@@ -463,7 +463,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 <img class="panel" src="img/settings_panel.png" alt="Fresing Settings, tab Side panel: sections, How it works, the favourites bar and the questions about unused panels">
 <img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, colour, Play on">
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
-<img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version">
+<img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version, the Fresing assets pack box">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
 <img class="panel" src="img/settings_assets.png" alt="Fresing Settings, tab Assets: the pack's version, size, place and licence, Check the pack, the switch for new projects">
 <img class="panel" src="img/settings_exports.png" alt="Fresing Settings, tab Exports: the export places, the default, Also save a copy to">
@@ -599,6 +599,33 @@ it was made with whatever the switch says; under the switch the page names what 
 
 With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
 the facts only; the switch and **Check the pack** are greyed.
+
+**Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
+Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
+without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
+keeps the pack; **Update now** never touches it. When the installer cannot get it, the app is installed anyway and offers
+the pack under Updates (below). A company can keep one pack on a share for every PC: its set-up file names the folder
+(docs/COMPANY-USE.md).
+
+<a id="assets-update"></a>
+#### A newer assets pack
+
+**Fresing Settings > Updates** has a box **Fresing assets pack – installed 1.0.0** (or *not installed*). A few seconds
+after the start the app asks the update address whether a newer pack is out (with **Check for updates at start-up** on;
+**Look for a pack update** asks now). When there is one, the box says so with its size – for example *Fresing assets 1.1.0
+– new paints and coatings (240 MB)* – and **Download**:
+
+1. Click **Download**. A bar shows the download, then the check of every file of the pack. **Cancel** stops it; nothing
+   changes then.
+2. The box says *Fresing assets 1.1.0 is ready: it is put in place when you start Fresing Render again*. Until then the app
+   keeps using the pack it has.
+3. Close Fresing Render and start it again: the new pack is in place (the box says so once). Files you put into the pack's
+   folder yourself go along. With another Fresing Render of this install still open it waits for a later start.
+
+Your projects keep their looks – they hold their own copies. **Use the new Fresing looks** brings the newer looks into a
+project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
+set-up brings the pack (a shared folder, or "no downloads"), the box says so and offers nothing. **Help > About** names
+the pack in use.
 
 <a id="blender-editors"></a>
 ### Blender's Outliner and Properties (hidden)
@@ -1148,7 +1175,11 @@ the file**. An older version of the app opens a profile as a plain workspace.
 
 1. Unzip the installer folder (FresingRender-…-windows.zip) anywhere, for example in Downloads.
 2. Double-click **Install.bat**. If Windows says "Windows protected your PC", click **More info**, then
-   **Run anyway**. Unpacking takes a few minutes without a progress bar: let it finish.
+   **Run anyway**. Unpacking takes a few minutes without a progress bar: let it finish. The installer also puts the
+   [Fresing assets pack](#assets-pack) beside the app – Fresing's own looks, a download of its own (it says how many MB);
+   on a PC without internet put `FresingAssets-<version>.zip` (from the pack's release page) next to Install.bat first.
+   When the pack cannot be had the app is installed anyway, with its built-in looks, and offers the pack in Fresing
+   Settings > Updates.
 3. Start **Fresing Render** from the Desktop: the shortcut, the Start menu, the window and the taskbar show the
    Fresing **Fr** (the white F with its green swoosh and an r), and the start-up screen carries the Fresing logo. Right-click the taskbar icon
    > **Pin to taskbar** to keep it there. (A PC that had the app before 0.2.136 gets the new icon at the first
@@ -1199,6 +1230,10 @@ by mistake next to Fresing Render.exe is harmless):
   **Fresing Render.exe** in its Blender folder – there when the installer folder is long deleted (an older install
   gets it at its next start);
 - double-click **Uninstall.bat** in the installer folder.
+
+The Fresing assets pack goes with the app. Files you put into its folder yourself are asked about (Y removes them too);
+without an answer – and from Settings > Installed apps when you do not press Y – they are kept in **Documents\Fresing
+Render\Own files from Fresing Assets**.
 
 README.txt in the installer folder has the details: company PCs, updates, removing the app.
 
