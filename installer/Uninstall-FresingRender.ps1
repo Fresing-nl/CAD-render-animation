@@ -99,6 +99,7 @@ if ($Ask -and -not $FromTemp) {
 # Task 0358: files someone put into the Fresing assets pack's folder (not in its pack.json's list; an unreadable
 # pack.json: none) - the same rule as the installer and the app (core/assets_install.py own_files)
 $PackDir = Join-Path $InstallDir "Fresing Assets"
+$OldPackDir = Join-Path $InstallDir "Fresing Assets.old"     # an older pack the installer or the app kept for own files
 function Own-PackFiles([string]$root) {
     if (-not (Test-Path -LiteralPath (Join-Path $root "pack.json"))) { return @() }
     $listed = @{}
@@ -114,12 +115,17 @@ function Own-PackFiles([string]$root) {
         if (-not $listed.ContainsKey($rel)) { $rel }
     })
 }
+# every own file: (its folder, its path in it, where it goes under the kept folder)
+function All-OwnFiles {
+    foreach ($rel in @(Own-PackFiles $PackDir)) { [pscustomobject]@{ Dir = $PackDir; Rel = $rel; To = $rel } }
+    foreach ($rel in @(Own-PackFiles $OldPackDir)) { [pscustomobject]@{ Dir = $OldPackDir; Rel = $rel; To = "from the older pack/$rel" } }
+}
 if (-not $OwnFiles) {
-    $own = @(Own-PackFiles $PackDir)
+    $own = @(All-OwnFiles)
     $OwnFiles = "keep"
     if ($own.Count -and $Ask) {
         Write-Host ""
-        Write-Host "You put $($own.Count) file(s) of your own into $PackDir (for example $($own[0]))."
+        Write-Host "You put $($own.Count) file(s) of your own into $PackDir (for example $($own[0].Rel))."
         Write-Host "Remove them too? Y removes them; N keeps them in Documents\Fresing Render\Own files from Fresing Assets. (Y/N) " -NoNewline
         $answer = ""
         try {
@@ -166,17 +172,17 @@ if ($running) {
 # task 0358: own files in the assets pack's folder are kept unless the answer was Y - copied to Documents (and each copy
 # checked) BEFORE anything is removed; a copy that fails stops here with nothing removed
 if ($OwnFiles -ne "remove") {
-    $own = @(Own-PackFiles $PackDir)
+    $own = @(All-OwnFiles)
     if ($own.Count) {
         $docs = [Environment]::GetFolderPath("MyDocuments")
         $keepDir = Join-Path (Join-Path $docs "Fresing Render") "Own files from Fresing Assets"
         if (Test-Path -LiteralPath $keepDir) { $keepDir = "$keepDir $(Get-Date -Format 'yyyy-MM-dd HHmmss')" }
         try {
-            foreach ($rel in $own) {
-                $to = Join-Path $keepDir ($rel.Replace('/', '\'))
+            foreach ($f in $own) {
+                $to = Join-Path $keepDir ($f.To.Replace('/', '\'))
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) -ErrorAction Stop | Out-Null
-                Copy-Item -LiteralPath (Join-Path $PackDir ($rel.Replace('/', '\'))) -Destination $to -Force -ErrorAction Stop
-                if (-not (Test-Path -LiteralPath $to)) { throw "$rel was not copied" }
+                Copy-Item -LiteralPath (Join-Path $f.Dir ($f.Rel.Replace('/', '\'))) -Destination $to -Force -ErrorAction Stop
+                if (-not (Test-Path -LiteralPath $to)) { throw "$($f.Rel) was not copied" }
             }
             Write-Host "Your own files from the Fresing assets folder were kept: $keepDir"
         } catch {
