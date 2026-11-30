@@ -41,7 +41,8 @@ What it checks:
      "url": "https://github.com/smholte/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
      "sha256": "…64 hex…", "bytes": 251234567, "licence_id": "fresing-assets-1.0"}
 
-``--pin`` checks it and prints ``version=…``, ``tag=…``, ``file=…``, ``url=…``, ``sha256=…``, ``bytes=…`` (the CI step
+``--listing <zip> --write-pin installer/assets_pin.json`` writes it (task 0358; ``app_min`` and ``changes`` come
+along for the app's offer). ``--pin`` checks it and prints ``version=…``, ``tag=…``, ``file=…``, ``url=…``, ``sha256=…``, ``bytes=…`` (the CI step
 appends them to ``$GITHUB_OUTPUT``).
 """
 
@@ -805,6 +806,18 @@ def listing(zip_path: str, changes: str = "") -> dict:
             "licence_id": head.get("licence_id", ""), "changes": changes}
 
 
+def write_pin(lst: dict, path: str) -> list[str]:
+    """Task 0358: the pin from a pack's listing (``listing``): the keys the installer and the release read, plus
+    ``app_min`` and ``changes`` for the app's offer. Returns the problems of the written file (none = good)."""
+    pin = {k: lst[k] for k in ("version", "file", "url", "sha256", "bytes", "licence_id")}
+    pin = {"version": pin["version"], "tag": TAG_PREFIX + pin["version"], **pin,
+           "app_min": lst.get("app_min", ""), "changes": lst.get("changes", "")}
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(pin, f, indent=1)
+        f.write("\n")
+    return read_pin(path)[1]
+
+
 # ---------------------------------------------------------------------------------------------- main
 
 def check(target: str, version: str = "", blender: str = "", render: bool = True, use_blender: bool = True) -> Report:
@@ -844,7 +857,16 @@ def main(argv=None) -> int:
     a.add_argument("--into", default="", help="with --fetch: the folder for the zip (default: a temporary one)")
     a.add_argument("--listing", default="", help="print assets.json for this pack zip (the release job)")
     a.add_argument("--changes", default="", help="with --listing: one line on what is new")
+    a.add_argument("--write-pin", default="", help="with --listing: write the pin for this zip (task 0358: "
+                                                   "installer/assets_pin.json), checked as the precheck reads it")
     args = a.parse_args(argv)
+    if args.listing and args.write_pin:
+        got = write_pin(listing(args.listing, args.changes), args.write_pin)
+        if got:
+            print("\n".join(f"PROBLEM: {p}" for p in got))
+            return 1
+        print(f"pin written: {args.write_pin}")
+        return 0
     if args.listing:
         print(json.dumps(listing(args.listing, args.changes), indent=1))
         return 0

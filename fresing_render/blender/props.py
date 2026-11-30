@@ -2381,6 +2381,11 @@ class FRCnc(bpy.types.PropertyGroup):
                     "maximum acceleration, slows at corners (G64) or stops at them (G61), so short moves take "
                     "longer, as on the machine. Off: every move runs at full speed from start to end (projects "
                     "made before this setting came keep it off until you tick it)")
+    spindle_runup: FloatProperty(
+        name="Spindle run-up (s)", default=3.0, min=0.0, soft_max=15.0, precision=1, step=10, update=_cnc_changed,
+        description="Seconds the machine waits each time the spindle starts or changes speed (M3, M4, S) before it "
+                    "cuts on, so the cycle time matches the machine's. Real spindles take about 1 to 5 s. 0: no "
+                    "wait (projects made before this setting came keep 0 until you set it)")
     accel_x: FloatProperty(
         name="X accel. (mm/s²)", default=1000.0, min=1.0, soft_max=20000.0, precision=0, step=10000,
         update=_cnc_changed,
@@ -3597,6 +3602,8 @@ class FRClashRow(bpy.types.PropertyGroup):
     frame_to: IntProperty()
     deep: FloatProperty()                # the moment of the deepest overlap (a frame, maybe between two)
     depth: FloatProperty()               # m inside each other (a near miss: the gap)
+    pairs: IntProperty(default=1)        # task 0425: MODEL rows grouped by name pair – the group's size on its deepest
+                                         # row, 0 on the group's other rows
 
 
 class FRClash(bpy.types.PropertyGroup):
@@ -3626,6 +3633,10 @@ class FRClash(bpy.types.PropertyGroup):
                     "that turns in place (a roller) is always compared with what it sits on. Touching faces and bolts "
                     "or screws in their holes are not listed. Then press Check for clashes again")
     in_model: IntProperty(default=0)     # overlaps in the model itself found (task 0378)
+    model_every: BoolProperty(
+        name="Every pair", default=False,
+        description="List every pair of parts drawn into each other on its own. Off: one row per two part names "
+                    "(\"HEB 300 × DECK PLATE: 28 pairs\"), the deepest pair first – click it to see that pair")
     rows: CollectionProperty(type=FRClashRow)
     rows_index: IntProperty(
         default=-1, update=_clash_row_picked,

@@ -321,9 +321,11 @@ def _take_off_items(scene, p: dict) -> None:
 def _out_of_scene(objs) -> object:
     """Take objects out of every collection of the scene but keep them alive (in a collection of their own that is
     in no scene): the set-up is built again on what stays while hooks may still read them."""
+    from . import tree_maps
+    maps = tree_maps.Maps()                     # task 0431: one collections map, not one search per object
     hold = bpy.data.collections.new("FR removing")
     for o in objs:
-        for c in list(o.users_collection):
+        for c in maps.collections(o):
             c.objects.unlink(o)
         hold.objects.link(o)
     return hold
@@ -375,8 +377,9 @@ def remove(scene, objs) -> dict:
                 was = json.loads(root.get(REMOVED, "[]") or "[]")
                 root[REMOVED] = json.dumps(sorted(set(was) | {_uid(o) for o in goners if _uid(o)}))
             meshes = {o.data for o in goners if o.type == "MESH" and o.data is not None}
-            others = [o for o in bpy.data.objects if o.parent is not None and o.parent in set(goners)
-                      and o not in set(goners) and o.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
+            gone_set = set(goners)              # task 0431: once, not once per object of the file
+            others = [o for o in bpy.data.objects if o.parent is not None and o.parent in gone_set
+                      and o not in gone_set and o.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
             bpy.data.batch_remove(goners + others)
             orphans = [me for me in meshes if me.users == 0]
             if orphans:

@@ -39,6 +39,7 @@ How a check works (``blender/clash.py`` drives it):
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -1195,6 +1196,71 @@ def sort_rows(rows: list) -> list:
     first."""
     return sorted(rows, key=lambda r: (KIND_ORDER.get(r.kind, 3), r.depth if r.kind == "NEAR" else -r.depth,
                                        r.frame_from))
+
+
+def group_name(label: str) -> str:
+    """The name a group of model rows goes by (task 0425): a part's name without what tells its copies apart –
+    Inventor's copy number ("BOLT M8x20:3"), a frame member's number and length ("HEB 300 - 8072 (043)" -> "HEB 300")
+    and an item code at the end of a name of three words or more ("DECK PLATE t8 10203" -> "DECK PLATE t8",
+    "HANDRAIL SECTION HR-3000-002" -> "HANDRAIL SECTION")."""
+    name = label.strip()
+    head, sep, tail = name.rpartition(":")
+    if sep and head and tail.strip().isdigit():
+        name = head.strip()
+    m = re.fullmatch(r"(.+?)\s*\(\d+\)", name)                 # "(043)"
+    if m:
+        name = m.group(1)
+    m = re.fullmatch(r"(.+?)\s+-\s+\d+(?:[.,]\d+)?", name)      # " - 8072": a frame member's length
+    if m:
+        name = m.group(1)
+    words = name.split()
+    if len(words) >= 3 and sum(ch.isdigit() for ch in words[-1]) >= 3:   # an item code at the end ("HR-3000-002")
+        name = " ".join(words[:-1])
+    return name or label
+
+
+def model_groups(rows: list) -> list:
+    """Task 0425: overlaps in the model itself grouped by their two part names ("HEB 300 × DECK PLATE: 28 pairs").
+    A list of (name a, name b, rows), the group whose deepest pair is deepest first, each group's rows deepest first;
+    the two names in the order of the group's deepest row."""
+    groups: dict = {}
+    for r in rows:
+        if r.kind != "MODEL":
+            continue
+        key = frozenset((group_name(r.a), group_name(r.b))) if group_name(r.a) != group_name(r.b) \
+            else (group_name(r.a),)
+        groups.setdefault(key, []).append(r)
+    out = []
+    for hs in groups.values():
+        hs = sorted(hs, key=lambda r: (-r.depth, r.a, r.b))
+        out.append((group_name(hs[0].a), group_name(hs[0].b), hs))
+    out.sort(key=lambda g: (-g[2][0].depth, g[0], g[1]))
+    return out
+
+
+def grouped_model_rows(rows: list, limit: int | None = None) -> list:
+    """(row, pairs) in the order the list shows them: each group's deepest row (pairs = the group's size) followed by
+    the rest of the group (pairs = 0). With ``limit``: at most that many, every group's first row kept before any
+    group's others."""
+    groups = model_groups(rows)
+    if limit is None:
+        keep = [len(g[2]) for g in groups]
+    else:
+        keep = [0] * len(groups)
+        room = limit
+        for i in range(len(groups)):
+            if room <= 0:
+                break
+            keep[i], room = 1, room - 1
+        for i, g in enumerate(groups):
+            if keep[i] and room > 0:
+                more = min(len(g[2]) - 1, room)
+                keep[i] += more
+                room -= more
+    out = []
+    for (_a, _b, hs), k in zip(groups, keep):
+        out += [(r, len(hs) if j == 0 else 0) for j, r in enumerate(hs[:k])]
+    return out
 
 
 def mm(x: float) -> str:

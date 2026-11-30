@@ -22,7 +22,7 @@ from fresing_render.core import house_scene as hs  # noqa: E402
 from fresing_render.core import toolbox as tb  # noqa: E402
 
 HERE = Path(__file__).parent
-PIN = HERE / "data" / "toolbox" / "tbf-v0.1.1"
+PIN = HERE / "data" / "toolbox" / "tbf-v0.2"
 HOUSE = HERE / "data" / "house" / "hsf-v1.0.1" / "samples" / "sample-house.hpscene"
 HP = "nl.fresing.house-planner"
 
@@ -149,7 +149,7 @@ def test_cancel_json_while_it_bakes_stops_it(tmp_path, monkeypatch):
         rt = ops_house.runtime(job.scene)
         rt["running"] = True
         tb.write_json(root / "tools" / tb.ME / "inbox" / jid / "cancel.json",
-                      {"format": "toolbox-cancel", "version": "0.1", "job": jid, "asked": tb.now()})
+                      {"format": "toolbox-cancel", "version": tb.VERSION, "job": jid, "asked": tb.now()})
         ti.look()                            # the timer: sees cancel.json, asks the bake to stop
         seen["cancel"] = rt.get("cancel")
         rt["running"] = False

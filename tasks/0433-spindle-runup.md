@@ -63,10 +63,30 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Merged by 0464 in 0.2.303 (batch 1).**
 
-**What changed:**
+**Chat / date:** Claude Code on the web (Sonnet), 30 Nov 2026
 
-**Tested and measured** (name the machine and the model):
+**What changed:** New setting **Spindle run-up (s)** (4 Motion > CNC machine > Machine, under "Speed up and slow down"; 3 s
+for a new project). Every M3 / M4 / S change now takes that long in the cycle time and in the video (the axes stand still
+meanwhile; M5 takes no time). `core/gcode.py`: `read(runup=)` gives the SPINDLE move its duration, `plan_accel` stops
+the axes for it. `props.py` (`spindle_runup`), `ui_gcode.py` (one row), `blender/gcode.py` (`runup_of`, `read_program`
+passes it and keys the cache on it), the guide's CNC chapter, `core/functions.py` `changed=` stamp.
+**Old projects (point 2):** like 0103's acceleration switch, one small load step (`gcode.upgrade_runup`, handler
+"spindle run-up"): a file without the mark `fr_runup_v` that already has a CNC machine gets 0 s; every save stamps the mark
+(`gcode.stamp_runup` in `_before_save`), so a project made with this version keeps its 3 s. Note for 0350a: it removes
+`upgrade_accel`; this one is separate and stays until the baseline.
+**Test set-ups:** the liquid test models (`liquid.set_up_test_model`, `set_up_test_rotary`) set the run-up to 0 – their
+numbers were fitted without it (FIT shrinks the cut when 3 s go to the spindle); `tests/test_gcode.py` `set_up` too.
 
-**Open points / follow-up tasks:**
+**Tested and measured** (4-core web machine, test mill): `tests/test_gcode_accel.py` (4 new: run-up adds N x 3 s, 0 changes
+nothing, the axes stop for it, the schedule in real time), `tests/test_gcode.py` (1 new: cycle time +6 s for a start and
+a change; an old file gets 0 s, a new one keeps 3 s). Local: gcode, doublearm, toolchange, coolant-liquid tests green.
+Runs: 3 full runs – the first found 2 faults of mine (a project made this version lost its 3 s after save + open; the
+liquid test models), the second 1 more (the rotary liquid model); the third is green. An expectation, not measured on a
+machine: real spindles take 1–5 s, so 3 s is a guess – the owner sets his own.
+
+**Open points / follow-up tasks:** 4 (`fields.json`): 0416a had not merged – add the field `spindle_runup` when it has.
+No tour stop / PC-check line: the existing acceleration stop and line do not cover a spindle; a program-length check
+is in the pytest above. **Owner's check:** open a project with a G-code step, 4 Motion > CNC machine > Machine: set
+Spindle run-up to 0 and to 3 s – the step's time in 6 Animation grows by 3 s per tool change.

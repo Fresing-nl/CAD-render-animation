@@ -93,6 +93,23 @@ def copy_name(asset) -> str:
     return f"Fresing project {code}.blend"
 
 
+def numbered_name(name: str, taken) -> str:
+    """``name`` if it is free, else "Fresing project x (2).blend", "(3)" … ``taken``: the names already in the folder
+    (compared without capitals, as Windows does). A copy never takes the place of a file the user saved."""
+    low = {t.lower() for t in taken}
+    if name.lower() not in low:
+        return name
+    stem, dot, ext = name.rpartition(".")
+    if not dot:
+        stem, ext = name, ""
+    n = 2
+    while True:
+        cand = f"{stem} ({n}){'.' + ext if ext else ''}"
+        if cand.lower() not in low:
+            return cand
+        n += 1
+
+
 def decal_masks_ok(shape) -> bool:
     """A pack decal's picture must be at least 16 x 16 and at most 4096 x 4096 (as the drawn stickers)."""
     try:

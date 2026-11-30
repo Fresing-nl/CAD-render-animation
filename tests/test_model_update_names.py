@@ -162,6 +162,47 @@ def test_report_names_the_parts_that_changed_shape(full, tmp_path, monkeypatch):
     assert changed_notes(sc) == []
 
 
+def _suffixed(n):
+    """n parts as an update leaves them (task 0428): the old model held the names, so the new objects are ".001";
+    the old objects are gone. Returns [(new object, wanted name)]."""
+    import time
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    me = bpy.data.meshes.new("part")
+    names = [f"BOLT M8x{k % 90 + 10} ISO 4017:{k}" for k in range(n)]
+    old = [bpy.data.objects.new(nm, me) for nm in names]
+    new = [bpy.data.objects.new(nm, me) for nm in names]
+    bpy.data.batch_remove(old)
+    assert all(SUFFIX.search(o.name) for o in new)
+    return list(zip(new, names)), time.perf_counter
+
+
+def test_take_names_keeps_a_name_another_object_holds():
+    wanted, _clock = _suffixed(3)
+    (a, na), (b, nb), (c, _nc) = wanted
+    bpy.data.objects.new(na, None)                       # a part of another model holds A's name: A keeps its ".001"
+    keep_b = b.name
+    # B wants a name twice (the second is skipped), C wants the name B leaves behind (it may take it)
+    n = reimport._take_names([(a, na), (b, nb), (c, nb), (c, keep_b)])
+    assert SUFFIX.search(a.name) and b.name == nb and c.name == keep_b and n == 2
+
+
+def test_take_names_costs_what_blender_s_own_renames_cost():
+    """Task 0428 (hunt 10 row 10): 0390's renames searched every name with ``bpy.data.objects.get`` (a walk through
+    the list): 11,000 names took 7.9 s and four times the names sixteen times the time. Now they cost about what
+    Blender's own renames cost (which grow with the number of objects too); the old way at 8,000 names was ~8 x."""
+    wanted, clock = _suffixed(8000)
+    t = clock()
+    for ob, name in wanted:                              # Blender's own work: the bare renames, nothing looked up
+        ob.rename(name, mode="NEVER")
+    bare = clock() - t
+    wanted, clock = _suffixed(8000)
+    t = clock()
+    n = reimport._take_names(wanted)
+    took = clock() - t
+    assert n == 8000 and all(ob.name == name for ob, name in wanted)
+    assert took < 2.0 * bare + 0.1, f"8,000 names took {took:.2f} s, Blender's bare renames {bare:.2f} s"
+
+
 def test_changed_line_folds_long_lists():
     names = [f"PL12 STIFFENER S{k:03d}" for k in range(14)]
     line = reimport.changed_line(names)

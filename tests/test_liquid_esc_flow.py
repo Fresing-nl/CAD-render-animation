@@ -49,3 +49,33 @@ def test_a_changed_flow_starts_the_work_out_again(addon, tmp_path, monkeypatch):
 def test_cancel_tooltip_names_a_changed_setting():
     doc = ops_liquid.FRESING_OT_liquid_cancel.__doc__
     assert "change a setting" in doc
+
+
+# -- task 0427 (hunt 10 row 9 and row 25): a change during the work-out restarts it --------------------------
+
+def test_a_change_while_running_restarts_the_work_out(addon, tmp_path, monkeypatch):
+    sc, _a = make_scene(tmp_path)
+    asked = []
+    monkeypatch.setattr(liquid, "request", lambda scene=None: asked.append(1))
+    liquid._STATE.update(running=True, cancel=False, restart=False, scene=sc.name)
+    try:
+        liquid.settings_changed(sc)
+        assert liquid._STATE["restart"] and liquid._STATE["cancel"]
+        stopped, msgs = [], []
+        op = types.SimpleNamespace(_gen=(x for x in ()), _timer=None, _notes=[], report=lambda *a, **k: msgs.append(a),
+                                   _stop=lambda ctx: stopped.append(liquid._STATE["restart"]),
+                                   _status=lambda ctx: None)
+        ctx = types.SimpleNamespace(scene=sc, window_manager=bpy.context.window_manager)
+        ev = types.SimpleNamespace(type="MOUSEMOVE", value="PRESS", ctrl=False, shift=False, alt=False, oskey=False)
+        assert ops_liquid.FRESING_OT_liquid_bake.modal(op, ctx, ev) == {"CANCELLED"}
+        assert stopped and asked, "it stops and asks for a new work-out"
+        assert not msgs, "no 'not worked out (stopped)' warning for a restart"
+        assert liquid.runtime(sc).get("declined") != liquid._memo_fingerprint(sc), "a restart is not a Cancel"
+    finally:
+        liquid._STATE.update(running=False, cancel=False, restart=False)
+
+
+def test_the_undo_note_does_not_name_esc_for_the_liquid():
+    from fresing_render.blender import longjob
+    assert "Esc" not in longjob.undo_note("liquid", esc=False) and "Cancel" in longjob.undo_note("liquid", esc=False)
+    assert "Esc" in longjob.undo_note("clash check")

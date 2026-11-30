@@ -312,7 +312,8 @@ def test_fresing_projects_are_listed_with_the_pack_only(env):
 
 def test_the_pack_project_opens_as_a_copy_and_the_pack_is_not_touched(env, tmp_path, monkeypatch, pack):
     env()
-    monkeypatch.setattr(bpy.utils, "user_resource", lambda kind, **k: str(tmp_path / "config"))
+    from fresing_render.blender import locations
+    monkeypatch.setattr(locations, "documents", lambda: str(tmp_path / "docs"))
     before = {r: os.path.getmtime(os.path.join(pack, r)) for r in ("pack.json", "projects/learn_first_steps.blend")}
     asset = learning.pack_projects()[0]
     path = learning.project_copy(asset)
@@ -324,9 +325,50 @@ def test_the_pack_project_opens_as_a_copy_and_the_pack_is_not_touched(env, tmp_p
     assert before == {r: os.path.getmtime(os.path.join(pack, r)) for r in before}
 
 
+def test_open_a_copy_twice_keeps_the_first_saved_copy(env, tmp_path, monkeypatch):
+    env()
+    from fresing_render.blender import locations
+    monkeypatch.setattr(locations, "documents", lambda: str(tmp_path / "docs"))
+    asset = learning.pack_projects()[0]
+    first = learning.project_copy(asset)
+    assert first and "Fresing Render" in first and "Learning projects" in first
+    with open(first, "ab") as f:                       # the user saved work into it
+        f.write(b"MY WORK")
+    second = learning.project_copy(asset)
+    assert second and second != first and second.endswith("(2).blend")
+    assert open(first, "rb").read().endswith(b"MY WORK")
+    assert learning.project_copy(asset).endswith("(3).blend")
+
+
+def test_numbered_name():
+    assert S.numbered_name("a.blend", []) == "a.blend"
+    assert S.numbered_name("a.blend", ["A.BLEND", "a (2).blend"]) == "a (3).blend"
+
+
+def test_fresing_projects_come_before_the_sample_list(env):
+    from fresing_render.blender import ops_learning
+    log = []
+
+    class Lay:
+        def __getattr__(self, name):
+            def call(*a, **k):
+                if name == "label":
+                    log.append(k.get("text", ""))
+                if name == "panel":
+                    return Lay(), Lay()
+                return Lay()
+            return call
+    env()
+    ops_learning.draw_lessons(Lay())
+    i = next(n for n, t in enumerate(log) if t.startswith("Fresing projects"))
+    j = next(n for n, t in enumerate(log) if t.startswith("More sample projects"))
+    assert i < j
+
+
 def test_a_damaged_pack_project_is_not_copied(env, tmp_path, monkeypatch, pack):
     env()
-    monkeypatch.setattr(bpy.utils, "user_resource", lambda kind, **k: str(tmp_path / "config"))
+    from fresing_render.blender import locations
+    monkeypatch.setattr(locations, "documents", lambda: str(tmp_path / "docs"))
     asset = learning.pack_projects()[0]
     f = os.path.join(pack, "projects", "learn_first_steps.blend")
     data = open(f, "rb").read()
@@ -351,6 +393,8 @@ def test_the_learn_window_draws_with_and_without_the_pack(env):
             def call(*a, **k):
                 if name == "label":
                     self.log.append(k.get("text", ""))
+                if name == "panel":
+                    return Lay(self.log), Lay(self.log)
                 return Lay(self.log)
             return call
 

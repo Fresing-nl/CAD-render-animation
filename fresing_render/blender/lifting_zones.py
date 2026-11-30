@@ -27,7 +27,7 @@ from mathutils import Vector
 from ..core import lifting as core
 from ..core import lifting_path as P
 from ..core import lifting_zones as Z
-from . import build, joints, lifting
+from . import build, joints, lifting, logic
 
 GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "spray", "hull_foam", "sea_cut", "photo_dome",
                 "photo_ground", "root", "lights", "sky"}
@@ -409,7 +409,7 @@ def load_radius(load) -> float:
         return 0.0
     pts = []
     for ob in lifting.load_parts(load):
-        pts += [np.array(ob.matrix_world @ Vector(c)) for c in ob.bound_box]
+        pts += [np.array(logic.world(ob) @ Vector(c)) for c in ob.bound_box]     # task 0381a: hidden too
     if not pts:
         return 0.0
     p = np.array(pts)
