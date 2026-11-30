@@ -21,8 +21,8 @@ crane and the cable-lay spread in full detail.
 
 Joint sheet ``<out>.joints.json`` as 0315's: crane Slew / Boom luff / Hoist, Carousel turn, Squeeze (2 tensioners),
 Wheel turn, A-frame tilt, Davit slew (2), the bridge wing doors' Swing. ``--revision B``: about 1 % of the placed
-parts changed under the same names (cabin lockers, tensioner pads, one block's brackets, one railing side, one pipe
-line's spools, one tray run).
+parts changed under the same names (tensioner pads, one block's brackets, one railing side, one pipe
+line's spools).
 """
 
 from __future__ import annotations
@@ -81,10 +81,10 @@ SIZES = {
                 deck_pipes=4, rail_bolts=1, mooring=1, bogies=40, pads=40, rollers=10, lights=40, tween=1, floors=600.0,
                 transverses=1, cabin_hw=1, small_bore=100, tier_rails=1, tier_trays=1),
     "100k": dict(blocks=26, strakes=8, webs=600.0, side_long=28, deck_long=500.0, brackets=1, bulkheads=12,
-                 tiers=8, cabins=9, cabin_walls=1, cabin_furniture=1, ceilings=1, ceiling_bolts=1, ext_windows=1,
+                 tiers=8, cabins=10, cabin_walls=1, cabin_furniture=1, ceilings=1, ceiling_bolts=1, ext_windows=1,
                  gensets=4, pumps=20, swb=40, er_pipes=16, er_spools=8, er_trays=4, er_gratings=8, ladders=40,
                  deck_pipes=6, rail_bolts=1, mooring=1, bogies=48, pads=48, rollers=14, lights=60, tween=1, floors=600.0,
-                 transverses=1, cabin_hw=1, small_bore=260, tier_rails=1, tier_trays=1),
+                 transverses=1, cabin_hw=1, small_bore=380, tier_rails=1, tier_trays=1),
 }
 SIZES["100k-simple"] = dict(SIZES["100k"], simple=1)
 SIZES["11k-simple"] = dict(SIZES["11k"], simple=1)
@@ -478,7 +478,8 @@ class Ship(Maker0):
         a = self.asm("WALKWAY RAILING")
         sec = self.part("trail", "HANDRAIL SECTION HR-2500", lambda: g.fuse(
             g.rod((100, 0, 0), (100, 0, 1100), 24), g.rod((2400, 0, 0), (2400, 0, 1100), 24),
-            g.rod((60, 0, 1100), (2440, 0, 1100), 24), g.rod((60, 0, 550), (2440, 0, 550), 17), g.box(60, -30, 0, 2380, 6, 150)), ORANGE)
+            g.rod((60, 0, 1100), (2440, 0, 1100), 24), g.rod((60, 0, 550), (2440, 0, 550), 17), g.box(60, -30, 0, 2380, 6, 150),
+            g.box(40, -40, 0, 120, 80, 12), g.box(2340, -40, 0, 120, 80, 12)), ORANGE)
         for side in (-1, 1):
             for k in range(int(xl // 2500)):
                 asm = self.asm("HANDRAIL HR-2500")
@@ -527,10 +528,8 @@ class Ship(Maker0):
                      g.T(200, depth - 1000, 0))
             self.add(f, self.part("mattress", "MATTRESS 1950x850", lambda: g.box(25, 25, 250, 1950, 850, 160), (0.7, 0.72, 0.8)),
                      g.T(200, depth - 1000, 0))
-            hi = 1900.0 if not self.rev == "B" else 2000.0
+            hi = 1900.0
             nm = "LOCKER LK-600"
-            if self.rev == "B":
-                self.changed.append(nm)
             locker = self.part(("locker", hi), nm, lambda: g.cut(g.box(0, 0, 0, 600, 550, hi), g.box(20, 20, 20, 560, 510, hi - 40)),
                                LIGHT)
             if s["cabin_hw"]:
@@ -703,7 +702,7 @@ class Ship(Maker0):
         for k in range(s["small_bore"]):
             self.add(a, self.small_bore(k), g.T(x0 + 500, -10000 + (k * 337) % 20000, z0 + 800 + (k % 7) * 600))
         for k in range(s["er_gratings"]):
-            self.add(a, self.er_platform(k), g.T(x0 + 500, -9000 + k * 6000, z0 + 3000))
+            self.add(a, self.er_platform(k), g.T(x0 + 500 + (k // 4) * 2000, -9000 + (k % 4) * 4500, z0 + 3000 + (k // 4) * 1500))
         for k in range(s["ladders"]):
             self.add(a, self.ladder(), g.T(x0 + 1000 + (k * 4100) % 26000, -10000 + (k * 3700) % 20000, z0))
         return a

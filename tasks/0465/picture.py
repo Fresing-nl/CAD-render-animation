@@ -48,4 +48,4 @@ r.resolution_x, r.resolution_y, r.resolution_percentage = 1200, 700, 100
 r.film_transparent = False
 r.filepath = OUT
 bpy.ops.render.render(write_still=True)
-print("PICTURE", OUT, len(obs), "objects")
+print("PICTURE", OUT, len(obs), "parts", len(sc.objects), "objects", len(bpy.data.meshes), "meshes")

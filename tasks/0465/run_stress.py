@@ -189,13 +189,27 @@ def main():
     by_id = {ln.id: ln for ln in checks.LINES}
     lines = [by_id[i] for i in want if i in by_id]
     t0 = time.time()
+
+    def dump(run, final=False):
+        rows = []
+        for r in run.results:
+            rows.append({"id": r.id, "status": r.status, "seconds": round(r.seconds or (time.time() - r.started), 1),
+                         "reason": r.reason, "note": r.note, "metrics": {k: v[0] for k, v in r.metrics.items()}})
+        with open(os.path.join(OUT, "results.json"), "w", encoding="utf-8") as fh:
+            json.dump({"model": MODEL, "minutes": round((time.time() - t0) / 60, 1), "finished": final,
+                       "lines": rows}, fh, indent=1)
+
+    for ln in lines:                          # results so far after every line: a run the machine stops still counts
+        real_fn = ln.fn
+
+        def logged(ctx, _real=real_fn):
+            try:
+                return _real(ctx)
+            finally:
+                dump(ctx.run)
+        ln.fn = logged
     run = runner.run("stress", desktop=OUT, open_report=False, lines=lines)
-    rows = []
-    for r in run.results:
-        rows.append({"id": r.id, "status": r.status, "seconds": round(r.seconds, 1), "reason": r.reason,
-                     "note": r.note, "metrics": {k: v[0] for k, v in r.metrics.items()}})
-    with open(os.path.join(OUT, "results.json"), "w", encoding="utf-8") as fh:
-        json.dump({"model": MODEL, "minutes": round((time.time() - t0) / 60, 1), "lines": rows}, fh, indent=1)
+    dump(run, final=True)
     print("STUDY DONE", OUT, flush=True)
 
 
