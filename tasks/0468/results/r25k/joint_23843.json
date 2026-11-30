@@ -1,0 +1,81 @@
+{
+ "steps": {
+  "hover look (no window) ms": 38.5,
+  "select a part (click -> window back) s": 1.107,
+  "Add rotate joint button (picker starts) s": 0.146,
+  "hover move -> window back s (each)": [
+   0.781,
+   0.449,
+   0.481,
+   0.068,
+   0.07,
+   0.069
+  ],
+  "hover look ms (each)": [
+   33.0,
+   27.3,
+   26.9,
+   26.9,
+   27.4,
+   27.6
+  ],
+  "timer looks before the joint was there": 1,
+  "joint click": {
+   "click -> window back s": 9.834,
+   "python (profiled) s": 8.038,
+   "blender's own s (rest)": 1.796,
+   "joints made": 1,
+   "joint there (timer saw it) s": 3.115,
+   "first 3D-view draw after s": 9.809,
+   "draws": 1,
+   "spans s": {
+    "blender.hover.pick": [
+     0.0301
+    ],
+    "blender.joints.axis_from_hit": [
+     0.0001
+    ],
+    "blender.joints.stack_info": [
+     0.0,
+     0.0
+    ],
+    "blender.joints.cad_pose": [
+     0.0
+    ],
+    "blender.joint_show.joint_parts": [
+     0.0321,
+     0.0315
+    ],
+    "blender.joints.create": [
+     2.9499
+    ],
+    "blender.joint_show._draw": [
+     4.6141
+    ]
+   },
+   "handlers s": {
+    "depsgraph_update_post:bl_ext.user_default.fresing_render.blender.web3d._changed": [
+     1,
+     0.003
+    ]
+   },
+   "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm"
+  },
+  "idle step after s": 4.976
+ },
+ "notes": [],
+ "parts": 23843,
+ "objects": 24913,
+ "opts": [],
+ "undo_steps": 32,
+ "global_undo": true,
+ "movers": [
+  "WHEEL HUB WH-800"
+ ],
+ "mover parts": 1,
+ "hover_text": "WHEEL HUB WH-800: Shaft \u00d8800 mm \u2013 axis through its centre",
+ "joint members": [
+  "CABLE LAY SPREAD"
+ ],
+ "joint moves parts": 1801
+}

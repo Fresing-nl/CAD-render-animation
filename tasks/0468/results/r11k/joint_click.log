@@ -1,0 +1,14 @@
+start 10635 parts 11306 objects opts set()
+aim 0 WHEEL HUB WH-800 WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre 22.5 ms
+selected ['WHEEL HUB WH-800'] 1 objects selected 1.698
+picker {'RUNNING_MODAL'}
+hover [(0.401, 12.2, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.367, 11.5, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.367, 13.0, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.054, 12.3, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.053, 11.8, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.057, 14.5, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre')]
+joint click {"click -> window back s": 1.463, "python (profiled) s": 1.43, "blender's own s (rest)": 0.033, "joints made": 1, "first 3D-view draw after s": null, "draws": 0, "spans s": {"blender.hover.pick": [0.0117], "blender.joints.axis_from_hit": [0.0001], "blender.joints.stack_info": [0.0], "blender.joints.cad_pose": [0.0], "blender.joints.create": [1.3598]}, "handlers s": {"depsgraph_update_post:bl_ext.user_default.fresing_render.blender.web3d._changed": [1, 0.001]}, "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm"}
+DONE
+start 10635 parts 11306 objects opts set()
+aim 0 WHEEL HUB WH-800 WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre 30.6 ms
+selected ['WHEEL HUB WH-800'] 1 objects selected 1.13
+picker {'RUNNING_MODAL'}
+hover [(0.56, 12.9, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.547, 15.0, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.59, 23.9, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.078, 36.0, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.053, 11.8, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.056, 14.5, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre')]
+joint click {"click -> window back s": 4.607, "python (profiled) s": 3.476, "blender's own s (rest)": 1.131, "joints made": 1, "joint there (timer saw it) s": 1.543, "first 3D-view draw after s": 4.571, "draws": 1, "spans s": {"blender.hover.pick": [0.0116], "blender.joints.axis_from_hit": [0.0001], "blender.joints.stack_info": [0.0, 0.0], "blender.joints.cad_pose": [0.0001], "blender.joint_show.joint_parts": [0.0196, 0.0174], "blender.joints.create": [1.4173], "blender.joint_show._draw": [1.8109]}, "handlers s": {"depsgraph_update_post:bl_ext.user_default.fresing_render.blender.web3d._changed": [1, 0.002]}, "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm"}
+DONE

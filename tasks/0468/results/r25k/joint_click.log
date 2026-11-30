@@ -1,0 +1,7 @@
+start 23843 parts 24913 objects opts set()
+aim 0 WHEEL HUB WH-800 WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre 38.5 ms
+selected ['WHEEL HUB WH-800'] 1 objects selected 1.107
+picker {'RUNNING_MODAL'}
+hover [(0.781, 33.0, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.449, 27.3, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.481, 26.9, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.068, 26.9, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.07, 27.4, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.069, 27.6, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre')]
+joint click {"click -> window back s": 9.834, "python (profiled) s": 8.038, "blender's own s (rest)": 1.796, "joints made": 1, "joint there (timer saw it) s": 3.115, "first 3D-view draw after s": 9.809, "draws": 1, "spans s": {"blender.hover.pick": [0.0301], "blender.joints.axis_from_hit": [0.0001], "blender.joints.stack_info": [0.0, 0.0], "blender.joints.cad_pose": [0.0], "blender.joint_show.joint_parts": [0.0321, 0.0315], "blender.joints.create": [2.9499], "blender.joint_show._draw": [4.6141]}, "handlers s": {"depsgraph_update_post:bl_ext.user_default.fresing_render.blender.web3d._changed": [1, 0.003]}, "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm"}
+DONE

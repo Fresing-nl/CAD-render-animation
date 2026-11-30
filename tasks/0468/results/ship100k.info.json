@@ -1,0 +1,22 @@
+{
+ "size": "100k",
+ "revision": "A",
+ "seconds_shapes": 67.4,
+ "placed": 98933,
+ "unique": 7628,
+ "fasteners": 32746,
+ "fastener_share": 0.331,
+ "faces_unique": 80919,
+ "bspline_faces": 5471,
+ "bspline_share": 0.068,
+ "levels": 6,
+ "nurbs_converted": 27,
+ "nameless": 10,
+ "changed_unique": [],
+ "changed_placed": 0,
+ "fasteners_left_out": 0,
+ "root": "CLV-130 CABLE LAY VESSEL",
+ "seconds": 120.9,
+ "mb": 379.2,
+ "joints": 12
+}
