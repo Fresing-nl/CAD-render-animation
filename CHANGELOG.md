@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.297 – 30 Nov 2026 – Model update of a big model quicker (task 0428)
+
+- **A model update of a big model is quicker again.** Giving the new parts back their old names (0.2.283) looked up
+  every name one by one, and that grew with the square of the number of parts. It now checks them all at once: on the
+  11,000-part stress model with 1 % changed, the step "remove old" took 14 s instead of 28 s on the test machine
+  (the names alone 3 s instead of 17 s). The names stay as they were.
+
 ## 0.2.296 – 30 Nov 2026 – The 3D page's light like the app's render (task 0382)
 
 - **The 3D page is lit from the same side as the app's render.** Its light picture was turned half way round: a
