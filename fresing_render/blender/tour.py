@@ -6749,7 +6749,7 @@ stop("assets_update", OUT, HUB_SET, "Settings: a newer assets pack",
      "progress, checks every file and then says it is put in place when you start Fresing Render again – nothing "
      "changes before that, and your projects keep their looks. Look for a pack update asks again. On a company PC whose "
      "set-up brings the pack, the box says so instead. Help > About names the pack in use.",
-     where="Fresing menu > Settings… > Updates", since="0.2.298",
+     where="Fresing menu > Settings… > Updates", since="0.2.295",
      shot="Tour view", check=_check_assets_update, auto=lambda ctx, scene, st: "")
 
 

@@ -833,6 +833,16 @@ if ($Uninstall) {
         }
         }
 
+        # task 0358: the made-up test pack only tests the install, repair, download and uninstall of a pack; its invented
+        # looks (a weld look without ripples …) must not judge the self-test and the PC check: they run as on a PC with
+        # no pack (FRESING_ASSETS = an empty folder). A real pinned pack (task 0365) stays in use for them.
+        if ($AssetsPin -and ((Get-Content -LiteralPath $AssetsPin -Raw -Encoding utf8 | ConvertFrom-Json).licence_id -eq "fresing-assets-test")) {
+            $noPack = Join-Path $WorkDir "no assets pack"
+            New-Item -ItemType Directory -Force -Path $noPack | Out-Null
+            $env:FRESING_ASSETS = $noPack
+            $Summary += "| Self-test and PC check run without the made-up test pack (FRESING_ASSETS = an empty folder) | | |"
+        }
+
         # ---- 4. the self-test, started exactly like its shortcut in the Tools folder (task 0212) ---------
         $lnkPath = Join-Path $ToolsDir "Self test.lnk"
         if ($Part -ne "b" -and -not (Test-Path -LiteralPath $lnkPath)) { Problem "no self-test shortcut in the Tools folder" }

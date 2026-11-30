@@ -7103,7 +7103,7 @@ def assets_pack(ctx):
 
 
 @line("assets.update", "Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the "
-      "next start", "0.2.298",
+      "next start", "0.2.295",
       what="A made-up pack 1.0.0 is put into a test install folder and a made-up 1.1.0 into a test update folder (as an "
            "IT department's approved one): Updates offers 1.1.0 with its size, Download fetches it and checks every "
            "file, nothing changes until the next start, then it is put in place with a file of your own kept; a "

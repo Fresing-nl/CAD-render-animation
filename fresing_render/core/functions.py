@@ -981,7 +981,7 @@ fn(id="settings.assets_update", short="Pack update", title="Fresing assets pack 
    "offers a newer pack with its size – Download, every file checked, put in place at the next start (Install.bat "
    "brings the pack with a new install; projects keep their looks)", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.assets_download", guide="assets-update", tour=("assets_update",), pccheck=("assets.update",),
-   since="0.2.298")           # task 0358
+   since="0.2.295")           # task 0358
 fn(id="settings.exports", short="Export places", title="Export places: where pictures, videos and 3D pages go – next "
    "to the project, Pictures, a company share –, the default, and also a copy to a second place", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="export-places", tour=("locations",),
