@@ -32,7 +32,7 @@ from ..core import lifting_drawing as LD
 from ..core import lifting_reach as LR
 from ..core import lifting_sheet as LS
 from ..core import lifting_zones as Z
-from . import build, lifting
+from . import build, lifting, logic
 
 MOST_STEPS = 24                       # pages: the pick + at most this many steps
 SUPPORT_DIRECTIONS = 2048             # a part's outline points: the furthest in this many directions (3-D)
@@ -78,7 +78,7 @@ def _verts(ob) -> np.ndarray:
     n = len(ob.data.vertices)
     v = np.empty(n * 3, np.float32)
     ob.data.vertices.foreach_get("co", v)
-    M = np.array(ob.matrix_world)
+    M = np.array(logic.world(ob))            # task 0381a: also a part disabled in viewports
     v = v.reshape(-1, 3).astype(np.float64)
     return v @ M[:3, :3].T + M[:3, 3]
 

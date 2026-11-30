@@ -8,8 +8,10 @@
   the checks (live and along the path); what the load stands on at the pick and the set-down does not count for it.
 * **Reach rings, exclusion zone, ground footprint**: drawn on the ground in the 3D view where the Lifting plan shows
   (POST_VIEW), never in a camera's picture; worked out at most ``lifting_path.LIVE_EVERY`` apart, only on a change.
-* **Plan sheet…**: one page (HTML, A4 landscape) next to the project's outputs with the plan view, the range diagram
-  and the checks table – opened in the browser to print.
+* **Outlines** (task 0412): the crane's, the load's and the obstacles' outlines on the ground, the same data as the
+  drawings of ``lifting_plan`` (``live_outlines``), when "Show outlines" is ticked.
+* ``plan_sheet``: the one-page HTML sheet of 0349 (plan view, range diagram, checks table), kept for the tour's and the
+  PC check's zone lines; the Plan sheet button writes the PDF of ``lifting_plan`` since task 0412.
 """
 
 from __future__ import annotations
@@ -48,6 +50,8 @@ def forget() -> None:
     _CLEAR.clear()
     _VIEW.update(key=None, data=None, at=0.0)
     _LIVE_CLR.update(key=None, row=None, row_key=None)
+    from . import lifting_plan
+    lifting_plan.forget()                     # task 0412: the outlines' parts and pose
 
 
 def _redraw() -> None:
@@ -528,7 +532,7 @@ def _draw():
     if not lifting.cog_shown(scene) or not lifting.understood():
         return
     L = lifting.plan(scene)
-    if not (L.show_reach or L.show_zone or L.show_footprint):
+    if not (L.show_reach or L.show_zone or L.show_footprint or L.show_outlines):
         return
     d = live_view(scene)
     if d is None:
@@ -577,6 +581,16 @@ def _draw():
             fill([(c[0][0], c[0][1], z), (c[1][0], c[1][1], z), (c[2][0], c[2][1], z),
                   (c[0][0], c[0][1], z), (c[2][0], c[2][1], z), (c[3][0], c[3][1], z)], RGBA[pt["status"]])
             loop(c, (0.1, 0.1, 0.1, 0.8), 1.0)
+    if L.show_outlines:                       # task 0412: the plan view's outlines (the same data as the drawings)
+        from . import lifting_plan
+        o = lifting_plan.live_outlines(scene)
+        if o:
+            for pts in o.get("obstacles") or ():
+                loop(pts, (0.35, 0.40, 0.45, 0.9), 1.5)
+            for pts in o.get("crane") or ():
+                loop(pts, (0.13, 0.30, 0.60, 0.95), 2.0)
+            for pts in o.get("load") or ():
+                loop(pts, (0.90, 0.45, 0.05, 0.95), 2.0)
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("NONE")
 
