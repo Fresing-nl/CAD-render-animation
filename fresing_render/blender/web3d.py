@@ -281,6 +281,7 @@ class Look:
         self.decal = decal
         self.own = False                       # task 0161: baked on the part's own UVs (not tiled, not a decal)
         self.weld = ""                         # task 0369: "bead" / "heat": a strip along the weld's own UVs
+        self.weld_fade = 0.0                   # task 0382: a heat zone fades out over this many metres at a seam's end
         self.bsdf = principled(mat)
         self.const: dict = {}
         self.src: dict = {}                    # channel -> tile key
@@ -607,6 +608,25 @@ def weld_uv(me, scale: tuple) -> np.ndarray | None:
     layer.data.foreach_get("uv", u)
     uv = u.reshape(-1, 2)[loops].astype(np.float64)
     return uv / np.array([max(scale[0], 1e-9), max(scale[1], 1e-9)])
+
+
+def weld_ends(me) -> np.ndarray | None:
+    """Task 0382 (row D): per corner of the mesh's triangles, metres from the start and to the end of its seam piece
+    (``fr_weld`` u against ``fr_weld_end`` (start, end); a closed seam gives ~1000) – the page fades a heat zone out
+    over its last metres at an open seam's ends, as the app's look does. None without the two UV maps."""
+    layer, ends = me.uv_layers.get("fr_weld"), me.uv_layers.get("fr_weld_end")
+    if layer is None or ends is None:
+        return None
+    lt = me.loop_triangles
+    loops = np.empty(len(lt) * 3, np.int32)
+    lt.foreach_get("loops", loops)
+    u = np.empty(len(me.loops) * 2, np.float32)
+    layer.data.foreach_get("uv", u)
+    e = np.empty(len(me.loops) * 2, np.float32)
+    ends.data.foreach_get("uv", e)
+    u = u.reshape(-1, 2)[loops, 0].astype(np.float64)
+    e = e.reshape(-1, 2)[loops].astype(np.float64)
+    return np.stack([u - e[:, 0], e[:, 1] - u], axis=1)
 
 
 def _bare(sc) -> None:
@@ -1583,6 +1603,8 @@ class Job:
                 if key not in mesh_of:
                     mesh_of[key] = self._mesh(me, mats, False, True, len(mesh_of) + 1,
                                               light["first_uv"].get(me.name_full) if light else None, bake_uv=weld[0])
+                    if weld_kind(ob) == "heat":        # task 0382: where its seam piece starts and ends
+                        self._weld_ends(mesh_of[key][0], me)
             elif is_decal:
                 mats = (mat_index.get(f"decal:{ob.name}", -1),)
             elif own is not None:              # task 0161: its own looks, on its own UVs
@@ -1740,7 +1762,21 @@ class Job:
             mat["extensions"] = ext
         if lk.weld:                            # task 0369: the page draws a heat zone over its part, casting no shadow
             mat["extras"] = {"fr_weld": lk.weld}
+            if lk.weld_fade > 0.0:             # task 0382: the heat zone fades out at an open seam's ends
+                mat["extras"]["fr_fade"] = round(float(lk.weld_fade), 6)
         return mat
+
+    def _weld_ends(self, mesh: int, me) -> None:
+        """Task 0382: the attribute ``_FR_END`` (metres from the seam piece's start, to its end) on a heat zone's mesh;
+        the page fades the zone out over the material's ``fr_fade`` metres."""
+        ends = weld_ends(me)
+        if ends is None or mesh not in self._welded:
+            return
+        first, _inverse = self._welded[mesh]
+        vals = np.clip(ends[first], -1000.0, 1000.0).astype(np.float32)
+        acc = self.gltf.vertex_attribute(mesh, vals, "VEC2", core.FLOAT, normalized=False)
+        for p in self.gltf.doc["meshes"][mesh]["primitives"]:
+            p["attributes"]["_FR_END"] = acc
 
     def _weld_strip(self, obs: list, tiles: dict, flat: dict):
         """Task 0369: bake one weld look (the objects ``obs`` share its material) as a strip along the weld's own UVs
@@ -1805,6 +1841,8 @@ class Job:
         c = copy.copy(lk)
         c.own = True
         c.weld = kind
+        if kind == "heat":                     # task 0382: the app's look fades over 0.6 x the zone's width
+            c.weld_fade = 0.6 * max(float(look.get("w", 0.0) or 0.0), 1e-4)
         c.src = keys
         c.const = const
         return c, (along, v_max)

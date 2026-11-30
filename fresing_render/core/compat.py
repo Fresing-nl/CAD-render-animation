@@ -2,7 +2,7 @@
 the comparisons the test projects use. No Blender here (``blender/compat.py`` is the Blender side).
 
 * **The format number.** ``FORMAT`` is stamped on every local scene at every save (also an automatic backup and the
-  render queue's copy) as two plain custom properties – ``fr_format`` (int) and ``fr_saved_by`` (the app version) –
+  render queue's copy) as two plain custom properties – ``fr_format`` (int) and ``fr_app_version`` (the app version; ``fr_saved_by`` before 0416a) –
   never as fields of the app's property groups, so ANY version of the app can read them, whatever its settings look
   like. A project without the stamp was saved before the kit (0.2.261). A file's format = the highest stamp of its
   local scenes (a scene linked from a library is not this file's).
@@ -28,7 +28,8 @@ FORMAT = 1                     # the project format this app writes; raise by on
 BASELINE_FORMAT = None         # the baseline's format number, set by the lead when the baseline is released
 
 STAMP = "fr_format"            # scene custom property: the format the project was saved in (int)
-STAMP_APP = "fr_saved_by"      # scene custom property: the app version that saved it ("0.2.261")
+STAMP_APP = "fr_app_version"   # scene custom property: the app version that saved it ("0.2.261"; task 0416a)
+STAMP_APP_OLD = "fr_saved_by"  # its name before task 0416a (read when the new one is missing, taken off at a save)
 
 
 # ---------------------------------------------------------------------------
@@ -240,6 +241,7 @@ NOT_CHOICES = frozenset({
         "report_new", "report_missing", "report_notes", "report_title")),
     "FRQueueJob.status", "FRQueueJob.message", "FRMechanism.status", "FRLifting.message", "FRCraneSetup.message",
     "FRClash.rows", "FRClash.signature", "FRToolpath.result", "FRToolpath.program_sig",
+    "FRClash.in_model", "FRLifting.path_result",                                      # task 0416a: counted / worked out
     "FRMilling.stock_mesh", "FRMilling.cut_mesh", "FRMilling.path_sig", "FRWeld.cad_mesh",
     "FRLiftLoad.rig_result", "FRLiftLoad.volume_mass", "FRCraneGroup.volume_mass",
     "FRWeb3D.last_path", "FRWeb3D.last_html", "FRWeb3D.last_text", "FRWeb3D.last_size",

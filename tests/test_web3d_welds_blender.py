@@ -82,6 +82,36 @@ def test_each_weld_look_is_a_strip_on_the_page(made):
     assert len(data) < 1_500_000
 
 
+def test_heat_zones_fade_at_an_open_seams_ends(made):
+    """Task 0382 (row D): a heat zone carries where its seam piece starts and ends (``_FR_END``, metres) and its
+    material the app's fade length (0.6 x the zone's width): the page fades it out at an open seam's ends, as the app's
+    look does (before, the tint ran to the very end of the strip)."""
+    scene, _out, data = made
+    doc, binary = core.read_glb(data)
+    heat = dict(_weld_materials(doc, "heat"))
+    assert heat
+    for m in heat.values():
+        assert 0.0005 < m["extras"]["fr_fade"] < 0.05                 # 0.6 x a heat zone's width
+    nearest, closed = [], 0
+    for mesh in doc["meshes"]:
+        for p in mesh["primitives"]:
+            if p.get("material") in heat:
+                assert "_FR_END" in p["attributes"]
+                e = core.accessor_array(doc, binary, p["attributes"]["_FR_END"])
+                assert e.shape[1] == 2 and np.all(e >= -1e-4)          # inside its piece
+                if e.max() > 100:
+                    closed += 1
+                else:
+                    nearest.append(float(e.min(axis=1).min()))
+    assert nearest and max(nearest) < 1e-3                           # every open zone reaches its seam's end
+    # the same numbers as the app's look reads (fr_weld u against fr_weld_end) for one open heat zone
+    ob = next(o for o in web3d.weld_heats(scene) if (web3d.weld_ends(o.data) is not None
+                                                     and web3d.weld_ends(o.data).max() < 100))
+    ends = web3d.weld_ends(ob.data)
+    assert np.all(ends.sum(axis=1) > 1e-3)                  # each corner: start + end = its piece's length
+    assert float(ends.min()) < 1e-6                         # the zone reaches its piece's ends
+
+
 def test_heat_zone_cover_and_ripple_bump_are_found(made):
     scene, _out, _data = made
     it = next(i for i in welds.items(scene) if i.metal == "STAINLESS" and not i.pickled)
@@ -135,6 +165,7 @@ def test_page_draws_the_welds_with_the_apps_colours(made):
     assert got["state"].startswith("ready"), got["state"]
     pl = got["player"]
     assert pl["welds"]["beads"] >= len(welds.TEST_WELDS) and pl["welds"]["heat"] >= len(welds.TEST_WELDS) - 1
+    assert pl["welds"]["faded"] == pl["welds"]["heat"]           # task 0382: each fades at an open seam's ends
     assert pl["tone"] == "app"
 
 
