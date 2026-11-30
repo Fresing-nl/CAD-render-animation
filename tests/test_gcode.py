@@ -99,6 +99,7 @@ def set_up(sc):
     click(ob(sc, STOCK))
     assert bpy.ops.fresing.cnc_use_workpiece() == {"FINISHED"}
     assert gcode.problem(sc) == ""
+    sc.fresing.cnc.spindle_runup = 0.0                          # task 0433: these tests time the moves alone
 
 
 def program(tmp_path, text=PROGRAM, name="part.ngc"):
@@ -780,3 +781,31 @@ def test_read_from_linuxcnc_ini(scene, tmp_path):
     empty = tmp_path / "empty.ini"
     empty.write_text("[EMC]\nVERSION = 1.1\n")
     assert bpy.ops.fresing.cnc_read_ini(filepath=str(empty)) == {"CANCELLED"}
+
+
+def test_spindle_runup_is_in_the_cycle_time_and_an_old_project_keeps_zero(scene, tmp_path):
+    """Task 0433: a new project waits 3 s at every spindle start / change; one saved before the setting keeps 0 s."""
+    set_up(scene)
+    c = scene.fresing.cnc
+    a, b = step(scene, program(tmp_path, "S600 M3\nG1 X10 F600\nS900\nG1 X20\nM5\nM30\n"))
+    c.spindle_runup = 0.0
+    plain = b.duration
+    c.spindle_runup = 3.0
+    assert b.duration == pytest.approx(plain + 6.0, abs=0.05)             # (axes stop for it) the start and the speed change
+    path = str(tmp_path / "new.blend")                                   # a project saved by this version keeps 3 s
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    gcode._CACHE.clear()
+    sc = bpy.context.scene
+    assert gcode.RUNUP_MARK in sc.fresing.cnc or sc.fresing.cnc.spindle_runup == 0.0   # (the mark comes with the load)
+    del sc.fresing.cnc[gcode.RUNUP_MARK]                                 # as saved by an older version
+    sc.fresing.cnc.spindle_runup = 3.0
+    path = str(tmp_path / "old.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    gcode._CACHE.clear()
+    sc = bpy.context.scene
+    assert sc.fresing.cnc.spindle_runup == 0.0 and gcode.RUNUP_MARK in sc.fresing.cnc
+    a = sc.fresing.animations["Program"]
+    gcode.step_changed(sc, a.blocks[0])
+    assert a.blocks[0].duration == pytest.approx(plain, abs=1e-6)

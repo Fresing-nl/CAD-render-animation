@@ -554,6 +554,34 @@ def upgrade_accel(scene) -> bool:
     return had
 
 
+RUNUP_MARK = "fr_runup_v"           # task 0433: the set-up knows the spindle run-up (old projects with a machine: 0 s)
+
+
+def upgrade_runup(scene) -> bool:
+    """At load (task 0433): a project made before the spindle run-up that has a CNC machine keeps its timing – the
+    run-up is 0 s (it is 3 s for new projects). Returns True when it was set to 0."""
+    c = settings(scene)
+    if RUNUP_MARK in c:
+        return False
+    had = bool(c.x_joint or c.y_joint or c.z_joint)
+    if had:
+        c["_busy"] = True
+        try:
+            c.spindle_runup = 0.0
+        finally:
+            del c["_busy"]
+    c[RUNUP_MARK] = 1
+    return had
+
+
+def runup_of(scene) -> float:
+    """Seconds the machine waits at every spindle start / speed change."""
+    try:
+        return max(0.0, float(settings(scene).spindle_runup))
+    except Exception:
+        return 0.0
+
+
 def accel_of(scene):
     """(accel X/Y/Z mm/s², accel A/B/C °/s²) when moves are timed with acceleration, else (None, None)."""
     c = settings(scene)
@@ -717,7 +745,8 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
     tt = tool_table(scene)
     accel, rot_accel = accel_of(scene)
     mark_accel(scene)
-    key = ("prog", _sig(text), tuple(round(x, 6) for x in g54), tuple(rapid), accel, rot_accel,
+    runup = runup_of(scene)
+    key = ("prog", _sig(text), runup, tuple(round(x, 6) for x in g54), tuple(rapid), accel, rot_accel,
            tuple(round(x, 6) for x in start) if start is not None else None,
            tuple(sorted((n, t.diameter, t.length) for n, t in tt.items())), os.path.dirname(path),
            rot_rapid, wrapped, tuple(round(x, 6) for x in rot) if rot is not None else None)
@@ -725,7 +754,7 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
     if prog is None:
         prog = core.read(text, g54=g54, rapid=rapid, home=(0.0, 0.0, 0.0), tools=tt, base_dir=os.path.dirname(path),
                          start=start, rot_rapid=rot_rapid, wrapped=wrapped, start_rot=rot, accel=accel,
-                         rot_accel=rot_accel)
+                         rot_accel=rot_accel, runup=runup)
         if len(_CACHE) > 24:
             _CACHE.clear()
         _CACHE[key] = prog
