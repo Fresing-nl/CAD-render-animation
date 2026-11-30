@@ -212,6 +212,7 @@
   }
   // a phone: the panel sits above the saved views and the play bar (it covered them), left of the right-hand buttons
   function placePanel() {
+    if (window.innerWidth <= 600 && dodged) { panel.style.bottom = 'auto'; return; }   // task 0382: moved to the top
     if (window.innerWidth > 600 || panel.style.display === 'none') { panel.style.bottom = ''; return; }
     var bottom = document.getElementById('fr-bottom'), top = window.innerHeight;
     if (bottom) {
@@ -1076,8 +1077,57 @@
     e.style.display = '';
     return n + 1;
   }
+  // task 0382 (0218's open point): the panel never sits over the handles of the slice being edited – it moves to
+  // the other side (desktop: right; phone: from the bottom to the top) while the handles are under it, and back home
+  // once they are clear. Not while a handle is dragged (the panel would jump under the finger).
+  var dodged = false;
+  function overlap(a, b) {
+    return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+           Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  }
+  function handleBox() {
+    var H = handles();
+    if (!H) return null;
+    var tip = H.L / 2 + H.r * 1.6, pts = [H.q, H.ka, H.kb, H.q.clone().addScaledVector(H.n, tip),
+                                          H.q.clone().addScaledVector(H.n, -tip)];
+    var box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }, any = false;
+    pts.forEach(function (v) {
+      var p = screenOfWorld(v);
+      if (p.behind) return;
+      any = true;
+      box.left = Math.min(box.left, p.x); box.right = Math.max(box.right, p.x);
+      box.top = Math.min(box.top, p.y); box.bottom = Math.max(box.bottom, p.y);
+    });
+    if (!any) return null;
+    var c = three.canvas.getBoundingClientRect(), m = 22;          // a knob's reach on the screen
+    return { left: box.left + c.left - m, right: box.right + c.left + m, top: box.top + c.top - m,
+             bottom: box.bottom + c.top + m };
+  }
+  function setDodge(on) {
+    dodged = !!on;
+    panel.dataset.dodge = dodged ? '1' : '';
+    var phone = window.innerWidth <= 600;
+    panel.style.left = dodged && !phone ? 'auto' : '';
+    panel.style.right = dodged && !phone ? 'calc(62px + var(--sa-r, 0px))' : '';
+    panel.style.top = dodged && phone ? 'var(--fr-head, 50px)' : '';
+    if (dodged && phone) panel.style.bottom = 'auto';
+    else placePanel();
+  }
+  function dodgePanel() {
+    if (drag) return;
+    var box = panel.style.display !== 'none' && st.sliceOpen ? handleBox() : null;
+    if (!box) { if (dodged) setDodge(false); return; }
+    var was = dodged;
+    if (was) setDodge(false);
+    var home = overlap(panel.getBoundingClientRect(), box);
+    setDodge(true);
+    var away = overlap(panel.getBoundingClientRect(), box);
+    var want = home > 0 && (away < home || (was && away === home));
+    if (want !== dodged) setDodge(want);
+  }
   function beforeDraw() {
     if (st.slices.length) { placeSlices(); drawHandles(); } else if (gz) gz.visible = false;
+    dodgePanel();
     var nl = 0, nd = 0, ne = 0, segs = [], cols = [], dots = [];
     labelAsk = [];
     if (hiEdge && st.tool === 'measure') {
@@ -1257,7 +1307,7 @@
       return { tool: st.tool, mode: st.mode, xyz: st.xyz, picks: st.picks.length,
                slices: st.slices.map(sliceState), sliceOpen: st.sliceOpen, adding: st.adding,
                editing: st.editing != null ? (sliceById(st.editing) || {}).num || null : null,
-               handles: !!(gz && gz.visible), cutting: live.length,
+               handles: !!(gz && gz.visible), cutting: live.length, panelMoved: dodged,
                card: st.card ? { text: st.card.text, face: st.card.face, shown: card.style.display !== 'none',
                                  html: card.textContent } : null,
                fade: st.fade ? String(st.fade.userData.fr_card || st.fade.name) : null, faded: faded.size,

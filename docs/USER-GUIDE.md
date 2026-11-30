@@ -1447,7 +1447,8 @@ own looks stay in the project when no part shows them (a group with another look
 them back.
 
 > **Projects on a shared drive:** when someone else has the project open, a red box "In use by
-> *name* on *computer*" appears here. Save your changes under another name (File > Save As).
+> *name* on *computer*" appears here. Save your changes under another name (File > Save As) – the app never
+> saves over their project ([Never over a colleague's project](#save-in-use)).
 > The same happens when you open one project in two Fresing Render windows on your own PC: the second
 > window says "In use by you, in another Fresing Render window on this PC". Work on in the first
 > window, or save the second under another name. When the first window closes (or crashed), the
@@ -5226,7 +5227,8 @@ the pointer lights up.
   - **Edit** (a new slice starts in it): the slice shows as a blue plane with handles. Drag the **white arrow** to move
     it along itself, a **yellow knob** to turn it (each knob about one of two axes in the slice), or type **Move** in
     mm and the two **Turn** angles in degrees. The size slider changes only the drawn plane – a slice always cuts the
-    whole model. **Done** or Esc ends editing.
+    whole model. **Done** or Esc ends editing. When the handles lie under the panel, the panel moves to the other
+    side of the window (on a phone: from the bottom to the top) and comes back when you turn the view.
   - The slices **stay on** while you measure, use Part info or Fade the rest, and when you switch saved views; C (or
     the ×) only closes the list. Clicks go **through** the slices onto what is kept, never onto a cut-away part; a click
     on a red cut face measures on the cut itself (a flat face).
@@ -5337,8 +5339,9 @@ the settings switch it on again. It adds about 1 kB to the file. On a PC with a 
 - **The bead** with its ripples (TIG fine, MAG even, MIG aluminium wide, stick coarse), its colour, its rust and its
   spatter. A painted weld stays in its paint, the ripples showing through.
 - **The heat tint** beside the bead – stainless steel's straw, purple and blue bands, steel's narrow blue-grey oxide,
-  aluminium's sooty or cleaned band – as a see-through strip over the part. A painted weld's heat zone is under the
-  paint, so it is not on the page (only worn, rusty toes are).
+  aluminium's sooty or cleaned band – as a see-through strip over the part. At the ends of a seam that does not go
+  all the way round, the tint fades out as in your renders. A painted weld's heat zone is under the paint, so it is
+  not on the page (only worn, rusty toes are).
 
 Each weld look is baked once as a short strip that repeats along every weld with that look, so many welds add little
 to the file: the test weldment's 7 welds add about 0.2 MB (1.1 → 1.3 MB) and about no time to the export. The strip
@@ -5354,6 +5357,13 @@ Contrast, which the renders use), and with the Open sea, the Vessel deck or the 
 the app's light – also under the sea, where the seabed in the cut-away is lit by the sun. Before, dark warm colours –
 sand, rust, brown paint – came out greyer on the page. A picture as background or light (a 360° photo, a studio look)
 lights the page with its own colour of light.
+
+The light itself matches the app's too: a studio look or a 360° photo lights the parts from the same side as in your
+renders (before, the page had the picture turned round), its main light gives the page's sun without counting
+twice, and the shadow on the floor is as soft as the main light makes it. Polished metal reflects the floor under it,
+as in the app, instead of a dark ground. An **Overcast** sky lights the page with the app's own overcast light, and a
+clear sky over the app's floor (Shadow or Visible) lets that floor light the parts from below. (The page cannot
+darken a face that sits close beside another part, as a render does: such faces stay a little lighter on the page.)
 
 <a id="web3d-light"></a>
 #### Light
@@ -6781,6 +6791,19 @@ is off so nothing in it is lost." **Save** is refused, no automatic backup is ma
 update wait; **Save As…** makes a copy under a new name. Should the file be written over anyway (Blender's own "Save
 changes?" when closing), the file as the newer version saved it is kept next to it first, as
 "<name> (Fresing Render 0.2.X).blend". Update the app (Fresing > Check for updates) and open the project again.
+
+<a id="save-in-use"></a>
+### Never over a colleague's project
+
+When a colleague has the project open (their PC writes a small file "<name>.blend.inuse" next to it), **Save** – Ctrl+S
+or File > Save – does not write over their project. A small window says "In use by anna.berg on WS-07 since 10:12 – not
+saved: use Save As… to keep your changes", with a **Save As…** button: your changes go into a project of your own, and
+nothing is lost on either side. Blender's own "Save changes?" question when you close the app (its blue **Save**) is
+refused the same way: the app stays open so you can press **Save As…**, or **Don't Save**. Blender writes a red line
+"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken.
+
+A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
+was left by your own window that crashed is saved as always.
 
 <a id="self-test"></a>
 ### The self-test

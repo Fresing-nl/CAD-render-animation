@@ -1,6 +1,6 @@
 # 0416a – The checked format list: every saved field listed, enum numbers and defaults frozen
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0416a-compat-fields`
+**Who:** worker · **Status:** done 30 Nov – 0.2.298 · **Branch:** `claude/admiring-faraday-ariq4t`
 **Started by:** lead, 30 Nov 2026 (0416's baseline-day checklist (d) step 2; `tasks/0416-baseline-readiness.md`) · **Model:** Opus · effort Medium
 **Area:** Compatibility – `core/compat.py` or a new `core/compat_fields.py` (pure), `blender/compat.py` (the summary), new `tools/compat_fields.py` (`--record`), new `tests/test_compat_fields.py`, new `tests/data/compat/fields.json`, `tools/ci_precheck.py` (one line only if the list must be checked there), CLAUDE.md section 6 (one rule line).
 **Not:** `FORMAT` / `BASELINE_FORMAT` and the plain line for pre-baseline projects (baseline day); no chain step; no new saved field.
@@ -73,10 +73,51 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 30 Nov 2026 (one session; branch `claude/admiring-faraday-ariq4t` – the
+session's branch instead of `task/0416a-compat-fields`). No subagents.
 
 **What changed:**
+1. **The list** `tests/data/compat/fields.json` (written by `tools/compat_fields.py --record`, pure rules in the new
+   `core/compat_fields.py`, the Blender reader `blender/compat.saved_fields`): **1,467 settings** of every property group
+   on a saved datablock type (Scene, Object, Mesh … – WindowManager never) with type, file, enum items (name → stored
+   number), default; **566 `fr_` keys** (every string constant `fr_…` in `fresing_render/`, read with `ast`) with the
+   files that name them. Marked: settings **1,304 choice / 163 derived** (derived = NOT_CHOICES, `*_index`, groups only
+   reached through derived settings, and 41 hand-checked measured / counted / note settings: `FRWeld.cad_*`,
+   `FRCable.cad_diameter`, `*_was`, `*.note`, counts, previews); keys **46 choice / 420 derived / 12 stamp / 88 name**
+   (name = a fold or panel id, an image / node name – found by how the code uses the literal). Settings lean to
+   "choice" on purpose (the safe side: a choice gets a step). `tests/test_compat_fields.py` (17 tests) fails for an
+   unlisted or still-`guess:` line, a stale line, a changed / removed enum number, a new enum item not recorded, a
+   changed default or type; its message says how to fix it before and after the baseline.
+2. **Frozen** enum numbers and defaults: in the same file (10 enums with a list made by a function have `items: null`).
+3. `NOT_CHOICES` + `FRClash.in_model`, `FRLifting.path_result`; a test checks the list never marks a NOT_CHOICES
+   setting as choice.
+4. **Summary gaps closed:** mesh `fr_face_*` custom properties (painted faces; `fr_face_starts` left out), long texts
+   that are choices (`fr_face_sets`, `fr_face_copy`, `fr_face_groups`, `fr_anim_edits`) compared by length + hash instead
+   of length only, text blocks "FR program …" (lines, hash, their `fr_` keys), `fr_asset` on node groups, images, worlds.
+5. **Stamp** `fr_saved_by` → `fr_app_version` (`core/compat.STAMP_APP`; `STAMP_APP_OLD` read when the new one is
+   missing and taken off at the next save). No kept project exists in `tests/data/compat/` yet (before the baseline),
+   so the test saves a project with the old stamp, opens and saves it.
+6. CLAUDE.md section 6: the "A new saved field" rule; the stamp line. `tests/data/compat/README.md`: what `fields.json` is.
+- Not touched: `FORMAT`, `BASELINE_FORMAT`, `STEPS`, the precheck (the list needs bpy; the full run's pytest checks it).
+  `tools/ui_test_quiet.py` / `ui_test_layout.py` still set `fr_saved_by` for an "older project" – harmless (the save
+  stamps over it, as before).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy 5.2.3 module): `tests/test_compat_fields.py` 17 passed in 7.8 s;
+`test_compat.py`, `test_compat_blender.py`, `test_compat_review.py`, `test_compat_projects.py` 51 passed, 1 skipped
+(87 s); `--record` ~5 s; `python3 tools/ci_precheck.py` OK. GitHub: see runs below.
+
+**Runs:** 4 runs, no red test: `[full run]` 46328741527 green (6.3 h in the queue with the other tasks); the merge run 46375560455 was a full run (main brought 0428's `reimport.py`) at 2 jobs at a time – the lead replaced it by 46389711845 (by hand, every job at once), green; main 46397395977 (docs mode on the green commit) published **0.2.298**: https://github.com/smholte/CAD-render-animation/releases/tag/v0.2.298
 
 **Open points / follow-up tasks:**
+- Keys made with an f-string (`f"fr_mk_{c}"`, `"fr_loc_" + k`) are only seen by their constant part (`fr_cut_`,
+  `fr_loc_` …); a key built wholly at run time is not seen.
+- Settings: the 1,304 "choice" marks are the safe default, not 1,304 checks – a later task may mark more as derived
+  (it only means "never gets a step").
+- `fr_anim_key_prints` is derived but its print formula must stay frozen (noted in its line's `why`).
+
+**Paste line for running sessions** (the lead sends it after the merge): "0416a merged: if your branch adds a saved field
+or `fr_` key, run `python3 tools/compat_fields.py --record` (the venv's Python) and mark it in
+tests/data/compat/fields.json before your claim – tests/test_compat_fields.py fails until then."
+
+**Owner's check:** nothing to look at – no visible change (projects now carry `fr_app_version` instead of
+`fr_saved_by`).
