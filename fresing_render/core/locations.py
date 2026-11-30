@@ -119,6 +119,7 @@ class Setup:
     locations: dict = field(default_factory=dict)    # kind -> [path] (absolute, UNC, or relative to the file)
     exports: list = field(default_factory=list)      # [{"name", "path", "project_sub"}]
     first_start: dict = field(default_factory=dict)  # choices for the first-start set-up (task 0276)
+    assets: dict = field(default_factory=dict)       # task 0358: {"folder": shared pack, "update": bool} (no "use")
     content: dict = field(default_factory=dict)      # kind -> [relative file names] packed inside
     notes: list = field(default_factory=list)        # what was left out when reading (a newer app's parts)
 
@@ -134,11 +135,12 @@ class Setup:
                 "level": self.level, "label": self.label, "version": int(self.version), "date": self.date,
                 "made_by": self.made_by, "app": self.app, "settings": dict(self.settings),
                 "locations": {k: list(v) for k, v in self.locations.items() if v},
-                "exports": [dict(e) for e in self.exports], "first_start": dict(self.first_start)}
+                "exports": [dict(e) for e in self.exports], "first_start": dict(self.first_start)} | (
+                    {"assets": dict(self.assets)} if self.assets else {})
 
 
 KNOWN_KEYS = {"format", "format_version", "id", "name", "level", "label", "version", "date", "made_by", "app",
-              "settings", "locations", "exports", "first_start", "first_setup"}
+              "settings", "locations", "exports", "first_start", "first_setup", "assets"}
 
 
 def new_id() -> str:
@@ -280,7 +282,34 @@ def from_data(data: dict, base: str = "the set-up") -> Setup:
     return Setup(id=sid, name=str(data.get("name") or sid), level=level, label=str(data.get("label") or ""),
                  version=max(1, version), date=str(data.get("date") or ""), made_by=str(data.get("made_by") or ""),
                  app=str(data.get("app") or ""), settings=dict(settings), locations=locs, exports=exports,
-                 first_start=_first_start(data), notes=notes)
+                 first_start=_first_start(data), notes=notes, assets=_assets(data, notes))
+
+
+def _assets(data: dict, notes: list) -> dict:
+    """Task 0358 (study 0344 1.4): the Fresing assets pack of a company – ``"assets": {"folder": "\\\\SERVER\\share\\
+    Fresing Assets", "update": false}``. ``folder`` = one shared pack every PC reads in place (absolute, or relative to the
+    set-up file); ``update`` false = the PCs never offer a pack download (IT brings the approved version). Nothing else:
+    there is no switch to leave the pack out (owner's pick 8)."""
+    a = data.get("assets")
+    if a is None:
+        return {}
+    if not isinstance(a, dict):
+        notes.append("Left out 'assets' (not a list of names and values)")
+        return {}
+    out = {}
+    folder = a.get("folder")
+    if isinstance(folder, str) and folder.strip():
+        out["folder"] = folder.strip()
+    elif folder not in (None, ""):
+        notes.append("Left out the assets folder (not a folder name)")
+    if isinstance(a.get("update"), bool):
+        out["update"] = a["update"]
+    elif "update" in a:
+        notes.append("Left out the assets 'update' (not true or false)")
+    left = sorted(k for k in a if k not in ("folder", "update"))
+    if left:
+        notes.append("Left out of 'assets': " + ", ".join(map(str, left)))
+    return out
 
 
 def _first_start(data: dict) -> dict:

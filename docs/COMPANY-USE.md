@@ -24,6 +24,7 @@ It is free software under **GPL-3.0-or-later** (see "The licence in plain words"
 | the Fresing Render extension and app layout | inside that Blender folder, `portable\` (settings, extension, app template) |
 | the app's settings and small files | `…\portable\config\` – among them `fresing_update.json` (an update address, only if set), `fresing_usage.json` (counts, see below), `fresing_start.json` (what has been shown), `fresing_left.json` (how you left the left panel's folds), `fresing_settings.json` (every setting of Fresing > Settings…, see below) |
 | the in-app update's log | `…\portable\config\fresing_update\update.log` |
+| the **Fresing assets pack** (task 0358): Fresing's own looks, data only (no program code), under its own licence (`LICENSE-ASSETS.txt` inside) | `%LOCALAPPDATA%\FresingRender\Fresing Assets\` – the version this app release was tested with (`assets_pin.json` next to `Install.bat`: version, address, size, SHA-256), downloaded and checked by the installer, or taken from `FresingAssets-<version>.zip` next to `Install.bat`; up to about 300 MB. A repair keeps it, **Update now** never touches it, the uninstaller removes it (files a user put into it are kept in `Documents\Fresing Render\Own files from Fresing Assets` unless they answer Y). A newer pack the user downloads in the app waits in `Fresing Assets.new\` (the zip in `…\portable\config\fresing_assets_update\`) and is put in place at the next start. The app runs without it, with its built-in looks |
 | shortcuts | Desktop and Start menu: Fresing Render only; `%LOCALAPPDATA%\FresingRender\Tools` (self test, PC checks, safe start, user guide) |
 | `Fresing Render.exe` | next to `blender.exe`: Blender's own program under the app's name and icon (made by the app; not signed, see below) |
 | `Uninstall Fresing Render.lnk` (task 0329) | two shortcuts: in `%LOCALAPPDATA%\FresingRender\` and next to `Fresing Render.exe`; each runs the Installed-apps entry's `UninstallString` (Windows PowerShell with `Tools\Uninstall-FresingRender.ps1`) plus `-Ask` (task 0339: it asks Y/N first; `Uninstall.bat` too). The entry's `UninstallString` and `QuietUninstallString` never ask – the quiet one is the command for scripts; made by the installer, and by the app at its start when missing or wrong |
@@ -102,6 +103,11 @@ Locations). A company or department hands out its folders, export places and set
   into Fresing Settings as always. The set-up's look at the PC runs a second Blender on the same PC (the PC check's
   first lines) and reaches no network; the user's ticks stay in `…\portable\config\fresing_start.json`
   (`blender/first_setup.py`, `core/first_setup.py`).
+- **The Fresing assets pack** (task 0358): `"assets": {"folder": "\\\\server\\share\\Fresing Assets", "update": false}`.
+  `folder` = one pack every PC reads in place (unpack `FresingAssets-<version>.zip` there once; read-only is fine – a
+  project takes its own copies of the looks it uses); `update: false` = the PCs never offer a pack download (IT brings
+  the approved version, below). Without the key each PC uses the pack its installer put beside the app. A newer pack
+  in the shared folder reaches the PCs at their next start.
 
 ## Your files stay on your PC
 
@@ -109,12 +115,14 @@ Locations). A company or department hands out its folders, export places and set
 
 | # | What | When | Where to | In the code |
 | --- | --- | --- | --- | --- |
-| 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for Fresing Render updates | `https://github.com/smholte/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` lines 271–278 (`urlopen`), 281 (`fetch_json`), 349 (`check`), 389 (`index_url_from`); `blender/updates.py` 119 (`check_now`), 137 (`check_in_background`), 172 (`_startup_check`); `blender/prefs.py` 28 |
-| 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now** | the address in `index.json` (a GitHub release file) | `core/updates.py` 311 (`download`); `blender/updates.py` 311 (`start_download`) |
-| 3 | **The same check, once**, inside the self-test and the PC-check line "Update check" | when the user runs them | as 1 | `selftest.py` 238–258; `pccheck/checks.py` 4261 |
-| 4 | **Links that open the web browser** | only when the user clicks one: "What's new" release page, "How to get free 360° photos" | `github.com/smholte/CAD-render-animation` pages | `blender/updates.py` 652; `blender/welcome.py` 501; `blender/ui.py` 38 and 990 |
-| 6 | **Folders on your own file shares** (task 0272): the folders of Locations, a linked set-up file, the set-up file in the approved version's folder – read like any file on the share, never the internet | at the start and in the background while the app runs (each folder at most every 30 s), when a list is shown, when the user clicks Look again | the paths in the set-up files and the user's own folders | `core/locations.py` 638 (`Reach._look`), 168 (`read_setup`), 304 (`unpack`); `blender/locations.py` 174 (`install`), 239 (`refresh`), 274 (`approved_folder`), 296 (`pick_up`), 445 (`items`) |
-| 5 | **The installer downloads Blender** | at install time, unless `blender-5.2.3-windows-x64.zip` is put next to `Install.bat` | `https://download.blender.org/release/Blender5.2/` (an old PowerShell may use BITS) | `installer/Install-FresingRender.ps1` 52 (address), 128 and 133 (transfer) |
+| 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for Fresing Render updates | `https://github.com/smholte/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` lines 271–278 (`urlopen`), 281 (`fetch_json`), 349 (`check`), 389 (`index_url_from`); `blender/updates.py` 125 (`check_now`), 143 (`check_in_background`), 178 (`_startup_check`); `blender/prefs.py` 31 |
+| 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now** | the address in `index.json` (a GitHub release file) | `core/updates.py` 311 (`download`); `blender/updates.py` 350 (`start_download`) |
+| 3 | **The same check, once**, inside the self-test and the PC-check line "Update check" | when the user runs them | as 1 | `selftest.py` 238–258; `pccheck/checks.py` 7864 |
+| 4 | **Links that open the web browser** | only when the user clicks one: "What's new" release page, "How to get free 360° photos" | `github.com/smholte/CAD-render-animation` pages | `blender/updates.py` 886; `blender/welcome.py` 556; `blender/ui.py` 38 and 1125 |
+| 5 | **The installer downloads Blender** | at install time, unless `blender-5.2.3-windows-x64.zip` is put next to `Install.bat` | `https://download.blender.org/release/Blender5.2/` (an old PowerShell may use BITS) | `installer/Install-FresingRender.ps1` 56 (address), 132 and 137 (transfer) |
+| 6 | **Folders on your own file shares** (task 0272): the folders of Locations, a linked set-up file, the set-up file in the approved version's folder – read like any file on the share, never the internet | at the start and in the background while the app runs (each folder at most every 30 s), when a list is shown, when the user clicks Look again | the paths in the set-up files and the user's own folders | `core/locations.py` 748 (`Reach._look`), 189 (`read_setup`), 370 (`unpack`); `blender/locations.py` 174 (`install`), 239 (`refresh`), 274 (`approved_folder`), 299 (`pick_up`), 452 (`items`) |
+| 7 | **The installer downloads the Fresing assets pack** (task 0358): `FresingAssets-<version>.zip`, checked against the size and SHA-256 in `assets_pin.json` | at install time when the pin names a pack and that pack is not installed yet, unless `FresingAssets-<version>.zip` is put next to `Install.bat`; nothing else is downloaded when it is there | the address in `assets_pin.json`: a file of the pack's own release, `https://github.com/smholte/CAD-render-animation/releases/download/assets-<version>/…` (GitHub redirects to its download servers); an interrupted download goes on at the next try | `installer/Install-FresingRender.ps1` 348 (`HttpWebRequest`), 398–402 (address, download) |
+| 8 | **Pack update check and download** (task 0358): reads `assets.json` next to `index.json` (the pack's version, size, checksum); downloads the pack only when the user clicks **Download** under Fresing Settings > Updates | the check a few seconds after the start (with row 1's switch and Blender's online access on) and on **Look for a pack update**; never when the pack comes from the company's folder or the set-up says `"update": false` | as 1 – the folder of the approved version too: the zip is then taken from that folder, never from GitHub | `blender/assets_install.py` 142 (`check`), 165 (`check_in_background`), 192 (`_startup_check`), 207 (`_worker`), 230 (`start_download`); `core/assets_install.py` 123 (`zip_address`) |
 
 The request carries only `FresingRender/<version> (update check)` as its `User-Agent` (`core/updates.py`, `user_agent`) –
 **no model, file name, user name, project or machine name**. As with any web request, the server sees the PC's
@@ -164,7 +172,10 @@ IT can keep all PCs on one tested version and update them by its own schedule:
 
 1. Download the three release files of the approved version from the GitHub release page
    (`https://github.com/smholte/CAD-render-animation/releases`): `index.json`, `changelog.json` and
-   `fresing_render-<version>.zip`. Put them in one folder, for example `\\SERVER\share\fresing\`.
+   `fresing_render-<version>.zip`. Put them in one folder, for example `\\SERVER\share\fresing\`. A release that
+   names a Fresing assets pack has a fourth file, `assets.json`: put it there too, with the pack's
+   `FresingAssets-<version>.zip` from the pack's own release (`assets-<version>`, the address in `assets.json`) – the
+   PCs then offer exactly that pack and take it from that folder.
 2. On each PC, once: `Install.bat -UpdateUrl "\\SERVER\share\fresing\index.json"` (keep the quotes). The app then looks
    in that folder, never on GitHub; a file address `file://SERVER/share/…` works too.
 3. For the next approved version, put its three files in the folder (replace the old ones). The PCs offer it at their
@@ -172,7 +183,8 @@ IT can keep all PCs on one tested version and update them by its own schedule:
 4. To go back to GitHub: `Install.bat -UpdateUrl default`.
 
 The installer itself (`FresingRender-<version>-windows.zip`) can come from the same place; a PC without internet access
-puts `blender-5.2.3-windows-x64.zip` next to `Install.bat`. Details: `docs/UPDATES.md`, "Other update addresses" and the
+puts `blender-5.2.3-windows-x64.zip` and `FresingAssets-<version>.zip` (the version `assets_pin.json` names) next to
+`Install.bat`. Details: `docs/UPDATES.md`, "Other update addresses" and the
 install instructions `docs/README-install.txt`.
 
 ## Proxies, SmartScreen and Smart App Control

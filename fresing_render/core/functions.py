@@ -987,6 +987,11 @@ fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settin
    "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="assets-pack", tour=("assets_tab",),
    pccheck=("assets.pack",), since="0.2.294")           # task 0357
+fn(id="settings.assets_update", short="Pack update", title="Fresing assets pack update: Fresing Settings > Updates "
+   "offers a newer pack with its size – Download, every file checked, put in place at the next start (Install.bat "
+   "brings the pack with a new install; projects keep their looks)", family="help", panel="TOPBAR_MT_fresing",
+   button="fresing.assets_download", guide="assets-update", tour=("assets_update",), pccheck=("assets.update",),
+   since="0.2.298")           # task 0358
 fn(id="settings.graphics", headline=True, short="Graphics card", title="Always the graphics card: NVIDIA, AMD or Intel "
    "Arc before the processor's built-in graphics – for the window and for renders; a calm notice with Show me how when "
    "not; Settings > General > Graphics", family="help", panel="TOPBAR_MT_fresing", button="fresing.gpu_how",

@@ -1,6 +1,6 @@
 # 0358 – Assets pack P4: where the pack lives – installer, release pin, in-app pack update, uninstall
 
-**Who:** worker · **Status:** waits – **after 0357 and 0400 have merged** (0357: Settings > Assets; 0400: `tests.yml`);
+**Who:** worker · **Status:** running (30 Nov, branch `claude/amazing-shannon-0sd1ey`) – was: after 0357 and 0400 (0357: Settings > Assets; 0400: `tests.yml`);
 the app-side hook lines last, after 0359 if it is running · **Branch:** `task/0358-pack-lives`
 **Started by:** lead, 29 Nov 2026 (0344 plan row P4; 0356 ✓ pack checks + public CI) · **Model:** Opus · effort High +
 an **independent review** of the Windows code (a fresh helper reads the PowerShell against this brief)

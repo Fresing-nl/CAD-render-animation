@@ -529,7 +529,7 @@ def _music(path: str) -> str:
 
 # ----- the crane (the hub: the project the owner opens) -----
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.294")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.298")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6759,6 +6759,31 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      "everything else works as before.",
      where="Fresing menu > Settings… > Assets", since="0.2.294",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
+
+
+def _check_assets_update(scene):
+    """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
+    the tab draws, the buttons are there, and what the lines say on this PC."""
+    import bpy
+
+    from . import assets_install, ui_settings
+    _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+    _check(hasattr(bpy.ops.fresing, "assets_download") and hasattr(bpy.ops.fresing, "assets_update_check"),
+           "the buttons Download / Look for a pack update are missing")
+    have = assets_install.installed()
+    st = assets_install.STATE["check"]
+    why = assets_install.blocked()
+    return (f"pack {have or 'not installed'}; " + (why or st.get("line") or "not looked for yet"))[:120]
+
+
+stop("assets_update", OUT, HUB_SET, "Settings: a newer assets pack",
+     "Fresing > Settings… > the tab Updates has a box \"Fresing assets pack – installed 1.0.0\" (or \"not "
+     "installed\"). When a newer pack is out, it says so with its size and a Download button; Download shows its "
+     "progress, checks every file and then says it is put in place when you start Fresing Render again – nothing "
+     "changes before that, and your projects keep their looks. Look for a pack update asks again. On a company PC whose "
+     "set-up brings the pack, the box says so instead. Help > About names the pack in use.",
+     where="Fresing menu > Settings… > Updates", since="0.2.298",
+     shot="Tour view", check=_check_assets_update, auto=lambda ctx, scene, st: "")
 
 
 def _check_locations(scene):

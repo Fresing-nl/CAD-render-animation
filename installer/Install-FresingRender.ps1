@@ -13,7 +13,11 @@
     4. installs the app layout (application template) and sets a few preferences, among them
        Blender's online access: the app looks for updates on GitHub at start-up and installs
        them with one click (Update now); see docs/UPDATES.md
-    5. creates the "Fresing Render" shortcut on the Desktop and in the Start menu (the only ones, task 0212) and,
+    5. puts the Fresing assets pack (Fresing's own looks) beside the app: the version this app was tested with
+     (assets_pin.json next to this script), from a FresingAssets-<version>.zip placed next to this script, or
+     downloaded from GitHub and checked by its SHA-256 checksum (task 0358). Fresing Render works without it: when
+     the pack cannot be had, the install goes on and the app offers it in Fresing Settings > Updates
+  6. creates the "Fresing Render" shortcut on the Desktop and in the Start menu (the only ones, task 0212) and,
        in the Tools folder of the install folder, "Self test", "PC check (quick)" / "(full)" / "(heavy)" / "(stress)",
        "Safe start" and "User guide"; an older install's extra shortcuts are removed
 
@@ -295,6 +299,163 @@ bpy.ops.wm.save_userpref()
 "@ | Set-Content -LiteralPath $PrefsScript -Encoding ASCII
 Invoke-Blender @("--background", "--python-exit-code", "1", "--python", $PrefsScript) "Setting preferences" | Out-Null
 
+# ---- 3b. The Fresing assets pack (task 0358) ------------------------------------------------------
+# Fresing's own looks, a download of their own (study 0344, owner's pick 3): assets_pin.json next to this script names
+# the pack this app version was tested with (version, file, address, size, SHA-256). A FresingAssets-<version>.zip next
+# to Install.bat is used as it is (a PC without internet, as for Blender); else it is downloaded (an interrupted download
+# goes on where it stopped at the next try). It is unpacked into a staging folder and only then moved in place; a pack
+# of the same or a newer version stays (a repair, or a pack the app already updated). Fresing Render works without the
+# pack: whatever goes wrong here, the install goes on with one line, and the app offers the pack under Updates.
+$AssetsDir = Join-Path $InstallDir "Fresing Assets"
+$AssetsLine = ""
+
+function Pack-Version([string]$root) {
+    $f = Join-Path $root "pack.json"
+    if (-not (Test-Path -LiteralPath $f)) { return "" }
+    try { $v = [string](Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json).version } catch { return "" }
+    if ($v -match '^\d+\.\d+\.\d+$') { return $v }
+    return ""
+}
+
+# Files a user put into the pack folder: not in its pack.json's list (an unreadable pack.json: none, the folder is the
+# app's). The same rule as the app (core/assets_install.py own_files).
+function Own-PackFiles([string]$root) {
+    $listed = @{}
+    try {
+        $j = Get-Content -LiteralPath (Join-Path $root "pack.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($p in $j.files.PSObject.Properties) { $listed[$p.Name.Replace('\', '/')] = $true }
+    } catch { return @() }
+    $listed["pack.json"] = $true
+    $listed["fresing_ready.json"] = $true
+    $base = (Get-Item -LiteralPath $root).FullName.TrimEnd('\') + '\'
+    return @(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
+        $rel = $_.FullName.Substring($base.Length).Replace('\', '/')
+        if (-not $listed.ContainsKey($rel)) { $rel }
+    })
+}
+
+# HTTP download into $Part; a $Part left by an earlier try is continued (HTTP Range). Three tries.
+function Get-WithResume([string]$Url, [string]$Part, [long]$Size) {
+    for ($try = 1; $try -le 3; $try++) {
+        try {
+            $have = [long]0
+            if (Test-Path -LiteralPath $Part) { $have = (Get-Item -LiteralPath $Part).Length }
+            if ($Size -gt 0 -and $have -ge $Size) {
+                if ($have -eq $Size) { return }
+                Remove-Item -LiteralPath $Part -Force
+                $have = 0
+            }
+            $req = [Net.HttpWebRequest][Net.WebRequest]::Create($Url)
+            $req.UserAgent = "FresingRender-Installer"
+            $req.Timeout = 60000
+            $req.ReadWriteTimeout = 120000
+            if ($have -gt 0) { $req.AddRange([long]$have) }
+            $resp = $req.GetResponse()
+            try {
+                $append = ($have -gt 0) -and ([int]$resp.StatusCode -eq 206)
+                $mode = if ($append) { [IO.FileMode]::Append } else { [IO.FileMode]::Create }
+                $out = New-Object IO.FileStream($Part, $mode, [IO.FileAccess]::Write)
+                try {
+                    $src = $resp.GetResponseStream()
+                    $buf = New-Object byte[] 1048576
+                    while (($n = $src.Read($buf, 0, $buf.Length)) -gt 0) { $out.Write($buf, 0, $n) }
+                } finally { $out.Close() }
+            } finally { $resp.Close() }
+            return
+        } catch {
+            if ($try -eq 3) { throw }
+            Write-Host "   (the download stopped: $($_.Exception.Message) - trying again)"
+            Start-Sleep -Seconds (5 * $try)
+        }
+    }
+}
+
+Step "The Fresing assets pack"
+try {
+    $PinFile = Join-Path $Here "assets_pin.json"
+    if (-not (Test-Path -LiteralPath $PinFile)) {
+        Write-Host "   (this version names no Fresing assets pack yet: the app uses its built-in looks)"
+    } else {
+        $pin = Get-Content -LiteralPath $PinFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $pv = [string]$pin.version
+        $pfile = [string]$pin.file
+        $psha = ([string]$pin.sha256).ToLower()
+        $psize = [long]$pin.bytes
+        if ($pv -notmatch '^\d+\.\d+\.\d+$' -or $pfile -ne "FresingAssets-$pv.zip" -or $psha -notmatch '^[0-9a-f]{64}$' -or $psize -le 0) {
+            throw "assets_pin.json next to the installer is damaged"
+        }
+        $have = Pack-Version $AssetsDir
+        if ($have -and ([version]$have -ge [version]$pv)) {
+            Write-Host "   Fresing assets $have is already installed in $AssetsDir"
+            $AssetsLine = "Fresing assets $have"
+        } else {
+            $zip = Join-Path $Here $pfile
+            $fromHere = Test-Path -LiteralPath $zip
+            if ($fromHere) {
+                Write-Host "   Using $pfile next to the installer"
+            } else {
+                $zip = Join-Path $InstallDir $pfile
+                $url = [string]$pin.url
+                # CI only (task 0358): another address for the pack - an unreachable one, or a local test server
+                if ($env:FRESING_INSTALL_ASSETS_URL) { $url = $env:FRESING_INSTALL_ASSETS_URL }
+                Write-Host "   Downloading Fresing assets $pv (about $([math]::Ceiling($psize / 1MB)) MB, this can take a few minutes)"
+                Get-WithResume $url "$zip.part" $psize
+                Retry { Move-Item -LiteralPath "$zip.part" -Destination $zip -Force } "Keeping the download"
+            }
+            $len = (Get-Item -LiteralPath $zip).Length
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+            if ($len -ne $psize -or $hash -ne $psha) {
+                if ($fromHere) { throw "$pfile next to the installer is damaged or another version (size or checksum): delete or replace it" }
+                Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+                throw "the download was damaged (size or checksum)"
+            }
+            Write-Host "   Checked: $len bytes, SHA-256 as pinned"
+            $Stage = Join-Path $InstallDir "_assets_unpack"
+            if (Test-Path -LiteralPath $Stage) { Retry { Remove-Item -LiteralPath $Stage -Recurse -Force } "Removing an old unpack folder" }
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $Stage)
+            $NewPack = Join-Path $Stage "Fresing Assets"
+            if ((Pack-Version $NewPack) -ne $pv) { throw "$pfile holds no Fresing assets pack $pv" }
+            $OldPack = Join-Path $InstallDir "Fresing Assets.old"
+            if (Test-Path -LiteralPath $OldPack) { Retry { Remove-Item -LiteralPath $OldPack -Recurse -Force } "Removing an old pack folder" }
+            if (Test-Path -LiteralPath $AssetsDir) { Retry { Move-Item -LiteralPath $AssetsDir -Destination $OldPack } "Putting the older pack aside" }
+            $placed = $false
+            try {
+                Retry { Move-Item -LiteralPath $NewPack -Destination $AssetsDir } "Moving the Fresing assets pack into place"
+                $placed = $true
+            } finally {
+                # the older pack goes back where it was when the new one could not be put in place
+                if (-not $placed -and (Test-Path -LiteralPath $OldPack) -and -not (Test-Path -LiteralPath $AssetsDir)) {
+                    Move-Item -LiteralPath $OldPack -Destination $AssetsDir -ErrorAction SilentlyContinue
+                }
+            }
+            if (Test-Path -LiteralPath $OldPack) {
+                foreach ($rel in (Own-PackFiles $OldPack)) {          # files the user put in the older pack go along
+                    $to = Join-Path $AssetsDir ($rel.Replace('/', '\'))
+                    if (-not (Test-Path -LiteralPath $to)) {
+                        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+                        Copy-Item -LiteralPath (Join-Path $OldPack ($rel.Replace('/', '\'))) -Destination $to -Force
+                    }
+                }
+                Remove-Item -LiteralPath $OldPack -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue
+            if (-not $fromHere) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }
+            # a downloaded pack the app keeps for its next start is not newer than this one any more
+            $Staged = Join-Path $InstallDir "Fresing Assets.new"
+            if ((Test-Path -LiteralPath $Staged) -and -not ((Pack-Version $Staged) -and ([version](Pack-Version $Staged) -gt [version]$pv))) {
+                Remove-Item -LiteralPath $Staged -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Write-Host "   Fresing assets $pv installed in $AssetsDir"
+            $AssetsLine = "Fresing assets $pv"
+        }
+    }
+} catch {
+    Write-Host ("   The Fresing assets pack was not installed: $($_.Exception.Message). Fresing Render works without it " +
+                "(its built-in looks); the app offers the pack in Fresing Settings > Updates.") -ForegroundColor Yellow
+    $AssetsLine = "Fresing assets: not installed"
+}
+
 # ---- 4. Self-test launcher + shortcuts ------------------------------------------------
 $Desktop = [Environment]::GetFolderPath("Desktop")
 $Launcher = Join-Path $InstallDir "selftest_launcher.py"
@@ -517,7 +678,8 @@ try {
     Write-Host "   (could not add the entry to Installed apps: $($_.Exception.Message); the app tries again at its start)" -ForegroundColor Yellow
 }
 
-Set-Content -LiteralPath (Join-Path $InstallDir "installed.txt") -Value "Fresing Render $ver installed $(Get-Date -Format s)`r`nBlender $BlenderVersion`r`nUpdates from: $UpdateFrom"
+$AssetsMark = if ($AssetsLine) { "`r`n$AssetsLine" } else { "" }
+Set-Content -LiteralPath (Join-Path $InstallDir "installed.txt") -Value "Fresing Render $ver installed $(Get-Date -Format s)`r`nBlender $BlenderVersion`r`nUpdates from: $UpdateFrom$AssetsMark"
 
 Write-Host ""
 Write-Host "Done. Start 'Fresing Render' from the Desktop." -ForegroundColor Green

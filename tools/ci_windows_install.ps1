@@ -35,6 +35,12 @@
       away by what the app runs at start: only "Fresing Render" on the Desktop and in the Start menu.
   Then steps 2-5 run over the updated install (-OnlyUpdate stops after U3: the release check).
 
+  The Fresing assets pack (task 0358): -AssetsPin is put next to Install.bat as its assets_pin.json (the made-up test
+  pack's until a real pack is pinned, task 0365); part A also puts -AssetsZip there (the offline install: the zip next to
+  Install.bat) and checks the pack after the install and that the repair keeps it; part B starts with NO pack reachable
+  (an address nothing answers, no zip): the install goes on and says so; then a repair downloads the pack from a local
+  server. -Uninstall puts a file of the user's own into the pack's folder first: it must land in Documents.
+
   Run with FRESING_SELFTEST_NO_GPU=1 on machines without a graphics card.
 
 .EXAMPLE
@@ -55,7 +61,9 @@ param(
     [string]$Expect = "",            # the version the update must bring (default: the one in -ReleaseZip)
     [switch]$OnlyUpdate,
     [string]$PcCheckOnly = "",       # run only these lines of the PC check (Full): comma-separated ids (task 0063)
-    [ValidateSet("all", "a", "b")] [string]$Part = "all"   # task 0171: which part of the test (see above)
+    [ValidateSet("all", "a", "b")] [string]$Part = "all",  # task 0171: which part of the test (see above)
+    [string]$AssetsZip = "",         # task 0358: FresingAssets-<version>.zip the pin below names
+    [string]$AssetsPin = ""          # ...and its pin (assets_pin.json)
 )
 
 $ErrorActionPreference = "Stop"
@@ -205,6 +213,36 @@ function Check-GpuPref([string]$when) {
     $script:Summary += "| Graphics preference High performance ($when) | $(if (-not $bad) { '✅ ' + $prefs.Count + ' program(s)' } else { '❌ ' + ($bad -join '; ') }) | |"
 }
 
+# Task 0358: the assets pack after an install round. Part A (the zip next to Install.bat): installed, a repair keeps it;
+# part B: not reachable at first (installed anyway, said so, no pack), then the repair that downloads it.
+function Check-Pack([string]$round, $r) {
+    $pin = Get-Content -LiteralPath $AssetsPin -Raw -Encoding utf8 | ConvertFrom-Json
+    $packJson = Join-Path $InstallDir "Fresing Assets\pack.json"
+    $got = ""
+    if (Test-Path -LiteralPath $packJson) { $got = [string](Get-Content -LiteralPath $packJson -Raw -Encoding utf8 | ConvertFrom-Json).version }
+    $bad = @()
+    if ($Part -eq "b" -and $round -eq "install") {
+        if ($got) { $bad += "a pack $got is there although none was reachable" }
+        if ($r.Text -notmatch "The Fresing assets pack was not installed") { $bad += "the install did not say that the pack was not installed" }
+        if ($r.Text -notmatch "Fresing Settings > Updates") { $bad += "the install did not say where the app offers the pack" }
+        $what = "no pack reachable: installed anyway, said so, no pack folder"
+    } else {
+        if ($got -ne $pin.version) { $bad += "pack.json says '$got', the pin $($pin.version)" }
+        $want = switch ($round) { "repair" { "is already installed" } default { "installed in" } }
+        if ($r.Text -notmatch [regex]::Escape($want)) { $bad += "the log does not say '$want'" }
+        foreach ($left in "_assets_unpack", "Fresing Assets.old", "FresingAssets-$($pin.version).zip", "FresingAssets-$($pin.version).zip.part") {
+            if (Test-Path -LiteralPath (Join-Path $InstallDir $left)) { $bad += "$left left in the install folder" }
+        }
+        $what = switch ($round) { "install" { "from the zip next to Install.bat: in place, checked" }
+                                  "repair" { "a repair keeps the pack of the same version" }
+                                  default { "downloaded (the pin's size and SHA-256), unpacked, in place" } }
+    }
+    $mark = Get-Content -LiteralPath (Join-Path $InstallDir "installed.txt") -Raw
+    if ($mark -notmatch "Fresing assets") { $bad += "installed.txt does not name the pack" }
+    foreach ($b in $bad) { Problem "Assets pack ($round): $b" }
+    $script:Summary += "| Assets pack ($round): $what | $(if (-not $bad) { '✅ ' + $(if ($got) { $got } else { 'none' }) } else { '❌ ' + ($bad -join '; ') }) | |"
+}
+
 function Run-Bat([string]$Bat, [string]$LogName, [int]$Minutes = 10, [string]$Arguments = "", [string]$Answer = "") {   # measured: 3-21 s
     # The .bat ends with "pause": an empty file as keyboard input ends the pause at once. $Answer: what is typed
     # (task 0339: the uninstaller's Y/N question reads the first line)
@@ -332,6 +370,13 @@ if ($Uninstall) {
     if (@(Get-ChildItem -LiteralPath $InstallDir -Directory -Filter "blender-*-windows-x64" -ErrorAction SilentlyContinue).Count -ne 1) { $kept += "Blender's folder gone" }
     foreach ($k in $kept) { Problem "Uninstall answered N: $k" }
     $Summary += "| Uninstall shortcut answered N: asks, nothing removed | $(if (-not $kept) { '✅' } else { '❌ ' + ($kept -join '; ') }) | $($no.Seconds) s |"
+    # task 0358: a file of the user's own in the assets pack's folder is kept (Settings' Uninstall cannot answer: keep)
+    $packDir = Join-Path $InstallDir "Fresing Assets"
+    $ownName = "Mijn notities é.txt"
+    $docsKeep = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Fresing Render\Own files from Fresing Assets"
+    Remove-Item -LiteralPath $docsKeep -Recurse -Force -ErrorAction SilentlyContinue
+    $withPack = Test-Path -LiteralPath (Join-Path $packDir "pack.json")
+    if ($withPack) { Set-Content -LiteralPath (Join-Path $packDir $ownName) -Value "my own notes" -Encoding utf8 }
     $cmdLine = [string]$e.UninstallString
     $psArgs = $cmdLine.Substring($cmdLine.IndexOf(" ") + 1)
     Note "Settings > Installed apps > Uninstall (no keyboard input): $cmdLine"
@@ -343,6 +388,15 @@ if ($Uninstall) {
     if ((Gpu-Prefs).Count) { Problem "Uninstall left Windows' graphics preference of the app's programs" }
     if ($r.Text -notmatch "projects" ) { Problem "Uninstall did not say that projects are kept" }
     if (Test-Path -LiteralPath $InstallDir) { Problem "Uninstall left $InstallDir behind" }
+    if ($withPack) {
+        $kept = Test-Path -LiteralPath (Join-Path $docsKeep $ownName)
+        if (-not $kept) { Problem "Uninstall did not keep the user's own file of the assets pack folder in $docsKeep" }
+        if ($r.Text -notmatch "own files from the Fresing assets folder were kept") { Problem "Uninstall did not say where the own files went" }
+        $Summary += "| Uninstall: the pack folder goes, a file of the user's own in it is kept in Documents | $(if ($kept) { '✅' } else { '❌' }) | |"
+        Remove-Item -LiteralPath $docsKeep -Recurse -Force -ErrorAction SilentlyContinue
+    } else {
+        $Summary += "| Uninstall: own files of the assets pack | skipped: no pack was installed | |"
+    }
     foreach ($p in $links) { if (Test-Path -LiteralPath $p) { Problem "Uninstall left $p" } }
     if (Test-Path -LiteralPath (Join-Path $Desktop "Fresing Render.lnk")) { Problem "Uninstall left the Desktop shortcut" }
     if (Test-Path -LiteralPath (Join-Path $Programs "Fresing Render.lnk")) { Problem "Uninstall left the Start-menu shortcut" }
@@ -374,6 +428,10 @@ if ($Uninstall) {
         if (-not $Expected) { throw "no version in the name $($zipExt.Name)" }
         Note "Version in the zip: $Expected"
         if ($BlenderZip) { Copy-Item -LiteralPath $BlenderZip -Destination $Here }
+        # task 0358: the pin next to Install.bat; part A also the zip (offline), part B none (no pack reachable)
+        if ($AssetsPin) { Copy-Item -LiteralPath $AssetsPin -Destination (Join-Path $Here "assets_pin.json") -Force }
+        if ($AssetsZip -and $Part -ne "b") { Copy-Item -LiteralPath $AssetsZip -Destination $Here -Force }
+        if ($AssetsPin -and $Part -eq "b") { $env:FRESING_INSTALL_ASSETS_URL = "http://127.0.0.1:9/FresingAssets-unreachable.zip" }
     }
     if (-not $Expect) { $Expect = $Expected }
 
@@ -510,6 +568,31 @@ if ($Uninstall) {
                 Remove-Item -LiteralPath $foreign -Force -ErrorAction SilentlyContinue
             }
             Check-OneShortcut "after Install.bat ($round)"
+            if ($AssetsPin) { Check-Pack $round $r }
+        }
+        if ($AssetsPin -and $Part -eq "b") {
+            # no pack reachable at the first install; now a repair downloads it (a local server stands in for GitHub)
+            $serveDir = Split-Path -Parent $AssetsZip
+            $port = 8735
+            $server = Start-Process -FilePath "python" -ArgumentList @("-m", "http.server", "$port", "--bind", "127.0.0.1",
+                        "--directory", "`"$serveDir`"") -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $OutDir "pack_server.log") `
+                        -RedirectStandardError (Join-Path $OutDir "pack_server.stderr.log")
+            $url = "http://127.0.0.1:$port/$(Split-Path -Leaf $AssetsZip)"
+            for ($i = 0; $i -lt 30; $i++) {
+                try { Invoke-WebRequest -Uri $url -Method Head -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+            }
+            $env:FRESING_INSTALL_ASSETS_URL = $url
+            try {
+                Note "Install.bat (repair, the pack downloaded from $url)"
+                $r = Run-Bat $bat.FullName "repair-download"
+                $ok = ($r.Code -eq 0) -and ($r.Text -match "Done\. Start 'Fresing Render' from the Desktop\.")
+                if (-not $ok) { Problem "Install.bat (repair, pack download) failed (exit code $($r.Code)) - see repair-download.log" }
+                $Summary += "| Install.bat (repair, the pack downloaded) | $(if ($ok) { '✅' } else { '❌' }) exit code $($r.Code) | $($r.Seconds) s |"
+                Check-Pack "download" $r
+            } finally {
+                Remove-Item Env:FRESING_INSTALL_ASSETS_URL -ErrorAction SilentlyContinue
+                Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+            }
         }
 
         # ---- 3. what the installer must leave behind ------------------------------------

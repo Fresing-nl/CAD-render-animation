@@ -13,8 +13,14 @@
   (no keyboard: the end of the input) or closing the window removes nothing. The shortcut "Uninstall Fresing Render" and
   Uninstall.bat pass it. Settings > Installed apps (Windows asks there itself) and the quiet command
   (QuietUninstallString, unattended runs) do not: without -Ask it never waits for an answer.
+
+  The Fresing assets pack (task 0358) lies in the install folder and goes with it. Files someone put into its folder
+  themselves (not in the pack's own list) are asked about when the window can answer (-Ask or -Pause): Y removes them
+  too, anything else keeps them - moved to Documents\Fresing Render\Own files from Fresing Assets. A quiet run keeps
+  them the same way. -OwnFiles keep|remove is that answer, handed to the copy in %TEMP%.
 #>
-param([string]$InstallDir = (Join-Path $env:LOCALAPPDATA "FresingRender"), [switch]$Pause, [switch]$FromTemp, [switch]$Ask)
+param([string]$InstallDir = (Join-Path $env:LOCALAPPDATA "FresingRender"), [switch]$Pause, [switch]$FromTemp, [switch]$Ask,
+      [string]$OwnFiles = "")
 
 $InstallDir = [IO.Path]::GetFullPath($InstallDir.TrimEnd('\', '/'))
 $AppsKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\FresingRender"
@@ -90,12 +96,56 @@ if ($Ask -and -not $FromTemp) {
     }
 }
 
+# Task 0358: files someone put into the Fresing assets pack's folder (not in its pack.json's list; an unreadable
+# pack.json: none) - the same rule as the installer and the app (core/assets_install.py own_files)
+$PackDir = Join-Path $InstallDir "Fresing Assets"
+function Own-PackFiles([string]$root) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root "pack.json"))) { return @() }
+    $listed = @{}
+    try {
+        $j = Get-Content -LiteralPath (Join-Path $root "pack.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($p in $j.files.PSObject.Properties) { $listed[$p.Name.Replace('\', '/')] = $true }
+    } catch { return @() }
+    $listed["pack.json"] = $true
+    $listed["fresing_ready.json"] = $true
+    $base = (Get-Item -LiteralPath $root).FullName.TrimEnd('\') + '\'
+    return @(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
+        $rel = $_.FullName.Substring($base.Length).Replace('\', '/')
+        if (-not $listed.ContainsKey($rel)) { $rel }
+    })
+}
+if (-not $OwnFiles) {
+    $own = @(Own-PackFiles $PackDir)
+    $OwnFiles = "keep"
+    if ($own.Count -and ($Ask -or $Pause)) {
+        Write-Host ""
+        Write-Host "You put $($own.Count) file(s) of your own into $PackDir (for example $($own[0]))."
+        Write-Host "Remove them too? Y removes them; N keeps them in Documents\Fresing Render\Own files from Fresing Assets. (Y/N) " -NoNewline
+        $answer = ""
+        try {
+            if ([Console]::IsInputRedirected) {
+                $line = [Console]::In.ReadLine()
+                if ($line) { $answer = $line.Trim() }
+            } else {
+                while ($true) {
+                    $k = [Console]::ReadKey($true)
+                    if ($k.Key -eq [ConsoleKey]::Y) { $answer = "y"; break }
+                    if ($k.Key -eq [ConsoleKey]::N -or $k.Key -eq [ConsoleKey]::Escape) { $answer = "n"; break }
+                }
+            }
+        } catch { $answer = "" }
+        Write-Host $answer
+        if ($answer -match '^(y|yes)$') { $OwnFiles = "remove" }
+    }
+}
+
 # Inside the folder it removes: run a copy from %TEMP% (a running script's folder cannot be deleted from under it)
 $me = $MyInvocation.MyCommand.Path
 if (-not $FromTemp -and $me -and $me.StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase)) {
     $copy = Join-Path ([IO.Path]::GetTempPath()) ("Uninstall-FresingRender-" + [guid]::NewGuid().ToString("N") + ".ps1")
     Copy-Item -LiteralPath $me -Destination $copy -Force
-    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $copy, "-InstallDir", $InstallDir, "-FromTemp")
+    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $copy, "-InstallDir", $InstallDir, "-FromTemp",
+                 "-OwnFiles", $OwnFiles)
     if ($Pause) { $argList += "-Pause" }
     & powershell.exe @argList
     $code = $LASTEXITCODE
@@ -141,6 +191,26 @@ if ($ToolboxHome -and [IO.Path]::IsPathRooted($ToolboxHome)) {
             [IO.Directory]::Delete($ToolboxMine, $true)
         } catch {
             Write-Host "   (Fresing Render's part of the Toolbox folder could not be removed - in use or read-only: delete $ToolboxMine by hand)"
+        }
+    }
+}
+# task 0358: own files in the assets pack's folder are kept unless the answer was Y (moved to Documents first)
+if ($OwnFiles -ne "remove") {
+    $own = @(Own-PackFiles $PackDir)
+    if ($own.Count) {
+        $docs = [Environment]::GetFolderPath("MyDocuments")
+        $keepDir = Join-Path (Join-Path $docs "Fresing Render") "Own files from Fresing Assets"
+        if (Test-Path -LiteralPath $keepDir) { $keepDir = "$keepDir $(Get-Date -Format 'yyyy-MM-dd HHmmss')" }
+        try {
+            foreach ($rel in $own) {
+                $to = Join-Path $keepDir ($rel.Replace('/', '\'))
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+                Copy-Item -LiteralPath (Join-Path $PackDir ($rel.Replace('/', '\'))) -Destination $to -Force
+            }
+            Write-Host "Your own files from the Fresing assets folder were kept: $keepDir"
+        } catch {
+            Write-Host "Your own files in $PackDir could not be copied to Documents ($($_.Exception.Message)): nothing was removed." -ForegroundColor Yellow
+            Finish 1
         }
     }
 }
