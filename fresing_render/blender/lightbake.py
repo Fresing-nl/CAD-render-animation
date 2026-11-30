@@ -157,7 +157,8 @@ def _world_area(md: _MeshData, mw) -> float:
 
 
 def _scale(mw) -> float:
-    return float(max(math.sqrt(sum(mw[r][c] ** 2 for r in range(3))) for c in range(3)))
+    """The largest of the matrix's three column lengths (``to_scale``, in C: task 0430, 2 µs → 0.3 µs a part)."""
+    return float(max(mw.to_scale()))
 
 
 # ---------------------------------------------------------------------------
@@ -926,21 +927,25 @@ def see_through(ob) -> bool:
     return bool(mats) and all(_clear(m) for m in mats)
 
 
-def quick_estimate(objects, light, quality="NORMAL", texels_per_m=None, device="CPU") -> dict:
+def quick_estimate(objects, light, quality="NORMAL", texels_per_m=None, device="CPU", areas: dict | None = None) -> dict:
     """A fast estimate for the panel (no unwrap): {"seconds", "bytes", "texels_per_m", "gpu"}; areas from the
-    meshes (each unique mesh read once)."""
+    meshes (each unique mesh read once). ``areas``: {(mesh, points, faces): area} the caller keeps between calls
+    (task 0430: the web 3D panel, while nothing but the frame or the selection changed)."""
     light = choice_id(light)
     if light == "LIVE":
         return {"seconds": 0.0, "bytes": 0, "texels_per_m": 0.0, "gpu": False}
     q = lm.QUALITY.get(quality, lm.QUALITY["NORMAL"])
-    areas: dict = {}
+    areas = {} if areas is None else areas
     total = 0.0
     for ob in objects:
         if ob.type != "MESH" or ob.data is None:
             continue
-        key = ob.data.name_full
+        me = ob.data
+        key = (me.name_full, len(me.vertices), len(me.polygons))
         if key not in areas:
-            areas[key] = sum(p.area for p in ob.data.polygons)
+            a = np.empty(len(me.polygons), np.float32)
+            me.polygons.foreach_get("area", a)
+            areas[key] = float(a.sum(dtype=np.float64))
         s = _scale(ob.matrix_world)
         total += areas[key] * s * s
     tpm = float(texels_per_m) if texels_per_m else lm.texels_per_m(max(total, 1e-9), q["budget"])

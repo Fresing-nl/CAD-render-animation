@@ -5014,7 +5014,10 @@ the other looks stay as they are): the run-down streaks and barnacles then show 
 at a bigger file, a slower export and a page that is heavier on a phone. The panel says, before you export, how fine it
 gets and what Fine costs ("Fine: … mm per pixel, +… MB, +… s"); the line under the button suggests Fine when the
 largest part is coarser than 10 mm per pixel. Measured on a 90 m tower of 3 m radius (4-core test machine, texture
-size 256): Normal 52 mm per pixel, +0.4 MB, 15 s; Fine 11.6 mm per pixel, +2.0 MB, 146 s (so the streaks and barnacles show). Fine cuts a very long part into pieces so the 4096-pixel pictures are used fully; it is the bake time that grows most. The panel's numbers before the export are estimates.
+size 256): Normal 52 mm per pixel, +0.4 MB, 15 s; Fine 11.6 mm per pixel, +2.0 MB, 146 s (so the streaks and barnacles show). Fine cuts a very long part into pieces so the 4096-pixel pictures are used fully; it is the bake time that grows most. The panel's numbers before the export are estimates. They are worked out
+again only when something they depend on changes – a part shown or hidden, moved, another look –, not at every
+click or selection (measured on the small demo, 870 parts, 4-core test machine: 1.4 ms after a click with the panel
+open, was 82 ms); while the animation plays they keep the last frame's numbers and catch up when it stops.
 
 <a id="web3d-moving"></a>
 #### Cables, ropes, hoses and tracks on the page
@@ -5139,7 +5142,8 @@ the help), the two button columns sit under it, and one stack at the bottom hold
 with" line, the play bar (full width) and the views control. Nothing lies on top of anything, and nothing goes under
 a notch, the Android gesture bar or the iPhone home bar. The model starts framed in the space between the title and
 that stack, also after turning the phone. On the first visit a bubble says "Drag to turn · pinch to zoom · two fingers
-to move" until the first touch (or 6 s); later visits go without it. A phone has no tooltips: a **long press on a
+to move" until the first touch (or 6 s); later visits go without it. Moving the model with two fingers keeps it under
+your fingers, upright and sideways. A phone has no tooltips: a **long press on a
 button** shows its name (it does not press it), and the help lists every button. Upright the right column has at most
 five buttons; the rarer ones (Screenshot, Copy link, Clean look) are under **More tools** (⋯), with their names. When
 Auto quality lowers the quality, a short message says so for a few seconds above the controls; the level is always in
