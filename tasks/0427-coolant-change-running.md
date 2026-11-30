@@ -61,6 +61,8 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.304 (batch 2).**
+
 **Chat / date:** Claude Code on the web, Sonnet · Medium, 30 Nov 2026
 
 **What changed:** A Flow or Detail change (any liquid setting) while the liquid is being worked out now stops that work-out

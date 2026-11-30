@@ -55,6 +55,8 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.303 (batch 1).**
+
 **Chat / date:**
 
 **What changed:**

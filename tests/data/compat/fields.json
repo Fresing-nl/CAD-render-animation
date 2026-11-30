@@ -4584,6 +4584,68 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRImportColour.choice": {
+   "default": "PAINT",
+   "file": "blender/props.py",
+   "items": {
+    "MATERIAL": 1,
+    "PAINT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRImportColour.look": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportColour.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportSettings.finish": {
+   "default": "PAINT",
+   "file": "blender/props.py",
+   "items": {
+    "MATERIAL": 1,
+    "PAINT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRImportSettings.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportSettings.paint_look": {
+   "default": "paint_satin",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportSettings.rows": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRImportColour",
+   "type": "COLLECTION"
+  },
+  "FRImportSettings.stored": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRImportSettings.welds": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRJoint.base": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -10680,8 +10742,15 @@
   "fr_cache": {
    "files": [
     "blender/build.py",
+    "blender/import_settings.py",
     "blender/ops_import.py",
     "pccheck/stress.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cad_base": {
+   "files": [
+    "blender/import_settings.py"
    ],
    "kind": "derived"
   },
@@ -12758,6 +12827,7 @@
   },
   "fr_quality": {
    "files": [
+    "blender/import_settings.py",
     "blender/lifting.py",
     "blender/ops_import.py",
     "pccheck/checks.py"
@@ -13841,6 +13911,13 @@
   "fr_weld_look": {
    "files": [
     "blender/weld_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_weld_off": {
+   "files": [
+    "blender/import_settings.py",
+    "blender/logic.py"
    ],
    "kind": "derived"
   },

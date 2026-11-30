@@ -72,13 +72,14 @@ FACETS = {
     "fine": {"cap_mm": 0.2, "small_mm": 200.0, "small_gap": 0.1, "small_ang": 0.39, "tube_gap": 0.08},
 }
 
-CACHE_VERSION = 9          # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
+CACHE_VERSION = 10         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
                            # 5: triangle range of every face (f<mesh>), appearance names of face colours;
                            # 6: facets by size (FACETS): capped in mm for big parts, fewer for small ones;
                            # 7: spheres have an axis too (task 0318: domed caps, carbon on a cup);
                            # 8: a mesh key per unique part (task 0324: a model update takes unchanged parts' meshes
                            #    from the old cache, core/part_hash.py)
                            # 9: long cables and hoses meshed by their own rule (task 0325, tube_mesh.py)
+                           # 10: a colour set on an assembly occurrence wins over the parts' own inside it (task 0340)
 MM_TO_M = 0.001
 
 
@@ -1052,11 +1053,14 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
                 node["appearance"] = meta["appearance"]
         idx = len(nodes)
         nodes.append(node)
-        col = None
-        if inst_label is not None:
-            col = _color_of(occ, ctool, inst_label)
-        if col is None:
-            col = _color_of(occ, ctool, label)
+        # a colour set on an occurrence in an assembly (Inventor: a component's appearance; STEP: an over-riding
+        # style) wins over the part's own – also for everything inside a sub-assembly painted that way, the outermost
+        # one first (task 0340: a welding part painted in its welding assembly; Inventor writes the material's colour
+        # on every solid, so the paint would never reach a part)
+        inst_col = _color_of(occ, ctool, inst_label) if inst_label is not None else None
+        occ_col = (nodes[parent].get("occ_color") if parent >= 0 else None) or inst_col
+        node["occ_color"] = occ_col
+        col = occ_col if occ_col is not None else _color_of(occ, ctool, label)
         node["color"] = col
         # colour set on an assembly occurrence applies to everything inside it
         node["inherited_color"] = col or (nodes[parent].get("inherited_color") if parent >= 0 else None)
@@ -1248,6 +1252,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             node["color"] = node.get("inherited_color")
     for node in nodes:
         node.pop("inherited_color", None)
+        node.pop("occ_color", None)
 
     emit("write", 96, "Writing cache")
     tw = time.time()

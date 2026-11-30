@@ -92,7 +92,7 @@ _COMMON = (
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
     "essentials": _COMMON + (
-        "import.step", "import.mesh", "import.drop", "import.again", "import.update", "structure.tree",
+        "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.update", "structure.tree",
         "looks.materials", "looks.picker", "looks.finishes", "looks.light_look", "scene.surroundings", "scene.light", "scene.camera",
         "joints.rotate", "joints.slide", "joints.hover", "joints.move", "poses.pose",
         "animation.add", "animation.joint_step", "animation.build",
@@ -111,13 +111,13 @@ TASK_WORKSPACES = {
     ),
     # import a STEP, sort + looks, surroundings, light, one picture or a turntable
     "quick": _COMMON + (
-        "import.step", "import.mesh", "import.drop", "import.again", "import.up_axis", "structure.tree",
+        "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.up_axis", "structure.tree",
         "looks.materials", "looks.picker", "looks.find", "looks.light_look", "scene.surroundings", "scene.light", "scene.camera",
         "scene.blur", "scene.still", "scene.shapes", "scene.turntable",
     ),
     # motion and the video
     "animator": _COMMON + (
-        "import.step", "import.drop", "import.again", "structure.tree", "structure.visibility",
+        "import.step", "import.settings", "import.drop", "import.again", "structure.tree", "structure.visibility",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.couplings", "joints.move", "poses.pose",
         "poses.explode", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
@@ -144,7 +144,7 @@ TASK_WORKSPACES = {
     # light, camera, picture. The tree is there to pick the two parts of a weld and hide what is in the way. Weld
     # symbols and the weld list (task 0320) add themselves with workspaces=("welding",); 2D drawings come later
     "welding": _COMMON + (
-        "import.step", "import.mesh", "import.drop", "import.again", "import.update", "import.up_axis",
+        "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.update", "import.up_axis",
         "structure.tree", "looks.materials", "looks.picker", "looks.find", "looks.rules", "looks.rule_sets", "looks.finishes",
         "looks.rust", "looks.faces", "looks.welds", "looks.weld_symbols", "looks.weld_list", "looks.weld_copy",
         "looks.weld_cad", "looks.light_look", "scene.surroundings", "scene.light",
@@ -153,7 +153,7 @@ TASK_WORKSPACES = {
     # task 0321: making a machine move – import, structure, place, joints, cylinders, mechanisms, way covers, hoses and
     # drag chains, tracks, the Set-up window, the clash check (0294's proposal)
     "builder": _COMMON + (
-        "import.step", "import.mesh", "import.drop", "import.again", "import.update", "import.two_copies",
+        "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.update", "import.two_copies",
         "import.up_axis", "structure.tree", "structure.move", "structure.place", "structure.remove", "structure.copy",
         "structure.cleanup", "structure.visibility", "looks.materials", "looks.picker", "looks.finishes", "looks.find",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.cad_position", "joints.couplings",
@@ -310,7 +310,7 @@ fn(id="panel.make", title="Make: every picture, video and 3D page, each in a win
 fn(id="scene.render_view", short="Render this view", title="Render this view: what the 3D view shows, no camera needed",
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
    tour=("render_view",), pccheck=("scene.render_view",), since="0.2.223",
-   changed="0.2.297")                                  # task 0444: Esc / ✕ stop it
+   changed="0.2.306")                                  # task 0444: Esc / ✕ stop it
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.257")
@@ -355,22 +355,27 @@ fn(id="learn.build", short="Build it", title="Build it yourself: a lesson that w
 # ----- 1 Import, 2 Structure -----
 fn(id="import.step", short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import",
-   pccheck=("import.crane", "import.machine", "import.materials", "import.shapes", "project.reopen"), lesson="crane:1", since="0.1.0")
+   pccheck=("import.crane", "import.machine", "import.materials", "import.shapes", "project.reopen"), lesson="crane:1", since="0.1.0",
+   changed="0.2.305")                               # task 0340: the import settings window after the file is picked
 fn(id="import.mesh", short="Import mesh", title="Import a mesh model (glTF, OBJ, FBX)", family="import", panel="FRESING_PT_import",
    button="fresing.import_mesh", text="Import mesh model…", guide="mesh-models", tour=("mesh_import",),
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
 fn(id="import.update", short="Update revision", title="Model update to a new revision", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", text="Update to new revision…", guide="update-model", tour=("update",),
-   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.283",
+   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.305",
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44")
 fn(id="import.drop", short="Drop a file", title="Drop a STEP or mesh file on the view", family="import",
    panel="FRESING_PT_import", button="fresing.import_step", text="Import STEP…", guide="drop-a-file",
-   pccheck=("import.drop",), since="0.2.218")
+   pccheck=("import.drop",), since="0.2.218", changed="0.2.305")
 fn(id="import.again", short="Import again", title="Imported models: import again from the cache", family="import",
    panel="FRESING_PT_import", fold="fr_import_cached", button="fresing.import_step", text="Import again", guide="imported-models",
-   tour=("import_again",), pccheck=("import.again",), since="0.2.218")
+   tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.305")
+fn(id="import.settings", short="Import settings", title="Import settings: paint or material for each colour, welds, "
+   "detail and up axis before a STEP file is read", family="import", panel="FRESING_PT_import",
+   button="fresing.import_settings", guide="import-settings", tour=("painted",), pccheck=("import.settings",),
+   since="0.2.305")
 fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after the import", family="import",
    panel="FRESING_PT_import", button="fresing.model_up_axis", guide="up-axis-after-import",
    tour=("import_again",), pccheck=("import.up_axis",), since="0.2.218",
@@ -702,7 +707,7 @@ fn(id="scene.turntable", title="Turntable video", family="scene", panel="FRESING
 fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
-   since="0.1.0", changed="0.2.297")                   # task 0444: Esc / ✕ stop it, time left, the size saved
+   since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="scene.shapes", title="Upright 9:16 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), since="0.2.23")
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
@@ -989,7 +994,7 @@ fn(id="settings.assets_update", short="Pack update", title="Fresing assets pack 
    "offers a newer pack with its size – Download, every file checked, put in place at the next start (Install.bat "
    "brings the pack with a new install; projects keep their looks)", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.settings", guide="assets-update", tour=("assets_update",), pccheck=("assets.update",),
-   since="0.2.295")           # task 0358
+   since="0.2.304")           # task 0358
 fn(id="settings.exports", short="Export places", title="Export places: where pictures, videos and 3D pages go – next "
    "to the project, Pictures, a company share –, the default, and also a copy to a second place", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="export-places", tour=("locations",),

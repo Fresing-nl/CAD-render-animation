@@ -1,6 +1,7 @@
 """Real-app test, task 0289: a STEP file dropped on the 3D view comes in exactly as with Import STEP… (1 Import opens,
 the panel's Detail and Up axis, the progress, the model's line, the message); Import again from the Imported models
 fold takes the stored copy; a model's Up axis changes after the import and Undo puts it back; Remove from cache.
+Task 0340: the drop and Import again open the import settings window first; Return over it is Continue.
 
 The drop is the call Blender's FileHandler makes (``fresing.import_step`` invoked in the 3D view with ``directory`` and
 ``files``): a simulated drag from outside Blender is not possible under xvfb.
@@ -12,10 +13,14 @@ Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_import_agai
 import importlib
 import os
 import shutil
+import sys
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import form_shots  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_import_again"))
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
@@ -96,9 +101,8 @@ def s_drop():
         res = bpy.ops.fresing.import_step("INVOKE_DEFAULT", True, directory=os.path.dirname(S["file"]),
                                           files=[{"name": os.path.basename(S["file"])}])
     check("a .step file may be dropped on the 3D view", ok)
-    check("the drop starts the import in the background, as the button", res == {"RUNNING_MODAL"}, str(res))
-    job = ops_import._ACTIVE_JOB
-    check("the import job runs", job is not None and not job.done)
+    check("the drop opens the import settings first, as the button", res == {"CANCELLED"} and ops_import._ACTIVE_JOB is None, str(res))
+    check("nothing is read before Continue", ops_import._ACTIVE_JOB is None or ops_import._ACTIVE_JOB.done)
     check("1 Import opens", panels.is_open(ops_import.PANEL))
     check("the section tab goes back to All", panels.tab() == "ALL" and bpy.context.window_manager.fresing_tab == "ALL")
     _win, area, _region = ui()
@@ -108,6 +112,40 @@ def s_drop():
           getattr(ui_region, "active_panel_category", ""))
     S["t"] = time.time()
     return 0.5
+
+
+def _settings_window():
+    fw = mod("blender.form_window")
+    wins = fw.windows("fresing.import_settings")
+    return wins[0] if len(wins) == 1 and form_shots.ready(wins[0]) else None
+
+
+@step
+def s_drop_continue():
+    win = _settings_window()
+    if win is None:
+        wiggle()
+        return "wait"
+    rows = bpy.context.window_manager.fresing_import_rows
+    check("the window lists the file's colours", len(rows) > 0, str(len(rows)))
+    form_shots.key(win, "RET")                             # Return over the window: Continue
+    S["t"] = time.time()
+    return 1.0
+
+
+@step
+def s_drop_started():
+    ops_import = mod("blender.ops_import")
+    job = ops_import._ACTIVE_JOB
+    if job is None and bpy.context.scene.fresing.model_count == 0 and time.time() - S["t"] < 20:
+        wiggle()
+        return "wait"
+    check("Continue starts the import in the background, as the button",
+          job is not None or bpy.context.scene.fresing.model_count == 1)
+    check("the window closed", not mod("blender.form_window").windows("fresing.import_settings"))
+    S["seen"] = bpy.context.scene.fresing.last_message.startswith("Importing crane a.step")   # (a quick read)
+    S["started"] = time.time()
+    return 0.2
 
 
 @step
@@ -122,7 +160,7 @@ def s_progress():
     if sc.fresing.model_count == 0:
         wiggle()
         return "wait"
-    check("the progress line showed while it read", S.get("seen", False) or time.time() - S["t"] < 2.0)
+    check("the progress line showed while it read", S.get("seen", False) or time.time() - S["started"] < 2.0)
     root = mod("blender.build").model_roots(sc)[0]
     check("the panel's Detail was used", root.get("fr_quality") == "draft", str(root.get("fr_quality")))
     check("the panel's Up axis was used", mod("blender.logic").up_axis_of(root) == "Y")
@@ -136,11 +174,33 @@ def s_again():
     items = ic.entries(ops_import.cache_root())
     check("Imported models lists the import", len(items) == 1 and items[0].name == "crane a", str([e.name for e in items]))
     S["id"] = items[0].id if items else ""
-    t = time.time()
+    S["t"] = time.time()
     with override():
         res = bpy.ops.fresing.import_step("INVOKE_DEFAULT", True, again=S["id"])
+    check("Import again opens the import settings first", res == {"CANCELLED"}, str(res))
+    return 1.0
+
+
+@step
+def s_again_continue():
+    win = _settings_window()
+    if win is None:
+        wiggle()
+        return "wait"
+    rows = bpy.context.window_manager.fresing_import_rows
+    check("its colours come from the stored copy at once", len(rows) > 0 and not mod("blender.import_settings")
+          .STATE.get("reading"), str(len(rows)))
+    form_shots.key(win, "RET")
+    return 1.0
+
+
+@step
+def s_again_done():
     sc = bpy.context.scene
-    check("Import again takes the stored copy at once", res == {"FINISHED"} and time.time() - t < 30, str(res))
+    if sc.fresing.model_count < 2 and time.time() - S["t"] < 30:
+        wiggle()
+        return "wait"
+    check("Import again takes the stored copy at once", time.time() - S["t"] < 30, f"{time.time() - S['t']:.1f} s")
     check("a second copy of the model is in", sc.fresing.model_count == 2)
     check("it says it came from the cache", "from cache" in sc.fresing.last_message, sc.fresing.last_message)
     return 0.5

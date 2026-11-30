@@ -55,6 +55,8 @@ branch to `main`; one merge at a time via `tasks/MERGING.md` (CLAUDE.md section 
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.304 (batch 2).**
+
 **Chat / date:** Claude Code on the web (Opus, effort Medium), 29 Nov 2026. Branch `task/0381a-hide-viewport`.
 
 **What changed:**

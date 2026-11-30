@@ -45,6 +45,21 @@ def first_place(view, size, side: int = 0, left: int = 0, n: int = 0, scale: flo
     return x, top
 
 
+# app windows that open in the middle of the main view: a question before the action goes on (task 0340: the import
+# settings after a STEP file is picked)
+CENTRED = {"fresing.import_settings"}
+
+
+def centred(view, size) -> tuple:
+    """(x, top) of the new window's client area in the middle of the main 3D view ``view`` = (x, y, width, height;
+    y = its bottom); a window taller or wider than the view keeps its top-left corner inside it."""
+    vx, vy, vw, vh = (int(v) for v in view)
+    w, h = (int(v) for v in size)
+    x = vx + max(0, (vw - w) // 2)
+    top = vy + vh - max(0, (vh - h) // 2)
+    return x, top
+
+
 def moved(outer, win, x: int, top: int) -> tuple:
     """The outer rectangle (left, top, right, bottom; Windows' screen pixels, y from the top) that puts the client
     area's top-left at Blender's (``x``, ``top``). ``outer`` = the window's outer rectangle now, ``win`` = Blender's
