@@ -1,6 +1,6 @@
 # 0438 – The version claim runs out by itself (one quiet session no longer stops every merge)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0438-claim-runs-out`
+**Who:** worker · **Status:** running · **Branch:** `ccr-43484216-rc81i6` (the session's branch; claims with `--task 0438`)
 **Started by:** lead, 30 Nov 2026 (owner 07:4x: "there is constantly one task that should go through GitHub but
 doesn't and everything gets stuck from that one task") · **Model:** Opus · effort Medium
 **Area:** `tools/ci_status.py` (claim functions only), `tests/test_ci_tools.py`, CLAUDE.md section 2 "One merge at a

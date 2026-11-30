@@ -1,6 +1,6 @@
 # 0428 – Model update: keep the names without the cost
 
-**Who:** worker · **Status:** running · **Branch:** `claude/gallant-noether-gyj12u`
+**Who:** worker · **Status:** done (0.2.297) · **Branch:** `claude/gallant-noether-gyj12u`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F10) · **Model:** Opus · effort Medium
 **Area:** Import (model update) – `blender/reimport.py` (`_take_names` ~977, the "remove old" lap ~1129), its tests.
 **Not:** `build.py`, `importer/` (0340); the model-update rework itself (0345, later).
@@ -65,10 +65,47 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 30 Nov 2026, branch `claude/gallant-noether-gyj12u`
 
 **What changed:**
+- `reimport._take_names`: one set of the names taken (made once) instead of `bpy.data.objects.get(name)` per name –
+  that call walks the object list, so it grew with the square –, and `ob.rename(name, mode="NEVER")` instead of
+  `ob.name = name` (measured ~40 % cheaper). Same rules as 0390: a name another object holds is not taken, a name freed
+  by an earlier rename in the same pass may be taken. Picked option: "rename only where the name differs, cheap
+  checks"; naming the objects right at build is in `build.py` (0340's area, not this task).
+- Nothing visible changed (only faster): no tooltip, guide, `changed=` stamp, tour stop or PC-check line.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores):
+- Module script, bare objects: 2,000 / 8,000 / 16,000 names – `objects.get` alone 0.18 / 2.85 / 14.4 s, the renames
+  alone 0.06 / 0.52 / 1.98 s (`ob.name =`), 0.05 / 0.35 / 1.08 s (`ob.rename`).
+- **Stress model** (`tools/ci_stress.py`, lines model, import, build, save, update; 11,228 parts, 0.9 % changed), with a
+  temporary timer split of "remove old":
+
+  | | old (0390) | now |
+  | --- | --- | --- |
+  | removing the old objects (`batch_remove`) | 10.3 s | 10.2 s |
+  | **the renames** | **16.7 s** | **3.0 s** |
+  | view layer update | 0.8 s | 0.8 s |
+  | **"remove old" lap** | **28.0 s** | **14.2 s** |
+  | model update | 103 s | 90 s |
+
+  So of hunt 10's 25 s gap (11.9 → 37 s) the renames were ~17 s; the rest (37 vs 28 s here) is the machine's load.
+  0380's 11.9 s was almost all `batch_remove`, which is unchanged.
+- The 3.0 s left is Blender's own: real Blender walks its sorted object list from the end at each rename (2,000 names
+  that sort at the list's end: 0.04 s, at its start: 0.50 s, among 11,000 objects), so it still grows with the square
+  (bare objects in real Blender: 2,750 names 0.11 s, 11,000 2.9 s; repeated base names cost ~1.7× more). The owner's PC
+  is expected to be faster (not measured).
+- New tests in `tests/test_model_update_names.py`: `test_take_names_keeps_a_name_another_object_holds`,
+  `test_take_names_costs_what_blender_s_own_renames_cost` (8,000 names ≤ 2 × Blender's bare renames + 0.1 s; the old
+  code fails it: 5.2 s vs 0.6 s). Locally green: `test_model_update_names.py` (8), `test_model_update.py` (15).
+- Subagents: none (one function).
+- GitHub: 2 runs – the `[full run]` (46330963234, green; ~4.5 h, mostly queued behind ~17 other runs) and the catch-up
+  after the claim (46367860267, green, 38.6 min), then a docs run for the merge of the lead's task files.
 
 **Open points / follow-up tasks:**
+- The last 3 s (and `batch_remove`'s 10 s) are Blender's work per object. Giving the new objects their final names
+  when they are built (build the new revision after the old objects give up their names, or build with the names in
+  `build.py`) would save the 3 s – `build.py` / 0340's area, a later task if wanted.
+
+**Owner's check:** after the update, run the PC check (stress) once (Start menu > PC check (stress)): the line "Stress
+model: model update with about 1 % changed" should show "update: remove old" clearly lower than before (here 28 → 14 s).
