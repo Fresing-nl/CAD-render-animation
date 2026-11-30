@@ -1,6 +1,6 @@
 # 0440 – AI user tests, wave 1, block B2: sales (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0440-ai-user-tests-b2`
+**Who:** worker · **Status:** running · **Branch:** `claude/ai-user-tests-wave1-b2-viwke4` (the session's branch)
 **Started by:** lead, 30 Nov 2026 (owner 07:4x: "AI user-test wave 1"; method = study 0436) · **Model:** Opus · effort
 High (the block's worker); helpers as in the table below
 **Area:** none in the app – findings only. Pushes touch only `tasks/0440-ai-user-tests-b2.md`, `tasks/0440/` and
