@@ -7617,7 +7617,7 @@ def assets_use_new(ctx):
     from ..core import assets_pack as ap
     from ..core import assets_use as use
     from . import assets_test_pack
-    base = tempfile.mkdtemp(prefix="fr_assets_use_")
+    base = tempfile.mkdtemp(prefix="fresing_use_looks_")
     old = os.environ.get(ap.ENV)
     try:
         os.environ[ap.ENV] = os.path.join(base, "none")                 # the project is made without a pack
