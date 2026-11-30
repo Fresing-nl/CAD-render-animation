@@ -79,7 +79,8 @@ def test_the_keys_a_user_needs_stay_blenders():
                       ("Z", {"ctrl": True}), ("N", {}), ("F11", {}), ("S", {"ctrl": True}),
                       ("O", {"ctrl": True})):
         assert (key, tuple(sorted(mods.items()))) not in plain, (key, mods)
-    assert not any(k in ("F12",) for _km, _sp, k, _m, _w in lock.BLENDER_KEYS)
+    # F12 / Ctrl+F12 are the app's render (Shift+F12, Blender's Dope Sheet, is swallowed since task 0421)
+    assert not any(k == "F12" and not m.get("shift") for _km, _sp, k, m, _w in lock.BLENDER_KEYS)
 
 
 def test_f12_and_the_right_mouse_are_the_apps():

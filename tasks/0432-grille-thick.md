@@ -61,10 +61,51 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, branch `claude/elegant-mayer-qtpef6`, 30 Nov 2026. No subagents.
 
 **What changed:**
+- `core/finishes.py`: `sheet_faces(thickness, area)` – per face the part's thickness straight through it; a face more
+  than 1.25 x as thick as the area-weighted 10 % quantile is an **edge** (-1: no holes). `needs_faces` is now also true
+  for the see-through finishes (grille, perforated, expanded), so `materials.assign` writes their face data.
+  `THICK_HOLES` = 1.5.
+- `blender/finishes.py`: `through(me)` – a ray from each face's middle inwards (BVH round the mesh's centre); the
+  result goes into a new FACE attribute `fr_sht` with the other face data (`FX_NAMES`; meshes with older face data
+  get it written once). `_sheet()` in grille / perforated / expanded: edge faces solid and without bump; on a sheet
+  thicker than 1.5 hole sizes (expanded: 1.5 x SWD) the **back faces** – and edge faces seen from inside – are clear.
+  A mesh without the attribute reads 0 = the old look.
+- Point 1: no moiré on the 20 mm plate, its sides solid. Point 2: the 1 mm plate keeps its back face's holes (its
+  thickness is below 1.5 hole sizes); only its 1 mm sides lost their holes (≈1 % of the plate's pixels differ).
+  Point 3: `tests/test_finishes_thick.py` (the p15 scene at 16 samples: even grid, no red on the side, thin plate as
+  before; all three fail on the old code). `tests/test_finishes.py`: `sheet_faces` cases + the test model's grille
+  disc and perforated plate.
+- PC check `looks.finishes` also checks the grille disc's faces vs its round side. Guide: "Good to know" under
+  Finishes. Picture: `tasks/img/0432_grille_before_after.jpg` (left before, right after).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module):
+- p15 scene (720 x 400, 32 samples, Cycles CPU): render 3.77 / 5.26 s before, 3.72 / 3.92 / 3.53 s after – not
+  higher. Red seen through the middle of the 20 mm plate 31 % → 33 % (even), 1 mm plate 39 % → 39 %.
+- Moiré measure (light through blocks of ~2 x 2 holes, spread / mean): 0.14 before, 0.05 after.
+- `through()`: ~6 µs a face (1,860 faces 11 ms, 19,800 121 ms, 99,000 0.6 s), once per mesh when it gets a
+  finish with face data (it now also runs for knurl / spun / carbon parts).
+- Local: `test_finishes.py`, `test_finishes_thick.py`, `test_finishes_independent.py`, `test_rust_carbon*.py` green;
+  PC-check line `looks.finishes` OK (10 s).
 
 **Open points / follow-up tasks:**
+- A real thick grille seen at 40° would let little light through (hole walls); the look shows the face's open share.
+- Materials built before this version keep their old nodes until the material is built again (pre-baseline rule).
+- The 0.8 mm chamfer of the test plate counts as sheet (its thickness 3.5 mm < 1.25 x 3 mm): holes there, harmless.
+- `core/assets_pack.py` `FINISH_ATTRIBUTES` does not list `fr_sht` (Assets lane, not touched): a pack look with a
+  grille gets the attribute from the app's own face data, but the lane may want to add it there.
+
+**Version:** 0.2.302. **Runs:** 3 – one `[full run]` (46328766262, green); the run after the claim (46462509723, merge
+of `main` + version, ran full): red once in `test_update_reuse.py::test_fast_update_is_the_full_update[weldment]`
+(decal faces 4 vs 2 – the same failure, same numbers, came on 0425's branch run 46331805076 without this change; passes
+4/4 locally), green after a re-run of that one job; then a documents run for a second merge of `main` (task files
+only). **Open point for the lead:** that weldment decal test fails now and then on GitHub (2 of today's runs) – worth a
+small follow-up in the decals / update lane. The claim waited ~5 h behind
+0382, 0428, 0416a, 0419, 0421 and 0425.
+
+**Owner's check:** after Update now, open Help > Make test tour project, set "finishes", stop "Finishes": the round
+grille disc and the perforated plate show holes only on their faces, their edges are solid metal. On a thick plate of
+your own with Grille or Perforated, the holes look straight through – no second pattern of holes behind them.
+

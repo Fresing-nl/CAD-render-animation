@@ -20,7 +20,11 @@ class _Rows:
 
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
-        row.label(text=f"{item.label_a} × {item.label_b}", icon=_ICON.get(item.kind, "ERROR"))
+        if item.kind == "MODEL" and item.pairs > 1 and not data.model_every:     # task 0425: a group of pairs
+            row.label(text=f"{core.group_name(item.label_a)} × {core.group_name(item.label_b)}: {item.pairs} pairs",
+                      icon=_ICON["MODEL"])
+        else:
+            row.label(text=f"{item.label_a} × {item.label_b}", icon=_ICON.get(item.kind, "ERROR"))
         sub = row.row(align=True)
         sub.alignment = "RIGHT"
         if item.kind == "MODEL":
@@ -34,8 +38,17 @@ class _Rows:
         kinds = [0] * len(rows)
         rows.foreach_get("kind", kinds)
         model = 2                                       # the enum's third item: MODEL
-        flt = [self.bitflag_filter_item if (k == model) == self.model else 0 for k in kinds]
+        heads = [1] * len(rows)
+        if self.model and not data.model_every:         # task 0425: one row per group of pairs
+            rows.foreach_get("pairs", heads)
+        flt = [self.bitflag_filter_item if (k == model) == self.model and h else 0 for k, h in zip(kinds, heads)]
         return flt, []
+
+
+def _same_group(x, r) -> bool:
+    """Two model rows of the same pair of part names (task 0425)."""
+    return ({core.group_name(x.label_a), core.group_name(x.label_b)}
+            == {core.group_name(r.label_a), core.group_name(r.label_b)})
 
 
 class FRESING_UL_clashes(_Rows, bpy.types.UIList):
@@ -130,6 +143,7 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
         if not c.rows:
             return
         n_model = sum(1 for r in c.rows if r.kind == "MODEL")
+        n_groups = sum(1 for r in c.rows if r.kind == "MODEL" and r.pairs)
         n_motion = len(c.rows) - n_model
         if n_motion:
             gap(layout)
@@ -144,8 +158,11 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
             if body is not None:
                 wrap(body, context, "Parts that never move against each other but are drawn into each other in "
                                     "the CAD model: not a motion clash", icon="INFO")
+                body.prop(c, "model_every", text="Every pair")
                 body.template_list("FRESING_UL_clash_model", "", c, "rows", c, "rows_index",
-                                   rows=list_rows(n_model, 3, 8))
+                                   rows=list_rows(n_model if c.model_every else n_groups, 3, 8))
+                if n_model < st["model"]:
+                    body.label(text=f"The first {n_model} are listed (deepest first)")
         if 0 <= c.rows_index < len(c.rows):
             r = c.rows[c.rows_index]
             box = layout.box()
@@ -153,7 +170,11 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
             frames = (f"frame {r.frame_from}" if r.frame_to <= r.frame_from
                       else f"frames {r.frame_from}–{r.frame_to}")
             at = f"{r.deep:.0f}" if abs(r.deep - round(r.deep)) < 1e-6 else f"{r.deep:.2f}"
-            if r.kind == "MODEL":
+            if r.kind == "MODEL" and r.pairs > 1 and not c.model_every:
+                same = [x.depth for x in c.rows if x.kind == "MODEL" and _same_group(x, r)]
+                wrap(box, context, f"{r.pairs} pairs of these parts are drawn into each other in the model itself, "
+                                   f"{core.mm(min(same))}–{core.mm(max(same))}. Shown: the deepest pair", inset=12)
+            elif r.kind == "MODEL":
                 wrap(box, context, f"Drawn {core.mm(r.depth)} into each other in the model itself (they stand still "
                                    f"against each other)", inset=12)
             elif r.kind == "NEAR":
