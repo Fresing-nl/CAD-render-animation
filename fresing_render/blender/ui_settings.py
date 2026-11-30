@@ -117,6 +117,8 @@ def draw_updates(layout, context) -> None:
     if p is None:
         return _no_prefs(layout)
     prefs.draw_updates(layout, p)
+    from . import assets_install
+    assets_install.draw(layout, context)            # task 0358: a newer Fresing assets pack, Download
 
 
 def draw_usage(layout, context) -> None:

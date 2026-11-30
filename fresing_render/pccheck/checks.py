@@ -95,6 +95,26 @@ def _check(cond: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+def _web_page(path: str, browser: str, query: str, seconds: float = 90.0) -> dict:
+    """Task 0430 (0414 point 22a, 0062's follow-up): a web 3D page opened in this PC's Edge or Chrome without a window
+    (``web3d_env.read_page``, which itself opens a page still loading once more with a longer clock). Strict: a browser
+    that gives no answer, a page without WebGL, a page with an error or still loading fails the line with a plain
+    reason – they were "not counted" and the line passed. Only a PC without Edge or Chrome skips the page (the
+    caller says so)."""
+    from ..core import web3d_env as env
+    name = os.path.basename(browser)
+    try:
+        got = env.read_page(path, browser, query, seconds=seconds)
+    except RuntimeError as exc:
+        raise RuntimeError(f"{name} without a window gave no answer: {exc}") from None
+    state = got["state"]
+    _check(not (state.startswith("error") and re.search(r"webgl|context|swiftshader", state, re.I)),
+           f"{name} without a window has no WebGL for the page ({state[:80]}): the page could not be checked")
+    _check(not state.startswith("error"), f"the page reports an error: {state}")
+    _check(state != "loading", "the page was still loading after a second, longer opening")
+    return got
+
+
 def _boom_joint(scene):
     """The crane's boom turns about its pin (picked like a click on the pin's round face), + turns it up; the
     luffing cylinder follows it (task 0122). The same joint as the test tour's."""
@@ -4097,16 +4117,8 @@ def web3d_small(ctx):
     if not browser:
         return f"{out['text']}; {pics}; no Edge or Chrome on this PC: the page was not opened"
     t = 0.9
-    try:
-        got = env.read_page(out["html"], browser, f"auto=0&frames=2&t={t}&places=1", seconds=90)
-    except RuntimeError as exc:
-        return f"{out['text']}; {pics}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return f"{out['text']}; {pics}; no WebGL in the browser without a window; not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
+    got = _web_page(out["html"], browser, f"auto=0&frames=2&t={t}&places=1")
     places = got.get("places") or {}
-    _check(got["state"] != "loading", "the page gave no places of its parts: still loading after a second, longer "
-                                      "opening")
     _check(places, f"the page gave no places of its parts ({got['state'][:60]})")
     n = node[slide.name]
     here = np.array(places[str(n)], np.float64)
@@ -4168,14 +4180,7 @@ def web3d_film(ctx):
         return f"{text}; no Edge or Chrome on this PC: the page was not opened"
     for frame, want in ((13, 13), (k - 0.5, k - 1)):
         query = f"auto=0&frames=2&film=1&paused=1&time={frame / dec['fps']:.6f}"
-        try:
-            got = env.read_page(out["html"], browser, query, seconds=90)
-        except RuntimeError as exc:
-            return f"{text}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return f"{text}; no WebGL in the browser without a window; not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+        got = _web_page(out["html"], browser, query)
         fs = (got.get("player") or {}).get("film")
         _check(fs and fs.get("on"), f"the page did not open in the Film ({got['state'][:60]})")
         off = float(np.linalg.norm(np.array(fs["camPos"]) - pos[want]))
@@ -4252,14 +4257,7 @@ def web3d_lead_motions(ctx):
     browser = env.find_browser()
     if not browser:
         return f"{text}; no Edge or Chrome on this PC: the page was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50", seconds=90)
-    except RuntimeError as exc:
-        return f"{text}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return f"{text}; no WebGL in the browser without a window; not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+    got = _web_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50")
     ls = (got.get("player") or {}).get("lead") or {}
     _check(ls.get("on") and (got.get("player") or {}).get("paused"), "the slider did not pause the animation")
     want_v = lead.joint_values(block["motions"], [50.0, 0.0, 0.0], [1, 0, 0])
@@ -4302,20 +4300,9 @@ def _player_check(page_path: str, ctx) -> str:
         fh.write(env.page_html("Player check", g.glb(), st, animated=True))
     found = []
     for path in (page_path, moving):
-        got = None
-        for _try in range(2):                   # a busy PC: the browser may stop before the page is ready
-            try:
-                got = env.read_page(path, browser, "selftest=1", seconds=90)
-            except RuntimeError as exc:
-                return f"{os.path.basename(browser)} gave no answer ({exc}); not counted"
-            if got.get("selftest") or got["state"].startswith("error"):
-                break
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return f"no WebGL in the browser without a window ({got['state'][:80]}); not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        if not got.get("selftest"):
-            return (f"the player gave no answer in {os.path.basename(browser)} without a window (page: "
-                    f"{got['state'][:40]}); not counted")
+        got = _web_page(path, browser, "selftest=1")      # task 0430: once, and strict (it tried twice)
+        _check(got.get("selftest"), f"the player gave no answer in {os.path.basename(browser)} without a window "
+                                    f"(page: {got['state'][:40]})")
         r = dict(got["selftest"], tools=got.get("tools"))
         _check(r.get("menu"), "the page's settings menu did not open")
         _check(r.get("help") and r.get("link"), "the page's keys help or its link to the view does not work")
@@ -4391,16 +4378,10 @@ def web3d_moving(ctx):
     note = f"{out['text']}; 4 cables and ropes move with their looks, at most {worst * 1000:.1f} mm from the app"
     browser = env.find_browser()
     if browser and out.get("html"):
-        try:
-            got = env.read_page(out["html"], browser, "auto=0&frames=2&t=4&tubes=1", seconds=120)
-        except RuntimeError as exc:
-            return note + f"; the page gave no answer ({exc}); not counted"
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return note + "; no WebGL in the browser without a window: not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        if got.get("tubes") is not None:
-            _check(len(got["tubes"]) == 4, f"the page draws {len(got['tubes'])} cables (4 in the file)")
-            note += "; the page draws all 4"
+        got = _web_page(out["html"], browser, "auto=0&frames=2&t=4&tubes=1", seconds=120)
+        _check(got.get("tubes") is not None, "the page gave no cables back (tubes=1)")
+        _check(len(got["tubes"]) == 4, f"the page draws {len(got['tubes'])} cables (4 in the file)")
+        note += "; the page draws all 4" + env.tries_note(got)
     return note
 
 
@@ -4447,16 +4428,9 @@ def web3d_under(ctx):
     browser = env.find_browser()
     if not browser:
         return note + "; no Edge or Chrome on this PC: the page itself was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=3&t=4", seconds=120)
-    except RuntimeError as exc:
-        return note + f"; the page gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return note + "; no WebGL in the browser without a window: not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
+    got = _web_page(out["html"], browser, "auto=0&frames=3&t=4", seconds=120)
     pl = got.get("player") or {}
     under = pl.get("under") or {}
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
     _check(under.get("under") and under.get("cut") and under.get("ground") and under.get("dive"),
            f"the page does not show the seabed, the box, the soil or the camera under water: {under}")
     _check("under" in (pl.get("items") or []) and "dive" in (pl.get("items") or []),
@@ -4498,14 +4472,7 @@ def web3d_welds(ctx):
     browser = env.find_browser()
     if not browser:
         return note + "; no Edge or Chrome on this PC: the page itself was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=3", seconds=120)
-    except RuntimeError as exc:
-        return note + f"; the page gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return note + "; no WebGL in the browser without a window: not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+    got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=120)
     pl = got.get("player") or {}
     wp = pl.get("welds") or {}
     _check(wp.get("beads", 0) >= len(beads) and wp.get("heat", 0) >= len(tinted),
@@ -4622,18 +4589,11 @@ def web3d_surroundings(ctx):
     browser = env.find_browser()
     if browser:
         t0 = time.perf_counter()
-        try:
-            state = env.open_headless(out["html"], browser, seconds=45)
-        except RuntimeError as exc:
-            state = f"no answer ({exc})"
-        if state.startswith("error") and re.search(r"webgl|context|swiftshader", state, re.I):
-            state = f"no WebGL in the browser without a window ({state[:80]})"      # the browser's, not the page's
-        _check(not state.startswith("error"), f"the page reports an error in {os.path.basename(browser)}: {state}")
-        if state.startswith("ready"):
-            ctx.metric("browser", time.perf_counter() - t0, "s")
-            note = f"opened without a window in {os.path.basename(browser)}: {state}"
-        else:
-            note = f"{os.path.basename(browser)} gave no answer in time ({state}); not counted"
+        got = _web_page(out["html"], browser, "auto=0&frames=5", seconds=45)       # task 0430: strict
+        state = got["state"]
+        _check(state.startswith("ready"), f"the page did not get ready in {os.path.basename(browser)}: {state[:80]}")
+        ctx.metric("browser", time.perf_counter() - t0, "s")
+        note = f"opened without a window in {os.path.basename(browser)}: {state}" + env.tries_note(got)
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
@@ -7163,6 +7123,84 @@ def assets_pack(ctx):
         assets.forget()
         ops_assets.reset()
     return f"{rows['Version']}, {rows['Size']}; checked in {took:.1f} s; a changed file found; the switch and no pack work"
+
+
+@line("assets.update", "Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the "
+      "next start", "0.2.295",
+      what="A made-up pack 1.0.0 is put into a test install folder and a made-up 1.1.0 into a test update folder (as an "
+           "IT department's approved one): Updates offers 1.1.0 with its size, Download fetches it and checks every "
+           "file, nothing changes until the next start, then it is put in place with a file of your own kept; a "
+           "damaged download is refused and changes nothing (the pack of your own PC is never touched)")
+def assets_update(ctx):
+    import json
+    import os
+    import time
+    import zipfile
+
+    import bpy
+
+    from ..blender import assets, assets_install as bai, ui_settings
+    from ..core import assets_install as ai
+    from ..core import assets_pack as ap
+    from . import assets_test_pack as tp
+    _check(hasattr(bpy.ops.fresing, "assets_download"), "the button Download is missing")
+    base = os.path.join(ctx.work, "assets update é")
+    inst = os.path.join(base, "FresingRender")
+    approved = os.path.join(base, "approved folder")
+    os.makedirs(inst, exist_ok=True)
+    os.makedirs(approved, exist_ok=True)
+    zips = {}
+    for v in ("1.0.0", "1.1.0"):
+        src = os.path.join(base, "made " + v, ap.FOLDER)
+        tp.make(src, v)
+        zips[v] = ai.write_zip(src, os.path.join(approved if v == "1.1.0" else base, f"FresingAssets-{v}.zip"))
+    with zipfile.ZipFile(zips["1.0.0"]) as zf:
+        zf.extractall(inst)                                  # what Install.bat leaves
+    with open(os.path.join(inst, ap.FOLDER, "my notes.txt"), "w", encoding="utf-8") as fh:
+        fh.write("mine")
+    with open(os.path.join(approved, ai.LISTING), "w", encoding="utf-8") as fh:
+        json.dump(ai.listing_from_pin(ai.pin_for(zips["1.1.0"], "1.1.0")), fh)
+    index = os.path.join(approved, "index.json")
+    with open(index, "w", encoding="utf-8") as fh:
+        fh.write('{"version": "v1", "data": []}')
+    saved = {k: os.environ.get(k) for k in (ap.ENV,)}
+    keep = (dict(bai.STATE), dict(bai.DL), bai.TEST["install_dir"], bai.download_dir)
+    try:
+        os.environ.pop(ap.ENV, None)
+        bai.TEST["install_dir"] = inst
+        bai.STATE.update(company={"folder": "", "update": True, "badge": ""}, swap={}, check={"state": "idle"})
+        bai.download_dir = lambda: os.path.join(base, "download")
+        offer = bai.check(index)
+        _check(offer["state"] == "available" and offer["version"] == "1.1.0", f"no pack update offered: {offer}")
+        bai.STATE["check"] = offer
+        _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+        bad = dict(offer, listing=dict(offer["listing"], sha256="0" * 64))
+        bai.STATE["check"] = bad
+        bai.start_download(blocking=True)
+        _check("checksum" in (bai.DL.get("error") or "") and not ai.staged(inst),
+               f"a damaged download was not refused: {bai.DL.get('error')}")
+        bai.STATE["check"] = offer
+        t0 = time.time()
+        bai.start_download(blocking=True)
+        took = time.time() - t0
+        _check(not bai.DL.get("error") and ai.staged(inst) == "1.1.0", f"Download: {bai.DL.get('error')}")
+        _check(bai.installed() == "1.0.0", "the pack changed before the next start")
+        res = bai.swap_at_start()
+        _check(res.get("state") == "swapped" and bai.installed() == "1.1.0", f"the swap at the start: {res}")
+        _check(os.path.isfile(os.path.join(inst, ap.FOLDER, "my notes.txt")), "a file of your own was not kept")
+        _check(bai.check(index)["state"] == "none", "the same pack is offered again")
+    finally:
+        bai.STATE.clear()
+        bai.STATE.update(keep[0])
+        bai.DL.clear()
+        bai.DL.update(keep[1])
+        bai.TEST["install_dir"] = keep[2]
+        bai.download_dir = keep[3]
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+        assets.forget()
+    return f"1.1.0 offered, downloaded and checked in {took:.2f} s, put in place at the start; a damaged one refused"
 
 
 @line("app.windows", "Function windows: Make a crane and the other forms in a window of their own", "0.2.217",

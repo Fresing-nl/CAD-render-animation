@@ -75,7 +75,8 @@ DRAIN_DEEP = 0.015                   # m: a ray this far below the drain's top w
 MM = 0.001
 TICK = 0.15                          # s of bake work between two redraws (the modal job)
 
-_STATE: dict = {"guard": 0, "running": False, "cancel": False, "progress": 0.0, "scene": "", "pending": False}
+_STATE: dict = {"guard": 0, "running": False, "cancel": False, "progress": 0.0, "scene": "", "pending": False,
+          "restart": False}
 _RT: dict = {}                        # scene name -> runtime: fingerprint memo, reader, beds, status, declined
 
 
@@ -1371,6 +1372,13 @@ def objects() -> list:
 def settings_changed(scene) -> None:
     """The tick, the detail or the EEVEE look changed."""
     runtime(scene).pop("fp_sign", None)
+    if running() and _STATE.get("scene") == scene.name and asked(scene):
+        # task 0427: a setting changed while the work-out runs: it stops (the modal sees the flag) and starts again
+        # at once with the new setting, instead of finishing a result that is then dropped
+        material(scene)
+        _STATE["restart"] = True
+        _STATE["cancel"] = True
+        return
     if not asked(scene):
         remove(scene)
         return

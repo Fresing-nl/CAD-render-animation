@@ -13,6 +13,10 @@ Install (once per PC, no admin rights needed)
    - creates one "Fresing Render" shortcut on the Desktop and in the Start menu
    - puts the extras (Self test, PC check quick / full / heavy, Safe start, User guide)
      as shortcuts in  %LOCALAPPDATA%\FresingRender\Tools
+   - puts the Fresing assets pack (Fresing's own looks, a download of its own; it says
+     how many MB) in  %LOCALAPPDATA%\FresingRender\Fresing Assets  and checks it.
+     When it cannot be had, the app is installed anyway (with its built-in looks) and
+     offers the pack in Fresing Settings > Updates.
 3. Start "Fresing Render" from the Desktop.
 4. Optional but recommended: in the app, Fresing > Tools and checks > Run the self-test
    (or "Self test" in the Tools folder). It checks the graphics card, imports a small
@@ -24,7 +28,9 @@ After installing it is also in the app (Help > Fresing Render user guide) and in
 Tools folder ("User guide").
 
 Tip: if a PC has no internet access, put blender-5.2.3-windows-x64.zip
-(from https://download.blender.org/release/Blender5.2/) next to Install.bat.
+(from https://download.blender.org/release/Blender5.2/) next to Install.bat, and the
+Fresing assets pack FresingAssets-<version>.zip (the version assets_pin.json in this
+folder names, from the pack's release page on GitHub) too.
 
 Updates
 -------
@@ -41,6 +47,8 @@ Updates
   (keep the quotes; -UpdateUrl default goes back to GitHub).
 - Company proxy that asks for a login: the check may not get through (the self-test line
   "Update check" says so). Ask IT to allow github.com, or run new installers by hand.
+- A newer Fresing assets pack is offered in Fresing Settings > Updates with its size: click
+  Download; it is put in place the next time the app starts. Projects keep their looks.
 - A version that needs a newer Blender comes with a new installer (the app says so). Update
   all PCs together: projects saved in a newer Blender may not open in an older one.
 
@@ -53,7 +61,9 @@ Close Fresing Render first, then one of these three (all do the same):
 - Double-click Uninstall.bat in the installer folder (if you still have it).
 The shortcut and Uninstall.bat first ask "Remove Fresing Render from this PC? ... (Y/N)": press Y to
 remove it; N or closing the window removes nothing. (Settings asks its own question.)
-Projects (.blend files) and renders are not touched.
+Projects (.blend files) and renders are not touched. The Fresing assets pack goes with the app;
+files you put into its folder yourself are asked about (Y removes them) and otherwise kept in
+Documents\Fresing Render\Own files from Fresing Assets.
 For a script without questions (IT): the entry's QuietUninstallString in
 HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\FresingRender never asks.
 If you installed into another folder with -InstallDir, give the same folder:

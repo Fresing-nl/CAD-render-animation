@@ -36,7 +36,7 @@ from bpy.types import PropertyGroup
 from mathutils import Matrix, Vector
 
 from ..core import measure as core
-from . import build
+from . import build, logic
 
 COLLECTION = "FR measurements"
 KIND = "measure"                     # fr_kind of the render objects
@@ -265,7 +265,7 @@ def world_picks(item, scene=None) -> list | None:
         ob = pk.part
         if ob is None or ob.name not in scene.objects:
             return None
-        out.append(pick_to_world(pk.kind, list(pk.v), ob.matrix_world, pk.what))
+        out.append(pick_to_world(pk.kind, list(pk.v), logic.world(ob), pk.what))   # 0381a: a hidden part too
     return out
 
 

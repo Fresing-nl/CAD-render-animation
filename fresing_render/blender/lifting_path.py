@@ -27,7 +27,7 @@ from mathutils import Vector
 
 from ..core import lifting as core
 from ..core import lifting_path as P
-from . import joints, lifting
+from . import joints, lifting, logic
 
 PREFIX = "Lift · "                   # the steps Propose writes (their names)
 LIVE_EVERY = 0.2                     # s: the pose looked at (and the rows worked out) at most this often
@@ -195,7 +195,7 @@ def load_bottom(load) -> float | None:
     """The lowest point of the load (world z, m)."""
     lows = []
     for ob in lifting.load_parts(load):
-        M = ob.matrix_world
+        M = logic.world(ob)                    # task 0381a: hidden parts too
         lows += [(M @ Vector(c)).z for c in ob.bound_box]
     return min(lows) if lows else None
 

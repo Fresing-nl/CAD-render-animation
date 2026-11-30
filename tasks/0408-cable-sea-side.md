@@ -102,6 +102,8 @@ Pure NumPy, metres / radians, as today.
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.303 (batch 1).**
+
 **Chat / date:** Claude Code on the web (worker session), 29–30 Nov 2026, branch `claude/beautiful-shannon-6xm87h`.
 Version 0.2.NEXT.
 

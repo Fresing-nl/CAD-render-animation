@@ -892,6 +892,33 @@ def check_release_kinds(rels: list[dict]) -> list[str]:
 ASSETS_PIN = "installer/assets_pin.json"
 
 
+def check_pin(rels: list[dict] | None, root: str = ROOT, api=None) -> list[str]:
+    """Task 0358: the pin (installer/assets_pin.json, when there is one) reads as ``tools/assets_check.py --pin`` reads
+    it and names a pack release that exists and is a pre-release – never one that can be the apps' "latest" update.
+    ``rels`` None: the releases could not be listed (only the file is checked)."""
+    path = os.path.join(root, ASSETS_PIN)
+    if not os.path.isfile(path):
+        return []
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import assets_check
+    pin, problems = assets_check.read_pin(path)
+    if problems or rels is None:
+        return [f"{ASSETS_PIN}: {p}" for p in problems]
+    rel = next((r for r in rels if r.get("tag_name") == pin["tag"]), None)
+    if rel is None:                              # older than the newest 100 releases: ask for it by its tag
+        try:
+            rel = (api or gh_api)(f"repos/{REPO}/releases/tags/{pin['tag']}")
+        except RuntimeError:
+            rel = None
+    if not isinstance(rel, dict) or rel.get("tag_name") != pin["tag"]:
+        return [f"{ASSETS_PIN} names the release {pin['tag']}, which is not on GitHub: upload the pack first "
+                "(docs/ASSETS-RELEASE.md), then pin it"]
+    if not rel.get("prerelease") or rel.get("draft"):
+        return [f"{ASSETS_PIN} names {pin['tag']}, which is not a published pre-release: a pack's release must be a "
+                "pre-release, so it can never become the apps' \"latest\" update"]
+    return []
+
+
 def real_pack_wanted(mode: str, plan: dict | None, root: str = ROOT) -> bool:
     """Every full run once the pin exists; a lane run when the pack code changed (the pin itself gives a full run)."""
     if not os.path.isfile(os.path.join(root, ASSETS_PIN)):
@@ -921,9 +948,11 @@ def main(argv=None) -> int:
         rels = list_releases()
         released = released_versions(rels=rels)
         problems += check_release_kinds(rels)
+        problems += check_pin(rels)
     except RuntimeError as exc:
         released = set()
         notes.append(f"could not list the releases ({exc}); version compared with main only")
+        problems += check_pin(None)
     main_v = version_at("origin/main")
     base = git("merge-base", sha, "origin/main") if not on_main else sha
     p, n = check_versions(init_version(read(INIT)), manifest_version(read(MANIFEST)),

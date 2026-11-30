@@ -16,15 +16,17 @@ def is_undo(event) -> bool:
             and bool(getattr(event, "ctrl", False) or getattr(event, "oskey", False)))
 
 
-def undo_note(what: str) -> str:
-    return f"Undo is off while the {what} runs: press Cancel (or Esc) first, then undo"
+def undo_note(what: str, esc: bool = True) -> str:
+    """``esc=False`` for a job Esc does not stop (the coolant liquid: Esc stops the playback, task 0427)."""
+    first = "Cancel (or Esc)" if esc else "Cancel"
+    return f"Undo is off while the {what} runs: press {first} first, then undo"
 
 
-def swallow_undo(op, context, event, what: str) -> bool:
+def swallow_undo(op, context, event, what: str, esc: bool = True) -> bool:
     """In a long job's ``modal``: True when ``event`` is undo/redo, which is then kept from Blender and explained."""
     if not is_undo(event):
         return False
-    note = undo_note(what)
+    note = undo_note(what, esc)
     try:
         context.scene.fresing.last_message = note
     except Exception:  # noqa: BLE001
