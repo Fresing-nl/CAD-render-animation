@@ -5275,7 +5275,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLifting.sheet_paper": {
+   "default": "A4",
+   "file": "blender/props.py",
+   "items": {
+    "A3": 1,
+    "A4": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRLifting.show_footprint": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLifting.show_outlines": {
    "default": true,
    "file": "blender/props.py",
    "kind": "choice",
@@ -10318,6 +10334,7 @@
   "fr_anim_hide": {
    "files": [
     "blender/animation.py",
+    "blender/logic.py",
     "blender/states.py"
    ],
    "kind": "derived"
@@ -11835,6 +11852,12 @@
    "kind": "name"
   },
   "fr_how_lifting_path": {
+   "files": [
+    "blender/ui_lifting.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_lifting_plan": {
    "files": [
     "blender/ui_lifting.py"
    ],
@@ -13374,6 +13397,12 @@
    "kind": "derived"
   },
   "fr_tour_export_": {
+   "files": [
+    "blender/tour.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_plan_": {
    "files": [
     "blender/tour.py"
    ],
