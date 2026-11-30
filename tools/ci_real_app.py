@@ -71,12 +71,12 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 29,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 132, "tour2": 2, "tourui": 31, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 133, "tour2": 2, "tourui": 31, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 19, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 19,
               "clientkeys": 12, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
-              "move": 27, "importagain": 18, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
+              "move": 27, "importagain": 23, "importsettings": 16, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 43,
               "leadmotions": 27, "materials": 28, "projectlock": 13}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
@@ -110,7 +110,7 @@ GROUPS = {
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions"],   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
-                 "callouts", "importagain", "place", "copy", "names", "materials", "measure", "menus"],
+                 "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus"],
 }
 
 TESTS = {
@@ -134,6 +134,9 @@ TESTS = {
     "importagain": ("Real app: a dropped STEP file comes in as with Import STEP…, Import again from the cache, a "
                     "model's Up axis + Undo, Remove from cache (ui_test_import_again.py)", "ui_test_import_again.py",
                     True),
+    "importsettings": ("Real app: the import settings window (task 0340) – a picked STEP file shows its colours with "
+                       "their defaults, Esc imports nothing, Return imports with a switched row and a picked look, "
+                       "Update to new revision… keeps the choices and names the new colour (ui_test_import_settings.py)", "ui_test_import_settings.py", True),
     "ui1": ("Real app: import, looks, joints, animation, queue (ui_test_app.py)", "ui_test_app.py", True),
     "ui2": ("Real app: remaining buttons, undo/redo (ui_test_app2.py)", "ui_test_app2.py", True),
     "faces": ("Real app: painted faces (ui_test_faces.py)", "ui_test_faces.py", True),

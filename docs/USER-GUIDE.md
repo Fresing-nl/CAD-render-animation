@@ -1296,19 +1296,73 @@ your work.
 2. **Up axis**: **Z up** for most files. **Y up** when the model comes in lying on its back. You can still
    change it after the import, per model (below).
 3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
-4. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
+4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
+   (the choices above are its starting values). Check them and click **Continue** (see
+   [Import settings](#import-settings) below).
+5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
 The box under the button then shows the model: its parts (placed, and how many different), its
 triangles and how long the import took. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
 
+<a id="import-settings"></a>
+### Import settings – painted, bare and partly painted parts
+
+<img class="panel" src="img/window_import_settings.png" alt="Import settings: the colours of a file, each Paint or Material">
+
+After you pick (or drop) a STEP file, a small window shows how it will come in, **before** the file is read. Nothing
+is imported until you click **Continue**; **Cancel** (or <kbd>Esc</kbd> with the mouse over the window) imports
+nothing. <kbd>Enter</kbd> over the window is **Continue**. **Update to new revision…** and **Import again** open it
+too, filled with that model's own choices.
+
+- **Finish**: **Keep CAD paint** (the default) brings parts and faces that are painted in the CAD file in painted in
+  their colour, and bare parts as their material. **CAD material only** brings every part in as its CAD material and
+  leaves the CAD paint out (parts without a material in the file keep their colour: they have nothing else).
+- **Paint look**: the look the painted colours get, in their CAD colour – **Paint, satin** unless you pick gloss,
+  matte, powder coat or painted cast iron.
+- **Colours in this file**: one row per colour, the most used first, with its colour in words (a close RAL colour by
+  its name; the code is in the line under the list) and **Paint** or **Material**. Click a row to see how many parts
+  and faces have it and why it got its default; **Look of this colour** picks a look for every part and face of that
+  colour – one of the paints (it keeps the CAD colour) or any material of the library, your own materials included.
+  More than 8 colours: the list scrolls. While a big file is still being read the window says **Reading the file…**;
+  **Continue** works already – every colour then gets its default.
+- **Welds**: on, weld beads in the file become welds you can paint and list (3 Looks > Welds); off, they are left out
+  – as welds and as parts. The line under it says how many parts are named as welds; beads without such a name are
+  found by their shape while importing.
+- **Detail** and **Up axis**: as described above; they stay the starting values for the next import.
+
+**How the colours get their default.** Inventor writes no appearance names, only colours: a bare part carries the
+colour its material has in Inventor (S355J2: a light grey, #DFE0DB), a painted part its paint's colour, and a part
+with painted faces keeps its material's colour on the rest. So, for every colour:
+
+| The colour is on … | Default |
+|---|---|
+| single faces, different from the rest of the part | **Paint** – exactly those faces |
+| a whole part, and it is not its material's own colour | **Paint** (a part painted as a whole) |
+| a part in an assembly, set there (a component's appearance) | **Paint** |
+| a part, and it is its material's own colour (bare steel, stainless, aluminium, cast iron, brass, copper) | **Material** |
+| a part named with a paint appearance (Fusion: "Paint - Enamel Glossy …") | **Paint** |
+| a part named with a metal, plastic or rubber appearance (Fusion: "Steel - Satin") | **Material** – the name wins |
+| a plastic or rubber part | **Material** – its own look in its colour |
+| a part without a material in the file (most supplier files) | as before: its name decides first (a cylinder's rod stays chrome), else its colour |
+
+A light-grey paint (RAL 7035) and bare steel are told apart by the exact colour, never by "light grey". A face that is
+a material's own colour on a painted part – a machined bore – comes in bare. Each paint colour has **one group** in
+3 Looks (**Colour #…**), however its parts got it; switch it to another look there as usual. Fastener rules, part types
+and your own rules still come first: the CAD paint only goes before the rules about the CAD material and colour.
+
+**A model imported before this version** keeps its looks: it has no import settings. To give it the CAD file's paint:
+**Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**
+first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
+is named in the update report.
+
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
 3D view or the Outliner does exactly what **Import STEP…** does: the side panel opens on **1 Import** (also when
-another section's tab was chosen or the side panel was hidden), the **Detail** and **Up axis** chosen there are used,
-the progress bar with <kbd>Esc</kbd> to cancel shows, then the model's box and the same message; one
-<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
+another section's tab was chosen or the side panel was hidden), a STEP file's **Import settings** come first
+(starting with the **Detail** and **Up axis** chosen there), then the progress bar with <kbd>Esc</kbd> to cancel,
+the model's box and the same message; one <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
 the panel says so – drop the others one at a time once it is in.
 
 <a id="up-axis-after-import"></a>

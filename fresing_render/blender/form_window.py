@@ -57,6 +57,7 @@ WINDOWS = (
     "fresing.lead_edit", "fresing.lead_keep_open",  # task 0309: Edit lead motions…, the sliders that stay open
     "fresing.mat_save", "fresing.mat_from_blender",  # task 0273: Save as my material…, From a Blender material…
     "fresing.weld_list",                            # task 0320: the weld list
+    "fresing.import_settings",                      # task 0340: a STEP file's import settings before it is read
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks

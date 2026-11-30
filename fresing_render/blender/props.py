@@ -385,6 +385,48 @@ class FRPersonAction(bpy.types.PropertyGroup):
                                        "done first")
 
 
+# ---------------------------------------------------------------------------
+# task 0340: a model's import settings – Paint or Material for every colour of its STEP file (on the model root;
+# 0342 and 0341 add their choices here)
+# ---------------------------------------------------------------------------
+
+IMPORT_CHOICE_ITEMS = [
+    ("PAINT", "Paint", "The parts and faces in this colour are painted in it: the CAD colour on a paint look", 0),
+    ("MATERIAL", "Material", "The parts in this colour show their CAD material (steel, stainless, aluminium …); the "
+                             "colour is not used. Faces in it look like their part's material", 1),
+]
+
+
+class FRImportColour(bpy.types.PropertyGroup):
+    """One colour of a model's STEP file and what it means (``name`` = the colour, "#RRGGBB")."""
+    choice: EnumProperty(name="Paint or Material", items=IMPORT_CHOICE_ITEMS, default="PAINT",
+                         description="Paint: the parts and faces in this colour are painted in it. Material: they show "
+                                     "their CAD material and the colour is not used")
+    look: StringProperty(name="Look",
+                         description="The look picked for this colour when the model was imported (empty: the Paint "
+                                     "look of the import, or each part's own material)")
+
+
+class FRImportSettings(bpy.types.PropertyGroup):
+    """How this model was imported (task 0340). ``stored`` is False for a model imported before: it is sorted as
+    before until its import settings are set (Update to new revision…, then Continue)."""
+    stored: BoolProperty(default=False)
+    finish: EnumProperty(
+        name="Finish", default="PAINT",
+        items=[("PAINT", "Keep CAD paint", "Parts and faces painted in the CAD file come in painted in their colour; "
+                                           "bare parts as their material", 0),
+               ("MATERIAL", "CAD material only", "Every part comes in as its CAD material, the CAD paint is not used "
+                                                 "(parts without a material keep their CAD colour)", 1)],
+        description="Keep CAD paint: painted parts and faces come in painted, bare parts as their material. CAD "
+                    "material only: every part as its material")
+    paint_look: StringProperty(name="Paint look", default="paint_satin",
+                               description="The look of the colours that come in as Paint (a library material id)")
+    welds: BoolProperty(name="Welds", default=True,
+                        description="On: weld beads in the file become welds. Off: they are left out, as welds and as "
+                                    "parts")
+    rows: CollectionProperty(type=FRImportColour)
+
+
 class FRPersonSettings(bpy.types.PropertyGroup):
     """A person prop's pose, height and clothes (task 0155; on the prop's object, Object.fresing_person)."""
     pose: EnumProperty(name="Pose", default="STANDING", update=_person_changed,
@@ -4791,14 +4833,15 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
         name="Quality", default="normal",
-        description="How finely round shapes are made into triangles. Choose it before pressing Import STEP",
+        description="How finely round shapes are made into triangles: the starting value of Detail in the import "
+                    "settings window that opens after you pick or drop a STEP file",
         items=[("draft", "Draft", "Fast, coarse curves"),
                ("normal", "Normal", "Good for most renders"),
                ("fine", "Fine", "Smooth curves for close-ups (slower, more memory)")])
     import_up_axis: EnumProperty(
         name="Up axis", default="Z",
-        description="Which axis points up in the CAD file. Choose it before pressing Import STEP or dropping a "
-                    "file; a model's own Up axis can still be changed on its line after the import",
+        description="Which axis points up in the CAD file: the starting value of Up axis in the import settings "
+                    "window; a model's own Up axis can still be changed on its line after the import",
         items=[("Z", "Z up", "Most STEP files"), ("Y", "Y up", "Inventor parts drawn with Y up")])
     import_cache_search: StringProperty(
         name="Search", default="", options={"SKIP_SAVE"},
@@ -5407,7 +5450,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
-           FRHouse, FRPersonAction, FRPersonSettings,
+           FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRPlaceSettings, FRSceneSettings)
@@ -5418,9 +5461,11 @@ def register():
         bpy.utils.register_class(c)
     bpy.types.Scene.fresing = PointerProperty(type=FRSceneSettings)
     bpy.types.Object.fresing_person = PointerProperty(type=FRPersonSettings)     # task 0155
+    bpy.types.Object.fresing_import = PointerProperty(type=FRImportSettings)     # task 0340
 
 
 def unregister():
+    del bpy.types.Object.fresing_import
     del bpy.types.Object.fresing_person
     del bpy.types.Scene.fresing
     for c in reversed(CLASSES):

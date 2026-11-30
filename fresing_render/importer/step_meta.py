@@ -419,7 +419,8 @@ def scan(path: str) -> dict:
     assembly occurrences. Unlike ``read`` it also reads files whose styles have no names (Inventor writes none).
 
     Returns {"parts": [{"name", "count", "colour", "material", "appearance", "faces": {hex: faces},
-    "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "system": originating system, "schema",
+    "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
+    copies}} (the placed parts' materials), "system": originating system, "schema",
     "seconds"}. Colours are "#RRGGBB"; counts are placed copies (a part used 4 times counts 4)."""
     t0 = time.time()
     with open(path, "rb") as fh:
@@ -654,8 +655,22 @@ def scan_text(text: str) -> dict:
     faces: dict[int, dict] = {}
     face_names: dict[int, dict] = {}
     occurrences: dict[str, int] = {}
+    occ_materials: dict[str, dict] = {}        # colour on an occurrence -> {the placed part's material: copies}
     overridden: dict[int, int] = {}            # PD -> copies whose occurrence colour replaces the body colour
     seen_occ: set = set()
+
+    def material_below(pd: int) -> str:
+        """The material of a placed part, or of the first part with one under a placed sub-assembly."""
+        stack, seen = [pd], set()
+        while stack:
+            node = stack.pop()
+            if node in seen:
+                continue
+            seen.add(node)
+            if materials.get(node):
+                return materials[node]
+            stack.extend(children.get(node, ()))
+        return ""
     for assignments, item, over in styled:
         hexv = name = None
         ctx = None
@@ -676,6 +691,10 @@ def scan_text(text: str) -> dict:
                     n = placed(par)
                     occurrences[hexv] = occurrences.get(hexv, 0) + n
                     overridden[ch] = overridden.get(ch, 0) + n
+                    mat = material_below(ch)
+                    if mat:
+                        got = occ_materials.setdefault(hexv, {})
+                        got[mat] = got.get(mat, 0) + n
                 continue
         pd = pd_of_item.get(item)
         if pd is not None:
@@ -708,7 +727,8 @@ def scan_text(text: str) -> dict:
         parts.append({"name": name_of_pd(pd), "count": max(0, n - overridden.get(pd, 0)), "copies": n,
                       "colour": colour, "material": materials.get(pd, ""), "appearance": app,
                       "faces": faces.get(pd, {}), "face_names": face_names.get(pd, {})})
-    return {"parts": parts, "occurrences": occurrences, "system": originating_system(text[:20000]),
+    return {"parts": parts, "occurrences": occurrences, "occurrence_materials": occ_materials,
+            "system": originating_system(text[:20000]),
             "schema": (_SCHEMA.search(text[:20000]) or [None, ""])[1]}
 
 
@@ -720,3 +740,15 @@ def originating_system(head: str) -> str:
         return ""
     strings = re.findall(r"'((?:[^']|'')*)'", _COMMENT.sub("", m.group(1)))
     return decode(strings[-2]) if len(strings) >= 2 else ""
+
+
+if __name__ == "__main__":                     # task 0340: the pre-scan of a big file, in a helper process
+    import json
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "--scan":
+        try:
+            result = scan(sys.argv[2])
+        except Exception as exc:               # noqa: BLE001 – the window says the file could not be read
+            result = {"error": f"{type(exc).__name__}: {exc}"}
+        sys.stdout.write(json.dumps(result))
+        sys.stdout.flush()

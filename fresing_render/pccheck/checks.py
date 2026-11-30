@@ -29,6 +29,7 @@ CRANE_A = os.path.join(DATA, "test_crane_a.step")
 LOADS = os.path.join(DATA, "test_loads.step")          # task 0231: the invented loads (pump skid, container)
 CRANE_B = os.path.join(DATA, "test_crane_b.step")
 FACES = os.path.join(DATA, "test_faces_a.step")
+PAINTED = os.path.join(DATA, "test_painted.step")     # task 0340: painted, bare and partly painted as Inventor writes them
 MILL = os.path.join(DATA, "test_mill.step")
 MILL_CABINET = os.path.join(DATA, "test_mill_cabinet.step")
 TOOLPATH = os.path.join(DATA, "test_toolpath.step")
@@ -339,6 +340,58 @@ def import_again(ctx):
     res = bpy.ops.fresing.cache_remove("EXEC_DEFAULT", entry=e.id)
     _check(res == {"FINISHED"} and not os.path.exists(e.folder), "Remove from cache left the folder")
     return f"{import_cache.size_text(e.size)} stored, again in {time.time() - t0:.1f} s"
+
+
+@line("import.settings", "Import settings: painted, bare and partly painted parts", "0.2.300",
+      what="The invented test model written the way Inventor writes paint (a part painted as a whole, every face "
+           "painted, some faces painted, a bare bore in a painted part, a copy painted in the assembly, a grey paint, "
+           "bare steel and stainless): the import window's quick scan gives its colours and defaults; imported with "
+           "Keep CAD paint every part and face lands in the right group; one colour switched to Material in the "
+           "window takes it off the paint; a small render (processor, draft): judge orange paint, the blue copy, the "
+           "light grey cover, bare steel and stainless")
+def import_settings(ctx):
+    import bpy
+
+    from ..blender import build, import_settings as settings, render, cameras
+    from ..core import import_options as IO
+    from ..importer import step_meta
+    t0 = time.time()
+    rows = {r.hex: r.default for r in IO.rows_from_scan(step_meta.scan(PAINTED))}
+    ctx.metric("scan", time.time() - t0, "s")
+    _check(rows.get("#DD7100") == IO.PAINT and rows.get("#DFE0DB") == IO.MATERIAL and
+           rows.get("#2E5B8A") == IO.PAINT and rows.get("#CBD0CC") == IO.PAINT and rows.get("#CBCBCB") == IO.MATERIAL,
+           f"the window's rows would say {rows}")
+    scene = ctx.fresh(PAINTED)
+
+    def groups():
+        out = {}
+        for o in build.iter_parts(scene):
+            out.setdefault(o[build.PROP_NAME], []).append(o.get(build.PROP_GROUP))
+        return out
+
+    g = groups()
+    _check(g.get("BRACKET WHOLE") == ["Colour #DD7100"], f"the part painted as a whole is in {g.get('BRACKET WHOLE')}")
+    _check(g.get("BRACKET PAINTED") == ["Colour #DD7100"], f"the part painted on every face: {g.get('BRACKET PAINTED')}")
+    _check(sorted(g.get("BRACKET BARE", [])) == ["Colour #2E5B8A", "S355J2"],
+           f"the bare part and its copy painted in the assembly: {g.get('BRACKET BARE')}")
+    _check(g.get("COVER GREY") == ["Colour #CBD0CC"], f"the grey paint: {g.get('COVER GREY')}")
+    _check(g.get("BRACKET HALF") == ["S355J2"], f"the partly painted part: {g.get('BRACKET HALF')}")
+    _check(scene.fresing.groups["Colour #DD7100"].faces >= 1, "the painted faces are not in the paint's group")
+    root = build.model_roots(scene)[0]
+    _check(settings.settings(root) is not None, "the import settings were not stored with the model")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check painted")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    path = os.path.join(ctx.work, "painted.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "import_settings", "Painted (orange, blue copy, light grey cover), partly painted and bare steel "
+                                         "(processor, draft)", model_check=False)
+    settings.PENDING[os.path.abspath(PAINTED)] = {"finish": "PAINT", "paint_look": "paint_satin", "welds": True,
+                                                  "rows": {"#DD7100": ("MATERIAL", "")}}
+    scene = ctx.fresh(PAINTED)
+    g = groups()
+    _check(g.get("BRACKET WHOLE") == ["S355J2"], f"orange switched to Material still paints: {g.get('BRACKET WHOLE')}")
+    return f"6 colours read in {time.time() - t0:.1f} s, every case in its group; render {info['seconds']} s"
 
 
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",

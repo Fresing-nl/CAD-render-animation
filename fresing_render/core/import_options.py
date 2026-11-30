@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from . import cad_materials, colour_words
 
@@ -119,6 +120,7 @@ def own_colour(colour: str):
     return None
 
 
+@lru_cache(maxsize=4096)
 def kind_of(name: str) -> str:
     """What a CAD material or appearance name says about the look: "paint", "coloured" (takes the CAD colour: plastics,
     tinted glass, coloured anodizing), "fixed" (rubber, foam, wood, clear glass – its own look), "metal", or "" (no
@@ -207,6 +209,7 @@ class Row:
     paint_votes: int = 0
     material_votes: int = 0
     own: str = ""                       # where the colour is known as a material's own colour ('' if it is not)
+    metal: str = ""                     # … and that material ("steel")
     materials: list = field(default_factory=list)   # CAD material names of the parts (a few, for the tooltip)
     choice: str = ""                    # the user's choice: PAINT / MATERIAL ('' = the default)
     look: str = ""                      # the look picked in the row's fold-out ('' = the default look)
@@ -218,6 +221,9 @@ class Row:
 
     @property
     def words(self) -> str:
+        """The colour in words; a material's own colour says so ("Light grey (bare steel)") – never a paint's name."""
+        if self.metal:
+            return f"{colour_words.plain(self.hex)} (bare {self.metal})"
         return colour_words.words(self.hex)
 
     def vote(self, decision: str | None, n: int = 1) -> None:
@@ -230,7 +236,8 @@ class Row:
 def _row(rows: dict, colour: str) -> Row:
     row = rows.get(colour)
     if row is None:
-        row = rows[colour] = Row(colour, own=(own_colour(colour) or ("", ""))[1])
+        metal, source = own_colour(colour) or ("", "")
+        row = rows[colour] = Row(colour, own=source, metal=metal)
     return row
 
 
@@ -299,10 +306,13 @@ def rows_from_scan(scan: dict) -> list[Row]:
             row = _row(rows, norm_hex(fc))
             row.faces += int(nf) * copies
             row.vote(d, copies)
+    occ_materials = scan.get("occurrence_materials") or {}
     for hexv, n in (scan.get("occurrences") or {}).items():
         row = _row(rows, norm_hex(hexv))
         row.parts += int(n)
         row.vote(MATERIAL if own_colour(hexv) else PAINT, int(n))    # set in the assembly: Paint unless own colour
+        for material in occ_materials.get(hexv) or {}:
+            _note_material(row, material)                            # the placed part's material (Material shows it)
     return sort_rows(r for r in rows.values() if r.hex)
 
 

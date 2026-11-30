@@ -119,6 +119,8 @@ def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
     shapes: dict = {}
     facts = [facts_for_object(ob, shapes) for ob in parts]
     groups, counts, unmatched = R.classify(facts, rules)
+    from . import import_settings            # task 0340: the CAD paint of models imported with import settings
+    groups, material_of, looks = import_settings.adjust(parts, facts, groups, rules)
     out: list[str] = []
     per_group: dict[str, int] = {}
     by_rules: set[str] = set()
@@ -127,15 +129,20 @@ def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
         manual = ob.get("fr_group_manual")
         if manual:
             g = manual
+            material_of[ob.name] = manual
         else:
             by_rules.add(g)
+            material_of[ob.name] = aliases.get(material_of[ob.name], material_of[ob.name])
         out.append(g)
         per_group[g] = per_group.get(g, 0) + 1
     new_group = {ob.name: g for ob, g in zip(parts, out)}
+    looks = {aliases.get(k, k): v for k, v in looks.items()}
     face_groups, per_face_group = faces.plan(parts, rules, aliases, part_group=lambda ob: new_group[ob.name],
-                                             rule_counts=counts, by_rules=by_rules)
-    return {"parts": parts, "groups": out, "counts": counts, "unmatched": len(unmatched), "per_group": per_group,
-            "face_groups": face_groups, "per_face_group": per_face_group, "by_rules": by_rules}
+                                             rule_counts=counts, by_rules=by_rules,
+                                             choose=import_settings.face_chooser(material_of, looks, aliases))
+    unsorted = sum(1 for i in unmatched if groups[i] == R.FALLBACK_GROUP)
+    return {"parts": parts, "groups": out, "counts": counts, "unmatched": unsorted, "per_group": per_group,
+            "face_groups": face_groups, "per_face_group": per_face_group, "by_rules": by_rules, "looks": looks}
 
 
 def apply_rules(scene) -> dict:
@@ -153,9 +160,14 @@ def apply_rules(scene) -> dict:
     for i, c in enumerate(counts):
         s.rules[i].count = c
     from .props import held_looks
+    from . import import_settings
+    looks = plan["looks"]
     with held_looks():                       # task 0366: new groups' looks reach the parts in one walk, not one each
         for name in list(per_group) + list(per_face_group):
-            ensure_group(s, name)
+            new = s.groups.get(name) is None
+            g = ensure_group(s, name)
+            if new and name in looks:        # task 0340: a new group of the CAD paint takes its import's look
+                import_settings.give_look(g, looks[name])
     for g in s.groups:
         g.count = per_group.get(g.name, 0)
         g.faces = per_face_group.get(g.name, 0)
@@ -448,7 +460,8 @@ def exclude(objs, excluded: bool = True) -> int:
 
 def restore_excluded(scene) -> int:
     # (a CAD part whose beads became welds stays out: 3 Looks > Welds > Back to the CAD part shows it, task 0323)
-    objs = [ob for ob in scene.objects if ob.get(build.PROP_EXCLUDED) and not ob.get("fr_weld_source")]
+    objs = [ob for ob in scene.objects if ob.get(build.PROP_EXCLUDED) and not ob.get("fr_weld_source")
+            and not ob.get("fr_weld_off")]   # task 0340: weld bodies of a model imported with Welds off stay out
     for ob in objs:
         ob[build.PROP_EXCLUDED] = False
         ob.hide_select = False
