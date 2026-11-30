@@ -186,12 +186,13 @@ def register():
     from .blender import locations
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
     handlers.register()
-    from .blender import lock, ui_top, workspaces
+    from .blender import lock, ui_left, ui_top, workspaces
     from .blender import highlight
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
+    ui_left.register()                       # task 0423: a message saved with the file is not shown as current
     workspaces.register()                    # the project's workspace after a load; the open sections at a save
     ui_top.register_header()                 # "Make" in the 3D view's header
     from .blender import ops_tour
@@ -406,9 +407,10 @@ def unregister():
         ui_weather.free_thumbs()             # task 0299: the presets' pictures
     except Exception:  # noqa: BLE001
         pass
-    from .blender import lock, panels, ui_top, workspaces
+    from .blender import lock, panels, ui_left, ui_top, workspaces
     ui_top.unregister_header()
     workspaces.unregister()
+    ui_left.unregister()
     lock.unregister()
     from .blender import lesson
     lesson.unregister()

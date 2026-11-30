@@ -272,3 +272,17 @@ def test_pages_have_no_colour_chunks_and_are_8_bit_rgb(baked):
             i += 12 + n
         assert not set(kinds) & {b"gAMA", b"iCCP", b"sRGB", b"cHRM", b"cICP"}
         assert max(p["size"]) <= 1024
+
+
+def test_has_house_reads_a_mark_not_the_objects(tmp_path):
+    """Task 0423 (0415 V3): set at the import, gone with the house; no walk over the scene's objects per redraw."""
+    scene, src = _fresh(tmp_path)
+    assert not house_import.has_house(scene) and scene.get(house_import.MARK) is None
+    house_import.import_scene(scene, src)
+    assert scene[house_import.MARK] == house_import.root(scene).name
+    assert house_import.has_house(scene)
+    del scene[house_import.MARK]                          # a project saved before the mark: found once by a walk
+    house_import._WALKED.clear()
+    assert house_import.has_house(scene)
+    house_import.remove(scene)
+    assert not house_import.has_house(scene) and scene.get(house_import.MARK) is None

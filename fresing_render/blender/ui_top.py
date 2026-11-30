@@ -51,15 +51,20 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
         left.label(text="", icon="LOCKED" if ws.lock else "WORKSPACE")
         row.menu("FRESING_MT_workspaces", text=name)       # task 0294: favourites on top, a star beside each
         hidden = workspaces.hidden_in_use(scene)
-        if hidden and not ws.lock:
+        if not ws.lock:
+            # task 0333: a finished project always uses what a task workspace hides - grey, short, one line.
+            # Task 0423: the row is always drawn (empty when nothing is hidden), so the panel stays still
             row = layout.row(align=True)
-            # task 0333: a finished project always uses what a task workspace hides - grey, short, one line
             lab = row.row(align=True)
             lab.active = False
-            lab.label(text=f"{len(hidden)} hidden, in use", icon="INFO")
+            lab.label(text=f"{len(hidden)} hidden, in use" if hidden else " ", icon="INFO" if hidden else "BLANK1")
             sub = row.row(align=True)
             sub.ui_units_x = 3.2
-            sub.operator("fresing.workspace_show_used", text="Show")
+            sub.enabled = bool(hidden)
+            if hidden:
+                sub.operator("fresing.workspace_show_used", text="Show")
+            else:
+                sub.label(text=" ")
         if ws.lock:
             wrap(layout, context, "The project is locked against changes. Full access unlocks it.", icon="LOCKED")
         if not opened:
