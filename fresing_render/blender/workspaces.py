@@ -550,7 +550,8 @@ THEIRS: dict = {}          # task 0333: {"scene", "who", "fields": (ws_name, ws_
 
 def colleague_text(who: str, theirs: str, mine: str) -> str:
     """The popup's words (plain): who, which workspace, where the project opened instead."""
-    return (f"{who or 'Another person'} saved this project in the workspace '{theirs}'. "
+    who = f"Someone signed in to their PC as '{who}'" if who else "Another person"      # the login, said as one
+    return (f"{who} saved this project in the workspace '{theirs}'. "
             f"It is open in your own workspace, '{mine}'.")
 
 
@@ -586,9 +587,19 @@ def switch_to_theirs(scene) -> bool:
     return True
 
 
+def _look_only() -> bool:
+    try:
+        from . import compat
+        return bool(compat.blocked())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _popup_later(scene) -> None:
     if bpy.app.background or os.environ.get("FRESING_NO_WELCOME"):
         return
+    if _look_only():           # task 0391: one window is enough – the look-only note; nothing to switch to in a project
+        return                 # that cannot be saved
     try:
         from . import prefs
         if not prefs.get().ask_colleague_workspace:

@@ -80,13 +80,26 @@ def colour_set(item, value: int) -> None:
         apply_look(scene, item)
 
 
+CAD_NUMBER = 999                     # the enum number of "As measured in the CAD file" (task 0376 row D)
+
+
+def cad_rope(item) -> bool:
+    """Task 0376 row D: a cable read from a CAD part whose measured Ø its kind keeps (a wire rope within the
+    table's range): its sizes start with "As measured in the CAD file"."""
+    return (is_cable(item) and not item.drawn and K.keeps_cad_diameter(kind_id(item), float(item.cad_diameter)))
+
+
 def size_items(item, _context=None):
     k = K.get(kind_id(item))
-    key = ("size", k.id if k else "")
+    cad = cad_rope(item)
+    key = ("size", k.id if k else "", cad)
     if key not in _ITEMS:
         rows = [("CUSTOM", "Custom", "Your own numbers: type them below", "", 0)]
         if k:
             rows = [(s.id, s.label, s.note or s.label, "", i + 1) for i, s in enumerate(k.sizes)] + rows
+        if cad:
+            rows = [(K.CAD_SIZE, "As measured in the CAD file", "The diameter the CAD part has; the smallest bend "
+                     "follows the rope rule (sheave at least 20 x the rope's diameter)", "", CAD_NUMBER)] + rows
         _ITEMS[key] = rows
     return _ITEMS[key]
 
@@ -95,6 +108,8 @@ def size_get(item) -> int:
     k = K.get(kind_id(item))
     if k is None or not item.size_id:
         return 0
+    if item.size_id == K.CAD_SIZE and cad_rope(item):
+        return CAD_NUMBER
     ids = [s.id for s in k.sizes]
     return ids.index(item.size_id) + 1 if item.size_id in ids else 0
 
@@ -102,10 +117,22 @@ def size_get(item) -> int:
 def size_set(item, value: int) -> None:
     k = K.get(kind_id(item))
     scene = _scene()
+    if k is not None and value == CAD_NUMBER and cad_rope(item):
+        pick_cad(scene, item)
+        return
     if k is None or value <= 0 or value > len(k.sizes):
         item.size_id = ""
         return
     pick_size(scene, item, k.sizes[value - 1].id)
+
+
+def pick_cad(scene, item) -> None:
+    """Task 0376 row D: the CAD rope's measured Ø and the bend the kind's rule gives it."""
+    d = float(item.cad_diameter)
+    _raw(item, "diameter", d)
+    _raw(item, "mbr", K.cad_bend(kind_id(item), d))
+    item.size_id = K.CAD_SIZE
+    _changed(scene, item)
 
 
 def _scene():
@@ -137,6 +164,10 @@ def kind_changed(scene, item) -> None:
             _raw(item, "stiffness", k.stiffness)
         if k.sag >= 0.0:
             _raw(item, "sag", k.sag)
+    if cad_rope(item):                          # task 0376 row D: the rope keeps its measured Ø
+        apply_look(scene, item)
+        pick_cad(scene, item)
+        return
     if can_size(item):
         sz = K.nearest_size(k.id, od=float(item.diameter),
                             width=float(item.width) if family(item) == "chain" else 0.0)
@@ -263,6 +294,67 @@ def apply_look(scene, item) -> None:
     _pattern(scene, item)
 
 
+# ---- task 0376 row C: the ID band of a hydraulic hose -------------------------------------------------------------
+
+def has_band(item) -> bool:
+    """Its kind has an ID band to pick (a hydraulic hose)."""
+    return not is_cable(item) and item.kind == "HOSE" and kind_id(item) in K.BAND_KINDS
+
+
+def band_changed(scene, item) -> None:
+    """An ID band colour was picked: the numbers on the part; the look's material gets the band's nodes when it was
+    made before they existed (a project of 0.2.182 … 0.2.286)."""
+    _pattern(scene, item)
+    if has_band(item) and item.id_band != "NONE":
+        _band_nodes(scene, item)
+
+
+def _band_nodes(scene, item) -> None:
+    from . import cable_looks, look_adjust, materials
+    part = item.part
+    mat = part.material_slots[0].material if part is not None and part.material_slots else None
+    if mat is None or cable_looks.NODE_BAND in cable_looks.nodes_of(mat):
+        return
+    g = scene.fresing.groups.get(part.get("fr_group_manual", "") or "")
+    if g is None or g.material != mat.get("fr_material"):
+        return
+    materials.build_nodes(mat, g.material, g.color, g.wear, finish=materials.group_finish(g), rust=g.rust,
+                          adjust=look_adjust.group_key(g))
+
+
+def _band(part, item) -> None:
+    """``fr_hose_band`` on the hose part: the band's colour and width, or none."""
+    from . import cable_looks, idprops
+    from ..core import ral
+    look = K.band_look(item.id_band, float(item.diameter), ral.srgb_to_linear) if has_band(item) else None
+    if look:
+        have = list(part[cable_looks.BAND_PROP]) if cable_looks.BAND_PROP in part else []
+        if len(have) != 4 or any(abs(a - b) > 1e-9 for a, b in zip(have, look)):
+            idprops.store_array(part, cable_looks.BAND_PROP, look)
+            part.update_tag()
+    elif cable_looks.BAND_PROP in part:
+        del part[cable_looks.BAND_PROP]
+        part.update_tag()
+
+
+# ---- task 0376 row D: which sheaves a cable's smallest bend is checked on --------------------------------------------
+
+def mbr_checked(item, wheels) -> list:
+    """For each wheel of a cable: is its bend checked against the cable's smallest bend? Not on a sheave the CAD
+    model itself wraps the rope round (the model's own design) while the smallest bend is the kind's rule, not a
+    number the user typed: a CAD rope set to a kind or its measured size."""
+    rule = (not item.drawn and bool(kind_id(item)) and bool(item.size_id))
+    return [not (rule and float(getattr(c, "wrap_cad", -1.0)) > 1e-6) for c in wheels]
+
+
+def mbr_words(item, wheel_name: str, radius: float, mm) -> str:
+    """The warning of a bend tighter than the smallest bend, saying which Ø and which sheave it checked."""
+    text = (f"bends tighter than its smallest bend (MBR {mm(item.mbr)} mm) at '{wheel_name}': {mm(radius)} mm")
+    if kind_id(item) == "ROPE":
+        text += f" ({K.sheave_words(float(item.diameter), radius)}; the rule asks at least {K.ROPE_SHEAVE_RATIO:.0f})"
+    return text
+
+
 def _kind_groups() -> set:
     return {K.group_name(k.id, c.id) for k in K.KINDS for c in k.colours}
 
@@ -276,6 +368,8 @@ def _pattern(scene, item) -> None:
     k = K.get(kind_id(item)) if item.kind == "HOSE" else None
     look = K.pattern_look(k.id, float(item.diameter)) if k is not None else None
     try:
+        if item.kind == "HOSE":
+            _band(part, item)
         if look:
             have = list(part[PATTERN]) if PATTERN in part else []
             if len(have) != 4 or any(abs(a - b) > 1e-9 for a, b in zip(have, look)):
@@ -299,4 +393,6 @@ def summary(item) -> str:
         return ""
     c = K.colour(k.id, item.kind_colour)
     sz = K.size(k.id, item.size_id)
+    if item.size_id == K.CAD_SIZE:
+        return f"{k.label}, {c.label.lower()}, Ø {float(item.diameter) * 1000.0:.1f} mm as in the CAD file"
     return f"{k.label}, {c.label.lower()}, {sz.label if sz else 'custom size'}"

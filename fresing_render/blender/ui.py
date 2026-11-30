@@ -345,7 +345,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                     box.operator("fresing.report_select_changed", icon="RESTRICT_SELECT_OFF")
                     continue
                 wrap(box, context, note.text, icon="ERROR", inset=12)
-        if s.last_message and not (job is not None and not job.done):
+        if s.last_message and s.last_message != s.report_title and not (job is not None and not job.done):
             wrap(layout, context, s.last_message, icon="CHECKMARK" if s.last_message.startswith("Imported")
                  else "INFO")
         gap(layout)

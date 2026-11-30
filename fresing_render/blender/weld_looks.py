@@ -34,6 +34,7 @@ import json
 import bpy
 
 from ..core import welds as core
+from . import assets_looks
 from .materials import _Nodes
 
 UV = "fr_weld"
@@ -183,6 +184,9 @@ def bead_material(look: dict):
         color = b.mix("RGBA", m, color, _rust_color(b), x=-300, y=-900)
         metallic = b.mix("FLOAT", m, metallic, 0.0, x=-300, y=-1050)
         rough = b.mix("FLOAT", m, rough, 0.88, x=-300, y=-1200)
+    pack = assets_looks.group("effect:weld_bead")          # the pack's look, when the project has / takes one (0363)
+    if pack is not None:
+        color, metallic, rough, normal = assets_looks.through(b, pack, color, 60, 300)
     b.put(bsdf.inputs["Base Color"], color)
     b.put(bsdf.inputs["Metallic"], metallic)
     b.put(bsdf.inputs["Roughness"], rough)
@@ -284,6 +288,10 @@ def heat_material(look: dict):
         cover = b.math("MAXIMUM", cover, m, x=-300, y=-750)
     alpha = b.math("MULTIPLY", cover, fade, x=300, y=200, clamp=True) if not isinstance(cover, float) else cover
     b.put(mix.inputs[0], alpha)
+    pack = assets_looks.group("effect:weld_heat")          # the pack's look, when the project has / takes one (0363)
+    if pack is not None:
+        color, metallic, rough, normal = assets_looks.through(b, pack, color, 60, 300)
+        nt.links.new(normal, bsdf.inputs["Normal"])
     b.put(bsdf.inputs["Base Color"], color)
     b.put(bsdf.inputs["Metallic"], metallic)
     b.put(bsdf.inputs["Roughness"], rough)

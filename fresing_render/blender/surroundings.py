@@ -80,6 +80,9 @@ def wanted(s) -> str:
 
 
 def _photo_path(s) -> str:
+    from . import world
+    if world.photo_id(s.hdri_path):              # the pack's 360° photo (task 0361): world.pack_photo finds it
+        return s.hdri_path
     path = bpy.path.abspath(s.hdri_path) if s.hdri_path else ""
     return path if path and os.path.isfile(path) else ""
 

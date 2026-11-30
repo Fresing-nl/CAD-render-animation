@@ -1161,6 +1161,7 @@ def _after_save(*_args):
 @persistent
 def _after_load(*_args):
     forget()
+    _SIZE["key"] = None
     _S["tool"] = None
     _S["rects"] = {}
     _S.pop("batch", None)
@@ -1191,6 +1192,128 @@ def unregister():
             bpy.utils.unregister_class(c)
         except RuntimeError:
             pass
+
+
+# ---------------------------------------------------------------------------
+# task 0395: the size of what is selected (Measure's Size line)
+# ---------------------------------------------------------------------------
+
+_SIZE: dict = {"key": None, "dims": None, "parts": 0, "ms": 0.0, "count": 0}
+
+
+def _is_turned_box(R) -> bool:
+    """Is the 3x3 ``R`` (scale taken out) a turn by whole quarter turns? Then a part's own box stays a tight box."""
+    for i in range(3):
+        col = R[:, i]
+        n = float(np.linalg.norm(col))
+        if n <= 0:
+            return False
+        a = np.abs(col / n)
+        if abs(float(a.max()) - 1.0) > 1e-6:
+            return False
+    return True
+
+
+def part_box(ob, dg=None) -> tuple | None:
+    """(lo, hi) of one part in the world, tight: from its own box when it is turned by quarter turns only, else from
+    its points (a part turned by 30° has a box round its turned box that is too big)."""
+    obe = ob.evaluated_get(dg) if dg is not None else ob
+    M = np.array(obe.matrix_world, dtype=float)
+    R, t = M[:3, :3], M[:3, 3]
+    if _is_turned_box(R):
+        c = np.array([tuple(v) for v in obe.bound_box], dtype=float)
+    else:
+        me = obe.data
+        n = len(me.vertices) if me is not None else 0
+        if not n:
+            return None
+        c = np.empty(n * 3, dtype=np.float32)
+        me.vertices.foreach_get("co", c)
+        c = c.reshape(-1, 3).astype(float)
+    if not len(c):
+        return None
+    w = c @ R.T + t
+    return tuple(w.min(axis=0)), tuple(w.max(axis=0))
+
+
+def size_parts(context) -> list:
+    """The shown parts of what is selected (a part, a subassembly, a model, several of them): Place's choice of what
+    is selected (``place.movers``) and everything under it that the view shows."""
+    from . import logic, place
+    scene = context.scene
+    movers = place.movers(context)
+    if not movers:
+        return []
+    tree = logic.cached_tree(scene)
+    out, seen = [], set()
+    for ob in movers:
+        for o in [ob] + tree.descendants(ob):
+            if o.name in seen or o.type != "MESH" or o.get(build.PROP_KIND) != "part" or o.data is None:
+                continue
+            seen.add(o.name)
+            try:
+                if not o.visible_get():
+                    continue
+            except RuntimeError:
+                continue
+            out.append(o)
+    return out
+
+
+def _boxes(scene, obs) -> list:
+    """Tight world boxes of many parts at once: every object's matrix and own box read in one go (``foreach_get``);
+    a part turned by whole quarter turns takes its own box's corners, any other its points (``part_box``)."""
+    allobs = scene.objects
+    n = len(allobs)
+    M = np.empty(n * 16, dtype=np.float32)
+    B = np.empty(n * 24, dtype=np.float32)
+    allobs.foreach_get("matrix_world", M)
+    allobs.foreach_get("bound_box", B)
+    index = {o.name: i for i, o in enumerate(allobs)}
+    idx = np.array([index[o.name] for o in obs], dtype=np.int64)
+    M = M.reshape(n, 4, 4).transpose(0, 2, 1)[idx].astype(float)     # Blender keeps matrices column by column
+    C = B.reshape(n, 8, 3)[idx].astype(float)
+    R, t = M[:, :3, :3], M[:, :3, 3]
+    cols = R / np.maximum(np.linalg.norm(R, axis=1, keepdims=True), 1e-30)
+    square = np.all(np.abs(np.abs(cols).max(axis=1) - 1.0) <= 1e-6, axis=1)
+    out = []
+    if square.any():
+        W = np.einsum("kij,kcj->kci", R[square], C[square]) + t[square][:, None, :]
+        lo, hi = W.min(axis=1), W.max(axis=1)
+        out.append((tuple(lo.min(axis=0)), tuple(hi.max(axis=0))))
+    for k in np.nonzero(~square)[0]:
+        b = part_box(obs[int(k)])
+        if b is not None:
+            out.append(b)
+    return out
+
+
+def selection_size(context) -> tuple | None:
+    """(x, y, z) in m of the box round the selection's shown parts along the world axes, or None (nothing selected).
+    Kept while nothing changes: the key is the selection, the frame, logic's counter of moves / geometry changes and
+    the number of shown objects (``_SIZE["ms"]`` = the last time it was worked out, for the tests and the report)."""
+    from . import logic
+    scene = context.scene
+    try:
+        sel = tuple(sorted(o.name for o in context.selected_objects))
+        key = (scene.name, sel, scene.frame_current, logic._TREE["gen"], len(context.visible_objects))
+    except (AttributeError, ReferenceError):
+        return None
+    if _SIZE["key"] == key:
+        return _SIZE["dims"]
+    t0 = time.perf_counter()
+    obs = size_parts(context)
+    box = core.box_of(_boxes(scene, obs)) if obs else None
+    dims = None if box is None else tuple(box[1][i] - box[0][i] for i in range(3))
+    _SIZE.update(key=key, dims=dims, parts=len(obs), ms=(time.perf_counter() - t0) * 1000.0,
+                 count=_SIZE["count"] + 1)
+    return dims
+
+
+def size_line(context) -> str:
+    """'Size: 5 000 × 3 000 × 500 mm' in Measure's units, or the line that asks for a selection."""
+    st = getattr(context.scene, "fresing_measure", None)
+    return core.size_text(selection_size(context), st.units if st is not None else "MM")
 
 
 # ---------------------------------------------------------------------------

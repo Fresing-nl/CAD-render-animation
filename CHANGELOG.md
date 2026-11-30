@@ -5,6 +5,95 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.295 – 29 Nov 2026 – Quicker playback in big models without coolant (task 0398)
+
+- **Playing a big model is about 5 ms a frame quicker** when the project has no coolant liquid: the liquid no longer
+  looks through every part of the file at each frame (measured on the 11,000-part stress model: 5.3 ms → under
+  0.01 ms). Projects with liquid look and play as before.
+- The PC check's Stress run shows the new number "coolant frame handlers, no liquid".
+
+## 0.2.294 – 29 Nov 2026 – Fresing Settings > Assets (task 0357)
+
+- **A new tab Assets in Fresing Settings** shows whether the Fresing assets pack is on this PC: its version, how many
+  looks it holds, its size, its place and its licence, with **Open the folder** and **Open the licence**. **Check the
+  pack** reads every file and says "all there and unchanged" – or which file is missing or has changed. With no pack the
+  page says so; the app works as before with its built-in looks.
+- **The switch "Use the Fresing assets pack for new projects"** (ticked when a pack is there; for a slow PC or for
+  testing). A project you open keeps the looks it was made with; the page says what the open project uses. In the
+  Client view the page only shows the facts.
+- Smaller: Settings > General no longer cuts off "Folders for models, logos, rule sets …" and the "Render on" choice;
+  Settings > Backups names the folder the backups go to, with **Open folder**.
+
+## 0.2.293 – 29 Nov 2026 – The Fresing assets pack: Fresing projects in the Learn window, small looks from the pack (task 0363)
+
+- **Fresing projects.** When the Fresing assets pack is installed, the Learn window ends with a list of Fresing's own
+  learning projects. **Open a copy** opens a copy as a new project; the pack's file is never opened or changed. Without
+  the pack the list is not there.
+- **Small looks can come from the pack**: tool marks on cut faces, marine growth, weld beads and heat zones, chips and
+  the ready-made stickers. Without the pack, and in a project made before the pack, they look exactly as before.
+- Nothing changes on screen until the real pack exists. Cable looks follow later.
+
+## 0.2.292 – 29 Nov 2026 – Workspaces: the same tools in Animator and Video producer, a clearer colleague window (task 0391)
+
+- **Animator has the same tools as Video producer** (weather presets, change at the playhead, weather step, people,
+  Save start scene, Render this view, shapes, every paint scheme). **Machine builder keeps its three Looks** (sorting
+  rules, rule sets, Adjust a look). No new workspace was added.
+- **The colleague window is simpler.** It says who saved the project ("Someone signed in to their PC as 'anna.berg'"),
+  has one Close button, and "Switch to theirs" stays in the Workspace list.
+- **A newer project shows only the look-only note**, and the note says a copy made with Save As stays look-only too.
+- **Better words:** the Backups test-tour stop names Fresing Settings > Backups, and the offline update check says
+  where online access is switched on.
+
+## 0.2.291 – 29 Nov 2026 – Size line in Measure, File > Export mesh (STL / OBJ / glTF) (task 0395)
+
+- **Measure shows the size of what is selected.** Open Measure on the top bar: under the measure buttons it reads
+  "Size: 5 000 × 3 000 × 500 mm" for the selected part, subassembly, model or several of them – the box round their
+  shown parts along the 3D view's X × Y × Z, in Measure's units. Click the line to copy it. It works in every
+  workspace and in the Client view (before, only Blender's hidden Item tab showed a size).
+- **File > Export mesh…** saves the selection or the whole model as **STL** (mm by default; one file, or one file per
+  part), **OBJ** or **glTF (.glb)** (m by default, with the looks' colours). Only what the view shows goes in: hidden
+  and left-out parts stay out, fasteners and welds go along, hoses and cables as drawn. No pictures are written – the
+  looks go as plain colours. A big model shows its progress in the status bar (Esc stops it): the 11,000-part stress
+  model took 6 s as STL, 7 s as OBJ and 12 s as glTF on the 4-core test machine. Off in the Client view.
+## 0.2.290 – 29 Nov 2026 – Light pictures and 360° photos from the Fresing assets pack (task 0361)
+
+- **Ready for the Fresing assets pack's light.** In a project made with the pack, the light looks take the pack's own
+  light pictures under the same names; a project made without it looks exactly as before.
+- **Fresing 360° photos in the photo list.** With the pack installed, the list next to **Photo** shows the pack's
+  360° photos first, marked **Fresing** with a small picture. A photo you pick is kept inside the project, so it
+  opens with it on a PC without the pack too. Nothing changes until a pack is installed.
+
+## 0.2.289 – 29 Nov 2026 – Coolant liquid: Esc stops the playback only, Flow starts the work-out (task 0392)
+
+- **Esc no longer stops the liquid.** While the coolant liquid is being worked out, Esc stops the playback as it does
+  everywhere else; only **Cancel** stops the work-out.
+- **Flow acts like the other liquid settings.** Changing Flow after the liquid was worked out now starts the
+  work-out again by itself, instead of only saying "Not worked out for this Build yet".
+- Cancel's tooltip and the guide now say that the work-out starts again when you build again, change a setting or
+  press Work out the liquid.
+
+## 0.2.288 – 29 Nov 2026 – Hoses and cables: ID bands, cables inside drag chains, CAD ropes and links (task 0376)
+
+- **ID band on hydraulic hoses.** A hydraulic hose can carry a coloured band near each end (4 Motion > Hoses and drag
+  chains > ID band: none, red, blue, yellow, green, white). It is part of the hose's look, so it follows the hose
+  through every motion.
+- **Cables inside drag chains.** Open and half-open chains are now drawn with cables inside (on by default for a chain
+  drawn by the app). Untick "Cables inside" to leave them out. Closed steel chains have no opening to fill.
+- **A rope from the CAD file keeps its own size.** Its diameter as measured in the model stays (size "As measured in
+  the CAD file") when it lies within the rope table. The bend warning now names the rope's Ø and the sheave's D/d, and
+  no longer warns about the model's own sheaves.
+- **Drag chains from CAD links** show the pitch and link size read from the links.
+- **Client view:** hoses and cables play, render and go into the render queue with their looks (now tested). The web
+  3D model shows hose looks in plain colour (they were drawn with cable stripes).
+
+## 0.2.287 – 29 Nov 2026 – Messages in every workspace, lead motions keep the animation in the Client view (task 0389)
+
+- **Messages where you are.** The note that a project is from a newer app (look only) and the app's last message now
+  show under Live preview in the left panel, in every workspace – not only under 1 Import.
+- **Client view: a lead motion no longer loses the animation.** The animation is set aside while the lead motion moves
+  the machine; Back to start puts it back and Play works again.
+- **Play shows Pause while it plays** in the Client view, and "Model updated…" no longer shows twice.
+
 ## 0.2.286 – 29 Nov 2026 – Client view lock, Back to the Fresing window, F12 in Full access (task 0388)
 
 - **Menu Search is off outside Full access.** In the Client view, Edit > Menu Search (F3) could find Blender's own

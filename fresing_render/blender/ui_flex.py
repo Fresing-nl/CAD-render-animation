@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core.flex_chain import FILL_TYPES as CH_FILL
 from ..core.words import plural
 from . import flex, ops_flex
 from .ui import MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, list_rows, split_props, steps, wrap
@@ -80,7 +81,8 @@ def draw_kind(layout, context, item) -> None:
         fx = item
         if fx.kind == "CHAIN":
             if not kinds.can_size(fx):
-                wrap(layout, context, "Its CAD links keep their own shape and size", icon="INFO")
+                for k, line in enumerate(cad_links_text(fx)):  # task 0376 row E: read from the links (grey: info)
+                    wrap(layout, context, line, icon="INFO" if k == 0 else "BLANK1").active = False
                 return
             col.prop(fx, "chain_kind", text="Type")
         else:
@@ -88,8 +90,27 @@ def draw_kind(layout, context, item) -> None:
         if kinds.kind_id(fx):
             col.prop(fx, "colour", text="Colour")
             col.prop(fx, "size", text="Size")
+        if kinds.has_band(fx):                             # task 0376 row C
+            col.prop(fx, "id_band", text="ID band")
+        if fx.kind == "CHAIN":                             # task 0376 row B (always drawn: the panel stays still)
+            sub = col.row()
+            sub.enabled = flex.link_type(fx) in CH_FILL
+            sub.prop(fx, "fill_cables", text="Cables inside")
     if kinds.kind_id(item):
         wrap(layout, context, size_text(item), icon="BLANK1")
+
+
+def cad_links_text(item) -> list[str]:
+    """Task 0376 row E: what a chain of CAD links is ('Read from its links: link 35 mm, 64 x 35 mm, bend 100 mm',
+    'Nearest standard size: Chain 25 x 50 – its links keep their own shape')."""
+    got = flex.cad_link_size(item)
+    if got is None:
+        return ["Its CAD links keep their own shape and size"]
+    lines = [f"Read from its links: link {_mm(got['pitch'])}, {got['width'] * 1000.0:.0f} x "
+             f"{got['height'] * 1000.0:.0f} mm (width x height), bend {_mm(got['radius'])}"]
+    if got["nearest"]:
+        lines.append(f"Nearest standard size: {got['nearest']} – its links keep their own shape")
+    return lines
 
 
 def size_text(item) -> str:

@@ -77,6 +77,7 @@ NOT_COUNTED = {"fresing.presence", "fresing.panel_toggle", "fresing.panel_tab", 
                "fresing.learn_show", "fresing.learn_add", "fresing.learn_add_new", "fresing.learn_done",
                "fresing.learn_remove", "fresing.learn_next", "fresing.learn_window", "fresing.learn_lesson",
                "fresing.learn_lessons", "fresing.learn_start", "fresing.learn_view",       # task 0230: lessons
+               "fresing.learn_project",                                                     # task 0363
                "fresing.lesson_next", "fresing.lesson_do", "fresing.lesson_back", "fresing.lesson_more",
                "fresing.lesson_mode", "fresing.lesson_resume", "fresing.lesson_stop",
                # task 0253: a swallowed Blender key is no use of a function; F12 counts as the render it starts; the

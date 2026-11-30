@@ -525,8 +525,8 @@ def draw_settings(layout) -> None:
         hint = col.row()
         hint.active = False
         hint.label(text=f"Windows' graphics preference for this program: {s['preference']}")
+    col.label(text="Render on")                     # task 0357: its own line, so the choice's name is not cut off
     row = col.row(align=True)
-    row.label(text="Render on")
     if s["known"]:
         row.operator_menu_enum("fresing.gpu_render_device", "device", text=s["choice"], icon="RENDER_STILL")
     else:

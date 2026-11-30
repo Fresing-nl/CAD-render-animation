@@ -381,7 +381,7 @@ def test_code_ids_are_read_from_the_code():
     assert set(c) == set(ap.KINDS)
     assert c["material"] == set(materials_lib.UIDS) and len(c["material"]) >= 87
     assert c["finish"] == set(finishes.FINISHES) and c["finish"] <= c["material"]      # finish ids are material ids
-    assert c["light"] == set(studio.LOOKS) and "PRODUCT" in c["light"]
+    assert c["light"] == set(studio.LOOKS) | {"STUDIO"} and "PRODUCT" in c["light"]   # 0361: Soft studio's picture
     assert c["environment"] == {k.id for k in surroundings.KINDS} and "FACTORY" in c["environment"]
     assert c["prop"] == set(surroundings.PROPS) and c["person"] == set(props_detail.OUTFITS)
     assert c["decal"] == set(decal_art.STICKER_KEYS) and c["cable_look"] == set(cable_looks.KINDS)
@@ -507,7 +507,7 @@ def test_the_pack_is_read_once(tmp_path, monkeypatch):
 def test_the_shipped_kinds_match_the_report():
     # 0344 2.1: today's kinds; weather stays code; every kind with contract 0 takes no pack items yet
     assert set(ap.KINDS) == {"material", "finish", "light", "hdri", "environment", "prop", "person", "decal",
-                             "cable_look", "crane", "project", "weather"}
+                             "cable_look", "crane", "project", "effect", "weather"}
     assert ap.CONTRACTS["weather"] == 0
     assert set(ap.BLEND_KINDS) | set(ap.PICTURE_KINDS) == set(ap.KINDS) - {"weather"}
     assert ap.split_id("material:paint_satin") == ("material", "paint_satin") and ap.split_id("x") == ("", "")
