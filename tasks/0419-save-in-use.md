@@ -67,10 +67,51 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 30 Nov 2026.
 
 **What changed:**
+- `project_lock.py`: `refuse_save(op, target)` – the app's Save (Ctrl+S, File > Save, the Client view's Save) is
+  refused while another user's fresh `.inuse` is there: "In use by anna.berg on WS-07 since 10:12 – not saved: use
+  Save As… to keep your changes" in the message row + a small window with a **Save As…** button.
+- **Blender's own saves** (point 2): `save_pre` cannot cancel a save, so `_guard` (in `save_pre`) puts an **empty
+  folder at `<file>@`** – the temporary name Blender 5.2.3 writes the new file under before it swaps it in. Blender's
+  write then fails ("Cannot open file …@ for writing: Is a directory"), the colleague's file is untouched, and
+  Blender's quit question does not quit (it quits only after a save that worked). `save_post_fail` / `save_post`
+  (and the next load / heartbeat) take the folder away again (`os.rmdir`: only an empty folder, never a file of
+  Blender's). Why this way: the quit question is drawn in C and cannot be changed from Python, and a redirect of the
+  window's X is not possible; making the write fail is the one thing that stops every save path, measured below.
+  Same rule for Save As onto a colleague's open file. Off in a background Blender (no question there; the render
+  queue's copies and the app's own projects save elsewhere) and for automatic backups.
+- Stale lock (15 min) and this user's own crashed window: `other_user` is None → saved as always (0394 unchanged).
+- **For 0423:** `project_lock.in_use_text()` → "In use by anna.berg on WS-07 since 10:12 – Save As… keeps your
+  changes", or None (cheap: the cached state the heartbeat keeps).
+- `project_name.FRESING_OT_save`: asks `refuse_save` first; tooltip says so.
+- Function `help.save_in_use` (since 0.2.NNN), guide section "Never over a colleague's project" (`#save-in-use`) +
+  a link from the shared-drive note in 1 Import, PC-check line `project.in_use_save` (`MIN_LINES_FULL` 174). No tour
+  stop: nothing to look at in a picture.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux, real Blender 5.2.3 under xvfb):
+- Background Blender first: a folder at `<file>@` in `save_pre` → `wm.save_mainfile` raises, file byte-for-byte the
+  same, `save_post_fail` runs.
+- Real app, hunt 10's hB (`ui_test_projectlock.py` mode `hb`, 19/19 with the old cases, 62 s): Ctrl+S refused (file
+  size + mtime the same), File > Quit then Return on Blender's "Save changes?" (its blue Save) refused – the app
+  stayed open, no `@` folder left –, Save As "kraan mine" works and gets its own `.inuse`; the colleague's file and
+  lock untouched.
+- `tests/test_save_in_use.py` (8 tests, 2 s): app Save, Blender save, Save As, Save As onto the colleague's file,
+  stale lock, no lock, Blender's own leftover file at `@` left alone, the 0423 line.
+- PC-check line `project.in_use_save` OK locally (2.9 s); it runs on GitHub's Windows too (proves the `@` folder on
+  NTFS).
+- GitHub: see the runs below.
 
 **Open points / follow-up tasks:**
+- `updates.py` `save_project` (Update now saves before closing): with a colleague's lock the save now fails and the
+  update stops with "The project could not be saved (…): save it yourself" – the right outcome, but the words show
+  Blender's error. A one-line check of `project_lock.blocker()` there belongs to the updates lane.
+- Blender writes its own red status-bar line "Cannot open file …@ for writing" when its save is refused; it cannot be
+  hidden. The guide says what it means; our window says why.
+- No independent review (not Windows-only code; the Windows behaviour is checked by the PC-check line on GitHub's
+  Windows runner).
+
+**Owner's check:** on your PC, copy a project into a folder, open it in Fresing Render on a second PC (or ask a
+colleague to), then open it on yours, change something and press Ctrl+S: a window "Not saved: someone has this project
+open" with **Save As…**. Then File > Quit > **Save**: the app stays open. **Save As…** saves your own copy.
