@@ -74,11 +74,11 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 133, "tour2": 2, "tourui": 31, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
-              "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 19, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 19,
-              "clientkeys": 12, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
+              "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 19,
+              "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
               "move": 27, "importagain": 23, "importsettings": 16, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 43,
-              "leadmotions": 27, "materials": 28, "projectlock": 13}
+              "leadmotions": 27, "materials": 28, "projectlock": 19}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.

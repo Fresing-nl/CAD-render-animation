@@ -1,8 +1,8 @@
 # 0447 – Learning hub: View asks first, one honest progress count, learner words
 
 **Who:** worker · **Status:** waits – after 0420 has merged (`learning.py`, `ops_learning.py`) · **Branch:** `task/0447-hub-view-asks`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B3 F1 (row 1 lost work) + rows 8, 20; B1 F3 (rows 10, 11)) · **Model:** Sonnet · effort Medium
-**Area:** `blender/ops_learning.py` (`FRESING_OT_learn_view` ~271 + an `invoke`, `learn_lesson` / `_open_later(at=)`), `blender/learning.py` (making the hub: progress), `blender/ui_tour.py` / `blender/ops_tour.py` (the hub's stop panel), their tests.
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B3 F1 (row 1 lost work) + rows 8, 20; B1 F3 (rows 10, 11); + wave 2: B4 rows 10, 27; B5 rows 2, 10, 11, 12) · **Model:** Sonnet · effort Medium
+**Area:** `blender/ops_learning.py` (`FRESING_OT_learn_view` ~271 + an `invoke`, `learn_lesson` / `_open_later(at=)`), `blender/learning.py` (making the hub: progress), `blender/ui_tour.py` / `blender/ops_tour.py` (the hub's stop panel), their tests; `blender/hub_progress.py`, `blender/ui_topbar.py` (additive, the hub's own entry).
 **Not:** `ui_left.py` (0423 / 0449) – if the stop panel's words are drawn there, leave that line for 0449 and say so; `lesson.py`, `lessons/` (0446); `tour.py` (0434 / 0450).
 
 ## Why
@@ -26,6 +26,18 @@ Rows: `tasks/0441-ai-user-tests-b3.md` rows 1, 8, 20; `tasks/0439-ai-user-tests-
    (or opens what is ready); the card's text stays inside the card.
 4. **Learner words (B3 row 8):** OK / Problem / marks / "0 stops of 131 marked" / Note… / Copy results show only in a
    test tour (Help > test tour); learners see View / Next.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+5. **`tasks/0455-ai-user-tests-b4.md` row 10:** View's "unsaved changes" question shows in the Learn window (in front), never Blender's own box
+   behind it. **`tasks/0455-ai-user-tests-b4.md` row 27:** a selection-only change asks nothing.
+6. **`tasks/0456-ai-user-tests-b5.md` row 2 (a hang):** "Open it now" on the hub-ready card opens the hub from a one-shot timer after the card's
+   modal has ended (`hub_progress.py` ~299 calls `tour_open` inside `handle_event`). **Repeat it first** on a fresh
+   settings folder (the cause is suspected, not proved); report what you saw.
+7. **`tasks/0456-ai-user-tests-b5.md` row 10:** the first change in a View project offers "Save as my project" (0420's Open a copy).
+8. **`tasks/0456-ai-user-tests-b5.md` row 11:** double-click on a stop row = Go; Go above the 131-row list.
+9. **`tasks/0456-ai-user-tests-b5.md` row 12:** the hub's item in the Fresing menu keeps its place while the hub is made (greyed "being made…");
+    the What's next card names only what the menu has (`ui_topbar.py`: additive, its own entry).
 
 ## Done when
 

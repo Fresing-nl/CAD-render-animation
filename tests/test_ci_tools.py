@@ -1023,14 +1023,168 @@ def test_claim_line_read_written_and_described():
     assert S.write_claim(text, "") == head and S.read_claim(S.write_claim(head, "no version · task 0383 · "
                                                                           "task/0383-x · claimed 3 Dec 09:05"))
     now = datetime(2026, 11, 28, 19, 30, tzinfo=timezone.utc)          # 20:30 in Amsterdam (winter time, +1 h)
-    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T17:40:00Z")
-    assert "112 min ago" in lines[0] and "110 min ago" in lines[1] and "ask the owner" in lines[2]
+    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T17:40:00Z", api=_ClaimApi(
+        pushed="2026-11-28T17:40:00Z"))
+    assert "112 min ago" in lines[0] and "110 min ago" in lines[1]
+    assert "expired – the next `--claim` takes it over" in lines[2] and "ask the owner" not in " ".join(lines)
     assert "(Amsterdam)" in lines[0]
     assert len(S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T19:10:00Z")) == 2   # it still moves
     assert S.claim_time("31 Dec 23:50", datetime(2026, 12, 31, 23, 5, tzinfo=timezone.utc)).year == 2026
     assert S.next_version("0.2.276", {"0.2.275", "0.2.276"}) == "0.2.277"
     assert S.next_version("0.2.276", {"0.2.278"}) == "0.2.279"
     assert "taken" not in S.describe_claim(None, now)[0] and "free" in S.describe_claim(None, now)[0]
+
+
+class _ClaimApi:
+    """A fake GitHub for claim_expired (task 0438): the claim's branch, its runs and the compare with main."""
+
+    def __init__(self, pushed="2026-11-30T02:00:00Z", runs=(), cmp="diverged", down=False):
+        self.pushed, self.runs, self.cmp, self.down = pushed, list(runs), cmp, down
+
+    def __call__(self, path, raw=False):
+        if self.down:
+            raise RuntimeError("gh api: 502")
+        if "/branches/" in path:
+            return {"commit": {"sha": "abc123", "commit": {"committer": {"date": self.pushed}}}}
+        if "/actions/runs" in path:
+            return {"workflow_runs": [dict(head_branch=path.split("branch=")[1].split("&")[0], **r) for r in self.runs]}
+        if "/compare/" in path:
+            return {"status": self.cmp}
+        raise AssertionError(path)
+
+
+def test_claim_expires_only_when_old_quiet_runless_and_unmerged():
+    """Task 0438 point 1: each condition alone keeps the claim alive; the 0382 case (merged, never unclaimed) frees it."""
+    S = _status()
+    from datetime import datetime, timezone
+    c = {"version": "0.2.296", "task": "0382", "branch": "task/0382-x", "when": "30 Nov 00:26"}    # 23:26 UTC
+    now = datetime(2026, 11, 30, 6, 0, tzinfo=timezone.utc)
+    done = {"status": "completed", "conclusion": "success", "created_at": "2026-11-30T01:00:00Z"}
+    why = S.claim_expired(c, now, _ClaimApi(runs=[done]))
+    assert why == "took over from task 0382 (0.2.296, task/0382-x): no push since 30 Nov 03:00, no run going"
+    assert S.EXPIRE_MIN == 45
+    assert not S.claim_expired(c, datetime(2026, 11, 29, 23, 50, tzinfo=timezone.utc),
+                               _ClaimApi(pushed="2026-11-29T22:00:00Z"))                        # young claim (24 min)
+    assert not S.claim_expired(c, now, _ClaimApi(pushed="2026-11-30T05:30:00Z"))                 # pushed 30 min ago
+    assert not S.claim_expired(c, now, _ClaimApi(runs=[dict(done, created_at="2026-11-30T05:40:00Z")]))  # a new run
+    for going in ("queued", "in_progress", "waiting"):
+        assert not S.claim_expired(c, now, _ClaimApi(runs=[done, {"status": going}])), going   # a run still going
+    assert not S.claim_expired(c, now, _ClaimApi(down=True))                                    # GitHub down
+    assert not S.claim_expired(None, now, _ClaimApi())
+    assert not S.claim_expired(dict(c, when="garbled"), now, _ClaimApi())
+    # 0382, 30 Nov: claimed 00:26, fast-forwarded main 03:51, never unclaimed – main has its head → freed at once
+    merged = S.claim_expired(c, now, _ClaimApi(cmp="ahead", pushed="2026-11-30T05:55:00Z"))
+    assert merged == "merged: task 0382 had merged (0.2.296, task/0382-x), claim freed"
+    assert S.claim_expired(c, now, _ClaimApi(cmp="identical")).startswith("merged: ")
+    assert not S.claim_expired(c, now, _ClaimApi(cmp="ahead", runs=[{"status": "in_progress"}]))
+    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-30T02:00:00Z", api=_ClaimApi(cmp="ahead"))
+    assert "its task has merged" in lines[-1]
+
+
+def _claim_repo(tmp_path, monkeypatch, branch="task/0438-claim-runs-out"):
+    import subprocess
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    run = lambda *a, cwd=work: subprocess.run(a, cwd=cwd, check=True, capture_output=True, text=True).stdout  # noqa
+    run("git", "init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    run("git", "clone", "-q", str(origin), str(work), cwd=tmp_path)
+    run("git", "config", "user.email", "t@example.com")
+    run("git", "config", "user.name", "t")
+    (work / "tasks").mkdir()
+    (work / "tasks" / "MERGING.md").write_text("# Version claim\n\nOne line below.\n", encoding="utf-8")
+    (work / "fresing_render").mkdir()
+    (work / "fresing_render" / "blender_manifest.toml").write_text('version = "0.2.296"\n', encoding="utf-8")
+    run("git", "add", "-A")
+    run("git", "commit", "-q", "-m", "m0")
+    run("git", "push", "-q", "origin", "HEAD:main")
+    run("git", "checkout", "-q", "-b", branch)
+    monkeypatch.chdir(work)
+    return run
+
+
+def _claim_args(**kw):
+    import argparse
+    base = dict(claim=False, unclaim=False, claimed=False, no_version=False, task=None, claim_branch=None, force=False,
+                check=False, trailer=None)
+    base.update(kw)
+    return argparse.Namespace(**base)
+
+
+def test_claim_takes_an_expired_claim_over_and_the_old_holder_finds_out(tmp_path, monkeypatch, capsys):
+    """Task 0438 points 2–3: --claim takes an expired claim over (the line under it, printed too, the next free
+    number); the old holder's --check and --wait exit 3; an unexpired claim is still refused with today's text."""
+    from datetime import datetime, timezone
+    S = _status()
+    run = _claim_repo(tmp_path, monkeypatch, branch="task/0382-x")
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.296"})
+    monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
+    fake = _ClaimApi(runs=[{"status": "completed", "created_at": "2026-11-30T01:00:00Z"}])
+    monkeypatch.setattr(S, "gh", fake)
+    t0 = datetime(2026, 11, 29, 23, 26, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True), now=t0) == 0                            # 0382 claims 0.2.297
+    assert S.claim(_claim_args(check=True), now=t0) == 0 and "You hold" in capsys.readouterr().out
+    # 30 min later the other task is refused as before (young claim)
+    fake.pushed = "2026-11-29T23:30:00Z"
+    later = datetime(2026, 11, 29, 23, 56, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True, task="0438", claim_branch="task/0438-y"), now=later) == 1
+    out = capsys.readouterr().out
+    assert "Held by another task" in out and "expired" not in out
+    # 03:00 UTC: claim 3½ h old, no push since 01:00, no run going → taken over
+    fake.pushed = "2026-11-30T00:00:00Z"
+    now = datetime(2026, 11, 30, 3, 0, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True, task="0438", claim_branch="task/0438-y"), now=now) == 0
+    out = capsys.readouterr().out
+    note = "took over from task 0382 (0.2.297, task/0382-x): no push since 30 Nov 02:00, no run going"
+    assert note in out
+    run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    text = run("git", "show", "origin/main:tasks/MERGING.md")
+    assert text.splitlines()[-2].startswith("0.2.297 · task 0438 · task/0438-y")      # 0.2.297 was never released and text.splitlines()[-1] == note
+    assert S.read_claim(text)["task"] == "0438" and S.claim_note(text) == note
+    assert "(took over from task 0382" in run("git", "log", "-1", "--format=%s", "origin/main")
+    # the old holder (still on task/0382-x) finds out
+    assert S.claim(_claim_args(check=True), now=now) == 3
+    assert "You lost the version claim to task 0438" in capsys.readouterr().out
+    assert S.check_lost("task/0382-x", "") == 3                                     # found by branch alone too
+    assert "do not fast-forward main" in capsys.readouterr().out
+    assert S.check_lost("task/0438-y", "0438") == 0 and not capsys.readouterr().out   # the taker holds it
+    assert S.claim(_claim_args(unclaim=True), now=now) == 1 and "You lost" in capsys.readouterr().out
+    # --wait: every exit says it (here: no run found → 2 becomes 3)
+    monkeypatch.setattr(S, "wait", lambda a: 2)
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait"])
+    assert S.main() == 3 and "You lost the version claim" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait", "--task", "0438"])
+    assert S.main() == 2                                                            # not lost: the wait's own code
+    # the taker unclaims; the old holder still knows what happened, and the next claim writes no stale note
+    assert S.claim(_claim_args(unclaim=True, task="0438"), now=now) == 0
+    assert S.claim(_claim_args(check=True), now=now) == 3
+    capsys.readouterr()
+    assert S.claim(_claim_args(claim=True, task="0440", claim_branch="task/0440-z"), now=now) == 0
+    run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    assert S.claim_note(run("git", "show", "origin/main:tasks/MERGING.md")) == ""
+
+
+def test_claim_frees_a_merged_claim_and_tells_the_old_holder(tmp_path, monkeypatch, capsys):
+    """Task 0438, the 0382 case: merged into main but never unclaimed → the next --claim frees it ('had merged')."""
+    from datetime import datetime, timezone
+    S = _status()
+    _claim_repo(tmp_path, monkeypatch, branch="task/0382-x")
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.296"})
+    monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
+    fake = _ClaimApi(pushed="2026-11-30T02:40:00Z")
+    monkeypatch.setattr(S, "gh", fake)
+    assert S.claim(_claim_args(claim=True), now=datetime(2026, 11, 29, 23, 26, tzinfo=timezone.utc)) == 0
+    fake.cmp = "ahead"                                          # 03:51: main fast-forwarded to the branch, no unclaim
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.296", "0.2.297"})                 # … and 0.2.297 was released
+    now = datetime(2026, 11, 30, 3, 0, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True, task="0430", claim_branch="task/0430-y"), now=now) == 0
+    out = capsys.readouterr().out
+    assert "task 0382 had merged (0.2.297, task/0382-x), claim freed" in out and "0.2.298 · task 0430" in out
+    assert S.claim(_claim_args(check=True), now=now) == 0                         # merged: nothing lost
+    assert "freed" in capsys.readouterr().out
+
+
+def test_claude_md_has_the_claim_expiry_rule():
+    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "never take it over" not in text and "ci_status.py --check" in text and "--unclaim --force" in text
 
 
 def test_claim_and_unclaim_push_only_the_claim_file(tmp_path, monkeypatch, capsys):
@@ -1060,9 +1214,13 @@ def test_claim_and_unclaim_push_only_the_claim_file(tmp_path, monkeypatch, capsy
     monkeypatch.setattr(S, "_released", lambda: {"0.2.276"})
     monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
 
+    def down(path, raw=False):
+        raise RuntimeError("gh api: no network")
+    monkeypatch.setattr(S, "gh", down)                  # GitHub not reachable: a claim never expires
+
     def args(**kw):
         base = dict(claim=False, unclaim=False, claimed=False, no_version=False, task=None, claim_branch=None,
-                    force=False, trailer=["Co-Authored-By: x"])
+                    force=False, check=False, trailer=["Co-Authored-By: x"])
         base.update(kw)
         return argparse.Namespace(**base)
 

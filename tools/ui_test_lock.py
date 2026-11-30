@@ -262,10 +262,26 @@ def s_maximise():
     return 1.0
 
 
+def _full_area(win, area):
+    region = next(r for r in area.regions if r.type == "WINDOW")
+    with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+        bpy.ops.screen.screen_full_area()
+
+
 @step
 def s_maximised():
     win = main_win()
-    check("Ctrl+Space maximised the Info area", win.screen.show_fullscreen or len(win.screen.areas) == 1,
+    # task 0421 (hunt 10 row 13): Ctrl+Space itself is swallowed in the Client view now
+    check("Ctrl+Space in the Client view leaves the layout as it is", not win.screen.show_fullscreen
+          and len(win.screen.areas) > 1, f"{len(win.screen.areas)} areas")
+    _full_area(win, info_area(win))            # route 5 all the same (Blender's View > Area menu): a full-size area
+    return 0.8
+
+
+@step
+def s_maximised_go():
+    win = main_win()
+    check("the Info area made full size", win.screen.show_fullscreen or len(win.screen.areas) == 1,
           f"{len(win.screen.areas)} areas")
     win.screen.areas[0].ui_type = "OUTLINER"
     return 0.6
@@ -273,9 +289,9 @@ def s_maximised():
 
 @step
 def s_maximised_route():
-    held("Ctrl+Space, then the editor-type menu")
+    held("a full-size area, then the editor-type menu")
     win = main_win()
-    key_at(win, centre(win.screen.areas[0]), "SPACE", ctrl=True)
+    _full_area(win, win.screen.areas[0])
     return 1.0
 
 
