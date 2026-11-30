@@ -468,7 +468,7 @@ fresing_render/            the Blender extension (Python package)
                            (task 0120); queue.busy_job: the queue waits / refuses / a save warns while one runs
     waycover.py            way covers (task 0034): sections are slide joints that follow one axis joint with
                            k/N of its travel (coupling ratios + limits); several covers per project in
-                           scene.fresing.waycovers (task 0035; the old single cover moves in at load), the last section
+                           scene.fresing.waycovers (task 0035; the old single cover was dropped in task 0350a), the last section
                            may be the carriage (no joint); ops_waycover.py, ui_waycover.py
                            (4 Motion > Way covers); core/waycover.py has the shares
     chips.py               chips: inputs from the milling set-up, catch areas (rays down), bake, two point
@@ -637,7 +637,7 @@ fresing_render/            the Blender extension (Python package)
     props_scale.py         props for scale in detail (task 0155): one mesh per prop holding both levels (face attribute
                            ``fr_lod`` 1/2), the Geometry Nodes modifier "FR prop detail" keeps one by the distance to the
                            active camera or the scene's ``props_detail``; a person's ``Object.fresing_person`` settings
-                           rebuild its mesh in place; ``upgrade`` (load_post) gives older projects' props the new look;
+                           rebuild its mesh in place (task 0350a: no load-time upgrade of older projects' props);
                            ``line_up`` / ``check_line_up`` shared by the tour stop "props" and the PC check's scene.props
     usage.py ops_usage.py ui_usage.py  task 0181: counting (``panels.install`` wraps every ``fresing.*`` operator's
                            invoke/execute via ``usage.wrap``; the panel a click came from is ``context.fr_panel``, set
@@ -1421,7 +1421,7 @@ the release → Delete); the next run on `main` publishes it again.
 - Blender 5.2.3 writes 0 instead of a driver's result when that result is a small positive number (below about
   1e-4: a slide joint 0.05 mm from its CAD position sat exactly at it; found by task 0026). Joint motion drivers
   never give a small number: they work out value + `joints.BIAS` and a generator modifier takes it off again
-  (`joints._add_driver`, `_write_one`); `joints.upgrade_drivers` fixes older projects on load. Any new driver
+  (`joints._add_driver`, `_write_one`; task 0350a took the load-time fix of older projects out). Any new driver
   whose result can be near 0 needs the same.
 - G-code keys sit at fractional frames (every move's start and end): a step's last key can land inside the frame
   after its rounded end; `animation.bake` stretches `frame_end` to it.

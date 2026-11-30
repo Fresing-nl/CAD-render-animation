@@ -1134,21 +1134,6 @@ def driver_biased(j) -> bool:
     return any(m.type == "GENERATOR" and abs(m.coefficients[0] + BIAS) < 1e-9 for m in fc.modifiers)
 
 
-def upgrade_drivers(scene) -> int:
-    """Projects made before 0.2.30: give every joint's motion driver the small-number fix. Returns how many."""
-    n = 0
-    for j in scene.fresing.joints:
-        if j.motion is None or driver_biased(j):
-            continue
-        if j.follows:
-            _write_one(scene, j)
-        else:
-            _add_driver(j.motion, j.kind)
-            j.motion.update_tag()
-        n += 1
-    return n
-
-
 def _attach(ob, motion, motion_world: Matrix) -> None:
     """Make ``ob`` move with ``motion`` (call in the CAD pose)."""
     world = ob.matrix_world.copy()

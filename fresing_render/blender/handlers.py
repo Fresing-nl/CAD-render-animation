@@ -150,10 +150,6 @@ def _upgrade_steps():
     def faces_off(sc):
         sc.fresing.face_painting = False         # 'Paint faces' does not survive a reload
 
-    def drivers(sc):
-        from . import joints
-        joints.upgrade_drivers(sc)               # before 0.2.30: joints snapped to 0 within 0.1 mm
-
     def looks(sc):
         from . import logic
         logic.upgrade_looks(sc)                  # before 0.2.39: materials get the new looks (0046)
@@ -164,20 +160,12 @@ def _upgrade_steps():
             sc.fresing.last_message = ("The sorting rules are now the new defaults (part types, "
                                        "CAD materials): press 'Sort parts into groups' to use them")
 
-    def changer(sc):
-        from . import toolchange
-        toolchange.upgrade(sc)           # a tool-changer animation (before 0.2.45): the machine has a changer
-
-    def accel(sc):
-        from . import gcode
-        gcode.upgrade_accel(sc)          # older projects: a CNC machine keeps its timing without acceleration (0103)
-
     def runup(sc):
         from . import gcode
         gcode.upgrade_runup(sc)          # older projects: a CNC machine keeps a spindle run-up of 0 s (0433)
 
-    return (("acceleration", accel), ("spindle run-up", runup), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids), ("paint faces", faces_off),
-            ("joint drivers", drivers), ("looks", looks), ("rule set", rules), ("tool changer", changer))
+    return (("spindle run-up", runup), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids),
+            ("paint faces", faces_off), ("looks", looks), ("rule set", rules))
 
 
 @persistent
@@ -199,13 +187,6 @@ def _on_load(_dummy=None):
                 logic.sync_disabled(sc)
     except Exception as exc:
         print(f"Fresing Render: hidden parts kept as they were: {exc}")
-    try:                                     # task 0155: props of older projects get the detailed look
-        from . import props_scale
-        for sc in bpy.data.scenes:
-            if hasattr(sc, "fresing"):
-                props_scale.upgrade(sc)
-    except Exception as exc:
-        print(f"Fresing Render: props kept their old look: {exc}")
     try:                                     # task 0193: the 3D views see the whole scene (old projects too)
         from . import surroundings
         for sc in bpy.data.scenes:

@@ -652,21 +652,6 @@ def test_a_joint_close_to_its_cad_position_is_not_snapped_to_it(scene):
         assert j.motion.matrix_world.translation.x - j.frame.matrix_world.translation.x == pytest.approx(v, abs=2e-7)
 
 
-def test_old_joint_drivers_are_upgraded(scene):
-    j = scene.fresing.joints["X"]
-    fc = j.motion.animation_data.drivers.find("location", index=2)
-    fc.driver.variables.remove(fc.driver.variables["b"])        # as made before 0.2.30
-    for m in list(fc.modifiers):
-        fc.modifiers.remove(m)
-    assert not joints.driver_biased(j)
-    joints.set_value(j, 0.05 * MM)
-    bpy.context.view_layer.update()
-    assert j.motion.location.z == 0.0                            # Blender's small-number problem
-    assert joints.upgrade_drivers(scene) == 1 and joints.driver_biased(j)
-    bpy.context.view_layer.update()
-    assert j.motion.location.z == pytest.approx(0.05 * MM, abs=2e-7)        # float32 driver: 0.0002 mm
-
-
 def test_step_summaries_follow_their_own_program(scene, tmp_path):
     """Bug hunt 0045 row 16: summaries were kept by the step's memory address; after removing step 1 the other
     step showed step 1's lines. Now they are kept by program + settings, and dropped when a file is opened."""

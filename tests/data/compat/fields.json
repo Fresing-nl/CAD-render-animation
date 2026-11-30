@@ -7938,12 +7938,6 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRSceneSettings.waycover": {
-   "file": "blender/props.py",
-   "kind": "choice",
-   "of": "FRWayCover",
-   "type": "POINTER"
-  },
   "FRSceneSettings.waycovers": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -10219,12 +10213,6 @@
    ],
    "kind": "derived"
   },
-  "fr_accel_v": {
-   "files": [
-    "blender/gcode.py"
-   ],
-   "kind": "derived"
-  },
   "fr_adjust": {
    "files": [
     "blender/look_adjust.py",
@@ -10318,6 +10306,7 @@
   "fr_anim_hide": {
    "files": [
     "blender/animation.py",
+    "blender/logic.py",
     "blender/states.py"
    ],
    "kind": "derived"
@@ -13939,13 +13928,6 @@
   "fr_wx_cover": {
    "files": [
     "blender/weather_look.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_wx_v": {
-   "files": [
-    "blender/props.py",
-    "blender/weather.py"
    ],
    "kind": "derived"
   },

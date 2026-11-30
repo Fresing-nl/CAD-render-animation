@@ -1773,10 +1773,7 @@ def _on_load(_dummy=None):
     if bpy.app.background:
         return
     try:
-        active = [sc for sc in bpy.data.scenes if hasattr(sc, "fresing") and is_active(sc)]
-        for sc in active:                        # projects milled before 0.2.43
-            lock_interface(sc)
-        if active:
+        if any(hasattr(sc, "fresing") and is_active(sc) for sc in bpy.data.scenes):
             _schedule(0.5)
     except Exception:
         pass
