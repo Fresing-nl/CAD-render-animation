@@ -513,12 +513,13 @@ def test_clean_by_job_age_and_job_json_first(root, tmp_path, monkeypatch):
     os.utime(folder(root, young), (1, 1))               # the folder's own date says nothing (P25)
     order = []
     real = os.unlink
-    monkeypatch.setattr(tb.os, "unlink", lambda q, *a, **k: (order.append(Path(q).name), real(q, *a, **k))[1])
+    monkeypatch.setattr(tb.os, "unlink", lambda q, *a, **k: (order.append(Path(q)), real(q, *a, **k))[1])
     assert ib.clean() == 2
     assert not folder(root, old_final).exists() and not folder(root, old_open).exists()
     assert folder(root, fresh_final).exists() and folder(root, young).exists() and empty.exists()
-    firsts = [n for i, n in enumerate(order) if i == 0 or order[i - 1] == "status.json"]
-    assert order[0] == "job.json" and order.count("job.json") == 2 and firsts
+    for jid in (old_final, old_open):                # in each job folder job.json went first
+        mine = [q.name for q in order if q.parent.name == jid]
+        assert mine and mine[0] == "job.json" and len(mine) >= 2, (jid, mine)
 
 
 def test_uninstall_deletes_each_job_json_first(root, tmp_path, monkeypatch):
@@ -583,3 +584,18 @@ def test_the_house_panel_lines_for_the_client_view_and_a_newer_folder(root, tmp_
         lock.ON[0] = False
         ti._S.clear()
         ti._S.update(saved)
+
+
+def test_uninstall_leaves_the_jobs_when_the_inbox_cannot_be_listed(root, tmp_path, monkeypatch):
+    ib = inbox(root, tmp_path)
+    jid = send(root)
+    ib.look()
+    real = os.scandir
+
+    def refuse(p):
+        if Path(p).name == "inbox":
+            raise PermissionError(13, "held")
+        return real(p)
+    monkeypatch.setattr(tb.os, "scandir", refuse)
+    assert not tb.uninstall(root)
+    assert (folder(root, jid) / "job.json").exists() and (folder(root, jid) / "sample-house.hpscene").exists()

@@ -269,7 +269,7 @@ def uninstall(root: Path) -> bool:
             try:
                 jobs = [Path(e.path) for e in os.scandir(inbox)]
             except OSError:
-                jobs = []
+                return False            # (never the folders in any order: the next try)
             if not all([delete_job(j) for j in jobs if is_plain_dir(j)]):
                 return False            # a job.json that cannot go now keeps its job whole: the next try
         _remove_tree(d)
@@ -283,13 +283,13 @@ def delete_job(folder: Path) -> bool:
     if is_link(folder) or not folder.is_dir():
         return not os.path.lexists(folder)
     first = folder / "job.json"
-    try:
-        if is_link(first) or first.is_file():
+    if not first.is_dir() or is_link(first):        # (a folder of that name goes with the rest)
+        try:
             os.unlink(first)
-    except FileNotFoundError:
-        pass
-    except OSError:
-        return False
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return False                            # held: nothing else of the job goes now
     return _remove_tree(folder)
 
 

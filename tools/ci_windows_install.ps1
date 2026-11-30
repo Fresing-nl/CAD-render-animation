@@ -318,6 +318,11 @@ if ($Uninstall) {
     $Documents = [Environment]::GetFolderPath("MyDocuments")
     $project = Join-Path $Documents "Fresing uninstall test project.blend"
     Set-Content -LiteralPath $project -Value "a project of mine"
+    # task 0437: a job in the app's Toolbox inbox (format 0.2: its job.json is deleted first, then the folder)
+    $tbJob = Join-Path $ToolboxHome "tools\nl.fresing.render\inbox\20261130-120000-uninst"
+    New-Item -ItemType Directory -Force -Path $tbJob | Out-Null
+    Set-Content -LiteralPath (Join-Path $tbJob "job.json") -Value "{}"
+    Set-Content -LiteralPath (Join-Path $tbJob "house.hpscene") -Value "x"
     Note "Uninstall Fresing Render in the install folder, answered N: `"$($l.TargetPath)`" $($l.Arguments) (in $($l.WorkingDirectory))"
     $no = Run-Bat $l.TargetPath "uninstall-no" 2 $l.Arguments "n"
     $kept = @()
