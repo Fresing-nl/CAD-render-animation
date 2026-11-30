@@ -11,12 +11,18 @@
     python3 tools/ci_status.py --claim               # take the claim: the next version, for this branch's task
     python3 tools/ci_status.py --claim --no-version  # a task that raises no version (tools, docs) takes its turn
     python3 tools/ci_status.py --unclaim             # give the claim back (after the merge, or after a second red run)
+    python3 tools/ci_status.py --check               # do I still hold it? exit 3 = lost: do not fast-forward main
 
 The claim (task 0383, CLAUDE.md section 2 "One merge at a time"): one line in tasks/MERGING.md on main. --claim and
 --unclaim read it from GitHub's main, write only that file in a checkout of its own (a git worktree of origin/main)
 and push only that commit to main – a tasks/-only push starts no test run. --claim refuses while another task holds
 the claim and shows who holds it, since when, and when its branch last moved. The task number comes from the branch
 name (task/NNNN-…) or --task; --trailer "Co-Authored-By: …" lines end the commit message.
+
+An expired claim (task 0438): older than EXPIRE_MIN minutes, its branch quiet as long, no run of it going, and main
+without the branch's head – the next --claim takes it over and writes under its own line "took over from task NNNN
+(…)". A claim whose task merged (main has its head) but never unclaimed is freed by the next --claim ("task NNNN had
+merged …"). The old holder's --wait (every exit) and --check then print "You lost the version claim …" and exit 3.
 
 --wait (task 0400): a tool call in a Claude Code session ends after 10 minutes, and a wait that was moved to the
 background let sessions end their turn while they held the version claim (0389 sat 63 min after its green run, 0386
@@ -26,7 +32,7 @@ background let sessions end their turn while they held the version claim (0389 s
 Prints the mode of the run (full / docs / reuse, chosen by the precheck job, task 0036), each job with its
 time, the run's total, a flag for a job that took more than 1.5 x its recorded time, and for a failed job
 the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed, 2 = still running
-or no run found. Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
+or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
 jobs, job logs and annotations are needed.
 """
 
@@ -293,7 +299,9 @@ def record(run) -> int:
 MERGING = "tasks/MERGING.md"
 CLAIM_LINE = re.compile(r"^(?P<version>\d+\.\d+\.\d+|no version) · task (?P<task>\d{4}[a-z]?) · (?P<branch>\S+) · "
                         r"claimed (?P<when>\d{1,2} \w{3} \d{1,2}:\d{2})\s*$")
-STALE_CLAIM_MIN = 90                              # CLAUDE.md: older than this with no push on its branch → ask the owner
+EXPIRE_MIN = 45                                   # task 0438: a claim this old, its branch this quiet, no run → expired
+NOTE_LINE = re.compile(r"^(took over from task \S+ \(|task \S+ had merged \()")    # the line under a taken-over claim
+GOING = ("queued", "in_progress", "waiting", "requested", "pending")
 
 
 def read_claim(text: str) -> dict | None:
@@ -343,12 +351,21 @@ def claim_time(when: str, now: datetime) -> datetime | None:
     return at(local.replace(year=now.year - 1)) if (t - now).days > 1 else t
 
 
-def write_claim(text: str, line: str) -> str:
-    """tasks/MERGING.md with its claim line replaced by ``line`` ('' empties it); the header lines stay."""
-    keep = [ln for ln in text.splitlines() if not CLAIM_LINE.match(ln.strip())]
+def write_claim(text: str, line: str, note: str = "") -> str:
+    """tasks/MERGING.md with its claim line replaced by ``line`` ('' empties it) and, under it, ``note`` (task 0438: who
+    it was taken over from); an older note goes with the old claim line, the header lines stay."""
+    keep = [ln for ln in text.splitlines() if not CLAIM_LINE.match(ln.strip()) and not NOTE_LINE.match(ln.strip())]
     while keep and not keep[-1].strip():
         keep.pop()
-    return "\n".join(keep + ([line] if line else [])) + "\n"
+    return "\n".join(keep + ([line] if line else []) + ([note] if line and note else [])) + "\n"
+
+
+def claim_note(text: str) -> str:
+    """The take-over line under the claim line ('' = none)."""
+    for line in text.splitlines():
+        if NOTE_LINE.match(line.strip()):
+            return line.strip()
+    return ""
 
 
 def next_version(main_version: str, released: set[str]) -> str:
@@ -415,7 +432,51 @@ def claim_quiet(claim: dict | None, now: datetime, api=None) -> str:
             "go on (fast-forward main, then --unclaim)")
 
 
-def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved) -> list[str]:
+def _when(iso: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except (ValueError, AttributeError, TypeError):
+        return None
+
+
+def _hm(t: datetime) -> str:
+    """A moment as the claim lines write it: '30 Nov 03:51' (Amsterdam time)."""
+    return amsterdam(t).strftime("%d %b %H:%M").lstrip("0")
+
+
+def claim_expired(claim: dict | None, now: datetime, api=None) -> str:
+    """Task 0438: why the claim has expired ('' = it has not). Expired when ALL hold: the claim is older than
+    EXPIRE_MIN; its branch had no push for EXPIRE_MIN (the newest of its head commit's date and its newest run's start);
+    no run of its branch is queued / in progress / waiting; main does not have the branch's head. When main HAS the
+    head, the task merged and only its unclaim is left: 'merged: …' (the claim is free, whatever its age, once no run of
+    the branch is going). GitHub not reachable, or anything unreadable → never expired."""
+    if not claim:
+        return ""
+    api = api or gh
+    try:
+        head = api(f"repos/{REPO}/branches/{claim['branch']}")["commit"]
+        sha, pushed = head["sha"], _when(head["commit"]["committer"]["date"])
+        runs = api(f"repos/{REPO}/actions/runs?branch={claim['branch']}&per_page=30").get("workflow_runs", [])
+        runs = [r for r in runs if r.get("head_branch") == claim["branch"]]
+        cmp = api(f"repos/{REPO}/compare/{sha}...main").get("status")
+    except (RuntimeError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    if pushed is None:
+        return ""
+    if any(r.get("status") in GOING for r in runs):
+        return ""                                  # a run still going (a catch-up in the queue): a live claim
+    if cmp in ("ahead", "identical"):
+        return f"merged: task {claim['task']} had merged ({claim['version']}, {claim['branch']}), claim freed"
+    started = [t for t in (_when(r.get("created_at")) for r in runs) if t]
+    last = max([pushed] + started)
+    t = claim_time(claim["when"], now)
+    if t is None or (now - t).total_seconds() / 60 <= EXPIRE_MIN or (now - last).total_seconds() / 60 <= EXPIRE_MIN:
+        return ""
+    return (f"took over from task {claim['task']} ({claim['version']}, {claim['branch']}): no push since {_hm(last)}, "
+            "no run going")
+
+
+def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved, api=None) -> list[str]:
     if not claim:
         return ["The version claim is free (tasks/MERGING.md on main has no claim line)."]
     t = claim_time(claim["when"], now)
@@ -433,10 +494,59 @@ def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved
     quiet = claim_quiet(claim, now) if branch_moved is _branch_moved else ""
     if quiet:
         out.append("  WARNING: " + quiet)
-    if age is not None and age > STALE_CLAIM_MIN and (mt is None or (now - mt).total_seconds() / 60 > STALE_CLAIM_MIN):
-        out.append(f"  older than {STALE_CLAIM_MIN} min with no push on its branch: ask the owner whether that session "
-                   "stopped (CLAUDE.md section 2) – never take the claim over yourself")
+    expired = claim_expired(claim, now, api) if (api or branch_moved is _branch_moved) else ""
+    if expired.startswith("merged: "):
+        out.append(f"  expired – its task has merged (main has its branch's head): the next `--claim` frees it")
+    elif expired:
+        out.append(f"  expired – the next `--claim` takes it over (no push and no run for {EXPIRE_MIN} min)")
     return out
+
+
+def _claim_history(n: int = 60) -> list[tuple[datetime | None, str]]:
+    """tasks/MERGING.md on origin/main, newest first: (commit time, text) of its last ``n`` changes."""
+    out = []
+    for line in _git("log", "origin/main", f"-n{n}", "--format=%H %cI", "--", MERGING).splitlines():
+        sha, _, when = line.partition(" ")
+        out.append((_when(when), _git("show", f"{sha}:{MERGING}")))
+    return out
+
+
+def lost_claim(branch: str, task: str, history) -> tuple[str, str]:
+    """Task 0438: did this branch's task lose the version claim? ('lost' | 'freed' | '', the line to print).
+    ``history`` = [(time, MERGING.md text)] newest first. Finds the newest version where this task (or, without a task
+    number, this branch) held the claim; the version right after it tells: taken over by another task = 'lost', freed
+    after the task had merged = 'freed', emptied (an unclaim) or still held = ''."""
+    def is_me(c):
+        return bool(c) and ((task and c["task"] == task) or (not task and c["branch"] == branch))
+    for i, (_, text) in enumerate(history):
+        c = read_claim(text)
+        if not is_me(c):
+            continue
+        if i == 0:
+            return "", ""                          # still yours
+        when, after = history[i - 1]
+        note, taker = claim_note(after), read_claim(after)
+        me = f"task {c['task']} "
+        hm = amsterdam(when).strftime("%H:%M") if when else "?"
+        if taker and note.startswith("took over from " + me):
+            return "lost", (f"You lost the version claim to task {taker['task']} at {hm}: do not fast-forward main; when "
+                            "your branch is green again, `--claim` once more (you get a new number).")
+        if taker and note.startswith(me) and "had merged" in note:
+            return "freed", (f"Your version claim was freed at {hm} by task {taker['task']} after your merge: nothing "
+                             "left to unclaim.")
+        return "", ""
+    return "", ""
+
+
+def check_lost(branch: str, task: str) -> int:
+    """Print the lost-claim line and give 3 when this branch's task lost the claim, else 0 (nothing printed). Never fails
+    on git or GitHub trouble."""
+    if subprocess.run(["git", "fetch", "-q", "origin", "main:refs/remotes/origin/main"], capture_output=True).returncode:
+        return 0
+    state, line = lost_claim(branch, task, _claim_history())
+    if line:
+        print(line)
+    return 3 if state == "lost" else 0
 
 
 def _current_task(branch: str) -> str:
@@ -480,6 +590,16 @@ def claim(args, now: datetime | None = None) -> int:
             print("\n".join(describe_claim(held, now)))
             return 0
         mine = bool(held and task and held["task"] == task)
+        if getattr(args, "check", False):
+            state, line = lost_claim(branch, task, _claim_history())
+            if line:
+                print(line)
+            elif mine:
+                print(f"You hold the version claim ({held['version']}): go on.")
+            else:
+                print("\n".join(describe_claim(held, now)))
+                print(f"Task {task or '?'} does not hold the version claim.")
+            return 3 if state == "lost" else 0
         if args.unclaim:
             if not held:
                 print("The claim is free already.")
@@ -487,6 +607,9 @@ def claim(args, now: datetime | None = None) -> int:
             if not mine and not args.force:
                 print("\n".join(describe_claim(held, now)))
                 print(f"Not yours (task {task or '?'}): only the task that holds a claim gives it back.")
+                line = lost_claim(branch, task, _claim_history())[1]
+                if line:
+                    print(line)
                 return 1
             new = write_claim(text, "")
             msg = f"Version claim: free again (task {held['task']}, {held['version']})"
@@ -494,7 +617,8 @@ def claim(args, now: datetime | None = None) -> int:
             if not task:
                 print("No task number: work on a branch task/NNNN-… or give --task NNNN.")
                 return 2
-            if held and not mine:
+            expired = claim_expired(held, now) if held and not mine else ""
+            if held and not mine and not expired:
                 print("\n".join(describe_claim(held, now)))
                 print("Held by another task: do not merge main, do not raise the version, do not push code. Finish the "
                       "report and the guide; check again with this command in about 15 minutes.")
@@ -509,8 +633,9 @@ def claim(args, now: datetime | None = None) -> int:
                 main_v = re.search(r'(?m)^version\s*=\s*"([^"]+)"', _main_text("fresing_render/blender_manifest.toml"))
                 version = next_version(main_v.group(1) if main_v else "0.0.0", _released())
             line = f"{version} · task {task} · {branch} · claimed {amsterdam(now).strftime('%d %b %H:%M').lstrip('0')}"
-            new = write_claim(text, line)
-            msg = f"Version claim: {version} for task {task}"
+            note = expired[len("merged: "):] if expired.startswith("merged: ") else expired
+            new = write_claim(text, line, note)
+            msg = f"Version claim: {version} for task {task}" + (f" ({note.split(':')[0]})" if note else "")
         if args.trailer:                           # the session's attribution lines, after a blank line
             msg += "\n\n" + "\n".join(args.trailer)
         ok, err = push_claim(new, msg)
@@ -519,6 +644,8 @@ def claim(args, now: datetime | None = None) -> int:
                 print("The claim is free again (tasks/MERGING.md on main).")
             else:
                 print(f"Claimed: {line}")
+                if note:
+                    print(note)
                 if version != "no version":
                     print(f"Next: merge main once, raise both version files to {version}, its CHANGELOG heading, the "
                           "tour / function versions, push once (a catch-up run when your [full run] was green). "
@@ -546,11 +673,23 @@ def main() -> int:
     ap.add_argument("--no-version", action="store_true", help="with --claim: a task that raises no version")
     ap.add_argument("--task", help="the task number for --claim / --unclaim (default: from the branch name)")
     ap.add_argument("--claim-branch", help="the branch named in the claim (default: the current branch)")
-    ap.add_argument("--force", action="store_true", help="with --unclaim: also another task's claim (the owner said so)")
+    ap.add_argument("--check", action="store_true",
+                    help="does this branch's task still hold the version claim? (exit 3: lost it – do not fast-forward)")
+    ap.add_argument("--force", action="store_true",
+                    help="with --unclaim: also another task's claim (the lead only)")
     ap.add_argument("--trailer", action="append", help="a line for the end of the claim's commit message")
     args = ap.parse_args()
-    if args.claim or args.unclaim or args.claimed:
+    if args.claim or args.unclaim or args.claimed or args.check:
         return claim(args)
+    if args.wait:                                  # task 0438: every exit of --wait also says when the claim was lost
+        code = wait(args)
+        branch = args.claim_branch or args.branch or _git("rev-parse", "--abbrev-ref", "HEAD")
+        lost = check_lost(branch, args.task or _current_task(branch))
+        return 3 if lost == 3 else code
+    return wait(args)
+
+
+def wait(args) -> int:
     end = time.time() + 60 * (args.wait_min if args.wait_min is not None else WAIT_CALL_MIN)
     grace = time.time() + TASK_LIST_GRACE
     while True:
