@@ -1,6 +1,7 @@
 # 0466 – CI: a waiting run gets more jobs when slots free up
 
-**Who:** worker · **Status:** waits – after **0438** and **0464 batch 1** have merged (both change files you need) ·
+**Who:** worker · **Status:** open – can start (0438 merged 17:27). **`tools/ci_precheck.py`: push your changes to it only
+after 0464 batch 1 has merged** (it is green and waits for the claim; update your branch to `main` first) ·
 **Branch:** the session's own
 **Started by:** lead, 30 Nov 2026 (owner 17:2x: "only Fresing Render is using GitHub now" – yet 14 of 40 slots were in
 use while 8 runs crawled at 1–4 jobs each) · **Model:** Opus · effort High
