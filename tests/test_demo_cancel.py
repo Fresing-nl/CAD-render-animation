@@ -214,6 +214,25 @@ def test_make_it_waits_until_nothing_of_the_last_build_runs(tmp_path):
 
 
 @pytest.mark.skipif(not LINUX, reason="/proc: Linux")
+def test_make_it_after_cancel_waits_for_the_stop_and_goes_on(tmp_path):
+    """Task 0426 (hunt 10 row 24): not "still stopping … in a moment" – the wait is the button's own."""
+    pytest.importorskip("bpy")
+    from fresing_render.blender import ops_demo
+    pid_file = str(tmp_path / "child")
+    tree = proctree.Tree([sys.executable, "-c", _orphan_script(pid_file)])
+    ops_demo._BUILD.clear()
+    ops_demo._BUILD.update(proc=tree.proc, tree=tree, folder=str(tmp_path), version="0.0.0", cancel_at=time.time())
+    try:
+        t0 = time.time()
+        assert ops_demo.wait_stopped(limit=20.0)
+        assert time.time() - t0 < 15
+        assert not ops_demo.running() and ops_demo.end_step()
+    finally:
+        tree.kill()
+        ops_demo._BUILD.clear()
+
+
+@pytest.mark.skipif(not LINUX, reason="/proc: Linux")
 def test_cancel_stops_a_build_that_does_not_stop_by_itself(tmp_path):
     pytest.importorskip("bpy")
     from fresing_render.blender import ops_demo

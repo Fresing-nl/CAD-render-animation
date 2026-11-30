@@ -498,3 +498,20 @@ def test_cad_links_show_what_they_are(folder):
     assert lines[1].startswith("Nearest standard size: Chain ") and "keep their own shape" in lines[1]
     # the links keep their own shape: nothing of the chain's numbers changed
     assert not cad.made_links and cad.chain_kind == "NONE"
+
+
+def test_a_hose_named_hydraulic_shows_a_hint_for_the_band(folder):
+    """Hunt 10 F12 (task 0426): the ID band row needs Kind Hydraulic; a CAD hose named like one says so."""
+    sc = load(folder, HOSES_A)
+    flex.set_up_test_hoses(sc)
+    a = next(it for it in sc.fresing.flex if it.kind == "HOSE" and "HYDRAULIC" in it.name.upper())
+    a.hose_kind = "NONE"
+    assert kinds.band_hint(a) and "Hydraulic" in kinds.band_hint(a)
+    a.hose_kind = "HYDRAULIC"
+    assert kinds.has_band(a) and kinds.band_hint(a) == ""
+    a.hose_kind = "PNEUMATIC"
+    assert kinds.band_hint(a) == ""
+
+def test_the_nearest_chain_size_reads_width_by_height():
+    sz = K.nearest_size("OPEN", width=0.066)
+    assert sz.id == "C25x50" and sz.label == "Chain 50 x 25"
