@@ -652,17 +652,18 @@ def test_lane_plan_web3d_picks_the_web_tests_not_milling():
     assert "tests/test_web3d.py" in _plan_files(plan)
 
 
-def test_lane_plan_machining_picks_the_milling_real_app_group():
+def test_lane_plan_machining_picks_the_milling_real_app_test():
     plan = _groups().lane_plan(["fresing_render/blender/machining.py"])
     assert not plan["full"] and "tests/test_machining.py" in _plan_files(plan)
-    assert [g["name"] for g in plan["realapp"]] == ["machines"]
+    real = {t for g in plan["realapp"] for t in g["only"].split(",")}     # task 0400: only the picked tests, packed
+    assert "milling" in real and "linkage" not in real and "cylinder" not in real
     assert "tests/test_web3d.py" not in _plan_files(plan)
 
 
 @pytest.mark.parametrize("path", ["fresing_render/blender/props.py", "fresing_render/blender/ui.py",
-                                  "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py",
-                                  "tools/ci_precheck.py", ".github/workflows/tests.yml", "installer/Install.bat",
-                                  "tools/build_release.py", "fresing_render/importer/step_reader.py"])
+                                  "fresing_render/__init__.py", "fresing_render/blender/handlers.py",
+                                  "installer/Install.bat", "tools/build_release.py",
+                                  "fresing_render/importer/step_reader.py"])
 def test_lane_plan_shared_files_give_full(path):
     plan = _groups().lane_plan(["fresing_render/blender/web3d.py", path])
     assert plan["full"] and path in plan["why"][0]
@@ -699,9 +700,10 @@ def test_lane_plan_every_group_is_valid():
     import ci_real_app
     G = _groups()
     plan = G.lane_plan(["fresing_render/core/clash.py"])
-    for g in plan["realapp"]:
-        assert ci_real_app.GROUPS[g["name"]] == g["tests"].split(",")
-        assert not set(g["tests"].split(",")) & G.LANE_SKIP_REALAPP
+    grouped = {t for ts in ci_real_app.GROUPS.values() for t in ts}
+    for g in plan["realapp"]:                     # task 0400: packed lane jobs of GROUPS' tests, each runs only them
+        assert g["only"] and g["tests"] == g["only"] and set(g["only"].split(",")) <= grouped
+        assert not set(g["only"].split(",")) & G.LANE_SKIP_REALAPP
     files = [f for k in ("pytest", "demo") for g in plan[k] for f in g["files"].split()]
     assert len(files) == len(set(files)) and set(files) <= set(G.test_files())
     assert all(g["minutes"] < 16 for g in plan["pytest"])
@@ -1021,14 +1023,168 @@ def test_claim_line_read_written_and_described():
     assert S.write_claim(text, "") == head and S.read_claim(S.write_claim(head, "no version · task 0383 · "
                                                                           "task/0383-x · claimed 3 Dec 09:05"))
     now = datetime(2026, 11, 28, 19, 30, tzinfo=timezone.utc)          # 20:30 in Amsterdam (winter time, +1 h)
-    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T17:40:00Z")
-    assert "112 min ago" in lines[0] and "110 min ago" in lines[1] and "ask the owner" in lines[2]
+    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T17:40:00Z", api=_ClaimApi(
+        pushed="2026-11-28T17:40:00Z"))
+    assert "112 min ago" in lines[0] and "110 min ago" in lines[1]
+    assert "expired – the next `--claim` takes it over" in lines[2] and "ask the owner" not in " ".join(lines)
     assert "(Amsterdam)" in lines[0]
     assert len(S.describe_claim(c, now, branch_moved=lambda b: "2026-11-28T19:10:00Z")) == 2   # it still moves
     assert S.claim_time("31 Dec 23:50", datetime(2026, 12, 31, 23, 5, tzinfo=timezone.utc)).year == 2026
     assert S.next_version("0.2.276", {"0.2.275", "0.2.276"}) == "0.2.277"
     assert S.next_version("0.2.276", {"0.2.278"}) == "0.2.279"
     assert "taken" not in S.describe_claim(None, now)[0] and "free" in S.describe_claim(None, now)[0]
+
+
+class _ClaimApi:
+    """A fake GitHub for claim_expired (task 0438): the claim's branch, its runs and the compare with main."""
+
+    def __init__(self, pushed="2026-11-30T02:00:00Z", runs=(), cmp="diverged", down=False):
+        self.pushed, self.runs, self.cmp, self.down = pushed, list(runs), cmp, down
+
+    def __call__(self, path, raw=False):
+        if self.down:
+            raise RuntimeError("gh api: 502")
+        if "/branches/" in path:
+            return {"commit": {"sha": "abc123", "commit": {"committer": {"date": self.pushed}}}}
+        if "/actions/runs" in path:
+            return {"workflow_runs": [dict(head_branch=path.split("branch=")[1].split("&")[0], **r) for r in self.runs]}
+        if "/compare/" in path:
+            return {"status": self.cmp}
+        raise AssertionError(path)
+
+
+def test_claim_expires_only_when_old_quiet_runless_and_unmerged():
+    """Task 0438 point 1: each condition alone keeps the claim alive; the 0382 case (merged, never unclaimed) frees it."""
+    S = _status()
+    from datetime import datetime, timezone
+    c = {"version": "0.2.296", "task": "0382", "branch": "task/0382-x", "when": "30 Nov 00:26"}    # 23:26 UTC
+    now = datetime(2026, 11, 30, 6, 0, tzinfo=timezone.utc)
+    done = {"status": "completed", "conclusion": "success", "created_at": "2026-11-30T01:00:00Z"}
+    why = S.claim_expired(c, now, _ClaimApi(runs=[done]))
+    assert why == "took over from task 0382 (0.2.296, task/0382-x): no push since 30 Nov 03:00, no run going"
+    assert S.EXPIRE_MIN == 45
+    assert not S.claim_expired(c, datetime(2026, 11, 29, 23, 50, tzinfo=timezone.utc),
+                               _ClaimApi(pushed="2026-11-29T22:00:00Z"))                        # young claim (24 min)
+    assert not S.claim_expired(c, now, _ClaimApi(pushed="2026-11-30T05:30:00Z"))                 # pushed 30 min ago
+    assert not S.claim_expired(c, now, _ClaimApi(runs=[dict(done, created_at="2026-11-30T05:40:00Z")]))  # a new run
+    for going in ("queued", "in_progress", "waiting"):
+        assert not S.claim_expired(c, now, _ClaimApi(runs=[done, {"status": going}])), going   # a run still going
+    assert not S.claim_expired(c, now, _ClaimApi(down=True))                                    # GitHub down
+    assert not S.claim_expired(None, now, _ClaimApi())
+    assert not S.claim_expired(dict(c, when="garbled"), now, _ClaimApi())
+    # 0382, 30 Nov: claimed 00:26, fast-forwarded main 03:51, never unclaimed – main has its head → freed at once
+    merged = S.claim_expired(c, now, _ClaimApi(cmp="ahead", pushed="2026-11-30T05:55:00Z"))
+    assert merged == "merged: task 0382 had merged (0.2.296, task/0382-x), claim freed"
+    assert S.claim_expired(c, now, _ClaimApi(cmp="identical")).startswith("merged: ")
+    assert not S.claim_expired(c, now, _ClaimApi(cmp="ahead", runs=[{"status": "in_progress"}]))
+    lines = S.describe_claim(c, now, branch_moved=lambda b: "2026-11-30T02:00:00Z", api=_ClaimApi(cmp="ahead"))
+    assert "its task has merged" in lines[-1]
+
+
+def _claim_repo(tmp_path, monkeypatch, branch="task/0438-claim-runs-out"):
+    import subprocess
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    run = lambda *a, cwd=work: subprocess.run(a, cwd=cwd, check=True, capture_output=True, text=True).stdout  # noqa
+    run("git", "init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    run("git", "clone", "-q", str(origin), str(work), cwd=tmp_path)
+    run("git", "config", "user.email", "t@example.com")
+    run("git", "config", "user.name", "t")
+    (work / "tasks").mkdir()
+    (work / "tasks" / "MERGING.md").write_text("# Version claim\n\nOne line below.\n", encoding="utf-8")
+    (work / "fresing_render").mkdir()
+    (work / "fresing_render" / "blender_manifest.toml").write_text('version = "0.2.296"\n', encoding="utf-8")
+    run("git", "add", "-A")
+    run("git", "commit", "-q", "-m", "m0")
+    run("git", "push", "-q", "origin", "HEAD:main")
+    run("git", "checkout", "-q", "-b", branch)
+    monkeypatch.chdir(work)
+    return run
+
+
+def _claim_args(**kw):
+    import argparse
+    base = dict(claim=False, unclaim=False, claimed=False, no_version=False, task=None, claim_branch=None, force=False,
+                check=False, trailer=None)
+    base.update(kw)
+    return argparse.Namespace(**base)
+
+
+def test_claim_takes_an_expired_claim_over_and_the_old_holder_finds_out(tmp_path, monkeypatch, capsys):
+    """Task 0438 points 2–3: --claim takes an expired claim over (the line under it, printed too, the next free
+    number); the old holder's --check and --wait exit 3; an unexpired claim is still refused with today's text."""
+    from datetime import datetime, timezone
+    S = _status()
+    run = _claim_repo(tmp_path, monkeypatch, branch="task/0382-x")
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.296"})
+    monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
+    fake = _ClaimApi(runs=[{"status": "completed", "created_at": "2026-11-30T01:00:00Z"}])
+    monkeypatch.setattr(S, "gh", fake)
+    t0 = datetime(2026, 11, 29, 23, 26, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True), now=t0) == 0                            # 0382 claims 0.2.297
+    assert S.claim(_claim_args(check=True), now=t0) == 0 and "You hold" in capsys.readouterr().out
+    # 30 min later the other task is refused as before (young claim)
+    fake.pushed = "2026-11-29T23:30:00Z"
+    later = datetime(2026, 11, 29, 23, 56, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True, task="0438", claim_branch="task/0438-y"), now=later) == 1
+    out = capsys.readouterr().out
+    assert "Held by another task" in out and "expired" not in out
+    # 03:00 UTC: claim 3½ h old, no push since 01:00, no run going → taken over
+    fake.pushed = "2026-11-30T00:00:00Z"
+    now = datetime(2026, 11, 30, 3, 0, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True, task="0438", claim_branch="task/0438-y"), now=now) == 0
+    out = capsys.readouterr().out
+    note = "took over from task 0382 (0.2.297, task/0382-x): no push since 30 Nov 02:00, no run going"
+    assert note in out
+    run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    text = run("git", "show", "origin/main:tasks/MERGING.md")
+    assert text.splitlines()[-2].startswith("0.2.297 · task 0438 · task/0438-y")      # 0.2.297 was never released and text.splitlines()[-1] == note
+    assert S.read_claim(text)["task"] == "0438" and S.claim_note(text) == note
+    assert "(took over from task 0382" in run("git", "log", "-1", "--format=%s", "origin/main")
+    # the old holder (still on task/0382-x) finds out
+    assert S.claim(_claim_args(check=True), now=now) == 3
+    assert "You lost the version claim to task 0438" in capsys.readouterr().out
+    assert S.check_lost("task/0382-x", "") == 3                                     # found by branch alone too
+    assert "do not fast-forward main" in capsys.readouterr().out
+    assert S.check_lost("task/0438-y", "0438") == 0 and not capsys.readouterr().out   # the taker holds it
+    assert S.claim(_claim_args(unclaim=True), now=now) == 1 and "You lost" in capsys.readouterr().out
+    # --wait: every exit says it (here: no run found → 2 becomes 3)
+    monkeypatch.setattr(S, "wait", lambda a: 2)
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait"])
+    assert S.main() == 3 and "You lost the version claim" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait", "--task", "0438"])
+    assert S.main() == 2                                                            # not lost: the wait's own code
+    # the taker unclaims; the old holder still knows what happened, and the next claim writes no stale note
+    assert S.claim(_claim_args(unclaim=True, task="0438"), now=now) == 0
+    assert S.claim(_claim_args(check=True), now=now) == 3
+    capsys.readouterr()
+    assert S.claim(_claim_args(claim=True, task="0440", claim_branch="task/0440-z"), now=now) == 0
+    run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    assert S.claim_note(run("git", "show", "origin/main:tasks/MERGING.md")) == ""
+
+
+def test_claim_frees_a_merged_claim_and_tells_the_old_holder(tmp_path, monkeypatch, capsys):
+    """Task 0438, the 0382 case: merged into main but never unclaimed → the next --claim frees it ('had merged')."""
+    from datetime import datetime, timezone
+    S = _status()
+    _claim_repo(tmp_path, monkeypatch, branch="task/0382-x")
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.296"})
+    monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
+    fake = _ClaimApi(pushed="2026-11-30T02:40:00Z")
+    monkeypatch.setattr(S, "gh", fake)
+    assert S.claim(_claim_args(claim=True), now=datetime(2026, 11, 29, 23, 26, tzinfo=timezone.utc)) == 0
+    fake.cmp = "ahead"                                          # 03:51: main fast-forwarded to the branch, no unclaim
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.296", "0.2.297"})                 # … and 0.2.297 was released
+    now = datetime(2026, 11, 30, 3, 0, tzinfo=timezone.utc)
+    assert S.claim(_claim_args(claim=True, task="0430", claim_branch="task/0430-y"), now=now) == 0
+    out = capsys.readouterr().out
+    assert "task 0382 had merged (0.2.297, task/0382-x), claim freed" in out and "0.2.298 · task 0430" in out
+    assert S.claim(_claim_args(check=True), now=now) == 0                         # merged: nothing lost
+    assert "freed" in capsys.readouterr().out
+
+
+def test_claude_md_has_the_claim_expiry_rule():
+    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "never take it over" not in text and "ci_status.py --check" in text and "--unclaim --force" in text
 
 
 def test_claim_and_unclaim_push_only_the_claim_file(tmp_path, monkeypatch, capsys):
@@ -1058,9 +1214,13 @@ def test_claim_and_unclaim_push_only_the_claim_file(tmp_path, monkeypatch, capsy
     monkeypatch.setattr(S, "_released", lambda: {"0.2.276"})
     monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
 
+    def down(path, raw=False):
+        raise RuntimeError("gh api: no network")
+    monkeypatch.setattr(S, "gh", down)                  # GitHub not reachable: a claim never expires
+
     def args(**kw):
         base = dict(claim=False, unclaim=False, claimed=False, no_version=False, task=None, claim_branch=None,
-                    force=False, trailer=["Co-Authored-By: x"])
+                    force=False, check=False, trailer=["Co-Authored-By: x"])
         base.update(kw)
         return argparse.Namespace(**base)
 
@@ -1127,7 +1287,8 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     for core in ("fresing_render/blender/props.py", "fresing_render/blender/reimport.py",
                  "fresing_render/importer/step_reader.py", "fresing_render/blender/handlers.py", "installer/Install.bat"):
         assert G.catchup_plan(["fresing_render/blender/tour.py", core], [])["full"], core
-    assert G.lane_plan(["fresing_render/blender/tour.py"])["full"]
+    lane = G.lane_plan(["fresing_render/blender/tour.py"])     # task 0400: a lane run runs the tour's own pytest checks,
+    assert not lane["full"] and "tests/test_tour.py" in _plan_files(lane) and not lane["realapp"]   # not the real app
 
 
 def _real(plan):
@@ -1184,3 +1345,795 @@ def test_claim_times_are_amsterdam_time_summer_and_winter():
         for d in (1, 15, 28):
             u = datetime(2026, m, d, 12, tzinfo=timezone.utc)
             assert S.amsterdam(u).utcoffset() == u.astimezone(ZoneInfo("Europe/Amsterdam")).utcoffset()
+
+
+# ------------------------------------------------- task 0400: merges first, small runs while building
+
+def _usage():
+    import ci_usage
+    return ci_usage
+
+
+def _ujob(name, created, started, completed, conclusion="success", runner="GitHub Actions 1"):
+    return {"name": name, "created": created, "started": started, "completed": completed, "conclusion": conclusion,
+            "status": "completed", "labels": ["ubuntu-24.04"], "runner": runner}
+
+
+def test_usage_modes_waits_and_jobs_that_never_ran():
+    """Point 1: the measuring tool – a run's mode from its jobs, minutes queued and running, the waits along a merge
+    run's chain, and a job cancelled while it waited (no runner) counts no running minute."""
+    U = _usage()
+    t = lambda m: f"2026-11-29T10:{m:02d}:00Z"                       # noqa: E731
+    pre = _ujob("Precheck (version, counts, groups; picks the mode)", t(0), t(1), t(2))
+    full = {"id": 1, "branch": "task/x", "conclusion": "success", "created": t(0), "message": "Task 0123: x [full run]",
+            "jobs": [pre, _ujob("Linux - test suite 1", t(2), t(12), t(30)),
+                     _ujob("Linux - real app ui", t(2), t(5), t(15)), _ujob("Tests - verdict", t(30), t(34), t(35))]}
+    lane = {"id": 2, "branch": "task/y", "conclusion": "cancelled", "created": t(0), "message": "Task 0124: y",
+            "jobs": [pre, _ujob("Linux - test suite 1", t(2), t(3), t(9), "cancelled"),
+                     _ujob("Linux - test suite 2", t(2), t(2), t(9), "cancelled", runner=""),   # never got a runner
+                     _ujob("Tests - verdict (lane run - not a release check)", t(9), t(9), t(10))]}
+    reuse = {"id": 3, "branch": "main", "conclusion": "success", "created": t(0), "message": "Task 0123: merge",
+             "jobs": [pre, _ujob("Tests - verdict", t(2), t(5), t(6)),
+                      _ujob("Publish the release (new version on main)", t(6), t(10), t(11))]}
+    assert [U.mode_of(r) for r in (full, lane, reuse)] == ["full", "lane", "reuse"]
+    from datetime import datetime, timezone
+    now = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
+    run_m, queue_m, n = U.job_stats(lane, now)
+    assert n == 4 and run_m == 1 + 6 + 0 + 1 and queue_m == 1 + 1 + 7 + 0
+    longest, chain, length = U.merge_wait(reuse)
+    assert longest == 4 and chain == 1 + 3 + 4 and length == 11     # every single job of main's chain waits again
+    assert U.task_of(full) == "0123"
+    import io
+    out = io.StringIO()
+    res = U.report([full, lane, reuse], out)
+    assert res["tasks"]["0123"]["full_tag"] == 1 and res["modes"]["lane"]["cancelled_runs"] == 1
+    assert "| lane |" in out.getvalue() and "Merge path" in out.getvalue()
+
+
+def test_usage_reads_the_version_claims_from_main(tmp_path):
+    import subprocess
+    from datetime import datetime, timezone
+    U = _usage()
+    g = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)   # noqa: E731
+    g("init", "-q", "-b", "main")
+    g("config", "user.email", "t@example.com")
+    g("config", "user.name", "t")
+    (tmp_path / "tasks").mkdir()
+    for subject, text in (("Version claim: 0.2.290 for task 0400", "a"), ("Version claim: free again (task 0400, "
+                          "0.2.290)", "b"), ("Version claim: no version for task 0401", "c")):
+        (tmp_path / "tasks" / "MERGING.md").write_text(text)
+        g("add", "-A")
+        g("commit", "-q", "-m", subject)
+    cwd = os.getcwd()
+    os.chdir(tmp_path)
+    try:
+        rows = U.claims(datetime(2020, 1, 1, tzinfo=timezone.utc), ref="main")
+    finally:
+        os.chdir(cwd)
+    assert [(c["task"], c["version"], c["freed"] is not None) for c in rows] == \
+        [("0400", "0.2.290", True), ("0401", "", False)]
+
+
+def test_claim_holders_full_run_is_on_the_merge_path():
+    """Task 0466 point 7: the claim holder's full run (its last push had to run full) gets every job at once, like its
+    catch-up; a full run of another branch, a lane run of the claim holder and a full run with no claim stay work in
+    progress, and wip_runs keeps leaving the claim holder's runs out."""
+    P = _pre()
+    claim = {"version": "0.2.302", "task": "0432", "branch": "task/0432-x", "when": "30 Nov 18:00"}
+    merge, why = P.on_merge_path("push", "refs/heads/task/0432-x", "full", claim)
+    assert merge and "full run of task 0432" in why
+    assert not P.on_merge_path("push", "refs/heads/task/0433-y", "full", claim)[0]
+    assert not P.on_merge_path("push", "refs/heads/task/0432-x", "lane", claim)[0]
+    assert not P.on_merge_path("push", "refs/heads/task/0432-x", "full", None)[0]      # [full run] before the claim
+    runs = {"in_progress": [{"id": 1, "head_branch": "task/0432-x"}, {"id": 2, "head_branch": "task/0433-y"}],
+            "queued": []}
+    api = lambda path: {"workflow_runs": runs["queued" if "status=queued" in path else "in_progress"]}
+    assert P.wip_runs("9", claim, api=api) == 2                       # this run + task/0433-y, not the claim holder
+
+
+def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
+    """Point 2: main and the claim holder's catch-up are never capped; work in progress shares what the reserve
+    leaves, at least WIP_MIN, at most WIP_MAX jobs at once."""
+    P = _pre()
+    claim = {"version": "0.2.290", "task": "0400", "branch": "task/0400-x", "when": "29 Nov 18:00"}
+    assert P.on_merge_path("push", "refs/heads/main", "reuse", claim)[0]
+    assert P.on_merge_path("push", "refs/heads/task/0400-x", "catchup", claim)[0]
+    assert not P.on_merge_path("push", "refs/heads/task/0401-y", "catchup", claim)[0]   # no claim: work in progress
+    assert not P.on_merge_path("push", "refs/heads/task/0400-x", "lane", claim)[0]      # building, even with the claim
+    assert not P.on_merge_path("pull_request", "refs/pull/1/merge", "full", None)[0]
+    assert P.share(True, claim, 10) == 0
+    assert P.share(False, claim, 1) == P.WIP_MAX
+    assert P.share(False, claim, 10) == P.WIP_MIN                     # 10 tasks building: 2 jobs each
+    assert P.share(False, None, 3) == (P.SLOTS - P.IDLE_RESERVE) // 3
+    assert P.share(False, claim, 3) < P.share(False, None, 3)         # a claim keeps more slots free
+    n = 10
+    assert n * P.share(False, claim, n) <= P.SLOTS - P.MERGE_RESERVE           # the reserve stays free
+
+
+def test_split_width_shares_a_run_over_its_matrices():
+    P = _pre()
+    sizes = {"pytest": 10, "demo": 1, "realapp": 8, "windows": 2}
+    w = P.split_width(6, sizes)
+    assert sum(w.values()) == 6 and all(v >= 1 for v in w.values()) and w["pytest"] >= w["realapp"] >= w["demo"]
+    assert P.split_width(0, sizes) == sizes                          # merge path: everything at once
+    assert P.split_width(40, sizes) == sizes
+    w = P.split_width(2, {"pytest": 3, "demo": 0, "realapp": 1, "windows": 0})
+    assert w == {"pytest": 1, "demo": 1, "realapp": 1, "windows": 1}   # empty matrices: 1 (their job is skipped)
+    for width in range(1, 25):                                       # never above the width (one each at least)
+        w = P.split_width(width, sizes)
+        assert sum(w.values()) == min(max(width, 4), 21) and all(1 <= w[k] <= sizes[k] for k in sizes)
+
+
+def test_wip_runs_counts_work_in_progress_only():
+    P = _pre()
+    claim = {"version": "0.2.290", "task": "0400", "branch": "task/0400-x", "when": "29 Nov 18:00"}
+    runs = {"in_progress": [{"id": 1, "head_branch": "task/a"}, {"id": 2, "head_branch": "main"},
+                            {"id": 3, "head_branch": "task/0400-x"}, {"id": 9, "head_branch": "task/me"}],
+            "queued": [{"id": 4, "head_branch": "task/b"}, {"id": 1, "head_branch": "task/a"}]}
+
+    def api(path):
+        status = path.split("status=")[1].split("&")[0]
+        return {"workflow_runs": runs[status]}
+    assert P.wip_runs("9", claim, api) == 3                           # me, a, b – not main, not the claim holder
+
+
+def test_workflow_caps_every_test_matrix_by_the_precheck():
+    text = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
+    assert "par: ${{ steps.pre.outputs.par }}" in text
+    for key in ("pytest", "demo", "realapp", "windows"):
+        assert f"max-parallel: ${{{{ fromJSON(needs.precheck.outputs.par).{key} }}}}" in text, key
+    assert 'SELECT="--only $ONLY"' in text and "ONLY: ${{ matrix.group.only }}" in text
+
+
+def test_names_and_strict_names():
+    """Point 3: a module is named by a whole name (matrix_world does not name world.py), first by its use as a module."""
+    G = _groups()
+    assert not G._names("ob.matrix_world.translation", {"world"}) and G._names("the world is round", {"world"})
+    for text in ("from fresing_render.blender import build, world, render", "import world", "world.apply(scene)",
+                 "x = mod('blender.world')", "from fresing_render.blender.world import apply", "see world.py"):
+        assert G._strict(text, {"world", "world.py"}), text
+    for text in ("ob.matrix_world.x", "scene.world.color", "the world is round", "new_world = 1"):
+        assert not G._strict(text, {"world", "world.py"}), text
+
+
+def test_added_only():
+    G = _groups()
+    ok, words = G.added_only("@@ -1 +1,2 @@\n+    from .blender import ops_assets   # task 0357\n"
+                             "-x = a.CLASSES + b.CLASSES\n+x = a.CLASSES + b.CLASSES + ops_assets.CLASSES\n")
+    assert ok and "ops_assets" in words
+    assert not G.added_only("-    update=_old,\n+    update=_new,\n")[0]          # an edit, not an addition
+    assert G.added_only("") == (True, set())
+
+
+def test_lane_plan_additive_shared_files_run_the_named_modules_tests():
+    G = _groups()
+    diff = {"fresing_render/__init__.py": "+    from .blender import measure\n",
+            "fresing_render/blender/props.py": "+    fr_x: bpy.props.BoolProperty(name='X')\n",
+            "fresing_render/blender/ui.py": "-    a = 1\n+    a = 2\n"}
+    plan = G.lane_plan(["fresing_render/__init__.py"], diff_of=diff.get)
+    assert not plan["full"], plan["why"]
+    files = _plan_files(plan)
+    assert "tests/test_measure.py" in files and G.ADDITIVE_TESTS <= files and "tests/test_web3d.py" not in files
+    assert not G.lane_plan(["fresing_render/blender/props.py"], diff_of=diff.get)["full"]
+    assert G.lane_plan(["fresing_render/blender/ui.py"], diff_of=diff.get)["full"]           # an edit: full
+    assert G.lane_plan(["fresing_render/__init__.py"])["full"]                                # no diff: full
+    assert G.catchup_plan(["fresing_render/blender/props.py"], [])["full"]                   # a catch-up: as before
+
+
+def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
+    G = _groups()
+    for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
+                       ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
+                       ("fresing_render/blender/tour.py", "tests/test_tour.py"),
+                       ("tools/ci_precheck.py", "tests/test_ci_tools.py"),
+                       (".github/workflows/tests.yml", "tests/test_ci_tools.py")):
+        plan = G.lane_plan([path])
+        assert not plan["full"] and test in _plan_files(plan) and not plan["realapp"], path
+
+
+def test_lane_plan_windows_only_when_the_change_touches_windows_code():
+    G = _groups()
+    path = "fresing_render/blender/decals.py"                       # has os.name == "nt" somewhere
+    assert G.lane_plan([path])["windows"]                           # no diff: the whole file (as before)
+    plan = G.lane_plan([path], diff_of=lambda f: "+    size = 2\n")
+    assert not plan["windows"] and not plan["build"]
+    plan = G.lane_plan([path], diff_of=lambda f: '+    if os.name == "nt":\n')
+    assert plan["windows"] and plan["build"]
+
+
+def test_lane_plan_follows_importers_of_a_file_no_test_names(tmp_path):
+    G = _groups()
+    root = tmp_path
+    (root / "tools").mkdir()
+    (root / "tests").mkdir()
+    for rel in ("tools/ci_real_app.py", "tools/ci_times.json"):
+        (root / rel).write_text(open(os.path.join(ROOT, rel), encoding="utf-8").read())
+    (root / "tools" / "zz_helper_parts.py").write_text("def rail(): return 1\n")
+    (root / "tools" / "zz_make_model.py").write_text("import zz_helper_parts\n")
+    (root / "tests" / "test_zz_model.py").write_text("import zz_make_model\n")
+    (root / "tests" / "test_other.py").write_text("x = 1\n")
+    plan = G.lane_plan(["tools/zz_helper_parts.py"], str(root))
+    assert not plan["full"] and _plan_files(plan) == {"tests/test_zz_model.py"}
+    assert "which import it" in plan["why"][0]
+    (root / "tools" / "zz_lonely.py").write_text("x = 1\n")
+    assert G.lane_plan(["tools/zz_lonely.py"], str(root))["full"]
+
+
+def test_lane_real_app_tests_are_packed_into_few_jobs():
+    G = _groups()
+    groups = {"machines": ["milling", "cylinder", "linkage", "waycover"], "ui": ["ui1", "spool"]}
+    jobs = {"Linux - real app machines": 16.0, "Linux - real app ui": 6.0}
+    packs = G.pack_real_app({"milling", "linkage", "spool"}, groups, jobs)
+    assert len(packs) == 1 and set(packs[0]["only"].split(",")) == {"milling", "linkage", "spool"}
+    packs = G.pack_real_app({"milling", "cylinder", "linkage", "waycover"}, groups, {"Linux - real app machines": 40.0})
+    assert len(packs) == 4 and all(p["minutes"] <= 10 for p in packs)
+
+
+def test_full_run_warnings_second_full_run_and_a_catchup_would_do(repo):
+    """Point 4: a [full run] where a catch-up would do, and a branch's second [full run], are warned about."""
+    _catchup_repo(repo)
+    P = _pre()
+    runs = _Runs({repo.sha["G"]: "green"})
+    warns = P.full_run_warnings("push", "refs/heads/task", repo.sha["V"], "merge main, version [full run]", runs)
+    assert any("catch-up" in w for w in warns), warns
+    assert not P.full_run_warnings("push", "refs/heads/task", repo.sha["V"], "merge main, version", runs)
+    assert not P.full_run_warnings("push", "refs/heads/main", repo.sha["V"], "x [full run]", runs)
+    repo.git("commit", "-q", "--amend", "-m", "G2 [full run]")            # V itself is now a [full run] commit …
+    repo.commit("W", {"fresing_render/clash.py": "c = 3\n"})               # … and W comes after it
+    warns = P.full_run_warnings("push", "refs/heads/task", repo.sha["W"], "fix [full run]", _Runs({}))
+    assert any("number 2" in w for w in warns), warns
+
+
+def test_claim_quiet_warns_when_a_green_claim_sits():
+    """Point 4b: the claim held > 20 min after its branch's run went green, and main lacks it → a warning."""
+    S = _status()
+    from datetime import datetime, timezone
+    claim = {"version": "0.2.287", "task": "0389", "branch": "task/0389-x", "when": "29 Nov 16:10"}
+    state = {"conclusion": "success", "status": "completed", "updated": "2026-11-29T14:32:00Z", "cmp": "diverged"}
+
+    def api(path):
+        if "/compare/" in path:
+            return {"status": state["cmp"]}
+        return {"workflow_runs": [{"head_branch": "task/0389-x", "created_at": "2026-11-29T14:10:00Z",
+                                   "updated_at": state["updated"], "status": state["status"],
+                                   "conclusion": state["conclusion"], "head_sha": "abc"}]}
+    now = datetime(2026, 11, 29, 15, 35, tzinfo=timezone.utc)
+    w = S.claim_quiet(claim, now, api)
+    assert "0389" in w and "63 min ago" in w
+    assert not S.claim_quiet(claim, datetime(2026, 11, 29, 14, 45, tzinfo=timezone.utc), api)   # 13 min: fine
+    state["cmp"] = "ahead"
+    assert not S.claim_quiet(claim, now, api)                       # main has it: only the unclaim is left
+    state.update(cmp="diverged", conclusion="failure")
+    assert not S.claim_quiet(claim, now, api)                       # red: the session has work
+    assert not S.claim_quiet(None, now, api)
+
+
+def test_wait_stays_under_a_tool_calls_ten_minutes_and_says_call_again():
+    S = _status()
+    assert S.WAIT_CALL_MIN < 10 and "call `python3 tools/ci_status.py --wait` again" in S.still_running_note()
+    text = open(os.path.join(ROOT, "tools", "ci_status.py"), encoding="utf-8").read()
+    assert "90 * 60" not in text and "WAIT_CALL_MIN" in text
+
+
+def test_claude_md_has_the_merge_rules():
+    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "never ends its turn while it holds the version claim" in text and "WAITING FOR YOU:" in text
+    assert "ONE `[full run]`" in text and "tools/ci_usage.py" in text
+
+
+def test_claim_of_a_task_with_a_letter_is_read():
+    """0381a's claim line was not read (task \\d{4} only): the precheck would have counted the claim as free."""
+    S = _status()
+    c = S.read_claim("0.2.290 · task 0381a · task/0381a-hide-viewport · claimed 29 Nov 16:20")
+    assert c and c["task"] == "0381a" and S._current_task("task/0381a-hide-viewport") == "0381a"
+
+
+# ---------------------------------------------------------------------------------------------- task 0466: helper runs
+
+def _helper():
+    import ci_helper
+    return ci_helper
+
+
+PLAN = {"pytest": [{"name": str(i), "files": f"tests/test_{i}.py", "selftest": i == 8} for i in range(1, 11)],
+        "demo": [{"name": "demo 1", "files": "tests/test_demo_project.py"}],
+        "realapp": [{"name": n} for n in ("pccheck", "tour", "ui", "scenes")],
+        "par": {"pytest": 2, "demo": 1, "realapp": 1}}       # a narrow run: it started with 4 of its 15 jobs at once
+NOW = "2026-11-30T17:30:00Z"
+
+
+def _hjob(name, status="queued", conclusion=None, runner="", started=None, created="2026-11-30T16:30:15Z", steps=None,
+         jid=None):
+    return {"id": jid or abs(hash(name)) % 10 ** 9, "name": name, "status": status, "conclusion": conclusion,
+            "runner_name": runner, "created_at": created, "started_at": started or created, "steps": steps or []}
+
+
+def _hrun(rid, branch, sha="s" * 40, event="push", status="queued", conclusion=None, title="x",
+         created="2026-11-30T16:29:00Z"):
+    return {"id": rid, "head_branch": branch, "head_sha": sha, "event": event, "status": status,
+            "conclusion": conclusion, "display_title": title, "created_at": created}
+
+
+class FakeGitHub:
+    """GitHub's answers for the sweep and the job step: runs going, every run's jobs, runs by commit, branch heads."""
+
+    def __init__(self, runs, jobs, heads=None, extra=None, compare=None):
+        self.runs, self.jobs, self.heads, self.extra = runs, jobs, heads or {}, extra or {}
+        self.compare = compare or ["fresing_render/x.py"]
+        self.calls = []
+
+    def __call__(self, path):
+        self.calls.append(path)
+        if "/runs?status=" in path:
+            st = path.split("status=")[1].split("&")[0]
+            return {"workflow_runs": [r for r in self.runs if r["status"] == st]}
+        if "runs?head_sha=" in path:
+            sha = path.split("head_sha=")[1].split("&")[0]
+            return {"workflow_runs": [r for r in self.runs + list(self.extra.values()) if r["head_sha"] == sha]}
+        if path.endswith("/jobs?per_page=100"):
+            return {"jobs": self.jobs[int(path.split("/runs/")[1].split("/")[0])]}
+        if "/actions/jobs/" in path:
+            jid = int(path.rsplit("/", 1)[1])
+            return dict(next(j for js in self.jobs.values() for j in js if j["id"] == jid))
+        if "/compare/" in path:
+            return {"files": [{"filename": f} for f in self.compare]}
+        if "/branches/" in path:
+            b = path.split("/branches/")[1]
+            return {"commit": {"sha": self.heads.get(b, "s" * 40)}}
+        if "/actions/runs/" in path:
+            rid = int(path.rsplit("/", 1)[1])
+            return next(r for r in self.runs + list(self.extra.values()) if r["id"] == rid)
+        raise AssertionError(path)
+
+
+def _busy(n, rid_jobs):
+    """n running jobs (with a runner)."""
+    return [_hjob(f"Linux - real app busy{i}", "in_progress", runner=f"GitHub Actions {i}", jid=10 ** 6 + i)
+            for i in range(n)] + rid_jobs
+
+
+def _held_run(rid, branch, n_running=2, held_names=None, sha="s" * 40):
+    """A narrow run: two jobs running, the rest of PLAN held back."""
+    H = _helper()
+    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
+    held_names = names[n_running:] if held_names is None else held_names
+    jobs = [_hjob("Precheck (version, counts, groups; picks the mode)", "completed", "success", runner="r")]
+    jobs += [_hjob(n, "in_progress", runner=f"r{i}", started="2026-11-30T16:31:00Z") for i, n in enumerate(names[:n_running])]
+    jobs += [_hjob(n) for n in held_names]
+    return _hrun(rid, branch, sha=sha), jobs
+
+
+AVAIL = ["Linux - test suite " + str(i) for i in range(5, 8)] + ["Linux - test suite 8 + packaged self-test",
+         "Linux - test suite 9", "Linux - test suite 10", "Linux - real app tour", "Linux - real app ui",
+         "Linux - real app scenes"]       # held, less what the run starts next itself (pytest 3, 4; demo 1; pccheck)
+
+
+def _now():
+    from datetime import datetime
+    return datetime.fromisoformat(NOW.replace("Z", "+00:00"))
+
+
+def test_plan_line_is_read_back_from_a_log_with_time_stamps():
+    H = _helper()
+    line = H.plan_line(dict(PLAN, windows=[{"name": "A"}], build=True), dict(PLAN["par"], windows=1))
+    log = f"2026-11-30T16:29:59.1234567Z MODE: full\n2026-11-30T16:29:59.2Z {line}\n2026-11-30T16:30:00Z done\n"
+    assert H.read_plan(log) == PLAN                                  # only the three Linux kinds and their widths
+    assert H.narrow(PLAN) and not H.narrow(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))
+    assert not H.narrow(H.read_plan(H.plan_line(PLAN)))              # no widths given: every job at once
+    assert H.read_plan("no plan here") is None and H.read_plan("x PLAN: {broken") is None
+    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
+    assert "Linux - test suite 8 + packaged self-test" in names and "Linux - test suite demo 1" in names
+    assert names[-1] == "Linux - real app scenes" and len(names) == 15
+
+
+def test_sweep_starts_a_helper_for_the_held_jobs_when_slots_are_free():
+    H = _helper()
+    r, jobs = _held_run(1, "task/a")
+    api = FakeGitHub([r, _hrun(9, "task/b", sha="b" * 40, status="in_progress")], {1: jobs, 9: _busy(10, [])})
+    lines, start, cancel = H.sweep(api, None, _now(), log_of=lambda js: "PLAN: " + __import__("json").dumps(PLAN))
+    assert not cancel and len(start) == 1
+    s = start[0]
+    assert s["run"] == "1" and s["branch"] == "task/a" and s["sha"] == "s" * 40
+    assert s["groups"] == AVAIL                                       # 40 - 6 - 12 running = 22 free: all 9 it can take
+    assert any("22 of 40 slots free" in ln for ln in lines) and any("helper run with 9" in ln for ln in lines)
+    assert H.to_take(PLAN, set(AVAIL) | {"Linux - test suite 3"}, 4) == [
+        "Linux - test suite 9", "Linux - test suite 10", "Linux - real app ui", "Linux - real app scenes"]
+
+
+def test_sweep_gives_the_last_held_groups_when_slots_are_few_and_shares_oldest_first():
+    import json
+    H = _helper()
+    r1, j1 = _held_run(1, "task/a")
+    r2, j2 = _held_run(2, "task/b", sha="b" * 40)
+    r2["created_at"] = "2026-11-30T16:40:00Z"
+    api = FakeGitHub([r1, r2, _hrun(9, "task/c", sha="c" * 40, status="in_progress")],
+                     {1: j1, 2: j2, 9: _busy(22, [])}, heads={"task/b": "b" * 40})
+    lines, start, _c = H.sweep(api, None, _now(), log_of=lambda js: "PLAN: " + json.dumps(PLAN))
+    # 40 - 6 - 26 running = 8 free: run 1 (oldest) gets the last 8 of what it does not start next, every matrix in turn
+    assert [s["run"] for s in start] == ["1"] and start[0]["groups"] == AVAIL[1:]
+    assert any("run 2" in ln and "only 0 slots free" in ln for ln in lines)
+
+
+def test_sweep_starts_nothing_for_few_held_jobs_stale_runs_and_runs_with_a_helper():
+    import json
+    H = _helper()
+    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
+    log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
+    r, j = _held_run(1, "task/a", held_names=names[2:4])            # 2 held: too few
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=log)
+    assert not start and any("fewer than 3" in ln for ln in lines)
+    r, j = _held_run(1, "task/a")                                   # the branch moved on: stale
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, heads={"task/a": "n" * 40}), None, _now(), log_of=log)
+    assert not start and any("newer commit" in ln for ln in lines)
+    helper = _hrun(5, "task/a", event="workflow_dispatch", status="completed", conclusion="success",
+                  title="Helper for run 1")                         # one helper per commit, also a finished one
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, extra={5: helper}), None, _now(), log_of=log)
+    assert not start and any("helper already" in ln for ln in lines)
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, heads={"task/a": "n" * 40}, compare=["TASKS.md", "tasks/x.md"]),
+                               None, _now(), log_of=log)    # a report push: a helper would test THAT commit – none
+    assert not start
+    wide = lambda js: "PLAN: " + json.dumps(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))   # noqa: E731
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=wide)
+    assert not start and any("every job at once" in ln for ln in lines)       # queued for runners, not by its width
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=lambda js: "")    # an older run: no plan
+    assert not start and any("no plan" in ln for ln in lines)
+    young = [dict(x, created_at=NOW) if x["status"] == "queued" else x for x in j]   # queued a moment: not held yet
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: young}), None, _now(), log_of=log)
+    assert not start and any("no run has jobs held back" in ln for ln in lines)
+
+
+def test_sweep_keeps_the_merge_path_first():
+    """Point 3: no helper while main, the claim holder's catch-up or a run by hand waits for a job; the claim's bigger
+    reserve leaves fewer slots to helpers; merge-path runs never get a helper themselves."""
+    import json
+    H = _helper()
+    log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
+    claim = {"version": "0.2.302", "task": "0432", "branch": "task/claim", "when": "30 Nov 17:27"}
+    r, j = _held_run(1, "task/a")
+    for merge_run in (_hrun(7, "main", sha="m" * 40), _hrun(7, "task/claim", sha="c" * 40),
+                      _hrun(7, "task/x", sha="x" * 40, event="workflow_dispatch", title="by hand")):
+        api = FakeGitHub([r, merge_run], {1: j, 7: [_hjob("Linux - test suite 1", created=NOW)]})
+        lines, start, _c = H.sweep(api, claim, _now(), log_of=log)
+        assert not start and any("merge path" in ln and "waits" in ln for ln in lines), merge_run
+        held_long = FakeGitHub([r, merge_run], {1: j, 7: [_hjob("Linux - test suite 1", "in_progress", runner="m"),
+                                                          _hjob("Linux - test suite 2")]})     # held by its own width
+        assert H.sweep(held_long, claim, _now(), log_of=log)[1], merge_run
+        wide = lambda js: "PLAN: " + json.dumps(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))  # noqa: E731
+        lines, start, _c = H.sweep(held_long, claim, _now(), log_of=wide)  # every job at once: 4 min for a runner
+        assert not start and any("waits for a runner" in ln for ln in lines), merge_run
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), claim, _now(), log_of=log)
+    assert start and len(start[0]["groups"]) == 9 and any("reserve 16" in ln for ln in lines)
+    lines, start, _c = H.sweep(FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(16, [])}),
+                               claim, _now(), log_of=log)
+    assert start and len(start[0]["groups"]) == 40 - 16 - 18       # what the reserve leaves
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=log, own_width=30)
+    assert not start and any("starts 30 jobs itself" in ln for ln in lines)   # a precheck leaves room for its own jobs
+    young = _hrun(8, "x", sha="x" * 40, status="queued")              # 17 jobs queued a moment ago: about to start
+    lines, start, _c = H.sweep(FakeGitHub([r, young], {1: j, 8: [_hjob(f"Linux - real app y{i}", created=NOW, jid=i)
+                                                                   for i in range(17)]}), claim, _now(), log_of=log)
+    assert len(start[0]["groups"]) == 40 - 16 - 2 - 17
+    held_main, jm = _held_run(1, "main")                            # main itself never gets a helper
+    assert not H.sweep(FakeGitHub([held_main], {1: [x for x in jm if x["status"] != "queued"]}), None, _now(),
+                       log_of=log)[1]
+    # a run that started narrow as work in progress, before its task took the claim: it is helped, and first
+    older, jo = _held_run(1, "task/a")
+    narrow, jn = _held_run(2, "task/claim", sha="c" * 40)
+    narrow["created_at"] = "2026-11-30T17:00:00Z"
+    api = FakeGitHub([older, narrow, _hrun(8, "x", status="in_progress")], {1: jo, 2: jn, 8: _busy(4, [])},
+                     heads={"task/claim": "c" * 40})
+    lines, start, _c = H.sweep(api, claim, _now(), log_of=log)
+    assert [s["run"] for s in start] == ["2", "1"]                  # 40 - 16 - 8 running = 16 free
+    assert len(start[0]["groups"]) == 9 and len(start[1]["groups"]) == 7
+
+
+def test_sweep_without_github_starts_nothing_and_cancels_a_helper_whose_run_was_cancelled():
+    import json
+    H = _helper()
+
+    def down(path):
+        raise RuntimeError("HTTP 502")
+    lines, start, cancel = H.sweep(down, None, _now())
+    assert not start and not cancel and "not reachable" in lines[0]
+    helper = _hrun(5, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
+    gone = _hrun(1, "task/a", status="completed", conclusion="cancelled")
+    lines, start, cancel = H.sweep(FakeGitHub([helper], {5: []}, extra={1: gone}), None, _now(),
+                                   log_of=lambda js: "PLAN: " + json.dumps(PLAN))
+    assert cancel == ["5"] and not start
+    going = dict(gone, status="in_progress", conclusion=None)          # its branch moved on: the helper is stale
+    lines, start, cancel = H.sweep(FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40}), None,
+                                   _now(), log_of=lambda js: "")
+    assert cancel == ["5"] and any("moved on" in ln for ln in lines)
+    api = FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40}, compare=["TASKS.md"])
+    assert not H.sweep(api, None, _now(), log_of=lambda js: "")[2]    # a report push: the helper goes on
+
+    def no_compare(path, base=FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40})):
+        if "/compare/" in path:
+            raise RuntimeError("HTTP 502")
+        return base(path)
+    assert not H.sweep(no_compare, None, _now(), log_of=lambda js: "")[2]   # not sure: never stopped
+    posted = []
+    H.do_sweep(FakeGitHub([helper], {5: []}, extra={1: gone}), None, post=lambda p, b=None: posted.append((p, b)) or True,
+               now=_now())
+    assert posted == [(f"repos/{H.P.REPO}/actions/runs/5/cancel", None)]
+
+
+def test_do_sweep_dispatches_the_helper_on_the_runs_branch_with_its_commit_and_groups():
+    import json
+    H = _helper()
+    r, j = _held_run(1, "task/a")
+    posted = []
+    H.do_sweep(FakeGitHub([r], {1: j}), None, post=lambda p, b=None: posted.append((p, b)) or True, now=_now(),
+               log_of=lambda js: "PLAN: " + json.dumps(PLAN))
+    (path, body), = posted
+    assert path.endswith("/actions/workflows/tests.yml/dispatches") and body["ref"] == "task/a"
+    assert body["inputs"]["helper_for"] == "1" and body["inputs"]["sha"] == "s" * 40
+    assert json.loads(body["inputs"]["groups"]) == AVAIL
+
+
+def test_helper_plan_takes_its_groups_from_the_helped_runs_plan():
+    import json
+    H = _helper()
+    r, j = _held_run(1, "task/a")
+    r["status"] = "in_progress"
+    want = ["Linux - test suite 9", "Linux - real app scenes", "Linux - test suite demo 1"]
+    log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
+    api = FakeGitHub([r], {1: j})
+    mode, why, plan = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", api, log_of=log)
+    assert mode == "helper" and "3 of its held groups" in why and "32 slots free now" in why
+    assert [g["name"] for g in plan["pytest"]] == ["9"] and [g["name"] for g in plan["demo"]] == ["demo 1"]
+    assert [g["name"] for g in plan["realapp"]] == ["scenes"] and plan["pytest"][0]["files"] == "tests/test_9.py"
+    assert H.helper_plan("1", "s" * 40, json.dumps(want), "n" * 40, "5", api, log_of=log)[0] == "stale"  # moved on
+    busy = FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(31, [])})   # 40 - 6 - 33 = 1 free now
+    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", busy, log_of=log)
+    assert m == "stale" and "only 1 slots free now" in why
+    busy = FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(30, [])})   # 2 free: 2 of 3 is too few
+    assert H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", busy, log_of=log)[0] == "stale"
+    main_waits = FakeGitHub([r, _hrun(7, "main", sha="m" * 40)], {1: j, 7: [_hjob("Linux - test suite 1", created=NOW)]})
+    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", main_waits, log_of=log, now=_now())
+    assert m == "stale" and "merge path" in why
+    other = _hrun(4, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
+    api2 = FakeGitHub([r, other], {1: j})
+    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", api2, log_of=log)
+    assert m == "stale" and "run 4 helps this commit already" in why     # a second helper does nothing
+    r2 = dict(r, status="completed", conclusion="success")
+    assert H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", FakeGitHub([r2], {1: j}), log_of=log)[0] \
+        == "stale"
+    assert H.helper_plan("1", "s" * 40, json.dumps(["Linux - real app nope"]), "s" * 40, "5", api, log_of=log)[0] \
+        == "stale"
+
+
+TEST_STEP = "Test suite (pytest, this group's files)"
+
+
+def test_a_job_takes_its_twins_result_or_runs_whoever_started_first():
+    """Point 2: a group runs once – in whichever run started it first; the original run's job carries the result."""
+    H = _helper()
+    D = H.decide_job
+    orig, helper = _hrun(1, "task/a", status="in_progress"), _hrun(5, "task/a", event="workflow_dispatch",
+                                                                   status="in_progress", title="Helper for run 1")
+    me = _hjob("Linux - test suite 9", "in_progress", runner="r", started="2026-11-30T17:00:00Z")
+    early = dict(_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T16:50:00Z"))
+    late = dict(_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T17:05:00Z"))
+    green = _hjob("Linux - test suite 9", "completed", "success", runner="h",
+                 steps=[{"name": TEST_STEP, "conclusion": "success"}])
+    red = _hjob("Linux - test suite 9", "completed", "failure", runner="h",
+               steps=[{"name": TEST_STEP, "conclusion": "failure"}])
+    setup_broke = _hjob("Linux - test suite 9", "completed", "failure", runner="h",
+                       steps=[{"name": "Install packages", "conclusion": "failure"}, {"name": TEST_STEP,
+                                                                                      "conclusion": "skipped"}])
+    handed_back = _hjob("Linux - test suite 9", "completed", "success", runner="h",
+                       steps=[{"name": TEST_STEP, "conclusion": "skipped"}])
+    # the original run's job
+    assert D("x", me, None, False, None)[0] == "run"                              # no helper
+    assert D("x", me, _hjob("Linux - test suite 9"), False, helper)[0] == "run"     # helper's job not started
+    assert D("x", me, early, False, helper)[0] == "wait"                          # helper started it first
+    assert D("x", me, late, False, helper)[0] == "run"                            # this job was first
+    assert D("x", me, green, False, helper)[0] == "skip"
+    assert D("x", me, red, False, helper)[0] == "fail"
+    assert D("x", me, setup_broke, False, helper)[0] == "run"                     # its tests never ran
+    assert D("x", me, handed_back, False, helper)[0] == "run"
+    for concl, step in (("cancelled", "cancelled"), ("failure", "cancelled"), ("timed_out", "skipped")):
+        broken = _hjob("Linux - test suite 9", "completed", concl, runner="h", steps=[{"name": TEST_STEP,
+                                                                                         "conclusion": step}])
+        assert D("x", me, broken, False, helper)[0] == "run", concl     # cancelled, lost runner, setup hung: no red
+    hung = _hjob("Linux - test suite 9", "completed", "timed_out", runner="h",
+                 steps=[{"name": TEST_STEP, "conclusion": "cancelled"}])
+    assert D("x", me, hung, False, helper)[0] == "fail"                 # the tests themselves hung
+    assert D("x", me, green, False, helper, attempt=2)[0] == "run"                # a re-run runs itself
+    # the helper's job
+    mine = dict(late)
+    first = dict(early, _original=True)
+    assert D("x", mine, dict(_hjob("Linux - test suite 9"), _original=True), True, orig)[0] == "run"   # still held
+    assert D("x", mine, first, True, orig)[0] == "skip"                            # handed back
+    assert D("x", dict(early), dict(late, _original=True), True, orig)[0] == "run"
+    same = "2026-11-30T17:00:00Z"
+    tie_o = dict(_hjob("Linux - test suite 9", "in_progress", runner="r", started=same), _original=True)
+    tie_h = _hjob("Linux - test suite 9", "in_progress", runner="h", started=same)
+    assert D("x", tie_h, tie_o, True, orig)[0] == "skip" and D("x", tie_o, tie_h, False, helper)[0] == "run"  # one runs
+    gone = dict(orig, status="completed", conclusion="cancelled")
+    assert D("x", mine, dict(_hjob("Linux - test suite 9"), _original=True), True, gone)[0] == "skip"
+
+
+def test_job_step_waits_for_the_helper_and_falls_back_to_running():
+    H = _helper()
+    orig = _hrun(1, "task/a", status="in_progress")
+    helper = _hrun(5, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
+    me = _hjob("Linux - test suite 9", "in_progress", runner="r", started="2026-11-30T17:00:00Z", jid=1)
+    states = [_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T16:50:00Z", jid=2),
+              _hjob("Linux - test suite 9", "completed", "success", runner="h", started="2026-11-30T16:50:00Z", jid=2,
+                   steps=[{"name": TEST_STEP, "conclusion": "success"}])]
+    jobs = {1: [me], 5: [states[0]]}
+    api = FakeGitHub([orig, helper], jobs)
+    slept, said = [], []
+
+    def sleep(s):
+        slept.append(s)
+        jobs[5] = [states[1]]
+    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", api, sleep, said.append) == "skip"
+    assert slept == [H.POLL] and "waiting" in said[0] and "passed in helper run 5" in said[-1]
+    assert sum("/actions/jobs/" in c for c in api.calls) == 1             # one call per look while waiting
+
+    from datetime import datetime, timezone
+    cancelled = _hjob("Linux - test suite 9", "completed", "cancelled", runner="h", started="2026-11-30T16:50:00Z", jid=2,
+                      steps=[{"name": TEST_STEP, "conclusion": "cancelled"}])
+    for at, group_min, want in ((datetime(2026, 11, 30, 17, 5, tzinfo=timezone.utc), 0, "run"),   # 35 of 40 min left
+                                (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), 7, "run"),    # 15 left, a 7-min group
+                                (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), 0, "fail"),   # 15 left, unknown group
+                                (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), 20, "fail")):  # 15 left, 20-min group
+        jobs = {1: [me], 5: [states[0]]}
+
+        def sleep2(s, jobs=jobs):
+            jobs[5] = [cancelled]
+        said = []
+        assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", FakeGitHub([orig, helper], jobs), sleep2,
+                          said.append, timeout_min=40, now=lambda at=at: at, group_min=group_min) == want, (at, group_min)
+    assert "re-run this job" in said[-1]
+
+    errors = {"n": 0}
+
+    def flaky(path, base=FakeGitHub([orig, helper], {1: [me], 5: [states[0]]})):
+        if "/actions/jobs/" in path:
+            errors["n"] += 1
+            raise RuntimeError("HTTP 502")
+        return base(path)
+    said = []
+    early = datetime(2026, 11, 30, 17, 1, tzinfo=timezone.utc)
+    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", flaky, lambda s: None, said.append,
+                      now=lambda: early) == "run"
+    assert errors["n"] == H.ERRORS_FOR // H.POLL                          # it rode out errors for 10 min first
+
+    def down(path):
+        raise RuntimeError("HTTP 403 rate limit")
+    said = []
+    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", down, sleep, said.append) == "run"
+    assert "runs its tests" in said[-1]
+    # in the helper: the original run has not started the group yet
+    jobs = {1: [_hjob("Linux - test suite 9")], 5: [states[0]]}
+    assert H.job_step("Linux - test suite 9", "5", "s" * 40, "1", 1, "h", FakeGitHub([orig, helper], jobs),
+                      sleep, said.append) == "run"
+
+
+def test_job_step_main_writes_the_output_and_fails_on_a_red_twin(tmp_path, monkeypatch):
+    H = _helper()
+    out, summ = tmp_path / "out", tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    for what, code, run in (("skip", 0, "false"), ("fail", H.FAILED, "false"), ("run", 0, "true")):
+        out.write_text("")
+        monkeypatch.setattr(H, "job_step", lambda *a, w=what, **k: (k["out"]("why"), w)[1])
+        assert H.main(["--job", "Linux - test suite 9"]) == code
+        assert out.read_text() == f"run={run}\n"
+
+
+def test_helper_runs_prove_nothing_and_are_never_the_merge_path():
+    P = _pre()
+    run = {"id": 5, "status": "completed", "conclusion": "success"}
+    jobs = [{"name": "Build the Windows installer zip", "conclusion": "success"},
+            {"name": "Tests - verdict (helper run - its groups count in run 1)", "conclusion": "success"}]
+    ok, why = P.run_is_proven(run, jobs)
+    assert not ok and "helper run" in why
+    assert not P.run_is_proven(run, jobs[1:])[0]                                  # no build either
+    assert not P.on_merge_path("workflow_dispatch", "refs/heads/task/a", "helper", None)[0]
+    assert P.on_merge_path("workflow_dispatch", "refs/heads/task/a", "full", None)[0]    # by hand: as before
+
+
+def test_status_points_from_a_run_to_its_helper_and_records_no_taken_minutes():
+    S = _status()
+    run = {"id": 1, "head_sha": "s" * 40, "event": "push", "display_title": "x"}
+    helper = {"id": 5, "event": "workflow_dispatch", "display_title": "Helper for run 1", "status": "completed",
+              "conclusion": "success"}
+    notes = S.helper_notes(run, lambda p: {"workflow_runs": [helper, dict(helper, display_title="Helper for run 2")]})
+    assert len(notes) == 1 and "Helper run 5" in notes[0]
+    assert "count in run 1" in S.helper_notes(helper)[0]
+    taken = {"steps": [{"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+                        "conclusion": "success"}, {"name": TEST_STEP, "conclusion": "skipped"}]}
+    ran = {"steps": [taken["steps"][0], {"name": TEST_STEP, "conclusion": "success"}]}
+    assert S.taken_from_twin(taken) and not S.taken_from_twin(ran) and not S.taken_from_twin({"steps": []})
+    # the run of a commit is never its helper: a helper alone on a commit (or beside the push run) is not read
+    push = {"id": 1, "head_sha": "s" * 40, "head_branch": "task/c", "event": "push", "display_title": "x",
+            "created_at": "2026-11-30T17:00:00Z"}
+    hl = dict(helper, head_sha="s" * 40, head_branch="task/c", created_at="2026-11-30T17:10:00Z")
+    import types
+    old = S.gh
+    try:
+        for runs, want in (([push, hl], 1), ([hl], None)):
+            S.gh = lambda p, raw=False, runs=runs: {"workflow_runs": runs}
+            got = S.find_run(types.SimpleNamespace(run=None, sha="s" * 40, branch="task/c"))
+            assert (got or {}).get("id") == want
+    finally:
+        S.gh = old
+    # a helper that went green before its run is not "the claim holder's run went green" (task 0400's warning)
+    from datetime import datetime, timezone
+    claim = {"version": "0.2.302", "task": "0432", "branch": "task/c", "when": "30 Nov 17:27"}
+    orig = {"id": 1, "head_branch": "task/c", "event": "push", "status": "in_progress", "conclusion": None,
+            "created_at": "2026-11-30T17:00:00Z", "head_sha": "s"}
+    h = dict(helper, head_branch="task/c", created_at="2026-11-30T17:10:00Z", updated_at="2026-11-30T17:20:00Z",
+             head_sha="s")
+    assert not S.claim_quiet(claim, datetime(2026, 11, 30, 18, 30, tzinfo=timezone.utc),
+                             lambda p: {"workflow_runs": [orig, h]})
+
+
+def _workflow_text():
+    with open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _wf_job(text, job):
+    """(the job's header lines, its steps as text blocks) – plain text, no YAML reader on the test machines."""
+    import re
+    lines = text.split("\n")
+    a = lines.index(f"  {job}:")
+    b = next(n for n in range(a + 1, len(lines)) if re.match(r"^  [a-z][\w-]*:$", lines[n]) or n == len(lines) - 1)
+    block = lines[a:b]
+    starts = [n for n, ln in enumerate(block) if ln.startswith("      - ")]
+    steps = ["\n".join(block[x:y]) for x, y in zip(starts, starts[1:] + [len(block)])]
+    return "\n".join(block[:starts[0]] if starts else block), steps
+
+
+def _field(head, key):
+    return next(ln.split(f"{key}: ", 1)[1] for ln in head.split("\n") if ln.startswith(f"    {key}: "))
+
+
+def test_workflow_test_jobs_ask_their_twin_first_and_skip_everything_after_it():
+    text = _workflow_text()
+    H = _helper()
+    for job in ("suite", "demo", "real-app"):
+        head, steps = _wf_job(text, job)
+        assert '"helper"]' in _field(head, "if")
+        i = next(n for n, st in enumerate(steps) if "id: reuse" in st)
+        assert f"JOB_NAME: {_field(head, 'name')}\n" in steps[i], job                 # the job's own name
+        assert 'python3 tools/ci_helper.py --job "$JOB_NAME" && exit 0 || rc=$?' in steps[i]
+        assert f'[ "$rc" = {H.FAILED} ] && exit 1' in steps[i]
+        assert "Start the clock" in steps[0] and steps[1].startswith("      - uses: actions/checkout@v7") and i == 2
+        for st in steps[i + 1:]:
+            if "- name: Minutes" in st:
+                continue
+            ifs = [ln for ln in st.split("\n") if ln.startswith("        if: ")]
+            assert len(ifs) == 1 and "steps.reuse.outputs.run != 'false'" in ifs[0], (job, st.split("\n")[0])
+    # the names the helper rebuilds are the ones tests.yml gives
+    name = lambda job: _field(_wf_job(text, job)[0], "name")                     # noqa: E731
+    assert H.job_name("pytest", {"name": "8", "selftest": True}) == name("suite").replace(
+        "${{ matrix.group.name }}", "8").replace("${{ matrix.group.selftest && ' + packaged self-test' || '' }}",
+                                                 " + packaged self-test")
+    assert H.job_name("realapp", {"name": "ui"}) == name("real-app").replace("${{ matrix.group.name }}", "ui")
+    assert H.job_name("demo", {"name": "demo 1"}) == name("demo").replace("${{ matrix.group.name }}", "demo 1")
+    assert "helper" not in _wf_job(text, "windows")[0] and "helper" not in _wf_job(text, "build")[0]
+
+
+def test_workflow_helper_runs_have_their_own_name_and_group_and_every_end_sweeps():
+    text = _workflow_text()
+    on = text.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
+    for key in ("helper_for", "sha", "groups"):
+        assert f"      {key}:\n" in on and on.split(f"      {key}:\n", 1)[1].split("\n")[1] == "        required: false"
+    assert "run-name: ${{ inputs.helper_for && format('Helper for run {0}', inputs.helper_for) || '' }}" in text
+    assert _helper().TITLE == "Helper for run " == _status().HELPER_TITLE
+    assert "  group: tests-${{ github.ref }}${{ inputs.helper_for && format('-helper-{0}', github.run_id) || '' }}" \
+        in text
+    head, steps = _wf_job(text, "precheck")
+    pre = next(st for st in steps if "id: pre" in st)
+    assert "HELPER_FOR: ${{ inputs.helper_for }}" in pre and "HELPER_SHA: ${{ inputs.sha }}" in pre
+    assert "      actions: write" in head
+    head, steps = _wf_job(text, "verdict")
+    assert "      actions: write" in head and "(helper run - its groups count in run {0})" in head
+    assert "python3 tools/ci_helper.py --sweep" in steps[-1] and "continue-on-error: true" in steps[-1]
+    assert "helper)" in steps[0]

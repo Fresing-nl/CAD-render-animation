@@ -66,6 +66,20 @@ def one(*shapes):
     return s
 
 
+def largest(shape):
+    """The biggest solid of a shape (a cut that leaves small bits behind, inside the part it was cut round)."""
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    best, vol = shape, -1.0
+    ex = TopExp_Explorer(shape, TopAbs_SOLID)
+    while ex.More():
+        v = g.volume(ex.Current())
+        if v > vol:
+            best, vol = ex.Current(), v
+        ex.Next()
+    return best
+
+
 class Kit:
     """Each shared part made once (one mesh in the app for every place)."""
 
@@ -194,7 +208,9 @@ def lattice(asm: Asm, kit: Kit, prefix: str, p0, u, n, W: float, a0: float, a1: 
     bays = max(2, int(round(length / W)))
     b = length / bays
     dl = math.hypot(b, W)
-    cut_end = chord_r * dl / W          # the diagonal starts on the chord's surface, not its middle line
+    # the diagonal starts on the chord's surface, not its middle line – its whole end clear of the chord (task 0425:
+    # its rim stood 19 mm in the chord), 1 mm to spare
+    cut_end = (chord_r * dl + lace_r * b) / W + 1.0
     lace = kit.tube(f"{prefix} LACING", lace_r, dl - 2 * cut_end, color)
     faces = [((+1, +1), (+1, -1)), ((-1, +1), (-1, -1)), ((+1, +1), (-1, +1)), ((+1, -1), (-1, -1))]
     for i in range(bays):
@@ -267,13 +283,13 @@ def hook_block(sheave_c, sheave_r: float, d0: float, block_h: float, block_w: fl
     t = 0.42 * block_w
     body = g.fuse(g.box(s[0] - block_w / 2, -t / 2, top - body_h, block_w, t, body_h),
                   g.cyl(0.42 * block_w, 0.8 * t, (s[0], -0.4 * t, top - 0.42 * body_h), (0, 1, 0)))
-    trunnion = g.box(s[0] - 0.18 * block_w, -0.3 * t, top - body_h - 0.08 * block_h, 0.36 * block_w, 0.6 * t,
-                     0.08 * block_h + 1.0)
-    block = Part(name, g.fuse(body, trunnion), HOOK_RED)
     tb = 0.075 * block_h                                  # the hook's bar radius
     R = 0.13 * block_h + tb                               # its bowl's middle line
     cz = hook_z + R - tb
-    neck_top = top - body_h - 0.08 * block_h
+    # the trunnion (the hook's nut housing) starts 2 mm above the bowl's top (task 0425: the bowl stood 63 mm in it)
+    neck_top = max(top - body_h - 0.08 * block_h, cz + R + tb + 2.0)
+    trunnion = g.box(s[0] - 0.18 * block_w, -0.3 * t, neck_top, 0.36 * block_w, 0.6 * t, top - body_h - neck_top + 1.0)
+    block = Part(name, g.fuse(body, trunnion), HOOK_RED)
     shank = g.cyl(0.8 * tb, neck_top - (cz + R) + 0.5 * tb, (s[0], 0.0, cz + R - 0.5 * tb), (0, 0, 1))
     bowl = g.torus_piece((s[0], 0.0, cz), (0, -1, 0), (s[0], 0.0, cz + R), 290.0, tb)
     tip_a = math.radians(90.0 - 290.0)          # the bar runs from the top towards +x and round

@@ -131,6 +131,8 @@ def draw_about(layout, width: int = 72) -> None:
     col.label(text="Fresing Render")
     for line in core.lines(welcome.version(), bpy.app.version_string):
         welcome._lines(col, line, width)
+    from . import assets_install
+    welcome._lines(col, assets_install.about_line(), width)     # task 0358: the pack in use
     layout.separator()
     narrow = width < 50
     row = layout.column(align=True) if narrow else layout.row(align=True)

@@ -75,7 +75,8 @@ DRAIN_DEEP = 0.015                   # m: a ray this far below the drain's top w
 MM = 0.001
 TICK = 0.15                          # s of bake work between two redraws (the modal job)
 
-_STATE: dict = {"guard": 0, "running": False, "cancel": False, "progress": 0.0, "scene": "", "pending": False}
+_STATE: dict = {"guard": 0, "running": False, "cancel": False, "progress": 0.0, "scene": "", "pending": False,
+          "restart": False}
 _RT: dict = {}                        # scene name -> runtime: fingerprint memo, reader, beds, status, declined
 
 
@@ -1371,6 +1372,13 @@ def objects() -> list:
 def settings_changed(scene) -> None:
     """The tick, the detail or the EEVEE look changed."""
     runtime(scene).pop("fp_sign", None)
+    if running() and _STATE.get("scene") == scene.name and asked(scene):
+        # task 0427: a setting changed while the work-out runs: it stops (the modal sees the flag) and starts again
+        # at once with the new setting, instead of finishing a result that is then dropped
+        material(scene)
+        _STATE["restart"] = True
+        _STATE["cancel"] = True
+        return
     if not asked(scene):
         remove(scene)
         return
@@ -1389,7 +1397,9 @@ def _draw(scene) -> None:
         return
     try:
         if not asked(scene):
-            if objects() and runtime(scene).get("shown") is not None:
+            # "shown" first: ``objects()`` walks every object of the file (5.5-6.6 ms a frame on the 11,228-part
+            # stress model, task 0398) and a project with no liquid shown has nothing to hide
+            if runtime(scene).get("shown") is not None and objects():
                 hide(scene)
             return
         if not bpy.app.background and _off_main_thread() and not scene.render.use_lock_interface:
@@ -1408,6 +1418,25 @@ def _draw(scene) -> None:
 @persistent
 def _on_frame_pre(scene, _depsgraph=None):
     _draw(scene)
+
+
+def handlers_ms(scene, frames: int = 20) -> float:
+    """The coolant's frame handlers (the liquid's, the coolant's before and after the frame, the liquid lab's) per
+    frame, in ms, over ``frames`` frame numbers – the frames are not worked out (PC check Stress, task 0398)."""
+    from . import liquid_lab
+    fns = (_on_frame_pre, coolant._on_frame_pre, coolant._on_frame, liquid_lab._on_frame_pre)
+    keep = scene.frame_current
+    t = 0.0
+    try:
+        for i in range(frames):
+            scene.frame_current = scene.frame_start + i
+            t0 = time.perf_counter()
+            for fn in fns:
+                fn(scene, None)
+            t += time.perf_counter() - t0
+    finally:
+        scene.frame_current = keep
+    return t * 1000.0 / max(frames, 1)
 
 
 @persistent
@@ -1530,6 +1559,7 @@ def set_up_test_model(scene, folder: str, text: str = TEST_PROGRAM, fit: float =
             o = ob(asm)
             joints.create(scene, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=axis)
     gcode.find_axes(scene)
+    gcode.settings(scene).spindle_runup = 0.0     # task 0433: the test's numbers were made without a run-up
     tool, stock = ob("END MILL D10"), ob("STOCK 200x200x40")
     gcode.use_tool(scene, tool)
     gcode.use_workpiece(scene, stock)
@@ -1654,6 +1684,8 @@ def set_up_test_rotary(scene, folder: str, five: bool = False, fit: float = 16.0
     b.gcode_file = path
     b.gcode_speed, b.gcode_fit, b.gcode_path = "FIT", float(fit), False
     rotary.set_up_test_model(scene, b, five=five, milling=True)
+    from . import gcode
+    gcode.settings(scene).spindle_runup = 0.0       # task 0433: the test's numbers were made without a run-up
     c = settings(scene)
     c.enabled = True
     c.liquid_detail = detail

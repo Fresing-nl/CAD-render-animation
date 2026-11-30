@@ -118,7 +118,7 @@ ROPE_SIZES = tuple(_round(f"R{d}", f"{d} mm", d, 10 * d, "sheave at least 20 x d
 
 # ---- drag chains (invented series) ------------------------------------------------------------------------------
 def _chain(inner_h: int, inner_w: int, outer_h: int, outer_w: int, pitch: int, radii: tuple) -> Size:
-    return Size(f"C{inner_h}x{inner_w}", f"Chain {inner_h} x {inner_w}", width=outer_w * MM, height=outer_h * MM,
+    return Size(f"C{inner_h}x{inner_w}", f"Chain {inner_w} x {inner_h}", width=outer_w * MM, height=outer_h * MM,
                 pitch=pitch * MM, radii=tuple(r * MM for r in radii), bend=radii[0] * MM,
                 note=f"inside {inner_h} x {inner_w} mm, outside {outer_h} x {outer_w} mm, link {pitch} mm")
 

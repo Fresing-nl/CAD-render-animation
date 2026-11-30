@@ -263,8 +263,9 @@ class _WorldAt:
         for j in s.joints:
             if j.name in self.keep_v:
                 joints.set_value(j, self.keep_v[j.name], use_limits=False)
+        by_name = {o.name: o for o in self.scene.objects} if self.keep_b else {}   # task 0431: one pass, not one per part
         for name, m in self.keep_b.items():
-            ob = self.scene.objects.get(name)
+            ob = by_name.get(name)
             if ob is not None:
                 ob.matrix_basis = m
         bpy.context.view_layer.update()
@@ -354,6 +355,13 @@ def label(b) -> str:
 
 
 def bake_step(scene, b, f_start: int, k: Keys) -> None:
+    """Keys of one Assembly sequence step. Its decals are found in one children map (task 0431)."""
+    from . import tree_maps
+    with tree_maps.operation():
+        _bake_step(scene, b, f_start, k)
+
+
+def _bake_step(scene, b, f_start: int, k: Keys) -> None:
     from . import animation
     name = animation.block_label(b)
     sub = target(scene, b, k.uids)

@@ -401,8 +401,10 @@ def equirect_for_page(pixels: np.ndarray, rotation_deg: float, width: int) -> np
     # the app's Mapping (POINT, rotation about z) turns the vector before the picture is read
     r = math.radians(rotation_deg)
     rx, ry = math.cos(r) * bx - math.sin(r) * by, math.sin(r) * bx + math.cos(r) * by
-    # Blender's equirectangular: u = atan2(y, -x) / 2pi + 0.5, v = atan2(z, hypot(x, y)) / pi + 0.5 (row 0 bottom)
-    su = (np.arctan2(ry, -rx) / (2 * math.pi) + 0.5) * w - 0.5
+    # Blender's equirectangular: u = 0.5 - atan2(y, x) / 2pi, v = atan2(z, hypot(x, y)) / pi + 0.5 (row 0 bottom).
+    # Task 0382: measured with a Cycles render (+x sees u = 0.5); the page had u = atan2(y, -x) / 2pi + 0.5 – every
+    # light picture and 360° photo on the page was turned 180° against the app (Dark studio's rim lights in front)
+    su = (0.5 - np.arctan2(ry, rx) / (2 * math.pi)) * w - 0.5
     sv = (np.arctan2(bz, np.hypot(rx, ry)) / math.pi + 0.5) * h - 0.5
     x0 = np.floor(su).astype(int)
     y0 = np.clip(np.floor(sv).astype(int), 0, h - 1)
@@ -449,6 +451,105 @@ def brightest_colour(page_pixels: np.ndarray) -> list[float]:
     v, u = np.unravel_index(int(np.argmax(lum)), lum.shape)
     c = np.maximum(px[v, u], 0.0) / max(float(lum[v, u]), 1e-9)
     return [round(float(x), 4) for x in c]
+
+
+def _layout(shape) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(unit directions in three's world (h, w, 3), latitude (h, w), solid angle of each pixel (h, w)) of a picture
+    in the page's layout (rows top-down from +90° to −90°, three's longitude)."""
+    h, w = shape[:2]
+    lat = (0.5 - (np.arange(h) + 0.5) / h) * math.pi
+    lon = ((np.arange(w) + 0.5) / w - 0.5) * 2 * math.pi
+    LON, LAT = np.meshgrid(lon, lat)
+    d = np.stack([np.cos(LAT) * np.cos(LON), np.sin(LAT), np.cos(LAT) * np.sin(LON)], axis=-1)
+    dw = (2 * math.pi / w) * (math.pi / h) * np.cos(LAT)
+    return d, LAT, dw
+
+
+_LUM = np.array([0.2126, 0.7152, 0.0722])
+
+
+# Task 0382: the share of a light picture's brightest spot that the page's sun takes (``split_sun``), per light look
+# (``blender/web3d_env.light_kind``; "STUDIO" also for a page without the sky). Measured with
+# tools/measure_page_light.py against Cycles; the rest stays in the picture.
+SUN_TAKE = {"STUDIO": 0.5, "PRODUCT": 0.35, "WHITE": 0.75, "DARK": 0.75, "HDRI": 0.5, "OVERCAST": 0.3}
+
+
+def sun_take(look: str) -> float:
+    return SUN_TAKE.get(look, 0.5)
+
+
+def floor_fill(page_pixels: np.ndarray, albedo, shade: float = 1.0) -> np.ndarray:
+    """Task 0382 (row C): the light picture's lower half as the app's reflections see it with a floor (Shadow or
+    Visible floor under a studio look or a picture that only lights): the floor in the floor's colour, lit by the
+    picture's upper half (a matte floor: albedo x the light falling on it / pi). The page drew the picture's own dark
+    ground there, so polished metal reflected nearly black below its middle (the stainless post 87 of 255 where the
+    app shows ~200).
+
+    The floor beside a part is in the part's own shadow for the lights on the part's far side: the floor seen towards
+    a side gets the light from that side in full and from the opposite side less (``shade`` 1: none straight
+    opposite, a half-cosine between). A uniform floor made the fronts of parts lit from behind (Dark studio) 40 of
+    255 too bright. Rows below the horizon are replaced; the upper half stays as it is."""
+    px = np.array(page_pixels, np.float32)[..., :3]
+    d, lat, dw = _layout(px.shape)
+    up = lat > 0
+    w = d[..., 1][up] * dw[up]                                  # cos to the vertical x solid angle
+    light = px[up] * w[:, None]                                 # (n, 3) light on a floor from each pixel
+    hx, hz = d[..., 0][up], d[..., 2][up]
+    hn = np.maximum(np.hypot(hx, hz), 1e-9)
+    hx, hz = hx / hn, hz / hn
+    h, wd = px.shape[:2]
+    lon = ((np.arange(wd) + 0.5) / wd - 0.5) * 2 * math.pi     # the floor seen towards each column
+    fx, fz = np.cos(lon), np.sin(lon)
+    back = np.clip(-(hx[:, None] * fx[None, :] + hz[:, None] * fz[None, :]), 0.0, 1.0)   # (n, columns)
+    e = light.sum(axis=0)[None, :] - float(shade) * (back.T @ light)                     # (columns, 3)
+    floor = np.asarray(albedo, np.float32)[:3][None, :] * np.maximum(e, 0.0) / math.pi
+    px[~up] = np.broadcast_to(floor[None, :, :], px.shape)[~up]
+    return px
+
+
+def split_sun(page_pixels: np.ndarray, take: float, radius_deg: float = 30.0, level: float = 0.5):
+    """Task 0382 (row A): move ``take`` (0 … 1) of the light of the picture's brightest spot into the page's sun.
+
+    The page lit a studio look or a photo with the whole picture **and** a sun of its own from the brightest spot, so
+    the main softbox counted twice: tops 10–25 of 255 brighter than the app's. Here the spot (every pixel within
+    ``radius_deg`` of the brightest one and at least ``level`` x its brightness) gives ``take`` of its light to the sun
+    and keeps the rest; the total light stays the app's. Returns (picture, direction in Blender's world, the sun's
+    strength on a face turned to it, the sun's colour at brightness 1); strength 0 when the picture has no spot."""
+    px = np.array(page_pixels, np.float32)[..., :3]
+    d, _lat, dw = _layout(px.shape)
+    lum = px @ _LUM
+    v, u = np.unravel_index(int(np.argmax(lum)), lum.shape)
+    peak = float(lum[v, u])
+    if not peak > 0.0:
+        return px, [0.0, 0.0, 1.0], 0.0, [1.0, 1.0, 1.0]
+    near = (d @ d[v, u]) >= math.cos(math.radians(radius_deg))
+    spot = near & (lum >= level * peak)
+    w = (dw * spot)[..., None]
+    rgb = (px * w).sum(axis=(0, 1))                       # the spot's light (irradiance-like, per channel)
+    vec = (d * (lum * dw * spot)[..., None]).sum(axis=(0, 1))
+    n = float(np.linalg.norm(vec))
+    t = vec / n if n > 0 else d[v, u]
+    t = t.copy()
+    if t[1] < math.sin(math.radians(8.0)):                # a light below the horizon would light from below
+        h = math.hypot(t[0], t[2]) or 1.0
+        c, s_ = math.cos(math.radians(8.0)), math.sin(math.radians(8.0))
+        t = np.array([t[0] / h * c, s_, t[2] / h * c])
+    power = float(np.clip(take, 0.0, 1.0)) * n            # the spot's light on a face turned to it
+    colour = rgb / max(float(rgb @ _LUM), 1e-9)
+    px[spot] *= (1.0 - float(np.clip(take, 0.0, 1.0)))
+    return px, [float(t[0]), float(-t[2]), float(t[1])], power, [round(float(c_), 4) for c_ in colour]
+
+
+def shadow_share(page_pixels: np.ndarray, power: float, sun) -> float:
+    """Task 0382: how dark the sun's shadow on the floor is (three's ``shadow.intensity``): the sun's share of the
+    light falling on the floor – what a part takes away when it stands in the sun's way. The page drew a studio
+    look's shadow at a fixed 0.65; the app's soft main light leaves a faint one."""
+    px = np.asarray(page_pixels, np.float32)[..., :3]
+    d, lat, dw = _layout(px.shape)
+    up = lat > 0
+    e_env = float((px[up] @ _LUM * d[..., 1][up] * dw[up]).sum())
+    e_sun = max(float(power), 0.0) * max(float(np.asarray(sun, float)[2]), 0.0)
+    return round(e_sun / max(e_sun + e_env, 1e-9), 4)
 
 
 _REC2020 = np.array([[0.6274, 0.0691, 0.0164], [0.3293, 0.9195, 0.0880], [0.0433, 0.0113, 0.8956]])
@@ -847,15 +948,18 @@ def _read_page_once(page_path: str, browser: str, query: str, seconds: float, bu
     flags = 0
     if sys.platform == "win32":
         flags = 0x08000000                                     # CREATE_NO_WINDOW: no console window pops up
-    elif hasattr(os, "geteuid") and os.geteuid() == 0:
-        args.insert(1, "--no-sandbox")                         # Chromium refuses to run as root with its sandbox
+    else:
+        # Chromium refuses to run as root with its sandbox, and Ubuntu 24.04 (GitHub's Linux machines) blocks the
+        # sandbox's user namespaces: it aborted at once (task 0430). The page is our own file; Windows keeps it.
+        args.insert(1, "--no-sandbox")
     try:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=flags)
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, creationflags=flags,
+                                stderr=subprocess.DEVNULL if sys.platform == "win32" else subprocess.PIPE)
     except OSError as exc:                                      # blocked by policy or antivirus, gone meanwhile
         shutil.rmtree(profile, ignore_errors=True)
         raise RuntimeError(f"the browser could not be started ({exc})") from exc
     try:
-        stdout, _ = proc.communicate(timeout=seconds)
+        stdout, stderr = proc.communicate(timeout=seconds)
     except subprocess.TimeoutExpired as exc:
         if sys.platform == "win32":                             # the browser's helper processes too
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=flags)
@@ -871,7 +975,9 @@ def _read_page_once(page_path: str, browser: str, query: str, seconds: float, bu
     dom = stdout.decode("utf-8", "replace")
     m = re.search(r'data-fr-state="([^"]*)"', dom)
     if m is None and "<html" not in dom:
-        raise RuntimeError(f"the browser showed nothing (exit code {proc.returncode})")
+        said = [ln.strip() for ln in (stderr or b"").decode("utf-8", "replace").splitlines() if ln.strip()]
+        why = f": {said[-1][:200]}" if said else ""          # task 0430: the browser's own last word
+        raise RuntimeError(f"the browser showed nothing (exit code {proc.returncode}){why}")
     out = {"state": html.unescape(m.group(1)) if m else "loading", "light": None, "probe": None, "player": None,
            "selftest": None, "tubes": None, "tools": None, "places": None}
     for key, attr in (("light", "data-fr-light"), ("probe", "data-fr-probe"), ("player", "data-fr-player"),

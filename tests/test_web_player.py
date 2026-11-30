@@ -528,6 +528,26 @@ def test_the_model_starts_in_the_free_area(tmp_path):
     assert head["overlaps"] == []
 
 
+# the model's middle on the screen (CSS px)
+MIDDLE = ("(function () { var t = frPage.three, c = new t.T.Vector3(); t.box.getCenter(c); c.project(t.camera);"
+          " return [(c.x + 1) / 2 * innerWidth, (1 - c.y) / 2 * innerHeight, t.controls.panSpeed]; })()")
+
+
+@browser_test
+def test_a_pan_follows_the_finger_on_a_phone(tmp_path):
+    """Task 0430 (0179, 0414 point 5): OrbitControls pans by the whole canvas height while the view is framed in the
+    free area, so on a phone held upright a drag moved the model ~1.3x less than the finger. Now the model's middle
+    moves as far as the drag, upright and sideways."""
+    path, _n = write(tmp_path / "pan.html", views=views_of(3))
+    for size, (x, y) in (("360x780", (180, 300)), ("844x390", (360, 150))):
+        out = probe(path, [{"eval": MIDDLE}, {"drag": [x, y, x + 100, y + 60, 20, "Shift"]}, {"wait": 1500},
+                           {"eval": MIDDLE}], size=size, mobile=True, query="soft=0")
+        assert out["ok"], out
+        a, b = out["out"][0], out["out"][3]
+        moved = (b[0] - a[0], b[1] - a[1])
+        assert abs(moved[0] - 100) < 6 and abs(moved[1] - 60) < 6, (size, moved, a[2])
+
+
 @browser_test
 def test_phone_header_hint_tools_and_long_press(tmp_path):
     """Upright: the title on one line (full in the help), the hint only on the first visit until the first touch,

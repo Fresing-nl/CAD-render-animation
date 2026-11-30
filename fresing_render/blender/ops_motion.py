@@ -1314,10 +1314,10 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                     "background",
             "ALL_SHOTS": "Adds a picture of every saved scene to 7 Render queue. Start queue there renders them in "
                          "the background",
-            "ANIMATION": "Renders this animation in the background and starts the queue (7 Render queue). Keep "
-                         "working, or close the app: it keeps going",
-            "TEST": "Renders 2 frames of this animation in the queue, then shows how long the whole video will take "
-                    "with these settings",
+            "ANIMATION": "Renders this animation in the background: only this job starts, other jobs waiting in "
+                         "7 Render queue stay waiting. Keep working, or close the app: it keeps going",
+            "TEST": "Renders 2 frames of this animation (only this job starts, other waiting jobs stay waiting), then "
+                    "shows how long the whole video will take with these settings",
         }.get(properties.kind, "Adds a render to the queue")
 
     def invoke(self, context, event):
@@ -1367,17 +1367,23 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             s.shots_index = keep_index
             queue.add_job(scene, "STILL", shot=name)
         if self.start and not queue.is_running(scene):
-            if not queue.delay_pending():
-                return bpy.ops.fresing.queue_start()
-            # a delayed start waits for the other jobs (overnight): start only this one now (0068 row 5)
+            # task 0399 (owner 29 Nov, "only this job"): Render animation / Time test / Current view start only the job
+            # they add, as F12 and Ctrl+F12 do (0388); the other waiting jobs stay waiting (a night's work, a delayed
+            # start). The queue's own Start renders them all.
             new = {j.job_id for j in s.queue} - before
             try:
                 qdir = queue.start(context, only=new)
             except (RuntimeError, OSError) as exc:
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
-            msg = (f"Queue started with this job only ({qdir}). The other jobs still start at "
-                   f"{queue.delay_clock()}")
+            others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+            msg = f"Rendering this job only in the background ({qdir})"
+            if queue.delay_pending():
+                msg = (f"Queue started with this job only ({qdir}). The other jobs still start at "
+                       f"{queue.delay_clock()}")
+            elif others:
+                from ..core.words import plural
+                msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
             s.last_message = msg
             self.report({"INFO"}, msg)
         return {"FINISHED"}

@@ -166,15 +166,38 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   clash costs a run – the `precheck` job catches it in about a minute ("someone took your version number: merge main
   and renumber to 0.2.NN") before any test starts.
 - **Push when the work is ready, not after every edit.** A newer push to the same branch cancels the running
-  run. Run the tests of your area locally first; push once with code, tests and guide together. Reports,
-  `TASKS.md` and `tasks/` files go in a **separate last push** that touches only those (no run starts).
+  run – and that run has already held runners others waited for (2 days to 29 Nov: 20 cancelled full runs threw away
+  4,000 slot-minutes, 13 % of all). Run the tests of your area locally first; push once with code, tests and guide
+  together, then **wait for that run** (`ci_status.py --wait`) before the next code push. Reports, `TASKS.md` and
+  `tasks/` files go in a **separate last push** that touches only those (no run starts).
 - **Lane runs while you build (task 0171).** A branch push whose version is **not raised yet** runs only the tests
   that name the files your branch changed (mode **lane**: e.g. a change in `blender/web3d.py` starts 2 pytest jobs,
-  no real app, no Windows). The precheck lists what it picked and why. A shared file (`props.py`, `ui.py`,
-  `reimport.py`, `animation.py`, `handlers.py`, `build.py`, `tour.py`, `pccheck/`, `importer/`, packaging,
-  `installer/`, `tools/ci_*`, `.github/`) or a file no test names gives a full run. A lane run is **not a release
-  check** and proves nothing. When the branch is finished, its last code push carries **`[full run]`** in the commit
-  message (version still not raised): that green full run is the basis of the catch-up after the claim (task 0383).
+  no real app, no Windows). The precheck lists what it picked and why. Task 0400 made them real (before it, 2 of 126
+  runs were lane runs): a test counts only when it uses the module (an import, `module.x`, `mod("blender.module")`);
+  the files every task appends to (`functions.py`, `tour.py`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
+  their own checks; `__init__.py`, `props.py` and `ui.py` stay lane when your change there only **adds**; a file no test
+  names is followed to the files that import it; picked real-app tests run alone, packed into a job or two; Windows
+  only when the changed lines touch Windows code. Still a full run: an edit (not an addition) of `props.py` / `ui.py` /
+  `__init__.py`, `reimport.py`, `animation.py`, `handlers.py`, `build.py`, `importer/`, packaging, `installer/`. A lane
+  run is **not a release check** and proves nothing.
+- **ONE `[full run]` per task (task 0400).** While building: lane runs only. When the branch is finished, its last
+  code push carries **`[full run]`** in the commit message (version still not raised): that green full run is the
+  basis of the catch-up after the claim (task 0383). A second `[full run]` only after a red one – the precheck warns in
+  the run summary at a second one, and when a catch-up would have done (after a merge of `main`, never write `[full
+  run]` again). Measured 27–29 Nov: a full run is ~24 jobs and ~330 slot-minutes; tasks ran 2–7 of them.
+- **The merge path first (task 0400).** The account runs 40 jobs at once and GitHub queues first come, first served.
+  Runs on `main` and the catch-up – or full run, when its push must run full (task 0466) – of the task holding the
+  claim run every job at once; every other run (lane runs, a branch's `[full run]` pushed before the claim) gets a share of what is left after a reserve – the precheck's "Width" line says how many
+  jobs at once, so a `[full run]` may take longer while many tasks build. Nothing to do for it; `python3
+  tools/ci_usage.py --since <time>` measures where the slots went.
+  **The width grows when slots free up (task 0466):** that share is fixed when a run starts, so every precheck and
+  every verdict also sweeps (`tools/ci_helper.py`): a work-in-progress run with 3 or more jobs held back while slots
+  stand free beyond the reserve gets ONE **helper run** on the same commit ("Helper for run N", started by GitHub
+  itself) that runs those groups at once. Each test job first looks at its twin in the other run: whoever started the
+  group first runs it, the other takes its result – so **your run's own jobs and verdict carry the whole result**;
+  read your run as always (`ci_status.py` names its helper). Never while a merge-path run waits for a job; nothing
+  started is cancelled; a helper whose run was cancelled by a newer push is stopped. Its log line: "helpers (task
+  0466)" under the precheck's Width.
 - **Documentation-only pushes are cheap.** A push that changes only `docs/`, `CHANGELOG.md`, `CLAUDE.md`,
   `README.md`, `TASKS.md`, `tasks/` and at most the version line of the two version files, on top of a commit
   whose run is green, runs mode **docs**: build, tooltip check, guide and their tests, a few minutes.
@@ -210,11 +233,23 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   3. **Merge `main` once + raise the version** to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
-  4. **Green:** fast-forward `main` (a reuse run publishes the release).
+  4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim: do
+     not fast-forward), then fast-forward `main` (a reuse run publishes the release).
   5. **Unclaim:** `python3 tools/ci_status.py --unclaim` right after the fast-forward, then the report push.
 
-  A claim older than 90 min with no push on its branch (`--claimed` says so): ask the owner (the session may have
-  stopped) – never take it over. A lead sentence for a new task never fixes a version number in advance.
+  **A worker never ends its turn while it holds the version claim** (task 0400; owner 29 Nov: 0389 sat 63 min after its
+  green run, 0386 15 h, 0377 hours – every other task waited behind them) – unless its last line starts **"WAITING FOR
+  YOU:"** and says what it needs. Wait with `python3 tools/ci_status.py --wait`: one call waits at most 9 minutes (a
+  tool call ends at 10) and exits 0 = green, 1 = red, 2 = still running → **call it again**, in the foreground, until
+  it is 0 or 1; never move the wait to the background and stop. Every run's precheck warns on GitHub when the claim is
+  held more than 20 minutes after its branch's run went green and `main` does not have it (`--claimed` shows it too).
+
+  **A claim runs out by itself (task 0438):** older than 45 min, no push on its branch for 45 min, no run of its branch
+  queued or going, and `main` without its branch's head – the next `--claim` takes it over (the next free number; a
+  line "took over from task NNNN …" under the claim). A claim whose task merged but never unclaimed (0382, 30 Nov) is
+  freed by the next `--claim`. The old holder's `--wait` and `--check` then say "You lost the version claim …" and exit
+  3: do not fast-forward; claim again once your branch is green (a new number). `--unclaim --force` is for the lead
+  only. A lead sentence for a new task never fixes a version number in advance.
 - **A red run:** read the failing step with `ci_status.py` (do not re-run blindly). Run **the failing groups
   locally**, fix everything you find and push **once**. Never push one fix at a time: each push cancels the running
   run, and that run has already held runners other tasks were waiting for (28 Nov: 0347 pushed 7× in an hour). A
@@ -422,6 +457,9 @@ fresing_render/            the Blender extension (Python package)
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
     idprops.py             store_array: arrays into ID properties safely (task 0038)
+    tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
+                           or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
+                           `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
     rebake.py              the re-bake after a sea / vessel / water change after Build (task 0160): one long job
                            (``fresing.rebake`` in ops_paths.py) for hoses and sea cables – the pass through the frames
                            in steps (``flex.read_steps``), then the solves from what was read (``_motion_bake(kept=)``);
@@ -929,6 +967,31 @@ as one whole check – `tests/clash_windows_child.py`, proved in `tests/test_cla
   newer one existed; this closes the gap of the first seconds. `main` is never stopped (a main run publishes its
   version).
 
+**Width (task 0400):** the precheck also gives each matrix its `max-parallel` (output `par`): the merge path (`main`,
+the claim holder's catch-up or full run (task 0466), a run started by hand) runs every job at once; work in progress shares 40 minus a reserve
+(16 while a claim is held, else 6) over the work-in-progress runs going now, 2 … 24 jobs each
+(`ci_precheck.share`). Jobs held back by `max-parallel` are not queued at GitHub, so a merge run's jobs get a runner
+at once. Its warnings (a second `[full run]`, a catch-up without the claim, a claim sitting after a green run) show in
+the run summary and as annotations; they never fail a run.
+**Helper runs (task 0466):** `tools/ci_helper.py --sweep` runs in every precheck (inside `ci_precheck.py`, its lines
+under "Width"; not in a merge-path run's precheck, and leaving room for the jobs the run starts itself) and at the end
+of every verdict. Busy = every job running + every job queued a moment (about to get a runner); the reserve stays
+free. A `push` run started narrow (its plan line `PLAN: {...}` names its widths), whose branch head still is its
+commit (a helper is dispatched on the branch: after even a report push it would test another commit), with ≥ 3 jobs
+held back (queued 2 min, no runner), and no helper yet on its commit, gets one:
+tests.yml dispatched with `helper_for` / `sha` / `groups` – of each matrix the held groups the run does not start next
+itself, the last ones first, as many as are free; the claim holder's run first, then the oldest. Nothing while a run
+on main, the claim holder's or a run started by hand waits for a runner. The helper's precheck (mode **helper**, its
+own concurrency group, no build, no Windows) counts the slots again and takes fewer groups (or none). Every test job's
+first step (`ci_helper.py --job`) asks its twin: the original run's job **waits** for a twin the helper started first
+(one look a minute) and takes its result – green: passed; a failed test step: failed; cancelled, lost runner, setup
+broken: it runs the tests itself, or, without time left for its group (1.3 x the group's usual minutes + 5), fails with
+"re-run this job" (a re-run always runs its tests); a helper's job hands the group back when the original started it first. A sweep
+cancels a helper whose run was cancelled or whose branch moved on by more than the task list. A helper run proves nothing by itself
+(`run_is_proven`: "helper run" in its verdict name); `ci_status.py` never takes a helper as a commit's run and names it under the run it helps; a red
+helper still shows as a red "Tests" run in GitHub's list – read the run it helps. `--record` skips jobs that took a
+twin's result. API cost: 1–3 calls per test job, ~15–25 per sweep (GITHUB_TOKEN: 1,000 an hour per repository).
+
 When the precheck fails, nothing else starts. On `main` with a new version, three release jobs follow (below):
 
 | Job | What it does | Time (run 42261621440) |
@@ -959,13 +1022,15 @@ self-test into "skipped: no graphics card"; every other self-test line must be O
 **Reading the results from a chat** (the `gh` command works through the chat's proxy):
 
 ```bash
-python3 tools/ci_status.py --wait              # run of the current commit (HEAD); waits until it is done
+python3 tools/ci_status.py --wait              # run of the current commit (HEAD); waits ≤ 9 min, exit 2 = call again
 python3 tools/ci_status.py --branch main --wait  # run of the newest commit on main
 python3 tools/ci_status.py --run <id> --log "Windows"   # whole log of the jobs matching "Windows"
 python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/ci_times.json (balances groups)
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383)
 python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (section 2, "One merge at a time")
+python3 tools/ci_status.py --check              # do I still hold the claim? exit 3 = lost (task 0438) – before the fast-forward
+python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```
 
 It only shows the run of exactly that commit (never an older one), prints its mode (full / docs / reuse),
@@ -1076,12 +1141,18 @@ small render of every item shows no pink and no black. OK / one line per problem
   0341 → 0287; **0345** (parts keep their identity through a model update); **0352** compatibility kit; **0353**
   format number on outputs; 0344's groundwork; the build tasks of **0305** (animation panel, exploded views) and
   **0286** (libraries) after the owner's picks. New features that only add data may come after the baseline.
+- **A new saved field** (a setting of a property group on a saved datablock, or an `fr_` key written in code; task
+  0416a): `python3 tools/compat_fields.py --record` (the venv's Python), then mark it in `tests/data/compat/fields.json`
+  as choice / derived / stamp / name – before your claim. The file also freezes every enum's item numbers (Blender
+  stores the number) and every default (Blender does not store one): new items only at the end; a changed number or
+  default is re-recorded before the baseline and needs a chain step after it (`tests/test_compat_fields.py`).
 - **Keep saved data small (owner 25 Nov 22:5x).** A project stores the user's choices and work (model link, joints,
   keys, looks picked, settings); everything that can be worked out again – bakes, caches, meshes made by the app,
   liquid, cable shapes, baked lights – is rebuilt from those choices, never upgraded. New saved data gets a name in the
   project's format list (0352) and an upgrade step when it changes; derived data gets none.
 - **Project format and the upgrade chain (task 0352).** Every save stamps each local scene with `fr_format`
-  (`core/compat.FORMAT`) and `fr_saved_by` (the app version) – plain custom properties, readable by any version.
+  (`core/compat.FORMAT`) and `fr_app_version` (the app version; `fr_saved_by` before task 0416a, still read) – plain custom
+  properties, readable by any version.
   **From the baseline on:** a change in what a project stores (a new, renamed or re-meant choice) = raise `FORMAT` by
   one + ONE step in `core/compat.STEPS` (from the old number to the new one; it runs once per file with the scenes
   below it, touches shared data once, is safe to run again – the chain stops at a failing step and retries at the next
@@ -1765,6 +1836,16 @@ the release → Delete); the next run on `main` publishes it again.
   render's "Frame / Time / Mem" text is the image editor's `overlay.show_text_info`, not its header.
 - `tools/guide_screens.py` draws blank side-panel pictures unless `FRESING_WORKSPACE_START="All functions"` is set in
   the command (its own `setdefault` comes after the app has picked the start workspace; task 0348).
+- **Parts the app hides are "disabled in viewports"** (task 0381a: `logic.set_visible_flags` sets `hide_viewport` with
+  the eye; study 0381: half of 11,500 objects hidden = 19.4 ms per update with the eye, 8.4 ms disabled). A disabled
+  object's `matrix_world` is NOT updated when its joint or parent moves (unless a shown child needs it): read a hidden
+  part's place with `logic.world(ob)`, or run a batch read inside `with logic.awake(scene):` (`@logic.reads_hidden`;
+  `joints.cad_pose` and `machining.sample` already do, so joint edits, copies, model updates and a hidden spindle
+  head that still cuts are right – the last one found by `test_air.py` on GitHub). A driver on a child that reads a
+  disabled part (decals' hide) is not re-run by itself: `set_visible_flags` tags such children – found from one map
+  of the file per Hide (`logic._driven_children`), never `ob.children` (~2.5 ms a call on 11,000 objects: 20 s to hide
+  4,876 bolts; task 0415 V2), and code that gives a child a driver calls `logic.drop_driven()`. A part hidden by hand
+  in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a
   run for the push because the push brought code (task 0289: the fast-forward of report + merge to `main` ran in docs
@@ -1782,3 +1863,8 @@ the release → Delete); the next run on `main` publishes it again.
   stood in columns of 3–4 cm. The cap now takes the sliding gravity where that is larger, and the bar's charts drip
   off when steeper than 60° (`Chart.drip_below`). Cells whose middle lies on a part's end face read that face seen
   edge on (a 13 mm step): a chart over a part's length keeps only whole cells. Drops are 64 % of a bake on disk.
+- `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
+  (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
+  whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
+  0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
+  walks `scene.objects`).

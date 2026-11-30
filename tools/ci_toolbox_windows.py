@@ -3,7 +3,7 @@
     blender.exe --background --python-exit-code 1 --python tools/ci_toolbox_windows.py -- <expected Toolbox folder>
 
 What only Windows can show: the folder found under %USERPROFILE% (a user folder with a space and an accent), the
-manifest the installer wrote, a file still short not read early, a status write while another handle holds
+manifest the installer wrote, a short file refused at once (format 0.2), a status write while another handle holds
 status.json open (Windows refuses the replace) tried again at the next look instead of crashing, a delete refused
 while a file is open tried again, and a junction in the inbox never followed. Prints one line per check; exits 1 when
 one fails. Works in a folder of its own inside the Toolbox folder's inbox and removes its jobs again.
@@ -59,15 +59,17 @@ try:
     house = DATA / "sample-house.hpscene"
     data = house.read_bytes()
 
-    # a file still short is not read early
-    jid = tb.play_house_planner(root, house, "CI – short file")
+    # a short file is bad-job at once (toolbox format 0.2, P20: job.json is written last, so it never completes)
+    short = tb.play_house_planner(root, house, "CI – short file")
+    sf = root / "tools" / tb.ME / "inbox" / short / house.name
+    sf.write_bytes(data[:200])
+    ib.look()
+    st = status(root, short)
+    check("a short file is bad-job at once", st.get("state") == "failed" and st.get("code") == "bad-job", st)
+    jid = tb.play_house_planner(root, house, "CI – a house")
     f = root / "tools" / tb.ME / "inbox" / jid / house.name
-    f.write_bytes(data[:200])
     ib.look()
-    check("a short file is not read early", not (f.parent / "status.json").exists())
-    f.write_bytes(data)
-    ib.look()
-    check("once whole it waits for Bake now", status(root, jid)["state"] == "waiting")
+    check("a whole house waits for Bake now", status(root, jid)["state"] == "waiting")
 
     # Windows refuses to replace status.json while another handle has it open: tried again at the next look
     sp = f.parent / "status.json"

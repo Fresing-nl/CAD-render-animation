@@ -529,7 +529,7 @@ def _music(path: str) -> str:
 
 # ----- the crane (the hub: the project the owner opens) -----
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.294")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.304")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1666,7 +1666,7 @@ def _check_measure(scene):
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm, each within 0.01 mm"
 
 
-@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.263")
+@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.303")
 def build_mill(b: Build):
     """The mill lesson's steps (``lessons/mill.py``, task 0230): View, Show me and Build it yourself make the same
     project; the stops show what it made."""
@@ -3751,7 +3751,7 @@ def _check_atc(scene):
     return "4 changes, every tool to its own pocket"
 
 
-@tour_set("doublearm", "Double-arm tool changer", "test_atc.step", added="0.2.51", changed="0.2.276")
+@tour_set("doublearm", "Double-arm tool changer", "test_atc.step", added="0.2.51", changed="0.2.303")
 def build_doublearm(b: Build):
     from mathutils import Vector
 
@@ -3783,7 +3783,7 @@ def _check_doublearm(scene):
     return f"3 changes, random pots; arm {t['back'][1] - t['grip'][0]:.1f} s per change"
 
 
-@tour_set("rotary4", "4th axis - rotary table", "test_4axis.step", added="0.2.52", changed="0.2.276")
+@tour_set("rotary4", "4th axis - rotary table", "test_4axis.step", added="0.2.52", changed="0.2.303")
 def build_rotary4(b: Build):
     from mathutils import Vector
 
@@ -3799,7 +3799,7 @@ def build_rotary4(b: Build):
     a.start_shot = _shot(b, "Tour: 4th axis").name
 
 
-@tour_set("rotary5", "5th axis - trunnion", "test_5axis.step", added="0.2.52", changed="0.2.276")
+@tour_set("rotary5", "5th axis - trunnion", "test_5axis.step", added="0.2.52", changed="0.2.303")
 def build_rotary5(b: Build):
     from mathutils import Vector
 
@@ -3815,7 +3815,7 @@ def build_rotary5(b: Build):
     a.start_shot = _shot(b, "Tour: 5th axis").name
 
 
-@tour_set("toolpath", "The app makes the toolpath", "test_toolpath.step", added="0.2.55", changed="0.2.276")
+@tour_set("toolpath", "The app makes the toolpath", "test_toolpath.step", added="0.2.55", changed="0.2.303")
 def build_toolpath(b: Build):
     from mathutils import Vector
 
@@ -3912,7 +3912,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.263")
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.303")
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector
@@ -4022,7 +4022,7 @@ M30
 """
 
 
-@tour_set("marks", "Tool marks", "test_mill.step", added="0.2.73", changed="0.2.263")
+@tour_set("marks", "Tool marks", "test_mill.step", added="0.2.73", changed="0.2.303")
 def build_marks(b: Build):
     from mathutils import Vector
 
@@ -4128,7 +4128,7 @@ M30
 """
 
 
-@tour_set("air", "Air blast", "test_mill.step", added="0.2.47", changed="0.2.263")
+@tour_set("air", "Air blast", "test_mill.step", added="0.2.47", changed="0.2.303")
 def build_air(b: Build):
     import bpy
     from mathutils import Vector
@@ -4156,7 +4156,7 @@ def build_air(b: Build):
 COOLANT_TOUR = AIR_TOUR.replace("M7", "M8").replace("S9000", "S15000")    # task 0257: a fast tool (7.9 m/s)
 
 
-@tour_set("coolant", "Coolant", "test_mill.step", added="0.2.48", changed="0.2.263")
+@tour_set("coolant", "Coolant", "test_mill.step", added="0.2.48", changed="0.2.303")
 def build_coolant(b: Build):
     from mathutils import Vector
 
@@ -4180,7 +4180,7 @@ def build_coolant(b: Build):
     a.start_shot = _shot(b, "Tour: coolant").name
 
 
-@tour_set("liquid4", "Coolant liquid - 4th axis", "test_4axis.step", added="0.2.276", changed="0.2.276")
+@tour_set("liquid4", "Coolant liquid - 4th axis", "test_4axis.step", added="0.2.276", changed="0.2.303")
 def build_liquid4(b: Build):
     """Task 0347: the coolant on the turning bar – pools in the pocket, runs round the bar onto the table, drips off
     when the bar turns."""
@@ -4197,7 +4197,7 @@ def build_liquid4(b: Build):
     a.start_shot = _shot(b, "Tour: coolant liquid on the 4th axis").name
 
 
-@tour_set("liquid5", "Coolant liquid - trunnion", "test_5axis.step", added="0.2.276", changed="0.2.276")
+@tour_set("liquid5", "Coolant liquid - trunnion", "test_5axis.step", added="0.2.276", changed="0.2.303")
 def build_liquid5(b: Build):
     """Task 0347: the coolant on the trunnion – the tilted pockets fill, the cradle tilts and the pools spill to its
     low side, over the C table onto the cradle and the table."""
@@ -4256,7 +4256,7 @@ def _check_liquid5(scene):
             f"{vols[2] / 1000:.2f} l at frame {f}")
 
 
-@tour_set("liquid", "Coolant liquid", "test_mill.step", added="0.2.263", changed="0.2.263")
+@tour_set("liquid", "Coolant liquid", "test_mill.step", added="0.2.263", changed="0.2.303")
 def build_liquid(b: Build):
     """Task 0346: the coolant collects on the VMC – fills the pocket, runs over the table into the tray."""
     from mathutils import Vector
@@ -4487,7 +4487,7 @@ PEOPLE_ANIM = "Two people meet"
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.276")
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.303")
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
     from T1 to T2 done by the operator, who walks up, opens the sliding doors, swaps the tools over the trolley, closes the door and walks
@@ -4963,7 +4963,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan – crane, load, hook and rigging", "test_loads.step", added="0.2.156",
-          changed="0.2.275")
+          changed="0.2.301")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -5145,7 +5145,7 @@ def _lift_spreader(scene) -> None:
 
 
 @tour_set("crane_setup", "Set up a crane – the KB-20 from its bare STEP", "lifting/KB-20/KB-20.step",
-          added="0.2.161", changed="0.2.275")
+          added="0.2.161", changed="0.2.301")
 def build_crane_setup(b: Build):
     """Task 0203: the built-in KB-20's bare STEP rigged through Set up a crane's own buttons, by names (the steps of
     a knuckle-boom crane), checked; the Set-up window would open on its Check step."""
@@ -5188,7 +5188,7 @@ def _check_crane_setup(scene):
     _check(not red, "Check: " + "; ".join(red[:2]))
     return f"{len(js)} joints with {len(roles)} roles, hook point set, Check: nothing wrong"
 @tour_set("lifting_make", "Lifting plan – a crane made from numbers", "test_loads.step", added="0.2.159",
-          changed="0.2.217")
+          changed="0.2.301")
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
     to the tour, placed on mats beside the yard's container and set up; its boom stands out, slewed over the yard (pose 'Working' + slew 90°) and
@@ -6767,6 +6767,31 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      "opens one A4 page in the browser.",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
+
+def _check_assets_update(scene):
+    """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
+    the tab draws, the buttons are there, and what the lines say on this PC."""
+    import bpy
+
+    from . import assets_install, ui_settings
+    _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+    _check(hasattr(bpy.ops.fresing, "assets_download") and hasattr(bpy.ops.fresing, "assets_update_check"),
+           "the buttons Download / Look for a pack update are missing")
+    have = assets_install.installed()
+    st = assets_install.STATE["check"]
+    why = assets_install.blocked()
+    return (f"pack {have or 'not installed'}; " + (why or st.get("line") or "not looked for yet"))[:120]
+
+
+stop("assets_update", OUT, HUB_SET, "Settings: a newer assets pack",
+     "Fresing > Settings… > the tab Updates has a box \"Fresing assets pack – installed 1.0.0\" (or \"not "
+     "installed\"). When a newer pack is out, it says so with its size and a Download button; Download shows its "
+     "progress, checks every file and then says it is put in place when you start Fresing Render again – nothing "
+     "changes before that, and your projects keep their looks. Look for a pack update asks again. On a company PC whose "
+     "set-up brings the pack, the box says so instead. Help > About names the pack in use.",
+     where="Fresing menu > Settings… > Updates", since="0.2.295",
+     shot="Tour view", check=_check_assets_update, auto=lambda ctx, scene, st: "")
+
 
 def _check_assets_tab(scene):
     """Task 0357: Settings > Assets – reads only (the user's pack, switch and projects are never changed by the tour):

@@ -231,8 +231,10 @@ def finish_id(material_id: str) -> str:
 
 
 def needs_faces(material_id: str) -> bool:
+    """The finish reads face data of the mesh: the CAD faces' own axes, or (see-through finishes, task 0432) which
+    faces are the sheet and how thick the part is there."""
     f = get(material_id)
-    return bool(f and f.get("faces"))
+    return bool(f and (f.get("faces") or f.get("see_through")))
 
 
 def defaults(material_id: str) -> dict:
@@ -447,6 +449,32 @@ def pixel_angle(width_px: int, lens_mm: float = 50.0, sensor_mm: float = 36.0) -
 # ---------------------------------------------------------------------------------------------------------------
 # face data
 # ---------------------------------------------------------------------------------------------------------------
+
+#: task 0432: a face is part of the sheet (holes) when the part is at most this many times as thick through it as
+#: through its thinnest faces; the others are its edges (the four sides of a plate: no holes)
+SHEET_RATIO = 1.25
+#: a see-through finish's back face is drawn clear (no second hole grid: a moiré) where the sheet is thicker than
+#: this many hole sizes; thinner sheets keep their back face's holes, as a real thin sheet seen at an angle
+THICK_HOLES = 1.5
+
+
+def sheet_faces(thick, area, ratio: float = SHEET_RATIO):
+    """Per face: the part's thickness straight through it (m; 0 = nothing behind it, an open sheet) -> that thickness
+    where the face belongs to the sheet, -1 where it is an edge face. The reference is the area-weighted 10 %
+    quantile of the thicknesses, so a few narrow faces (chamfers, a lip) do not set it."""
+    import numpy as np
+    t = np.asarray(thick, np.float64).ravel()
+    a = np.maximum(np.asarray(area, np.float64).ravel(), 0.0)
+    out = t.copy()
+    hit = t > 0.0
+    if not hit.any():
+        return out
+    order = np.argsort(t[hit])
+    ts, ws = t[hit][order], a[hit][order]
+    cw = np.cumsum(ws)
+    ref = float(ts[min(int(np.searchsorted(cw, 0.1 * cw[-1])), len(ts) - 1)]) if cw[-1] > 0 else float(ts[0])
+    out[hit & (t > ratio * ref * (1.0 + 1e-6) + 1e-7)] = -1.0
+    return out
 
 def face_frames(co, tri, axes=(), axis_faces=(), starts=(), part_centre=None, part_round=None):
     """Per triangle: (o (n, 3), d (n, 3), r (n,), k (n,)) – the CAD face's own axis, its own radius and its kind.

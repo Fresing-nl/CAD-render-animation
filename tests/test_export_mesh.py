@@ -283,3 +283,27 @@ def test_the_file_menus_have_it():
     assert "fresing.export_mesh" in quiet.FILE_KEEPS
     funcs = bpy.types.TOPBAR_MT_file_export._dyn_ui_initialize()
     assert ui_topbar._draw_export in funcs
+
+
+def test_obj_and_glb_keep_the_cad_names(scene, tmp_path):
+    """Hunt 10 F8: names as in CAD – "BASE", not "BASE.001"; materials without ".001"."""
+    base = part(scene, "BASE")
+    select(base)
+    obj = str(tmp_path / "n.obj")
+    assert bpy.ops.fresing.export_mesh(filepath=obj, fmt="OBJ", what="MODEL", units="M") == {"FINISHED"}
+    text = open(obj, encoding="utf-8").read()
+    mtl = open(str(tmp_path / "n.mtl"), encoding="utf-8").read()
+    objs = [l[2:].strip() for l in text.splitlines() if l.startswith("o ")]
+    assert "BASE" in objs and not any(".0" in o or "\u2063" in o for o in objs)
+    assert "\u2063" not in text + mtl
+    mats = {l.split(None, 1)[1] for l in mtl.splitlines() if l.startswith("newmtl")}
+    assert {"paint_satin", "black_oxide", "steel_ground"} <= mats   # looks of one name and colour are ONE material
+    glb = str(tmp_path / "n.glb")
+    assert bpy.ops.fresing.export_mesh(filepath=glb, fmt="GLB", what="MODEL", units="M") == {"FINISHED"}
+    data = open(glb, "rb").read()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20:20 + jlen])
+    assert struct.unpack_from("<I", data, 8)[0] == len(data)
+    names = [n.get("name", "") for n in doc["nodes"]] + [m.get("name", "") for m in doc["materials"]]
+    assert "BASE" in names and not any("\u2063" in n for n in names)
+    assert not any(n.endswith(".001") for n in [n.get("name", "") for n in doc["nodes"]])

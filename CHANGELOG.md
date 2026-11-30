@@ -5,6 +5,123 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.304 – 30 Nov 2026 – Faster on big models, coolant restarts on a change, installer ready for the assets pack (merge train 0464, batch 2)
+
+- **Installer ready for the Fresing assets pack (task 0358).** Once a version names a pack, Install.bat fetches it like
+  Blender (checked by size and SHA-256; a zip next to Install.bat is used offline; an interrupted download resumes). With
+  no pack reachable the app installs anyway and says so in one line. No version names a pack yet, so nothing changes
+  for you today.
+- **Hidden parts are "disabled in viewports" (task 0381a).** Hide, Show only, left-out and excluded parts now also leave
+  Blender's viewport updates, so a big model with many hidden parts stays quick; joints, copies, the model update and
+  the other functions still read a hidden part's place correctly.
+- **Coolant: a change while it is worked out starts again (task 0427).** Changing Flow or Detail while the liquid is being
+  worked out stops that work and starts again with the new setting, without a warning. The undo note for the liquid now
+  says "press Cancel first".
+- **Faster on big models (task 0431).** Mechanisms, section cuts, fades, assembly sequences, Remove, joint display, the
+  House bake, the double-arm tool changer and coolant no longer search the whole file once per part.
+- **3D page: no slow clicks (task 0430).** With the Web 3D model panel open, a click in the view no longer works out the
+  page estimates again (about 80 ms → under 5 ms on the small demo); on a phone the page pans at the finger's speed, and
+  the PC check opens every web page more strictly.
+
+## 0.2.303 – 30 Nov 2026 – Spindle run-up, smoother cable into the sea, whole material names, Toolbox 0.2 and small fixes (merge train 0464, batch 1)
+
+- **Spindle run-up in the cycle time (task 0433).** New setting *Spindle run-up (s)* in 4 Motion > CNC machine >
+  Machine (3 s for a new project): every M3 / M4 / speed change now takes that long in the cycle time and in the video,
+  the axes standing still meanwhile. Projects made before keep 0 s, so their timing does not change by itself.
+- **Cable into the sea without jumps (task 0408).** Where the cable leaves the vessel, its hanging start no longer jumps
+  when the free bend switches on or off; noisy or coarse CAD cables (Draft too) are read cleanly, and the corner on the
+  seabed and the piled hang are rounded.
+- **Material picker: whole names (task 0410).** In More materials… and the 3 Looks short list no two labels are alike: a
+  name that fits stays whole, a longer one goes on two lines, a very long one keeps its end. A narrow panel shows fewer,
+  wider cells instead of cut names; the tooltip always has the full name.
+- **Learn: Open a copy makes a new project (task 0420).** Open a copy now writes a new numbered file in
+  Documents\Fresing Render\Learning projects, so the lesson project is never changed. In the Learn window the Fresing
+  projects come right under the lessons; the long list of sample projects is folded.
+- **Small points (task 0426).** Export mesh keeps the CAD names ("BASE", not "BASE.001"); a hydraulic hose read from CAD
+  says how to get its ID band; a drag chain's standard size reads width x height; a pure-black cable band stays black;
+  and a few smaller fixes (splash, Make it after Cancel).
+- **Small follow-ups (task 0399).** Render animation renders only its own job; the test mill's spindle and servo motors
+  no longer sit inside other parts; the crane check keeps its cylinder exception; a shared project's "in use" mark is
+  always taken away when the app closes.
+- **Toolbox format 0.2 (task 0437).** Fresing Render now talks with House Planner through Toolbox format 0.2. When the
+  other Toolbox tools are newer, the status bar, the House panel and the installer say "update Fresing Render" instead
+  of failing; a busy or locked file is tried again later.
+
+## 0.2.302 – 30 Nov 2026 – Grille and perforated looks on thick parts (task 0432)
+
+- **A thick grille or perforated plate no longer shows a moiré of its front and back holes, and its sides are solid.**
+  The holes are now drawn only on a part's two large faces; the narrow sides (the plate's thickness, a disc's rim) stay
+  solid metal. On a thick part (thicker than about 1.5 holes) you look straight through each hole, so the back face's
+  holes no longer shine through beside the front ones. A thin sheet (1 mm) looks as before, and renders take no longer
+  (measured on the 4-core test machine: 3.7 s before, 3.5–3.9 s after). Grille, perforated plate and expanded metal
+  all get this. A project made earlier gets it when its material is built again (Looks > the group's material).
+
+## 0.2.301 – 30 Nov 2026 – Built-in cranes without overlaps; model overlaps grouped (task 0425)
+
+- **The app's own cranes and test loads are drawn clean.** "Overlaps in the model itself" (6 Animation > Clash check)
+  found 17 overlaps in the built-in AT-40 (the cab 380 mm in the chassis, the hook in its block …), hundreds in the
+  crawler cranes (lacing in the chords) and 12 in the test loads (container corner castings, IBC eyes). All 12 built-in
+  cranes and the test loads now have none. The cranes look the same; a few parts sit a little differently (the cab and
+  bonnet on the chassis, the hook block's neck shorter).
+- **Overlaps in the model itself are grouped by part names**: "PL15 GUSSET × HANDRAIL SECTION: 4 pairs", the group with
+  the deepest pair first (copy numbers, frame-member lengths and item codes do not count). Click a row to see its
+  deepest pair; tick **Every pair** to list each pair. The stress test model's 394 rows are now 68.
+- **The check with "Overlaps in the model itself" is quicker**: on the stress test model 55–65 s → 35 s (only the 40
+  deepest pairs are measured closely).
+
+## 0.2.300 – 30 Nov 2026 – Client view lock round 3 (task 0421)
+
+- **H, Shift+H and Alt+H in the Client view** hide the part under the mouse, show only that part, and show everything
+  again – in the view only, like the right-click menu. Renders and the saved project stay as they were, and the joint
+  and cylinder helpers never show.
+- **Show all brings every part back**, also parts hidden with Blender's own hide keys before (a project saved empty
+  that way gets its parts back).
+- **Stray Blender keys do nothing** outside Full access: Shift+F1 … Shift+F12 (other editors – Shift+F5 still brings
+  back the 3D view), Ctrl+G, Ctrl+L, Shift+S and F9. In the Client view also T, N and Ctrl+Space.
+- **F11** says "No picture yet in this session: F12 renders one" instead of opening an empty window.
+- **Space after a lead motion** in the Client view goes back to the start, puts the animation back and plays it.
+- **Measure > Size works in the Client view:** the size of the part you clicked last, or of the whole model.
+
+## 0.2.299 – 30 Nov 2026 – Never save over a colleague's open project (task 0419)
+
+- **A project a colleague has open is never saved over.** When someone else has the project open (on a shared
+  drive), Ctrl+S and Save now say "In use by <name> since <time> – use Save As…" and keep your changes; the message
+  has a Save As… button. Blender's own File > Save and the Save button of the question when you close the app cannot
+  write over it either: the save fails, the file stays as your colleague has it, and the app stays open so you can
+  Save As. A project whose colleague's PC stopped (no sign of life for 15 minutes) saves as before.
+
+## 0.2.298 – 30 Nov 2026 – Groundwork for keeping old projects working (task 0416a)
+
+- Nothing changes in what you see. Behind the scenes the app now keeps a checked list of every setting a project
+  stores, so a later version can never quietly change what an older project means.
+- Projects now record the app version that saved them as `fr_app_version` (older projects are still read).
+
+## 0.2.297 – 30 Nov 2026 – Model update of a big model quicker (task 0428)
+
+- **A model update of a big model is quicker again.** Giving the new parts back their old names (0.2.283) looked up
+  every name one by one, and that grew with the square of the number of parts. It now checks them all at once: on the
+  11,000-part stress model with 1 % changed, the step "remove old" took 14 s instead of 28 s on the test machine
+  (the names alone 3 s instead of 17 s). The names stay as they were.
+
+## 0.2.296 – 30 Nov 2026 – The 3D page's light like the app's render (task 0382)
+
+- **The 3D page is lit from the same side as the app's render.** Its light picture was turned half way round: a
+  studio look's main light came from behind the model on the page. Every studio look and 360° photo now lights the
+  page as Render image does (tops and fronts within about 10 of 255 on the test cubes, before up to 75).
+- **No double sun in studio looks**: the bright spot of the light picture is now the page's sun, not added on top;
+  the shadow under the model is as faint as in the app.
+- **Polished metal reflects the floor**, not a near-black ground: bare steel shows grey, a stainless post bright.
+- **Overcast** lights the page like the app's overcast sky; a clear sky over the app's floor gets the floor's light too.
+- **Heat tint fades out at an open seam's ends** on the page, as in the app.
+- **The slice panel moves off its handles** (desktop and phone), so both can be used.
+
+## 0.2.295 – 29 Nov 2026 – Quicker playback in big models without coolant (task 0398)
+
+- **Playing a big model is about 5 ms a frame quicker** when the project has no coolant liquid: the liquid no longer
+  looks through every part of the file at each frame (measured on the 11,000-part stress model: 5.3 ms → under
+  0.01 ms). Projects with liquid look and play as before.
+- The PC check's Stress run shows the new number "coolant frame handlers, no liquid".
+
 ## 0.2.294 – 29 Nov 2026 – Fresing Settings > Assets (task 0357)
 
 - **A new tab Assets in Fresing Settings** shows whether the Fresing assets pack is on this PC: its version, how many
