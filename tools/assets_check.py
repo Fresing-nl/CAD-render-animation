@@ -327,7 +327,7 @@ job = json.load(open(job_path, encoding="utf-8"))
 out = {"problems": [], "renders": {}, "blender": bpy.app.version_string}
 def bad(s):
     out["problems"].append(s)
-if tuple(bpy.app.version[:2]) != (5, 2):
+if tuple(bpy.app.version[:2]) not in ((5, 2), (5, 3)):
     bad(f"blender: the checks need Blender 5.2, this is {bpy.app.version_string}")
 files = set(job["files"])
 real_root = os.path.realpath(root)

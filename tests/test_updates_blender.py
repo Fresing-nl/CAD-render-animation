@@ -67,7 +67,7 @@ def _repo(tmp_path, version="9.9.9", platform=None):
     import hashlib
     data = zpath.read_bytes()
     item = {"id": "fresing_render", "version": version, "platforms": [platform or core.platform_tag()],
-            "blender_version_min": "5.2.0", "blender_version_max": "5.3.0", "archive_url": f"./{zpath.name}",
+            "blender_version_min": "5.2.0", "blender_version_max": "5.4.0", "archive_url": f"./{zpath.name}",
             "archive_size": len(data), "archive_hash": "sha256:" + hashlib.sha256(data).hexdigest()}
     (repo / "index.json").write_text(json.dumps({"version": "v1", "data": [item]}), encoding="utf-8")
     (repo / "changelog.json").write_text(json.dumps({"versions": [
