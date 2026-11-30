@@ -1,6 +1,6 @@
 # 0432 – Grille and perforated looks on thick parts
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0432-grille-thick`
+**Who:** worker · **Status:** running · **Branch:** `claude/elegant-mayer-qtpef6`
 **Started by:** lead, 30 Nov 2026 (0414 G4) · **Model:** Opus · effort Medium
 **Area:** Looks (finishes) – `blender/finishes.py`, `core/finishes.py`, their tests, the guide's finish picture if it changes.
 **Not:** `ui_material_picker.py` (0410), `materials.py`, `build.py`, `core/part_types.py` (0340).
