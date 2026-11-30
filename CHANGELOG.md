@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.301 – 30 Nov 2026 – Built-in cranes without overlaps; model overlaps grouped (task 0425)
+
+- **The app's own cranes and test loads are drawn clean.** "Overlaps in the model itself" (6 Animation > Clash check)
+  found 17 overlaps in the built-in AT-40 (the cab 380 mm in the chassis, the hook in its block …), hundreds in the
+  crawler cranes (lacing in the chords) and 12 in the test loads (container corner castings, IBC eyes). All 12 built-in
+  cranes and the test loads now have none. The cranes look the same; a few parts sit a little differently (the cab and
+  bonnet on the chassis, the hook block's neck shorter).
+- **Overlaps in the model itself are grouped by part names**: "PL15 GUSSET × HANDRAIL SECTION: 4 pairs", the group with
+  the deepest pair first (copy numbers, frame-member lengths and item codes do not count). Click a row to see its
+  deepest pair; tick **Every pair** to list each pair. The stress test model's 394 rows are now 68.
+- **The check with "Overlaps in the model itself" is quicker**: on the stress test model 55–65 s → 35 s (only the 40
+  deepest pairs are measured closely).
+
 ## 0.2.300 – 30 Nov 2026 – Client view lock round 3 (task 0421)
 
 - **H, Shift+H and Alt+H in the Client view** hide the part under the mouse, show only that part, and show everything

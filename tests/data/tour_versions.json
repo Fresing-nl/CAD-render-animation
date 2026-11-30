@@ -48,7 +48,7 @@
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.275",
+   "changed": "0.2.301",
    "fp": "b611a28ac43ff1d1"
   },
   "cutaway": {
@@ -113,12 +113,12 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.275",
+   "changed": "0.2.301",
    "fp": "4e8faba89fc39fc6"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.217",
+   "changed": "0.2.301",
    "fp": "de5f66b49ac5f317"
   },
   "linkage": {
