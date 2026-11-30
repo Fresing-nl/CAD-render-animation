@@ -225,7 +225,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   3. **Merge `main` once + raise the version** to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
-  4. **Green:** fast-forward `main` (a reuse run publishes the release).
+  4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim: do
+     not fast-forward), then fast-forward `main` (a reuse run publishes the release).
   5. **Unclaim:** `python3 tools/ci_status.py --unclaim` right after the fast-forward, then the report push.
 
   **A worker never ends its turn while it holds the version claim** (task 0400; owner 29 Nov: 0389 sat 63 min after its
@@ -235,8 +236,12 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   it is 0 or 1; never move the wait to the background and stop. Every run's precheck warns on GitHub when the claim is
   held more than 20 minutes after its branch's run went green and `main` does not have it (`--claimed` shows it too).
 
-  A claim older than 90 min with no push on its branch (`--claimed` says so): ask the owner (the session may have
-  stopped) – never take it over. A lead sentence for a new task never fixes a version number in advance.
+  **A claim runs out by itself (task 0438):** older than 45 min, no push on its branch for 45 min, no run of its branch
+  queued or going, and `main` without its branch's head – the next `--claim` takes it over (the next free number; a
+  line "took over from task NNNN …" under the claim). A claim whose task merged but never unclaimed (0382, 30 Nov) is
+  freed by the next `--claim`. The old holder's `--wait` and `--check` then say "You lost the version claim …" and exit
+  3: do not fast-forward; claim again once your branch is green (a new number). `--unclaim --force` is for the lead
+  only. A lead sentence for a new task never fixes a version number in advance.
 - **A red run:** read the failing step with `ci_status.py` (do not re-run blindly). Run **the failing groups
   locally**, fix everything you find and push **once**. Never push one fix at a time: each push cancels the running
   run, and that run has already held runners other tasks were waiting for (28 Nov: 0347 pushed 7× in an hour). A
@@ -995,6 +1000,7 @@ python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383)
 python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (section 2, "One merge at a time")
+python3 tools/ci_status.py --check              # do I still hold the claim? exit 3 = lost (task 0438) – before the fast-forward
 python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```
 
