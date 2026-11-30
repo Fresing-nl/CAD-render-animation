@@ -5784,6 +5784,12 @@ clashes (with how many on its right); fold it shut to hide the list. Clicking a 
 - Tick **Overlaps in the model itself** (off at first) to compare **all** parts that stand still against each other
   too: a block drawn into a plate, a frame member too long. On a big model this takes longer, and models drawn
   simply (members pushed a little into each other instead of welded ends) give many rows.
+- **Grouped by name.** Pairs of the same two parts are one row: "HEB 300 × DECK PLATE t8: 28 pairs", the deepest pair's
+  depth on the right, the group with the deepest pair first. A copy's number, a frame member's length and number
+  ("HEB 300 - 8072 (043)") and a long plate number do not count in the name. Click the row: the view shows the deepest
+  pair, and the box under the list says how deep the group's pairs go (from … to …). Tick **Every pair** above the list
+  to see each pair on its own row.
+- The app's own models – the built-in cranes and the test loads – have no overlaps in the model itself.
 - Not listed: parts that only touch (flat faces on each other, no deeper than the clash depth), bolts, screws, nuts
   and studs (a thread drawn at its full size in a hole drawn at its core), tools and the workpiece.
 - These rows are not counted as clashes: the header and the render queue's note stay as they were.
