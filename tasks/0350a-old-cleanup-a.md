@@ -72,7 +72,19 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 29–30 Nov 2026, branch `claude/amazing-cannon-9n70kp` (the session's own
+branch name; the brief named `task/0350a-old-cleanup-a`).
+
+**State (30 Nov 02:48, not finished):** removed in the files 0381a does not hold – `gcode.upgrade_accel` / `mark_accel`,
+`toolchange.upgrade`, `props_scale.upgrade`, the weather steps' `fr_wx_v` (`upgrade_step`, `NEW_STEP_FIELDS`,
+`_wx_new_field`), `workspaces.ensure`'s tour / demo branch, `waycover.migrate` + its load handler and the leftover
+`scene.fresing.waycover`; their old-project tests changed or removed; `tests/test_old_cleanup_a.py` (the 0.2.195
+project, one test per lane); the guide's two "projects from before" notes. **Left until 0381a is on `main`:**
+`handlers.py` (`_upgrade_steps` entries acceleration / joint drivers / tool changer, the props block),
+`joints.upgrade_drivers`, `machining._on_load`'s `lock_interface` loop – until then `test_old_cleanup_a.py`'s first two
+tests fail on purpose. CHANGELOG lines drafted (not committed). Before timings (main's code, bpy module, best of 3):
+demo all Fresing load handlers 97 ms (`handlers._on_load` 9.5), stress model 113 ms (`handlers._on_load` 82.7).
+0381a waits for the claim held by 0382 since 30 Nov 00:26 with no push for over 2 h.
 
 **What changed:**
 
