@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.296 – 30 Nov 2026 – The 3D page's light like the app's render (task 0382)
+
+- **The 3D page is lit from the same side as the app's render.** Its light picture was turned half way round: a
+  studio look's main light came from behind the model on the page. Every studio look and 360° photo now lights the
+  page as Render image does (tops and fronts within about 10 of 255 on the test cubes, before up to 75).
+- **No double sun in studio looks**: the bright spot of the light picture is now the page's sun, not added on top;
+  the shadow under the model is as faint as in the app.
+- **Polished metal reflects the floor**, not a near-black ground: bare steel shows grey, a stainless post bright.
+- **Overcast** lights the page like the app's overcast sky; a clear sky over the app's floor gets the floor's light too.
+- **Heat tint fades out at an open seam's ends** on the page, as in the app.
+- **The slice panel moves off its handles** (desktop and phone), so both can be used.
+
 ## 0.2.295 – 29 Nov 2026 – Quicker playback in big models without coolant (task 0398)
 
 - **Playing a big model is about 5 ms a frame quicker** when the project has no coolant liquid: the liquid no longer

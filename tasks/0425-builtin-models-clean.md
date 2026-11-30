@@ -1,6 +1,6 @@
 # 0425 – Built-in cranes and loads without overlaps; model overlaps grouped
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0425-builtin-models-clean`
+**Who:** worker · **Status:** running · **Branch:** `claude/inspiring-franklin-16417y` (web session branch)
 **Started by:** lead, 30 Nov 2026 (hunt 10 F7) · **Model:** Opus · effort Medium
 **Area:** Clash + lifting models – `lifting_model/mobile.py`, `lifting_model/common.py` (and the other crane makers if they overlap too), `data/lifting/*` made again with `tools/make_lifting_cranes.py`, `tools/make_test_loads.py` + `data/test_loads.step`, `blender/clash.py` (model rows ~1909), `blender/ui_clash.py` (~143), their tests, `tools/tour_versions.py --record` if a tour set's model changed.
 
