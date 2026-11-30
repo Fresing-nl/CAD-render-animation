@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 
 SOURCES = {
     "thor": {"url": "https://github.com/AngelLM/Thor.git", "commit": "286b081fe6f056d87c379b884781ef77ff6a0159",
@@ -17,7 +18,10 @@ SOURCES = {
                   "commit": "a5bd76f9be64e0d2b92485dbf433ef3c9d603a1f", "folder": "01_Hardware/CAD",
                   "licence": "CC BY-SA 4.0"},
 }
-RELEASE = {"repo": "smholte/CAD-render-animation", "tag": "site-kit"}
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+
+RELEASE = {"repo": os.environ.get("GITHUB_REPOSITORY") or _repo.REPO, "tag": "site-kit"}
 STEP_ASSETS = {
     "iea15_offshore": {"asset": "15MW.step", "env": "FRESING_IEA15_STEP", "licence": "Apache-2.0",
                        "url": "https://github.com/IEAWindSystems/IEA-15-240-RWT"},

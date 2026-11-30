@@ -38,7 +38,7 @@ What it checks:
 **The pin** (``installer/assets_pin.json``, written by task 0358 – the pack version an app release was tested with)::
 
     {"version": "1.0.0", "tag": "assets-1.0.0", "file": "FresingAssets-1.0.0.zip",
-     "url": "https://github.com/smholte/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
+     "url": "https://github.com/Fresing/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
      "sha256": "…64 hex…", "bytes": 251234567, "licence_id": "fresing-assets-1.0"}
 
 ``--pin`` checks it and prints ``version=…``, ``tag=…``, ``file=…``, ``url=…``, ``sha256=…``, ``bytes=…`` (the CI step
@@ -67,7 +67,9 @@ if ROOT not in sys.path:
 from fresing_render.core import assets_pack as ap  # noqa: E402
 from fresing_render.core import assets_registry as reg  # noqa: E402
 
-REPO = "smholte/CAD-render-animation"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 ZIP_RE = re.compile(r"^FresingAssets-(\d+\.\d+\.\d+)\.zip$")
 TAG_PREFIX = "assets-"
 LICENCE_FILE = "LICENSE-ASSETS.txt"
@@ -716,7 +718,9 @@ def read_pin(path: str) -> tuple[dict, list[str]]:
     if pin["file"] != f"FresingAssets-{v}.zip":
         problems.append(f"pin: file {pin['file']!r} is not FresingAssets-{v}.zip")
     want = f"https://github.com/{REPO}/releases/download/{TAG_PREFIX}{v}/FresingAssets-{v}.zip"
-    if not isinstance(pin["url"], str) or pin["url"].lower() != want.lower():
+    olds = [f"https://github.com/{r}/releases/download/{TAG_PREFIX}{v}/FresingAssets-{v}.zip".lower()
+            for r in _repo.OLD_REPOS]                   # a pin written before the move (task 0384): GitHub redirects it
+    if not isinstance(pin["url"], str) or pin["url"].lower() not in [want.lower()] + olds:
         problems.append(f"pin: url is not the pack's release download ({want})")
     if not (isinstance(pin["sha256"], str) and ap.SHA_RE.match(pin["sha256"])):
         problems.append("pin: sha256 is not 64 small hex digits")

@@ -1,7 +1,7 @@
 FRESING SITE KIT - pictures and videos for the web page
 =======================================================
 
-Makes the pictures and the moving clips for https://smholte.github.io/CAD-render-animation/ with the
+Makes the pictures and the moving clips for https://fresing.github.io/CAD-render-animation/ with the
 Fresing Render installed on this PC (on the graphics card). Thor and the brick press become projects
 that move (joints, cylinders, an animation) and get Fresing Render's one-click product video. The
 IEA 15 MW wind turbine comes at sea on its monopile (with a clip of the rotor turning); the one on

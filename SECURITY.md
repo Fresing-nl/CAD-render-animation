@@ -2,14 +2,14 @@
 
 ## Which version is supported
 
-The **newest release** (https://github.com/smholte/CAD-render-animation/releases/latest). Older versions get no
+The **newest release** (https://github.com/Fresing/CAD-render-animation/releases/latest). Older versions get no
 separate fixes: update with **Update now** in the app (or run the newest installer).
 
 ## How to report a security problem
 
 **Never in a public issue, a public comment or a pull request** – everything in this repository is public.
 
-1. Open the Security tab of this repository: https://github.com/smholte/CAD-render-animation/security/advisories/new
+1. Open the Security tab of this repository: https://github.com/Fresing/CAD-render-animation/security/advisories/new
    ("Report a vulnerability"). Only the owner and you can see what you write there.
 2. Say what you found, which version (Help menu in the app), what you did and what happened. A small test file that
    shows the problem helps – **made up, never a confidential model**.

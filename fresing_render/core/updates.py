@@ -26,7 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-REPO = "smholte/CAD-render-animation"
+from .repo import REPO, is_ours   # task 0384: one place for the address
 DEFAULT_INDEX_URL = f"https://github.com/{REPO}/releases/latest/download/index.json"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 INDEX_NAME = "index.json"
@@ -406,7 +406,7 @@ def index_url_from(config_dir: str = "", env: dict | None = None) -> tuple[str, 
 
 def release_page(version: str, index_url: str) -> str:
     """The release page of a version on GitHub; for another update address its folder."""
-    if index_url == DEFAULT_INDEX_URL or "github.com/" + REPO.lower() in index_url.lower():
+    if index_url == DEFAULT_INDEX_URL or is_ours(index_url):      # the old address (before task 0384) too
         return f"{RELEASES_PAGE}/tag/v{version}" if version else RELEASES_PAGE
     return sibling_url(index_url, "")
 

@@ -35,7 +35,8 @@ from ..core import surroundings as env
 from . import build, cameras, logic, materials
 
 CATEGORY = "Fresing"
-PHOTOS_URL = "https://github.com/smholte/CAD-render-animation/blob/main/docs/SURROUNDINGS.md#getting-360-photos"
+from ..core.repo import DOCS_URL  # noqa: E402  (task 0384)
+PHOTOS_URL = f"{DOCS_URL}/SURROUNDINGS.md#getting-360-photos"
 BIG = 1.5            # height of the main button of a section
 MEDIUM = 1.25
 

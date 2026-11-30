@@ -41,7 +41,7 @@ review). The owner starts them by hand. **The lead tells the owner when a task s
 chat and gives the exact sentence to paste, with where, which model and which effort**, for example:
 
 > **Claude Code on the web · Opus · effort High**
-> Read CLAUDE.md and TASKS.md in github.com/smholte/CAD-render-animation and do task 0013. You have my permission
+> Read CLAUDE.md and TASKS.md in github.com/Fresing/CAD-render-animation and do task 0013. You have my permission
 > to push to main: merge after a green GitHub run without asking me, then check that main really contains your commit.
 
 **A start sentence only when the task can start now** (owner, 20 Nov 2026): the lead gives a task's sentence only
@@ -59,7 +59,7 @@ flags any running task with no push for about 45 minutes at each status check.
 - **Lead:** a chat in the claude.ai project "STEP rendering App" – it keeps the progress note there
   and talks with the owner.
 - **Workers:** Claude Code on the web (claude.ai/code), one session per task, repository
-  `smholte/CAD-render-animation`. Also for the user guide, tooltips and texts: they live in the
+  `Fresing/CAD-render-animation`. Also for the user guide, tooltips and texts: they live in the
   repository, their pictures are made with the real Blender and tests check them. Why: the
   set-up can be stored once and reused by every session (section 4, task 0031), sessions have
   4 cores (the chats had 2), and GitHub is connected once instead of a push approval per chat.
@@ -259,7 +259,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   or about 15–20 exchanges. First it brings `TASKS.md` and the progress note up to date, then it
   gives this sentence for the new chat in the project:
   > You are the lead chat for Fresing Render. Read CLAUDE.md and TASKS.md in
-  > github.com/smholte/CAD-render-animation and the project note claude/render-app-progress.md.
+  > github.com/Fresing/CAD-render-animation and the project note claude/render-app-progress.md.
   > You plan, write task briefs and review finished tasks; you don't build or test.
 
   A worker whose session grows very long before its task is done pushes its branch, writes the
@@ -781,7 +781,7 @@ fresing_render/            the Blender extension (Python package)
   data/                    test models that ship with the extension (copies of tests/data, checked by a test)
   blender_manifest.toml    extension manifest (version, bundled wheels)
 app_template/fresing_render/   app template: layout, units, switches the extension on
-site/                      the landing page https://smholte.github.io/CAD-render-animation/ (task 0047): index.html +
+site/                      the landing page https://fresing.github.io/CAD-render-animation/ (task 0047): index.html +
                            style.css (Fresing palette A, IBM Plex Sans + Mono in fonts/; task 0267: picture / video / 3D
                            model rows that scroll sideways from media.json, one inline script for their arrows; the page
                            how-it-works/index.html; tools.json = the header's tool switcher), brand/ (Fresing logos), media/ (pictures,
@@ -1050,7 +1050,7 @@ small render of every item shows no pink and no black. OK / one line per problem
   choice 8 Nov 2026) – only what he sends for the page.
 - **House Planner is private** (owner, 13 Nov 2026): Fresing Render workers **never attach or clone
   `smholte/house-planner-dev`** – it holds the owner's own house. The House lane works only from the public format
-  repository `smholte/house-scene-format`, and its tests use only that repository's made-up sample packages.
+  repository `Fresing/house-scene-format`, and its tests use only that repository's made-up sample packages.
 - **The cable-lay vessel's equipment is private** (owner, 19–20 Nov 2026; study 0226, tasks 0228 → 0229 → 0247 the cut
   → pictures). **Public stays:** the **ship with its own deck crane** (`demo_model/vessel.py`; a plain deck – no
   carousel well, the bulwark closed all round), the **wind park** (turbines, substation, the cable on the seabed), the
@@ -1058,7 +1058,7 @@ small render of every item shows no pink and no black. OK / one line per problem
   with the crane stays").
   **Private:** everything else on or hanging from the ship (carousel, tensioners, chute, A-frame / quadrant, ROV, deck
   machines, wires, the spread's layout) and the **complete cable-lay demo project** – the private repository
-  **`smholte/fresing-render-vessel`** keeps the whole project as a self-contained **demo kit** (its own copies of the
+  **`Fresing/fresing-render-vessel`** keeps the whole project as a self-contained **demo kit** (its own copies of the
   ship, environment, equipment and animations; owner 20 Nov 16:55). The public app knows only "demo kits", never this
   one. Since the cut (task 0247, 0.2.188) none of the equipment's code, files or pictures is on `main` (the report
   pictures in `tasks/img/` go with package 4): **never add equipment to the public ship, the public demo, a test model,
@@ -1238,7 +1238,7 @@ merges; every installed app (0.2.16 and newer) then offers the update at its nex
    release", "Windows - an installed old version updates itself from the release" and "Offer the
    release to the apps". When the release job did not run (it only runs with all tests green), fix
    `main` first.
-5. Give the owner the release link (`https://github.com/smholte/CAD-render-animation/releases/tag/v<version>`):
+5. Give the owner the release link (`https://github.com/Fresing/CAD-render-animation/releases/tag/v<version>`):
    installed PCs (0.2.16 and newer) get it with **Update now**; new PCs use the installer zip on that
    page. (Only when the owner asks for an installer in the chat – see "Saving usage" in section 2 –
    build it with `~/venv/bin/python tools/build_release.py` and send
@@ -1805,7 +1805,7 @@ the release → Delete); the next run on `main` publishes it again.
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a
   run for the push because the push brought code (task 0289: the fast-forward of report + merge to `main` ran in docs
   mode and published the release while `ci_status.py` said no run). Check the push's runs on GitHub
-  (`gh api "repos/smholte/CAD-render-animation/actions/runs?branch=main&per_page=5"`) before pushing anything to
+  (`gh api "repos/Fresing/CAD-render-animation/actions/runs?branch=main&per_page=5"`) before pushing anything to
   "start" one.
 - A pool of helper processes that writes jobs to a helper in the master's own thread blocks when a job is bigger than
   the pipe (about 4 KB on Windows, 64 KB on Linux) and the helper is still busy – with a hung helper for ever; and

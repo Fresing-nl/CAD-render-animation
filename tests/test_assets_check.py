@@ -366,7 +366,7 @@ def test_a_look_slower_than_1_3_without_the_owners_ok(pack, tmp_path):
 # ---------------------------------------------------------------------------------------------- the pin
 
 PIN = {"version": "1.0.0", "tag": "assets-1.0.0", "file": "FresingAssets-1.0.0.zip",
-       "url": "https://github.com/smholte/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
+       "url": f"https://github.com/{ac.REPO}/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
        "sha256": "a" * 64, "bytes": 1234, "licence_id": "fresing-assets-1.0"}
 
 
@@ -380,6 +380,13 @@ def test_a_good_pin_prints_its_values(tmp_path, capsys):
     assert ac.main(["--pin", _pin(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert f"url={PIN['url']}" in out and "sha256=" + "a" * 64 in out and "version=1.0.0" in out
+
+
+def test_a_pin_from_before_the_move_is_good(tmp_path):
+    """Task 0384: a pin written with the old address still downloads (GitHub redirects it)."""
+    old = "https://github.com/Fresing/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip"
+    _p, problems = ac.read_pin(_pin(tmp_path, url=old))
+    assert not problems, problems
 
 
 @pytest.mark.parametrize("change, words", [

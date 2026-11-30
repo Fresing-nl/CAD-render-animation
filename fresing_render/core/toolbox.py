@@ -1,6 +1,6 @@
 """The Toolbox folder (task 0217): how Fresing Render takes jobs from other tools on this PC and sends results back.
 
-The format is ``smholte/toolbox-format`` tag v0.1.1 (pinned in ``tests/data/toolbox/tbf-v0.1.1``; read its FORMAT.md). In
+The format is ``Fresing/toolbox-format`` tag v0.1.1 (pinned in ``tests/data/toolbox/tbf-v0.1.1``; read its FORMAT.md). In
 short: a folder ``Toolbox`` in the user's home folder (``TOOLBOX_HOME`` overrides it); each tool has a manifest
 ``tools/<id>/toolbox.json`` and an inbox; a hand-over is a *job* = a folder in the receiver's inbox with the files and
 ``job.json`` (written last); the receiver writes ``status.json``; a result goes back as a new job in the sender's inbox.
@@ -43,7 +43,7 @@ ALIVE_EVERY = 10.0         # s between two alive.json (6.4)
 PROGRESS_GAP = 1.0         # s: status.json at most once a second (7.1)
 CLEAN_EVERY = 60.0         # s between two clean-ups of the inbox (7.4)
 MAX_SIZE = 2**53 - 1       # bytes: no file is larger, JavaScript cannot count further (toolbox-format 0.1.1)
-HOMEPAGE = "https://smholte.github.io/CAD-render-animation/"
+from .repo import PAGES_URL as HOMEPAGE  # noqa: E402  (task 0384)
 ACTIONS = [
     {"id": "import-step", "label": "Import STEP", "accepts": ["step"]},
     {"id": "bake-house", "label": "Bake house scene", "accepts": ["hpscene"], "returns": ["hpbake"]},

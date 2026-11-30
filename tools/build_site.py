@@ -1,4 +1,4 @@
-"""Build the landing page (task 0047): https://smholte.github.io/CAD-render-animation/
+"""Build the landing page (task 0047): https://fresing.github.io/CAD-render-animation/
 
     ~/venv/bin/python tools/build_site.py                      # newest release from GitHub -> dist/site/
     ~/venv/bin/python tools/build_site.py --version 0.2.34     # that version, no internet needed
@@ -53,7 +53,9 @@ SITE = os.path.join(ROOT, "site")
 MEDIA = os.path.join(SITE, "media")
 MEDIA_JSON = os.path.join(MEDIA, "media.json")
 DEFAULT_OUT = os.path.join(ROOT, "dist", "site")
-REPO = "smholte/CAD-render-animation"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 REPO_URL = f"https://github.com/{REPO}"
 ALLOWED_HOSTS = ("github.com", "fresing.nl", "www.fresing.nl", "www.blender.org")
 JPG_MAX = 400_000

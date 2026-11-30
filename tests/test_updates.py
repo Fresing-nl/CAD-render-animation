@@ -72,6 +72,18 @@ def test_release_page():
     assert U.release_page("0.2.14", "file:///srv/fresing/index.json") == "file:///srv/fresing/"
 
 
+def test_release_page_for_the_old_and_new_address():
+    """Task 0384: an app installed before the move keeps the old address in its settings file (Install.bat
+    -UpdateUrl) – both addresses give the release page under the new one; nothing else is taken for ours."""
+    old = "https://github.com/Fresing/CAD-render-animation/releases/latest/download/index.json"
+    new = "https://github.com/Fresing/CAD-render-animation/releases/latest/download/index.json"
+    assert U.DEFAULT_INDEX_URL == new and U.REPO == "Fresing/CAD-render-animation"
+    for url in (old, new, old.upper()):
+        assert U.release_page("0.2.14", url) == U.RELEASES_PAGE + "/tag/v0.2.14"
+    other = "https://github.com/someone/CAD-render-animation-fork/releases/latest/download/index.json"
+    assert U.release_page("0.2.14", other) == U.sibling_url(other, "")
+
+
 # ---- changelog ---------------------------------------------------------------------------
 
 def test_parse_changelog_of_this_repository():

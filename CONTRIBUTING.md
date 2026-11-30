@@ -4,7 +4,7 @@ Fresing Render is made by Fresing. Thank you for looking at it.
 
 ## What is welcome
 
-**Bug reports and ideas, as issues**: https://github.com/smholte/CAD-render-animation/issues/new/choose
+**Bug reports and ideas, as issues**: https://github.com/Fresing/CAD-render-animation/issues/new/choose
 
 Before you report a bug:
 

@@ -19,7 +19,7 @@ For the Fresing Viewer (task V1) and anyone else who reads these files. The rule
 | --- | --- | --- | --- |
 | **3D page** (one HTML file) | the settings block `<script type="application/json" id="fr-env">`: `"v"` (there since the first page) | 1 | `fr_page.js` (`READS`), `outputs.page_state()` |
 | **Its data file** (the glTF model inside the page, also a `.glb` next to a site page) | `asset.extras.fresing_format` | 1 | the page takes the higher of the two numbers; `outputs.page_format()` |
-| **House scene** `.hpscene` (from House Planner) | `scene.json` `"version"` = the House format's own `"M.n"` (github.com/smholte/house-scene-format `FORMAT.md` section 2; pinned tag in `tests/data/house/`) | 1.0 | `core/house_scene.check_version`: another major version refused, a newer minor read with a note |
+| **House scene** `.hpscene` (from House Planner) | `scene.json` `"version"` = the House format's own `"M.n"` (github.com/Fresing/house-scene-format `FORMAT.md` section 2; pinned tag in `tests/data/house/`) | 1.0 | `core/house_scene.check_version`: another major version refused, a newer minor read with a note |
 | **House bake** `.hpbake` (our answer) | `bake.json` `"version"` = the same format's number, plus `"generator": {"app", "version"}` = the app that made it | 1.0 | House Planner's reader; our own `structure_problems` |
 | **Toolbox inbox** | not a file of ours: a refusal of a house is handed on in the job's `status.json` text exactly as the reader words it | – | `blender/toolbox_inbox.py` |
 

@@ -453,7 +453,7 @@ def check_animation(poses: list, js: list[dict]) -> dict:
 NOTICE = ("Modified copy of the IEA-15-240-RWT v1.0 reference turbine (IEA Wind TCP Task 37, Apache-2.0, "
           "github.com/IEAWindSystems/IEA-15-240-RWT): moved to the turbine frame, tower cut into tower and monopile, "
           "parts invented and added by Fresing (nacelle cover, doors, platforms, monopile details); see site/CREDITS.md "
-          "of github.com/smholte/CAD-render-animation")
+          "of github.com/Fresing/CAD-render-animation")
 
 
 def stamp(path: str, variant: str) -> None:
