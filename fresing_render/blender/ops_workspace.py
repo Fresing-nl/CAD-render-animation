@@ -51,7 +51,7 @@ def _keep_left(scene, note: str) -> None:
 
 def _forget_left(scene) -> None:
     from . import quiet
-    if quiet.KEEP in scene and not quiet.all_shown(scene):
+    if quiet.KEEP in scene:
         del scene[quiet.KEEP]
 
 
@@ -77,7 +77,10 @@ class FRESING_OT_workspace_pick(bpy.types.Operator):
             return _report_error(self, exc)
         if ws.blender_ui and not before.blender_ui:
             from . import lock
-            _keep_left(scene, left)
+            if before.lock:
+                _forget_left(scene)         # Full access unlocks the Client view: Back does not lock it again
+            else:
+                _keep_left(scene, left)
             lock.blender_ui(True, toolbar=True)
         elif not ws.blender_ui:
             _forget_left(scene)
