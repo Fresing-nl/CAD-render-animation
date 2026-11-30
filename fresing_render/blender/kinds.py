@@ -301,6 +301,15 @@ def has_band(item) -> bool:
     return not is_cable(item) and item.kind == "HOSE" and kind_id(item) in K.BAND_KINDS
 
 
+def band_hint(item) -> str:
+    """Hunt 10 F12 (task 0426): a CAD hose named like a hydraulic hose that is still 'as in the CAD file' – where the ID
+    band comes from. Empty for everything else."""
+    if is_cable(item) or item.kind != "HOSE" or kind_id(item):
+        return ""
+    name = (item.name + " " + (item.part.get("fr_name", "") if item.part is not None else "")).lower()
+    return "Pick Kind: Hydraulic hose to get the ID band." if "hydraulic" in name else ""
+
+
 def band_changed(scene, item) -> None:
     """An ID band colour was picked: the numbers on the part; the look's material gets the band's nodes when it was
     made before they existed (a project of 0.2.182 … 0.2.286)."""

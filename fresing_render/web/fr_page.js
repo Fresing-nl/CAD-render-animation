@@ -95,6 +95,7 @@
                                      film: page.filmState ? page.filmState() : null,
                                      lead: page.leadState ? page.leadState() : null,
                                      welds: page.welds || null, tone: page.tone || null,
+                                     sunLight: page.sunLight ? page.sunLight() : null,
                                      format: page.format, formatState: page.formatState, newer: page.newerText });
   }
   page.mark = mark;
@@ -301,11 +302,18 @@
   var photo = ST.sky.kind === 'PHOTO';
   var strength = ST.sky.strength == null ? 1 : ST.sky.strength;
   var low, sunColour, sunPower, horizon, skyBright, ground;
+  var floorOn = false, floorSky = new T.Color(0, 0, 0), floorSun = new T.Color(0, 0, 0), floorShade = 1;   // 0382
   // task 0369: the light the sun and the sky give the parts, as the app's (core/web3d_env.SKY_SUN, measured against
   // Cycles: the app's sun at sea is about 4 x the page's old one and warmer, its sky about 0.7 x) – the sky's picture
   // keeps sunColour. A photo's sun takes the picture's own colour (ST.sky.sun_colour)
   var sunLight, sunLightPower, skyLight = 1;
   var SKY_SUN = ST.sky.sun_table || null;
+  // task 0382: an overcast sky from the project carries the app's overcast picture (light only, the page draws its
+  // clouds); Some clouds scale the clear sky's sun and sky (measured against the app's weather, tools/
+  // measure_page_light.py); OVERCAST without a picture (a sky chosen by the clock) keeps 0369's factor
+  var skyPicture = !photo && !!ST.sky.light && ST.sky.sun_power != null;
+  var CLOUD_SUN = { SOME: 0.8, OVERCAST: 0.12 }, CLOUD_SKY = { SOME: 1 };
+  var FLOOR_SKY = 2.0, FLOOR_SUN = 0.85;    // the drawn sky's own light on a floor at environment strength 1; the sun's
   function skySun(e) {                  // [r, g, b, sky light] at sun height e (degrees), between the table's rows
     var t = SKY_SUN, k = 0;
     if (e <= t[0][0]) return t[0].slice(1);
@@ -316,7 +324,9 @@
   function sunLook() {                  // the sun's colour and strength, the haze and the ground for its height
     low = 1 - T.MathUtils.smoothstep(elev, 2, 35);             // 1 at sunrise, 0 above 35 degrees
     sunColour = new T.Color(1.0, 0.96, 0.9).lerp(new T.Color(1.0, 0.62, 0.36), low);
-    sunPower = photo ? T.MathUtils.clamp(ST.sky.sun_share || 1, 0.3, 3.0)
+    // task 0382: a photo's sun took its light out of the picture (sun_power); older pages: a share on top of it
+    sunPower = photo ? (ST.sky.sun_power != null ? Math.max(+ST.sky.sun_power || 0, 0)
+                                                 : T.MathUtils.clamp(ST.sky.sun_share || 1, 0.3, 3.0))
                      : 3.2 * T.MathUtils.clamp(Math.sin(elev * Math.PI / 180) * 4, 0.05, 1);
     if (!photo && clouds === 'SOME') sunPower *= 0.8;
     if (!photo && clouds === 'OVERCAST') sunPower *= 0.12;
@@ -326,8 +336,13 @@
     if (!photo && SKY_SUN) {
       var tb = skySun(elev), mx = Math.max(tb[0], tb[1], tb[2], 1e-6);
       sunLight = new T.Color(tb[0] / mx, tb[1] / mx, tb[2] / mx);
-      sunLightPower = mx * (clouds === 'SOME' ? 0.8 : clouds === 'OVERCAST' ? 0.12 : 1);
-      skyLight = tb[3];
+      sunLightPower = mx * (clouds === 'SOME' ? CLOUD_SUN.SOME : clouds === 'OVERCAST' ? CLOUD_SUN.OVERCAST : 1);
+      skyLight = tb[3] * (clouds === 'SOME' ? CLOUD_SKY.SOME : 1);
+    }
+    if (skyPicture) {                   // task 0382: an overcast sky lit by the app's own picture and its soft sun
+      sunLight = ST.sky.sun_colour ? new T.Color().fromArray(ST.sky.sun_colour) : new T.Color(1, 1, 1);
+      sunLightPower = Math.max(+ST.sky.sun_power || 0, 0);
+      skyLight = 1;
     }
     // colours of the far distance (haze) and the ground below the horizon
     horizon = ST.sky.horizon ? new T.Color().fromArray(ST.sky.horizon)
@@ -336,6 +351,20 @@
     skyBright = photo ? 1 : (0.35 + 0.65 * T.MathUtils.smoothstep(elev, -2, 25));
     if (!ST.sky.horizon) horizon.multiplyScalar(skyBright);
     ground = hasSea ? new T.Color(0.012, 0.045, 0.055) : new T.Color(0.33, 0.32, 0.30).multiplyScalar(skyBright);
+    floorOn = !!(ST.sky.floor && !hasSea && !photo && !skyPicture);
+    if (floorOn) {
+      // task 0382: the app's floor under a drawn sky (Shadow / Visible floor in the project's colour), lit by the
+      // sun and the sky: the ground of the sky's LIGHT below the horizon (the drawn ground stays as it was) – it
+      // lights the parts from below and shows in polished metal (fronts at a clear sky were 36 of 255 too dark). The
+      // floor beyond a part, seen away from the sun, lies in the part's shadow: the sun's share there is less
+      // (the dome's shader), as in core/web3d_env.floor_fill. In the environment's units (x skyLight on the page).
+      var se = Math.max(Math.sin(elev * Math.PI / 180), 0), f = new T.Color(ST.sky.floor[0], ST.sky.floor[1], ST.sky.floor[2]);
+      floorSky = f.clone().multiplyScalar(FLOOR_SKY * skyBright / Math.PI);      // the drawn sky dims at a low sun
+      floorSun = sunLight.clone().multiply(f).multiplyScalar(FLOOR_SUN * sunLightPower * se / Math.max(skyLight, 1e-3) / Math.PI);
+      // how much of the floor a part's side sees lies in the part's shadow: its shadow is long at a low sun
+      var ce = Math.cos(elev * Math.PI / 180);
+      floorShade = ce * ce;
+    }
   }
   sunLook();
   var sun = new T.DirectionalLight(sunLight, sunLightPower * strength);
@@ -345,7 +374,13 @@
   sun.castShadow = !!ST.shadows;
   sun.shadow.bias = -0.0004;
   // a studio's or a photo's main light is broad, an overcast sun weak: lighter shadows than a clear sun's
-  sun.shadow.intensity = photo ? 0.65 : clouds === 'OVERCAST' ? 0.4 : 1.0;
+  // task 0382: what lights the parts, for tests: the sun's strength and shadow, the environment's source
+  page.sunLight = function () {
+    return { sun: Math.round(sun.intensity * 1000) / 1000, shadow: Math.round(sun.shadow.intensity * 1000) / 1000,
+             env: photo || skyPicture ? 'picture' : 'sky', floor: floorOn, live: !!page.sunLive };
+  };
+  sun.shadow.intensity = ST.sky.shadow != null ? T.MathUtils.clamp(+ST.sky.shadow || 0, 0, 1)   // task 0382: the
+    : photo ? 0.65 : clouds === 'OVERCAST' ? 0.4 : 1.0;           // sun's share of the light on the floor
 
   // ---------------------------------------------------------------- the sky (procedural) and the dome
   var skyMesh = null, dome = null;
@@ -355,6 +390,8 @@
     uTime: { value: 0 }, uHaze: { value: ST.haze ? Math.min(1, ST.haze.strength * 1.4) : 0 },
     uSunDir: { value: sunDir.clone() }, uSunCol: { value: sunColour.clone().multiplyScalar(skyBright) },
     uHazeCol: { value: horizon.clone() }, uGround: { value: ground.clone() },
+    uEnv: { value: 0 }, uFloorOn: { value: floorOn ? 1 : 0 }, uFloorSky: { value: floorSky.clone() },
+    uFloorSun: { value: floorSun.clone() }, uFloorShade: { value: floorShade },
     uCloudCol: { value: (clouds === 'OVERCAST' ? new T.Color(0.42, 0.44, 0.46) : new T.Color(0.95, 0.95, 0.97))
                          .multiplyScalar(skyBright) },
     uSky: { value: photo ? 0 : 1 }
@@ -371,6 +408,7 @@
     fragmentShader: [
       'varying vec3 vDir;',
       'uniform float uCover, uTime, uHaze, uSky; uniform vec3 uSunDir, uSunCol, uHazeCol, uGround, uCloudCol;',
+      'uniform float uEnv, uFloorOn, uFloorShade; uniform vec3 uFloorSky, uFloorSun;',
       'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
       'float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
       '  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }',
@@ -392,7 +430,13 @@
       '    if (uSky < 0.5) col.a *= step(0.001, uCover + uHaze);',
       '  } else {',
       '    float k = smoothstep(0.0, 0.06, -d.y);',
-      '    col = vec4(mix(uHazeCol, uGround, k), uSky);',
+      '    vec3 g = uGround;',
+      '    if (uEnv > 0.5 && uFloorOn > 0.5) {',
+      '      vec2 fh = normalize(d.xz + vec2(1e-6, 0.0)), sh = normalize(uSunDir.xz + vec2(1e-6, 0.0));',
+      '      g = uFloorSky + uFloorSun * (1.0 - uFloorShade * clamp(-dot(fh, sh), 0.0, 1.0));',
+      '      k = 1.0;',
+      '    }',
+      '    col = vec4(mix(uHazeCol, g, k), uEnv > 0.5 ? 1.0 : uSky);',
       '  }',
       '  gl_FragColor = col;',
       '  #include <colorspace_fragment>',
@@ -432,7 +476,11 @@
   }
   dome = makeDome();
   if (!plain) scene.add(dome);
-  envScene.add(makeDome());
+  var envDome = makeDome();
+  envScene.add(envDome);
+  // task 0382: one material, two uses – the environment's dome carries the floor's light, the drawn one does not
+  envDome.onBeforeRender = function () { domeUniforms.uEnv.value = 1; };
+  envDome.onAfterRender = function () { domeUniforms.uEnv.value = 0; };
   if (plain) {                                        // the model-viewer page's look: dark text on a light ground
     var css = document.documentElement.style;
     css.setProperty('--bg', '#F1F3F5'); css.setProperty('--ink', '#252E36'); css.setProperty('--muted', '#5B6670');
@@ -476,6 +524,18 @@
     }
     if (!bgUrl && !plain) {
       scene.background = ST.sky.background ? new T.Color().fromArray(ST.sky.background) : horizon.clone();
+    }
+  } else if (skyPicture) {             // task 0382: the overcast sky's light from the app's own picture
+    var envTarget = null, skyUrl = picture(ST.sky.light);
+    if (skyUrl) {
+      waiting++;
+      new T.HDRLoader().setDataType(T.HalfFloatType).load(skyUrl, function (tex) {
+        tex.mapping = T.EquirectangularReflectionMapping;
+        scene.environment = pmrem.fromEquirectangular(tex).texture;
+        scene.environmentIntensity = strength;
+        tex.dispose();
+        oneLess();
+      }, undefined, function (e) { page.errors.push('light picture: ' + e); oneLess(); });
     }
   } else {
     var envTarget = pmrem.fromScene(envScene, 0, 0.1, 5000);
@@ -1503,6 +1563,30 @@
           o.material.depthWrite = false;
           o.renderOrder = 2;
           welds.heat++;
+          // task 0382: fade out over the last fr_fade metres of an open seam (the app's look does; _FR_END = metres
+          // from the seam piece's start and to its end)
+          var fade = +o.material.userData.fr_fade || 0, fe = o.geometry.getAttribute('_fr_end');
+          if (fade > 0) {
+            if (!fe) {                         // (a mesh without the ends shares the material: never faded)
+              var far = new Float32Array(o.geometry.getAttribute('position').count * 2).fill(1000);
+              fe = new T.BufferAttribute(far, 2);
+            }
+            o.geometry.setAttribute('frEnd', fe);
+            if (!o.material.userData.frFade) {
+              o.material.userData.frFade = true;
+              o.material.onBeforeCompile = function (sh) {
+                sh.uniforms.uFrFade = { value: fade };
+                sh.vertexShader = 'attribute vec2 frEnd;\nvarying vec2 vFrEnd;\n' +
+                  sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFrEnd = frEnd;');
+                sh.fragmentShader = 'uniform float uFrFade;\nvarying vec2 vFrEnd;\n' +
+                  sh.fragmentShader.replace('#include <alphamap_fragment>',
+                    '#include <alphamap_fragment>\n  diffuseColor.a *= clamp(min(vFrEnd.x, vFrEnd.y) / uFrFade, 0.0, 1.0);');
+              };
+              o.material.customProgramCacheKey = function () { return 'frEnd'; };
+              o.material.needsUpdate = true;
+            }
+            welds.faded = (welds.faded || 0) + 1;
+          }
         } else if (wk === 'bead') {
           welds.beads++;
         }
@@ -2135,8 +2219,9 @@
 
   // ---------------------------------------------------------------- the sun over the day (live light only)
   var el0 = ST.sky.elevation, az0 = ST.sky.azimuth != null ? ST.sky.azimuth : 0, lastEnv = 0;
-  page.sunLive = !ST.light && !photo;
-  page.sunWhy = ST.light ? 'Light is baked into this model' : photo ? "The light comes from the project's 360° picture" : '';
+  page.sunLive = !ST.light && !photo && !skyPicture;
+  page.sunWhy = ST.light ? 'Light is baked into this model' : photo ? "The light comes from the project's 360° picture"
+    : skyPicture ? 'An overcast sky has no sun to move' : '';
   // hour 5 … 21: the export's sun at 13:00, rising and setting at 5 and 21, turning 100° each way
   page.setSunHour = function (h, final) {
     if (!page.sunLive) return;
@@ -2154,6 +2239,8 @@
     domeUniforms.uSunCol.value.copy(sunColour).multiplyScalar(skyBright);
     domeUniforms.uHazeCol.value.copy(horizon);
     domeUniforms.uGround.value.copy(ground);
+    domeUniforms.uFloorSky.value.copy(floorSky); domeUniforms.uFloorSun.value.copy(floorSun);
+    domeUniforms.uFloorShade.value = floorShade;
     domeUniforms.uCloudCol.value.copy(clouds === 'OVERCAST' ? new T.Color(0.42, 0.44, 0.46) : new T.Color(0.95, 0.95, 0.97))
       .multiplyScalar(skyBright);
     if (skyMesh) {
@@ -2353,6 +2440,9 @@
     if (f.t || f.l || f.w !== w || f.h !== h) camera.setViewOffset(f.w, f.h, -f.l, -f.t, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    // task 0430 (0179, 0414 point 5): OrbitControls pans by the canvas height, but the camera's frame is the free
+    // area's height: a drag moved the model less than the finger (~1.3x slow on a phone held upright). Scale it back.
+    if (controls) controls.panSpeed = h / Math.max(f.h, 1);
     page.info.pixels = gl.drawingBufferWidth * gl.drawingBufferHeight;
     page.info.pixelRatio = ratio;
     wake();

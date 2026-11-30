@@ -112,8 +112,10 @@ def _parts_under(scene, ob, tree=None) -> list:
 
 
 def _decals_of(ob) -> list:
-    """Decals and welds (task 0319) on a part: they are cut with it, never capped (thin sheets / open shells)."""
-    return [c for c in ob.children if c.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
+    """Decals and welds (task 0319) on a part: they are cut with it, never capped (thin sheets / open shells). Inside
+    ``tree_maps.operation()`` (``sync``) from its one map (task 0431)."""
+    from . import tree_maps
+    return [c for c in tree_maps.children(ob) if c.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
 
 
 def target_parts(scene, cut, tree=None) -> list:
@@ -575,11 +577,15 @@ def sync(scene) -> int:
     s = scene.fresing
     tree = logic.Tree(scene)
     want: dict[str, set] = {}                           # object name -> keys of the cuts on it
-    for c in s.cuts:
-        for p in target_parts(scene, c, tree):
-            for o in [p] + _decals_of(p):
-                want.setdefault(o.name, set()).add(c.key)
+    from . import tree_maps
+    with tree_maps.operation():
+        for c in s.cuts:
+            for p in target_parts(scene, c, tree):
+                for o in [p] + _decals_of(p):
+                    want.setdefault(o.name, set()).add(c.key)
+    by_name: dict = {}                     # task 0431: ``scene.objects.get(name)`` walks the scene at every call
     for ob in scene.objects:
+        by_name[ob.name] = ob
         have = {k[len(ATTR):] for k in ob.keys() if k.startswith(ATTR) and k != NOCAP}
         need = want.get(ob.name, set())
         if have == need:
@@ -592,7 +598,7 @@ def sync(scene) -> int:
         _GEN[0] += 1
     ng = node_group(scene) if s.cuts or bpy.data.node_groups.get(GROUP) is not None else None
     for name in want:
-        ob = scene.objects.get(name)
+        ob = by_name.get(name)
         if ob is None:
             continue
         if ob.get(build.PROP_KIND) in ("decal", "weld", "weld_heat") and not ob.get(NOCAP):
@@ -603,7 +609,7 @@ def sync(scene) -> int:
         if c is not None and getattr(c, "transparent_max_bounces", 999) < TRANSPARENT_STEPS:
             from . import render
             render._set(c, "transparent_max_bounces", TRANSPARENT_STEPS)
-    return sum(1 for n in want if (o := scene.objects.get(n)) is not None and o.get(build.PROP_KIND) == "part")
+    return sum(1 for n in want if (o := by_name.get(n)) is not None and o.get(build.PROP_KIND) == "part")
 
 
 def cut_parts(scene, cut) -> list:

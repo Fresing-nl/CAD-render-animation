@@ -56,17 +56,20 @@ def guide_block(length: float = 50.0, z0: float | None = None):
     return chamfer(b, 2.0, lambda p: abs(p[1] - BLOCK_BACK) < 1e-6 and abs(abs(p[0]) - 17.0) < 1e-6)
 
 
-def servo_motor(size: float = 70.0, length: float = 120.0):
+def servo_motor(size: float = 70.0, length: float = 120.0, pilot: bool = True):
     """A servo motor along +z, its flange face on z = 0: a square flange, a body with chamfered corners, a rear cap
-    and a connector on its side (+x)."""
+    and a connector on its side (+x). ``pilot``: the 4 mm round spigot in front of the flange (it sinks into the part
+    the motor is bolted to unless that part has a recess: a mount that draws none passes ``pilot=False``, task 0399)."""
     fl = g.polygon_prism(chamfered_rect(-size / 2, -size / 2, size, size, size * 0.12), 12.0)
     s2 = size - 8.0
     body = g.polygon_prism(chamfered_rect(-s2 / 2, -s2 / 2, s2, s2, s2 * 0.2), length - 30.0, g.T(0, 0, 12.0))
     cap = g.polygon_prism(chamfered_rect(-s2 / 2 + 4, -s2 / 2 + 4, s2 - 8, s2 - 8, s2 * 0.2), 18.0,
                           g.T(0, 0, length - 18.0))
     plug = g.box(s2 / 2 - 1.0, -12.0, length - 52.0, 16.0, 24.0, 26.0)
-    pilot = g.cyl(size * 0.3, 4.0, (0, 0, -4.0))
-    return g.fuse(fl, body, cap, plug, pilot)
+    parts = [fl, body, cap, plug]
+    if pilot:
+        parts.append(g.cyl(size * 0.3, 4.0, (0, 0, -4.0)))
+    return g.fuse(*parts)
 
 
 def tslot(length: float, centre, along=(1.0, 0.0, 0.0), top: float = 0.0, open_w: float = 14.0,

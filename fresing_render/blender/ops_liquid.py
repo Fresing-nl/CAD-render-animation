@@ -51,7 +51,7 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
             return {"FINISHED"}
         self._notes = []
         self._gen = liquid.steps(scene, self._notes)
-        liquid._STATE.update(running=True, cancel=False, progress=0.0, scene=scene.name)
+        liquid._STATE.update(running=True, cancel=False, restart=False, progress=0.0, scene=scene.name)
         wm = context.window_manager
         self._timer = wm.event_timer_add(0.01, window=context.window)
         wm.modal_handler_add(self)
@@ -67,7 +67,7 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
             pass
 
     def _stop(self, context) -> None:
-        liquid._STATE.update(running=False, cancel=False, progress=0.0)
+        liquid._STATE.update(running=False, cancel=False, progress=0.0, restart=False)
         if self._timer is not None:
             context.window_manager.event_timer_remove(self._timer)
             self._timer = None
@@ -79,11 +79,16 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
 
     def modal(self, context, event):
         from . import longjob
-        if longjob.swallow_undo(self, context, event, "liquid"):
+        if longjob.swallow_undo(self, context, event, "liquid", esc=False):
             return {"RUNNING_MODAL"}
         if liquid._STATE["cancel"]:                    # (only Cancel: Esc goes on to the playback, task 0392)
             self._gen.close()                          # (the half-written file is thrown away)
+            again = liquid._STATE.get("restart")       # (a setting changed meanwhile, task 0427: start again)
             self._stop(context)
+            if again:
+                liquid.request(context.scene)
+                context.scene.fresing.last_message = "A setting changed: the liquid is worked out again"
+                return {"CANCELLED"}
             liquid.cancelled(context.scene)
             self.report({"WARNING"}, "The liquid was not worked out (stopped)")
             return {"CANCELLED"}
@@ -98,7 +103,11 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
             finally:
                 liquid._STATE["guard"] -= 1
         except StopIteration:
+            again = liquid._STATE.get("restart")
             self._stop(context)
+            if again:                                  # (changed during the last step: that result is dropped)
+                liquid.request(context.scene)
+                return {"FINISHED"}
             liquid.show(context.scene)
             info = self._notes[0] if self._notes else {}
             msg = f"Coolant liquid worked out in {info.get('seconds', 0.0):.0f} s"

@@ -38,6 +38,7 @@ from ..core import weather as wcore
 from ..core.web3d import Cancelled
 from . import house_import as hi
 from . import lightbake
+from . import tree_maps
 
 NAME = "FR house bake"
 PHOTO_SAMPLES = {"DRAFT": 32, "NORMAL": 128, "FINE": 512}
@@ -378,7 +379,8 @@ class HouseBake:
                 ids = {ob: sid for sid, ob in shown.items()}
                 maps, opens = {}, {}
                 # a lamp's light sits inside its fitting: the fitting must not shadow its own light (FORMAT 4.4)
-                fittings = {sid for sid, ob in shown.items() if any(c.type == "LIGHT" for c in ob.children)}
+                kids = tree_maps.Maps()       # task 0431: one children map per moment, not a walk per house object
+                fittings = {sid for sid, ob in shown.items() if any(c.type == "LIGHT" for c in kids.children(ob))}
                 fit_obs = {shown[sid] for sid in fittings}
 
                 def targets(pick):

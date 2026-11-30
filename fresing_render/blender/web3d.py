@@ -58,12 +58,74 @@ def runtime(scene) -> dict:
 
 # task 0189 (0183 row 17): the panel's estimates walked every part at every draw (45–60 ms on the small demo). They
 # are kept until something changes: a counter that every depsgraph update, undo, redo and file load raises.
+# Task 0430 (0414 point 1): a click that only selects (or hides with H) still cost ~80 ms – every click is a depsgraph
+# update. An update that only touches the scene itself, with nothing moved, reshaped or reshaded, raises ``_SELECTS``
+# instead; then only the shown objects are compared (``_shown_version``), not every part's looks and mesh.
 _CHANGES = [0]
+_SELECTS = [0]
+
+
+def _only_selection(depsgraph) -> bool:
+    """True for an update that can only have changed what is selected, active or hidden in the view layer: the scene
+    and objects only (a selection re-evaluates the objects with drivers – decals, the spool's rope), none with a
+    transform, geometry or shading flag. An update without any entry (a Python change of a material or a mesh in
+    Blender as a module) is a change."""
+    ups = depsgraph.updates
+    if not len(ups):
+        return False
+    scene = False
+    for u in ups:
+        if u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading:
+            return False
+        if isinstance(u.id, bpy.types.Scene):
+            scene = True
+        elif not isinstance(u.id, bpy.types.Object):
+            return False
+    return scene
 
 
 @bpy.app.handlers.persistent
-def _changed(*_args) -> None:
-    _CHANGES[0] += 1
+def _changed(*args) -> None:
+    dg = args[1] if len(args) > 1 else None
+    if isinstance(dg, bpy.types.Depsgraph) and _only_selection(dg):
+        _SELECTS[0] += 1
+    else:
+        _CHANGES[0] += 1
+
+
+def _shown_names(scene) -> tuple:
+    """The names of the objects shown in the view (what ``objects`` asks with ``visible_get``), in one cheap call."""
+    ctx = bpy.context
+    if getattr(ctx, "scene", None) == scene and getattr(ctx, "view_layer", None) is not None:
+        try:
+            return tuple(ob.name for ob in ctx.visible_objects)
+        except AttributeError:                 # a context without the list
+            pass
+    return tuple(ob.name for ob in scene.objects if _visible(ob))
+
+
+def _shown_version(scene) -> int:
+    """Task 0430: a number that changes when the set of shown objects changes, worked out again only after an update
+    that ``_changed`` took for a selection (a click, H, Show only) – ~0.2 ms on 1,000 objects."""
+    rt = runtime(scene)
+    k = (_CHANGES[0], _SELECTS[0])
+    if rt.get("shown_at") != k:
+        rt["shown_at"] = k
+        names = _shown_names(scene)
+        if rt.get("shown") != names:
+            rt["shown"] = names
+            rt["shown_ver"] = rt.get("shown_ver", 0) + 1
+    return rt.get("shown_ver", 0)
+
+
+def _memo(scene, name: str) -> dict:
+    """Task 0430: a dict kept while ``_CHANGES`` stays the same (frame changes and clicks keep it): per material and
+    per mesh answers of the estimates. Plain values only, keyed by names."""
+    rt = runtime(scene)
+    if rt.get(name + "_at") != _CHANGES[0]:
+        rt[name + "_at"] = _CHANGES[0]
+        rt[name] = {}
+    return rt[name]
 
 
 _HANDLERS = ("depsgraph_update_post", "undo_post", "redo_post", "load_post")
@@ -84,12 +146,22 @@ def unregister() -> None:
     _RUN.clear()
 
 
+def _playing() -> bool:
+    scr = getattr(bpy.context, "screen", None)
+    return bool(scr is not None and scr.is_animation_playing)
+
+
 def _kept(scene, name: str, key: tuple, make):
-    """``make()`` once per change of the scene (``_CHANGES``), the frame shown and ``key``; the result is kept in the
-    scene's runtime under ``name``. Results only: never a Blender object (undo replaces them)."""
+    """``make()`` once per change of the scene (``_CHANGES``), the frame shown, the shown objects (task 0430) and
+    ``key``; the result is kept in the scene's runtime under ``name``. Results only: never a Blender object (undo
+    replaces them). While the animation plays, a new frame alone keeps the last result (task 0430: ~10 ms a frame on
+    the small demo); it is worked out once the animation stops."""
     rt = runtime(scene)
-    full = (_CHANGES[0], scene.frame_current) + tuple(key)
-    if rt.get(name + "_key") != full:
+    full = (_CHANGES[0], scene.frame_current, _shown_version(scene)) + tuple(key)
+    old = rt.get(name + "_key")
+    if old != full:
+        if old is not None and old[0] == full[0] and old[2:] == full[2:] and _playing():
+            return rt[name]
         rt[name] = make()
         rt[name + "_key"] = full
     return rt[name]
@@ -281,6 +353,7 @@ class Look:
         self.decal = decal
         self.own = False                       # task 0161: baked on the part's own UVs (not tiled, not a decal)
         self.weld = ""                         # task 0369: "bead" / "heat": a strip along the weld's own UVs
+        self.weld_fade = 0.0                   # task 0382: a heat zone fades out over this many metres at a seam's end
         self.bsdf = principled(mat)
         self.const: dict = {}
         self.src: dict = {}                    # channel -> tile key
@@ -431,14 +504,26 @@ def _flatten_shape_nodes(nt) -> None:
         nt.nodes.remove(nd)
 
 
-def needs_own_bake(ob) -> bool:
+def needs_own_bake(ob, memo: dict | None = None) -> bool:
     """Task 0161 (0147 row 10): a part with a marine look (growth band, streaks, worn blade edge) – they follow world
     height, up and the part's own axes, which a flat 0.2 m tile cannot carry: it is baked on its own UVs. Parts drawn
-    by a modifier (cables, hoses) keep the tiles."""
+    by a modifier (cables, hoses) keep the tiles. ``memo``: {material name: marine?} kept by the caller (task 0430)."""
     if ob.type != "MESH" or len(ob.modifiers):
         return False
     from . import marine_looks
-    return any(sl.material is not None and marine_looks.nodes_of(sl.material) for sl in ob.material_slots)
+    if memo is None:
+        return any(sl.material is not None and marine_looks.nodes_of(sl.material) for sl in ob.material_slots)
+    for sl in ob.material_slots:
+        m = sl.material
+        if m is None:
+            continue
+        k = ("marine", m.name_full)
+        v = memo.get(k)
+        if v is None:
+            v = memo[k] = bool(marine_looks.nodes_of(m))
+        if v:
+            return True
+    return False
 
 
 def _object_attrs(tree, seen=None) -> set:
@@ -456,21 +541,31 @@ def _object_attrs(tree, seen=None) -> set:
     return out
 
 
-def own_share_key(ob, me, mw) -> tuple:
+def own_share_key(ob, me, mw, memo: dict | None = None) -> tuple:
     """Task 0189 (0183 row 9): parts whose marine looks bake the same share one bake. The looks read the world's
     height (growth band), the world's up in the part's own axes (streaks) and the part's own coordinates (noise,
     worn edge) – so copies with the same mesh, the same materials, the same object properties those materials read,
     the same scale and the same third row of their world matrix (tilt, and height within ``SHARE_DZ``; a turn about the
     vertical and a move across are free) bake the same pictures: the wind park's 9 turbines bake their clamps once,
-    not 9 times. Returns (key, height); ``own_groups`` matches the heights."""
+    not 9 times. Returns (key, height); ``own_groups`` matches the heights. ``memo``: {material name: the names its
+    Attribute nodes read} kept by the caller (task 0430: the node walk was a third of a click's cost)."""
     m = [[float(mw[r][c]) for c in range(4)] for r in range(3)]
     scale = tuple(round(math.sqrt(sum(m[r][c] ** 2 for r in range(3))), 4) + 0.0 for c in range(3))
     tilt = tuple(round(m[2][c], 4) + 0.0 for c in range(3))       # + 0.0: no -0.0
-    mats = tuple(sl.material.name_full if sl.material is not None else "" for sl in ob.material_slots)
+    slots = [sl.material for sl in ob.material_slots]
+    mats = tuple(mat.name_full if mat is not None else "" for mat in slots)
     names: set = set()
-    for sl in ob.material_slots:
-        if sl.material is not None:
-            names |= _object_attrs(sl.material.node_tree)
+    for mat in slots:
+        if mat is None:
+            continue
+        if memo is None:
+            names |= _object_attrs(mat.node_tree)
+            continue
+        k = ("attrs", mat.name_full)
+        got = memo.get(k)
+        if got is None:
+            got = memo[k] = frozenset(_object_attrs(mat.node_tree))
+        names |= got
     props = []
     for k in sorted(names):
         v = ob.get(k)
@@ -607,6 +702,25 @@ def weld_uv(me, scale: tuple) -> np.ndarray | None:
     layer.data.foreach_get("uv", u)
     uv = u.reshape(-1, 2)[loops].astype(np.float64)
     return uv / np.array([max(scale[0], 1e-9), max(scale[1], 1e-9)])
+
+
+def weld_ends(me) -> np.ndarray | None:
+    """Task 0382 (row D): per corner of the mesh's triangles, metres from the start and to the end of its seam piece
+    (``fr_weld`` u against ``fr_weld_end`` (start, end); a closed seam gives ~1000) – the page fades a heat zone out
+    over its last metres at an open seam's ends, as the app's look does. None without the two UV maps."""
+    layer, ends = me.uv_layers.get("fr_weld"), me.uv_layers.get("fr_weld_end")
+    if layer is None or ends is None:
+        return None
+    lt = me.loop_triangles
+    loops = np.empty(len(lt) * 3, np.int32)
+    lt.foreach_get("loops", loops)
+    u = np.empty(len(me.loops) * 2, np.float32)
+    layer.data.foreach_get("uv", u)
+    e = np.empty(len(me.loops) * 2, np.float32)
+    ends.data.foreach_get("uv", e)
+    u = u.reshape(-1, 2)[loops, 0].astype(np.float64)
+    e = e.reshape(-1, 2)[loops].astype(np.float64)
+    return np.stack([u - e[:, 0], e[:, 1] - u], axis=1)
 
 
 def _bare(sc) -> None:
@@ -1583,6 +1697,8 @@ class Job:
                 if key not in mesh_of:
                     mesh_of[key] = self._mesh(me, mats, False, True, len(mesh_of) + 1,
                                               light["first_uv"].get(me.name_full) if light else None, bake_uv=weld[0])
+                    if weld_kind(ob) == "heat":        # task 0382: where its seam piece starts and ends
+                        self._weld_ends(mesh_of[key][0], me)
             elif is_decal:
                 mats = (mat_index.get(f"decal:{ob.name}", -1),)
             elif own is not None:              # task 0161: its own looks, on its own UVs
@@ -1740,7 +1856,21 @@ class Job:
             mat["extensions"] = ext
         if lk.weld:                            # task 0369: the page draws a heat zone over its part, casting no shadow
             mat["extras"] = {"fr_weld": lk.weld}
+            if lk.weld_fade > 0.0:             # task 0382: the heat zone fades out at an open seam's ends
+                mat["extras"]["fr_fade"] = round(float(lk.weld_fade), 6)
         return mat
+
+    def _weld_ends(self, mesh: int, me) -> None:
+        """Task 0382: the attribute ``_FR_END`` (metres from the seam piece's start, to its end) on a heat zone's mesh;
+        the page fades the zone out over the material's ``fr_fade`` metres."""
+        ends = weld_ends(me)
+        if ends is None or mesh not in self._welded:
+            return
+        first, _inverse = self._welded[mesh]
+        vals = np.clip(ends[first], -1000.0, 1000.0).astype(np.float32)
+        acc = self.gltf.vertex_attribute(mesh, vals, "VEC2", core.FLOAT, normalized=False)
+        for p in self.gltf.doc["meshes"][mesh]["primitives"]:
+            p["attributes"]["_FR_END"] = acc
 
     def _weld_strip(self, obs: list, tiles: dict, flat: dict):
         """Task 0369: bake one weld look (the objects ``obs`` share its material) as a strip along the weld's own UVs
@@ -1805,6 +1935,8 @@ class Job:
         c = copy.copy(lk)
         c.own = True
         c.weld = kind
+        if kind == "heat":                     # task 0382: the app's look fades over 0.6 x the zone's width
+            c.weld_fade = 0.6 * max(float(look.get("w", 0.0) or 0.0), 1e-4)
         c.src = keys
         c.const = const
         return c, (along, v_max)
@@ -2288,6 +2420,13 @@ def light_targets(scene) -> list:
     return [ob for ob in parts + marks if not len(ob.modifiers)]
 
 
+def _panel_targets(scene) -> list:
+    """``light_targets`` once for both of the panel's estimates (task 0430: each walked every part). Kept under the
+    same key as they are (``_kept``): undo, redo, a load and every deletion raise ``_CHANGES`` before anything reads it
+    again, so the list never holds a replaced object."""
+    return _kept(scene, "targets", (), lambda: light_targets(scene))
+
+
 def light_estimate(scene) -> dict:
     """The panel's estimate of the bake, kept while nothing changes (``_kept``) and the settings stay the same."""
     from . import lightbake
@@ -2297,7 +2436,8 @@ def light_estimate(scene) -> dict:
     if w.light == "LIVE":                     # nothing to bake: no need to look at the parts
         return lightbake.quick_estimate([], w.light, w.light_quality, None, device)
     return _kept(scene, "estimate", key, lambda: lightbake.quick_estimate(
-        light_targets(scene), w.light, w.light_quality, w.light_texels or None, device))
+        _panel_targets(scene), w.light, w.light_quality, w.light_texels or None, device,
+        areas=_memo(scene, "light_areas")))
 
 
 def marine_estimate(scene) -> dict | None:
@@ -2329,22 +2469,22 @@ def _mesh_area(me, mw, akey) -> float:
 
 
 def _marine_estimate(scene, texture_size: int) -> dict | None:
-    from . import lightbake
-    obs = [ob for ob in light_targets(scene) if needs_own_bake(ob)]
+    memo = _memo(scene, "marine_memo")       # task 0430: per material and per mesh, kept over clicks and frames
+    obs = [ob for ob in _panel_targets(scene) if needs_own_bake(ob, memo)]
     if not obs:
         return None
-    areas, keys, part_area = {}, [], []
+    keys, part_area = [], []
     area = 0.0
     for ob in obs:
         mw = ob.matrix_world
         m3 = np.array([[mw[r][c] for c in range(3)] for r in range(3)], np.float64)
-        akey = (ob.data.name_full, tuple(np.round(m3.T @ m3, 6).ravel()))     # a turn keeps the area
-        a = areas.get(akey)
-        if a is None:
-            a = areas[akey] = _mesh_area(ob.data, mw, akey)
+        akey = ("area", ob.data.name_full, tuple(np.round(m3.T @ m3, 6).ravel()))     # a turn keeps the area
+        a = memo.get(akey)
+        if a is None:                        # a marine part's mesh changes only with a change (no modifier draws it)
+            a = memo[akey] = _mesh_area(ob.data, mw, akey[1:])
         area += a
         part_area.append(a)
-        keys.append(own_share_key(ob, ob.data, mw))
+        keys.append(own_share_key(ob, ob.data, mw, memo))
     firsts = {j for i, j in enumerate(own_groups(keys)) if i == j}
     unique_area = sum(part_area[j] for j in firsts)
     longest = max(max(ob.dimensions) for ob in obs)

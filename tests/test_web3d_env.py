@@ -149,9 +149,9 @@ def _blender_picture(direction, w=256, h=128):
     u = (np.arange(w) + 0.5) / w
     v = (np.arange(h) + 0.5) / h
     U, V = np.meshgrid(u, v)
-    lon = (U - 0.5) * 2 * math.pi            # Blender: u = atan2(y, -x) / 2pi + 0.5
+    lon = (0.5 - U) * 2 * math.pi            # Blender: u = 0.5 - atan2(y, x) / 2pi (task 0382: measured in Cycles)
     lat = (V - 0.5) * math.pi
-    x, y, z = -np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)
+    x, y, z = np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)
     d = np.array(direction, float) / np.linalg.norm(direction)
     spot = (x * d[0] + y * d[1] + z * d[2]) > math.cos(math.radians(6))
     px = np.full((h, w, 4), 0.2, np.float32)
@@ -307,3 +307,75 @@ def test_three_bundle_is_shipped_with_its_licence():
     assert env.THREE_VERSION.split(".")[1] == "180"
     readme = open(os.path.join(web3d.WEB_DIR, "README.txt"), encoding="utf-8").read()
     assert env.THREE_FILE in readme and "MIT" in readme
+
+
+# ---------------------------------------------------------------------------
+# task 0382: the light of a picture on the page – the sun out of the picture, the floor, the shadow
+# ---------------------------------------------------------------------------
+
+def _page_picture(w=128, spot=None, power=40.0, sky=0.5, ground=0.05):
+    """A page-layout light picture (rows top-down): ``sky`` above the horizon, ``ground`` below, and a bright spot
+    of ``power`` towards ``spot`` (three's world) within 10°."""
+    h = w // 2
+    d, lat, _dw = env._layout((h, w))
+    px = np.where((lat > 0)[..., None], sky, ground).astype(np.float32) * np.ones((h, w, 3), np.float32)
+    if spot is not None:
+        s = np.array(spot, float) / np.linalg.norm(spot)
+        px[(d @ s) > math.cos(math.radians(10))] = power
+    return px
+
+
+def _irradiance_up(px):
+    d, lat, dw = env._layout(px.shape)
+    up = lat > 0
+    return (px[up] * (d[..., 1][up] * dw[up])[:, None]).sum(axis=0)
+
+
+def test_split_sun_moves_light_out_of_the_picture_and_keeps_the_total():
+    """Row A: the sun takes ``take`` of the spot's light and the picture loses as much (the page lit studio looks
+    with the whole picture AND an extra sun: tops 10–25 of 255 too bright)."""
+    px = _page_picture(spot=(0.5, 0.6, -0.6))
+    before = _irradiance_up(px) @ env._LUM
+    for take in (0.0, 0.35, 0.75, 1.0):
+        out, sun, power, colour = env.split_sun(px, take)
+        after = _irradiance_up(out) @ env._LUM
+        t = np.array([sun[0], sun[2], -sun[1]])                      # Blender -> three
+        assert after + power * max(t[1], 0.0) == pytest.approx(before, rel=0.03)
+        assert (power == 0.0) == (take == 0.0)
+        assert float(np.dot(t, np.array((0.5, 0.6, -0.6)) / np.linalg.norm((0.5, 0.6, -0.6)))) > 0.99
+        assert float(np.dot(colour, env._LUM)) == pytest.approx(1.0, abs=1e-3)
+    assert np.array_equal(env.split_sun(px, 0.0)[0], px)
+    # a picture without light gives no sun; a spot below the horizon lights from 8° up at least
+    assert env.split_sun(np.zeros((32, 64, 3), np.float32), 0.5)[2] == 0.0
+    low = env.split_sun(_page_picture(spot=(1.0, -0.2, 0.0)), 0.5)[1]
+    assert low[2] == pytest.approx(math.sin(math.radians(8.0)), abs=1e-6)
+    assert set(env.SUN_TAKE) >= {"STUDIO", "PRODUCT", "WHITE", "DARK", "HDRI", "OVERCAST"}
+    assert all(0.0 < v <= 1.0 for v in env.SUN_TAKE.values()) and env.sun_take("NEW LOOK") == 0.5
+
+
+def test_floor_fill_is_the_floor_lit_by_the_picture():
+    """Row C: below the horizon the picture becomes the app's floor in its colour, lit by the picture's upper half
+    (albedo x light / pi) – polished metal reflected the picture's own near-black ground. The floor seen away from a
+    light lies in the part's shadow (``shade``)."""
+    px = _page_picture(sky=0.6)
+    e = _irradiance_up(px)
+    assert e[0] == pytest.approx(0.6 * math.pi, rel=0.02)            # a uniform sky: pi x its brightness
+    out = env.floor_fill(px, [0.9, 0.5, 0.2], shade=0.0)
+    h = px.shape[0]
+    assert np.array_equal(out[: h // 2], px[: h // 2])               # the sky stays
+    assert np.allclose(out[h // 2:], np.array([0.9, 0.5, 0.2]) * e / math.pi, rtol=1e-4)
+    # one light to the side (three +x): the floor beyond the part, on the far side (-x), is in its shadow
+    lit = env.floor_fill(_page_picture(sky=0.0, spot=(1.0, 0.5, 0.0), power=50.0), [1, 1, 1], shade=1.0)
+    w = lit.shape[1]
+    lon = ((np.arange(w) + 0.5) / w - 0.5) * 360.0
+    toward, away = lit[-1, np.argmin(np.abs(lon))], lit[-1, np.argmin(np.abs(np.abs(lon) - 180.0))]
+    assert toward[0] > 10 * max(away[0], 1e-6) and away[0] < 0.02 * toward[0]
+
+
+def test_shadow_share_is_the_suns_part_of_the_floors_light():
+    px = _page_picture(sky=0.5)
+    e = float(_irradiance_up(px) @ env._LUM)
+    assert env.shadow_share(px, 0.0, [0, 0, 1]) == 0.0
+    assert env.shadow_share(px, e, [0, 0, 1]) == pytest.approx(0.5, abs=1e-3)
+    assert env.shadow_share(px, e, [0, 1, 0]) == 0.0                 # a sun on the horizon: no shadow on the floor
+    assert env.shadow_share(np.zeros((16, 32, 3), np.float32), 1.0, [0, 0, 1]) == 1.0
