@@ -1,8 +1,8 @@
 # 0453 – Engineer small points: tracks, welds in sight, way covers
 
 **Who:** worker · **Status:** open – can start (`ops_waycover.py` only after 0350a has merged) · **Branch:** `task/0453-engineer-small-points`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B3 F6, F7) · **Model:** Sonnet · effort Medium
-**Area:** `blender/ops_tracks.py` (`_refuse`, the new motor step's start), `blender/tracks.py`, `blender/weld_symbols.py` (`label_todo`), `core/workspaces.py` (the Welding workspace's open fold), `blender/ui_waycover.py`, `blender/ops_waycover.py` (**after 0350a**), their tests.
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B3 F6, F7; + wave 2: B4 row 21) · **Model:** Sonnet · effort Medium
+**Area:** `blender/ops_tracks.py` (`_refuse`, the new motor step's start), `blender/tracks.py`, `blender/weld_symbols.py` (`label_todo`), `core/workspaces.py` (the Welding workspace's open fold), `blender/ui_waycover.py`, `blender/ops_waycover.py` (**after 0350a**), their tests; `blender/place.py` (the hint).
 **Not:** `core/places.py` (0412) – reach the Welds fold through the workspace, not by moving it; `welds.py`, `weld_cad.py` (0381a); `workspaces.py` (0350a / 0429).
 
 ## Why
@@ -22,6 +22,11 @@ Rows: `tasks/0441-ai-user-tests-b3.md` rows 9, 10, 12, 13, 14 (picture `tasks/04
 3. **Row 9:** in the Welding workspace 3 Looks opens at Welds (or Welds is the first fold there).
 4. **Row 12:** a symbol's whole box stays inside the picture, as labels' boxes are placed.
 5. **Row 10 (after 0350a):** "Add section" waits for a click in the view, as Add track does.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+6. **`tasks/0455-ai-user-tests-b4.md` row 21:** in Full access, the lock hint on G names "2 Structure > Locked in place", not a right-click
+   Unlock that Blender's menu does not have (`place.py` ~110).
 
 ## Done when
 

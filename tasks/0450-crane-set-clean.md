@@ -1,8 +1,8 @@
 # 0450 – The Learning hub's crane is a clean customer project
 
 **Who:** worker · **Status:** waits – after 0434 has merged (`tour.py` sets) · **Branch:** `task/0450-crane-set-clean`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G2) · **Model:** Sonnet · effort Medium
-**Area:** `blender/tour.py` – the crane set (`_fresh` ~6981, `_camera` ~270 / ~543, the brand contact ~587, the queue ~606–612), the tour fingerprints / versions, their tests.
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G2; + wave 2: B4 row 5; B6 row 1) · **Model:** Sonnet · effort Medium
+**Area:** `blender/tour.py` – the crane set (`_fresh` ~6981, `_camera` ~270 / ~543, the brand contact ~587, the queue ~606–612), the tour fingerprints / versions, their tests; `tour._fresh` and `tour_of_file` for every set.
 **Not:** every other set's content (0434 owns the sets' framing; this task changes only the crane set's queue, folder, camera names and contact), `queue.py` (0445), `web3d.py`.
 
 ## Why
@@ -24,6 +24,17 @@ Rows: `tasks/0440-ai-user-tests-b2.md` rows 6, 7, 16, 17.
    points.
 
 Record the tour fingerprints / versions the change moves (CLAUDE.md section 8).
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row): – **every** learning set, not only the crane:
+
+6. **`tasks/0455-ai-user-tests-b4.md` row 5 + `tasks/0457-ai-user-tests-b6.md`'s known 0440 row 7:** no learning set or lesson project stores an absolute output folder
+   (`tour._fresh` ~6968 / ~6981 is shared by every set and by `lesson.new_project` ~817): renders, time tests and the
+   3D page follow the saved project ("Renders" next to it, as set up). `lesson.py` is 0446's – if its
+   `Lessons/Renders` argument must go, leave that line for the report.
+7. **`tasks/0457-ai-user-tests-b6.md` row 1:** a learning set saved elsewhere (Save As to Documents) keeps the Learning hub working:
+   `tour_of_file` ~153 must not derive the tour folder from where the file now lies – keep it in the project or fall
+   back to the standard hub folder (or the copy says it is no longer a hub project). `ops_tour.py` ~280 is 0447's –
+   if a line is needed there, leave it for the report.
 
 ## Done when
 

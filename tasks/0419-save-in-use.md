@@ -22,9 +22,9 @@ File > Quit > Save (the blue default); nothing in Welding / Machine builder show
 
 ## Done when
 
-- [ ] Every point done, or a report line saying why not
-- [ ] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Every point done, or a report line saying why not
+- [x] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report filled in with an **"Owner's check"** line (what he looks at on his PC)
 
 **Running beside it (30 Nov 01:xx – check `git branch -r` and `tasks/MERGING.md` first; a task below that has merged
@@ -86,7 +86,7 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 - **For 0423:** `project_lock.in_use_text()` → "In use by anna.berg on WS-07 since 10:12 – Save As… keeps your
   changes", or None (cheap: the cached state the heartbeat keeps).
 - `project_name.FRESING_OT_save`: asks `refuse_save` first; tooltip says so.
-- Function `help.save_in_use` (since 0.2.NNN), guide section "Never over a colleague's project" (`#save-in-use`) +
+- Function `help.save_in_use` (since 0.2.299), guide section "Never over a colleague's project" (`#save-in-use`) +
   a link from the shared-drive note in 1 Import, PC-check line `project.in_use_save` (`MIN_LINES_FULL` 174). No tour
   stop: nothing to look at in a picture.
 
@@ -101,7 +101,12 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
   stale lock, no lock, Blender's own leftover file at `@` left alone, the 0423 line.
 - PC-check line `project.in_use_save` OK locally (2.9 s); it runs on GitHub's Windows too (proves the `@` folder on
   NTFS).
-- GitHub: see the runs below.
+- GitHub: 4 runs. Full run 1 (98364b1) red: the new line's and function's `since=` were above the app version (test
+  `test_every_line_is_complete`), fixed. Full run 2 46354304033 green (245 min – GitHub busy). After the claim, the
+  merge of main + 0.2.299 had to be a full run (main brought `reimport.py`): run 46397935067 sat at 3 jobs at a time
+  and was replaced by the lead's by-hand run 46412900307, green in 33 min. main then only brought task files: merged,
+  fast-forwarded, docs run 46418212737 published **0.2.299**
+  (https://github.com/smholte/CAD-render-animation/releases/tag/v0.2.299), the old version updated itself to it.
 
 **Open points / follow-up tasks:**
 - `updates.py` `save_project` (Update now saves before closing): with a colleague's lock the save now fails and the
