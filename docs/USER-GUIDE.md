@@ -1538,6 +1538,10 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   mouse offers **Unlock** ([Moving and turning parts](#moving-parts)).
 - **Hide** hides what is selected. **Show only** hides everything else; a red box "Showing only: …"
   with **Show everything again** brings the rest back. **Show all** shows everything you hid.
+  **Hiding makes a big model faster:** what the app hides (Hide, Show only, parts left out) is set aside completely
+  while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
+  these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
+  up joints on a big model.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
