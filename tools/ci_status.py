@@ -189,6 +189,8 @@ def show(run, log_filter: str | None) -> int:
     mode = run_mode(jobs)
     if mode:
         print(f"  Mode: {mode}")
+    for line in helper_notes(run):
+        print(f"  {line}")
     recorded = _recorded()
     bad = False
     for job in jobs:
@@ -228,6 +230,40 @@ def show(run, log_filter: str | None) -> int:
     if run["status"] != "completed":
         return 2
     return 1 if bad or run.get("conclusion") != "success" else 0
+
+
+HELPER_TITLE = "Helper for run "                  # task 0466: tests.yml's run-name of a helper run (tools/ci_helper.py)
+
+
+def is_helper_run(run) -> bool:
+    return run.get("event") == "workflow_dispatch" and str(run.get("display_title") or "").startswith(HELPER_TITLE)
+
+
+def helper_notes(run, api=None) -> list[str]:
+    """Task 0466: a helper run and the run it helps are one result – the helped run's jobs take the helper's results
+    and its verdict says it. These lines point from one to the other."""
+    api = api or gh
+    title = str(run.get("display_title") or "")
+    if is_helper_run(run):
+        return [f"A helper run (task 0466): its groups count in run {title[len(HELPER_TITLE):].split()[0]} – read that "
+                "run for the result."]
+    try:
+        runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?head_sha={run['head_sha']}&per_page=20")
+    except RuntimeError:
+        return []
+    return [f"Helper run {r['id']} ({r['status']} {r.get('conclusion') or ''}".rstrip() + ") ran some of this run's "
+            "held-back groups at once; this run's jobs took its results (task 0466)."
+            for r in runs.get("workflow_runs", [])
+            if r.get("event") == "workflow_dispatch" and str(r.get("display_title") or "") == f"{HELPER_TITLE}{run['id']}"]
+
+
+def taken_from_twin(job) -> bool:
+    """Task 0466: a test job that did not run its tests – it took the result of its twin in a helper run (or handed
+    the group back): its minutes are not the group's."""
+    steps = job.get("steps") or []
+    test = [st for st in steps if st.get("name", "").startswith(("Test suite (pytest", "Real-app tests"))]
+    twin = [st for st in steps if st.get("name", "").startswith("Run here, or take the result of the twin run")]
+    return bool(twin) and bool(test) and all(st.get("conclusion") == "skipped" for st in test)
 
 
 def _log(job_id: int) -> str:
@@ -272,6 +308,8 @@ def record(run) -> int:
         times = json.load(fh)
     for j in jobs:
         m = _minutes(j.get("started_at"), j.get("completed_at"))
+        if taken_from_twin(j):                       # task 0466: not run here – its minutes say nothing
+            continue
         if j.get("conclusion") == "success" and m is not None and m > 0.05:
             times.setdefault("jobs", {})[j["name"]] = round(m, 1)
     files = {}
@@ -406,7 +444,8 @@ def claim_quiet(claim: dict | None, now: datetime, api=None) -> str:
     api = api or gh
     try:
         runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?branch={claim['branch']}&per_page=10")
-        runs = [r for r in runs.get("workflow_runs", []) if r.get("head_branch") == claim["branch"]]
+        runs = [r for r in runs.get("workflow_runs", []) if r.get("head_branch") == claim["branch"]
+                and not is_helper_run(r)]               # task 0466: a helper's result counts in its run
     except (RuntimeError, ValueError, KeyError):
         return ""
     if not runs:

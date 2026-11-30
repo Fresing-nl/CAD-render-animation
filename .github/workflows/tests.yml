@@ -14,6 +14,11 @@ name: Tests
 #   Width (task 0400): runs on main and the catch-up of the task holding the version claim run every job at once; every
 #   other run shares the slots left after a reserve (output par -> each matrix's max-parallel), so a merge never waits
 #   behind work in progress (GitHub queues jobs first come, first served; jobs held back by max-parallel are not queued)
+#   Task 0466: that width is fixed when a run starts. Every precheck and every verdict sweeps (tools/ci_helper.py): a
+#   work-in-progress run with 3 or more jobs held back while slots stand free gets ONE helper run on the same commit
+#   (workflow_dispatch, mode helper) that runs those groups at once; each test job first looks at its twin in the other
+#   run (whoever started the group first runs it, the other takes its result), so the run's own jobs and verdict keep
+#   the real result. Never while a merge-path run waits for a job; nothing started is ever cancelled.
 #   - Linux: the test suite in parallel groups (tools/ci_groups.py), one of them also the packaged self-test
 #   - Linux: the real app on a virtual screen in parallel groups (GROUPS in tools/ci_real_app.py): simulated
 #     clicks, the accented-paths test, the PC check (Full) and the in-app update
@@ -44,9 +49,31 @@ on:
   pull_request:
     paths-ignore: ["TASKS.md", "tasks/**"]
   workflow_dispatch:
+    # Task 0466: a sweep (tools/ci_helper.py, in every precheck and verdict) starts a helper run for a run whose jobs
+    # are held back while slots are free. By hand: leave these empty (= everything, every job at once).
+    inputs:
+      helper_for:
+        description: "Helper run only (task 0466): the run it helps – leave empty"
+        required: false
+        default: ""
+        type: string
+      sha:
+        description: "Helper run only: that run's commit – leave empty"
+        required: false
+        default: ""
+        type: string
+      groups:
+        description: "Helper run only: the job names it takes over (JSON) – leave empty"
+        required: false
+        default: ""
+        type: string
+
+# Task 0466: a helper run is named after the run it helps (the sweep and the jobs find it by this name)
+run-name: ${{ inputs.helper_for && format('Helper for run {0}', inputs.helper_for) || '' }}
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # a helper run has a group of its own: it must never stop the run it helps (nor be stopped by it)
+  group: tests-${{ github.ref }}${{ inputs.helper_for && format('-helper-{0}', github.run_id) || '' }}
   # A started run on main is never stopped (a main run still waiting is replaced by a newer
   # one); on other branches a newer push stops the older run.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -102,6 +129,9 @@ jobs:
         id: pre
         env:
           BEFORE: ${{ github.event.before }}
+          HELPER_FOR: ${{ inputs.helper_for }}       # task 0466: set only in a helper run
+          HELPER_SHA: ${{ inputs.sha }}
+          HELPER_GROUPS: ${{ inputs.groups }}
         run: python tools/ci_precheck.py --github --before "$BEFORE"
 
       - name: Minutes
@@ -112,7 +142,7 @@ jobs:
   suite:
     name: Linux - test suite ${{ matrix.group.name }}${{ matrix.group.selftest && ' + packaged self-test' || '' }}
     needs: precheck
-    if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.pytest != '[]' }}
+    if: ${{ contains(fromJSON('["full", "lane", "catchup", "helper"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.pytest != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -126,12 +156,26 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - name: Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HELPER_FOR: ${{ inputs.helper_for }}
+          JOB_NAME: Linux - test suite ${{ matrix.group.name }}${{ matrix.group.selftest && ' + packaged self-test' || '' }}
+        run: |
+          # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
+          python3 tools/ci_helper.py --job "$JOB_NAME" && exit 0 || rc=$?
+          [ "$rc" = 3 ] && exit 1
+          echo "::warning title=Helper run::the twin check stopped (exit $rc): this job runs its tests"
+
       - uses: actions/setup-python@v7
+        if: steps.reuse.outputs.run != 'false'
         id: py
         with:
           python-version: "3.13"
 
       - name: Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)
+        if: steps.reuse.outputs.run != 'false'
         id: cache-venv
         uses: actions/cache@v6
         with:
@@ -139,17 +183,19 @@ jobs:
           key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
 
       - name: Install packages (only when not cached)
-        if: steps.cache-venv.outputs.cache-hit != 'true'
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' && steps.reuse.outputs.run != 'false' }}
         run: |
           python -m venv ~/venv
           ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
 
       - name: Use the venv
+        if: steps.reuse.outputs.run != 'false'
         run: |
           echo "$HOME/venv/bin" >> "$GITHUB_PATH"
           ~/venv/bin/python -c "import bpy, OCP; print('bpy', bpy.app.version_string, '- OCP loads')"
 
       - name: Test suite (pytest, this group's files)
+        if: steps.reuse.outputs.run != 'false'
         env:
           FILES: ${{ matrix.group.files }}
         run: >
@@ -157,11 +203,11 @@ jobs:
           --junitxml=test-results/pytest.xml
 
       - name: Test suite verdict
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.reuse.outputs.run != 'false' }}
         run: python tools/ci_pytest_summary.py test-results/pytest.xml --max-skipped 1 --title "group ${{ matrix.group.name }}"   # 1: "no /bin/false" on odd systems
 
       - name: Packaged self-test (extension zip installed the way users get it)
-        if: ${{ !cancelled() && matrix.group.selftest }}
+        if: ${{ !cancelled() && matrix.group.selftest && steps.reuse.outputs.run != 'false' }}
         env:
           BLENDER_USER_RESOURCES: ${{ runner.temp }}/fr_user
         run: |
@@ -172,7 +218,7 @@ jobs:
           python tools/ci_check_selftest.py test-results/selftest-linux.txt --title "Linux packaged self-test"
 
       - uses: actions/upload-artifact@v7
-        if: always()                 # also after a timeout: the logs show where it stuck
+        if: ${{ always() && steps.reuse.outputs.run != 'false' }}                 # also after a timeout: the logs show where it stuck
         with:
           name: linux-test-suite-${{ matrix.group.name }}
           path: |
@@ -191,7 +237,7 @@ jobs:
   demo:
     name: Linux - test suite ${{ matrix.group.name }}
     needs: precheck
-    if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.demo != '[]' }}
+    if: ${{ contains(fromJSON('["full", "lane", "catchup", "helper"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.demo != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -205,12 +251,26 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - name: Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HELPER_FOR: ${{ inputs.helper_for }}
+          JOB_NAME: Linux - test suite ${{ matrix.group.name }}
+        run: |
+          # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
+          python3 tools/ci_helper.py --job "$JOB_NAME" && exit 0 || rc=$?
+          [ "$rc" = 3 ] && exit 1
+          echo "::warning title=Helper run::the twin check stopped (exit $rc): this job runs its tests"
+
       - uses: actions/setup-python@v7
+        if: steps.reuse.outputs.run != 'false'
         id: py
         with:
           python-version: "3.13"
 
       - name: Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)
+        if: steps.reuse.outputs.run != 'false'
         id: cache-venv
         uses: actions/cache@v6
         with:
@@ -218,18 +278,21 @@ jobs:
           key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
 
       - name: Install packages (only when not cached)
-        if: steps.cache-venv.outputs.cache-hit != 'true'
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' && steps.reuse.outputs.run != 'false' }}
         run: |
           python -m venv ~/venv
           ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
 
       - name: Use the venv
+        if: steps.reuse.outputs.run != 'false'
         run: echo "$HOME/venv/bin" >> "$GITHUB_PATH"
 
       - name: Make the demo project (tests/demo_made.py, scaled-down form)
+        if: steps.reuse.outputs.run != 'false'
         run: python tests/demo_made.py "$RUNNER_TEMP/demo-made"
 
       - name: Test suite (pytest, this group's files)
+        if: steps.reuse.outputs.run != 'false'
         env:
           FILES: ${{ matrix.group.files }}
           FRESING_DEMO_MADE: ${{ runner.temp }}/demo-made
@@ -238,11 +301,11 @@ jobs:
           --junitxml=test-results/pytest.xml
 
       - name: Test suite verdict
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.reuse.outputs.run != 'false' }}
         run: python tools/ci_pytest_summary.py test-results/pytest.xml --max-skipped 1 --title "group ${{ matrix.group.name }}"
 
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ always() && steps.reuse.outputs.run != 'false' }}
         with:
           name: linux-test-suite-${{ matrix.group.name }}
           path: test-results/
@@ -256,7 +319,7 @@ jobs:
   real-app:
     name: Linux - real app ${{ matrix.group.name }}
     needs: precheck
-    if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.realapp != '[]' }}
+    if: ${{ contains(fromJSON('["full", "lane", "catchup", "helper"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.realapp != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -270,13 +333,27 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - name: Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HELPER_FOR: ${{ inputs.helper_for }}
+          JOB_NAME: Linux - real app ${{ matrix.group.name }}
+        run: |
+          # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
+          python3 tools/ci_helper.py --job "$JOB_NAME" && exit 0 || rc=$?
+          [ "$rc" = 3 ] && exit 1
+          echo "::warning title=Helper run::the twin check stopped (exit $rc): this job runs its tests"
+
       - uses: actions/setup-python@v7
+        if: steps.reuse.outputs.run != 'false'
         with:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: tools/requirements-dev.txt
 
       - name: Blender version (pinned in the installer)
+        if: steps.reuse.outputs.run != 'false'
         id: pin
         run: |
           v=$(sed -nE 's/^\$BlenderVersion *= *"([^"]+)".*/\1/p' installer/Install-FresingRender.ps1)
@@ -284,6 +361,7 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Blender from the cache
+        if: steps.reuse.outputs.run != 'false'
         id: cache-blender
         uses: actions/cache@v6
         with:
@@ -291,7 +369,7 @@ jobs:
           key: blender-${{ steps.pin.outputs.version }}-linux-x64
 
       - name: Download Blender (only when not cached)
-        if: steps.cache-blender.outputs.cache-hit != 'true'
+        if: ${{ steps.cache-blender.outputs.cache-hit != 'true' && steps.reuse.outputs.run != 'false' }}
         env:
           v: ${{ steps.pin.outputs.version }}
         run: |
@@ -303,6 +381,7 @@ jobs:
           mkdir -p ~/blender && tar -xJf "$f" -C ~/blender
 
       - name: Virtual screen and screenshot tools
+        if: steps.reuse.outputs.run != 'false'
         run: |
           PKGS="xvfb xauth imagemagick libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 libxfixes3 \
             libxrender1 libxkbcommon0 libsm6 libice6 libvulkan1"
@@ -322,6 +401,7 @@ jobs:
           fi
 
       - name: "Real-app tests (group ${{ matrix.group.name }} - ${{ matrix.group.tests }})"
+        if: steps.reuse.outputs.run != 'false'
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           GROUP: ${{ matrix.group.name }}
@@ -337,7 +417,7 @@ jobs:
             --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results $SELECT --timeout-min 15
 
       - uses: actions/upload-artifact@v7
-        if: always()                 # also after a timeout: the logs show where it stuck
+        if: ${{ always() && steps.reuse.outputs.run != 'false' }}                 # also after a timeout: the logs show where it stuck
         with:
           name: linux-real-app-${{ matrix.group.name }}
           path: real-app-results/
@@ -616,11 +696,14 @@ jobs:
           awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Real assets pack: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
 
   verdict:
-    name: "Tests - verdict${{ needs.precheck.outputs.mode == 'lane' && ' (lane run - not a release check)' || needs.precheck.outputs.mode == 'catchup' && ' (catch-up)' || '' }}"
+    name: "Tests - verdict${{ needs.precheck.outputs.mode == 'lane' && ' (lane run - not a release check)' || needs.precheck.outputs.mode == 'catchup' && ' (catch-up)' || needs.precheck.outputs.mode == 'helper' && format(' (helper run - its groups count in run {0})', inputs.helper_for) || '' }}"
     needs: [precheck, suite, demo, real-app, build, windows, real-pack]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write                 # task 0466: the sweep starts helper runs (workflow_dispatch) and stops stale ones
     steps:
       - name: All tests of this mode passed?
         env:
@@ -649,6 +732,7 @@ jobs:
             reuse) [ "$PRE" = "success" ] && ok=true ;;
             lane)  [ "$PRE" = "success" ] && lane_ok && rp_ok && ok=true ;;
             catchup) [ "$PRE$BUILD" = "successsuccess" ] && lane_ok && rp_ok && ok=true ;;
+            helper) [ "$PRE" = "success" ] && lane_ok && ok=true ;;
           esac
           case "$MODE" in
             reuse) what="no tests: this tree already ran green in run $ART (https://github.com/$GITHUB_REPOSITORY/actions/runs/$ART)" ;;
@@ -656,6 +740,7 @@ jobs:
             full)  what="all tests" ;;
             lane)  what="lane run - only the tests of the changed files (precheck's list); not a release check" ;;
             catchup) what="catch-up - the branch's full run was green; the tests of what main brought, the build" ;;
+            helper) what="helper run - groups held back in another run of this commit (its jobs take this result)" ;;
             stale) what="stale - the branch has a newer commit with its own run; nothing was tested" ;;
             *)     what="the precheck failed: see its job (nothing else ran)" ;;
           esac
@@ -663,6 +748,19 @@ jobs:
           else echo "### ❌ Tests failed – mode ${MODE:-?}: $what" >> "$GITHUB_STEP_SUMMARY"; fi
           echo "$what"
           $ok
+
+      # task 0466: this run's slots are free now – give them to runs whose jobs are held back (a helper run each)
+      - uses: actions/checkout@v7
+        if: always()
+        with:
+          sparse-checkout: tools
+
+      - name: Free slots to runs that wait (tools/ci_helper.py --sweep)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_helper.py --sweep
 
   release:
     name: Publish the release (new version on main)
