@@ -1,6 +1,6 @@
 # 0384 – Move to the GitHub organization: prepare (findings, a ready branch, the transfer-day list)
 
-**Who:** worker · **Status:** done – prepared (branch pushed, unmerged until transfer day; the dry run waits for the organization) · **Branch:** `task/0384-github-org-move`
+**Who:** worker · **Status:** done – prepared (branch pushed, unmerged until transfer day). **Organization made 30 Nov evening as `Fresing-nl`** – the branch and `tasks/0384/` get the new name (lead's paste line); the dry run waits for `smholte/move-test` · **Branch:** `task/0384-github-org-move`
 **Started by:** lead, 30 Nov 2026 (owner 30 Nov 11:0x: GitHub organization on Team – 60 jobs of its own; House Planner's runs share the account's 40 today) · **Model:** Opus · effort Medium
 **Area:** findings in this file; a branch that changes every address of this repository (code, installer, workflows, site, docs, CLAUDE.md) – kept unmerged until transfer day; `tasks/0384/` for the dry-run notes.
 **Not:** `tests/data/` (pinned copies of other repositories – never edit them); other repositories' addresses (`house-scene-format`, `toolbox-format`, `house-planner`, `lead-post`, `fresing-render-vessel`, `fresing-assets-src`) – list them, change only the ones the owner's answers move; the lead post.
@@ -60,7 +60,7 @@ redirect (never make one); Actions secrets, settings and workflow ids – what m
 7. **Other repositories:** list every other repository this one names, and which of them the owner's answers move with
    it (the lead fills `Owner's answers` below before transfer day; today's answer: lead post and House Planner stay).
 
-**Owner's answers (lead fills in):** organization name: `Fresing` planned, **not made yet (30 Nov 13:2x)** ·
+**Owner's answers (lead fills in):** organization name: **`Fresing-nl`** – made by the owner 30 Nov evening (https://github.com/Fresing-nl; `Fresing` was taken by another user account – the owner may claim it later on the trademark, so keep the name in one place where the code allows, `core/repo.py` `OWNER`); it belongs to the business Fresing (KvK), **Team** plan, 1 seat; Pages address `https://fresing-nl.github.io/CAD-render-animation/` until a custom domain is chosen; `smholte/Fresing` (brand repository) is a different thing and keeps its name ·
 **repositories that move (owner 30 Nov 13:4x): this one, `toolbox-format` + `ToolBox`, `house-scene-format`,
 `fresing-render-vessel`** – the lead post and House Planner (`house-planner`, `house-planner-dev`) stay on `smholte`.
 The two formats are pinned by other projects (House Planner, ToolBox): list for each where this repository pins them
