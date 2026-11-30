@@ -246,9 +246,9 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
     Returns (groups, {object name: the part's material group – its group without the CAD paint}, looks {group:
     (look, colour, explicit)}). Only parts of models with stored settings change:
 
-    * a metal part whose colour's row says Paint, sorted by a generic rule (CAD material, colour, Unsorted), goes to
-      the colour's group ("Colour #RRGGBB"); fastener rules, part types and the user's own rules come first; a part
-      with every face painted in one colour counts as painted in it;
+    * a metal part whose colour's row says Paint, sorted by a generic rule (part type, CAD material, colour, Unsorted),
+      goes to the colour's group ("Colour #RRGGBB"); fastener rules and the user's own rules come first; a part with
+      every face painted in one colour counts as painted in it (without a material: after the part types, as before);
     * a part without a CAD material keeps its colour whatever its row says (it has no material to show);
     * a part painted by a named appearance (Fusion) whose row says Material is sorted again with its material;
     * a row whose fold-out picked a material: every part of that colour in that material's group."""
@@ -257,6 +257,7 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
     looks: dict = {}
     models = _Models()
     painted_all: dict = {}
+    cast: dict = {}                                # paint group -> [cast iron parts, other parts] (Painted cast iron)
     for i, ob in enumerate(parts):
         material[ob.name] = groups[i]
         entry = models.of(ob)
@@ -279,11 +280,17 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
         if decision == IO.PAINT:
             if kind == "metal" or (kind == "" and every and colour == every):
                 g, ri = R.classify_one(f, rules)
-                if ri < 0 or IO.is_generic_rule(rules[ri].target, rules[ri].field):
+                if ri < 0 or IO.is_generic_rule(rules[ri].target, rules[ri].field, part_types=kind == "metal"):
                     out[i] = IO.paint_group(colour)
                     _look(looks, out[i], pick or paint_look, colour, bool(pick))
+                    n = cast.setdefault(out[i], [0, 0, paint_look])
+                    n[0 if IO.is_cast_iron(ob.get(build.PROP_CAD_MATERIAL, "")) else 1] += 1
             elif kind == "" and out[i].endswith(colour):          # a colour-only part in its colour's group
-                _look(looks, out[i], pick or paint_look, colour, bool(pick))
+                if pick:                                          # (a look picked for the colour: every group of it)
+                    _look(looks, out[i], pick, colour, True)
+                elif out[i] == IO.paint_group(colour):            # the Paint look only for the plain colour group: a
+                    _look(looks, out[i], paint_look, colour, False)   # part type's group keeps its own look (plastic …)
+                    cast.setdefault(out[i], [0, 0, paint_look])[1] += 1
             elif kind == "paint" and pick and out[i].endswith(colour):   # a named paint ("… #RRGGBB"): a picked look
                 _look(looks, out[i], pick, colour, True)
         else:
@@ -298,6 +305,10 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
                                     part_type=part_types.classify(f.name, f.path, f.assembly, cad, f.color))
                     out[i] = R.classify_one(under, rules)[0]
             material[ob.name] = out[i]
+    for g, (n_cast, n_other, paint_look) in cast.items():     # a colour whose parts are all cast iron: painted cast iron
+        old = looks.get(g)
+        if old is not None and not old[2] and n_cast and not n_other:
+            looks[g] = (IO.paint_look_for(True, paint_look), old[1], False)
     return out, material, looks
 
 
@@ -503,6 +514,7 @@ class FRImportRowUI(bpy.types.PropertyGroup):
     look: StringProperty(description="A look picked for every part of this colour ('' = the default)")
     look_label: StringProperty()
     colour_only: BoolProperty()                # only parts without a CAD material: they keep their colour
+    all_cast: BoolProperty()                   # every part of this colour is cast iron (its Paint look: painted cast iron)
 
 
 def _rows(context=None):
@@ -538,6 +550,7 @@ def _fill(context, rows: list, stored: dict | None = None) -> None:
         it.look = (hit[1] if hit else "") or ""
         it.look_label = _look_label(it.look)
         it.colour_only = not r.materials and not r.faces
+        it.all_cast = bool(r.cast) and not r.not_cast
     context.window_manager.fresing_import_rows_index = 0
 
 
@@ -608,7 +621,7 @@ def start(context, op) -> None:
     stop()
     STATE.clear()
     STATE.update(path=op.filepath, mode="new", root="", job=None, parts=0, welds_named=-1, system="", message="",
-                 reading=False, stored_rows=None, seconds=0.0)
+                 reading=False, stored_rows=None, seconds=0.0, of=_of(op))
     coll = _rows(context)
     if coll is not None:
         coll.clear()
@@ -627,7 +640,7 @@ def start(context, op) -> None:
         from ..core import import_cache
         entry = import_cache.find(cache_root(), op.again)
         if entry is not None:
-            STATE["path"] = entry.source or entry.name
+            STATE["path"] = _again_source(op.again)
             info = tree_of(entry.folder)
             rows = rows_for_cache(entry.folder, info)
             model = next((r for r in build.model_roots(context.scene)
@@ -652,6 +665,19 @@ def start(context, op) -> None:
         bpy.app.timers.register(_poll_scan, first_interval=0.2)
 
 
+def _of(op) -> tuple:
+    """What a window is for: (file, model to update, stored model to import again)."""
+    return (str(op.filepath or ""), str(op.update_root or ""), str(op.again or ""))
+
+
+def _again_source(again: str) -> str:
+    """The STEP file a stored model (Import again) was read from."""
+    from .ops_import import cache_root
+    from ..core import import_cache
+    entry = import_cache.find(cache_root(), again) if again else None
+    return (entry.source or entry.name) if entry is not None else ""
+
+
 def stop() -> None:
     job = STATE.get("job")
     if job is not None:
@@ -659,13 +685,13 @@ def stop() -> None:
     STATE["job"] = None
 
 
-def choices(op, context) -> dict | None:
+def choices(op, context, rows_too: bool = True) -> dict | None:
     """What Continue hands to the import (``PENDING``); None for "As before" (a model imported before keeps its
-    looks)."""
+    looks). ``rows_too``: the window's colour rows are this file's (False: a call without the window – the defaults)."""
     if op.finish == "AS_BEFORE":
         return None
     rows = {}
-    for it in _rows(context) or []:
+    for it in (_rows(context) or []) if rows_too else ():
         if it.stored or it.choice != it.default or it.look:
             rows[it.name] = (it.choice, it.look)
     return {"finish": op.finish, "paint_look": op.paint_look, "welds": op.welds, "rows": rows}
@@ -799,7 +825,7 @@ def draw_window(op, layout, context) -> None:
             if it.look_label:
                 text = it.look_label
             elif it.choice == "PAINT":
-                text = f"{_look_label(op.paint_look)} (the Paint look)"
+                text = f"{_look_label(IO.paint_look_for(it.all_cast, op.paint_look))} (the Paint look)"
             else:
                 text = "Each part's own material"
             r.operator("fresing.import_row_look", text=text, icon="DOWNARROW_HLT")
@@ -870,8 +896,9 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         draw_window(self, self.layout, context)
 
     def execute(self, context):
-        path = STATE.get("path") or self.filepath
-        data = choices(self, context)
+        here = STATE.get("of") == _of(self)          # Continue in this file's window (else a call without it)
+        path = (STATE.get("path") if here else "") or self.filepath or _again_source(self.again)
+        data = choices(self, context, rows_too=here)
         if data is not None and path:
             PENDING[path_key(path)] = data
         stop()

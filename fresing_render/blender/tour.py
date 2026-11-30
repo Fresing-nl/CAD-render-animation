@@ -5583,7 +5583,7 @@ stop("import_again", LOOK, "import", "Import again and Up axis",
      "lies on its side, as a model drawn Y up in its CAD would stand. Imported models lists the crane with its parts, "
      "date and size; Z up / Y up on each model's line turns it back.",
      where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", check=_check_import)
-stop("painted", LOOK, "painted", "Painted, bare and partly painted parts",
+stop("painted", LOOK, "painted", "Painted, bare, partly painted",
      "An invented model written the way Inventor writes paint. Orange: a bracket painted as a whole, one painted on "
      "every face, and one with only its flat faces painted – its round boss stays bare steel; the orange bracket at "
      "the back has a bare machined bore. The blue bracket is the bare one's copy painted in the assembly, the flat "

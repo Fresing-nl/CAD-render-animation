@@ -41,7 +41,7 @@ def fresh():
 def imported(path=PAINTED, choices=None):
     sc = fresh()
     if choices is not None:
-        IS.PENDING[os.path.abspath(path)] = choices
+        IS.PENDING[IS.path_key(path)] = choices
     assert bpy.ops.fresing.import_step(filepath=path, quality="draft") == {"FINISHED"}
     return sc
 
@@ -117,6 +117,71 @@ def test_scan_and_import_agree():
     assert scan == cache
 
 
+def test_a_part_types_group_keeps_its_own_look():
+    """Found by comparing every test model before and after: a coloured part with no CAD material that a part-type
+    rule sorts ("Casters & wheels #9EA3A8") keeps its part type's look (plastic), not the Paint look."""
+    sc = imported(os.path.join(HERE, "data", "test_crane_a.step"))
+    g = next(g for g in sc.fresing.groups if g.name.startswith("Casters & wheels"))
+    assert g.material == "plastic_matte", g.material
+
+
+def _cast_iron_file(path):
+    """Two cast-iron housings painted in one colour, a cast-iron and a steel part sharing another (made up)."""
+    pytest.importorskip("OCP")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mtp", os.path.join(HERE, "..", "tools", "make_test_painted.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    housing = (m.bracket(), "HOUSING", (78, 87, 84), "EN-GJL-250", None)          # RAL 7012-ish on cast iron
+    m.write(path, [housing, housing, (m.bracket(), "BASE", (107, 112, 115), "EN-GJL-250", None),
+                   (m.bracket(), "PLATE", (107, 112, 115), "S355J2", None)])
+    return path
+
+
+def _maker():
+    pytest.importorskip("OCP")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mtp", os.path.join(HERE, "..", "tools", "make_test_painted.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_a_painted_weldment_comes_in_in_one_look(tmp_path):
+    """The order the owner agreed: CAD paint before the part types for a part with a material – the short post tube of
+    a painted weldment is paint like the rest, not a ground shaft (0328 row 20)."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    m = _maker()
+    tube = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0, 0, 1)), 21.0, 80.0).Shape()
+    plate = BRepPrimAPI_MakeBox(gp_Pnt(-60.0, -40.0, 0.0), 120.0, 80.0, 10.0).Shape()
+    path = str(tmp_path / "weldment.step")
+    m.write(path, [(tube, "POST", m.ORANGE, "S355J2", None), (plate, "BASE PLATE", m.ORANGE, "S355J2", None),
+                   (m.bracket(), "BRACKET", m.ORANGE, "S355J2", None)])
+    sc = imported(path)
+    assert {group(sc, n) for n in ("POST", "BASE PLATE", "BRACKET")} == {"Colour #DD7100"}
+
+
+def test_a_colour_whose_parts_are_all_cast_iron_gets_painted_cast_iron(tmp_path):
+    path = _cast_iron_file(str(tmp_path / "cast.step"))
+    sc = imported(path)
+    assert material_of(sc, "Colour #4E5754")[0] == "cast_iron_painted"       # both housings cast iron
+    assert material_of(sc, "Colour #6B7073")[0] == "paint_satin"             # cast iron and steel: the Paint look
+    sc = imported(path, choices={"finish": "PAINT", "paint_look": "paint_gloss", "welds": True, "rows": {}})
+    assert material_of(sc, "Colour #4E5754")[0] == "paint_gloss"             # a Paint look picked: it wins
+
+
+def test_the_window_shows_the_cast_iron_look(tmp_path):
+    path = _cast_iron_file(str(tmp_path / "cast.step"))
+    fresh()
+    op = types.SimpleNamespace(filepath=path, update_root="", again="", finish="PAINT", paint_look="paint_satin",
+                               welds=True)
+    IS.start(bpy.context, op)
+    rows = {r.name: r.all_cast for r in bpy.context.window_manager.fresing_import_rows}
+    IS.stop()
+    assert rows == {"#4E5754": True, "#6B7073": False}
+
+
 # ---- choices ------------------------------------------------------------------------------------------------------------
 
 def test_cad_material_only():
@@ -144,8 +209,14 @@ def test_a_row_switched_and_looks_picked():
 
 
 def test_the_window_values_reach_the_import():
-    """Continue without a window (background): the operator imports at once with its values."""
-    sc = fresh()
+    """Continue without a window (background): the operator imports at once with its values – also right after a
+    window for another file was open (found by a test order: its file and rows were taken)."""
+    fresh()
+    op = types.SimpleNamespace(filepath=os.path.abspath(WELDMENT), update_root="", again="", finish="PAINT",
+                               paint_look="paint_satin", welds=True)
+    IS.start(bpy.context, op)                                            # another file's window, left open
+    IS.stop()
+    sc = bpy.context.scene
     path = os.path.abspath(PAINTED)
     assert bpy.ops.fresing.import_settings(filepath=path, finish="MATERIAL", quality="draft") == {"FINISHED"}
     assert group(sc, "BRACKET WHOLE") == "S355J2"

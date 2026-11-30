@@ -189,11 +189,13 @@ def paint_group(colour: str) -> str:
     return f"Colour {norm_hex(colour)}"
 
 
-def is_generic_rule(target: str, field_name: str = "") -> bool:
+def is_generic_rule(target: str, field_name: str = "", part_types: bool = False) -> bool:
     """True for a rule the CAD paint goes before: the CAD-material rule ("{cad_material}") and the colour rule
-    ("Colour {color}") – rules about what any part is made of or coloured. Fastener rules, part types and rules the user
+    ("Colour {color}") – rules about what any part is made of or coloured – and, with ``part_types``, the part-type
+    rule ("{part_type}"): the order the owner agreed is fasteners → CAD paint → part types → CAD material → colour, for
+    a part with a material (a painted tube of a weldment is paint, not a "shaft"). Fastener rules and rules the user
     wrote with a group name of their own come first."""
-    return "{cad_material}" in target or "{color}" in target
+    return "{cad_material}" in target or "{color}" in target or (part_types and "{part_type}" in target)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -211,6 +213,8 @@ class Row:
     own: str = ""                       # where the colour is known as a material's own colour ('' if it is not)
     metal: str = ""                     # … and that material ("steel")
     materials: list = field(default_factory=list)   # CAD material names of the parts (a few, for the tooltip)
+    cast: int = 0                       # how many of the material names noted were cast iron …
+    not_cast: int = 0                   # … and how many were not (Painted cast iron: every one cast iron)
     choice: str = ""                    # the user's choice: PAINT / MATERIAL ('' = the default)
     look: str = ""                      # the look picked in the row's fold-out ('' = the default look)
 
@@ -242,8 +246,32 @@ def _row(rows: dict, colour: str) -> Row:
 
 
 def _note_material(row: Row, name: str) -> None:
-    if name and name not in row.materials and len(row.materials) < 4:
+    if not name:
+        return
+    if is_cast_iron(name):
+        row.cast += 1
+    else:
+        row.not_cast += 1
+    if name not in row.materials and len(row.materials) < 4:
         row.materials.append(name)
+
+
+def is_cast_iron(name: str) -> bool:
+    """A CAD material name the library reads as cast iron (EN-GJL-250, GG25, Gusseisen, "Cast Iron" …)."""
+    hit = cad_materials.lookup(name) if name else None
+    return hit is not None and hit[0] == "cast_iron"
+
+
+DEFAULT_PAINT_LOOK = "paint_satin"
+CAST_PAINT_LOOK = "cast_iron_painted"
+
+
+def paint_look_for(all_cast: bool, paint_look: str) -> str:
+    """The look of a colour that comes in as Paint: the window's Paint look – but a colour whose parts are all cast
+    iron gets "Cast iron, painted" while the Paint look is left at its default (the rule the owner agreed, step 1)."""
+    if all_cast and paint_look == DEFAULT_PAINT_LOOK:
+        return CAST_PAINT_LOOK
+    return paint_look
 
 
 def sort_rows(rows) -> list[Row]:

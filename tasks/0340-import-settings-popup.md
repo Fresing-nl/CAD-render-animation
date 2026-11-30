@@ -207,9 +207,10 @@ in the app's process; big ones in a helper process (the pure-Python parse would 
 
 **Where the rule acts** – the sorting, only for models with `stored` settings:
 - `blender/logic.py` `sort_plan`: after the rules, `import_settings.adjust(...)` – a part with a metal CAD material whose
-  row says Paint, sorted by a generic rule (CAD material, colour, Unsorted), goes to its colour's group; a colour-only
-  part whose row says Material is sorted again without its colour; a named-paint part (Fusion) whose row says Material
-  is sorted again with its base material. Fastener rules, part types and the user's own rules stay first.
+  row says Paint, sorted by a default rule (part type, CAD material, colour, Unsorted), goes to its colour's group; a
+  colour-only part keeps its colour whatever its row says (it has no material to show; built so after the first
+  plan said "sorted again without its colour"); a named-paint part (Fusion) whose row says Material is sorted again
+  with its base material. Fastener rules and the user's own rules stay first; a part type's group keeps its own look.
 - `blender/faces.py` `plan`: a CAD face set whose row says Material goes to its part's material group (the group before
   the paint: a bare machined face on a painted part); Paint = today's routing.
 - `logic.apply_rules`: a group the layer makes new takes the row's look or the model's Paint look.
@@ -336,9 +337,75 @@ the owner.
   fixed in step 2.
 - Weld list "Length (…": `ui_welds.py` (0323's) – not 0340.
 
-**What changed:**
+**What changed** (step 2, after the owner's OK):
+- **The rule** (`core/import_options.py`, pure, tested): every colour of a file is **Paint** or **Material** by the
+  table in finding 4 – a material's own colour (Inventor's bare S355J2 #DFE0DB, stainless, aluminium, cast iron, brass,
+  copper, titanium; ±2 of 255) is Material, any other colour on a part with a material, on single faces or set in the
+  assembly is Paint, a named appearance decides by its name (Fusion), a part without a material keeps its colour (as
+  before). A part whose every face is painted counts as painted (Inventor's way of writing a painted part); a bare face
+  on a painted part (a machined bore) comes in bare. A colour whose parts are all cast iron gets "Cast iron, painted"
+  while the Paint look is left at its default. `core/colour_words.py`: the colour in words, a RAL Classic name within
+  ΔE 5 ("RAL 2000 Yellow orange"), never a hex code in visible text.
+- **Where it acts**: `import_settings.adjust` between the rules and the group names (`logic.sort_plan`) and
+  `face_chooser` in `faces.plan` – only for models with stored settings. The order agreed in finding 4: fasteners and
+  the user's own rules first, then the CAD paint (for a part with a material also before the part types: a painted
+  weldment's post tube is paint, not a ground shaft), then part types, CAD material, colour. A part without a material
+  is sorted as before, and a part type's group it lands in keeps its own look (plastic, powder coat – found by the
+  before/after check below). No change to `core/rules.py`.
+  **Group names stay today's "Colour #RRGGBB"** (one group per paint colour however its parts got it): unlike the
+  proposal in finding 4 ("Paint RAL 2000 Yellow orange"), names in words are left to 0287 as the brief says – a name in
+  words is not unique ("Dark blue" covers many blues) and old projects' and rule sets' groups would split. The window
+  shows the colours in words.
+- **The window** `fresing.import_settings` (`blender/import_settings.py`, a function window, centred over the main
+  window): file name + part count, Finish (Keep CAD paint / CAD material only), Paint look (satin, gloss, matte, powder
+  coat, painted cast iron), Colours in this file (swatch, words, Paint / Material; the hex code and the parts / faces in
+  the row's tooltip; scrolls past 8; the selected colour's line, why it has its default, and **Look of this colour** – a
+  searchable list of the paints and every library material, own materials included), Welds, Detail, Up axis; Cancel /
+  Continue (Esc / Enter). It opens after Import STEP…'s file browser, a drop, Import again and Update to new revision…;
+  scripted calls never open it. Files over 16 MB are read in a helper process (`importer/scan_job.py`) while the window
+  says "Reading the file…"; Continue works before that. The file browser says "Settings come after you pick the file".
+- **Stored per model** (`Object.fresing_import` on the model root: stored, finish, paint_look, welds, rows {hex: choice,
+  look}; every decision written out, so a later version never changes a project's look by itself; listed in
+  `tests/data/compat/fields.json`). Import again and a model update reopen the window with them; a model update keeps
+  them, a new colour gets its default and is named in the update report ("New colour Green: Paint (the default) …").
+  A model imported before 0.2.<n> has none and keeps today's result; the window says **As before** for it.
+- **Welds off**: weld beads are left out (as welds and as parts), Show all keeps them out, a model update keeps that.
+- 0441 row 16: "Split by l…" fixed (the mesh import's file browser, its own line).
+- Tests: `tests/test_import_options.py` (41), `tests/test_import_settings.py` (19), the scan in `test_step_meta.py`;
+  real app `tools/ui_test_import_settings.py` (16 checks: pick, Esc, a row switched, a look picked in the fold-out,
+  Enter, the stored choices, a model update with a new colour) and 5 more checks in `ui_test_import_again.py` (a drop
+  and Import again open the window, Enter imports). PC-check line `import.settings`; tour set **painted** (stop
+  "painted"); function `import.settings`; guide "Import settings" (+ 1 Import's steps and the drop paragraph); the
+  invented model `tests/data/test_painted.step` (`tools/make_test_painted.py`: Inventor's way of writing bare,
+  painted, partly painted, painted in the assembly; revision B adds a colour).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (the 4-core web machine, no graphics card, Blender 5.2.3: bpy as a module and the real app
+under xvfb; "today" = `main` at 0.2.299):
+- **The owner's three files** (attach-only; pictures shown in the session, not committed): **unchanged** – file 1 bare
+  S355J2 steel, file 2 orange (now as a painted part, before as 13 painted faces: the same picture), file 3 the 11
+  orange faces painted and the round side and bottom bare. They came in right already (finding 2).
+- **The invented model** `test_painted.step` (9 parts): today 4 of its cases came in bare – the part painted as a whole,
+  the machined part, the copy painted in the assembly, the light-grey painted cover; now every case as the CAD file
+  shows it (picture shown to the owner).
+- **Every test model** (`tests/data/*.step`, 60 files) imported with today's app and the new one, every part's group,
+  look and face groups compared: first run, 6 models had a part type's group lose its own look (plastic handles,
+  casters and cable glands, powder-coated sheet metal → satin paint) – **fixed in the rule** (a part type's group keeps
+  its look; test `test_a_part_types_group_keeps_its_own_look`), then unchanged. Changed as intended: `test_painted`.
+  Changed and asked: the four invented weldment models (`test_weldment_cad_inventor`, `_b`, `test_weldment_gap_*`) –
+  their steel parts carry a made-up dark grey (#6B6E73) no CAD program writes for bare steel, so the rule reads them as
+  painted dark grey (picture shown; owner's answer below).
+- **The public demo** (`demo_vessel` 106 parts, `demo_quay` 23, `demo_park` 764): unchanged.
+- **Pre-scan** (the window's rows): the stress model (206 MB, 11,228 placed / 1,995 unique parts, 23 colours) 2.8 s and
+  424 MB peak in its helper process (the window opens at once, "Reading the file…"); files under 16 MB in the app
+  (~0.2 s at 16 MB); `test_painted.step` < 0.01 s.
+- **Import speed with defaults** (stress model, Draft, today / new, twice each, alternating): STRESS_NUMBERS.
+- **Real app** (`tools/ci_real_app.py`): `importsettings` 16/16 (pick, Esc imports nothing, a row switched, a look
+  picked in the fold-out, Enter imports with them, stored on the model, Update to new revision… opens with them and the
+  new colour, the report names it), `importagain` 23/23 (a drop and Import again open the window, Enter imports).
+- pytest: `test_import_options.py` 41, `test_import_settings.py` REVIEW_COUNT, `test_step_meta.py`, `test_faces.py`,
+  `test_form_window.py`, `test_functions.py`, `test_compat_fields.py`, `test_window_place.py`, `test_import_again.py`,
+  `test_weld_cad.py`, the tour's painted set (`test_tour.py`, `test_tour_clash.py`); PC-check line `import.settings`
+  OK in 9.3 s (render 7.8 s of it).
 
 *6. The owner's answers (30 Nov, click box):* the rule – **"Yes, build it"**. His work model: steel parts are painted
 **sometimes in the part itself** (a standalone part, PT) and **sometimes in the assembly** (a welding part, WP, painted

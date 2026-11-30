@@ -80,7 +80,10 @@ def kind(face) -> str:
     return "other"
 
 
-def build(path: str, revision: str = "A") -> None:
+def write(path: str, parts: list, painted_copies: dict | None = None, name: str = "TEST.PAINTED") -> None:
+    """Write an assembly of ``parts`` – each (shape, name, rgb or None, material or None, face_rgb(face) or None); the
+    same tuple twice = two copies of one part – side by side, ``painted_copies`` {index in ``parts``: rgb} coloured on
+    their occurrence (painted in the assembly)."""
     app = XCAFApp_Application.GetApplication_s()
     doc = TDocStd_Document(TCollection_ExtendedString("XmlXCAF"))
     app.InitDocument(doc)
@@ -91,6 +94,8 @@ def build(path: str, revision: str = "A") -> None:
 
     def colour(rgb):
         return Quantity_Color(*(c / 255.0 for c in rgb), Quantity_TOC_sRGB)
+
+    made: dict = {}
 
     def part(shape, name, rgb=None, material=None, face_rgb=None):
         lab = st.AddShape(shape, False)
@@ -106,32 +111,20 @@ def build(path: str, revision: str = "A") -> None:
                 ct.SetColor(sub, colour(c), XCAFDoc_ColorType.XCAFDoc_ColorSurf)
         return lab
 
-    bare = part(bracket(), "BRACKET BARE", STEEL, "S355J2")
-    labels = [
-        bare,
-        part(bracket(), "BRACKET PAINTED", STEEL, "S355J2", face_rgb=lambda f: ORANGE),
-        part(bracket(), "BRACKET HALF", STEEL, "S355J2", face_rgb=lambda f: ORANGE if kind(f) == "plane" else None),
-        part(bracket(), "BRACKET WHOLE", ORANGE, "S355J2"),
-        part(bracket(), "BRACKET MACHINED", ORANGE, "S355J2", face_rgb=lambda f: STEEL if kind(f) == "bore" else None),
-        bare,
-        part(BRepPrimAPI_MakeBox(gp_Pnt(-60.0, -40.0, 0.0), 120.0, 80.0, 3.0).Shape(), "COVER GREY", GREY_PAINT,
-             "Steel"),
-        part(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0, 0, 1)), 8.0, 70.0).Shape(),
-             "PIN STAINLESS", STAINLESS, "Stainless Steel"),
-        part(BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0, 0, 1)), 30.0, 12.0).Shape(), "CAP",
-             BLACK),
-    ]
-    if revision == "B":
-        labels.append(part(BRepPrimAPI_MakeBox(gp_Pnt(-50.0, -5.0, 0.0), 100.0, 10.0, 60.0).Shape(), "GUARD", GREEN,
-                           "S355J2"))
+    labels = []
+    for spec in parts:
+        if id(spec) not in made:
+            made[id(spec)] = part(*spec)
+        labels.append(made[id(spec)])
     root = st.NewShape()
-    TDataStd_Name.Set_s(root, TCollection_ExtendedString("TEST.PAINTED"))
+    TDataStd_Name.Set_s(root, TCollection_ExtendedString(name))
     comps = []
     for i, lab in enumerate(labels):
         t = gp_Trsf()
         t.SetTranslation(gp_Vec(160.0 * (i % 5), 140.0 * (i // 5), 0.0))
         comps.append(st.AddComponent(root, lab, TopLoc_Location(t)))
-    ct.SetColor(comps[5], colour(BLUE), XCAFDoc_ColorType.XCAFDoc_ColorSurf)     # painted in the assembly
+    for i, rgb in (painted_copies or {}).items():
+        ct.SetColor(comps[i], colour(rgb), XCAFDoc_ColorType.XCAFDoc_ColorSurf)
     st.UpdateAssemblies()
 
     writer = STEPCAFControl_Writer()
@@ -141,6 +134,28 @@ def build(path: str, revision: str = "A") -> None:
     writer.Transfer(doc, STEPControl_StepModelType.STEPControl_AsIs)
     if writer.Write(path) != IFSelect_RetDone:
         raise RuntimeError("STEP write failed")
+
+
+def build(path: str, revision: str = "A") -> None:
+    bare = (bracket(), "BRACKET BARE", STEEL, "S355J2", None)
+    parts = [
+        bare,
+        (bracket(), "BRACKET PAINTED", STEEL, "S355J2", lambda f: ORANGE),
+        (bracket(), "BRACKET HALF", STEEL, "S355J2", lambda f: ORANGE if kind(f) == "plane" else None),
+        (bracket(), "BRACKET WHOLE", ORANGE, "S355J2", None),
+        (bracket(), "BRACKET MACHINED", ORANGE, "S355J2", lambda f: STEEL if kind(f) == "bore" else None),
+        bare,
+        (BRepPrimAPI_MakeBox(gp_Pnt(-60.0, -40.0, 0.0), 120.0, 80.0, 3.0).Shape(), "COVER GREY", GREY_PAINT, "Steel",
+         None),
+        (BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0, 0, 1)), 8.0, 70.0).Shape(),
+         "PIN STAINLESS", STAINLESS, "Stainless Steel", None),
+        (BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0, 0, 1)), 30.0, 12.0).Shape(), "CAP",
+         BLACK, None, None),
+    ]
+    if revision == "B":
+        parts.append((BRepPrimAPI_MakeBox(gp_Pnt(-50.0, -5.0, 0.0), 100.0, 10.0, 60.0).Shape(), "GUARD", GREEN,
+                      "S355J2", None))
+    write(path, parts, {5: BLUE})               # the second bare bracket: painted in the assembly
 
 
 if __name__ == "__main__":

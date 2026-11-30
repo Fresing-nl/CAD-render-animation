@@ -356,3 +356,18 @@ END-ISO-10303-21;
 def test_scan_survives_a_damaged_file():
     out = step_meta.scan_text("ISO-10303-21;\nDATA;\n#1=STYLED_ITEM('',(#2),#3;\n#4=COLOUR_RGB('',1.,0.,0.);\n")
     assert out["parts"] == [] and out["occurrences"] == {}
+
+
+def test_painted_cast_iron():
+    """The rule the owner agreed (step 1): a colour whose parts are all cast iron looks like painted cast iron while
+    the Paint look is left at its default; a Paint look picked in the window wins."""
+    assert IO.is_cast_iron("EN-GJL-250") and IO.is_cast_iron("Cast Iron") and IO.is_cast_iron("GG25")
+    assert not IO.is_cast_iron("S355J2") and not IO.is_cast_iron("") and not IO.is_cast_iron("Stainless Steel")
+    assert IO.paint_look_for(True, "paint_satin") == "cast_iron_painted"
+    assert IO.paint_look_for(True, "paint_gloss") == "paint_gloss"
+    assert IO.paint_look_for(False, "paint_satin") == "paint_satin"
+    scan = {"parts": [{"name": "A", "count": 2, "copies": 2, "colour": "#4E5754", "material": "EN-GJL-250"},
+                      {"name": "B", "count": 1, "copies": 1, "colour": "#6B7073", "material": "EN-GJL-250"},
+                      {"name": "C", "count": 1, "copies": 1, "colour": "#6B7073", "material": "S355J2"}]}
+    rows = {r.hex: (r.cast, r.not_cast) for r in IO.rows_from_scan(scan)}
+    assert rows == {"#4E5754": (1, 0), "#6B7073": (1, 1)}

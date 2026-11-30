@@ -1322,7 +1322,7 @@ too, filled with that model's own choices.
 - **Paint look**: the look the painted colours get, in their CAD colour – **Paint, satin** unless you pick gloss,
   matte, powder coat or painted cast iron.
 - **Colours in this file**: one row per colour, the most used first, with its colour in words (a close RAL colour by
-  its name; the code is in the line under the list) and **Paint** or **Material**. Click a row to see how many parts
+  its name; hold the mouse over it for the CAD file's colour code) and **Paint** or **Material**. Click a row to see how many parts
   and faces have it and why it got its default; **Look of this colour** picks a look for every part and face of that
   colour – one of the paints (it keeps the CAD colour) or any material of the library, your own materials included.
   More than 8 colours: the list scrolls. While a big file is still being read the window says **Reading the file…**;
@@ -1349,8 +1349,10 @@ with painted faces keeps its material's colour on the rest. So, for every colour
 
 A light-grey paint (RAL 7035) and bare steel are told apart by the exact colour, never by "light grey". A face that is
 a material's own colour on a painted part – a machined bore – comes in bare. Each paint colour has **one group** in
-3 Looks (**Colour #…**), however its parts got it; switch it to another look there as usual. Fastener rules, part types
-and your own rules still come first: the CAD paint only goes before the rules about the CAD material and colour.
+3 Looks (**Colour #…**), however its parts got it; switch it to another look there as usual. Fastener rules and your
+own rules still come first. For a part with a material the CAD paint goes before the part types – a painted tube of a
+weldment is paint like the rest, not a shaft; a part without a material is sorted by its name first, as before. A
+colour whose parts are all cast iron gets **Cast iron, painted** while the Paint look is left at **Paint, satin**.
 
 **A model imported before this version** keeps its looks: it has no import settings. To give it the CAD file's paint:
 **Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**

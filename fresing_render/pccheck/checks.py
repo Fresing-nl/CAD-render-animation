@@ -357,7 +357,8 @@ def import_settings(ctx):
     from ..importer import step_meta
     t0 = time.time()
     rows = {r.hex: r.default for r in IO.rows_from_scan(step_meta.scan(PAINTED))}
-    ctx.metric("scan", time.time() - t0, "s")
+    t_scan = time.time() - t0
+    ctx.metric("scan", t_scan, "s")
     _check(rows.get("#DD7100") == IO.PAINT and rows.get("#DFE0DB") == IO.MATERIAL and
            rows.get("#2E5B8A") == IO.PAINT and rows.get("#CBD0CC") == IO.PAINT and rows.get("#CBCBCB") == IO.MATERIAL,
            f"the window's rows would say {rows}")
@@ -386,12 +387,12 @@ def import_settings(ctx):
     info = render.render_still(scene, scene.fresing, "draft", filepath=path)
     ctx.picture(path, "import_settings", "Painted (orange, blue copy, light grey cover), partly painted and bare steel "
                                          "(processor, draft)", model_check=False)
-    settings.PENDING[os.path.abspath(PAINTED)] = {"finish": "PAINT", "paint_look": "paint_satin", "welds": True,
+    settings.PENDING[settings.path_key(PAINTED)] = {"finish": "PAINT", "paint_look": "paint_satin", "welds": True,
                                                   "rows": {"#DD7100": ("MATERIAL", "")}}
     scene = ctx.fresh(PAINTED)
     g = groups()
     _check(g.get("BRACKET WHOLE") == ["S355J2"], f"orange switched to Material still paints: {g.get('BRACKET WHOLE')}")
-    return f"6 colours read in {time.time() - t0:.1f} s, every case in its group; render {info['seconds']} s"
+    return f"{len(rows)} colours read in {t_scan:.2f} s, every case in its group; render {info['seconds']} s"
 
 
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",
