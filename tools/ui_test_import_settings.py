@@ -131,7 +131,7 @@ def s_window():
         wiggle()
         return "wait"
     r = rows()
-    check("its colours are listed, most used first", list(r)[:1] == ["#DD7100"] and len(r) == 6, str(list(r)))
+    check("its colours are listed, most parts first", list(r)[:1] == ["#DFE0DB"] and len(r) == 6, str(list(r)))
     check("each with the rule's default", r["#DD7100"].choice == "PAINT" and r["#DFE0DB"].choice == "MATERIAL"
           and r["#2E5B8A"].choice == "PAINT" and r["#CBCBCB"].choice == "MATERIAL")
     check("in words, no hex code", all("#" not in it.words for it in r.values())

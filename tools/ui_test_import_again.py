@@ -143,6 +143,8 @@ def s_drop_started():
     check("Continue starts the import in the background, as the button",
           job is not None or bpy.context.scene.fresing.model_count == 1)
     check("the window closed", not mod("blender.form_window").windows("fresing.import_settings"))
+    S["seen"] = bpy.context.scene.fresing.last_message.startswith("Importing crane a.step")   # (a quick read)
+    S["started"] = time.time()
     return 0.2
 
 
@@ -158,7 +160,7 @@ def s_progress():
     if sc.fresing.model_count == 0:
         wiggle()
         return "wait"
-    check("the progress line showed while it read", S.get("seen", False) or time.time() - S["t"] < 2.0)
+    check("the progress line showed while it read", S.get("seen", False) or time.time() - S["started"] < 2.0)
     root = mod("blender.build").model_roots(sc)[0]
     check("the panel's Detail was used", root.get("fr_quality") == "draft", str(root.get("fr_quality")))
     check("the panel's Up axis was used", mod("blender.logic").up_axis_of(root) == "Y")

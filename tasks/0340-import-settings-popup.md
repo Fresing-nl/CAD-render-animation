@@ -393,16 +393,22 @@ under xvfb; "today" = `main` at 0.2.299):
   its look; test `test_a_part_types_group_keeps_its_own_look`), then unchanged. Changed as intended: `test_painted`.
   Changed and asked: the four invented weldment models (`test_weldment_cad_inventor`, `_b`, `test_weldment_gap_*`) –
   their steel parts carry a made-up dark grey (#6B6E73) no CAD program writes for bare steel, so the rule reads them as
-  painted dark grey (picture shown; owner's answer below).
-- **The public demo** (`demo_vessel` 106 parts, `demo_quay` 23, `demo_park` 764): unchanged.
+  painted dark grey, their tube, foot and bead body with them (one look; picture shown; owner's answer below). Run
+  again with the final code (after the review fixes, the reader read every file again): the same – 55 of 60 unchanged.
+- **An invented welding part painted in its welding assembly** (a weldment of 3 parts placed twice, the second
+  occurrence RAL 2000, every solid bare S355J2's colour – Inventor's way): today both copies bare; now the painted copy
+  orange (all 3 parts), the other bare (picture shown).
+- **The public demo** (`demo_vessel` 106 parts, `demo_quay` 23, `demo_park` 764): unchanged (also with the final code).
 - **Pre-scan** (the window's rows): the stress model (206 MB, 11,228 placed / 1,995 unique parts, 23 colours) 2.8 s and
   424 MB peak in its helper process (the window opens at once, "Reading the file…"); files under 16 MB in the app
   (~0.2 s at 16 MB); `test_painted.step` < 0.01 s.
-- **Import speed with defaults** (stress model, Draft, today / new, twice each, alternating, the two helpers' tests running beside it): today 76.8 s and 76.4 s, new 73.7 s and 76.5 s – no slowdown to measure (the brief allows ~2 %); all 11,228 parts in the same groups with the same looks.
+- **Import speed with defaults** (stress model, Draft, today / new, twice each, alternating, the two helpers' tests running beside it): today 76.8 s and 76.4 s, new 73.7 s and 76.5 s – no slowdown to measure (the brief allows ~2 %); all 11,228 parts in the same groups with the same looks; with the final code once more: 74.4 s, the same groups.
 - **Real app** (`tools/ci_real_app.py`): `importsettings` 16/16 (pick, Esc imports nothing, a row switched, a look
   picked in the fold-out, Enter imports with them, stored on the model, Update to new revision… opens with them and the
   new colour, the report names it), `importagain` 23/23 (a drop and Import again open the window, Enter imports).
-- pytest: `test_import_options.py` 41, `test_import_settings.py` REVIEW_COUNT, `test_step_meta.py`, `test_faces.py`,
+- pytest: `test_import_options.py` 41, `test_import_settings.py` 24, `test_import_settings_independent.py` 80 (79 +
+  1 xfail), `test_step_meta.py`, `test_faces.py`, `test_rule_sets.py`, `test_part_types*.py`, `test_welds.py`,
+  `test_weld_cad*.py`, `test_model_update*.py`, `test_mesh_update_*.py`, `test_lessons.py`, `test_looks_fixes.py`,
   `test_form_window.py`, `test_functions.py`, `test_compat_fields.py`, `test_window_place.py`, `test_import_again.py`,
   `test_weld_cad.py`, the tour's painted set (`test_tour.py`, `test_tour_clash.py`); PC-check line `import.settings`
   OK in 9.3 s (render 7.8 s of it).
@@ -414,7 +420,52 @@ Calibration export: **yes** – steps sent (m01–m09 one block per material "As
 painted in the assembly and a demoted sub-assembly painted as a whole, p01 the block painted as a whole part; AP214 +
 AP242). Paint look: **a choice in the popup, default the recommended one** (Paint, satin) – added to the popup.
 
+**Independent review and tests** (step 3; CLAUDE.md "Subagents"): two helpers that did not write the code, on the
+session's model. **The reviewer** read the change against this brief and probed it with its own STEP files: 11
+findings + 15 nits. **The tester** wrote 80 tests from the brief and the design only (`tests/test_import_settings_
+independent.py`, its own invented files made at test time): 28 failed at first. Fixed, each with a test:
+- a model update (or a second import) through the window gave the paint groups their Paint look again – a look set in
+  3 Looks was lost, and painted cast iron undone (`apply_picks` now applies only what the window changed);
+- a rule set's own look for a "Colour #…" group was overwritten (rule sets win over the Paint look);
+- **a sub-assembly painted in the assembly came in bare** (the owner's welding part painted in its welding assembly):
+  the STEP reader now lets a colour set on an occurrence win over the parts' own inside it, the outermost first
+  (`CACHE_VERSION` 10: every file is read again once), and the pre-scan counts it per placed part;
+- the Welds switch did nothing in a model update (both ways); two colours picking one coloured material merged into
+  one group; Import again showed a Detail it does not use (now greyed, the stored one); Continue during another import
+  lost the choices (the window now stays open and says why); choices of a failed or cancelled import were left for a
+  later one;
+- **a material's own colour now counts only for that material** (a steel part painted white is paint, though
+  aluminium's own colour is a white); colours a level apart keep their own choices (and read apart in the window:
+  "(darker)" / "(lighter)"); the window's and the import's colours were a level apart for values like 0.1 (the scan
+  now rounds as the reader); a multi-solid part (Inventor's "Welds" body) no longer counts as a coloured part in the
+  window; bare steel in a part type that paints its colour ("Pipes #DFE0DB") comes in as steel;
+- CAD paint now goes before the part types for a part with a material, as agreed in finding 4 (the build had them
+  the other way round): a painted weldment's post tube is paint, not a ground shaft (0328 row 20 for painted ones);
+- the pre-scan's two quadratic lookups; the PC-check line also runs the helper-process scan (the Windows path:
+  Blender's Python, `-I`, no console window); plurals by `core/words`; "As before" stays while the window is open; no
+  empty undo step when the window opens; the window is not in F3 search; the lessons' import step mentions the
+  window; the update report says what a new colour shows under "CAD material only"; a stored choice for a colour a
+  level off shows in the update window.
+After the fixes: the tester's 80 – 79 pass, 1 marked as a known limit (below); my own 24 + 41; the two real-app tests (16 + 23 checks).
+
 **Open points / follow-up tasks:**
-- Step 2 started 30 Nov after the owner's OK; the calibration files fill the default-colour table when they come.
-- For the lead: the CAD-paint step is one new default rule in `core/rules.py` (after fasteners) with its own
-  placeholder for the colour in words; 0287 keeps the other group names there. OK to add it in 0340?
+- **Group names in words → 0287** (the brief): paint groups keep today's "Colour #RRGGBB"; the window shows the words.
+  The owner saw "Paint RAL 2000 Yellow orange" in finding 4 – asked again with the pictures.
+- **Calibration files** (Inventor 2027 m01–m09, a01, p01; asked 30 Nov, not received): only steel's own colour
+  (#DFE0DB, S355J2) is confirmed; stainless, aluminium, cast iron, brass, copper and titanium are Autodesk's measured
+  metal colours. Since the review an own colour counts only for its own metal, so a wrong value makes those bare parts
+  default to Paint (one click in the window), never a painted part bare. a01 shows how Inventor writes a sub-assembly
+  painted in the assembly: the reader follows the STEP meaning (an over-riding style wins), not yet seen in his file.
+- **The four invented weldment test models** carry a made-up dark grey (#6B6E73) for bare steel and now come in as grey
+  paint – owner's answer below.
+- **Function windows at UI scale ≥ 1.5** (windows lane, `ops_settings._settle` / `ui_left.fit_width`): on this machine
+  the page of every function window (About too) is sometimes drawn empty – its stored width ends a few px wider than
+  the window and Blender hides the region as too small (measured: sizex 598 x 1.569 = 939 px in a 939 px area; made 40
+  px narrower it draws). Generic, older than 0340; not changed here.
+- A part with no body colour and some faces painted comes in wholly in the face colour (the reader's fallback for
+  supplier files; Inventor always writes a body colour) – the tester's test is marked xfail with this reason.
+- A part without a material painted in an assembly keeps today's order (part types first): the reader does not keep
+  where a colour came from. A bare weldment whose post tube is a "shaft" by name still shows two looks – 0287.
+- 0441 row 16: the RAL pick keeping "Colour #333333" (`ops_main.py`) and "Paint, s…" (`ui.py`) → 0287 rows 18 / 19;
+  the weld list's "Length (…" → 0323's `ui_welds.py`.
+- The window is centred the first time; later it opens where it was last (as every app window, by design).
