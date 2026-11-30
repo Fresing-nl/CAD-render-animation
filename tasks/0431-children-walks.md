@@ -1,6 +1,6 @@
 # 0431 – No per-part children / collection walks on big models
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0431-children-walks`
+**Who:** worker · **Status:** running · **Branch:** `claude/nice-shannon-412rl0`
 **Started by:** lead, 30 Nov 2026 (0414 G3) · **Model:** Opus · effort Medium
 **Area:** Structure and several small users – new `blender/tree_maps.py` (one parent → children and one object → collections map per operation), `blender/linkages.py`, `section.py`, `fade.py`, `sequence.py`, `remove.py`, `joint_show.py`, `house_bake.py`, `doublearm.py`, `coolant.py`, their tests.
 **Not:** `weld_cad.py`, `logic.py`, `lifting.py` (0381a, then 0424), `build.py` (0340), `liquid.py` (0427).
