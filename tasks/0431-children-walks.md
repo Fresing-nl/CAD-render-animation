@@ -66,10 +66,70 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Merged by 0464 in 0.2.304 (batch 2).**
+
+**Chat / date:** Claude Code on the web, 30 Nov 2026 (branch `claude/nice-shannon-412rl0`).
 
 **What changed:**
+- New `blender/tree_maps.py`: `Maps()` = one parent → children map and one object → collections map, each made at its
+  first use in one pass over the file (`children`, `children_recursive` depth first, `collections` incl. a scene's own
+  collection; `forget()`); `with tree_maps.operation():` lets deep helpers ask the operation's maps
+  (`tree_maps.children(ob)` …), outside one they ask Blender as before. Never kept across operations.
+- Replaced, in the brief's order: `linkages._parts` (one map per `_geometry`), `section.sync` (the decals of every cut
+  part; **also** `scene.objects.get(name)` twice per part – a second per-part search, 0.57 ms each – now a name map
+  made in the loop that already walks the scene), `fade.decals_of` / `prepare` (`maps=`; `apply_look`,
+  `remove_look`, and a Fade step in `animation.py` – one map per Fade block, a 3-line change), `sequence.bake_step`
+  (in an operation; `_WorldAt.__exit__`'s `scene.objects.get` per moved part → one name map), `remove._out_of_scene`
+  (one collections map; also `set(goners)` was built once per object of the file in Remove's decal search),
+  `joint_show.joint_parts` / `_meshes`, `house_bake` (one map per moment), `doublearm._pot_root` (one map per Find
+  pockets), `coolant._in_scene` (asks the coolant's own collection, no map).
+- `tests/test_tree_maps.py` (+13): same answers as Blender on a nested tree / collections; one pass per operation;
+  `forget`; the decals of 600 parts from one map; **one operation on 2,500 and 10,000 bare objects** must not grow
+  with the square (≤ 9 x for 4 x the parts, < 2 s); per file, a count of `.children` / `children_recursive` /
+  `users_collection` left (only the one-off calls named in `ALLOWED`).
+- CLAUDE.md: `tree_maps.py` in the layout, one "learned" line.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** – 4-core web machine, Blender 5.2.3 as a Python module, the stress model (`stress_scene.py`,
+11,228 placed / 1,995 unique parts, 11,542 objects, draft import), old = `main` at 0ee2d3a, new = this branch:
 
-**Open points / follow-up tasks:**
+| operation | old | new |
+| --- | --- | --- |
+| mechanism parts with the whole model as base (`linkages._parts`; twice per mechanism with the flip, at every model update) | 23.2 s | **0.03 s** |
+| a cut on the whole model, `section.sync` (also before every still / queue render) | 34.2 s | **0.23 s** |
+| X-ray on every part (`fade.apply_look`) | 22.7 s | **0.47 s** |
+| X-ray off every part (`fade.remove_look`) | 21.6 s | **0.10 s** |
+| joint panel: `_meshes` of 250 members (each redraw with a joint selected) | 0.84 s | **0.06 s** |
+| Remove 5,000 parts: taking them out of their collections | 4.0 s | **0.02 s** |
+| coolant: is it in the scene (every frame) | 0.59 ms | **< 0.01 ms** |
+
+Not measured on the stress model (it has no fades in an animation, no ATC, no house): a Fade step / an Assembly
+sequence step use the same `decals_of` as X-ray (per part 2.5 ms → a dict lookup); House bake 2.5 ms per house object
+per moment → one 6 ms map per moment; Find pockets one `children_recursive` per ancestor per pot → one map.
+The timing test: with the old per-part calls 1,000 → 4,000 objects took 0.41 → 7.2 s (17.5 x: it fails); new
+2,500 → 10,000: 3 → 15 ms. Locally: `test_tree_maps`, `test_section`, `test_fade`, `test_linkages`,
+`test_remove_independent`, `test_sequence` (127 pass), `test_cylinder_parts`, `test_doublearm`, `test_coolant`,
+`test_house_blender`, `test_house_independent` (185 pass). Independent review: skipped (no Windows code, same answers
+checked against Blender's own calls). GitHub runs: see below.
+
+**Owner's check:** on a big model (thousands of parts) – put a cut through the whole model and render a still; tick
+X-ray on all parts (3 Looks) and off again; select a joint in 4 Motion. Each should answer in about a second, not
+half a minute.
+
+**Open points / follow-up tasks** – the calls left in files other tasks hold (`main` 451e015d):
+- `lifting.py:542` `root.children_recursive` (once per crane removed – fine) and **`lifting.py:558`**
+  `o.users_collection` per object of the crane in `remove` (0372 row 8: 0.5–5 s once) → **0424** (or 0381a); use
+  `tree_maps.Maps().collections`.
+- `lifting.py:955` `load.carrier.users_collection` – once per load, fine.
+- `logic.py`: no per-part call on `main` (`Tree` has its own map); **0381a's** `logic.set_visible_flags`
+  (`ob.children` per part whose `hide_viewport` changes, 0414 point 21's 12th row, 9.7 s for 5,000 parts) is on
+  0381a's branch → **G2**: `tree_maps.Maps().children`.
+- `weld_cad.py:79` `children_map` (task 0372) does the same as `tree_maps.Maps.children`; could use it later
+  (0381a holds the file) – no speed left there.
+- `build.py`: no per-object call (only `scene.collection.children.link`) → nothing for after 0340.
+- One-off calls kept in this task's files: `linkages.py:552`, `section.py:779 / 835` (the root's collection, once),
+  `remove.py:367` (once per model), `coolant.py:655` (the head, once per Build).
+- Seen, not done (not this task's point): `fade.apply_look` / `section.sync` call a bare `ob.update_tag()` per part
+  (0326's lesson: `refresh={"OBJECT", "DATA"}` is far cheaper on a big model) – of the 0.47 s left, most is Blender.
+
+**Runs:** 1 full run, green (46330094108, 349 min from start to end while GitHub was busy; 374 job-minutes). Not merged yet: the
+version claim was held by 0382 (since 30 Nov 00:26, its branch idle) – waiting for the owner.

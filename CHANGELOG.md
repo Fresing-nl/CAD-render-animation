@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.304 – 30 Nov 2026 – Faster on big models, coolant restarts on a change, installer ready for the assets pack (merge train 0464, batch 2)
+
+- **Installer ready for the Fresing assets pack (task 0358).** Once a version names a pack, Install.bat fetches it like
+  Blender (checked by size and SHA-256; a zip next to Install.bat is used offline; an interrupted download resumes). With
+  no pack reachable the app installs anyway and says so in one line. No version names a pack yet, so nothing changes
+  for you today.
+- **Hidden parts are "disabled in viewports" (task 0381a).** Hide, Show only, left-out and excluded parts now also leave
+  Blender's viewport updates, so a big model with many hidden parts stays quick; joints, copies, the model update and
+  the other functions still read a hidden part's place correctly.
+- **Coolant: a change while it is worked out starts again (task 0427).** Changing Flow or Detail while the liquid is being
+  worked out stops that work and starts again with the new setting, without a warning. The undo note for the liquid now
+  says "press Cancel first".
+- **Faster on big models (task 0431).** Mechanisms, section cuts, fades, assembly sequences, Remove, joint display, the
+  House bake, the double-arm tool changer and coolant no longer search the whole file once per part.
+- **3D page: no slow clicks (task 0430).** With the Web 3D model panel open, a click in the view no longer works out the
+  page estimates again (about 80 ms → under 5 ms on the small demo); on a phone the page pans at the finger's speed, and
+  the PC check opens every web page more strictly.
+
 ## 0.2.303 – 30 Nov 2026 – Spindle run-up, smoother cable into the sea, whole material names, Toolbox 0.2 and small fixes (merge train 0464, batch 1)
 
 - **Spindle run-up in the cycle time (task 0433).** New setting *Spindle run-up (s)* in 4 Motion > CNC machine >

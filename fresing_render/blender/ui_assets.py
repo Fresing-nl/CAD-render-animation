@@ -63,6 +63,9 @@ def draw_assets(layout, context) -> None:
         elif st["text"]:
             ui.wrap(box, context, st["text"], icon="CHECKMARK" if st["ok"] else "ERROR", alert=not st["ok"])
 
+    from . import assets_install
+    assets_install.draw(layout, context)             # task 0358: a newer pack, Download (as in the tab Updates)
+
     box = layout.box()
     box.label(text="New projects", icon="FILE_NEW")
     p = prefs.get()

@@ -977,19 +977,24 @@ def cad_pose(scene):
     for j in scene.fresing.joints:
         set_value(j, 0.0, use_limits=False)      # through set_value: tags the driver for an update
     apply_free_moves(scene, {}, reset_others=True)
-    from . import linkages
+    from . import linkages, logic
     links = linkages.cad_enter(scene)        # mechanisms (task 0014): every link on its CAD place
+    wake = logic.awake(scene)                # task 0381a: hidden parts' places are read in the CAD pose too
+    wake.__enter__()
     _update(scene)
     try:
         yield
     finally:
-        linkages.cad_leave(scene, links)
-        apply_free_moves(scene, {n: d for n, d in deltas.items() if n in bpy.data.objects}, reset_others=False)
-        for j in scene.fresing.joints:
-            if j.name in values and j.motion is not None:
-                set_value(j, values[j.name], use_limits=False)
-        _mute_couplings(scene, False, only=muted)
-        _update(scene)
+        try:
+            linkages.cad_leave(scene, links)
+            apply_free_moves(scene, {n: d for n, d in deltas.items() if n in bpy.data.objects}, reset_others=False)
+            for j in scene.fresing.joints:
+                if j.name in values and j.motion is not None:
+                    set_value(j, values[j.name], use_limits=False)
+            _mute_couplings(scene, False, only=muted)
+            _update(scene)
+        finally:
+            wake.__exit__(None, None, None)  # disabled again on their right places
 
 
 _BATCH: dict = {}          # scene name -> names of the joint empties made in its batch (model updates, the demo)

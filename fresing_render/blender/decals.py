@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector
 from ..core import decal_art as A
 from ..core import decal_geometry as G
 from ..core.words import plural
-from . import build, faces
+from . import build, faces, logic
 
 KIND = "decal"                     # fr_kind of a decal object
 PROP_KEY = "fr_decal"              # on a decal object: the key of its decal
@@ -478,6 +478,7 @@ def _object_name(item, part) -> str:
 
 
 def _add_hide_driver(ob, part, prop: str) -> None:
+    logic.drop_driven()                              # Hide's map of driven children (task 0415 V2) must see this one
     try:
         ob.driver_remove(prop)
     except TypeError:

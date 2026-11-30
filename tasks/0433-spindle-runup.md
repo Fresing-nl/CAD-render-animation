@@ -63,6 +63,8 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.303 (batch 1).**
+
 **Chat / date:** Claude Code on the web (Sonnet), 30 Nov 2026
 
 **What changed:** New setting **Spindle run-up (s)** (4 Motion > CNC machine > Machine, under "Speed up and slow down"; 3 s

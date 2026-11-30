@@ -948,15 +948,18 @@ def _read_page_once(page_path: str, browser: str, query: str, seconds: float, bu
     flags = 0
     if sys.platform == "win32":
         flags = 0x08000000                                     # CREATE_NO_WINDOW: no console window pops up
-    elif hasattr(os, "geteuid") and os.geteuid() == 0:
-        args.insert(1, "--no-sandbox")                         # Chromium refuses to run as root with its sandbox
+    else:
+        # Chromium refuses to run as root with its sandbox, and Ubuntu 24.04 (GitHub's Linux machines) blocks the
+        # sandbox's user namespaces: it aborted at once (task 0430). The page is our own file; Windows keeps it.
+        args.insert(1, "--no-sandbox")
     try:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=flags)
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, creationflags=flags,
+                                stderr=subprocess.DEVNULL if sys.platform == "win32" else subprocess.PIPE)
     except OSError as exc:                                      # blocked by policy or antivirus, gone meanwhile
         shutil.rmtree(profile, ignore_errors=True)
         raise RuntimeError(f"the browser could not be started ({exc})") from exc
     try:
-        stdout, _ = proc.communicate(timeout=seconds)
+        stdout, stderr = proc.communicate(timeout=seconds)
     except subprocess.TimeoutExpired as exc:
         if sys.platform == "win32":                             # the browser's helper processes too
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=flags)
@@ -972,7 +975,9 @@ def _read_page_once(page_path: str, browser: str, query: str, seconds: float, bu
     dom = stdout.decode("utf-8", "replace")
     m = re.search(r'data-fr-state="([^"]*)"', dom)
     if m is None and "<html" not in dom:
-        raise RuntimeError(f"the browser showed nothing (exit code {proc.returncode})")
+        said = [ln.strip() for ln in (stderr or b"").decode("utf-8", "replace").splitlines() if ln.strip()]
+        why = f": {said[-1][:200]}" if said else ""          # task 0430: the browser's own last word
+        raise RuntimeError(f"the browser showed nothing (exit code {proc.returncode}){why}")
     out = {"state": html.unescape(m.group(1)) if m else "loading", "light": None, "probe": None, "player": None,
            "selftest": None, "tubes": None, "tools": None, "places": None}
     for key, attr in (("light", "data-fr-light"), ("probe", "data-fr-probe"), ("player", "data-fr-player"),

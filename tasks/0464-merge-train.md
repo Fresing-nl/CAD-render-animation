@@ -76,3 +76,47 @@ runs and to stop after their report push. 0340 (findings → build, alone later)
 report).
 
 ## Report (filled in by the chat that did the task)
+
+**Chat / date:** Claude Code on the web (worker), 30 Nov 2026. No subagents.
+
+**Batches so far**
+
+| Batch | Tasks | Full run | Catch-up | Release | Minutes (push → main) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0433, 0408, 0410, 0420, 0426, 0399, 0437 | 46437363390 green (204 min at 2–4 jobs at once; 1 re-run of the known flake) | 46505775710 green (full: main brought 0425's `props.py`; 32 min) | 0.2.303, docs run 46511559139 | ~6 h (most of it waiting: runners, then 0425's and 0432's own claims) |
+| 2 | 0358, 0381a, 0427, 0431, 0430 | 46481893248 green | 46511800890 green (full, see 3.; 30 min) | 0.2.304, docs run 46517649279 | ~2.5 h (full run while batch 1 waited for the claim) |
+
+**What I settled** (counts and marks only, no code of a task): `tests/data/compat/fields.json` – FRCnc.spindle_runup
+(choice), fr_runup_v (derived), fr_learn_more (name), fr_sht (derived) – 0433 / 0420 / 0432 branched before 0416a's
+list; `MIN_LINES_FULL` 175 (batch 2) and 176 (batch 3); `MIN_CHECKS` keeps main's `projectlock` 19 and 0444's new
+`renderstop` 27; the test tour sets on the test mill's new STEP (0399) `changed="0.2.303"`, `crane` `changed="0.2.304"`.
+`tools/ci_precheck.py` in batch 2 keeps both sides: 0358's `check_pin` and the fix below (lead's note).
+
+**1. One fix outside the brief (CI tool, flagged for the lead):** the first batch push's precheck ran past its 10-min
+limit (run 46434454320): `full_run_warnings` → `catchup_decision` → `stamps_only` compared the merged tasks' big changed
+files (the test STEP files) with `difflib`, which is quadratic. `stamps_only` now pairs the lines by their place (a
+stamp adds or takes no line: same answer, linear); `tests/test_ci_precheck_0464.py`. Batch precheck: hang → 0.8 min.
+Without it every batch push would hang.
+
+**2. Left the train / not taken:**
+- **0425, 0432, 0438** merged by their own sessions (they took the claim themselves; 0438 with no version).
+- **0413** – edited line on both sides with 0437 in `tests/test_toolbox_blender.py` (PIN / HOUSE). Paste line:
+  > Task 0413: merge main (0.2.304 has 0437's Toolbox v0.2), settle tests/test_toolbox_blender.py (PIN = tbf-v0.2,
+  > HOUSE = hsf-v1.0.2), push once with [full run], wait for green, push the report. Do not claim – the merge train (0464)
+  > takes it in a later batch.
+- **0412** – its newest code commit 9e1dfe38 (merge main + tour stop) never had a run; the green run 46314848752 is on
+  an older commit. Paste line:
+  > Task 0412: merge main (0.2.304, has 0381a), push once with [full run], wait for green, push the report. Do not claim –
+  > the merge train (0464) takes it.
+- **0442** – report empty; its last point (one `finishes.py` line) waited for 0432, which is now on main. Paste line:
+  > Task 0442: 0432 is on main (0.2.302): merge main, do the finishes.py point, push once with [full run], wait for green,
+  > fill in the report. Do not claim – the merge train (0464) takes it.
+- **0359** – green, waits for batch 4 (shares `ui.py`, `ci_real_app.py`, `functions.py` with 0444 in batch 3).
+- **0399** – merged in batch 1, but its report is still empty (commit "finished"); the CHANGELOG paragraph is from its
+  commit messages. **0438**'s report was empty on its branch too.
+
+**3. Learned:** batch N+1 built on batch N's `[full run]` commit + main gets two merge bases with the later main; the
+catch-up check took the older one, counted batch N's shared files as "main brought" and ran a full catch-up (batch 2).
+Batch 3 is built on batch 2's catch-up commit instead. `test_update_reuse[weldment]` (decal 4 vs 2) failed twice today on
+GitHub (batch 1, 0432's catch-up) and passes locally (7/7) – the flake named in 0295 / 0357 / 0426: worth its own task.
+

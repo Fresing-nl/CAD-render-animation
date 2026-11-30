@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.303"
+__version__ = "0.2.304"
 
 _modules = []
 
@@ -50,6 +50,7 @@ def _classes():
     from .blender import ops_render_view          # task 0308: Render this view
     from .blender import ops_settings, ui_settings  # task 0271: the Fresing Settings window
     from .blender import ops_assets                 # task 0357: Settings > Assets (Check the pack)
+    from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -94,7 +95,7 @@ def _classes():
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
-            + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES
+            + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
@@ -293,6 +294,8 @@ def register():
         print("Fresing Render (Toolbox):", exc)
     from .blender import ops_import
     ops_import.register_menu()               # task 0117: File > Import > Mesh model (glTF, OBJ, FBX)
+    from .blender import assets_install
+    assets_install.register()                # task 0358: before the pack is read – the company's folder, a downloaded pack
     from .blender import assets
     assets.register()                        # task 0355: a new project's looks source at its first save; the pack read once
     from .blender import compat
@@ -310,6 +313,8 @@ def unregister():
     compat.unregister()                      # task 0352
     from .blender import assets
     assets.unregister()                      # task 0355
+    from .blender import assets_install
+    assets_install.unregister()              # task 0358
     from .blender import ops_house, toolbox_inbox
     toolbox_inbox.unregister()
     from .blender import make_icons
