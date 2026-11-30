@@ -163,6 +163,9 @@ def _diff_columns(a, b):
 @step
 def s_splash():
     esc()                                                    # the splash (its own step: an Esc in the import's step
+    win = bpy.context.window_manager.windows[0]              # task 0417 trial: 5.3 loses the first simulated click
+    win.event_simulate(type="LEFTMOUSE", value="PRESS", x=win.width // 2, y=8)
+    win.event_simulate(type="LEFTMOUSE", value="RELEASE", x=win.width // 2, y=8)
     return 1.0                                               # would cancel the import, CLAUDE.md 8)
 
 
