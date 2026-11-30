@@ -53,6 +53,9 @@ def part_pixel(ob):
 def run():
     sc = bpy.context.scene
     win, area, region = ui()
+    for ob in sc.objects:                     # the sea and the quay cover the parts: show the parts only
+        if ob.get(build.PROP_KIND) != "part" and ob.visible_get():
+            ob.hide_set(True)
     with bpy.context.temp_override(window=win, area=area, region=region):
         bpy.ops.view3d.view_all()
     yield 0.5
@@ -71,17 +74,29 @@ def run():
                     break
         if len(spots) >= 4:
             break
-    print(f"[click] {len(spots)} parts under a grid of pixels", flush=True)
-    spots = spots[:4] + [spots[0], (region.x + 3, region.y + 3)]
+    print(f"[click] {len(spots)} parts under a grid of pixels; region {region.width} x {region.height}; "
+          f"{sum(1 for o in sc.objects if o.visible_get())} shown; view {region.data.view_perspective} "
+          f"{tuple(round(v, 1) for v in region.data.view_location)} dist {region.data.view_distance:.1f}", flush=True)
+    if not spots:
+        px, py = region.width / 2, region.height / 2
+        o = view3d_utils.region_2d_to_origin_3d(region, region.data, (px, py))
+        d = view3d_utils.region_2d_to_vector_3d(region, region.data, (px, py))
+        print("[click] middle ray", tuple(o), tuple(d), sc.ray_cast(dg, o, d)[:1], sc.ray_cast(dg, o, d)[4], flush=True)
+        spots = [(int(region.x + px), int(region.y + py))]
+    if len(spots) < 3:                        # the park is km wide: a ray may miss, a click still picks the nearest
+        mx, my = region.x + region.width // 2, region.y + region.height // 2
+        spots = [(mx, my), (mx + 40, my + 25), (mx - 60, my - 20)]
+    spots = spots[:4] + [spots[0], (region.x + 3, region.y + 3), spots[1]]
+    yield 3.0                                 # let the first redraws after the load settle
     for x, y in spots:
         LOG.clear()
         c, s = web3d._CHANGES[0], web3d._SELECTS[0]
         sel0 = {o.name for o in bpy.context.selected_objects}
         click_at(x, y)
-        yield 0.6
+        yield 1.5
         sel1 = {o.name for o in bpy.context.selected_objects}
         print(f"[click] at {x},{y}: selection changed {sel0 != sel1} ({len(sel1)} selected); "
-              f"changes +{web3d._CHANGES[0] - c}, selects +{web3d._SELECTS[0] - s}; updates {LOG}", flush=True)
+              f"changes +{web3d._CHANGES[0] - c}, selects +{web3d._SELECTS[0] - s}; updates {[sorted(set(u)) for u in LOG]}", flush=True)
     bpy.ops.wm.quit_blender()
 
 

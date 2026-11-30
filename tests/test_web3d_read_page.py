@@ -73,14 +73,14 @@ def test_no_second_opening_when_asked_for_none(fake):
 
 
 def test_the_check_lines_fail_on_a_page_still_loading():
-    """The two Windows web lines refuse "loading" in plain words (never 'not counted')."""
+    """The two Windows web lines refuse "loading" in plain words (never 'not counted'). Task 0430: every web page line
+    opens its page through ``_web_page``, which refuses it (and a browser without an answer, or without WebGL)."""
     import inspect
     from fresing_render.pccheck import checks
-    src = inspect.getsource(checks)
+    assert 'state != "loading"' in inspect.getsource(checks._web_page)
     for name in ("web3d_small", "web3d_under"):
         body = inspect.getsource(getattr(checks, name))
-        assert 'got["state"] != "loading"' in body and "tries_note(got)" in body
-    assert src.count('got["state"] != "loading"') >= 2
+        assert "_web_page(" in body and "tries_note(got)" in body
 
 
 # ---------------------------------------------------------------- a real browser (skipped when there is none)
