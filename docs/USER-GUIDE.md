@@ -1431,7 +1431,8 @@ own looks stay in the project when no part shows them (a group with another look
 them back.
 
 > **Projects on a shared drive:** when someone else has the project open, a red box "In use by
-> *name* on *computer*" appears here. Save your changes under another name (File > Save As).
+> *name* on *computer*" appears here. Save your changes under another name (File > Save As) – the app never
+> saves over their project ([Never over a colleague's project](#save-in-use)).
 > The same happens when you open one project in two Fresing Render windows on your own PC: the second
 > window says "In use by you, in another Fresing Render window on this PC". Work on in the first
 > window, or save the second under another name. When the first window closes (or crashed), the
@@ -6763,6 +6764,19 @@ is off so nothing in it is lost." **Save** is refused, no automatic backup is ma
 update wait; **Save As…** makes a copy under a new name. Should the file be written over anyway (Blender's own "Save
 changes?" when closing), the file as the newer version saved it is kept next to it first, as
 "<name> (Fresing Render 0.2.X).blend". Update the app (Fresing > Check for updates) and open the project again.
+
+<a id="save-in-use"></a>
+### Never over a colleague's project
+
+When a colleague has the project open (their PC writes a small file "<name>.blend.inuse" next to it), **Save** – Ctrl+S
+or File > Save – does not write over their project. A small window says "In use by anna.berg on WS-07 since 10:12 – not
+saved: use Save As… to keep your changes", with a **Save As…** button: your changes go into a project of your own, and
+nothing is lost on either side. Blender's own "Save changes?" question when you close the app (its blue **Save**) is
+refused the same way: the app stays open so you can press **Save As…**, or **Don't Save**. Blender writes a red line
+"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken.
+
+A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
+was left by your own window that crashed is saved as always.
 
 <a id="self-test"></a>
 ### The self-test
