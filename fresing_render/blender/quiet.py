@@ -510,9 +510,16 @@ def render_info(show: bool) -> None:
                 ov.show_text_info = show
 
 
+_TICKS = [0]
+
+
 def _render_info_tick():
     try:
-        if ON[0] and not bpy.app.is_job_running("RENDER"):
+        if ON[0]:
+            if bpy.app.is_job_running("RENDER") and _TICKS[0] < 50:
+                _TICKS[0] += 1
+                return 0.2                 # the render's own job is still ending
+            _TICKS[0] = 0
             render_info(False)
     except Exception as exc:  # noqa: BLE001 - cosmetic
         print("Fresing Render: render text not hidden:", exc)
@@ -898,12 +905,32 @@ def _first():
     return None
 
 
+@bpy.app.handlers.persistent
+def _render_done(*_args):
+    """Task 0429 (hunt 10 row 24): a render ended – tick Blender's "Frame / Time / Mem" text off from here too, not only
+    from the image editor's header (which is drawn again only at the next mouse move)."""
+    if ON[0] and not bpy.app.timers.is_registered(_render_info_tick):
+        _TICKS[0] = 0
+        bpy.app.timers.register(_render_info_tick, first_interval=0.3)
+
+
+_DONE_LISTS = ("render_complete", "render_cancel")
+
+
 def register() -> None:
+    for name in _DONE_LISTS:
+        lst = getattr(bpy.app.handlers, name)
+        if _render_done not in lst:
+            lst.append(_render_done)
     if not bpy.app.background and not bpy.app.timers.is_registered(_first):
         bpy.app.timers.register(_first, first_interval=0.0)
 
 
 def unregister() -> None:
+    for name in _DONE_LISTS:
+        lst = getattr(bpy.app.handlers, name)
+        if _render_done in lst:
+            lst.remove(_render_done)
     if bpy.app.timers.is_registered(_first):
         bpy.app.timers.unregister(_first)
     if bpy.app.timers.is_registered(_tool_header_tick):

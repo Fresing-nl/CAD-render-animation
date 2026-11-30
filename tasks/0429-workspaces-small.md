@@ -1,6 +1,6 @@
 # 0429 – Workspaces and quiet window small points (Back, Animator's functions, newer project)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0429-workspaces-small`
+**Who:** worker · **Status:** running · **Branch:** `task/0429-workspaces-small`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F11) · **Model:** Sonnet · effort Medium
 **Area:** Workspaces – `blender/quiet.py` (`KEEP` ~983 / ~1012, `render_info` ~501, the File menu), `blender/ops_workspace.py` (the pick, ~153), `core/functions.py` (`TASK_WORKSPACES` ~118–135 only), `blender/workspaces.py` **only after 0350a has merged** and only if `take_in` must change, their tests, the guide's workspace table.
 **Not:** `ui_left.py` (0423), `lock.py` (0421).
@@ -67,10 +67,14 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 30 Nov 2026
 
 **What changed:**
+- Row 23 (owner's pick): Animator and Video producer now show `animation.vessel_step`, `web.export`, `web.film`, `scene.night`, `scene.lightning`, `scene.sea_mist`, `scene.hail`, `scene.heat` (`core/functions.py` `TASK_WORKSPACES`); the guide's workspace table follows.
+- Row 17: the Workspace list's pick of Full access stores the workspace left (`ops_workspace._keep_left`), so Fresing > Back to the Fresing window returns to it. The Client view is not remembered (Back would lock the project again): Back goes to the default, as before.
+- Row 24: no "Switch to theirs" in the list while the project is look-only (`workspaces._look_only`). The render text "Frame / Time / Mem": a persistent render_complete / render_cancel handler in `quiet.py` ticks it off (and the tick waits while the render job ends). Cause NOT confirmed (no graphics card here; the suspicion – the image-editor header redraws only at the next mouse move – fits the code).
+- Row 25: NOT done. File > New project's tooltip is Blender's own text of `wm.read_homefile`; changing it needs a wrapper operator that touches the splash, Ctrl+N and the lock list. Own small task if wanted.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, no graphics card): `tests/test_workspaces_essentials.py`, `test_workspaces_small_points.py` (two new tests: lists, Back after the list's Full access), `test_workspaces.py`, `test_quiet*.py`, `test_functions.py`, `test_user_guide.py` pass; real-app `ui_test_quiet.py` 148/148. Runs: 1st full run red (the Animator test still expected no `web.export`; Back went to the Client view and re-locked it – `ui_test_quiet.py`), 2nd full run green.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** row 25 tooltip; the render-text fix has no test (needs a real render). **Owner's check:** on your PC – Workspace > Full access, then Fresing > Back to the Fresing window lands in the workspace you left; Animator and Video producer show the Vessel at work step, Make > 3D page > Film and the weather extras; Render this view in Sales: no "Frame:1 | Time … | Mem" text stays over the picture.

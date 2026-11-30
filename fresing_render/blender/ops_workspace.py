@@ -33,6 +33,28 @@ def _lines(layout, text: str, width: int = 58, icon: str = "NONE") -> None:
         col.label(text=line, icon=icon if i == 0 else ("BLANK1" if icon != "NONE" else "NONE"))
 
 
+def _left_note(scene, name: str) -> str:
+    """The workspace about to be left, as the note Show all of Blender writes (task 0429, hunt 10 row 17)."""
+    import json
+    s = scene.fresing
+    return json.dumps({"name": s.ws_name or name, "data": s.ws_data, "ticks": s.ws_ticks})
+
+
+def _keep_left(scene, note: str) -> None:
+    """Fresing > Back to the Fresing window goes back to the workspace the list left for Full access."""
+    from . import quiet
+    try:
+        scene[quiet.KEEP] = note
+    except Exception:  # noqa: BLE001 - only a convenience
+        pass
+
+
+def _forget_left(scene) -> None:
+    from . import quiet
+    if quiet.KEEP in scene:
+        del scene[quiet.KEEP]
+
+
 class FRESING_OT_workspace_pick(bpy.types.Operator):
     """Picks the workspace of this project: which functions the side panel shows. Nothing is deleted or switched
     off – hidden functions keep their settings and keep working in renders. Tick single families on or off below"""
@@ -48,13 +70,20 @@ class FRESING_OT_workspace_pick(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         before = workspaces.current(scene)
+        left = _left_note(scene, before.name)           # task 0429: what Back to the Fresing window returns to
         try:
             ws = workspaces.switch(scene, self.name)
         except (KeyError, OSError) as exc:
             return _report_error(self, exc)
         if ws.blender_ui and not before.blender_ui:
             from . import lock
+            if before.lock:
+                _forget_left(scene)         # Full access unlocks the Client view: Back does not lock it again
+            else:
+                _keep_left(scene, left)
             lock.blender_ui(True, toolbar=True)
+        elif not ws.blender_ui:
+            _forget_left(scene)
         hidden = workspaces.hidden_in_use(scene)
         note = f"Workspace: {ws.name}"
         if ws.lock:
@@ -150,7 +179,8 @@ class FRESING_MT_workspaces(bpy.types.Menu):
                 star = row.operator("fresing.workspace_star", text="",
                                     icon="SOLO_ON" if workspaces.starred(name) else "SOLO_OFF", emboss=False)
                 star.name = name
-        if workspaces.THEIRS and workspaces.THEIRS.get("scene") == context.scene.name:   # task 0391 (hunt 9 row 22)
+        if (workspaces.THEIRS and workspaces.THEIRS.get("scene") == context.scene.name
+                and not workspaces._look_only()):      # task 0429 (hunt 10 row 24): a newer project is look-only   # task 0391 (hunt 9 row 22)
             layout.separator()
             layout.operator("fresing.workspace_theirs",
                             text=f"Switch to theirs: {workspaces.THEIRS.get('theirs', '')}", icon="WORKSPACE")

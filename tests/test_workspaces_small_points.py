@@ -76,3 +76,38 @@ def test_switch_to_theirs_is_in_the_workspace_menu_and_one_close_button():
     assert "fresing.workspace_theirs" in menu and "workspaces.THEIRS" in menu
     win = src[src.index("class FRESING_OT_colleague_workspace"):src.index("class FRESING_OT_workspace_theirs")]
     assert "invoke_popup" in win and "invoke_props_dialog" not in win and win.count('text="Close"') == 1
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# task 0429 (hunt 10 rows 17, 23, 24)
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def test_animator_and_video_producer_have_the_vessel_step_the_3d_page_and_the_weather_extras():
+    for key in ("animator", "video"):
+        have = shown(key)
+        for fid in ("animation.vessel_step", "web.export", "web.film", "scene.night", "scene.lightning",
+                    "scene.sea_mist", "scene.hail", "scene.heat"):
+            assert fid in have, (key, fid)
+
+
+def test_back_to_the_fresing_window_returns_to_the_workspace_the_list_left():
+    bpy = pytest.importorskip("bpy")
+    import addon_utils
+
+    import fresing_render
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    try:
+        from fresing_render.blender import prefs, workspaces
+        if prefs.get() is None:
+            bpy.context.preferences.addons.new().module = prefs.ADDON_ID
+        bpy.ops.wm.read_homefile(use_empty=True)
+        scene = bpy.context.scene
+        workspaces.switch(scene, "Sales")
+        assert bpy.ops.fresing.workspace_pick(name=W.NAMES["full"]) == {"FINISHED"}
+        assert workspaces.blender_ui(scene)
+        assert bpy.ops.fresing.blender_all() == {"FINISHED"}
+        assert workspaces.name_of(scene) == "Sales"
+    finally:
+        fresing_render.unregister()
