@@ -652,17 +652,18 @@ def test_lane_plan_web3d_picks_the_web_tests_not_milling():
     assert "tests/test_web3d.py" in _plan_files(plan)
 
 
-def test_lane_plan_machining_picks_the_milling_real_app_group():
+def test_lane_plan_machining_picks_the_milling_real_app_test():
     plan = _groups().lane_plan(["fresing_render/blender/machining.py"])
     assert not plan["full"] and "tests/test_machining.py" in _plan_files(plan)
-    assert [g["name"] for g in plan["realapp"]] == ["machines"]
+    real = {t for g in plan["realapp"] for t in g["only"].split(",")}     # task 0400: only the picked tests, packed
+    assert "milling" in real and "linkage" not in real and "cylinder" not in real
     assert "tests/test_web3d.py" not in _plan_files(plan)
 
 
 @pytest.mark.parametrize("path", ["fresing_render/blender/props.py", "fresing_render/blender/ui.py",
-                                  "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py",
-                                  "tools/ci_precheck.py", ".github/workflows/tests.yml", "installer/Install.bat",
-                                  "tools/build_release.py", "fresing_render/importer/step_reader.py"])
+                                  "fresing_render/__init__.py", "fresing_render/blender/handlers.py",
+                                  "installer/Install.bat", "tools/build_release.py",
+                                  "fresing_render/importer/step_reader.py"])
 def test_lane_plan_shared_files_give_full(path):
     plan = _groups().lane_plan(["fresing_render/blender/web3d.py", path])
     assert plan["full"] and path in plan["why"][0]
@@ -699,9 +700,10 @@ def test_lane_plan_every_group_is_valid():
     import ci_real_app
     G = _groups()
     plan = G.lane_plan(["fresing_render/core/clash.py"])
-    for g in plan["realapp"]:
-        assert ci_real_app.GROUPS[g["name"]] == g["tests"].split(",")
-        assert not set(g["tests"].split(",")) & G.LANE_SKIP_REALAPP
+    grouped = {t for ts in ci_real_app.GROUPS.values() for t in ts}
+    for g in plan["realapp"]:                     # task 0400: packed lane jobs of GROUPS' tests, each runs only them
+        assert g["only"] and g["tests"] == g["only"] and set(g["only"].split(",")) <= grouped
+        assert not set(g["only"].split(",")) & G.LANE_SKIP_REALAPP
     files = [f for k in ("pytest", "demo") for g in plan[k] for f in g["files"].split()]
     assert len(files) == len(set(files)) and set(files) <= set(G.test_files())
     assert all(g["minutes"] < 16 for g in plan["pytest"])
@@ -1127,7 +1129,8 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     for core in ("fresing_render/blender/props.py", "fresing_render/blender/reimport.py",
                  "fresing_render/importer/step_reader.py", "fresing_render/blender/handlers.py", "installer/Install.bat"):
         assert G.catchup_plan(["fresing_render/blender/tour.py", core], [])["full"], core
-    assert G.lane_plan(["fresing_render/blender/tour.py"])["full"]
+    lane = G.lane_plan(["fresing_render/blender/tour.py"])     # task 0400: a lane run runs the tour's own pytest checks,
+    assert not lane["full"] and "tests/test_tour.py" in _plan_files(lane) and not lane["realapp"]   # not the real app
 
 
 def _real(plan):
@@ -1184,3 +1187,267 @@ def test_claim_times_are_amsterdam_time_summer_and_winter():
         for d in (1, 15, 28):
             u = datetime(2026, m, d, 12, tzinfo=timezone.utc)
             assert S.amsterdam(u).utcoffset() == u.astimezone(ZoneInfo("Europe/Amsterdam")).utcoffset()
+
+
+# ------------------------------------------------- task 0400: merges first, small runs while building
+
+def _usage():
+    import ci_usage
+    return ci_usage
+
+
+def _ujob(name, created, started, completed, conclusion="success", runner="GitHub Actions 1"):
+    return {"name": name, "created": created, "started": started, "completed": completed, "conclusion": conclusion,
+            "status": "completed", "labels": ["ubuntu-24.04"], "runner": runner}
+
+
+def test_usage_modes_waits_and_jobs_that_never_ran():
+    """Point 1: the measuring tool – a run's mode from its jobs, minutes queued and running, the waits along a merge
+    run's chain, and a job cancelled while it waited (no runner) counts no running minute."""
+    U = _usage()
+    t = lambda m: f"2026-11-29T10:{m:02d}:00Z"                       # noqa: E731
+    pre = _ujob("Precheck (version, counts, groups; picks the mode)", t(0), t(1), t(2))
+    full = {"id": 1, "branch": "task/x", "conclusion": "success", "created": t(0), "message": "Task 0123: x [full run]",
+            "jobs": [pre, _ujob("Linux - test suite 1", t(2), t(12), t(30)),
+                     _ujob("Linux - real app ui", t(2), t(5), t(15)), _ujob("Tests - verdict", t(30), t(34), t(35))]}
+    lane = {"id": 2, "branch": "task/y", "conclusion": "cancelled", "created": t(0), "message": "Task 0124: y",
+            "jobs": [pre, _ujob("Linux - test suite 1", t(2), t(3), t(9), "cancelled"),
+                     _ujob("Linux - test suite 2", t(2), t(2), t(9), "cancelled", runner=""),   # never got a runner
+                     _ujob("Tests - verdict (lane run - not a release check)", t(9), t(9), t(10))]}
+    reuse = {"id": 3, "branch": "main", "conclusion": "success", "created": t(0), "message": "Task 0123: merge",
+             "jobs": [pre, _ujob("Tests - verdict", t(2), t(5), t(6)),
+                      _ujob("Publish the release (new version on main)", t(6), t(10), t(11))]}
+    assert [U.mode_of(r) for r in (full, lane, reuse)] == ["full", "lane", "reuse"]
+    from datetime import datetime, timezone
+    now = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
+    run_m, queue_m, n = U.job_stats(lane, now)
+    assert n == 4 and run_m == 1 + 6 + 0 + 1 and queue_m == 1 + 1 + 7 + 0
+    longest, chain, length = U.merge_wait(reuse)
+    assert longest == 4 and chain == 1 + 3 + 4 and length == 11     # every single job of main's chain waits again
+    assert U.task_of(full) == "0123"
+    import io
+    out = io.StringIO()
+    res = U.report([full, lane, reuse], out)
+    assert res["tasks"]["0123"]["full_tag"] == 1 and res["modes"]["lane"]["cancelled_runs"] == 1
+    assert "| lane |" in out.getvalue() and "Merge path" in out.getvalue()
+
+
+def test_usage_reads_the_version_claims_from_main(tmp_path):
+    import subprocess
+    from datetime import datetime, timezone
+    U = _usage()
+    g = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)   # noqa: E731
+    g("init", "-q", "-b", "main")
+    g("config", "user.email", "t@example.com")
+    g("config", "user.name", "t")
+    (tmp_path / "tasks").mkdir()
+    for subject, text in (("Version claim: 0.2.290 for task 0400", "a"), ("Version claim: free again (task 0400, "
+                          "0.2.290)", "b"), ("Version claim: no version for task 0401", "c")):
+        (tmp_path / "tasks" / "MERGING.md").write_text(text)
+        g("add", "-A")
+        g("commit", "-q", "-m", subject)
+    cwd = os.getcwd()
+    os.chdir(tmp_path)
+    try:
+        rows = U.claims(datetime(2020, 1, 1, tzinfo=timezone.utc), ref="main")
+    finally:
+        os.chdir(cwd)
+    assert [(c["task"], c["version"], c["freed"] is not None) for c in rows] == \
+        [("0400", "0.2.290", True), ("0401", "", False)]
+
+
+def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
+    """Point 2: main and the claim holder's catch-up are never capped; work in progress shares what the reserve
+    leaves, at least WIP_MIN, at most WIP_MAX jobs at once."""
+    P = _pre()
+    claim = {"version": "0.2.290", "task": "0400", "branch": "task/0400-x", "when": "29 Nov 18:00"}
+    assert P.on_merge_path("push", "refs/heads/main", "reuse", claim)[0]
+    assert P.on_merge_path("push", "refs/heads/task/0400-x", "catchup", claim)[0]
+    assert not P.on_merge_path("push", "refs/heads/task/0401-y", "catchup", claim)[0]   # no claim: work in progress
+    assert not P.on_merge_path("push", "refs/heads/task/0400-x", "lane", claim)[0]      # building, even with the claim
+    assert not P.on_merge_path("pull_request", "refs/pull/1/merge", "full", None)[0]
+    assert P.share(True, claim, 10) == 0
+    assert P.share(False, claim, 1) == P.WIP_MAX
+    assert P.share(False, claim, 10) == P.WIP_MIN                     # 10 tasks building: 2 jobs each
+    assert P.share(False, None, 3) == (P.SLOTS - P.IDLE_RESERVE) // 3
+    assert P.share(False, claim, 3) < P.share(False, None, 3)         # a claim keeps more slots free
+    n = 10
+    assert n * P.share(False, claim, n) <= P.SLOTS - P.MERGE_RESERVE           # the reserve stays free
+
+
+def test_split_width_shares_a_run_over_its_matrices():
+    P = _pre()
+    sizes = {"pytest": 10, "demo": 1, "realapp": 8, "windows": 2}
+    w = P.split_width(6, sizes)
+    assert sum(w.values()) == 6 and all(v >= 1 for v in w.values()) and w["pytest"] >= w["realapp"] >= w["demo"]
+    assert P.split_width(0, sizes) == sizes                          # merge path: everything at once
+    assert P.split_width(40, sizes) == sizes
+    w = P.split_width(2, {"pytest": 3, "demo": 0, "realapp": 1, "windows": 0})
+    assert w == {"pytest": 1, "demo": 1, "realapp": 1, "windows": 1}   # empty matrices: 1 (their job is skipped)
+    for width in range(1, 25):                                       # never above the width (one each at least)
+        w = P.split_width(width, sizes)
+        assert sum(w.values()) == min(max(width, 4), 21) and all(1 <= w[k] <= sizes[k] for k in sizes)
+
+
+def test_wip_runs_counts_work_in_progress_only():
+    P = _pre()
+    claim = {"version": "0.2.290", "task": "0400", "branch": "task/0400-x", "when": "29 Nov 18:00"}
+    runs = {"in_progress": [{"id": 1, "head_branch": "task/a"}, {"id": 2, "head_branch": "main"},
+                            {"id": 3, "head_branch": "task/0400-x"}, {"id": 9, "head_branch": "task/me"}],
+            "queued": [{"id": 4, "head_branch": "task/b"}, {"id": 1, "head_branch": "task/a"}]}
+
+    def api(path):
+        status = path.split("status=")[1].split("&")[0]
+        return {"workflow_runs": runs[status]}
+    assert P.wip_runs("9", claim, api) == 3                           # me, a, b – not main, not the claim holder
+
+
+def test_workflow_caps_every_test_matrix_by_the_precheck():
+    text = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
+    assert "par: ${{ steps.pre.outputs.par }}" in text
+    for key in ("pytest", "demo", "realapp", "windows"):
+        assert f"max-parallel: ${{{{ fromJSON(needs.precheck.outputs.par).{key} }}}}" in text, key
+    assert 'SELECT="--only $ONLY"' in text and "ONLY: ${{ matrix.group.only }}" in text
+
+
+def test_names_and_strict_names():
+    """Point 3: a module is named by a whole name (matrix_world does not name world.py), first by its use as a module."""
+    G = _groups()
+    assert not G._names("ob.matrix_world.translation", {"world"}) and G._names("the world is round", {"world"})
+    for text in ("from fresing_render.blender import build, world, render", "import world", "world.apply(scene)",
+                 "x = mod('blender.world')", "from fresing_render.blender.world import apply", "see world.py"):
+        assert G._strict(text, {"world", "world.py"}), text
+    for text in ("ob.matrix_world.x", "scene.world.color", "the world is round", "new_world = 1"):
+        assert not G._strict(text, {"world", "world.py"}), text
+
+
+def test_added_only():
+    G = _groups()
+    ok, words = G.added_only("@@ -1 +1,2 @@\n+    from .blender import ops_assets   # task 0357\n"
+                             "-x = a.CLASSES + b.CLASSES\n+x = a.CLASSES + b.CLASSES + ops_assets.CLASSES\n")
+    assert ok and "ops_assets" in words
+    assert not G.added_only("-    update=_old,\n+    update=_new,\n")[0]          # an edit, not an addition
+    assert G.added_only("") == (True, set())
+
+
+def test_lane_plan_additive_shared_files_run_the_named_modules_tests():
+    G = _groups()
+    diff = {"fresing_render/__init__.py": "+    from .blender import measure\n",
+            "fresing_render/blender/props.py": "+    fr_x: bpy.props.BoolProperty(name='X')\n",
+            "fresing_render/blender/ui.py": "-    a = 1\n+    a = 2\n"}
+    plan = G.lane_plan(["fresing_render/__init__.py"], diff_of=diff.get)
+    assert not plan["full"], plan["why"]
+    files = _plan_files(plan)
+    assert "tests/test_measure.py" in files and G.ADDITIVE_TESTS <= files and "tests/test_web3d.py" not in files
+    assert not G.lane_plan(["fresing_render/blender/props.py"], diff_of=diff.get)["full"]
+    assert G.lane_plan(["fresing_render/blender/ui.py"], diff_of=diff.get)["full"]           # an edit: full
+    assert G.lane_plan(["fresing_render/__init__.py"])["full"]                                # no diff: full
+    assert G.catchup_plan(["fresing_render/blender/props.py"], [])["full"]                   # a catch-up: as before
+
+
+def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
+    G = _groups()
+    for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
+                       ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
+                       ("fresing_render/blender/tour.py", "tests/test_tour.py"),
+                       ("tools/ci_precheck.py", "tests/test_ci_tools.py"),
+                       (".github/workflows/tests.yml", "tests/test_ci_tools.py")):
+        plan = G.lane_plan([path])
+        assert not plan["full"] and test in _plan_files(plan) and not plan["realapp"], path
+
+
+def test_lane_plan_windows_only_when_the_change_touches_windows_code():
+    G = _groups()
+    path = "fresing_render/blender/decals.py"                       # has os.name == "nt" somewhere
+    assert G.lane_plan([path])["windows"]                           # no diff: the whole file (as before)
+    plan = G.lane_plan([path], diff_of=lambda f: "+    size = 2\n")
+    assert not plan["windows"] and not plan["build"]
+    plan = G.lane_plan([path], diff_of=lambda f: '+    if os.name == "nt":\n')
+    assert plan["windows"] and plan["build"]
+
+
+def test_lane_plan_follows_importers_of_a_file_no_test_names(tmp_path):
+    G = _groups()
+    root = tmp_path
+    (root / "tools").mkdir()
+    (root / "tests").mkdir()
+    for rel in ("tools/ci_real_app.py", "tools/ci_times.json"):
+        (root / rel).write_text(open(os.path.join(ROOT, rel), encoding="utf-8").read())
+    (root / "tools" / "zz_helper_parts.py").write_text("def rail(): return 1\n")
+    (root / "tools" / "zz_make_model.py").write_text("import zz_helper_parts\n")
+    (root / "tests" / "test_zz_model.py").write_text("import zz_make_model\n")
+    (root / "tests" / "test_other.py").write_text("x = 1\n")
+    plan = G.lane_plan(["tools/zz_helper_parts.py"], str(root))
+    assert not plan["full"] and _plan_files(plan) == {"tests/test_zz_model.py"}
+    assert "which import it" in plan["why"][0]
+    (root / "tools" / "zz_lonely.py").write_text("x = 1\n")
+    assert G.lane_plan(["tools/zz_lonely.py"], str(root))["full"]
+
+
+def test_lane_real_app_tests_are_packed_into_few_jobs():
+    G = _groups()
+    groups = {"machines": ["milling", "cylinder", "linkage", "waycover"], "ui": ["ui1", "spool"]}
+    jobs = {"Linux - real app machines": 16.0, "Linux - real app ui": 6.0}
+    packs = G.pack_real_app({"milling", "linkage", "spool"}, groups, jobs)
+    assert len(packs) == 1 and set(packs[0]["only"].split(",")) == {"milling", "linkage", "spool"}
+    packs = G.pack_real_app({"milling", "cylinder", "linkage", "waycover"}, groups, {"Linux - real app machines": 40.0})
+    assert len(packs) == 4 and all(p["minutes"] <= 10 for p in packs)
+
+
+def test_full_run_warnings_second_full_run_and_a_catchup_would_do(repo):
+    """Point 4: a [full run] where a catch-up would do, and a branch's second [full run], are warned about."""
+    _catchup_repo(repo)
+    P = _pre()
+    runs = _Runs({repo.sha["G"]: "green"})
+    warns = P.full_run_warnings("push", "refs/heads/task", repo.sha["V"], "merge main, version [full run]", runs)
+    assert any("catch-up" in w for w in warns), warns
+    assert not P.full_run_warnings("push", "refs/heads/task", repo.sha["V"], "merge main, version", runs)
+    assert not P.full_run_warnings("push", "refs/heads/main", repo.sha["V"], "x [full run]", runs)
+    repo.git("commit", "-q", "--amend", "-m", "G2 [full run]")            # V itself is now a [full run] commit …
+    repo.commit("W", {"fresing_render/clash.py": "c = 3\n"})               # … and W comes after it
+    warns = P.full_run_warnings("push", "refs/heads/task", repo.sha["W"], "fix [full run]", _Runs({}))
+    assert any("number 2" in w for w in warns), warns
+
+
+def test_claim_quiet_warns_when_a_green_claim_sits():
+    """Point 4b: the claim held > 20 min after its branch's run went green, and main lacks it → a warning."""
+    S = _status()
+    from datetime import datetime, timezone
+    claim = {"version": "0.2.287", "task": "0389", "branch": "task/0389-x", "when": "29 Nov 16:10"}
+    state = {"conclusion": "success", "status": "completed", "updated": "2026-11-29T14:32:00Z", "cmp": "diverged"}
+
+    def api(path):
+        if "/compare/" in path:
+            return {"status": state["cmp"]}
+        return {"workflow_runs": [{"head_branch": "task/0389-x", "created_at": "2026-11-29T14:10:00Z",
+                                   "updated_at": state["updated"], "status": state["status"],
+                                   "conclusion": state["conclusion"], "head_sha": "abc"}]}
+    now = datetime(2026, 11, 29, 15, 35, tzinfo=timezone.utc)
+    w = S.claim_quiet(claim, now, api)
+    assert "0389" in w and "63 min ago" in w
+    assert not S.claim_quiet(claim, datetime(2026, 11, 29, 14, 45, tzinfo=timezone.utc), api)   # 13 min: fine
+    state["cmp"] = "ahead"
+    assert not S.claim_quiet(claim, now, api)                       # main has it: only the unclaim is left
+    state.update(cmp="diverged", conclusion="failure")
+    assert not S.claim_quiet(claim, now, api)                       # red: the session has work
+    assert not S.claim_quiet(None, now, api)
+
+
+def test_wait_stays_under_a_tool_calls_ten_minutes_and_says_call_again():
+    S = _status()
+    assert S.WAIT_CALL_MIN < 10 and "call `python3 tools/ci_status.py --wait` again" in S.still_running_note()
+    text = open(os.path.join(ROOT, "tools", "ci_status.py"), encoding="utf-8").read()
+    assert "90 * 60" not in text and "WAIT_CALL_MIN" in text
+
+
+def test_claude_md_has_the_merge_rules():
+    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "never ends its turn while it holds the version claim" in text and "WAITING FOR YOU:" in text
+    assert "ONE `[full run]`" in text and "tools/ci_usage.py" in text
+
+
+def test_claim_of_a_task_with_a_letter_is_read():
+    """0381a's claim line was not read (task \\d{4} only): the precheck would have counted the claim as free."""
+    S = _status()
+    c = S.read_claim("0.2.290 · task 0381a · task/0381a-hide-viewport · claimed 29 Nov 16:20")
+    assert c and c["task"] == "0381a" and S._current_task("task/0381a-hide-viewport") == "0381a"

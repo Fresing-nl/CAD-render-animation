@@ -3,7 +3,8 @@
     python3 tools/ci_status.py                      # run of the current commit (HEAD)
     python3 tools/ci_status.py --branch main        # run of the newest commit on main (on GitHub)
     python3 tools/ci_status.py --sha 1a2b3c4        # run of one commit
-    python3 tools/ci_status.py --wait               # wait until the run has finished (max 90 min)
+    python3 tools/ci_status.py --wait               # wait until the run has finished – at most 9 min per call
+                                                    # (task 0400): exit 2 + "STILL RUNNING" → call it again
     python3 tools/ci_status.py --run 123456789 --log "Windows"   # whole log of the job(s) matching "Windows"
     python3 tools/ci_status.py --run 123456789 --record   # copy a green run's times into tools/ci_times.json
     python3 tools/ci_status.py --claimed             # the version claim (tasks/MERGING.md on main) and its age
@@ -16,6 +17,11 @@ The claim (task 0383, CLAUDE.md section 2 "One merge at a time"): one line in ta
 and push only that commit to main – a tasks/-only push starts no test run. --claim refuses while another task holds
 the claim and shows who holds it, since when, and when its branch last moved. The task number comes from the branch
 name (task/NNNN-…) or --task; --trailer "Co-Authored-By: …" lines end the commit message.
+
+--wait (task 0400): a tool call in a Claude Code session ends after 10 minutes, and a wait that was moved to the
+background let sessions end their turn while they held the version claim (0389 sat 63 min after its green run, 0386
+15 h). So one call waits at most WAIT_CALL_MIN minutes (--wait-min) and ends with exit code 0 (green), 1 (red) or 2
+(still running / no run yet: call it again – CLAUDE.md section 2: never end the turn while you hold the claim).
 
 Prints the mode of the run (full / docs / reuse, chosen by the precheck job, task 0036), each job with its
 time, the run's total, a flag for a job that took more than 1.5 x its recorded time, and for a failed job
@@ -104,6 +110,14 @@ def _prefer_push(runs):
     runs = sorted(runs, key=lambda r: r["created_at"], reverse=True)
     push = [r for r in runs if r["event"] == "push"]
     return (push or runs)[0]
+
+
+WAIT_CALL_MIN = 9.0                              # task 0400: one --wait call stays under a tool call's 10-minute limit
+
+
+def still_running_note() -> str:
+    return ("STILL RUNNING – call `python3 tools/ci_status.py --wait` again (each call waits at most "
+            f"{WAIT_CALL_MIN:g} min). Do not end your turn while you hold the version claim (CLAUDE.md section 2).")
 
 
 TASK_LIST_GRACE = 90                             # s: --wait looks this long for a run before "task list only: no run"
@@ -277,7 +291,7 @@ def record(run) -> int:
 # ---------------------------------------------------------------------------------------------- the version claim
 
 MERGING = "tasks/MERGING.md"
-CLAIM_LINE = re.compile(r"^(?P<version>\d+\.\d+\.\d+|no version) · task (?P<task>\d{4}) · (?P<branch>\S+) · "
+CLAIM_LINE = re.compile(r"^(?P<version>\d+\.\d+\.\d+|no version) · task (?P<task>\d{4}[a-z]?) · (?P<branch>\S+) · "
                         r"claimed (?P<when>\d{1,2} \w{3} \d{1,2}:\d{2})\s*$")
 STALE_CLAIM_MIN = 90                              # CLAUDE.md: older than this with no push on its branch → ask the owner
 
@@ -363,6 +377,44 @@ def _branch_moved(branch: str) -> str:
     return c
 
 
+QUIET_CLAIM_MIN = 20                              # task 0400: claim held this long after its branch's green run → warn
+
+
+def claim_quiet(claim: dict | None, now: datetime, api=None) -> str:
+    """Task 0400 (point 4b): a warning when the task holding the claim has a green run on its branch that finished more
+    than QUIET_CLAIM_MIN minutes ago and main still does not contain that commit ('' = nothing to say). The session
+    may have ended its turn: the owner sees the warning on GitHub (every run's precheck) and in --claimed."""
+    if not claim:
+        return ""
+    api = api or gh
+    try:
+        runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?branch={claim['branch']}&per_page=10")
+        runs = [r for r in runs.get("workflow_runs", []) if r.get("head_branch") == claim["branch"]]
+    except (RuntimeError, ValueError, KeyError):
+        return ""
+    if not runs:
+        return ""
+    newest = max(runs, key=lambda r: r.get("created_at", ""))
+    if newest.get("status") != "completed" or newest.get("conclusion") != "success":
+        return ""                                  # still running, or red: the session has work to do
+    try:
+        done = datetime.fromisoformat(newest["updated_at"].replace("Z", "+00:00"))
+    except (KeyError, ValueError, AttributeError):
+        return ""
+    idle = (now - done).total_seconds() / 60
+    if idle <= QUIET_CLAIM_MIN:
+        return ""
+    try:
+        cmp = api(f"repos/{REPO}/compare/{newest['head_sha']}...main")
+        if cmp.get("status") in ("ahead", "identical"):
+            return ""                              # merged: the unclaim push is all that is left
+    except (RuntimeError, ValueError, KeyError):
+        pass
+    return (f"task {claim['task']} holds the version claim ({claim['version']}, {claim['branch']}) and its run went green "
+            f"{idle:.0f} min ago, but main does not have that commit yet: the session may have stopped – tell it to "
+            "go on (fast-forward main, then --unclaim)")
+
+
 def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved) -> list[str]:
     if not claim:
         return ["The version claim is free (tasks/MERGING.md on main has no claim line)."]
@@ -378,6 +430,9 @@ def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved
         pass
     if mt:
         out.append(f"  its branch last moved {(now - mt).total_seconds() / 60:.0f} min ago")
+    quiet = claim_quiet(claim, now) if branch_moved is _branch_moved else ""
+    if quiet:
+        out.append("  WARNING: " + quiet)
     if age is not None and age > STALE_CLAIM_MIN and (mt is None or (now - mt).total_seconds() / 60 > STALE_CLAIM_MIN):
         out.append(f"  older than {STALE_CLAIM_MIN} min with no push on its branch: ask the owner whether that session "
                    "stopped (CLAUDE.md section 2) – never take the claim over yourself")
@@ -385,7 +440,7 @@ def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved
 
 
 def _current_task(branch: str) -> str:
-    m = re.match(r"task/(\d{4})", branch)
+    m = re.match(r"task/(\d{4}[a-z]?)", branch)
     return m.group(1) if m else ""
 
 
@@ -479,7 +534,10 @@ def main() -> int:
     ap.add_argument("--branch")
     ap.add_argument("--sha")
     ap.add_argument("--run", type=int)
-    ap.add_argument("--wait", action="store_true")
+    ap.add_argument("--wait", action="store_true",
+                    help="wait for the run to finish, at most --wait-min minutes per call (exit 2: call again)")
+    ap.add_argument("--wait-min", type=float, default=None,
+                    help=f"minutes one --wait call waits at most (default {WAIT_CALL_MIN:g})")
     ap.add_argument("--log", metavar="JOB_NAME_PART")
     ap.add_argument("--record", action="store_true", help="copy this green run's times into tools/ci_times.json")
     ap.add_argument("--claim", action="store_true", help="take the version claim (tasks/MERGING.md on main)")
@@ -493,7 +551,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.claim or args.unclaim or args.claimed:
         return claim(args)
-    end = time.time() + 90 * 60
+    end = time.time() + 60 * (args.wait_min if args.wait_min is not None else WAIT_CALL_MIN)
     grace = time.time() + TASK_LIST_GRACE
     while True:
         run = find_run(args)
@@ -512,11 +570,15 @@ def main() -> int:
                 continue
             print("No run for this commit yet (GitHub starts one a few seconds after a push; "
                   "an unpushed commit has none).")
+            if args.wait:
+                print(still_running_note())
             return 2
         if args.wait and run["status"] != "completed" and time.time() < end:
             time.sleep(30)
             continue
         code = show(run, args.log)
+        if args.wait and run["status"] != "completed":
+            print(still_running_note())
         return record(run) if args.record and run["status"] == "completed" else code
 
 

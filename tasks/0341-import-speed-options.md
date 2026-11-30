@@ -1,5 +1,9 @@
 # 0341 – Import speed options: one object per sub-assembly, leave out parts hidden inside
 
+> **Lead 30 Nov:** owner – **after the baseline is fine**, as an added kind of model (several parts in one object, per-slot
+> ids), off by default; old models keep their meaning. Done-when gets: `stress.orbit` (0435) before / after – 0415
+> expects ~3–4 x more pictures a second on the owner's PC.
+
 **Who:** worker · **Status:** open · **Branch:** `task/0341-import-speed-options`
 **Started by:** lead, 25 Nov 2026. The owner picked the lead's "speed options" for the import popup on 25 Nov 12:4x.
 · **Model:** Opus · effort High

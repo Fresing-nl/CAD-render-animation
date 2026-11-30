@@ -1,5 +1,11 @@
 # 0340 – Painted, bare and partly painted parts come in right + the import settings popup (Finish)
 
+> **Lead 30 Nov (before the start):** (1) **Saved data (0416 (b)):** the per-model import choices are one property group
+> on the model root (not JSON in an `fr_` string); colour rows keyed by hex, looks by material id; designed so 0342 and
+> 0341 only add fields. It is part of the baseline's format – if 0416a has merged, list every new field in
+> `tests/data/compat/fields.json`. (2) **`reimport.py`:** task 0428 changes `_take_names` there – update your branch to
+> `main` before you edit `reimport.py`. (3) The import's own ".001" / "…12.004" copy names stay with 0345, not here.
+
 **Who:** worker · **Status:** open (high priority – done well, not fast) · **Branch:** `task/0340-import-settings-popup`
 **Started by:** lead, 25 Nov 2026.
 - Owner, 23 Nov 17:07: every steel part of a work model came out bare steel although it is painted in Inventor.

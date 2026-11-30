@@ -18,3 +18,8 @@ version and open it again instead.
 
 The lead also commits `format_<BASELINE_FORMAT>/` the day the baseline is set. The precheck
 (`tools/ci_precheck.py`) fails a push whose `FORMAT` has no folder here or no chain step.
+
+**`fields.json`** (task 0416a) is not a format folder: it is the checked format list – every setting a project stores
+and every `fr_` key the code writes, marked choice / derived / stamp / name, with the enum numbers and defaults frozen
+(`fresing_render/core/compat_fields.py`, `tests/test_compat_fields.py`). A new field: `~/venv/bin/python
+tools/compat_fields.py --record`, then mark the new lines (they come in as `guess:<kind>`).

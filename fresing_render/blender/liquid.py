@@ -1389,7 +1389,9 @@ def _draw(scene) -> None:
         return
     try:
         if not asked(scene):
-            if objects() and runtime(scene).get("shown") is not None:
+            # "shown" first: ``objects()`` walks every object of the file (5.5-6.6 ms a frame on the 11,228-part
+            # stress model, task 0398) and a project with no liquid shown has nothing to hide
+            if runtime(scene).get("shown") is not None and objects():
                 hide(scene)
             return
         if not bpy.app.background and _off_main_thread() and not scene.render.use_lock_interface:
@@ -1408,6 +1410,25 @@ def _draw(scene) -> None:
 @persistent
 def _on_frame_pre(scene, _depsgraph=None):
     _draw(scene)
+
+
+def handlers_ms(scene, frames: int = 20) -> float:
+    """The coolant's frame handlers (the liquid's, the coolant's before and after the frame, the liquid lab's) per
+    frame, in ms, over ``frames`` frame numbers – the frames are not worked out (PC check Stress, task 0398)."""
+    from . import liquid_lab
+    fns = (_on_frame_pre, coolant._on_frame_pre, coolant._on_frame, liquid_lab._on_frame_pre)
+    keep = scene.frame_current
+    t = 0.0
+    try:
+        for i in range(frames):
+            scene.frame_current = scene.frame_start + i
+            t0 = time.perf_counter()
+            for fn in fns:
+                fn(scene, None)
+            t += time.perf_counter() - t0
+    finally:
+        scene.frame_current = keep
+    return t * 1000.0 / max(frames, 1)
 
 
 @persistent
