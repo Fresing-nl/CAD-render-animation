@@ -1,6 +1,6 @@
 # 0358 – Assets pack P4: where the pack lives – installer, release pin, in-app pack update, uninstall
 
-**Who:** worker · **Status:** running (30 Nov, branch `claude/amazing-shannon-0sd1ey`) – was: after 0357 and 0400 (0357: Settings > Assets; 0400: `tests.yml`);
+**Who:** worker · **Status:** done – merged in 0.2.304 (merge train 0464, batch 2; branch `claude/amazing-shannon-0sd1ey`) – was: after 0357 and 0400 (0357: Settings > Assets; 0400: `tests.yml`);
 the app-side hook lines last, after 0359 if it is running · **Branch:** `task/0358-pack-lives`
 **Started by:** lead, 29 Nov 2026 (0344 plan row P4; 0356 ✓ pack checks + public CI) · **Model:** Opus · effort High +
 an **independent review** of the Windows code (a fresh helper reads the PowerShell against this brief)
@@ -158,6 +158,15 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
   edit `blender/updates.py`'s panel) – a small follow-up if the owner wants it there.
 - The real-pin path of the Windows job runs first with 0365.
 - `tests/data/compat` / saved data: none (nothing saved changes).
+- **Version stamps:** `since="0.2.295"` on the function `settings.assets_update`, the PC-check line `assets.update` and
+  the tour stop `assets_update` were not raised to 0.2.304 by the train (it stamped only the crane set's `changed=`).
+  What's new lists "Pack update" only for an update that starts before 0.2.295. A later task can raise them
+  (code files, so not a report-only change).
+
+**GitHub runs:** 2 `[full run]`s. The first was red: the tour record, Windows without the test pack, and version
+stamps above the app's. The second, 46369569892, was green (244 min, while the account's runners were shared and
+stalled ~16:30–20:00 UTC). No catch-up of its own: the claim came free at 22:31 after train 0464 had already merged
+this branch, so the claim on 0.2.305 was given back at once.
 
 **Owner's check** (on your PC, after this version is installed – about 10 minutes; a made-up test pack, nothing of
 yours changes):
