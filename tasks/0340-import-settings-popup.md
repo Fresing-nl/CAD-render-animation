@@ -398,7 +398,7 @@ under xvfb; "today" = `main` at 0.2.299):
 - **Pre-scan** (the window's rows): the stress model (206 MB, 11,228 placed / 1,995 unique parts, 23 colours) 2.8 s and
   424 MB peak in its helper process (the window opens at once, "Reading the file…"); files under 16 MB in the app
   (~0.2 s at 16 MB); `test_painted.step` < 0.01 s.
-- **Import speed with defaults** (stress model, Draft, today / new, twice each, alternating): STRESS_NUMBERS.
+- **Import speed with defaults** (stress model, Draft, today / new, twice each, alternating, the two helpers' tests running beside it): today 76.8 s and 76.4 s, new 73.7 s and 76.5 s – no slowdown to measure (the brief allows ~2 %); all 11,228 parts in the same groups with the same looks.
 - **Real app** (`tools/ci_real_app.py`): `importsettings` 16/16 (pick, Esc imports nothing, a row switched, a look
   picked in the fold-out, Enter imports with them, stored on the model, Update to new revision… opens with them and the
   new colour, the report names it), `importagain` 23/23 (a drop and Import again open the window, Enter imports).
