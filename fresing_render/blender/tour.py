@@ -4716,7 +4716,7 @@ def _check_storm(scene):
 HOUSE_MOMENT = "summer-evening"
 
 
-@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.295")
+@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.293")
 def build_house(b: Build):
     """The made-up example house (task 0413: three storeys, 5.9 MB; before it the brick box): imported and shown on the summer evening in the view
     from the recipe's camera. Not baked here (task 0413: baking the 5.9 MB house made the stop ~80 s longer; the bake
@@ -6402,7 +6402,7 @@ stop("house", OUT, "house", "House from House Planner",
      "summer evening: a low sun, long warm shadows across the plot. 5 Scene & Render > House from House Planner lists the seasons "
      "and moments (Preview shows each one). The tour does not bake this house: that takes minutes.",
      where="File > Import House Planner scene (Full access: File > Import > …); 5 Scene & Render > House from House Planner", since="0.2.92",
-     check=_check_house, changed="0.2.295")
+     check=_check_house, changed="0.2.293")
 stop("house_toolbox", OUT, "house", "A house arrives by itself",
      "A house sent from House Planner waits at the top of 5 Scene & Render > House from House Planner: \"From House "
      "Planner: Sample house – test tour\" with Bake now and Not now. Press Bake now: a scene \"House – Sample house – "
