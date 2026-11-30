@@ -5,7 +5,7 @@ tools build comes from here. ``OLD_REPOS`` are earlier addresses: GitHub redirec
 downloads), so an app installed before the move still finds new releases; ``PAGES_URL`` is NOT redirected by GitHub
 – a custom domain (e.g. render.fresing.nl) would only change that one line."""
 
-OWNER = "Fresing"                                       # the GitHub organization
+OWNER = "Fresing-nl"                                    # the GitHub organization
 NAME = "CAD-render-animation"
 REPO = f"{OWNER}/{NAME}"
 OLD_REPOS = ("smholte/CAD-render-animation",)           # before the move (redirected by GitHub)

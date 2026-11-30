@@ -1,6 +1,6 @@
 # Credits for the landing page
 
-The pictures and videos on https://fresing.github.io/CAD-render-animation/ show these models, rendered with Fresing
+The pictures and videos on https://fresing-nl.github.io/CAD-render-animation/ show these models, rendered with Fresing
 Render. The models themselves are **not** in this repository – only the pictures. Every line here is also on the page
 (`site/media/media.json` → "Credits"); `tests/test_site.py` checks both.
 

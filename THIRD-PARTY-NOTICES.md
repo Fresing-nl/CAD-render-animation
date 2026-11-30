@@ -69,11 +69,11 @@ extension and the install folder (`SOURCES.txt` there says where each came from)
 All other code, the test models in `fresing_render/data/` (made by the makers in `tools/`: invented machines, written by
 Fresing Render's own test-model makers; the glTF and OBJ test files say "Fresing test models (invented), CC BY 4.0"),
 the built-in crane classes (`data/lifting/`, invented classes), `data/sample-house.hpscene` (a made-up house from
-`Fresing/house-scene-format`), the user guide (built from `docs/USER-GUIDE.md` with the Python package `markdown`,
+`Fresing-nl/house-scene-format`), the user guide (built from `docs/USER-GUIDE.md` with the Python package `markdown`,
 BSD-3-Clause – only its output is shipped) and the brand files (see the brand note above).
 
 **The Toolbox format's reference code** (task 0217, tag `v0.1.1` since task 0245): `fresing_render/core/tbf/` holds `names.py`, `detect.py` and
-`types.json` of https://github.com/Fresing/toolbox-format, tag `v0.1.1` (MIT, © 2026 Fresing – checked in that
+`types.json` of https://github.com/Fresing-nl/toolbox-format, tag `v0.1.1` (MIT, © 2026 Fresing – checked in that
 repository's `LICENSE` at the tag), byte for byte but one marked line; the MIT notice is in `core/tbf/__init__.py`.
 A copy of the whole tag (text, schemas, checker, made-up samples) is in `tests/data/toolbox/tbf-v0.1.1/` (repository only).
 
@@ -88,7 +88,7 @@ the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 | Pictures, videos and 3D pages of **third-party models** on the landing page (`site/media/`): Thor robot arm (Ángel L. M.), CEB press (Open Source Ecology), IEA 15 MW reference turbine (IEA Wind TCP Task 37) | **CC BY-SA 4.0** (Thor, CEB press – these pictures and 3D pages stay CC BY-SA 4.0, not GPL); **Apache-2.0** (IEA 15 MW; modified, changes listed in `site/CREDITS.md`) | https://github.com/AngelLM/Thor – https://github.com/goscommons/CEB-Press – https://github.com/IEAWindSystems/IEA-15-240-RWT | credit lines, licences and changes: `site/CREDITS.md` and `site/media/media.json`; licences checked at their repositories on 18 Nov 2026 |
 | Models that the landing page's render kit can use (`site/render_kit/models.ini`): Mekanika EVO, OpenArm, FarmBot Genesis | CERN-OHL-S-2.0 (EVO's `cad/*.step`, OpenArm); CC0 1.0 claimed (FarmBot) | https://github.com/mekanika-dev/evo – https://github.com/enactic/openarm_hardware – https://genesis.farm.bot/ | **the models themselves are not in the repository**; EVO and OpenArm re-checked 18 Nov 2026; FarmBot **not** confirmed (see "Needs the owner") |
 | Sheets that describe how those models move (`site/render_kit/projects/*.json`, from `tools/site_projects/`) | follow the model they describe | as above | made by Fresing from the models' own files, cloned at pinned commits when the kit is built |
-| `tests/data/house/hsf-v1.0.1/` – a pinned copy of the house scene format's checker, schemas and made-up samples | the owner's own repository `Fresing/house-scene-format` (**has no licence file yet** – see below) | https://github.com/Fresing/house-scene-format | invented samples only |
+| `tests/data/house/hsf-v1.0.1/` – a pinned copy of the house scene format's checker, schemas and made-up samples | the owner's own repository `Fresing-nl/house-scene-format` (**has no licence file yet** – see below) | https://github.com/Fresing-nl/house-scene-format | invented samples only |
 | Development and test tools, **not shipped and not copied**: `bpy` 5.2.3 (GPL-3.0), `numpy` 2.5.4 (BSD-3-Clause and others), `pillow` 13.0.0 (MIT-CMU), `pytest` 9.2.0 (MIT), `markdown` 3.11.2 (BSD-3-Clause), `jsonschema` 4.26.0 (MIT); `esbuild` and `three` through npm, only to rebuild `three-viewer.min.js` (`tools/build_web_viewer.py`) | as stated (metadata of the installed packages) | PyPI / npm | `tools/requirements-dev.txt` |
 | The documentation pictures (`docs/img/`, `tasks/*/img/`) show Blender's own interface and Fresing's invented test models | Fresing's own; the Blender interface in them is the program's | – | – |
 
@@ -98,7 +98,7 @@ the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 | --- | --- | --- | --- |
 | 1 | Brand note (above) | wording of "name and logo not licensed" – a lawyer may word it | owner to check |
 | 2 | **Pictures, videos and 3D pages in `site/media/`** that are Fresing's own (milling video, test-mill pages) and the **logos** | they sit in a GPL-3.0 repository, but the GPL is meant for the software | decide: "all rights reserved" (what the brand note now says) or a licence such as CC BY 4.0 |
-| 3 | `Fresing/house-scene-format` has **no licence file**, and a copy of its checker is in `tests/data/house/` | the code has no stated licence (all rights reserved by default) | give that repository a licence (for example MIT or GPL-3.0-or-later) in its own task |
+| 3 | `Fresing-nl/house-scene-format` has **no licence file**, and a copy of its checker is in `tests/data/house/` | the code has no stated licence (all rights reserved by default) | give that repository a licence (for example MIT or GPL-3.0-or-later) in its own task |
 | 4 | **FarmBot Genesis**: `site/CREDITS.md` says "CC0 1.0 (to be confirmed on genesis.farm.bot)" – the site was not reachable from the build machine, and the licence was **not confirmed** here | a model used for pictures without a confirmed licence | confirm on genesis.farm.bot, or do not use it for the page (nothing of it is in the repository) |
 | 5 | Licence texts on the PC: Fresing Render's own GPL, the OpenCascade package's bundled libraries, meshoptimizer | MIT/LGPL/BSD ask that the notice goes with the copies | **Done in 0206:** the licence files are in both release zips and every install (`licenses\`); nothing |
 | 6 | The installer **switches Blender's online access on** (`Install-FresingRender.ps1`, the `set_prefs.py` block) for the app's own update check. Blender's own extension repository `extensions.blender.org` is set to sync at start-up by default in Blender 5.2.3 | **Done in 0206:** the installer sets `use_sync_on_startup = False` on every remote repository, and an older install gets the same once at its first start after the update (`blender/ext_sync.py`); the Windows test checks it | nothing |

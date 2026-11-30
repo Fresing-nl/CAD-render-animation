@@ -1,6 +1,6 @@
 """The Toolbox folder (task 0217): how Fresing Render takes jobs from other tools on this PC and sends results back.
 
-The format is ``Fresing/toolbox-format`` tag v0.1.1 (pinned in ``tests/data/toolbox/tbf-v0.1.1``; read its FORMAT.md). In
+The format is ``Fresing-nl/toolbox-format`` tag v0.1.1 (pinned in ``tests/data/toolbox/tbf-v0.1.1``; read its FORMAT.md). In
 short: a folder ``Toolbox`` in the user's home folder (``TOOLBOX_HOME`` overrides it); each tool has a manifest
 ``tools/<id>/toolbox.json`` and an inbox; a hand-over is a *job* = a folder in the receiver's inbox with the files and
 ``job.json`` (written last); the receiver writes ``status.json``; a result goes back as a new job in the sender's inbox.

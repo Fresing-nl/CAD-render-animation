@@ -19,7 +19,7 @@ A worker makes the key pair in its session and gives you the two parts; or on yo
 2. On github.com open **smholte/fresing-assets-src** → **Settings** → **Deploy keys** → **Add deploy key**.
    Title: `assets release (read-only)`. Key: the whole text of `assets_src_key.pub`. Leave **Allow write access**
    **unticked**. Click **Add key**.
-3. On github.com open **Fresing/CAD-render-animation** → **Settings** → **Secrets and variables** → **Actions** →
+3. On github.com open **Fresing-nl/CAD-render-animation** → **Settings** → **Secrets and variables** → **Actions** →
    **New repository secret**. Name: `ASSETS_SRC_DEPLOY_KEY`. Secret: the whole text of `assets_src_key` (the file
    without `.pub`, from `-----BEGIN` to `-----END … KEY-----`). Click **Add secret**.
 4. Delete both files from your PC. You should now see the secret's name (not its value) in the list.
@@ -28,7 +28,7 @@ A worker makes the key pair in its session and gives you the two parts; or on yo
 
 1. The worker builds and checks the pack in its session (`tools/assets_check.py` on the zip, `tests/real_pack/`) and
    pushes the working files to `fresing-assets-src` main.
-2. You: github.com → **Fresing/CAD-render-animation** → **Actions** → **Release an assets pack** → **Run workflow** →
+2. You: github.com → **Fresing-nl/CAD-render-animation** → **Actions** → **Release an assets pack** → **Run workflow** →
    version (e.g. `1.0.0`), one line on what is new → **Run workflow**. When it is green you should see a new
    pre-release "Fresing assets pack 1.0.0 – data for the app, not an app version" under **Releases**.
 3. **Actions** → **Check an assets pack** → **Run workflow** → `assets-1.0.0`: checks the published download.

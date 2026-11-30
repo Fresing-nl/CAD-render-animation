@@ -414,7 +414,7 @@ if ($Uninstall) {
             $env:UPDATE_TEST_EXPECT = $Expect
             $env:UPDATE_TEST_OLD = $OldVersion
             $env:UPDATE_TEST_PROJECT = Join-Path $WorkDir "Projecten é\Kraan – update test.blend"
-            $env:UPDATE_TEST_URL = $(if ($url) { $url } else { "https://github.com/Fresing/CAD-render-animation/releases/latest/download/index.json" })
+            $env:UPDATE_TEST_URL = $(if ($url) { $url } elseif ($env:GITHUB_REPOSITORY) { "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download/index.json" } else { "https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json" })
             $env:FRESING_UPDATE_RESTART = ConvertTo-Json -Compress @($exe.FullName, "--background", "--python-exit-code", "1",
                                                                      "--python", $script, "--", "after", $after)
             Note "The old app looks for an update, presses Update now and closes"

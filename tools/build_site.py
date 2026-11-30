@@ -1,4 +1,4 @@
-"""Build the landing page (task 0047): https://fresing.github.io/CAD-render-animation/
+"""Build the landing page (task 0047): https://fresing-nl.github.io/CAD-render-animation/
 
     ~/venv/bin/python tools/build_site.py                      # newest release from GitHub -> dist/site/
     ~/venv/bin/python tools/build_site.py --version 0.2.34     # that version, no internet needed

@@ -38,7 +38,7 @@ What it checks:
 **The pin** (``installer/assets_pin.json``, written by task 0358 – the pack version an app release was tested with)::
 
     {"version": "1.0.0", "tag": "assets-1.0.0", "file": "FresingAssets-1.0.0.zip",
-     "url": "https://github.com/Fresing/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
+     "url": "https://github.com/Fresing-nl/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
      "sha256": "…64 hex…", "bytes": 251234567, "licence_id": "fresing-assets-1.0"}
 
 ``--pin`` checks it and prints ``version=…``, ``tag=…``, ``file=…``, ``url=…``, ``sha256=…``, ``bytes=…`` (the CI step

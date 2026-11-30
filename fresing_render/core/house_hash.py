@@ -1,5 +1,5 @@
 """The surface hash ``hp-hash/1`` of the house scene format (task 0114; FORMAT.md section 5 of
-github.com/Fresing/house-scene-format, tag v1.0.1). No Blender.
+github.com/Fresing-nl/house-scene-format, tag v1.0.1). No Blender.
 
 Source: the function ``surface_hash`` of ``hsf/surface.py`` at tag ``v1.0.1``, written here with NumPy
 over arrays instead of a glTF reader, so the importer, the snow layers (``core/house_snow.py``) and the bake writer

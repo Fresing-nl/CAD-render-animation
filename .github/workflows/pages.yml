@@ -1,6 +1,6 @@
 name: Landing page
 
-# The public page https://fresing.github.io/CAD-render-animation/ (task 0047): tools/build_site.py builds site/ with
+# The public page https://fresing-nl.github.io/CAD-render-animation/ (task 0047): tools/build_site.py builds site/ with
 # the newest release (version, date, download address, What's new) and the user guide, then GitHub Pages serves it.
 #   - after every release: tests.yml calls this workflow once the release is offered to the apps (job "pages")
 #   - a push to main that changes the page itself (site/, tools/build_site.py): built from the newest release

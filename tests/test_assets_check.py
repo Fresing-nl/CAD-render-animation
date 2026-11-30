@@ -384,7 +384,7 @@ def test_a_good_pin_prints_its_values(tmp_path, capsys):
 
 def test_a_pin_from_before_the_move_is_good(tmp_path):
     """Task 0384: a pin written with the old address still downloads (GitHub redirects it)."""
-    old = "https://github.com/Fresing/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip"
+    old = "https://github.com/smholte/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip"
     _p, problems = ac.read_pin(_pin(tmp_path, url=old))
     assert not problems, problems
 
