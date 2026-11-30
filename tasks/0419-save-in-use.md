@@ -1,6 +1,6 @@
 # 0419 – Never save over a colleague's open project
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0419-save-in-use`
+**Who:** worker · **Status:** running · **Branch:** `claude/eloquent-feynman-eu2cm0`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F1) · **Model:** Opus · effort Medium
 **Area:** Projects – `blender/project_name.py` (`FRESING_OT_save.execute` ~149), `blender/project_lock.py` (`other_user` ~75, `warning` ~134, its `save_pre`), their tests, the guide's shared-folder section.
 **Not:** `ui_left.py` (0423), `ui.py` (0359), `__init__.py` (0399's `project_lock.unregister` line).
