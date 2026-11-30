@@ -286,6 +286,14 @@ def s_open_tab():
     check("it opens on General", mod("blender.ui_settings").current() == "general")
     S["tabs"] = list(mod("blender.ui_settings").KEYS)
     S["clicked"] = []
+    # task 0357: the Assets tab's picture shows 0354's made-up test pack (the app reads FRESING_ASSETS)
+    ap, tp = mod("core.assets_pack"), mod("pccheck.assets_test_pack")
+    S["pack"] = os.path.join(TMP, "pack é", ap.FOLDER)
+    S["nopack"] = os.path.join(TMP, "no pack")
+    os.makedirs(S["nopack"], exist_ok=True)
+    tp.make(S["pack"], "1.0.0")
+    os.environ[ap.ENV] = S["pack"]
+    mod("blender.assets").forget()
     return 0.5
 
 
@@ -360,6 +368,65 @@ def s_all_tabs():
     win.event_simulate(type="LEFTMOUSE", value="PRESS", x=x, y=y)
     win.event_simulate(type="LEFTMOUSE", value="RELEASE", x=x, y=y)
     return 1.0
+
+
+@step
+def s_assets_tab():
+    """Task 0357: Settings > Assets with the test pack, Check the pack, and with no pack."""
+    ap, assets, ops_assets = mod("core.assets_pack"), mod("blender.assets"), mod("blender.ops_assets")
+    ui_settings = mod("blender.ui_settings")
+    prefs = mod("blender.prefs").get()
+    os.environ[ap.ENV] = S["pack"]
+    assets.forget()
+    ops_assets.reset()
+    with override():
+        bpy.ops.fresing.settings_tab("EXEC_DEFAULT", True, tab="assets")
+        r = bpy.ops.fresing.assets_check("EXEC_DEFAULT", True)
+    check("Check the pack starts (in a helper thread: the window stays alive)", r == {"FINISHED"})
+    redraw()
+    return 0.5
+
+
+wait_until("Check the pack is done", lambda: mod("blender.ops_assets").STATE["state"] == "done", 60)
+
+
+@step
+def s_assets_checked():
+    ops_assets, assets = mod("blender.ops_assets"), mod("blender.assets")
+    ui_settings = mod("blender.ui_settings")
+    prefs = mod("blender.prefs").get()
+    check("Check the pack passes on the test pack", ops_assets.STATE["ok"] is True, ops_assets.STATE["text"])
+    check("the answer says all there and unchanged", "all there and unchanged" in ops_assets.STATE["text"])
+    check("the tab Assets is the page shown", ui_settings.current() == "assets")
+    was = prefs.assets_use
+    prefs.assets_use = False
+    check("the switch is read for new projects", assets.use_pack() is False and assets.new_source() == "code")
+    prefs.assets_use = True
+    check("with the switch on a new project uses the pack", assets.new_source() == "pack")
+    prefs.assets_use = was
+    redraw()
+    return 1.0
+
+
+@step
+def s_assets_shot():
+    win = settings_wins()[0]
+    path = shot("10_tab_assets_pack")
+    crop_window(path, win, "settings_assets")
+    ap, assets, ops_assets = mod("core.assets_pack"), mod("blender.assets"), mod("blender.ops_assets")
+    os.environ[ap.ENV] = S["nopack"]
+    assets.forget()
+    ops_assets.reset()
+    redraw()
+    return 1.0
+
+
+@step
+def s_assets_no_pack():
+    check("with no pack the page says so and the app still works",
+          mod("blender.assets").registry().pack is None and mod("blender.assets").new_source() == "code")
+    shot("10_tab_assets_none")
+    return 0.3
 
 
 @step

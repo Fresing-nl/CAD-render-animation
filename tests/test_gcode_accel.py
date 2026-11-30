@@ -232,3 +232,35 @@ def test_timing_a_40000_line_program_stays_quick():
     assert acc.duration > plain.duration
     # the planner (the difference) costs less than reading the program again
     assert (t2 - t1) - (t1 - t0) < max(1.0, 1.0 * (t1 - t0)), (t1 - t0, t2 - t1)
+
+
+# ---- task 0433: spindle run-up in the cycle time ----------------------------------------------------------------
+RUNUP_PROG = "G21 G90\nM3 S1000\nG1 X100 F6000\nS2000\nG1 X200\nM5\n"
+
+
+def test_runup_adds_its_time_to_every_spindle_start_and_change():
+    plain = G.read(RUNUP_PROG, rapid=FAST)
+    run = G.read(RUNUP_PROG, rapid=FAST, runup=3.0)
+    assert run.duration == pytest.approx(plain.duration + 6.0)          # M3 and the S change; M5 takes none
+    spins = [m for m in run.moves if m.kind == "SPINDLE"]
+    assert [m.dur for m in spins] == [3.0, 3.0, 0.0]
+
+
+def test_runup_zero_or_missing_changes_nothing():
+    a = G.read(RUNUP_PROG, rapid=FAST)
+    b = G.read(RUNUP_PROG, rapid=FAST, runup=0.0)
+    assert a.duration == b.duration and [m.dur for m in a.moves] == [m.dur for m in b.moves]
+
+
+def test_runup_with_acceleration_stops_the_axes_for_it():
+    prog = "G21 G90\nS1000 M3\nG1 X100 F6000\nS2000\nG1 X200\n"
+    a = G.read(prog, rapid=FAST, accel=A)
+    b = G.read(prog, rapid=FAST, accel=A, runup=2.0)
+    assert b.duration == pytest.approx(a.duration + 4.0, abs=1e-6) or b.duration > a.duration + 4.0 - 1e-6
+    assert b.moves[-1].t0 > a.moves[-1].t0 + 3.9
+
+
+def test_runup_stretches_the_schedule_in_real_time():
+    plain = G.Schedule(G.read(RUNUP_PROG, rapid=FAST), G.Timing(speed="REAL"))
+    run = G.Schedule(G.read(RUNUP_PROG, rapid=FAST, runup=3.0), G.Timing(speed="REAL"))
+    assert run.duration == pytest.approx(plain.duration + 6.0)

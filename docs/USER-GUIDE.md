@@ -294,6 +294,16 @@ For showing a finished project, or handing the PC to someone who should only loo
   under **Live preview** in the left panel, in every workspace;
 - <kbd>X</kbd> and <kbd>Delete</kbd> do nothing, also with <kbd>Shift</kbd>, and a part that was selected before you
   switched is no longer selected;
+- <kbd>H</kbd> hides the part under the mouse, <kbd>Shift</kbd>+<kbd>H</kbd> shows only it and <kbd>Alt</kbd>+<kbd>H</kbd>
+  shows everything again – in the view only, as the right-click menu's Hide, Show only this and Show all: renders and
+  the project stay as they are. **Show all** always brings every part back (also one hidden with Blender's own hide in an
+  older version, in a project saved that way); Blender's helper objects never show;
+- the window stays as the app laid it out: Blender's editor keys (<kbd>Shift</kbd>+<kbd>F1</kbd> … <kbd>F12</kbd> –
+  the Python console, Properties, the Text editor, the Dope Sheet …; <kbd>Shift</kbd>+<kbd>F5</kbd>, the 3D view, stays),
+  <kbd>T</kbd> (left panel), <kbd>N</kbd> (side panel) and <kbd>Ctrl</kbd>+<kbd>Space</kbd> (one area full size) do
+  nothing and give the lock's message;
+- <kbd>Space</kbd> while a lead motion has set the animation aside does **Back to start** and plays it (before, the
+  playhead ran with nothing moving); otherwise it plays and pauses as always;
 - File > Save As, Import and Export are off;
 - nothing can be renamed and Blender's Preferences do not open: <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd> (Batch
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
@@ -440,11 +450,12 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **General** | The default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
+| **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Lessons** | How a lesson shows the button, a folded section and a part; its colour; **Play on** |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
-| **Updates** | The check at start-up, **Check now**, the installed version, the last result |
+| **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
 | **My usage** | What the app counted about your work ([below](#my-usage)) |
 | **About** | Version, licence, third-party licences, using it in a company ([About](#about-licences)) |
 
@@ -452,8 +463,9 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 <img class="panel" src="img/settings_panel.png" alt="Fresing Settings, tab Side panel: sections, How it works, the favourites bar and the questions about unused panels">
 <img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, colour, Play on">
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
-<img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version">
+<img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version, the Fresing assets pack box">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
+<img class="panel" src="img/settings_assets.png" alt="Fresing Settings, tab Assets: the pack's version, size, place and licence, Check the pack, the switch for new projects">
 <img class="panel" src="img/settings_exports.png" alt="Fresing Settings, tab Exports: the export places, the default, Also save a copy to">
 <img class="panel" src="img/settings_about.png" alt="Fresing Settings, tab About: version, licence and the licence buttons">
 
@@ -572,6 +584,49 @@ Each project's outputs show **Save to** – in 5 Scene & Render > Render image >
 queue and in the Web 3D model panel: **Default** or any place of the list. A folder typed into **Own folder** (as in
 older versions) wins over it.
 
+<a id="assets-pack"></a>
+### The Fresing assets pack
+
+Fresing's own looks come as a **pack** – a folder named *Fresing Assets* next to the app. **Fresing Settings > Assets**
+shows whether the pack is on this PC: its **version**, how many looks it holds, its **size**, its **place** and its
+**licence** (**Open the folder** and **Open the licence** open them). **Check the pack** reads every file of the pack and
+compares it with the pack's own list; it takes a few seconds for a big pack, changes nothing and says "all there and
+unchanged" – or which file is missing or has changed.
+
+Under **New projects** the switch **Use the Fresing assets pack for new projects** is ticked when a pack is there. Untick it
+for a slow PC or for testing: new projects then start with the app's built-in looks. A project you **open** keeps the looks
+it was made with whatever the switch says; under the switch the page names what the open project uses.
+
+With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
+the facts only; the switch and **Check the pack** are greyed.
+
+**Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
+Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
+without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
+keeps the pack; **Update now** never touches it. When the installer cannot get it, the app is installed anyway and offers
+the pack under Updates (below). A company can keep one pack on a share for every PC: its set-up file names the folder
+(docs/COMPANY-USE.md).
+
+<a id="assets-update"></a>
+#### A newer assets pack
+
+**Fresing Settings > Updates** has a box **Fresing assets pack – installed 1.0.0** (or *not installed*). A few seconds
+after the start the app asks the update address whether a newer pack is out (with **Check for updates at start-up** on;
+**Look for a pack update** asks now). When there is one, the box says so with its size – for example *Fresing assets 1.1.0
+– new paints and coatings (240 MB)* – and **Download**:
+
+1. Click **Download**. A bar shows the download, then the check of every file of the pack. **Cancel** stops it; nothing
+   changes then.
+2. The box says *Fresing assets 1.1.0 is ready: it is put in place when you start Fresing Render again*. Until then the app
+   keeps using the pack it has.
+3. Close Fresing Render and start it again: the new pack is in place (the box says so once). Files you put into the pack's
+   folder yourself go along. With another Fresing Render of this install still open it waits for a later start.
+
+Your projects keep their looks – they hold their own copies. **Use the new Fresing looks** brings the newer looks into a
+project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
+set-up brings the pack (a shared folder, or "no downloads"), the box says so and offers nothing. **Help > About** names
+the pack in use.
+
 <a id="blender-editors"></a>
 ### Blender's Outliner and Properties (hidden)
 
@@ -669,15 +724,21 @@ Fresing > Show all of Blender gives you Blender's keys"*:
   **Ctrl+A** (apply), **M**, **Shift+M** (collections), **Shift+A** (add), **Ctrl+H**, **Ctrl+0 … Ctrl+5**, **Tab**,
   **Ctrl+Tab** (Edit Mode and the other modes), **Ctrl+Page Up / Page Down** (Blender's workspaces) and **I**,
   **Alt+I**, **K** (keyframes – they would mix with the keys Build makes), **F2** and **Ctrl+F2** (rename, batch
-  rename), **Ctrl+,** (Blender's Preferences – the app's own settings are in **Fresing Settings**) and **F3** (Blender's
-  Menu Search: it reaches every one of Blender's menu entries).
+  rename), **Ctrl+,** (Blender's Preferences – the app's own settings are in **Fresing Settings**), **F3** (Blender's
+  Menu Search: it reaches every one of Blender's menu entries), **Shift+F1 … Shift+F12** but **Shift+F5** (they turn
+  the main view into another of Blender's editors), **Ctrl+G** (new collection), **Ctrl+L** and **Shift+S** (Blender's
+  link and snap menus) and **F9** (Blender's Adjust Last Operation).
+- **F11** shows the last render once something was rendered; before that it says *"No picture yet in this session: F12
+  renders one"* (Blender opened an empty picture window).
 - **Delete** and **X** (also with Shift) open the app's **Remove** window for what is selected: it lists what goes,
   and nothing is lost until you click Remove ([Remove](#remove-model)).
 - **Ctrl+C** copies what is selected and **Ctrl+V** pastes a copy beside it, with its joints and mechanisms
   ([Copy and paste](#copy-paste)).
 - **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** shows everything again, **A** selects all, **Home** and the
   number pad move the view, **Z** and **Ctrl+Space** for the shading and a bigger view, **Space** plays, **Ctrl+Z**
-  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens.
+  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
+  Alt+H hide in the view only (the part under the mouse), and T, N and Ctrl+Space do nothing
+  ([Client view](#client-view)).
 - **F12** renders a picture with the app – the same as the blue **Render image** button. **Ctrl+F12** renders the
   animation picked in 6 Animation in the background, as Make's **Render animation** does – only that job starts; jobs
   already waiting in the queue stay waiting. Both stay the app's in **Full access** (Blender's own render: **Render >
@@ -955,8 +1016,10 @@ From your [learning list](#learning-list) (**Show me**, **Build**) and from the 
 ### Fresing projects
 
 When the **Fresing assets pack** is installed, the Learn window ends with a list **Fresing projects**: projects Fresing made
-to learn from, each with an **Open a copy** button. It opens a **copy** of the project as a new project – the file in the pack
-is never opened or changed, so change the copy as you like and save it where you want. Save your open project first: the
+to learn from, each with an **Open a copy** button. The list sits right under the lessons; the long list of other sample
+projects below it is folded (click its title to open it). **Open a copy** makes a **new file** in *Documents\Fresing Render\Learning projects*
+and opens it – the file in the pack is never opened or changed. Change the copy and save it (Ctrl+S) as you like: opening
+a copy again makes another file ("… (2)"), it never writes over the one you saved. Save your open project first: the
 copy replaces it.
 
 Without the pack (or with the pack switched off in the settings) the list is not there, and everything else in the Learn
@@ -1112,7 +1175,11 @@ the file**. An older version of the app opens a profile as a plain workspace.
 
 1. Unzip the installer folder (FresingRender-…-windows.zip) anywhere, for example in Downloads.
 2. Double-click **Install.bat**. If Windows says "Windows protected your PC", click **More info**, then
-   **Run anyway**. Unpacking takes a few minutes without a progress bar: let it finish.
+   **Run anyway**. Unpacking takes a few minutes without a progress bar: let it finish. The installer also puts the
+   [Fresing assets pack](#assets-pack) beside the app – Fresing's own looks, a download of its own (it says how many MB);
+   on a PC without internet put `FresingAssets-<version>.zip` (from the pack's release page) next to Install.bat first.
+   When the pack cannot be had the app is installed anyway, with its built-in looks, and offers the pack in Fresing
+   Settings > Updates.
 3. Start **Fresing Render** from the Desktop: the shortcut, the Start menu, the window and the taskbar show the
    Fresing **Fr** (the white F with its green swoosh and an r), and the start-up screen carries the Fresing logo. Right-click the taskbar icon
    > **Pin to taskbar** to keep it there. (A PC that had the app before 0.2.136 gets the new icon at the first
@@ -1163,6 +1230,10 @@ by mistake next to Fresing Render.exe is harmless):
   **Fresing Render.exe** in its Blender folder – there when the installer folder is long deleted (an older install
   gets it at its next start);
 - double-click **Uninstall.bat** in the installer folder.
+
+The Fresing assets pack goes with the app. Files you put into its folder yourself are asked about (Y removes them too);
+without an answer – and from Settings > Installed apps when you do not press Y – they are kept in **Documents\Fresing
+Render\Own files from Fresing Assets**.
 
 README.txt in the installer folder has the details: company PCs, updates, removing the app.
 
@@ -1413,7 +1484,8 @@ own looks stay in the project when no part shows them (a group with another look
 them back.
 
 > **Projects on a shared drive:** when someone else has the project open, a red box "In use by
-> *name* on *computer*" appears here. Save your changes under another name (File > Save As).
+> *name* on *computer*" appears here. Save your changes under another name (File > Save As) – the app never
+> saves over their project ([Never over a colleague's project](#save-in-use)).
 > The same happens when you open one project in two Fresing Render windows on your own PC: the second
 > window says "In use by you, in another Fresing Render window on this PC". Work on in the first
 > window, or save the second under another name. When the first window closes (or crashed), the
@@ -1466,6 +1538,10 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   mouse offers **Unlock** ([Moving and turning parts](#moving-parts)).
 - **Hide** hides what is selected. **Show only** hides everything else; a red box "Showing only: …"
   with **Show everything again** brings the rest back. **Show all** shows everything you hid.
+  **Hiding makes a big model faster:** what the app hides (Hide, Show only, parts left out) is set aside completely
+  while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
+  these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
+  up joints on a big model.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -1728,6 +1804,9 @@ own: drag it anywhere (also onto a second screen); it stays open while you work 
 always works on the group picked in 3 Looks (its name is in the window's title): pick another group in 3 Looks and
 the window follows, so you can walk through the groups with the window open.
 
+- **The names** read whole: a name too long for one line goes on a second line (both lines are the same button), and
+  no two buttons read the same. In a narrow panel the cells get wider instead of the names shorter. Point at a
+  name to see its full name and what the material is.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
@@ -1854,7 +1933,10 @@ Good to know:
 - The round-part finishes use the round faces the STEP file has. A knob made of flat facets in CAD gets no
   knurl on them (the end faces still get their rings).
 - Tread plate, expanded metal and the grille are relief in the material: the plate's outline stays flat.
-  The see-through finishes show the part's back face through the holes.
+  The see-through finishes (grille, perforated, expanded) put their holes on the part's two large faces only –
+  the sides of a plate stay solid. On a thick part (a vent or speaker grille drawn as a solid plate) you see
+  straight through the holes of the face you look at; a thin sheet also shows its back face's holes, as a
+  real sheet does at an angle.
 - In the **web 3D model** the fine finishes (knurls, spun, blasted, VDI, fabric, carbon, perlage …) are exported
   as their average colour and shine; the coarser ones (tread plate, perforated, expanded, hammertone, spangle,
   leather, scraped …) as a texture.
@@ -2846,8 +2928,8 @@ A drag chain the app draws (drawn with **Draw drag chain**, or a CAD chain that 
 - **Half-open chain** – a lid on the outside of the bend, crossbars on the inside.
 - **Steel chain** – steel side plates with round crossbar tubes, for heavy duty.
 
-Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 25 x 50": inside height
-x inside width, in mm) sets the link's width, height and length and the bend radius nearest the one it has; the
+Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 50 x 25": inside width
+x inside height, in mm, as everywhere else in the app) sets the link's width, height and length and the bend radius nearest the one it has; the
 number of links changes so the chain keeps its length. A drawn chain keeps a bend no bigger than half the gap
 between its brackets (a bigger one could not come back to the moving bracket). A drawn chain starts as an open chain
 of the nearest size.
@@ -2915,7 +2997,10 @@ the new cable: no extra joint is made, and everything that follows it follows th
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
 straight nor one round bend – a spline or a coil with a pitch, as an Inventor sweep can have – is read as a row of short
-bends that keep to it (before 0.2.271 such a cable was refused). It makes a joint
+bends that keep to it (before 0.2.271 such a cable was refused). A centreline with a little roughness – a spline
+exported with some noise, a cable part imported at **Draft** – is read again from a smoothed copy of its middle line
+(before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
+part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
 sheave that already has a joint of your own keeps it. **Two cables over one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
@@ -3168,8 +3253,11 @@ reads the place at that frame again, so a changed motion is taken along.
 
 **A chute or quadrant lying flat.** A quadrant tipped flat over the seabed holds the cable in its gutter: the cable
 goes round to the gutter's end that points the way it lies on the seabed and leaves there, in a bend of the gutter's
-radius down to the seabed. Lowered so close that a whole bend no longer fits, the bend turns only as far as fits and
-the cable lies on the seabed from there – it never kinks at the gutter or curls into the seabed.
+radius down to the seabed. Lowered so close that a whole bend no longer fits, the cable comes onto the seabed in
+one smooth S: it bends down, levels out on the seabed and turns there the way it lies on – it never kinks at the
+gutter, folds at the seabed or curls into it (before 0.2.NEXT it stopped where it reached the seabed and folded
+there) – a slack cable piling up under the gutter too. Where the cable comes to touch the gutter, or the gutter comes up out of the
+seabed, while it tips through flat, the cable moves over in a few frames (about 1 s) instead of jumping.
 
 **Rollers and sheaves the cable has left stand still.** A roller or sheave that turns with the cable's speed turns
 only while the drawn cable touches it: one the cable has lifted off, runs past or no longer reaches stands still for
@@ -3526,7 +3614,9 @@ Good to know:
 **Size.** Under the measure buttons the drop-down shows the size of what is selected – a part, a subassembly, a model
 or several: `Size: 5 000 × 3 000 × 500 mm`. It is the box round its shown parts along the 3D view's **X × Y × Z** (the
 world's axes, not the part's own: a part turned by 30° gives the box round it as it stands), in the units below; it
-follows the selection. Click the line to copy it. Nothing selected: it says so.
+follows the selection. Click the line to copy it. Nothing selected: it says so. In the **Client view**, where nothing
+can be selected, it is the size of the part you clicked (or right-clicked) last, and before any click the size of the
+whole shown model.
 
 <a id="milling"></a>
 ### Milling
@@ -4029,6 +4119,10 @@ next to its field (**Reverse**).
   axis' maximum acceleration in mm per second² (LinuxCNC's `MAX_ACCELERATION`; the rotary axes' in °/s² are under
   Rotary axes). Projects made before this setting came keep it off, so their timing stays as it was, until you
   tick it.
+- **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
+  changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
+  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
+  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
@@ -4807,6 +4901,20 @@ your PC.
   Planner is told where.
 - Fresing Render checks each file before it opens it (its name, its size, and by its content that it really is a house
   or a STEP file). Anything else is refused with a reason, which the sender shows; the panel shows one line about it.
+- If House Planner is not reachable for a moment when the bake is done (another program holds its files), the panel
+  says **Sending the bake back to House Planner …** and Fresing Render sends it by itself a few seconds later; the
+  package waits in `Documents\Fresing Render\House bakes\Waiting to be sent` meanwhile. After half an hour it is
+  kept in `House bakes` instead and House Planner is told where.
+- **Update both on the same day.** House Planner and Fresing Render must use the same version of the Toolbox folder
+  (today 0.2). When House Planner (or another Toolbox tool) is newer, the panel and the status bar say **The other
+  Toolbox tools are newer than this Fresing Render – update Fresing Render to take houses from House Planner again**:
+  update Fresing Render (Fresing > Check for updates, then Update now). A house an older House Planner sent is refused with "written by an
+  older tool": update House Planner and send it again.
+- **In the Client view** no house is taken: the panel says **Leave the Client view to bake the house waiting**. Pick
+  another workspace in the **Workspace** row at the top of the side panel, then Bake now.
+- Two Fresing Render windows open at once never take the same house: the one that took it keeps it. If that one is
+  closed, the other takes the house over after about 5 minutes (a bake that was running then ends as "Fresing Render
+  was closed while it worked on this"; send it again from House Planner).
 - Until House Planner can send houses, `tools/toolbox_send.py <file.hpscene>` (in the source repository) sends one the
   same way. The Learning hub's stop "A house arrives by itself" uses a Toolbox folder of its own next to the tour.
 
@@ -4991,7 +5099,10 @@ the other looks stay as they are): the run-down streaks and barnacles then show 
 at a bigger file, a slower export and a page that is heavier on a phone. The panel says, before you export, how fine it
 gets and what Fine costs ("Fine: … mm per pixel, +… MB, +… s"); the line under the button suggests Fine when the
 largest part is coarser than 10 mm per pixel. Measured on a 90 m tower of 3 m radius (4-core test machine, texture
-size 256): Normal 52 mm per pixel, +0.4 MB, 15 s; Fine 11.6 mm per pixel, +2.0 MB, 146 s (so the streaks and barnacles show). Fine cuts a very long part into pieces so the 4096-pixel pictures are used fully; it is the bake time that grows most. The panel's numbers before the export are estimates.
+size 256): Normal 52 mm per pixel, +0.4 MB, 15 s; Fine 11.6 mm per pixel, +2.0 MB, 146 s (so the streaks and barnacles show). Fine cuts a very long part into pieces so the 4096-pixel pictures are used fully; it is the bake time that grows most. The panel's numbers before the export are estimates. They are worked out
+again only when something they depend on changes – a part shown or hidden, moved, another look –, not at every
+click or selection (measured on the small demo, 870 parts, 4-core test machine: 1.4 ms after a click with the panel
+open, was 82 ms); while the animation plays they keep the last frame's numbers and catch up when it stops.
 
 <a id="web3d-moving"></a>
 #### Cables, ropes, hoses and tracks on the page
@@ -5116,7 +5227,8 @@ the help), the two button columns sit under it, and one stack at the bottom hold
 with" line, the play bar (full width) and the views control. Nothing lies on top of anything, and nothing goes under
 a notch, the Android gesture bar or the iPhone home bar. The model starts framed in the space between the title and
 that stack, also after turning the phone. On the first visit a bubble says "Drag to turn · pinch to zoom · two fingers
-to move" until the first touch (or 6 s); later visits go without it. A phone has no tooltips: a **long press on a
+to move" until the first touch (or 6 s); later visits go without it. Moving the model with two fingers keeps it under
+your fingers, upright and sideways. A phone has no tooltips: a **long press on a
 button** shows its name (it does not press it), and the help lists every button. Upright the right column has at most
 five buttons; the rarer ones (Screenshot, Copy link, Clean look) are under **More tools** (⋯), with their names. When
 Auto quality lowers the quality, a short message says so for a few seconds above the controls; the level is always in
@@ -5185,7 +5297,8 @@ the pointer lights up.
   - **Edit** (a new slice starts in it): the slice shows as a blue plane with handles. Drag the **white arrow** to move
     it along itself, a **yellow knob** to turn it (each knob about one of two axes in the slice), or type **Move** in
     mm and the two **Turn** angles in degrees. The size slider changes only the drawn plane – a slice always cuts the
-    whole model. **Done** or Esc ends editing.
+    whole model. **Done** or Esc ends editing. When the handles lie under the panel, the panel moves to the other
+    side of the window (on a phone: from the bottom to the top) and comes back when you turn the view.
   - The slices **stay on** while you measure, use Part info or Fade the rest, and when you switch saved views; C (or
     the ×) only closes the list. Clicks go **through** the slices onto what is kept, never onto a cut-away part; a click
     on a red cut face measures on the cut itself (a flat face).
@@ -5296,8 +5409,9 @@ the settings switch it on again. It adds about 1 kB to the file. On a PC with a 
 - **The bead** with its ripples (TIG fine, MAG even, MIG aluminium wide, stick coarse), its colour, its rust and its
   spatter. A painted weld stays in its paint, the ripples showing through.
 - **The heat tint** beside the bead – stainless steel's straw, purple and blue bands, steel's narrow blue-grey oxide,
-  aluminium's sooty or cleaned band – as a see-through strip over the part. A painted weld's heat zone is under the
-  paint, so it is not on the page (only worn, rusty toes are).
+  aluminium's sooty or cleaned band – as a see-through strip over the part. At the ends of a seam that does not go
+  all the way round, the tint fades out as in your renders. A painted weld's heat zone is under the paint, so it is
+  not on the page (only worn, rusty toes are).
 
 Each weld look is baked once as a short strip that repeats along every weld with that look, so many welds add little
 to the file: the test weldment's 7 welds add about 0.2 MB (1.1 → 1.3 MB) and about no time to the export. The strip
@@ -5313,6 +5427,13 @@ Contrast, which the renders use), and with the Open sea, the Vessel deck or the 
 the app's light – also under the sea, where the seabed in the cut-away is lit by the sun. Before, dark warm colours –
 sand, rust, brown paint – came out greyer on the page. A picture as background or light (a 360° photo, a studio look)
 lights the page with its own colour of light.
+
+The light itself matches the app's too: a studio look or a 360° photo lights the parts from the same side as in your
+renders (before, the page had the picture turned round), its main light gives the page's sun without counting
+twice, and the shadow on the floor is as soft as the main light makes it. Polished metal reflects the floor under it,
+as in the app, instead of a dark ground. An **Overcast** sky lights the page with the app's own overcast light, and a
+clear sky over the app's floor (Shadow or Visible) lets that floor light the parts from below. (The page cannot
+darken a face that sits close beside another part, as a render does: such faces stay a little lighter on the page.)
 
 <a id="web3d-light"></a>
 #### Light
@@ -5456,7 +5577,7 @@ axis that moves allows (its **accel.**); on an arc it goes no faster than √(ac
 **G61** / **G61.1** stops at every corner; **G64** (the default) slows down at a corner only as much as its angle
 needs – a line cut into many short pieces runs straight through, a sharp corner is taken slowly, turning back
 stops – and **G64 P** (a tolerance) slows down more at corners, as on the machine. Before and after a dwell, a tool
-change or a pause the machine stops. The head visibly speeds up and slows down in the video, and the milling, chips,
+change, a pause or a spindle run-up (**Spindle run-up**, every M3 / M4 / speed change) the machine stops. The head visibly speeds up and slows down in the video, and the milling, chips,
 coolant and tool marks follow it. This is close to LinuxCNC but not its exact planner (no jerk limit, corners not
 rounded off in the picture): time one program on your machine and compare with the step's time.
 
@@ -5761,6 +5882,12 @@ clashes (with how many on its right); fold it shut to hide the list. Clicking a 
 - Tick **Overlaps in the model itself** (off at first) to compare **all** parts that stand still against each other
   too: a block drawn into a plate, a frame member too long. On a big model this takes longer, and models drawn
   simply (members pushed a little into each other instead of welded ends) give many rows.
+- **Grouped by name.** Pairs of the same two parts are one row: "HEB 300 × DECK PLATE t8: 28 pairs", the deepest pair's
+  depth on the right, the group with the deepest pair first. A copy's number, a frame member's length and number
+  ("HEB 300 - 8072 (043)") and a long plate number do not count in the name. Click the row: the view shows the deepest
+  pair, and the box under the list says how deep the group's pairs go (from … to …). Tick **Every pair** above the list
+  to see each pair on its own row.
+- The app's own models – the built-in cranes and the test loads – have no overlaps in the model itself.
 - Not listed: parts that only touch (flat faces on each other, no deeper than the clash depth), bolts, screws, nuts
   and studs (a thread drawn at its full size in a hole drawn at its core), tools and the workpiece.
 - These rows are not counted as clashes: the header and the render queue's note stay as they were.
@@ -5789,7 +5916,8 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
    real video with **Preview** or **Final**.
 3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
    how long the whole video will take. The test frame is kept, so you can check the look.
-4. **Render animation** puts the video in 7 Render queue and starts the queue.
+4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay
+   waiting (**Start queue** renders them all).
 
 <a id="trails"></a>
 **Trail lines: the path of a point**
@@ -6740,6 +6868,19 @@ is off so nothing in it is lost." **Save** is refused, no automatic backup is ma
 update wait; **Save As…** makes a copy under a new name. Should the file be written over anyway (Blender's own "Save
 changes?" when closing), the file as the newer version saved it is kept next to it first, as
 "<name> (Fresing Render 0.2.X).blend". Update the app (Fresing > Check for updates) and open the project again.
+
+<a id="save-in-use"></a>
+### Never over a colleague's project
+
+When a colleague has the project open (their PC writes a small file "<name>.blend.inuse" next to it), **Save** – Ctrl+S
+or File > Save – does not write over their project. A small window says "In use by anna.berg on WS-07 since 10:12 – not
+saved: use Save As… to keep your changes", with a **Save As…** button: your changes go into a project of your own, and
+nothing is lost on either side. Blender's own "Save changes?" question when you close the app (its blue **Save**) is
+refused the same way: the app stays open so you can press **Save As…**, or **Don't Save**. Blender writes a red line
+"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken.
+
+A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
+was left by your own window that crashed is saved as always.
 
 <a id="self-test"></a>
 ### The self-test

@@ -2,6 +2,7 @@
 //
 //   node tools/web3d_env_shot.js <page.html> <out.png|-> [width] [height] [--query=quality=BEST&auto=0&t=12]
 //        [--wait=<ms after it is ready, default 1500>] [--measure=<ms>] [--hide-ui] [--eval=<js run once it is ready>]
+//        [--after=<js expression read just before the screenshot>]
 //
 // Prints one line of JSON: {"ok", "load_ms" (until the first picture is drawn), "fps" (frames per second over
 // --measure ms), "level", "lowered", "errors", "webgl", "info"}. Software GL (SwiftShader) is not a graphics card:
@@ -40,6 +41,8 @@ try { playwright = require('playwright'); } catch (e) { playwright = require('/o
     const f1 = await page.evaluate(() => window.frPage.frames);
     fps = (f1 - f0) / (measure / 1000);
   }
+  const afterJs = opt('after');           // task 0382: a value read just before the screenshot (JSON in "after")
+  const after = afterJs ? await page.evaluate(afterJs) : null;
   if (out && out !== '-') await page.screenshot({ path: out, timeout: 300000 });
   const st = await page.evaluate(() => ({ level: frPage.level, lowered: frPage.lowered, errors: frPage.errors,
                                           webgl: frPage.info.webgl, info: frPage.info,
@@ -49,6 +52,6 @@ try { playwright = require('playwright'); } catch (e) { playwright = require('/o
   const all = errors.concat(st.errors);
   console.log(JSON.stringify({ ok: all.length === 0, load_ms: loadMs, fps, level: st.level, lowered: st.lowered,
                                errors: all, webgl: st.webgl, info: st.info,
-                               camera: st.camera, under: st.under }));
+                               camera: st.camera, under: st.under, after }));
   process.exit(all.length ? 1 : 0);
 })().catch(e => { console.log(JSON.stringify({ ok: false, error: String(e) })); process.exit(1); });

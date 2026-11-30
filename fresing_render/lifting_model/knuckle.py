@@ -40,20 +40,22 @@ def build(c: C.Knuckle):
     K.put(tr, Part("TRUCK CHASSIS", K.frame_with_boxes(g.box(x0, -fh, deck - 330.0, rear - x0,
                                                              2 * fh, 330.0), p["out_x"], bw, 1.3 * bw, p["beam_z"], W),
                    K.CARRIER_GREY))
-    cab_x1 = front + p["cab_len"]
-    cab = g.fuse(g.box(front, -W / 2, deck - 500.0, p["cab_len"], W, 2300.0),
-                 g.box(front + 300.0, -W / 2 + 100, deck + 1800.0, p["cab_len"] - 400.0, W - 200, 400.0))
+    # task 0425: the cab stands on the chassis (it went 330 mm into it and 260 mm into the tyres) and ends 20 mm
+    # before the crane base's round top (it went 250 mm into the base and the column)
+    base_r = 0.28 * W
+    cab_len = min(p["cab_len"], -base_r - 20.0 - front)
+    cab = g.fuse(g.box(front, -W / 2, deck, cab_len, W, 1800.0),
+                 g.box(front + 300.0, -W / 2 + 100, deck + 1800.0, cab_len - 400.0, W - 200, 400.0))
     K.put(tr, Part("TRUCK CAB", g.cut(cab, g.box(front - 10, -W / 2 + 120, deck + 650, 40, W - 240, 1000)),
                    K.TRUCK_BLUE))
     K.put(tr, Part("TRUCK CAB WINDOW", g.box(front + 5, -W / 2 + 125, deck + 655, 20, W - 250, 990), K.GLASS))
     K.put(tr, Part("FRONT BUMPER", g.box(front - 120.0, -W / 2, 350.0, 140.0, W, 420.0), K.CARRIER_GREY))
-    base_r = 0.28 * W
     bed_x0 = max(p["out_x"][0] + 600.0, base_r + 60.0)          # clear of the crane base's round top (task 0214)
     bed = g.cut(g.box(bed_x0, -W / 2, deck, rear - bed_x0, W, 500.0),
                 g.box(bed_x0 + 80, -W / 2 + 80, deck + 120, rear - bed_x0 - 160, W - 160, 500.0))
     K.put(tr, Part("LOAD BED", bed, K.CARRIER_GREY))
     K.wheels(tr, kit, p["axles"], c.wheel_r, W / 2)
-    K.put(tr, Part("CRANE BASE", g.fuse(g.box(-0.55 * W / 2, -W / 2 + 60, deck - 1.0, 0.55 * W, W - 120, 300.0),
+    K.put(tr, Part("CRANE BASE", g.fuse(g.box(-0.55 * W / 2, -W / 2 + 60, deck, 0.55 * W, W - 120, 299.0),
                                         g.cyl(base_r, 1.0, (0, 0, deck + 299.0), (0, 0, 1))), K.BOOM_YELLOW))
     # the control stand on the crane base (it does not slew: on the column it swung into the truck cab, task 0204),
     # on the left – the side the boom does not swing to in the class's poses
@@ -160,15 +162,23 @@ def build(c: C.Knuckle):
         ext = Asm(f"EXTENSION {k}.ASM")
         K.put(parent, ext)
         last = k == c.extensions
-        K.put(ext, Part(f"EXTENSION {k}", K.box_tube(p2, uo, no, a0, a1, w, h, ewall, closed=last), K.BOOM_YELLOW))
+        tube = K.box_tube(p2, uo, no, a0, a1, w, h, ewall, closed=last)
         if last:
             tip = np.array(p["tip"])
             head_len = float((tip - p2) @ uo) - a1 + 0.8 * rs
-            plates = [K.solid_box(p2, uo, no, a1 - 1.0, a1 + head_len, 25.0, 0.8 * h, dy=sy * (0.2 * w + 12.5))
+            plates = [K.solid_box(p2, uo, no, a1, a1 + head_len, 25.0, 0.8 * h, dy=sy * (0.2 * w + 12.5))
                       for sy in (-1, 1)]
-            K.put(ext, Part("BOOM TIP", K.one(*plates, K.solid_box(p2, uo, no, a1 - 1.0, a1 + 40.0, 0.4 * w + 50.0,
-                                                                  0.8 * h)), K.BOOM_YELLOW))
-            K.put(ext, K.sheave_part("TIP SHEAVE", tip, rs, 0.3 * w))
+            # task 0425: the tip sheave reached back into the tip's cross block and the extension (30–92 mm): both
+            # are cut round it, 5 mm clear, and the extension round the tip
+            room = g.cyl(rs + 5.0, 0.4 * w - 2.0, tip - np.array([0.0, 0.2 * w - 1.0, 0.0]), (0, 1, 0))
+            sheave = K.sheave_part("TIP SHEAVE", tip, rs, 0.3 * w)
+            tip_shape = g.cut(K.one(*plates, K.solid_box(p2, uo, no, a1, a1 + 40.0, 0.4 * w + 50.0, 0.8 * h)), room,
+                              sheave.shape)          # (its hub sits in the plates)
+            tube = g.cut(tube, tip_shape, room)
+        K.put(ext, Part(f"EXTENSION {k}", tube, K.BOOM_YELLOW))
+        if last:
+            K.put(ext, Part("BOOM TIP", tip_shape, K.BOOM_YELLOW))
+            K.put(ext, sheave)
             K.hook_tree(ext, tip, rs, p["d0"], c.block_h, 0.6 * w + 80.0, max(5.0, 0.04 * rs), swings=2)
         parent = ext
     # ---- cylinders (top level) ------------------------------------------------------------------------------------

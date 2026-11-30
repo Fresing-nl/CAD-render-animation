@@ -114,6 +114,13 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="Also keeps the newest backup of each of these last days (today counts as one). 0: only the "
                     "last backups above")
 
+    # ---- the Fresing assets pack (task 0357) ----
+    assets_use: BoolProperty(
+        name="Use the Fresing assets pack for new projects", default=True,
+        description="Use the Fresing assets pack for new projects: new projects get Fresing's own looks from the pack. "
+                    "Untick it for a slow PC or for testing – new projects then use the app's built-in looks. "
+                    "Projects you open keep the looks they were made with")
+
     # ---- project names (task 0291) ----
     new_project_name: EnumProperty(
         name="Name of a new project",
@@ -183,9 +190,8 @@ def draw_general(layout, p) -> None:
     hint.active = False
     hint.label(text="Your settings are kept for you: nothing to save", icon="CHECKMARK")
     col.separator()
-    row = col.row()
-    row.label(text="Folders for models, logos, rule sets …:", icon="FILE_FOLDER")
-    row.operator("fresing.settings_tab", text="Locations").tab = "locations"
+    col.label(text="Folders for models, logos, rule sets …", icon="FILE_FOLDER")
+    col.operator("fresing.settings_tab", text="Locations", icon="FILE_FOLDER").tab = "locations"
     col.separator()
     col.prop(p, "default_template")
     row = col.row(align=True)
@@ -235,7 +241,7 @@ def draw_backups(layout, p) -> None:
     row.prop(p, "backup_days")
     try:
         from ..core import backups as core
-        from . import backups
+        from . import backups, ui
         found = backups.project_backups()
         if bpy.data.filepath:
             where = "the Backups folder next to this project"
@@ -245,6 +251,13 @@ def draw_backups(layout, p) -> None:
         sub = box.row()
         sub.active = False
         sub.label(text=f"In {where}. Fresing > Restore a backup… puts one back")
+        folder = backups.target_folder(bpy.data.filepath)[0]
+        if folder:
+            ui.wrap(box, bpy.context, f"Backups go to: {folder}", icon="FILE_FOLDER")
+            if os.path.isdir(folder):
+                box.operator("fresing.open_file", text="Open folder", icon="FILE_FOLDER").path = folder
+            else:
+                ui.hint(box, bpy.context, "The folder is made with the first backup")
     except Exception:  # noqa: BLE001 - never break the preferences
         pass
 

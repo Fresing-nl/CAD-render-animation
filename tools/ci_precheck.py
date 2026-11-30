@@ -36,13 +36,26 @@ Mode of the run (output `mode`):
          than the task list): the precheck cancels its own run before any test job starts. Never on main (a main
          run publishes its version).
   full   everything else: all tests.
+
+Width (task 0400 – merges first): GitHub hands its runners to waiting jobs in about the order they were queued, with no
+priority, and the account runs SLOTS jobs at once. A run on the merge path – on main, or the catch-up of the task that
+holds the version claim (tasks/MERGING.md on main) – runs every job at once. Every other run (work in progress: lane
+runs, a branch's [full run], a pull request) gets a fair share of the slots that are left once MERGE_RESERVE (a claim is
+held) or IDLE_RESERVE (none) are kept free: (SLOTS - reserve) / the work-in-progress runs going now, at least WIP_MIN,
+at most WIP_MAX jobs at once (output `par`, the matrices' `max-parallel`). Jobs held back by max-parallel are not
+queued at GitHub, so a merge run's jobs find a runner at once.
+
+Warnings (task 0400; in the run summary and as annotations, never a failure):
+  - "[full run]" where a catch-up would do (nothing of the branch's own changed since its green full run), and a
+    branch's second or later "[full run]" (CLAUDE.md: one at the end, a second only after a red one);
+  - a catch-up of a branch that does not hold the version claim;
+  - the task holding the claim has had a green run for more than 20 min and main does not have it (any run, main too).
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
-import difflib
 import glob
 import json
 import os
@@ -359,6 +372,8 @@ def run_is_proven(run: dict, jobs: list[dict]) -> tuple[bool, str]:
     verdict = ok(VERDICT_JOB)
     if any(LANE_MARK in j["name"] for j in verdict):
         return False, f"run {run.get('id')} was a lane run (only some tests): it proves nothing"
+    if any(HELPER_MARK in j["name"] for j in verdict):
+        return False, f"run {run.get('id')} was a helper run (some groups of another run): it proves nothing by itself"
     if verdict:
         if any(j["conclusion"] != "success" for j in verdict):
             return False, f"run {run.get('id')}: the verdict job is not green"
@@ -405,6 +420,7 @@ WAIT_LIMIT = 6 * 60        # s: a candidate's docs run that is still going is wa
 WAIT_STEP = 30
 TEST_JOBS = ("Linux - test suite", "Linux - real app", "Windows - install", "Linux - make the demo")
 LANE_MARK = "lane run"     # in the verdict job's name of a lane run: such a run proves nothing (task 0171)
+HELPER_MARK = "helper run" # task 0466: in a helper run's verdict name – its groups count in the run it helps
 FULL_WORDS = ("[full run]", "[release rehearsal]")
 CATCHUP_FULL_WORDS = ("[full run]",)     # a rehearsal may be a catch-up: its build is what the release takes
 
@@ -532,7 +548,7 @@ def lane_decision(event: str, ref: str, sha: str, message: str | None = None) ->
         return None, f"version raised ({v_base or '?'} → {v_here or '?'}): the full run that comes with the version"
     import ci_groups
     files = changed_files(mb, sha)
-    plan = ci_groups.lane_plan(files, ROOT)
+    plan = ci_groups.lane_plan(files, ROOT, diff_of=lambda f: git("diff", "-U0", mb, sha, "--", f))
     if plan["full"]:
         return None, "; ".join(plan["why"][:4]) + (" …" if len(plan["why"]) > 4 else "")
     return plan, (f"version {v_here} not raised yet (a task still being built): only the tests of the "
@@ -554,12 +570,12 @@ def stamps_only(old: str, new: str, version: str) -> bool:
     if not version or old == new:
         return old == new
     a, b = old.splitlines(), new.splitlines()
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
-        if tag == "equal":
-            continue
-        if tag != "replace" or i2 - i1 != j2 - j1:
-            return False
-        for x, y in zip(a[i1:i2], b[j1:j2]):
+    # Task 0464: line by line, not difflib – no line is added or taken away, so the lines pair up by their place, and
+    # difflib took minutes on a merge train's big changed files (test STEP files): the precheck hit its 10-min limit.
+    if len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        if x != y:
             if version not in y:
                 return False
             parts, pos = [], 0
@@ -738,6 +754,119 @@ def _decide(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api
                             f"everything{extra}")
 
 
+# ---------------------------------------------------------------------------------------------- width (task 0400)
+
+SLOTS = 40                 # GitHub Pro: jobs at once for the whole account (Free: 20)
+MERGE_RESERVE = 16         # kept free while a claim is held: a catch-up (8-20 jobs) and main's chain of single jobs
+IDLE_RESERVE = 6           # kept free with no claim: a main run's single jobs, prechecks, the owner's other projects
+WIP_MIN = 2                # a work-in-progress run always gets this many jobs at once
+WIP_MAX = 24               # and never more (a full run's ~24 jobs: alone in the evening it runs as before)
+MERGING = "tasks/MERGING.md"
+
+
+def current_claim(ref: str = "origin/main") -> dict | None:
+    import ci_status
+    return ci_status.read_claim(git("show", f"{ref}:{MERGING}"))
+
+
+def on_merge_path(event: str, ref: str, mode: str, claim: dict | None) -> tuple[bool, str]:
+    """(True, why) for a run that must not wait behind work in progress: main, and the catch-up or full run of the task
+    holding the claim (task 0466 point 7: a claim holder whose last push must run full got 3 jobs at once and held
+    everyone up for 3.5 h; a `[full run]` pushed before the claim, or a lane run, stays work in progress). A run started
+    by hand counts as merge path too (the owner or a lead wants it now) – but not a helper run (task 0466: started by a
+    sweep for work in progress, only with free slots)."""
+    if mode == "helper":
+        return False, "a helper run (work in progress)"
+    if ref == "refs/heads/main":
+        return True, "main"
+    if event == "workflow_dispatch":
+        return True, "started by hand"
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ""
+    if mode in ("catchup", "full") and claim and branch and claim.get("branch") == branch:
+        kind = "catch-up" if mode == "catchup" else "full run"
+        return True, f"the {kind} of task {claim['task']}, which holds the version claim"
+    return False, "work in progress"
+
+
+def wip_runs(own_run: str, claim: dict | None, api=gh_api) -> int:
+    """The work-in-progress runs going now (queued or running), this one included: every run of this workflow that is
+    not on main and not on the claim holder's branch."""
+    seen = {str(own_run)}
+    n = 1
+    for status in ("in_progress", "queued"):
+        try:
+            runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?status={status}&per_page=100")["workflow_runs"]
+        except Exception:                  # GitHub not reachable: count this run alone (it gets WIP_MAX at most)
+            continue
+        for r in runs:
+            if str(r.get("id")) in seen or r.get("head_branch") == "main" or \
+                    (claim and r.get("head_branch") == claim.get("branch")):
+                continue
+            seen.add(str(r.get("id")))
+            n += 1
+    return n
+
+
+def share(merge: bool, claim: dict | None, n_wip: int) -> int:
+    """Jobs at once for one work-in-progress run (0 = no limit, the merge path)."""
+    if merge:
+        return 0
+    reserve = MERGE_RESERVE if claim else IDLE_RESERVE
+    return max(WIP_MIN, min(WIP_MAX, (SLOTS - reserve) // max(1, n_wip)))
+
+
+def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
+    """max-parallel per matrix: the run's width shared over its matrices by their sizes, at least 1 each (a matrix
+    with no job gets 1 – its job is skipped anyway). width 0: every job at once."""
+    if width <= 0:
+        return {k: max(1, v) for k, v in counts.items()}
+    have = {k: v for k, v in counts.items() if v > 0}
+    total = sum(have.values())
+    out = {k: 1 for k in counts}
+    if not have:
+        return out
+    if total <= width:
+        out.update(have)
+        return out
+    left = max(width, len(have)) - len(have)       # 1 each first, the rest by size
+    for k, v in sorted(have.items(), key=lambda kv: -kv[1]):
+        extra = min(v - 1, round(left * (v - 1) / max(1, total - len(have))))
+        out[k] = 1 + extra
+    while sum(out[k] for k in have) > max(width, len(have)):     # rounding: take back from the widest
+        k = max(have, key=lambda k: out[k])
+        out[k] -= 1
+    while sum(out[k] for k in have) < width:                     # and give what is left to the one with most waiting
+        k = max(have, key=lambda k: have[k] - out[k])
+        if have[k] - out[k] <= 0:
+            break
+        out[k] += 1
+    return out
+
+
+def full_run_warnings(event: str, ref: str, sha: str, message: str | None = None, api=gh_api) -> list[str]:
+    """Task 0400: warnings for a "[full run]" that re-tests what already ran green (a catch-up would do), and for a
+    branch's second or later "[full run]"."""
+    if event != "push" or not ref.startswith("refs/heads/") or ref == "refs/heads/main":
+        return []
+    message = git("log", "-1", "--format=%B", sha) if message is None else message
+    if "[full run]" not in message:
+        return []
+    out = []
+    mb = lane_base(sha)
+    if mb and mb != sha:
+        earlier = [c for c in git("rev-list", sha, f"^{mb}").split()
+                   if c != sha and "[full run]" in git("log", "-1", "--format=%B", c)]
+        if earlier:
+            out.append(f"this is [full run] number {len(earlier) + 1} on this branch (earlier: "
+                       f"{', '.join(c[:7] for c in earlier[:3])}): CLAUDE.md – build with lane runs, ONE [full run] at "
+                       "the end, a second only after a red one")
+    plan, why, g = catchup_decision(event, ref, sha, message.replace("[full run]", ""), api)
+    if plan:
+        out.append(f"nothing of this branch's own changed since {g[:7]}'s green full run (only main's merge, version "
+                   "lines, stamps, documents): without [full run] this push is a catch-up run – fewer jobs, the same proof")
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- main
 
 def list_releases(api=gh_api) -> list[dict]:
@@ -763,6 +892,33 @@ def check_release_kinds(rels: list[dict]) -> list[str]:
 ASSETS_PIN = "installer/assets_pin.json"
 
 
+def check_pin(rels: list[dict] | None, root: str = ROOT, api=None) -> list[str]:
+    """Task 0358: the pin (installer/assets_pin.json, when there is one) reads as ``tools/assets_check.py --pin`` reads
+    it and names a pack release that exists and is a pre-release – never one that can be the apps' "latest" update.
+    ``rels`` None: the releases could not be listed (only the file is checked)."""
+    path = os.path.join(root, ASSETS_PIN)
+    if not os.path.isfile(path):
+        return []
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import assets_check
+    pin, problems = assets_check.read_pin(path)
+    if problems or rels is None:
+        return [f"{ASSETS_PIN}: {p}" for p in problems]
+    rel = next((r for r in rels if r.get("tag_name") == pin["tag"]), None)
+    if rel is None:                              # older than the newest 100 releases: ask for it by its tag
+        try:
+            rel = (api or gh_api)(f"repos/{REPO}/releases/tags/{pin['tag']}")
+        except RuntimeError:
+            rel = None
+    if not isinstance(rel, dict) or rel.get("tag_name") != pin["tag"]:
+        return [f"{ASSETS_PIN} names the release {pin['tag']}, which is not on GitHub: upload the pack first "
+                "(docs/ASSETS-RELEASE.md), then pin it"]
+    if not rel.get("prerelease") or rel.get("draft"):
+        return [f"{ASSETS_PIN} names {pin['tag']}, which is not a published pre-release: a pack's release must be a "
+                "pre-release, so it can never become the apps' \"latest\" update"]
+    return []
+
+
 def real_pack_wanted(mode: str, plan: dict | None, root: str = ROOT) -> bool:
     """Every full run once the pin exists; a lane run when the pack code changed (the pin itself gives a full run)."""
     if not os.path.isfile(os.path.join(root, ASSETS_PIN)):
@@ -778,6 +934,10 @@ def main(argv=None) -> int:
     ap.add_argument("--sha", default=os.environ.get("GITHUB_SHA", ""))
     ap.add_argument("--before", default="")
     ap.add_argument("--run", default=os.environ.get("GITHUB_RUN_ID", "0"))
+    # task 0466: a helper run (workflow_dispatch from a sweep, tools/ci_helper.py) – the run it helps, its commit, groups
+    ap.add_argument("--helper-for", default=os.environ.get("HELPER_FOR", ""))
+    ap.add_argument("--helper-sha", default=os.environ.get("HELPER_SHA", ""))
+    ap.add_argument("--helper-groups", default=os.environ.get("HELPER_GROUPS", ""))
     args = ap.parse_args(argv)
     sha = args.sha or git("rev-parse", "HEAD")
     ref = args.ref or ("refs/heads/" + git("rev-parse", "--abbrev-ref", "HEAD"))
@@ -788,9 +948,11 @@ def main(argv=None) -> int:
         rels = list_releases()
         released = released_versions(rels=rels)
         problems += check_release_kinds(rels)
+        problems += check_pin(rels)
     except RuntimeError as exc:
         released = set()
         notes.append(f"could not list the releases ({exc}); version compared with main only")
+        problems += check_pin(None)
     main_v = version_at("origin/main")
     base = git("merge-base", sha, "origin/main") if not on_main else sha
     p, n = check_versions(init_version(read(INIT)), manifest_version(read(MANIFEST)),
@@ -812,8 +974,24 @@ def main(argv=None) -> int:
     pytest_m, real_m, demo_m = ci_groups.matrix_pytest(), ci_groups.matrix_real_app(), ci_groups.matrix_demo()
     win_m, build = ci_groups.matrix_windows(), True
     mode, art_run, why, plan = ("failed" if problems else "full"), args.run, "checks only", None
-    if args.github and not problems:
-        mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run)
+    if args.github and not problems and args.helper_for:
+        import ci_helper
+        try:
+            try:
+                hclaim = current_claim()
+            except Exception:
+                hclaim = None
+            mode, why, plan = ci_helper.helper_plan(args.helper_for, args.helper_sha, args.helper_groups, sha, args.run,
+                                                    claim=hclaim)
+        except Exception as exc:                      # never more than a skipped helper
+            mode, why, plan = "stale", f"helper of run {args.helper_for}: could not read that run ({exc})", None
+        if plan:
+            plan = dict(plan, windows=[], build=False)
+    elif args.github and not problems:
+        try:
+            mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run)
+        except Exception as exc:                      # task 0466 review: GitHub's answers failing never fail a run
+            mode, art_run, why, plan = "full", args.run, f"could not ask GitHub ({str(exc)[:160]}): everything", None
     if plan:
         pytest_m, real_m, demo_m, win_m, build = plan["pytest"], plan["realapp"], plan["demo"], plan["windows"], plan["build"]
     if mode == "stale":
@@ -823,10 +1001,59 @@ def main(argv=None) -> int:
 
     realpack = real_pack_wanted(mode, plan)
 
+    # task 0400: the merge path first – width of this run, and the warnings
+    claim, par, merge_why, warns, helper_lines = None, {}, "", [], []
+    if args.github and not problems:
+        try:
+            claim = current_claim()
+        except Exception as exc:                      # never fail a run over the claim file
+            notes.append(f"could not read the version claim ({exc})")
+        merge, merge_why = on_merge_path(args.event, ref, mode, claim)
+        width = share(merge, claim, 1 if merge else wip_runs(args.run, claim))
+        if mode == "helper":                          # task 0466: the sweep counted the free slots for exactly these
+            width = 0
+        if mode in ("full", "lane", "catchup", "helper"):
+            par = split_width(width, {"pytest": len(pytest_m), "demo": len(demo_m), "realapp": len(real_m),
+                                      "windows": len(win_m)})
+            merge_why += (f": {width} jobs at once" if width else
+                          f": its {len(pytest_m) + len(demo_m) + len(real_m)} jobs at once (the sweep found the slots "
+                          "free beyond the reserve)" if mode == "helper" else ": every job at once")
+        if mode == "catchup" and not merge:
+            warns.append("a catch-up of a branch that does not hold the version claim: take it first "
+                         "(`python3 tools/ci_status.py --claim`), then merge main – this run waits like work in progress")
+        try:                                          # task 0466: free slots to the runs that wait
+            import ci_helper
+            if merge:
+                helper_lines = ["this run is on the merge path: it takes its slots first – no helper started now"]
+            else:
+                mine = sum(min(par.get(k, 0), n) for k, n in (("pytest", len(pytest_m)), ("demo", len(demo_m)),
+                                                               ("realapp", len(real_m)), ("windows", len(win_m))))
+                helper_lines = ci_helper.do_sweep(gh_api, claim, own_width=mine + (1 if build else 0))
+        except Exception as exc:
+            helper_lines = [f"could not look for runs that wait ({str(exc)[:160]}): no helper run"]
+        try:
+            warns += full_run_warnings(args.event, ref, sha)
+        except Exception as exc:
+            notes.append(f"could not check for a second [full run] ({exc})")
+        try:
+            import ci_status
+            from datetime import datetime, timezone
+            q = ci_status.claim_quiet(claim, datetime.now(timezone.utc), gh_api)
+            if q:
+                warns.append(q)
+        except Exception as exc:
+            notes.append(f"could not check the claim's branch ({exc})")
+    par = par or {"pytest": max(1, len(pytest_m)), "demo": max(1, len(demo_m)), "realapp": max(1, len(real_m)),
+                  "windows": max(1, len(win_m))}
+
     out = ["### Precheck: " + ("FAILED" if problems else "passed"), ""]
-    out += [f"- ❌ {p}" for p in problems] + [f"- {n}" for n in notes]
+    out += [f"- ❌ {p}" for p in problems] + [f"- ⚠️ {w}" for w in warns] + [f"- {n}" for n in notes]
     if not problems:
-        out += [f"- **Mode: {mode}** – {why}", ""]
+        out += [f"- **Mode: {mode}** – {why}"]
+        if merge_why:
+            out += [f"- **Width:** {merge_why} (task 0400: the merge path first)"]
+        out += [f"  - helpers (task 0466): {line}" for line in helper_lines]
+        out += [""]
         if mode == "full":
             out += [f"- pytest group {g['name']}: ~{g['minutes']} min" + (" + packaged self-test" if g["selftest"] else "")
                     for g in pytest_m]
@@ -841,6 +1068,10 @@ def main(argv=None) -> int:
             out += ["- **lane run – not a release check**: the full run comes with the version raise "
                     "(or put [full run] in the commit message)"]
             out += [f"- {line}" for line in ci_groups.describe(plan)]
+        if mode == "helper":
+            out += ["- **helper run** (task 0466): it runs groups another run of this commit holds back; that run's "
+                    "jobs take the result (a group runs in whichever run starts it first). Not a proof by itself"]
+            out += [f"- {n}" for n, _k, _g in __import__("ci_helper").plan_jobs(plan or {})]
         if mode == "catchup":
             out += ["- **catch-up run**: the branch's full run went green; this run checks what main brought (it proves "
                     "the tree – a fast-forward of main to it is a reuse)"]
@@ -848,8 +1079,13 @@ def main(argv=None) -> int:
     text = "\n".join(out) + "\n"
     print(text)
     print(f"MODE: {mode} {art_run if mode == 'reuse' else ''}".rstrip())     # read by tools/ci_status.py
+    if mode in ("full", "lane", "catchup"):           # task 0466: a helper run takes its groups from this line
+        import ci_helper
+        print(ci_helper.plan_line({"pytest": pytest_m, "demo": demo_m, "realapp": real_m}, par))
     for p in problems:
         print(f"::error title=Precheck::{p}")
+    for w in warns:
+        print(f"::warning title=Precheck::{w}")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
             fh.write(text)
@@ -859,6 +1095,7 @@ def main(argv=None) -> int:
             fh.write(f"pytest={json.dumps(pytest_m)}\nrealapp={json.dumps(real_m)}\ndemo={json.dumps(demo_m)}\n")
             fh.write(f"windows={json.dumps(win_m)}\nbuild={'true' if build else 'false'}\n")
             fh.write(f"realpack={'true' if realpack else 'false'}\n")
+            fh.write(f"par={json.dumps(par)}\n")
     return 1 if problems else 0
 
 

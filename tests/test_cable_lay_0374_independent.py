@@ -4,8 +4,8 @@ Blender as a Python module (two cables over one sheave; Copy brings a cable read
 
 It found 7 faults (28 Nov 2026). The worker fixed four of them (3 moments at once crashed, batch vs one at a time,
 a slid moment lost its free bend, a tilted gutter 3x slower) and a stale note of a third cable; their tests now pass.
-Three are open points of task 0374, kept as ``test_KNOWN_FAULT_…`` held to today's size (a pytest group on GitHub
-allows one skipped test, so no xfail): lower the ``KNOWN_*`` bounds when they are fixed and rename the tests."""
+Three were open points of task 0374, kept as ``test_KNOWN_FAULT_…`` held to their size; task 0408 fixed them: they are
+normal tests now with the bounds 0374's brief asked for (the catenary's start, a noisy spline, a coarse coil)."""
 
 import math
 import os
@@ -211,15 +211,19 @@ def test_tipping_through_flat_the_slide_keeps_its_bound_and_gets_there():
     # the leave point comes up through the floor (1 mm over the seabed): the free bend switches on at once (0 → 68°)
     (3.971, 0.406, (1, 0, 0), 16.2, 258, 2.271, 5.277),
 ])
-def test_KNOWN_FAULT_tipping_through_flat_the_catenary_start_jumps_where_the_free_bend_switches(case):
-    """KNOWN FAULT (task 0374's open point, older than 0374: 5–13 m before it): the leave point slides, but where the
+def test_tipping_through_flat_the_catenary_start_never_jumps_where_the_free_bend_switches(case):
+    """Task 0374's open point 1 (older than 0374: 5–13 m before it; 3–7 m after it), fixed by task 0408: where the
     free bend switches on or off (the cable becomes 'short', or the leave point comes up through the floor) the
-    catenary's start jumps 3–7 m in one frame. Held to today's size (the brief's bound is 0.5 m)."""
+    catenary's start moved 3–7 m in one frame. Now it is eased: at most ~0.3 m a frame beyond what the wheel moved
+    (0408's brief: 0.3 m at 25 fps)."""
     R, h, ax, t0, Fm, lat, extra = case
     g, S, L0 = tipping(R, h, ax, t0, Fm, lat, extra)
     st = C.hang_off_steady(*g, math.pi, S, AFT, ZB, L0)
     assert np.degrees(np.abs(np.diff(st["psi"]))).max() < 10.0         # (holds: the leave point slides)
-    assert t_step(st).max() < KNOWN_T_JUMP, t_step(st).max()
+    c, axs, r, _side, arr = g
+    moved = (np.linalg.norm(np.diff(c, axis=0), axis=1) + np.linalg.norm(np.diff(arr, axis=0), axis=1)
+             + r * np.linalg.norm(np.diff(axs, axis=0), axis=1))
+    assert (t_step(st) <= T_JUMP + C.SLIDE_FOLLOW * moved).all(), (t_step(st) - C.SLIDE_FOLLOW * moved).max()
 
 
 def test_a_slid_moment_keeps_its_free_bend():
@@ -277,14 +281,9 @@ def test_4500_moments_of_a_tilted_gutter_beside_the_lay_are_fast_too():
 # row H – read_cable: splines and coils
 # ---------------------------------------------------------------------------
 
-# task 0374's open points as found by its tester, held to today's size (lower them when fixed; rename the tests then)
-KNOWN_T_JUMP = 7.5              # m: the catenary's start in one frame where the free bend switches (brief: 0.5 m)
-KNOWN_NOISY_SPLINE = 0.0055     # m: an S-curve with 20 µm noise read this far off (brief: ~2 mm)
-# m: a coil from a coarse tube is refused this far off. The number is not stable across machines: the same tube read
-# 5.7 mm off here and 11.6 mm on some GitHub runners (CPU-dependent rounding in the arc fit; tasks 0353 / 0356 saw it).
-# What is held is the refusal in plain words, never an exception, and "no worse than about one rope radius"
-# (ROPE is 40 mm across, so 20 mm), not the exact millimetres.
-KNOWN_FACETED_COIL = 0.020
+# task 0374's open points as found by its tester, fixed by task 0408 – the bounds its brief asked for
+T_JUMP = 0.3                    # m: the catenary's start in one frame where the free bend switches (+ what moved)
+NOISY_SPLINE = 0.002            # m: an S-curve with 20 µm noise read no further off (brief: ~2 mm)
 ROPE = 0.02
 
 
@@ -347,14 +346,14 @@ def test_a_short_spline_between_two_straights_is_read(L, off):
     assert rd.ok and rd.deviation < 0.002, (rd.problem, rd.deviation)
 
 
-def test_KNOWN_FAULT_a_spline_with_a_little_noise_leaves_the_cable_by_some_mm():
-    """KNOWN FAULT (task 0374's open point): an S-curve spline, rope Ø40 mm, with 20 µm noise is read 3.3–5.0 mm off
-    the points (the brief's ~2 mm; with 0.1 mm noise it is refused, in words). Held to today's size."""
+def test_a_spline_with_a_little_noise_is_read_near_the_cable():
+    """Task 0374's open point 2, fixed by task 0408 (read again smoothed): an S-curve spline, rope Ø40 mm, with 20 µm
+    noise was read 3.3–5.0 mm off the points; now within the brief's ~2 mm (0.3–0.7 mm here)."""
     pts = even(s_curve())
     for seed in range(3):
         p = pts + np.random.default_rng(seed).normal(scale=2e-5, size=pts.shape)
         rd = P.read_cable(p, ROPE, [])
-        assert rd.ok and rd.deviation < KNOWN_NOISY_SPLINE, (seed, rd.deviation, rd.problem)
+        assert rd.ok and rd.deviation < NOISY_SPLINE, (seed, rd.deviation, rd.problem)
 
 
 def tube_of(poly, radius, sides=24, ring_step=0.03):
@@ -384,16 +383,16 @@ def tube_of(poly, radius, sides=24, ring_step=0.03):
     return np.array(V), np.array(T, dtype=np.int64)
 
 
-def test_KNOWN_FAULT_a_coil_read_from_a_coarse_faceted_tube_is_refused_in_words():
-    """KNOWN FAULT (task 0374's open point): a coil (r 0.8 m, pitch 0.3 m, rope Ø40 mm) from a tube with rings every
-    3 cm is refused (5.7 mm beside the cable at its end; rings every 1 cm: read at 1.3 mm). Refused in plain words,
-    never an exception; held so it gets no worse."""
+def test_a_coil_read_from_a_coarse_faceted_tube_is_read():
+    """Task 0374's open point 2, fixed by task 0408: a coil (r 0.8 m, pitch 0.3 m, rope Ø40 mm) from a tube with rings
+    every 3 cm was refused (5.7 mm beside the cable at its end – 11.6 mm on some GitHub runners); it reads now, within
+    the app's own limit (2 mm or a quarter of the radius)."""
     v, t = tube_of(helix(), ROPE)
     tube = P.centreline(v, t)
     assert tube.ok, tube.problem
     rd = P.read_cable(tube.points, tube.radius, [])
-    assert rd.ok or ("beside the cable" in rd.problem and rd.deviation < KNOWN_FACETED_COIL), (rd.deviation,
-                                                                                               rd.problem)
+    assert rd.ok and rd.deviation <= max(P.MAX_DEVIATION[0], P.MAX_DEVIATION[1] * tube.radius), (rd.deviation,
+                                                                                                  rd.problem)
 
 
 def test_what_is_no_cable_is_still_refused_and_never_raises():

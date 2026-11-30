@@ -1,0 +1,87 @@
+"""Fresing Settings > Assets (task 0357): is the Fresing assets pack there, what it is, the switch for new projects.
+
+Facts only in the Client view: the switch and Check the pack are greyed there (the button's own poll comes from
+``panels.install``: ``fresing.assets_check`` is not in ``lock.ALLOWED``).
+"""
+
+from __future__ import annotations
+
+import os
+
+from ..core import assets_pack as ap
+from ..core import assets_view as view
+from . import assets, lock, ui
+
+
+def _found() -> ap.Found:
+    try:
+        return assets.registry().found
+    except Exception:  # noqa: BLE001 - never break the settings page
+        return ap.Found()
+
+
+def draw_assets(layout, context) -> None:
+    from . import ops_assets, prefs
+    found = _found()
+    locked = lock.scene_locked(context)
+    box = layout.box()
+    box.label(text="Fresing assets pack", icon="ASSET_MANAGER")
+    if found.pack is None:
+        ui.wrap(box, context, view.state_text(found), icon="INFO" if found.state == "none" else "ERROR",
+                alert=found.state != "none")
+        if found.state == "none":
+            ui.hint(box, context, view.NO_PACK_MORE)
+    else:
+        for label, value in view.facts(found):
+            if label == "Place":                     # a long path: on lines of its own, never cut in the middle
+                ui.wrap(box, context, f"{label}: {value}")
+                continue
+            row = box.row()
+            row.label(text=label + ":")
+            row.label(text=value)
+        row = box.row(align=True)
+        if os.path.isdir(found.pack.root):
+            op = row.operator("fresing.open_file", text="Open the folder", icon="FILE_FOLDER")
+            op.path = found.pack.root
+        lic = view.licence_path(found)
+        if lic and os.path.isfile(lic):
+            op = row.operator("fresing.open_file", text="Open the licence", icon="TEXT")
+            op.path = lic
+        try:
+            note = assets.registry().note
+        except Exception:  # noqa: BLE001
+            note = ""
+        if note:
+            ui.wrap(box, context, note, icon="ERROR", alert=True)
+        ui.gap(box)
+        sub = box.column()
+        sub.operator("fresing.assets_check", text="Check the pack", icon="CHECKMARK")
+        st = ops_assets.STATE
+        if st["state"] == "running":
+            total = st["total"] or 1
+            ui.hint(box, context, f"Checking … {100 * st['done'] // total} %")
+        elif st["text"]:
+            ui.wrap(box, context, st["text"], icon="CHECKMARK" if st["ok"] else "ERROR", alert=not st["ok"])
+
+    from . import assets_install
+    assets_install.draw(layout, context)             # task 0358: a newer pack, Download (as in the tab Updates)
+
+    box = layout.box()
+    box.label(text="New projects", icon="FILE_NEW")
+    p = prefs.get()
+    if p is None:
+        ui.wrap(box, context, "Fresing Render's settings are not there (is the extension switched on?)", icon="ERROR")
+    else:
+        row = box.row()
+        row.enabled = found.pack is not None and not locked
+        row.prop(p, "assets_use", text=view.SWITCH_NAME)
+    if locked:
+        ui.hint(box, context, view.CLIENT)
+    scene = context.scene
+    src = ""
+    try:
+        src = view.source_text(assets.source(scene), assets.version(scene))
+    except Exception:  # noqa: BLE001
+        pass
+    ui.hint(box, context, view.switch_note(found.pack is not None, bool(p.assets_use) if p else True, src))
+    ui.hint(box, context, view.OPENED_KEEP)

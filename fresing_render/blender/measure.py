@@ -36,7 +36,7 @@ from bpy.types import PropertyGroup
 from mathutils import Matrix, Vector
 
 from ..core import measure as core
-from . import build
+from . import build, logic
 
 COLLECTION = "FR measurements"
 KIND = "measure"                     # fr_kind of the render objects
@@ -265,7 +265,7 @@ def world_picks(item, scene=None) -> list | None:
         ob = pk.part
         if ob is None or ob.name not in scene.objects:
             return None
-        out.append(pick_to_world(pk.kind, list(pk.v), ob.matrix_world, pk.what))
+        out.append(pick_to_world(pk.kind, list(pk.v), logic.world(ob), pk.what))   # 0381a: a hidden part too
     return out
 
 
@@ -1236,12 +1236,27 @@ def part_box(ob, dg=None) -> tuple | None:
     return tuple(w.min(axis=0)), tuple(w.max(axis=0))
 
 
+def client_size_targets(scene) -> list:
+    """Task 0421 (hunt 10 row 8): in the Client view nothing can be selected – the size is of the part last clicked
+    (or right-clicked; a subassembly in the pick mode "Subassembly"), else of the whole shown model."""
+    from . import context_menu, lock
+    if not lock.ON[0]:
+        return []
+    ob = scene.objects.get(lock.LAST_PICK[0]) if lock.LAST_PICK[0] else None
+    try:
+        if ob is not None and ob.visible_get():
+            return [context_menu.target_of(scene, ob)]
+    except RuntimeError:
+        pass
+    return [o for o in scene.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS and build.logical_parent(o) is None]
+
+
 def size_parts(context) -> list:
     """The shown parts of what is selected (a part, a subassembly, a model, several of them): Place's choice of what
     is selected (``place.movers``) and everything under it that the view shows."""
     from . import logic, place
     scene = context.scene
-    movers = place.movers(context)
+    movers = place.movers(context) or client_size_targets(scene)
     if not movers:
         return []
     tree = logic.cached_tree(scene)
@@ -1295,7 +1310,9 @@ def selection_size(context) -> tuple | None:
     from . import logic
     scene = context.scene
     try:
-        sel = tuple(sorted(o.name for o in context.selected_objects))
+        from . import lock
+        sel = tuple(sorted(o.name for o in context.selected_objects)) or (("client", lock.LAST_PICK[0]) if lock.ON[0]
+                                                                          else ())
         key = (scene.name, sel, scene.frame_current, logic._TREE["gen"], len(context.visible_objects))
     except (AttributeError, ReferenceError):
         return None

@@ -266,7 +266,8 @@ class FRESING_OT_measure_copy(bpy.types.Operator):
 
 class FRESING_OT_measure_size_copy(bpy.types.Operator):
     """The size of what is selected: the box round its shown parts along the 3D view's X, Y and Z axes (the world's,
-    not the part's own – a part turned by 30° gets the box round it as it stands). Click: copy it, to paste anywhere"""
+    not the part's own – a part turned by 30° gets the box round it as it stands); in the Client view of the part you
+    clicked last, else of the whole shown model. Click: copy it, to paste anywhere"""
 
     bl_idname = "fresing.measure_size_copy"
     bl_label = "Copy the size"

@@ -121,13 +121,29 @@ def texel(f: float, scale: float = 1.0, curve: float = 2.0) -> int:
 _WORKS: dict = {}
 
 
+def _view_800x600(browser, tmp_dir) -> bool:
+    """Task 0430: the headless shell gives a page 800 x 600; full Chrome / Chromium without a window 780 x 380 (GitHub's
+    Linux machines, since the page checks start it without its sandbox) – the probes then land on the background."""
+    path = os.path.join(str(tmp_dir), "size.html")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write('<!doctype html><html data-fr-state="loading"><body><script>document.documentElement.setAttribute('
+                 '"data-fr-state", "ready " + innerWidth + "x" + innerHeight);</script></body></html>')
+    try:
+        return env.read_page(path, browser, "", seconds=60, again=0)["state"] == "ready 800x600"
+    except RuntimeError:
+        return False
+
+
 def _browser_works(tmp_dir) -> bool:
-    """A headless browser with WebGL draws a small baked page here (once per run). GitHub's Linux runner: Chromium
-    crashes at start (task 0106) – the browser tests then check the page's script with node instead of skipping
-    (each pytest group on GitHub allows only one skipped test)."""
+    """A headless browser with WebGL draws a small baked page here (once per run), on an 800 x 600 page. GitHub's Linux
+    runner: Chromium crashed at start (task 0106); since task 0430 it starts but gives 780 x 380 – the browser tests
+    then check the page's script with node instead of skipping (each pytest group on GitHub allows only one skipped
+    test)."""
     if "ok" not in _WORKS:
         ok = False
         browser = env.find_browser()
+        if browser and not _view_800x600(browser, tmp_dir):
+            browser = ""                      # task 0430: the probes' places are measured on an 800 x 600 page
         if browser:
             m = Model()
             m.mapped(0.0, halves(texel(0.5), texel(1.0)))

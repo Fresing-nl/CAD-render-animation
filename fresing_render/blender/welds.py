@@ -40,7 +40,7 @@ from ..core import materials_lib
 from ..core import web3d_faces
 from ..core import welds as core
 from ..core.words import plural
-from . import build
+from . import build, logic
 
 KIND = "weld"
 HEAT_KIND = "weld_heat"
@@ -411,6 +411,7 @@ def find_raw(part_a, faces_a, part_b, faces_b, gap: float = core.GAP):
     return seams, sa, sb
 
 
+@logic.reads_hidden        # task 0381a: hidden parts' places too
 def find(item, force: bool = False, prepare: bool = True):
     """(seams, side A, side B) of a weld: the seams kept in the project (``seam_data``) with the second part where it
     was when they were found (``rel``) – never where it happens to stand now (an exploded view, a pose). ``force`` or no
@@ -668,6 +669,7 @@ def follow_rust(scene) -> int:
     return n
 
 
+@logic.reads_hidden        # task 0381a: hidden parts' places too
 def rebuild(item, refind_seams: bool = False) -> bool:
     """Make the weld's bead and heat zone again from its seams and settings. False when it cannot (lost)."""
     plan = _rebuild_plan(item, refind_seams)
@@ -1066,6 +1068,7 @@ def move_as_one(scene, item) -> str:
 # model update, load, paint
 # ---------------------------------------------------------------------------
 
+@logic.reads_hidden        # task 0381a: hidden parts' places too
 def carry_over(scene, pairs) -> tuple[list, object]:
     """After a model update: welds of matched parts point at the new parts and find their faces again by their
     prints; a weld whose part or faces are gone is listed ('lost its faces – pick again'), never dropped. Returns

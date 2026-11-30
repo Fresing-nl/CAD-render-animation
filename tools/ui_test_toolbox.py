@@ -183,7 +183,7 @@ def s_cancel_start():
         bpy.ops.fresing.toolbox_start(job=S["job2"])
     tb = mod("core.toolbox")
     tb.write_json(S["root"] / "tools" / tb.ME / "inbox" / S["job2"] / "cancel.json",
-                  {"format": "toolbox-cancel", "version": "0.1", "job": S["job2"], "asked": tb.now()})
+                  {"format": "toolbox-cancel", "version": tb.VERSION, "job": S["job2"], "asked": tb.now()})
     return 0.5
 
 

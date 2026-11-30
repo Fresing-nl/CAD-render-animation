@@ -7,7 +7,7 @@ import bpy
 from ..core.flex_chain import FILL_TYPES as CH_FILL
 from ..core.words import plural
 from . import flex, ops_flex
-from .ui import MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, list_rows, split_props, steps, wrap
+from .ui import MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, split_props, steps, wrap
 
 ICONS = {"HOSE": "CURVE_BEZCURVE", "CHAIN": "LINKED"}
 ALERT = ("WARN", "ERROR")
@@ -92,6 +92,8 @@ def draw_kind(layout, context, item) -> None:
             col.prop(fx, "size", text="Size")
         if kinds.has_band(fx):                             # task 0376 row C
             col.prop(fx, "id_band", text="ID band")
+        elif kinds.band_hint(fx):                          # hunt 10 F12: the band row needs the kind
+            hint(col, context, kinds.band_hint(fx))
         if fx.kind == "CHAIN":                             # task 0376 row B (always drawn: the panel stays still)
             sub = col.row()
             sub.enabled = flex.link_type(fx) in CH_FILL
@@ -102,14 +104,14 @@ def draw_kind(layout, context, item) -> None:
 
 def cad_links_text(item) -> list[str]:
     """Task 0376 row E: what a chain of CAD links is ('Read from its links: link 35 mm, 64 x 35 mm, bend 100 mm',
-    'Nearest standard size: Chain 25 x 50 – its links keep their own shape')."""
+    'Nearest standard size: Chain 50 x 25 (inside width x height) – its links keep their own shape')."""
     got = flex.cad_link_size(item)
     if got is None:
         return ["Its CAD links keep their own shape and size"]
     lines = [f"Read from its links: link {_mm(got['pitch'])}, {got['width'] * 1000.0:.0f} x "
              f"{got['height'] * 1000.0:.0f} mm (width x height), bend {_mm(got['radius'])}"]
     if got["nearest"]:
-        lines.append(f"Nearest standard size: {got['nearest']} – its links keep their own shape")
+        lines.append(f"Nearest standard size: {got['nearest']} (inside width x height) – its links keep their own shape")
     return lines
 
 

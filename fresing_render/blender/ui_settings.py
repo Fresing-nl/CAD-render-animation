@@ -78,6 +78,12 @@ def draw_materials(layout, context) -> None:
     layout.operator("fresing.mat_refresh", text="Look in the folders again", icon="FILE_REFRESH")
 
 
+def draw_assets(layout, context) -> None:
+    """Task 0357: the Fresing assets pack – found or not, its facts, Check the pack, the switch for new projects."""
+    from . import ui_assets
+    ui_assets.draw_assets(layout, context)
+
+
 def draw_side_panel(layout, context) -> None:
     from . import ops_usage, prefs
     p = _prefs()
@@ -111,6 +117,8 @@ def draw_updates(layout, context) -> None:
     if p is None:
         return _no_prefs(layout)
     prefs.draw_updates(layout, p)
+    from . import assets_install
+    assets_install.draw(layout, context)            # task 0358: a newer Fresing assets pack, Download
 
 
 def draw_usage(layout, context) -> None:
@@ -134,6 +142,7 @@ TABS = (
     ("locations", "Locations", "FILE_FOLDER", draw_locations),       # task 0272
     ("exports", "Exports", "EXPORT", draw_exports),                  # task 0272
     ("materials", "Materials", "MATERIAL", draw_materials),          # task 0273
+    ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
     ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
     ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
     ("lessons", "Lessons", "LIGHT", draw_lessons),

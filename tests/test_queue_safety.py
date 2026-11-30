@@ -264,6 +264,34 @@ def test_a_new_job_starts_alone_while_a_delay_waits(scene, runners):
     assert "only" in s.last_message
 
 
+def test_a_new_job_starts_alone_without_a_delay_too(scene, runners):
+    """Task 0399 (owner 29 Nov): Render animation / Current view start only the job they add; the waiting job stays."""
+    s = scene.fresing
+    night = add_still(scene, "overnight")
+    if scene.camera is None:
+        cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+    assert not queue.delay_pending()
+    assert bpy.ops.fresing.queue_add(kind="STILL", start=True) == {"FINISHED"}
+    ids = [j["id"] for j in json.load(open(os.path.join(s.queue_dir, "queue.json")))["jobs"]]
+    assert night not in ids and len(ids) == 1
+    assert s.queue[0].job_id == night and s.queue[0].status == "WAITING"
+    assert "1 other job" in s.last_message and "still waits" in s.last_message
+
+
+def test_animation_and_test_tooltips_say_only_this_job():
+    from fresing_render.blender import ops_motion
+
+    class P:
+        pass
+    for kind in ("ANIMATION", "TEST"):
+        p = P()
+        p.kind = kind
+        text = ops_motion.FRESING_OT_queue_add.description(None, p)
+        assert "only this job" in text and "stay waiting" in text
+
+
 def test_start_queue_while_a_delay_waits_starts_now_and_says_so(scene, runners):
     add_still(scene)
     queue.schedule(scene, 3600)

@@ -19,6 +19,7 @@ Blender's preferences before the splash, ``first_setup.at_load``), and the start
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import textwrap
 
@@ -285,7 +286,7 @@ def _draw_splash(self, context):
         row.operator(FRESING_OT_welcome_answer.bl_idname, text="Don't show again", icon="CANCEL").choice = "NEVER"
     else:
         col.label(text=core.title(_RUN["since"], version(), released_versions() or None), icon="INFO")
-        _lines(col, summary(_RUN["since"]), SPLASH_WIDTH)
+        _lines(col, summary(_RUN["since"]), SPLASH_WIDTH, keep_numbers=True)
         row = col.row()
         row.operator_context = "INVOKE_DEFAULT"
         row.operator(FRESING_OT_whats_new.bl_idname, text="Show What's new…", icon="FORWARD").at_start = True
@@ -310,7 +311,10 @@ def WELCOME_TEXT(minutes: int) -> list:  # noqa: N802 - a text, called like one
             f"Making it takes about {minutes} minutes on a PC like yours (you can keep working while it is made)."]
 
 
-def _lines(layout, text: str, width: int = 88, icon: str = "NONE") -> None:
+def _lines(layout, text: str, width: int = 88, icon: str = "NONE", keep_numbers: bool = False) -> None:
+    """``keep_numbers``: a number stays with its word ("11 changed" never splits over two lines, task 0426)."""
+    if keep_numbers:
+        text = re.sub(r"(\d) (?=[^\W\d])", "\\1\u00a0", text)
     for i, line in enumerate(textwrap.wrap(text, width) or [""]):
         layout.label(text=line, icon=icon if i == 0 else "BLANK1" if icon != "NONE" else "NONE")
 

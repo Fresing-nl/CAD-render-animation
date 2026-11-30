@@ -692,8 +692,9 @@ def _gnum(v: float) -> int:
 class Reader:
     def __init__(self, g54=(0.0, 0.0, 0.0), rapid=(5000.0, 5000.0, 5000.0), home=(0.0, 0.0, 0.0),
                  tools=None, base_dir: str = "", loader=None, start=None, rot_rapid=(3600.0, 3600.0, 3600.0),
-                 wrapped=(False, False, False), start_rot=None):
+                 wrapped=(False, False, False), start_rot=None, runup=0.0):
         self.prog = Program()
+        self.runup = max(0.0, float(runup or 0.0))                  # task 0433: s per spindle start / speed change
         self.rapid = tuple(max(1e-6, float(v)) for v in rapid)
         # rotary axes A, B, C (task 0066): degrees; rapid in degrees per minute
         self.rot_rapid = tuple(max(1e-6, float(v)) for v in rot_rapid)
@@ -829,7 +830,8 @@ class Reader:
         rpm = self.speed * self.spin
         if rpm != self._last_rpm:
             p = tuple(self.pos)
-            self._add(Move("SPINDLE", self.line_no, p, p))
+            # task 0433: the machine waits for the spindle to run up (a stop, M5, takes no time here)
+            self._add(Move("SPINDLE", self.line_no, p, p, dur=self.runup if rpm else 0.0))
             self._last_rpm = rpm
 
     def _axis_time(self, a, b, ra=None, rb=None) -> float:
@@ -1425,16 +1427,17 @@ def _structure(lines: list) -> dict:
 
 def read(text: str, g54=(0.0, 0.0, 0.0), rapid=(5000.0, 5000.0, 5000.0), home=(0.0, 0.0, 0.0), tools=None,
          base_dir: str = "", start=None, rot_rapid=(3600.0, 3600.0, 3600.0), wrapped=(False, False, False),
-         start_rot=None, accel=None, rot_accel=None) -> Program:
+         start_rot=None, accel=None, rot_accel=None, runup=0.0) -> Program:
     """Run a LinuxCNC program (see the module's docstring). ``g54``: the program's zero in machine
     coordinates (mm); ``rapid``: each axis' rapid speed (mm/min); ``home``: the G28 / G30 position (machine
     coordinates; also where the machine starts unless ``start`` is given); ``tools``: {number: ToolInfo}
     from a tool table; ``base_dir``: where subroutine files (<name>.ngc) are looked for. Rotary axes A, B, C
     (task 0066): ``rot_rapid`` degrees per minute, ``wrapped`` per axis, ``start_rot`` where they are at the start
     (degrees; else 0). ``accel`` (task 0103): each axis' maximum acceleration X, Y, Z in mm/s² – the moves are then
-    timed with :func:`plan_accel` (``rot_accel``: A, B, C in °/s²); None: without acceleration."""
+    timed with :func:`plan_accel` (``rot_accel``: A, B, C in °/s²); None: without acceleration. ``runup`` (task 0433):
+    seconds the machine waits at every M3 / M4 / speed change for the spindle to run up (0: none)."""
     rd = Reader(g54=g54, rapid=rapid, home=home, tools=tools, base_dir=base_dir, start=start, rot_rapid=rot_rapid,
-                wrapped=wrapped, start_rot=start_rot)
+                wrapped=wrapped, start_rot=start_rot, runup=runup)
     raw_lines = text.splitlines()
     rd.prog.lines = len(raw_lines)
     codes, comments = [], []
@@ -1791,7 +1794,7 @@ def plan_accel(prog: Program, accel, rot_accel=DEFAULT_ROT_ACCEL) -> Program:
                     cur = []
                 continue
             cur.append((m, sh))
-        elif m.kind != "SPINDLE":                              # a dwell, a tool change or a pause: the machine stops
+        elif m.kind != "SPINDLE" or m.dur > 0:                 # a dwell, a tool change, a pause or a run-up: it stops
             if cur:
                 runs.append(cur)
                 cur = []

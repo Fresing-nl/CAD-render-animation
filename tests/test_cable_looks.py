@@ -962,3 +962,13 @@ def test_served_band_spiral_formula():
     assert CL.served_props(0.12)[CL.LOOK][0] == 1.0
     assert np.array_equal(CL.bands(s, 0.0, None, None, phi=0.9), CL.bands(s, 0.0, [1.0, 0, 0.035, 3.0],
                                                                           [2.0, 0.03, 0.35, -1.0], phi=0.9))
+
+
+def test_pure_black_marker_bands_stay_black():
+    """Task 0426 (0414 G6): a colour of (0, 0, 0) would read as "missing" – the library's – in the nodes and the page."""
+    p = CL.served_props(0.2, band_rgb=(0.0, 0.0, 0.0), yarn_rgb=(0.0, 0.0, 0.0))
+    for key in (CL.BAND_RGB, CL.YARN_RGB):
+        assert all(v >= 1e-6 for v in p[key]) and max(p[key]) < 1e-5            # still black
+        assert CL.served_props(0.2, band_rgb=(0.0, 0.5, 0.0))[CL.BAND_RGB] == [0.0, 0.5, 0.0]   # other colours as given
+        assert sum(v * v for v in p[key]) > 1e-12                               # the page's "given" test
+        assert math.sqrt(sum(v * v for v in p[key])) > 1e-6                     # the nodes' "given" test

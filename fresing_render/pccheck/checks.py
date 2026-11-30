@@ -95,6 +95,26 @@ def _check(cond: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+def _web_page(path: str, browser: str, query: str, seconds: float = 90.0) -> dict:
+    """Task 0430 (0414 point 22a, 0062's follow-up): a web 3D page opened in this PC's Edge or Chrome without a window
+    (``web3d_env.read_page``, which itself opens a page still loading once more with a longer clock). Strict: a browser
+    that gives no answer, a page without WebGL, a page with an error or still loading fails the line with a plain
+    reason – they were "not counted" and the line passed. Only a PC without Edge or Chrome skips the page (the
+    caller says so)."""
+    from ..core import web3d_env as env
+    name = os.path.basename(browser)
+    try:
+        got = env.read_page(path, browser, query, seconds=seconds)
+    except RuntimeError as exc:
+        raise RuntimeError(f"{name} without a window gave no answer: {exc}") from None
+    state = got["state"]
+    _check(not (state.startswith("error") and re.search(r"webgl|context|swiftshader", state, re.I)),
+           f"{name} without a window has no WebGL for the page ({state[:80]}): the page could not be checked")
+    _check(not state.startswith("error"), f"the page reports an error: {state}")
+    _check(state != "loading", "the page was still loading after a second, longer opening")
+    return got
+
+
 def _boom_joint(scene):
     """The crane's boom turns about its pin (picked like a click on the pin's round face), + turns it up; the
     luffing cylinder follows it (task 0122). The same joint as the test tour's."""
@@ -1037,7 +1057,8 @@ def looks_marine(ctx):
 
 @line("looks.finishes", "Finishes: knurls, spun, plates, blasted, grains", "0.2.229",
       what="The finishes test model (23 sample parts and a headphone-like set) with every finish: a knurled knob gets "
-           "its face data (its round face, a whole number of teeth, its end faces), the far-away fade follows the "
+           "its face data (its round face, a whole number of teeth, its end faces), the grille disc has holes on its "
+           "faces and none on its round side, the far-away fade follows the "
            "camera; a close-up of the headset's right-hand cup rendered small (processor, draft): judge the knurled "
            "knob, the spun cap, the blue cross-hatch cup and the leather cushion")
 def looks_finishes(ctx):
@@ -1061,6 +1082,12 @@ def looks_finishes(ctx):
     _check((k == 1).any() and (k == 2).any(), "the knob's round face or its end faces were not found")
     radius = float(np.median(r[k == 1]))
     _check(abs(radius - 0.010) < 0.0003, f"the knob's round face has radius {radius * 1000:.2f} mm, not 10 mm")
+    grille = parts["DISC GRILLE"].data                     # task 0432: holes on its 1 mm faces, none on its round side
+    _check(finishes.has_faces(grille), "the grille disc has no face data")
+    t = np.empty(len(grille.polygons), np.float32)
+    grille.attributes["fr_sht"].data.foreach_get("value", t)
+    _check((t == -1).any() and (np.abs(t - 0.001) < 3e-5).any(),
+           "the grille disc's 1 mm faces and its round side were not told apart (holes on its side)")
     cam = tour.marine_camera(scene, 0.0, name="Finishes close-up")
     from mathutils import Vector
     knob_ob = next(ob for ob in build.iter_parts(scene) if ob.get(build.PROP_NAME) == "HEADSET KNOB")
@@ -3301,6 +3328,55 @@ def project_reopen(ctx):
     return f"{size:.1f} MB"
 
 
+@line("project.in_use_save", "Never save over a colleague's open project", "0.2.299",
+      what="A project with a colleague's fresh in-use file: the app's Save is refused with the colleague's name, "
+           "Blender's own save fails and leaves the file as it was, Save As works")
+def project_in_use_save(ctx):
+    import json
+    import time
+
+    import bpy
+
+    from ..blender import project_lock
+    ctx.fresh(CRANE_A)
+    folder = os.path.join(ctx.work, "Shared é")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "PC check colleague.blend")
+    mine = os.path.join(folder, "PC check colleague (mine).blend")
+    for p in (mine, mine + ".inuse"):
+        if os.path.exists(p):
+            os.remove(p)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    now = time.time()
+    with open(project_lock.lock_path(path), "w", encoding="utf-8") as fh:
+        json.dump({"user": "anna.berg", "computer": "WS-07", "pid": 4242, "since": now - 600, "heartbeat": now}, fh)
+    st = os.stat(path)
+    before = (st.st_size, st.st_mtime_ns)
+    bpy.data.objects.new("PC check change", None)
+    was = project_lock.GUARD_IN_BACKGROUND[0]
+    project_lock.GUARD_IN_BACKGROUND[0] = True          # the PC check may run in a background Blender
+    try:
+        _check(bpy.ops.fresing.save("EXEC_DEFAULT") == {"CANCELLED"}, "Save wrote over a colleague's open project")
+        _check(bpy.context.scene.fresing.last_message.startswith("In use by anna.berg"),
+               "the refusal does not say who has the project open")
+        try:
+            bpy.ops.wm.save_mainfile()
+            wrote = True
+        except RuntimeError:
+            wrote = False
+        st = os.stat(path)
+        _check(not wrote and (st.st_size, st.st_mtime_ns) == before,
+               "Blender's own save wrote over a colleague's open project")
+        _check(not os.path.exists(path + "@"), "the folder that stopped Blender's save was left behind")
+        bpy.ops.wm.save_as_mainfile(filepath=mine)
+        _check(os.path.isfile(mine), "Save As did not work while a colleague has the project open")
+    finally:
+        project_lock.GUARD_IN_BACKGROUND[0] = was
+        project_lock._unguard()
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "Save refused, Blender's save refused, Save As works"
+
+
 @line("project.newer", "A project from a newer app is only looked at", "0.2.264",
       what="A project stamped by a newer Fresing Render opens with a plain message; Save is refused, Blender's own "
            "save keeps the newer file aside first, and no backup is made of it")
@@ -4041,16 +4117,8 @@ def web3d_small(ctx):
     if not browser:
         return f"{out['text']}; {pics}; no Edge or Chrome on this PC: the page was not opened"
     t = 0.9
-    try:
-        got = env.read_page(out["html"], browser, f"auto=0&frames=2&t={t}&places=1", seconds=90)
-    except RuntimeError as exc:
-        return f"{out['text']}; {pics}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return f"{out['text']}; {pics}; no WebGL in the browser without a window; not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
+    got = _web_page(out["html"], browser, f"auto=0&frames=2&t={t}&places=1")
     places = got.get("places") or {}
-    _check(got["state"] != "loading", "the page gave no places of its parts: still loading after a second, longer "
-                                      "opening")
     _check(places, f"the page gave no places of its parts ({got['state'][:60]})")
     n = node[slide.name]
     here = np.array(places[str(n)], np.float64)
@@ -4112,14 +4180,7 @@ def web3d_film(ctx):
         return f"{text}; no Edge or Chrome on this PC: the page was not opened"
     for frame, want in ((13, 13), (k - 0.5, k - 1)):
         query = f"auto=0&frames=2&film=1&paused=1&time={frame / dec['fps']:.6f}"
-        try:
-            got = env.read_page(out["html"], browser, query, seconds=90)
-        except RuntimeError as exc:
-            return f"{text}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return f"{text}; no WebGL in the browser without a window; not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+        got = _web_page(out["html"], browser, query)
         fs = (got.get("player") or {}).get("film")
         _check(fs and fs.get("on"), f"the page did not open in the Film ({got['state'][:60]})")
         off = float(np.linalg.norm(np.array(fs["camPos"]) - pos[want]))
@@ -4196,14 +4257,7 @@ def web3d_lead_motions(ctx):
     browser = env.find_browser()
     if not browser:
         return f"{text}; no Edge or Chrome on this PC: the page was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50", seconds=90)
-    except RuntimeError as exc:
-        return f"{text}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return f"{text}; no WebGL in the browser without a window; not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+    got = _web_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50")
     ls = (got.get("player") or {}).get("lead") or {}
     _check(ls.get("on") and (got.get("player") or {}).get("paused"), "the slider did not pause the animation")
     want_v = lead.joint_values(block["motions"], [50.0, 0.0, 0.0], [1, 0, 0])
@@ -4246,20 +4300,9 @@ def _player_check(page_path: str, ctx) -> str:
         fh.write(env.page_html("Player check", g.glb(), st, animated=True))
     found = []
     for path in (page_path, moving):
-        got = None
-        for _try in range(2):                   # a busy PC: the browser may stop before the page is ready
-            try:
-                got = env.read_page(path, browser, "selftest=1", seconds=90)
-            except RuntimeError as exc:
-                return f"{os.path.basename(browser)} gave no answer ({exc}); not counted"
-            if got.get("selftest") or got["state"].startswith("error"):
-                break
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return f"no WebGL in the browser without a window ({got['state'][:80]}); not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        if not got.get("selftest"):
-            return (f"the player gave no answer in {os.path.basename(browser)} without a window (page: "
-                    f"{got['state'][:40]}); not counted")
+        got = _web_page(path, browser, "selftest=1")      # task 0430: once, and strict (it tried twice)
+        _check(got.get("selftest"), f"the player gave no answer in {os.path.basename(browser)} without a window "
+                                    f"(page: {got['state'][:40]})")
         r = dict(got["selftest"], tools=got.get("tools"))
         _check(r.get("menu"), "the page's settings menu did not open")
         _check(r.get("help") and r.get("link"), "the page's keys help or its link to the view does not work")
@@ -4335,16 +4378,10 @@ def web3d_moving(ctx):
     note = f"{out['text']}; 4 cables and ropes move with their looks, at most {worst * 1000:.1f} mm from the app"
     browser = env.find_browser()
     if browser and out.get("html"):
-        try:
-            got = env.read_page(out["html"], browser, "auto=0&frames=2&t=4&tubes=1", seconds=120)
-        except RuntimeError as exc:
-            return note + f"; the page gave no answer ({exc}); not counted"
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return note + "; no WebGL in the browser without a window: not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        if got.get("tubes") is not None:
-            _check(len(got["tubes"]) == 4, f"the page draws {len(got['tubes'])} cables (4 in the file)")
-            note += "; the page draws all 4"
+        got = _web_page(out["html"], browser, "auto=0&frames=2&t=4&tubes=1", seconds=120)
+        _check(got.get("tubes") is not None, "the page gave no cables back (tubes=1)")
+        _check(len(got["tubes"]) == 4, f"the page draws {len(got['tubes'])} cables (4 in the file)")
+        note += "; the page draws all 4" + env.tries_note(got)
     return note
 
 
@@ -4391,16 +4428,9 @@ def web3d_under(ctx):
     browser = env.find_browser()
     if not browser:
         return note + "; no Edge or Chrome on this PC: the page itself was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=3&t=4", seconds=120)
-    except RuntimeError as exc:
-        return note + f"; the page gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return note + "; no WebGL in the browser without a window: not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
+    got = _web_page(out["html"], browser, "auto=0&frames=3&t=4", seconds=120)
     pl = got.get("player") or {}
     under = pl.get("under") or {}
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
     _check(under.get("under") and under.get("cut") and under.get("ground") and under.get("dive"),
            f"the page does not show the seabed, the box, the soil or the camera under water: {under}")
     _check("under" in (pl.get("items") or []) and "dive" in (pl.get("items") or []),
@@ -4413,7 +4443,9 @@ def web3d_under(ctx):
            "pickled, aluminium, ground flush) saved as a web 3D model: every bead takes its look baked as a strip "
            "along the weld – its ripples as a normal picture –, the heat zones go on the page as see-through strips "
            "with their tint, a painted heat zone that shows nothing stays off; opened in Edge or Chrome without a "
-           "window, the page draws the beads and the heat zones with the app's colours (its tone curve 'app')")
+           "window, the page draws the beads and the heat zones with the app's colours (its tone curve 'app'); "
+           "task 0382: each heat zone fades out at an open seam's ends, and the page's studio light has its sun "
+           "taken out of the light picture with a soft shadow")
 def web3d_welds(ctx):
     from ..blender import web3d, welds
     from ..core import web3d as core
@@ -4440,19 +4472,17 @@ def web3d_welds(ctx):
     browser = env.find_browser()
     if not browser:
         return note + "; no Edge or Chrome on this PC: the page itself was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=3", seconds=120)
-    except RuntimeError as exc:
-        return note + f"; the page gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return note + "; no WebGL in the browser without a window: not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+    got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=120)
     pl = got.get("player") or {}
     wp = pl.get("welds") or {}
     _check(wp.get("beads", 0) >= len(beads) and wp.get("heat", 0) >= len(tinted),
            f"the page draws {wp} (the file has {len(beads)} weld looks, {len(heat)} heat zones)")
     _check(pl.get("tone") == "app", f"the page's tone curve is {pl.get('tone')!r}, not the app's")
+    _check(wp.get("faded", 0) == wp.get("heat", 0),
+           f"{wp.get('faded', 0)} of {wp.get('heat', 0)} heat zones fade out at an open seam's ends (task 0382)")
+    sl = pl.get("sunLight") or {}
+    _check(sl.get("env") == "picture" and 0.0 < sl.get("shadow", 1.0) < 0.6,
+           f"the page's studio light: {sl} – wanted the light picture and a soft shadow (task 0382)")
     return note + "; the page draws them" + env.tries_note(got)
 
 
@@ -4559,18 +4589,11 @@ def web3d_surroundings(ctx):
     browser = env.find_browser()
     if browser:
         t0 = time.perf_counter()
-        try:
-            state = env.open_headless(out["html"], browser, seconds=45)
-        except RuntimeError as exc:
-            state = f"no answer ({exc})"
-        if state.startswith("error") and re.search(r"webgl|context|swiftshader", state, re.I):
-            state = f"no WebGL in the browser without a window ({state[:80]})"      # the browser's, not the page's
-        _check(not state.startswith("error"), f"the page reports an error in {os.path.basename(browser)}: {state}")
-        if state.startswith("ready"):
-            ctx.metric("browser", time.perf_counter() - t0, "s")
-            note = f"opened without a window in {os.path.basename(browser)}: {state}"
-        else:
-            note = f"{os.path.basename(browser)} gave no answer in time ({state}); not counted"
+        got = _web_page(out["html"], browser, "auto=0&frames=5", seconds=45)       # task 0430: strict
+        state = got["state"]
+        _check(state.startswith("ready"), f"the page did not get ready in {os.path.basename(browser)}: {state[:80]}")
+        ctx.metric("browser", time.perf_counter() - t0, "s")
+        note = f"opened without a window in {os.path.basename(browser)}: {state}" + env.tries_note(got)
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
@@ -7029,6 +7052,155 @@ def settings_keys(ctx):
         p.key_changes = was
         lock.refresh_keys()
     return f"{len(rows)} keys in {len(groups)} groups; {len(own)} Fresing keys; a change, a clash and Reset work"
+
+
+@line("assets.pack", "Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the "
+      "switch for new projects", "0.2.294",
+      what="A small made-up pack is put where the app looks for one: Settings > Assets draws it with its version, size, "
+           "place and licence, Check the pack reads every file and passes, a changed file is found, the switch decides "
+           "what a new project starts with, and with no pack the page says so and the app still works (the pack of "
+           "your own PC is never touched)")
+def assets_pack(ctx):
+    import os
+    import shutil
+    import time
+
+    import bpy
+
+    from ..blender import assets, ops_assets, prefs, ui_settings
+    from ..core import assets_pack as ap
+    from ..core import assets_view as view
+    from . import assets_test_pack as tp
+    _check("assets" in ui_settings.KEYS, "the tab Assets is not in Fresing Settings")
+    p = prefs.get()
+    _check(p is not None and hasattr(p, "assets_use"), "the switch for new projects is missing")
+    _check(hasattr(bpy.ops.fresing, "assets_check"), "the button Check the pack is missing")
+    was_env, was_switch = os.environ.get(ap.ENV), p.assets_use
+    folder = os.path.join(ctx.work, "assets pack é", ap.FOLDER)
+    empty = os.path.join(ctx.work, "assets none")
+    try:
+        os.makedirs(empty, exist_ok=True)
+        tp.make(folder, "1.0.0")
+        os.environ[ap.ENV] = folder
+        assets.forget()
+        ops_assets.reset()
+        reg = assets.registry()
+        _check(reg.pack is not None and reg.version == "1.0.0", "the test pack was not found")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        rows = dict(view.facts(reg.found))
+        _check(rows["Version"] == "1.0.0" and rows["Place"] == folder and rows["Licence"], f"facts: {rows}")
+        _check(os.path.isfile(view.licence_path(reg.found)), "the licence file is not there")
+        t0 = time.time()
+        good = ops_assets.check_now()
+        took = time.time() - t0
+        _check(ops_assets.STATE["ok"] is True, f"Check the pack: {good}")
+        p.assets_use = True
+        _check(assets.new_source(reg) == "pack", "a new project does not start with the pack")
+        p.assets_use = False
+        _check(assets.new_source(reg) == "code", "the switch does not stop the pack for new projects")
+        p.assets_use = True
+        bad = os.path.join(ctx.work, "assets pack changed", ap.FOLDER)
+        shutil.copytree(folder, bad)
+        rel = next(r for r in sorted(reg.pack.files) if r.endswith(".blend"))
+        with open(os.path.join(bad, rel), "ab") as fh:
+            fh.write(b"x")
+        os.environ[ap.ENV] = bad
+        assets.forget()
+        _check(ops_assets.check_now().find(rel) >= 0 and ops_assets.STATE["ok"] is False,
+               "a changed file was not found by Check the pack")
+        os.environ[ap.ENV] = empty
+        assets.forget()
+        ops_assets.reset()
+        _check(assets.registry().pack is None and "assets" in ui_settings.draw_all(bpy.context),
+               "with no pack the page does not draw")
+        _check(assets.new_source() == "code", "with no pack a new project does not use the built-in looks")
+    finally:
+        p.assets_use = was_switch
+        if was_env is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = was_env
+        assets.forget()
+        ops_assets.reset()
+    return f"{rows['Version']}, {rows['Size']}; checked in {took:.1f} s; a changed file found; the switch and no pack work"
+
+
+@line("assets.update", "Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the "
+      "next start", "0.2.295",
+      what="A made-up pack 1.0.0 is put into a test install folder and a made-up 1.1.0 into a test update folder (as an "
+           "IT department's approved one): Updates offers 1.1.0 with its size, Download fetches it and checks every "
+           "file, nothing changes until the next start, then it is put in place with a file of your own kept; a "
+           "damaged download is refused and changes nothing (the pack of your own PC is never touched)")
+def assets_update(ctx):
+    import json
+    import os
+    import time
+    import zipfile
+
+    import bpy
+
+    from ..blender import assets, assets_install as bai, ui_settings
+    from ..core import assets_install as ai
+    from ..core import assets_pack as ap
+    from . import assets_test_pack as tp
+    _check(hasattr(bpy.ops.fresing, "assets_download"), "the button Download is missing")
+    base = os.path.join(ctx.work, "assets update é")
+    inst = os.path.join(base, "FresingRender")
+    approved = os.path.join(base, "approved folder")
+    os.makedirs(inst, exist_ok=True)
+    os.makedirs(approved, exist_ok=True)
+    zips = {}
+    for v in ("1.0.0", "1.1.0"):
+        src = os.path.join(base, "made " + v, ap.FOLDER)
+        tp.make(src, v)
+        zips[v] = ai.write_zip(src, os.path.join(approved if v == "1.1.0" else base, f"FresingAssets-{v}.zip"))
+    with zipfile.ZipFile(zips["1.0.0"]) as zf:
+        zf.extractall(inst)                                  # what Install.bat leaves
+    with open(os.path.join(inst, ap.FOLDER, "my notes.txt"), "w", encoding="utf-8") as fh:
+        fh.write("mine")
+    with open(os.path.join(approved, ai.LISTING), "w", encoding="utf-8") as fh:
+        json.dump(ai.listing_from_pin(ai.pin_for(zips["1.1.0"], "1.1.0")), fh)
+    index = os.path.join(approved, "index.json")
+    with open(index, "w", encoding="utf-8") as fh:
+        fh.write('{"version": "v1", "data": []}')
+    saved = {k: os.environ.get(k) for k in (ap.ENV,)}
+    keep = (dict(bai.STATE), dict(bai.DL), bai.TEST["install_dir"], bai.download_dir)
+    try:
+        os.environ.pop(ap.ENV, None)
+        bai.TEST["install_dir"] = inst
+        bai.STATE.update(company={"folder": "", "update": True, "badge": ""}, swap={}, check={"state": "idle"})
+        bai.download_dir = lambda: os.path.join(base, "download")
+        offer = bai.check(index)
+        _check(offer["state"] == "available" and offer["version"] == "1.1.0", f"no pack update offered: {offer}")
+        bai.STATE["check"] = offer
+        _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+        bad = dict(offer, listing=dict(offer["listing"], sha256="0" * 64))
+        bai.STATE["check"] = bad
+        bai.start_download(blocking=True)
+        _check("checksum" in (bai.DL.get("error") or "") and not ai.staged(inst),
+               f"a damaged download was not refused: {bai.DL.get('error')}")
+        bai.STATE["check"] = offer
+        t0 = time.time()
+        bai.start_download(blocking=True)
+        took = time.time() - t0
+        _check(not bai.DL.get("error") and ai.staged(inst) == "1.1.0", f"Download: {bai.DL.get('error')}")
+        _check(bai.installed() == "1.0.0", "the pack changed before the next start")
+        res = bai.swap_at_start()
+        _check(res.get("state") == "swapped" and bai.installed() == "1.1.0", f"the swap at the start: {res}")
+        _check(os.path.isfile(os.path.join(inst, ap.FOLDER, "my notes.txt")), "a file of your own was not kept")
+        _check(bai.check(index)["state"] == "none", "the same pack is offered again")
+    finally:
+        bai.STATE.clear()
+        bai.STATE.update(keep[0])
+        bai.DL.clear()
+        bai.DL.update(keep[1])
+        bai.TEST["install_dir"] = keep[2]
+        bai.download_dir = keep[3]
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+        assets.forget()
+    return f"1.1.0 offered, downloaded and checked in {took:.2f} s, put in place at the start; a damaged one refused"
 
 
 @line("app.windows", "Function windows: Make a crane and the other forms in a window of their own", "0.2.217",
