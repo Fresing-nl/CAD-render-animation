@@ -1,6 +1,6 @@
 # 0468 – Study: on a big model an action touches only the parts it affects (a joint took 7 min) + what can go multi-core
 
-**Who:** worker · **Status:** open – can start (findings only) · **Branch:** the session's own (e.g.
+**Who:** worker · **Status:** running (findings only) · **Branch:** the session's own (e.g.
 `task/0468-study-big-model-actions`)
 **Started by:** lead, 1 Dec 2026 (owner 00:26) · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0468-study-big-model-actions.md` (this file's report), `tasks/0468/` (prototype scripts,
