@@ -9,6 +9,9 @@ the pick – the lock went off and the part selected before was selected again. 
 * a click on a part, A (select all): nothing selected; a part made clickable by a script, then clicked: taken back;
 * X, Delete, Shift+X, Shift+Delete and Tab with the mouse on a part: swallowed by the lock, every object still there,
   still in Object Mode; the 3D view's Object menu > Delete deletes nothing;
+* task 0421: Shift+F7 / F4 / F11 / F12, Ctrl+G, Ctrl+L, Shift+S, F9, T, N, Ctrl+Space and F11 leave the window as it
+  is; Shift+H / Alt+H / H are the app's view-only hide on the part under the mouse; parts hidden by Blender's own hide
+  come back at Alt+H, helpers stay hidden;
 * Workspace > Full access: a click selects the part and Delete deletes it, as before.
 
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
@@ -247,6 +250,110 @@ def s_keys():
             log("Object > Delete refused:", str(exc).splitlines()[0])
     check("Client view: the Object menu's Delete deletes nothing", len(bpy.context.scene.objects) == S["count"],
           f"{len(bpy.context.scene.objects)} of {S['count']} objects")
+    return 0.3
+
+
+# task 0421 (hunt 10 rows 13, 20): stray Blender keys leave the Client view's window as it is
+STRAY = (("F7", {"shift": True}), ("F4", {"shift": True}), ("F11", {"shift": True}), ("F12", {"shift": True}),
+         ("G", {"ctrl": True}), ("L", {"ctrl": True}), ("S", {"shift": True}), ("F9", {}), ("T", {}), ("N", {}),
+         ("SPACE", {"ctrl": True}), ("F11", {}))
+
+
+def _layout():
+    win, area, _region = view()
+    sp = area.spaces.active
+    return ([a.type for a in win.screen.areas], len(bpy.data.collections), len(bpy.context.window_manager.windows),
+            sp.show_region_toolbar, sp.show_region_ui, bool(win.screen.show_fullscreen))
+
+
+@step
+def s_stray_start():
+    S["layout"] = _layout()
+    S["sw0"] = mod("blender.lock").SWALLOWED[0]
+    S["stray"] = 0
+    return 0.2
+
+
+def _stray():
+    k, m = STRAY[S["stray"]]
+    press(k, **m)
+    S["stray"] += 1
+    return 0.5
+
+
+for _n in range(len(STRAY)):
+    step(lambda: _stray())
+
+
+@step
+def s_stray_check():
+    lock = mod("blender.lock")
+    n = lock.SWALLOWED[0] - S["sw0"]
+    check("Client view: Shift+F7 / F4 / F11 / F12, Ctrl+G, Ctrl+L, Shift+S, F9, T, N and Ctrl+Space are swallowed",
+          n == len(STRAY) - 1, f"{n} of {len(STRAY) - 1}")
+    now = _layout()
+    check("Client view: after the stray keys the main view is still the 3D view, no collection or window added, the "
+          "left panel and the side panel as they were, nothing maximised (F11 before a render opened no window)",
+          now == S["layout"], f"{now} – before {S['layout']}")
+    return 0.2
+
+
+def _parts():
+    sc = bpy.context.scene
+    return [o for o in sc.objects if o.get("fr_kind") in ("part", "assembly")]
+
+
+def _shown_parts():
+    return sum(1 for o in _parts() if not o.hide_get())
+
+
+@step
+def s_shift_h():
+    S["all"] = _shown_parts()
+    S["helpers"] = sorted(o.name for o in bpy.context.scene.objects
+                          if o.get("fr_kind") not in ("part", "assembly") and o.hide_get())
+    press("H", shift=True)
+    return 0.6
+
+
+@step
+def s_shift_h_done():
+    shown = _shown_parts()
+    check("Client view: Shift+H with the mouse on the boom shows only the boom (in the view only)",
+          not boom().hide_get() and 0 < shown < S["all"] and not boom().hide_render,
+          f"{shown} of {S['all']} parts shown")
+    press("H", alt=True)
+    return 0.6
+
+
+@step
+def s_alt_h_done():
+    helpers = sorted(o.name for o in bpy.context.scene.objects
+                     if o.get("fr_kind") not in ("part", "assembly") and o.hide_get())
+    check("Client view: Alt+H shows every part again, no helper object shows", _shown_parts() == S["all"]
+          and helpers == S["helpers"], f"{_shown_parts()} of {S['all']}; helpers {len(helpers)} of {len(S['helpers'])}")
+    press("H")
+    return 0.6
+
+
+@step
+def s_h_done():
+    check("Client view: H hides the part under the mouse in the view only", boom().hide_get()
+          and not boom().hide_render and _shown_parts() < S["all"], f"{_shown_parts()} of {S['all']}")
+    for o in _parts():                     # a project saved empty by Blender's own Shift+H (before 0421)
+        o.hide_set(True)
+    win, _area, region = view()
+    x, y = region.x + 40, region.y + 40   # Alt+H over empty space
+    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+    win.event_simulate(type="H", value="PRESS", x=x, y=y, alt=True)
+    win.event_simulate(type="H", value="RELEASE", x=x, y=y, alt=True)
+    return 0.6
+
+
+@step
+def s_emptied_done():
+    check("Client view: every part hidden by Blender's own hide – Alt+H (Show all) brings them all back",
+          _shown_parts() == S["all"], f"{_shown_parts()} of {S['all']}")
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Full access")
     return 1.0
