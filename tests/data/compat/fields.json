@@ -2439,6 +2439,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCnc.spindle_runup": {
+   "default": 3.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCnc.station": {
    "default": 1,
    "file": "blender/props.py",
@@ -11245,7 +11251,8 @@
   },
   "fr_fade": {
    "files": [
-    "blender/fade.py"
+    "blender/fade.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -12073,6 +12080,12 @@
    ],
    "kind": "derived"
   },
+  "fr_learn_more": {
+   "files": [
+    "blender/ops_learning.py"
+   ],
+   "kind": "name"
+  },
   "fr_len": {
    "files": [
     "blender/paths_riders.py"
@@ -12467,6 +12480,7 @@
    "files": [
     "blender/build.py",
     "blender/cameras.py",
+    "blender/kinds.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
     "blender/ui_lifting.py",
@@ -12897,6 +12911,12 @@
    "files": [
     "blender/coolant.py",
     "blender/liquid.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_runup_v": {
+   "files": [
+    "blender/gcode.py"
    ],
    "kind": "derived"
   },
