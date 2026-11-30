@@ -33,8 +33,9 @@ VIEW_MARK = "fr_view_camera"            # on the temporary camera object: a left
 def busy_line(scene) -> str:
     """Why Render this view cannot start now ("" when it can)."""
     from . import queue
-    if bpy.app.is_job_running("RENDER"):
-        return "A render is already running: wait for it, then press Render this view again"
+    if bpy.app.is_job_running("RENDER") or ops_main.running():
+        return ("A render is already running: wait for it (or stop it – Esc over the picture, or ✕ beside "
+                "\"Rendering…\"), then press Render this view again")
     job = queue.busy_job(scene)
     if job:
         return f"The {job} is running: Render this view when it is done (or Cancel it first)"
@@ -214,6 +215,18 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         undo(context.scene, self._state or {})
         self._state = None
 
+    def _after(self, scene):
+        """Task 0444: the render goes on after this operator returned – the scene's camera is put back when it ended
+        (saved or stopped), by the render's timer."""
+        state, name = self._state or {}, scene.name
+        self._state = None
+
+        def put_back():
+            sc = bpy.data.scenes.get(name)
+            if sc is not None:
+                undo(sc, state)
+        return put_back
+
     def execute(self, context):
         scene = context.scene
         line = busy_line(scene)
@@ -231,22 +244,9 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         except Exception:
             self._done(context)
             raise
-        if "RUNNING_MODAL" not in result:
+        if not self._handed_over:                        # rendered at once (background) or did not start
             self._done(context)
         return result
-
-    def modal(self, context, event):
-        try:
-            result = super().modal(context, event)
-        except Exception:
-            self._done(context)
-            raise
-        if "FINISHED" in result or "CANCELLED" in result:
-            self._done(context)
-        return result
-
-    def cancel(self, context):
-        self._done(context)
 
 
 CLASSES = (FRESING_OT_render_view,)

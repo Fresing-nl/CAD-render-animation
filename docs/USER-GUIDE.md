@@ -4989,13 +4989,22 @@ warnings ("Build put back from the start scene 'Overview': Vessel speed 6 kn →
    1:1, Social story 9:16, Web banner 3:1), for print (Brochure A4, Flyer A5, Poster A3 and A2, US
    Letter) or **Custom size**.
 2. **Size** for screen formats; **Resolution** (150 or 300 dpi) and **Bleed** for print; and
-   **Orientation**. The line under it shows the size in pixels.
+   **Orientation**. The line under it shows the size in pixels – the size that is saved: at **Draft** it says
+   "1920 × 1080 px – Draft saves half: 960 × 540".
 3. **Quality**: **Draft** (quick check, half size), **Preview**, **Final** (clean) or **Best** (very
    clean, slow).
 4. **Live preview** (top left, on the [left panel](#left-panel)) shows real materials and light in the view; click
    again to switch it off. Use it to judge light and colours before you render.
-5. **Render image**. A render window shows the picture building up; it is saved by itself. **Open**
-   and **Show in folder** appear under the button.
+5. **Render image**. A render window shows the picture building up; it is saved by itself. The line under the button
+   – and the right end of the bar at the bottom of the window – says how long it still takes ("about 6 min left")
+   once the first samples are done. **Open** and **Show in folder** appear under the button. When a project is not
+   saved yet the line says "Saved to Pictures\Fresing Render (the project is not saved yet)".
+
+**Stop a picture:** press **Esc** with the mouse over the picture, or click the **✕** beside
+"Rendering… n %" at the bottom of the window. The line then says "Stopped – nothing saved": a stopped picture is never
+saved as if it were done. The app takes clicks again at once. **Make > Picture** says before you start what you get
+and how long it should take ("Final, 1920 × 1080 – about 6 min (from your last picture)"; the time shows once this PC
+has rendered a picture), with **Draft first look** for a quick half-size picture first.
 
 **Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
 files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the

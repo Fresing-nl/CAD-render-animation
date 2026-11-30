@@ -1578,7 +1578,9 @@ class FRESING_OT_open_file(bpy.types.Operator):
         if not self.path or not os.path.exists(self.path):
             self.report({"WARNING"}, "The file is not there any more")
             return {"CANCELLED"}
-        files.open_path(self.path)
+        msg = files.open_path(self.path)              # task 0444: a plain line when no program opens it
+        if msg:
+            self.report({"WARNING"}, msg)
         return {"FINISHED"}
 
 
@@ -1594,7 +1596,9 @@ class FRESING_OT_show_in_folder(bpy.types.Operator):
         if not self.path or not os.path.exists(self.path):
             self.report({"WARNING"}, "The file is not there any more")
             return {"CANCELLED"}
-        files.show_in_folder(self.path)
+        msg = files.show_in_folder(self.path)
+        if msg:
+            self.report({"WARNING"}, msg)
         return {"FINISHED"}
 
 

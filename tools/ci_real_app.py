@@ -78,7 +78,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
               "move": 27, "importagain": 18, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 43,
-              "leadmotions": 27, "materials": 28, "projectlock": 19}
+              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -110,10 +110,16 @@ GROUPS = {
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions"],   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
-                 "callouts", "importagain", "place", "copy", "names", "materials", "measure", "menus"],
+                 "callouts", "importagain", "place", "copy", "names", "materials", "measure", "menus",
+                 "renderstop"],   # renderstop: task 0444 (~2 min: a second app with real X events)
 }
 
 TESTS = {
+    "renderstop": ("Real app: a picture can be stopped – no Fresing modal operator on the render window; with REAL X "
+                   "events (xdotool, a child app without event simulation) Esc over the picture and a click on ✕ stop "
+                   "Blender's own render (the control), Render image and Render this view within 3 s; the line says "
+                   "\"Stopped – nothing saved\", no file; a Draft picture shows the time left and \"Saved to "
+                   "Pictures…\" (ui_test_render_stop.py)", "ui_test_render_stop.py", True),
     "projectlock": ("Real app: the project's in-use file goes at File > Quit – also with an unsaved change and during a "
                     "render, a colleague's file stays, after a crash the file stays and the 15-minute rule frees it "
                     "(ui_test_projectlock.py)", "ui_test_projectlock.py", True),

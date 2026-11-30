@@ -5,11 +5,14 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import bpy
+from bpy.app.handlers import persistent
 from bpy.props import EnumProperty, IntProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper, ImportHelper
 
+from ..core import render_time
 from ..core import rules as R
 from ..core.template import GroupLook, Scheme, Template
 from ..core.words import plural, verb
@@ -989,7 +992,11 @@ class FRESING_OT_preview(bpy.types.Operator):
         return {"FINISHED"}
 
 
-_RENDER_STATE: dict = {}
+# Task 0444: the app's render keeps no modal handler. Blender's Esc over the picture and the ✕ beside "Rendering…" stop
+# a render through Blender's own break check; a Fresing modal operator on the render window sat in front of
+# RENDER_OT_render (0439 row 1). The app waits with a timer (``_poll``) and Blender's render handlers instead.
+_RENDER_STATE: dict = {}      # what the render handlers saw: done / cancelled / the last stats line / the highest sample
+_JOB: dict = {}               # the still that renders now: its scene, files, device, start time, what to do after
 
 
 def _on_render_complete(scene, *args):
@@ -1000,11 +1007,153 @@ def _on_render_cancel(scene, *args):
     _RENDER_STATE["cancelled"] = True
 
 
+def _on_render_stats(*args):
+    """Blender's line of the render's state ("Remaining: 01:58:59.28 | Mem: 366M | Sample 2/2048"): kept for the time
+    left and to tell a stopped render ("… | Cancelled") from a finished one. Runs on the render's thread: only kept."""
+    text = next((a for a in args if isinstance(a, str)), "")
+    if text:
+        _RENDER_STATE["stats"] = text
+        st = render_time.read(text)
+        if st.sample >= 1:                               # the speed: time and sample of the first and the last sample
+            now = time.time()
+            _RENDER_STATE.setdefault("first", (now, st.sample))
+            _RENDER_STATE["last"] = (now, st.sample)
+
+
+_HANDLERS = (("render_complete", _on_render_complete), ("render_cancel", _on_render_cancel),
+             ("render_stats", _on_render_stats))
+
+
 def _remove_render_handlers():
-    for h, lst in ((_on_render_complete, bpy.app.handlers.render_complete),
-                   (_on_render_cancel, bpy.app.handlers.render_cancel)):
+    for name, h in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
         while h in lst:
             lst.remove(h)
+
+
+def _add_render_handlers():
+    _remove_render_handlers()
+    for name, h in _HANDLERS:
+        getattr(bpy.app.handlers, name).append(h)
+
+
+def running() -> bool:
+    """True while one of the app's stills renders (Render image, Render this view, Make > Picture)."""
+    return bool(_JOB) and bpy.app.timers.is_registered(_poll)
+
+
+def time_left_words() -> str:
+    """"about 6 min left" while a still renders (the status bar shows it beside Blender's "Rendering… n %"), else ''."""
+    if not running():
+        return ""
+    return render_time.left_words(render_time.read(_RENDER_STATE.get("stats", "")).remaining)
+
+
+def _redraw() -> None:
+    try:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                area.tag_redraw()
+    except (AttributeError, ReferenceError):
+        pass
+
+
+def _status_time(self, context):
+    """Appended to the status bar: the time left of the app's still, next to Blender's own "Rendering… n % ✕"."""
+    if not running():
+        return
+    words = time_left_words()
+    self.layout.label(text=(words[0].upper() + words[1:] + " – " if words else "") + "Esc or ✕ stops it", icon="TIME")
+
+
+@persistent
+def _on_load_pre(*_args):
+    """Another project is opened while a still renders: Blender stops the render; nothing is saved into the new one."""
+    if _JOB:
+        if bpy.app.timers.is_registered(_poll):
+            bpy.app.timers.unregister(_poll)
+        _end_job()
+
+
+def _poll():
+    """The timer that waits for the app's still (task 0444: instead of a modal handler)."""
+    try:
+        return _poll_step()
+    except Exception as exc:  # noqa: BLE001 - a timer that raises is gone for good: end the job and say why
+        import traceback
+        traceback.print_exc()
+        scene = bpy.data.scenes.get(_JOB.get("scene", ""))
+        if scene is not None:
+            render_note(scene, f"Could not save the render: {exc}")
+        _end_job()
+        return None
+
+
+def _end_job() -> None:
+    after = _JOB.get("after")
+    _remove_render_handlers()
+    _JOB.clear()
+    if after is not None:
+        try:
+            after()
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render: tidying after the render failed:", exc)
+    _redraw()
+
+
+def _poll_step():
+    scene = bpy.data.scenes.get(_JOB.get("scene", ""))
+    if scene is None:                                    # another project was opened meanwhile
+        _end_job()
+        return None
+    ended = _RENDER_STATE.get("done") or _RENDER_STATE.get("cancelled")
+    job = bpy.app.is_job_running("RENDER")
+    if not ended:
+        if not job:
+            _JOB["idle"] = _JOB.get("idle", 0) + 1       # no render job and no end: it never started (or was refused)
+            if _JOB["idle"] < 20:
+                return 0.5
+        else:
+            _JOB["idle"] = 0
+            st = render_time.read(_RENDER_STATE["stats"]) if _RENDER_STATE.get("stats") else None
+            text = render_time.running_words(_JOB.get("device", ""), st)
+            if st is not None and st.samples and scene.get("fr_render_note") != text:
+                render_note(scene, text)                 # written once sampling runs (the scene was read by then)
+                _redraw()
+            return 0.5
+    elif job:
+        return 0.5                                       # ended, but Blender still finishes its job (the denoiser …)
+    s = scene.fresing
+    st = render_time.read(_RENDER_STATE.get("stats", ""))
+    if _RENDER_STATE.get("cancelled") or not _RENDER_STATE.get("done") or st.cancelled:
+        # Esc ends with render_cancel, the ✕ in the status bar with render_complete and a "Cancelled" line: both are
+        # a stop – the half picture is not saved as if it were done
+        scene.render.film_transparent = s.background == "TRANSPARENT"
+        render_note(scene, "Stopped – nothing saved")
+        s.last_render = ""                               # the picture window must not name the earlier file as saved
+        _end_job()
+        return None
+    img = bpy.data.images.get("Render Result")
+    target, final = _JOB["target"], _JOB["final"]
+    try:
+        img.save_render(target, scene=scene)
+        render.finish_still(scene, s, target, final)
+    except Exception as exc:  # noqa: BLE001
+        render_note(scene, f"Could not save the render: {exc}")
+        _end_job()
+        return None
+    w, h = _JOB.get("size", (0, 0))
+    render.remember_speed(_JOB.get("device", ""), render_time.speed_of(
+        _JOB.get("t0", 0.0), _RENDER_STATE.get("first"), _RENDER_STATE.get("last"), w, h))
+    note = render.saved_note(final)
+    s.last_render = final
+    from . import locations
+    if locations.copy_also(scene, final):                # task 0272: "Also save a copy to"
+        note += " (and a copy to " + locations.also_name() + ")"
+    render_note(scene, note)
+    _fit_render_view(bpy.context)
+    _end_job()
+    return None
 
 
 def render_note(scene, text: str) -> None:
@@ -1034,15 +1183,21 @@ def _fit_render_view(context) -> None:
 
 class RenderStill:
     """Render image's work (task 0308: shared with Render this view, ``ops_render_view.py``): renders the active camera
-    at the Picture's settings, saves it, shows it."""
+    at the Picture's settings, saves it, shows it. Task 0444: starts Blender's render and returns; a timer (``_poll``)
+    saves the picture when it is done – no modal handler, so Esc and the ✕ stop it as in Blender."""
 
     quality: EnumProperty(items=[("draft", "Draft", ""), ("preview", "Preview", ""), ("final", "Final", ""),
                                  ("best", "Best", ""), ("SETTING", "From settings", "")], default="SETTING")
 
-    _timer = None
+    _handed_over = False         # True once the timer took the render over (the operator itself has returned)
 
     def _file(self, scene, s):
         """The file to save to (None: ``render.output_path``'s name). Render this view (task 0308) names its own."""
+        return None
+
+    def _after(self, scene):
+        """What to do when the render ended (saved or stopped): None, or a function. Render this view puts the scene's
+        camera back."""
         return None
 
     def _prepare(self, scene, s, quality):
@@ -1057,6 +1212,7 @@ class RenderStill:
         context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
         scene = context.scene
         s = scene.fresing
+        self._handed_over = False
         if scene.camera is None:
             self.report({"ERROR"}, "Add a camera first")
             return {"CANCELLED"}
@@ -1066,63 +1222,66 @@ class RenderStill:
             s.last_render = info["path"]
             self.report({"INFO"}, f"Saved {info['path']} ({info['seconds']} s, {info['device']})")
             return {"FINISHED"}
-        if bpy.app.is_job_running("RENDER"):
-            self.report({"WARNING"}, "A render is already running")
+        if bpy.app.is_job_running("RENDER") or running():
+            self.report({"WARNING"}, "A render is already running – Esc over the picture or ✕ beside "
+                                     "\"Rendering…\" stops it")
             return {"CANCELLED"}
         final, target, device = self._prepare(scene, s, quality)
-        self._final, self._target = final, target
         _RENDER_STATE.clear()
-        _remove_render_handlers()
-        bpy.app.handlers.render_complete.append(_on_render_complete)
-        bpy.app.handlers.render_cancel.append(_on_render_cancel)
-        render_note(scene, f"Rendering on {device}...")
-        bpy.ops.render.render("INVOKE_DEFAULT")
-        wm = context.window_manager
-        self._timer = wm.event_timer_add(0.5, window=context.window)
-        wm.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
-
-    def modal(self, context, event):
-        if event.type != "TIMER":
-            return {"PASS_THROUGH"}
-        if not (_RENDER_STATE.get("done") or _RENDER_STATE.get("cancelled")):
-            return {"PASS_THROUGH"}
-        if bpy.app.is_job_running("RENDER"):
-            return {"PASS_THROUGH"}
-        context.window_manager.event_timer_remove(self._timer)
-        _remove_render_handlers()
-        scene = context.scene
-        s = scene.fresing
-        if _RENDER_STATE.get("cancelled") or not _RENDER_STATE.get("done"):
-            scene.render.film_transparent = s.background == "TRANSPARENT"
-            render_note(scene, "Render cancelled")
-            self.report({"WARNING"}, "Render cancelled")
-            return {"CANCELLED"}
-        img = bpy.data.images.get("Render Result")
+        _add_render_handlers()
+        r = scene.render
+        _JOB.clear()
+        _JOB.update(scene=scene.name, final=final, target=target, device=device, t0=time.time(),
+                    size=(r.resolution_x * r.resolution_percentage // 100,
+                          r.resolution_y * r.resolution_percentage // 100))
+        render_note(scene, render_time.running_words(device, None))
         try:
-            img.save_render(self._target, scene=scene)
-            render.finish_still(scene, s, self._target, self._final)
-        except Exception as exc:
-            render_note(scene, f"Could not save the render: {exc}")
+            res = bpy.ops.render.render("INVOKE_DEFAULT")
+        except RuntimeError as exc:
+            _end_job()
+            render_note(scene, f"The render did not start: {exc}")
             self.report({"ERROR"}, scene["fr_render_note"])
             return {"CANCELLED"}
-        note = f"Saved {self._final}"
-        s.last_render = self._final
-        from . import locations
-        if locations.copy_also(scene, self._final):          # task 0272: "Also save a copy to"
-            note += " (and a copy to " + locations.also_name() + ")"
-        render_note(scene, note)
-        self.report({"INFO"}, note)
-        _fit_render_view(context)
+        if "CANCELLED" in res:
+            _end_job()
+            scene.render.film_transparent = s.background == "TRANSPARENT"
+            render_note(scene, "The render did not start")
+            return {"CANCELLED"}
+        _JOB["after"] = self._after(scene)
+        self._handed_over = True
+        if not bpy.app.timers.is_registered(_poll):
+            bpy.app.timers.register(_poll, first_interval=0.5)
         return {"FINISHED"}
 
 
 class FRESING_OT_render(RenderStill, bpy.types.Operator):
-    """Renders the picture of the active camera at the size and quality above and saves it.
-    Open it or show it in its folder in the box that appears below"""
+    """Renders the picture of the active camera at the size and quality above and saves it. Esc over the picture, or
+    the ✕ beside "Rendering…" at the bottom, stops it (nothing is saved then). Open it or show it in its folder in the
+    box that appears below"""
 
     bl_idname = "fresing.render"
     bl_label = "Render image"
+
+    @classmethod
+    def register(cls):
+        # task 0444: the time left next to Blender's "Rendering… n % ✕" (kept when quiet.py redraws the status bar)
+        if _status_time not in getattr(bpy.types.STATUSBAR_HT_header.draw, "_draw_funcs", ()):
+            bpy.types.STATUSBAR_HT_header.append(_status_time)
+        if _on_load_pre not in bpy.app.handlers.load_pre:
+            bpy.app.handlers.load_pre.append(_on_load_pre)
+
+    @classmethod
+    def unregister(cls):
+        try:
+            bpy.types.STATUSBAR_HT_header.remove(_status_time)
+        except (ValueError, AttributeError):
+            pass
+        while _on_load_pre in bpy.app.handlers.load_pre:
+            bpy.app.handlers.load_pre.remove(_on_load_pre)
+        if bpy.app.timers.is_registered(_poll):
+            bpy.app.timers.unregister(_poll)
+        _remove_render_handlers()
+        _JOB.clear()
 
 
 class FRESING_OT_open_folder(bpy.types.Operator):
