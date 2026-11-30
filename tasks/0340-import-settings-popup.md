@@ -393,7 +393,7 @@ under xvfb; "today" = `main` at 0.2.299):
   its look; test `test_a_part_types_group_keeps_its_own_look`), then unchanged. Changed as intended: `test_painted`.
   Changed and asked: the four invented weldment models (`test_weldment_cad_inventor`, `_b`, `test_weldment_gap_*`) –
   their steel parts carry a made-up dark grey (#6B6E73) no CAD program writes for bare steel, so the rule reads them as
-  painted dark grey, their tube, foot and bead body with them (one look; picture shown; owner's answer below). Run
+  painted dark grey, their tube, foot and bead body with them (one look; picture shown; owner: leave as is). Run
   again with the final code (after the review fixes, the reader read every file again): the same – 55 of 60 unchanged.
 - **An invented welding part painted in its welding assembly** (a weldment of 3 parts placed twice, the second
   occurrence RAL 2000, every solid bare S355J2's colour – Inventor's way): today both copies bare; now the painted copy
@@ -448,16 +448,20 @@ independent.py`, its own invented files made at test time): 28 failed at first. 
   level off shows in the update window.
 After the fixes: the tester's 80 – 79 pass, 1 marked as a known limit (below); my own 24 + 41; the two real-app tests (16 + 23 checks).
 
+*7. The owner's answers (30 Nov, click box, after the pictures):* **merge** (after the full GitHub run); the four
+invented weldment test models: **leave as is** (they now show grey paint; the rule stays as agreed); group names:
+**leave to 0287**.
+
 **Open points / follow-up tasks:**
-- **Group names in words → 0287** (the brief): paint groups keep today's "Colour #RRGGBB"; the window shows the words.
-  The owner saw "Paint RAL 2000 Yellow orange" in finding 4 – asked again with the pictures.
+- **Group names in words → 0287** (the brief; the owner's answer 7): paint groups keep today's "Colour #RRGGBB"; the
+  window shows the words.
 - **Calibration files** (Inventor 2027 m01–m09, a01, p01; asked 30 Nov, not received): only steel's own colour
   (#DFE0DB, S355J2) is confirmed; stainless, aluminium, cast iron, brass, copper and titanium are Autodesk's measured
   metal colours. Since the review an own colour counts only for its own metal, so a wrong value makes those bare parts
   default to Paint (one click in the window), never a painted part bare. a01 shows how Inventor writes a sub-assembly
   painted in the assembly: the reader follows the STEP meaning (an over-riding style wins), not yet seen in his file.
 - **The four invented weldment test models** carry a made-up dark grey (#6B6E73) for bare steel and now come in as grey
-  paint – owner's answer below.
+  paint – left as they are (owner's answer 7); their guide pictures show bare steel until they are made again.
 - **Function windows at UI scale ≥ 1.5** (windows lane, `ops_settings._settle` / `ui_left.fit_width`): on this machine
   the page of every function window (About too) is sometimes drawn empty – its stored width ends a few px wider than
   the window and Blender hides the region as too small (measured: sizex 598 x 1.569 = 939 px in a 939 px area; made 40

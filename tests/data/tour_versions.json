@@ -186,6 +186,11 @@
    "changed": "0.2.276",
    "fp": "f0eb64193ad2f2ce"
   },
+  "painted": {
+   "added": "0.2.300",
+   "changed": "0.2.300",
+   "fp": "6cbb20d35eeb93b0"
+  },
   "people": {
    "added": "0.2.128",
    "changed": "0.2.203",
