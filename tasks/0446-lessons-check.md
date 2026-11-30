@@ -1,7 +1,7 @@
 # 0446 – Lessons: framed, they play, they check what the user built
 
 **Who:** worker · **Status:** open – can start · **Branch:** `task/0446-lessons-check`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F2, B3 F2 rows 2 + 5; 0436 pilot rows 1, 4, 5, 6) · **Model:** Opus · effort Medium
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F2, B3 F2 rows 2 + 5; 0436 pilot rows 1, 4, 5, 6; + wave 2: B5 rows 5, 8; B6 rows 3, 7, 12) · **Model:** Opus · effort Medium
 **Area:** `blender/lesson.py` (`place_card` ~585, `place`, framing), `blender/highlight.py`, `blender/lessons/crane.py`, `blender/lessons/mill.py` (`_still`), `blender/lessons/weather.py`, their tests.
 **Not:** `learning.py`, `ops_learning.py`, `ui_tour.py` (0447 – the Learning hub), `tour.py` (0434 frames the learning **sets**; this task frames the **lesson's** view), `queue.py` (0445), `panels.py` (0448).
 
@@ -34,6 +34,22 @@ Rows: `tasks/0439-ai-user-tests-b1.md` rows 4, 5, 7 (the lesson half), 9, the we
 7. **Pilot row 5 (Show me Explode not seen):** check it; fix it if it is in your files.
 
 The crane lesson is in the Learning hub's tour fingerprints: record them if your change moves them.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row): – the mill lesson (`lessons/mill.py`):
+
+8. **`tasks/0457-ai-user-tests-b6.md` row 3:** step "The workpiece" (`milling.workpiece` ~191): the user's own Use as workpiece also hides FINISHED
+   PART / BALL MILL D6 (as `_workpiece` does for Do it for me); done = workpiece set **and** those hidden.
+9. **`tasks/0457-ai-user-tests-b6.md` row 7:** step 11's slot (`SLOT` line 18, text ~221): numbers an apprentice may copy (a few passes, a real
+   feed) or the card says "sped up ×N" – pick the clearer, say why.
+10. **`tasks/0457-ai-user-tests-b6.md` row 12:** step 6 "Raw steel" points at (or selects) the block's group row, not More materials….
+11. **`tasks/0457-ai-user-tests-b6.md` known row (pilot 1):** step 11 accepts any second Move joint (`_joint_steps(sc) >= 2`) – point 3's fix for
+    the mill too.
+12. **`tasks/0456-ai-user-tests-b5.md` row 5:** the mill lesson's axes step also sets up the Y way covers – **call** `waycover.set_up_test_mill`
+    (as `tour._xyz` does for the other mill sets; `waycover.py` is 0350a's – call it, do not edit it); View, Show me
+    and Build it yourself.
+13. **`tasks/0456-ai-user-tests-b5.md` row 8:** the lesson's queued picture is added when the user does that step (Show me / Build it yourself),
+    not in View, at Draft.
+(The lesson project's Save As folder and name are 0463's; its output folder is 0450's.)
 
 ## Done when
 

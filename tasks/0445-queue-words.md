@@ -1,7 +1,7 @@
 # 0445 – Render queue says what it is doing
 
 **Who:** worker · **Status:** open – can start (the queue rows of `ui.py` only after 0359 has merged) · **Branch:** `task/0445-queue-words`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F5 (rows 7, 8, the "−" tooltip), B2 row 5) · **Model:** Sonnet · effort Medium
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F5 (rows 7, 8, the "−" tooltip), B2 row 5; + wave 2: B4 rows 4, 11, 15, 18; B5 row 7) · **Model:** Opus · effort Medium
 **Area:** `blender/queue.py` (`queue_add`, the queue's state words), `blender/ops_queue_schemes.py`, the queue panel's rows (wherever they are drawn – `ui.py` is 0359's until it merges: update your branch to `main` first), their tests.
 **Not:** `ops_make.py` and `render.py` (0444) – give the feedback from `queue_add` / the queue's own message so the Make window needs no change; if it does, leave that line for 0444's report and say so. `lessons/mill.py` (0446 – it names its queued picture).
 
@@ -23,6 +23,19 @@ Rows: `tasks/0439-ai-user-tests-b1.md` rows 7 (the queue half), 8 and the "−" 
 4. A waiting row says what it waits behind ("waiting behind 1 picture, about 6 min") and the running row shows time
    left (use 0444's time-left function once it has merged; until then the queue's own frame count).
 5. The queue's "−" and every queue button: a tooltip.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+6. **`tasks/0455-ai-user-tests-b4.md` row 4:** a video can wait for the night: with a delayed start set, Render animation (the operator
+   `queue_add` with `start=True`, used by Make > Animation and 6 Animation) asks "Now / With the others at 22:00";
+   7 Render queue gets "Add this animation" (no start). The question comes from the operator, so `ui_motion.py`
+   (0422) and `ui_top.py` (0423) need no change; their tooltips' words: report line if they need it.
+7. **`tasks/0455-ai-user-tests-b4.md` row 11:** "−" on a waiting job works after Stop now too (mark it skipped also when the queue is not running;
+   the status sync ~872 must not put it back).
+8. **`tasks/0455-ai-user-tests-b4.md` row 15:** each queue row shows its quality, size and time left.
+9. **`tasks/0455-ai-user-tests-b4.md` row 18:** Start now says that the 22:00 plan goes; "Stop after this frame" shows "stopping after this
+   frame…"; All scenes skips shots already waiting (or says so).
+10. **`tasks/0456-ai-user-tests-b5.md` row 7:** `queue.py` `_redraw` ~615 redraws every window that shows the queue (the Make window too).
 
 ## Done when
 

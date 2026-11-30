@@ -1,8 +1,8 @@
 # 0452 – Pictures keep the model in view: format change, mist, saved scenes
 
 **Who:** worker · **Status:** waits – after 0381a and 0350a have merged (`states.py`, `weather.py`) · **Branch:** `task/0452-scene-format-fit`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G4 (row 9 goes to 0362)) · **Model:** Opus · effort Medium
-**Area:** `blender/cameras.py` (fit after a format / orientation change), `blender/states.py` (`OUTPUT_KEYS` ~278, the Use box), `blender/weather.py` (Sea mist preset, the "Visibility 1.5e+04" words), their tests.
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G4 (row 9 goes to 0362); + wave 2: B4 row 19; B6 rows 2, 15) · **Model:** Opus · effort Medium
+**Area:** `blender/cameras.py` (fit after a format / orientation change), `blender/states.py` (`OUTPUT_KEYS` ~278, the Use box), `blender/weather.py` (Sea mist preset, the "Visibility 1.5e+04" words), their tests; `blender/ops_scene.py`, `blender/ui_weather.py`.
 **Not:** `surroundings.py` (the Sea chain 0397 → 0401 …; the Person prop's place is 0362's row), `render.py` (0444).
 
 ## Why
@@ -21,6 +21,15 @@ owner's pick P10 in the same report is not picked yet – keep today's "Use sets
 2. **Row 10:** Sea mist keeps the subject: visibility from the active camera's distance to the model, or a hint row
    ("the mist hides what is further than 1.5 km"). Plain words for the visibility number.
 3. **Row 11:** the box under Saved scenes lists what Use changes: "Picture: HD (1080p), Final · Weather: clear" too.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+4. **`tasks/0457-ai-user-tests-b6.md` row 2 (lost work):** Build & play keeps the background and light look the user chose, or says so as it does
+   for the sea: `states.start_scene_changes` ~337 also compares the surroundings and the light look; the Background
+   and Light-look rows call `ops_scene.draw_start_scene` ~355 (where those rows are drawn in `ui.py` – 0359's – after
+   0359 has merged, or leave the line for the report).
+5. **`tasks/0455-ai-user-tests-b4.md` row 19:** one name per weather preset (the picture grid's word = the list's), the picture is a button, a
+   note when weather changes overlap. **`tasks/0457-ai-user-tests-b6.md` row 15 (part):** "1 weather change" (`words.plural`).
 
 ## Done when
 

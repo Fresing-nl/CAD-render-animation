@@ -1,8 +1,8 @@
 # 0448 – First start and Set-up window: what you pick is what you get; things stay still
 
 **Who:** worker · **Status:** open – can start (`core/locations.py` only after 0358 has merged) · **Branch:** `task/0448-start-setup-still`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F4 (row 6, pilot 9), B2 row 19, B3 rows 3, 4, 6, 17, 18; B2 row 25 (two backup questions)) · **Model:** Opus · effort Medium
-**Area:** `blender/first_setup.py` (`apply_work` ~168, step 2 layout, the folder step ~571), `blender/locations.py`, `core/locations.py` (**after 0358 has merged** – update your branch to `main` first), `blender/ui_setup.py`, `blender/ops_setup.py` (`FRESING_OT_setup_close`), `blender/panels.py` (the side panel's scroll), `blender/backups.py` (the start's backup questions), their tests.
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F4 (row 6, pilot 9), B2 row 19, B3 rows 3, 4, 6, 17, 18; B2 row 25 (two backup questions); + wave 2: B4 rows 2, 22) · **Model:** Opus · effort Medium
+**Area:** `blender/first_setup.py` (`apply_work` ~168, step 2 layout, the folder step ~571), `blender/locations.py`, `core/locations.py` (**after 0358 has merged** – update your branch to `main` first), `blender/ui_setup.py`, `blender/ops_setup.py` (`FRESING_OT_setup_close`), `blender/panels.py` (the side panel's scroll), `blender/backups.py` (the start's backup questions), their tests; `core/backups.py`, `blender/ops_backups.py`.
 **Not:** `workspaces.py` (0350a / 0429 / 0423) – **call** its function to switch the open project, do not edit it; `ui_left.py` (0423), `ops_workspace.py` / `quiet.py` (0429), `lesson.py` (0446).
 
 ## Why
@@ -29,6 +29,13 @@ Rows: `tasks/0439-ai-user-tests-b1.md` row 6 (+ pilot 9); `tasks/0440-ai-user-te
    after).
 5. **One backup question (B2 row 25):** at one start, "work that was never saved" and "A newer backup" become one
    question with both choices.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+6. **`tasks/0455-ai-user-tests-b4.md` row 2 (lost work):** after an unclean end (the app killed), the start offers the newest backup of the project
+   that was open: the backup state remembers the last open project (`backups.offer` ~476 offers only the unsaved folder
+   when no project is open; `core/backups.py` `folders` ~165), "Open it with its backup". Test with a real kill.
+7. **`tasks/0455-ai-user-tests-b4.md` row 22:** Full access after a second import: the side panel's sections stay in order 1–8 (`panels.py`).
 
 ## Done when
 

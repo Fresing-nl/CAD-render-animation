@@ -1,8 +1,8 @@
 # 0454 – Sales small points: 3D page words, phone sheets, demo, My usage
 
 **Who:** worker · **Status:** waits – after 0426 and 0430 have merged (`ops_demo.py`, `web/fr_page.js`) · **Branch:** `task/0454-sales-small-points`
-**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G5, G6, G7) · **Model:** Sonnet · effort Medium
-**Area:** `blender/ui_web3d.py` (~65), `web/fr_page.js` (the phone sheets), `blender/demo_park.py` (the stage that saves "Park at night"), `blender/ops_demo.py` (`demo_make` / `demo_open`), `blender/usage.py`, `blender/ui_usage.py`, their tests.
+**Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G5, G6, G7; + wave 2: B6 rows 4, 6) · **Model:** Sonnet · effort Medium
+**Area:** `blender/ui_web3d.py` (~65), `web/fr_page.js` (the phone sheets), `blender/demo_park.py` (the stage that saves "Park at night"), `blender/ops_demo.py` (`demo_make` / `demo_open`), `blender/usage.py`, `blender/ui_usage.py`, their tests; `core/web3d_env.py` (after 0430, only if point 7 finds a fault).
 **Not:** `web3d.py` (0430), `workspaces.py` (0350a / 0429 / 0423).
 
 ## Why
@@ -23,6 +23,14 @@ Rows: `tasks/0440-ai-user-tests-b2.md` rows 12, 15, 18, 21, 22, 23.
 4. **Row 18:** "Demo project" opens the demo of this version when it is there; Make is offered beside it.
 5. **Rows 21, 22 (seen once – repeat first):** favourites bar in every workspace; F12 / Make-window renders counted
    under "Render & export". If they do not repeat, write "not repeated" and change nothing.
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+6. **`tasks/0457-ai-user-tests-b6.md` row 6:** the 3D page window's "Build & play first" builds (run it in the main window, as `form_window` does
+   for its OK) or says why not.
+7. **`tasks/0457-ai-user-tests-b6.md` row 4:** first a repeat: the PC-check line `web3d.under` on the "Sea cable from vessel" project. Only if the
+   page lacks the cable and seabed here too, fix it in `core/web3d_env.py` (0430's until it merges – this task waits
+   for 0430 anyway); otherwise an "Owner's check" line (his graphics card).
 
 ## Done when
 

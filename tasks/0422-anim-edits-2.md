@@ -1,8 +1,8 @@
 # 0422 – Animation keeps edits, round 2: joint rename, changed key counts, end frame, Forget
 
-**Who:** worker · **Status:** waits – after **0399** has merged (`ops_motion.py`) · **Branch:** `task/0422-anim-edits-2`
-**Started by:** lead, 30 Nov 2026 (hunt 10 F4) · **Model:** Opus · effort Medium
-**Area:** Motion (animation) – `blender/animation.py` (`_built_curves` ~458, `_stash` ~593, `_keep_edits` ~627, `_merge_keys` ~403, the message ~690, `bake` ~1596), `blender/ui_motion.py` (~1258–1265), `blender/ops_motion.py` (`anim_graph` ~1213, `_graph_area` ~1240, `anim_clear` ~1257, anim_build's message), their tests, the guide.
+**Who:** worker · **Status:** waits – after **0399** (`ops_motion.py`) and **0431** (`animation.py`) have merged · **Branch:** `task/0422-anim-edits-2`
+**Started by:** lead, 30 Nov 2026 (hunt 10 F4; + wave 2: B4 rows 7, 13, 14; B5 rows 4, 6; B6 rows 9, 11) · **Model:** Opus · effort High
+**Area:** Motion (animation) – `blender/animation.py` (`_built_curves` ~458, `_stash` ~593, `_keep_edits` ~627, `_merge_keys` ~403, the message ~690, `bake` ~1596), `blender/ui_motion.py` (~1258–1265), `blender/ops_motion.py` (`anim_graph` ~1213, `_graph_area` ~1240, `anim_clear` ~1257, anim_build's message), their tests, the guide; `blender/props.py` (additive: the `update=` of `FRAnimBlock`'s timing).
 **Not:** `joints.py` (0381a, then 0350a) – row 4 is fixed inside `animation.py`; `lead_motions.py` (0423).
 
 ## Do
@@ -22,6 +22,25 @@ Hunt 10 rows **4**, 15, 16, 18, 11 and row 25's "Build replaced …" message (`t
 6. **Row 25:** "Build replaced your own change …" also in the message row, not only the status bar.
 7. Tests: hunt 10's hC cases (module) for rows 4, 15, 16; the panel row for 18.
 8. **0441 row 15 (lead, 30 Nov):** `ui_motion.py` ~462 / ~562 – the Cylinders' how-to says "Shift+click for several", the Mechanisms' "Ctrl+click": one way, **Shift** (as in the view).
+
+**Wave 2 (lead 30 Nov 13:xx) – rows from the AI user tests B4–B6** (repeat case, cause and files in each row):
+
+9. **`tasks/0455-ai-user-tests-b4.md` row 7:** a step's Duration change keeps a hand-moved key (matched by its time within the step and moved
+   with it) or the message row says before Build that it goes – goes with point 2.
+10. **`tasks/0455-ai-user-tests-b4.md` row 13:** while an animation is built, the joint's value field (4 Motion > Joints, `_value_row` ~33) is
+    greyed with "Keys come from the steps"; its tooltip names the joint, never "fr_value". (Keying a joint by hand is
+    an owner's pick, not here.)
+11. **`tasks/0455-ai-user-tests-b4.md` row 14:** Edit keys in the Graph Editor shows the keys at once (filters set: the motion helpers shown, Only
+    Show Selected off) and opens for a camera-only animation too – goes with point 5.
+12. **`tasks/0456-ai-user-tests-b5.md` row 4:** a change to a step's start / duration / easing marks the built animation out of date (an additive
+    `update=` on `FRAnimBlock` in `props.py` ~1385, as the G-code step's `step_changed` does): the Built line says
+    "changed – Build & play", the Time test's old result goes, the clash check says it checks the animation built
+    before the change.
+13. **`tasks/0456-ai-user-tests-b5.md` row 6:** = point 3 (a kept key past the end) – add B5's case to its test.
+14. **`tasks/0457-ai-user-tests-b6.md` row 11:** the Camera step's warning line under "Use selected" keeps its place (empty when there is nothing
+    to say), so the rows below do not move (`_draw_camera_step`); the same in Move / turn.
+15. **`tasks/0457-ai-user-tests-b6.md` row 9:** a click in the Joint drop-down that leaves the field empty – **only after the owner's PC check says
+    it happens there too** (it may be the test driver); otherwise a report line.
 
 ## Done when
 
