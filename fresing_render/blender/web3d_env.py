@@ -292,28 +292,62 @@ def light_picture(scene, ch: dict):
     return (img or world.studio_image()), float(s.light_rotation), s.background == "HDRI"
 
 
+def floor_albedo(s) -> list | None:
+    """Task 0382: the colour of the app's floor (Shadow or Visible floor, ``world.update_floor``) when the project has
+    one, else None (Floor None, or surroundings / a 360° photo's ground are the floor)."""
+    from . import surroundings
+    if s.floor == "NONE" or surroundings.wanted(s):
+        return None
+    colour = s.floor_color if s.floor_use_own_color else s.background_color
+    return [float(c) for c in colour[:3]]
+
+
 def sky_block(scene, ch: dict) -> tuple[dict, dict]:
     """(the settings block's ``sky``, pictures {id: (mime, bytes)})."""
     from . import web3d
     s = scene.fresing
     q = env.QUALITY.get(ch.get("quality"), env.QUALITY["BALANCED"])
     pic = light_picture(scene, ch)
+    floor = floor_albedo(s)
     if pic is None:                         # the sky drawn on the page
         if ch.get("sky_source") == "TIME":
             height, turn = float(ch["sun_height"]), float(ch["sun_direction"])
         else:
             height, turn = float(s.sun_elevation), float(s.light_rotation)
-        return {"kind": "SKY", "sun": env.sun_vector(height, turn), "strength": float(s.light_strength),
-                "exposure": float(s.exposure), "sun_table": env.sun_table()}, {}      # task 0369: the app's light
+        block = {"kind": "SKY", "sun": env.sun_vector(height, turn), "strength": float(s.light_strength),
+                 "exposure": float(s.exposure), "sun_table": env.sun_table()}      # task 0369: the app's light
+        pictures = {}
+        if ch.get("sky_source") != "TIME" and light_kind(s) == "OVERCAST":
+            # task 0382 (row B): the app lights an overcast sky with its own picture (world.LOOK_IMAGES); the page
+            # draws its cloudy sky and takes that picture's light (it was 0.12 x the clear sun on the drawn sky's
+            # light: fronts 70 of 255 too dark). Its brightest part (the zenith) gives the page's soft sun.
+            from . import world
+            img = world.look_image("OVERCAST")
+            light = env.shrink(env.equirect_for_page(_image_pixels(img), float(s.light_rotation),
+                                                     min(1024, img.size[0])), q["light"])
+            if floor is not None:
+                light = env.floor_fill(light, floor)
+            light, sun, power, colour = env.split_sun(light, env.sun_take("OVERCAST"), radius_deg=60.0)
+            pictures["light"] = ("image/vnd.radiance", env.hdr_bytes(light))
+            block.update(light="light", sun=sun, sun_power=round(power, 4), sun_colour=colour,
+                         shadow=env.shadow_share(light, power, sun))
+        elif floor is not None and not project_sea(scene):
+            block["floor"] = floor          # task 0382: the app's floor under the sky lights the parts from below
+        return block, pictures
     img, rotation, shown = pic
     src = _image_pixels(img)
     light = env.shrink(env.equirect_for_page(src, rotation, min(1024, img.size[0])), q["light"])
-    sun, share = env.brightest(light)
+    _sun, share = env.brightest(light)
     band = light[light.shape[0] * 7 // 16: light.shape[0] // 2]          # just above the horizon
     horizon = [float(v) for v in band.reshape(-1, 3).mean(axis=0) * float(s.light_strength)]
+    if floor is not None:                   # task 0382: what the app's reflections see below
+        light = env.floor_fill(light, floor)
+    look = "STUDIO" if not ch.get("sky", True) else light_kind(s)
+    # task 0382: the sun takes its light out of the picture (it was counted twice: tops 10–25 too bright)
+    light, sun, power, sun_colour = env.split_sun(light, env.sun_take(look))
     pictures = {"light": ("image/vnd.radiance", env.hdr_bytes(light))}
     block = {"kind": "PHOTO", "sun": sun, "sun_share": min(3.0, share / 6.0), "strength": float(s.light_strength),
-             "sun_colour": env.brightest_colour(light),             # task 0369: the picture's own colour of light
+             "sun_power": round(power, 4), "sun_colour": sun_colour, "shadow": env.shadow_share(light, power, sun),
              "exposure": float(s.exposure), "light": "light", "photo": None, "horizon": horizon}
     if shown:
         width = min(q["sky"], 2 ** int(math.log2(max(img.size[0], 256))))

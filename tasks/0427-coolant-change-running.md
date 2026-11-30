@@ -1,6 +1,6 @@
 # 0427 – Coolant: a Flow or Detail change during the work-out restarts it
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0427-coolant-change-running`
+**Who:** worker · **Status:** running · **Branch:** `task/0427-coolant-change-running`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F9) · **Model:** Sonnet · effort Medium
 **Area:** Machining (coolant) – `blender/liquid.py` (`settings_changed` ~1371, `_start_timer` ~1095), `blender/ops_liquid.py` (modal ~100), `blender/longjob.py` (`undo_note` ~20), their tests.
 **Not:** `core/gcode.py`, `ui_gcode.py` (0433), `coolant.py` (0431).

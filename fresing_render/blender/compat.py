@@ -6,7 +6,8 @@
   once for the file (none before the baseline), and the scenes are stamped with the format reached in memory – the
   chain stops at a failing step, and a save keeps that format so a fixed version tries again. ``register`` looks at
   the open file too (the app template switches the app on during a load, behind our place in ``load_post``).
-* **Save** (``_before_save``, first in ``save_pre``): every local scene gets ``fr_format`` + ``fr_saved_by`` – also
+* **Save** (``_before_save``, first in ``save_pre``): every local scene gets ``fr_format`` + ``fr_app_version`` (``fr_saved_by`` before
+  task 0416a: read too, taken off at the next save) – also
   an automatic backup and the render queue's copy; a stamp is never lowered (a newer one stays, and makes the project
   look-only). While look-only, any existing file a save is about to write over (the "Save changes?" question when
   closing, Save As onto the original, a script) is first kept aside as "<name> (Fresing Render 0.2.X).blend" – a
@@ -51,7 +52,10 @@ def local_scenes():
 def stamp_of(scene):
     """(format or None, app version) of one scene."""
     try:
-        return core.as_format(scene.get(core.STAMP)), str(scene.get(core.STAMP_APP, "") or "")
+        by = scene.get(core.STAMP_APP)
+        if by is None:                          # task 0416a: projects saved before the rename
+            by = scene.get(core.STAMP_APP_OLD, "")
+        return core.as_format(scene.get(core.STAMP)), str(by or "")
     except Exception:  # noqa: BLE001
         return None, ""
 
@@ -73,6 +77,8 @@ def stamp(scene, fmt: int | None = None, saved_by: str | None = None) -> bool:
     try:
         scene[core.STAMP] = int(core.FORMAT if fmt is None else fmt)
         scene[core.STAMP_APP] = str(_version() if saved_by is None else saved_by)
+        if core.STAMP_APP_OLD in scene:         # task 0416a: the old name goes once the new one is written
+            del scene[core.STAMP_APP_OLD]
         return True
     except Exception:  # noqa: BLE001 - e.g. a scene whose data cannot be written
         return False
@@ -368,19 +374,34 @@ def _id_props(idb) -> dict:
     texts by their length (big arrays are derived data – face starts, matrices of a bake)."""
     out = {}
     for k in sorted(idb.keys()):
-        if not k.startswith("fr_") or k in (core.STAMP, core.STAMP_APP):
+        if not k.startswith("fr_") or k in (core.STAMP, core.STAMP_APP, core.STAMP_APP_OLD):
             continue
         v = idb[k]
         if isinstance(v, (bool, int, float)):
             out[k] = core.round_value(v)
         elif isinstance(v, str):
-            out[k] = v if len(v) <= 200 else f"text:{len(v)}"
+            if len(v) <= 200:
+                out[k] = v
+            elif k in LONG_CHOICES:             # task 0416a: the user's work in a long text – compared whole
+                out[k] = f"text:{len(v)}:{_sha(v)}"
+            else:
+                out[k] = f"text:{len(v)}"
         else:
             try:
                 out[k] = f"items:{len(v)}"
             except TypeError:
                 out[k] = type(v).__name__
     return out
+
+
+# Long texts that are choices (the summary compares them whole, by a hash): painted faces (blender/faces.py) and the
+# user's own changes to built keys (blender/animation.py, task 0380). Other long texts are derived: their length only.
+LONG_CHOICES = frozenset({"fr_face_sets", "fr_face_copy", "fr_face_groups", "fr_anim_edits"})
+
+
+def _sha(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 def _matrix(m) -> list:
@@ -430,6 +451,9 @@ def summary(scenes=None) -> dict:
             row.update(_groups_of(ob, bpy.types.Object))
             if ob.type == "MESH" and ob.data is not None:
                 mesh = _groups_of(ob.data, bpy.types.Mesh)
+                faces = _face_props(ob.data)       # task 0416a: painted faces live on the mesh
+                if faces:
+                    mesh["props"] = faces
                 if any(mesh.values()):
                     row["mesh"] = mesh
             elif ob.type == "CAMERA":
@@ -440,7 +464,46 @@ def summary(scenes=None) -> dict:
         out["scenes"][sc.name] = s
     out["materials"] = {m.name: _id_props(m) for m in sorted(bpy.data.materials, key=lambda m: m.name)
                         if m.library is None}
+    # task 0416a: a pack item's record on node groups, pictures and worlds, and the G-code copies (text blocks)
+    for kind, coll in (("node_groups", bpy.data.node_groups), ("images", bpy.data.images),
+                       ("worlds", bpy.data.worlds)):
+        rows = {d.name: _id_props(d) for d in sorted(coll, key=lambda d: d.name)
+                if d.library is None and ASSET_KEY in d.keys()}
+        if rows:
+            out[kind] = rows
+    texts = {t.name: _text(t) for t in sorted(bpy.data.texts, key=lambda t: t.name)
+             if t.library is None and t.name.startswith(TEXT_PREFIXES)}
+    if texts:
+        out["texts"] = texts
     return out
+
+
+ASSET_KEY = "fr_asset"                       # blender/assets.py: the record of a brought pack item
+TEXT_PREFIXES = ("FR program",)              # blender/gcode.py: the project's copy of a G-code program
+
+
+def _face_props(mesh) -> dict:
+    """The painted faces' custom properties on a mesh (``fr_face_sets`` / ``fr_face_groups`` / ``fr_face_copy``):
+    texts by value (they are the user's choices), arrays by length."""
+    out = {}
+    for k in sorted(mesh.keys()):
+        if not k.startswith("fr_face_") or k == "fr_face_starts":    # face starts: derived from the import
+            continue
+        v = mesh[k]
+        if isinstance(v, (bool, int, float)):
+            out[k] = core.round_value(v)
+        elif isinstance(v, str):
+            out[k] = v
+        else:
+            try:
+                out[k] = core.round_value(v.to_list() if hasattr(v, "to_list") else list(v))
+            except TypeError:
+                out[k] = type(v).__name__
+    return out
+
+
+def _text(text) -> dict:
+    return {"lines": len(text.lines), "sha": _sha(text.as_string()), "props": _id_props(text)}
 
 
 PICTURE_SIZE = (80, 60)
@@ -524,3 +587,90 @@ def unregister():
         while fn in lst:
             lst.remove(fn)
     STATE["newer"] = None
+
+
+# ---------------------------------------------------------------------------
+# every setting a project stores (task 0416a: the checked format list, core/compat_fields.py)
+# ---------------------------------------------------------------------------
+
+NOT_SAVED_TYPES = ("WindowManager",)          # its settings are never written into a project
+
+
+def _id_types():
+    for name in dir(bpy.types):
+        t = getattr(bpy.types, name, None)
+        if isinstance(t, type) and issubclass(t, bpy.types.ID) and t is not bpy.types.ID \
+                and name not in NOT_SAVED_TYPES:
+            yield name, t
+
+
+def _group_classes() -> dict:
+    """bl_rna identifier -> the Python class of every registered property group (for its file)."""
+    out, todo = {}, list(bpy.types.PropertyGroup.__subclasses__())
+    while todo:
+        c = todo.pop()
+        todo.extend(c.__subclasses__())
+        try:
+            out[c.bl_rna.identifier] = c
+        except Exception:  # noqa: BLE001 - a class that is not registered
+            pass
+    return out
+
+
+def _field(prop) -> dict:
+    t = prop.type
+    row = {"type": t}
+    if t in ("POINTER", "COLLECTION"):
+        row["of"] = prop.fixed_type.identifier
+        return row
+    n = getattr(prop, "array_length", 0) or 0
+    if t == "ENUM":
+        items = {i.identifier: i.value for i in prop.enum_items}
+        if prop.is_enum_flag:
+            row["flag"] = True
+            row["default"] = sorted(prop.default_flag)
+        else:
+            row["default"] = prop.default if items else None
+        row["items"] = items or None             # None: a list made by a function (numbers set by its code)
+    elif t in ("FLOAT", "INT", "BOOLEAN") and n:
+        vals = list(prop.default_array)
+        row["default"] = core.round_value([bool(v) for v in vals] if t == "BOOLEAN" else vals)
+    elif t == "FLOAT":
+        row["default"] = core.round_value(prop.default)
+    else:
+        row["default"] = prop.default
+    if getattr(prop, "is_skip_save", False):
+        row["skip_save"] = True
+    return row
+
+
+def saved_fields() -> dict:
+    """Every setting of every property group the app puts on a datablock type that is saved (Scene.fresing,
+    Object.fresing_person, Mesh.fresing_decals …, and the groups under them): "<Group>.<setting>" -> its type,
+    default, enum items (name -> stored number) and file. Read-only settings (worked out by a getter) are left out."""
+    classes = _group_classes()
+    seen, out = set(), {}
+    todo = []
+    for _name, t in _id_types():
+        for p in t.bl_rna.properties:
+            if p.identifier.startswith("fresing") and p.type in ("POINTER", "COLLECTION") \
+                    and p.fixed_type.identifier in classes:
+                todo.append(p.fixed_type)
+    while todo:
+        rna = todo.pop()
+        gid = rna.identifier
+        if gid in seen:
+            continue
+        seen.add(gid)
+        cls = classes.get(gid)
+        mod = getattr(cls, "__module__", "") or ""
+        file = mod.split(".", 1)[1].replace(".", "/") + ".py" if "." in mod else mod
+        for p in rna.properties:
+            if p.identifier == "rna_type" or (p.is_readonly and p.type not in ("POINTER", "COLLECTION")):
+                continue
+            row = _field(p)
+            row["file"] = file
+            out[f"{gid}.{p.identifier}"] = row
+            if p.type in ("POINTER", "COLLECTION") and p.fixed_type.identifier in classes:
+                todo.append(p.fixed_type)
+    return dict(sorted(out.items()))
