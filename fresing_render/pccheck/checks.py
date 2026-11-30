@@ -359,6 +359,13 @@ def import_settings(ctx):
     rows = {r.hex: r.default for r in IO.rows_from_scan(step_meta.scan(PAINTED))}
     t_scan = time.time() - t0
     ctx.metric("scan", t_scan, "s")
+    from ..importer.scan_job import ScanJob
+    job = ScanJob(PAINTED, inline=False)          # a big file's way: a helper process with Blender's own Python, no
+    t1 = time.time()                              # console window on Windows
+    while not job.done and time.time() - t1 < 60:
+        time.sleep(0.05)
+    helper = {r.hex: r.default for r in IO.rows_from_scan(job.result)} if job.done and job.result else None
+    _check(helper == rows, f"the helper process's scan says {helper or job.error or 'nothing in 60 s'}")
     _check(rows.get("#DD7100") == IO.PAINT and rows.get("#DFE0DB") == IO.MATERIAL and
            rows.get("#2E5B8A") == IO.PAINT and rows.get("#CBD0CC") == IO.PAINT and rows.get("#CBCBCB") == IO.MATERIAL,
            f"the window's rows would say {rows}")
@@ -392,7 +399,8 @@ def import_settings(ctx):
     scene = ctx.fresh(PAINTED)
     g = groups()
     _check(g.get("BRACKET WHOLE") == ["S355J2"], f"orange switched to Material still paints: {g.get('BRACKET WHOLE')}")
-    return f"{len(rows)} colours read in {t_scan:.2f} s, every case in its group; render {info['seconds']} s"
+    return (f"{len(rows)} colours read in {t_scan:.2f} s (helper process {job.seconds:.1f} s), every case in its group; "
+            f"render {info['seconds']} s")
 
 
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",

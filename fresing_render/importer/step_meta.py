@@ -410,7 +410,9 @@ _PRE_DEFINED = {"black": "#000000", "red": "#FF0000", "green": "#00FF00", "blue"
 
 
 def _hex(r: float, g: float, b: float) -> str:
-    return "#%02X%02X%02X" % tuple(max(0, min(255, round(float(c) * 255))) for c in (r, g, b))
+    """The colour as the STEP reader names it: 4 decimals first, then 0 … 255 (OpenCascade writes 0.1 as
+    9.999999991362E-02 – rounded straight to 255ths that is #19, the reader's #1A; review of task 0340)."""
+    return "#%02X%02X%02X" % tuple(max(0, min(255, round(round(float(c), 4) * 255))) for c in (r, g, b))
 
 
 def scan(path: str) -> dict:
@@ -657,20 +659,10 @@ def scan_text(text: str) -> dict:
     occurrences: dict[str, int] = {}
     occ_materials: dict[str, dict] = {}        # colour on an occurrence -> {the placed part's material: copies}
     overridden: dict[int, int] = {}            # PD -> copies whose occurrence colour replaces the body colour
-    seen_occ: set = set()
-
-    def material_below(pd: int) -> str:
-        """The material of a placed part, or of the first part with one under a placed sub-assembly."""
-        stack, seen = [pd], set()
-        while stack:
-            node = stack.pop()
-            if node in seen:
-                continue
-            seen.add(node)
-            if materials.get(node):
-                return materials[node]
-            stack.extend(children.get(node, ()))
-        return ""
+    occ_colour: dict[int, str] = {}            # occurrence -> the colour set on it in the assembly (the first one)
+    pds_of_rep: dict[int, int] = {}            # representation -> its PRODUCT_DEFINITION_SHAPE (the first)
+    for p, rep in rep_of_pds:
+        pds_of_rep.setdefault(rep, p)
     for assignments, item, over in styled:
         hexv = name = None
         ctx = None
@@ -682,19 +674,10 @@ def scan_text(text: str) -> dict:
         if not hexv:
             continue
         if ctx is not None:                    # a colour set on an occurrence (an override in the assembly)
-            pds_ref = next((p for p, rep in rep_of_pds if rep == ctx), None)
+            pds_ref = pds_of_rep.get(ctx)
             occ = occ_of_pds.get(pds_ref) if pds_ref is not None else None
             if occ is not None:
-                if (occ, hexv) not in seen_occ:      # one override per occurrence and colour (a writer may repeat it)
-                    seen_occ.add((occ, hexv))
-                    par, ch = nauo[occ]
-                    n = placed(par)
-                    occurrences[hexv] = occurrences.get(hexv, 0) + n
-                    overridden[ch] = overridden.get(ch, 0) + n
-                    mat = material_below(ch)
-                    if mat:
-                        got = occ_materials.setdefault(hexv, {})
-                        got[mat] = got.get(mat, 0) + n
+                occ_colour.setdefault(occ, hexv)       # (a writer may repeat it)
                 continue
         pd = pd_of_item.get(item)
         if pd is not None:
@@ -710,17 +693,47 @@ def scan_text(text: str) -> dict:
             if name:
                 face_names.setdefault(pd, {})[hexv] = name
             continue
-        occurrences[hexv] = occurrences.get(hexv, 0) + 1      # styled, but on nothing this scan can place
+        # styled, but on nothing this scan can place (a face of an oriented shell, a void …): left out
 
+    if occ_colour:
+        # every placed part under an occurrence with a colour takes it, the outermost one first – a welding part
+        # painted in its welding assembly paints every part inside (as the STEP reader reads it, task 0340)
+        kids: dict[int, list] = {}
+        for occ, (par, ch) in nauo.items():
+            kids.setdefault(par, []).append((occ, ch))
+        stack = [(pd, "", 0) for pd in pdef if pd not in related]
+        painted: dict[tuple, int] = {}
+        steps = 0
+        while stack and steps < 2_000_000:
+            pd, colour, depth = stack.pop()
+            steps += 1
+            if pd in kids:
+                if depth < 64:
+                    stack.extend((ch, colour or occ_colour.get(occ, ""), depth + 1) for occ, ch in kids[pd])
+            elif colour:
+                painted[(pd, colour)] = painted.get((pd, colour), 0) + 1
+        for (pd, hexv), k in painted.items():
+            occurrences[hexv] = occurrences.get(hexv, 0) + k
+            overridden[pd] = overridden.get(pd, 0) + k
+            mat = materials.get(pd, "")
+            if mat:
+                got = occ_materials.setdefault(hexv, {})
+                got[mat] = got.get(mat, 0) + k
+
+    item_pds = set(pd_of_item.values())
+    solids: dict[int, int] = {}                # PD -> its solids: a part of several solids (a multi-body part, an
+    for solid in solid_shells:                 # Inventor weldment's "Welds") loses its colour in the STEP reader,
+        pd = pd_of_item.get(solid)             # which puts it on each solid – so it has no row here either
+        if pd is not None:
+            solids[pd] = solids.get(pd, 0) + 1
     parts = []
     for pd in pdef:
         if pd in children:                     # an assembly
             continue
-        if pd not in body and pd not in faces and pd not in materials and not any(
-                v == pd for v in pd_of_item.values()):
+        if pd not in body and pd not in faces and pd not in materials and pd not in item_pds:
             continue
         n = placed(pd)
-        colour = max(body[pd].items(), key=lambda kv: kv[1])[0] if pd in body else ""
+        colour = max(body[pd].items(), key=lambda kv: kv[1])[0] if pd in body and solids.get(pd, 0) <= 1 else ""
         if not colour and faces.get(pd):       # no body colour: the face colour most faces have (as the reader)
             colour = max(faces[pd].items(), key=lambda kv: kv[1])[0]
         app = max(appearance[pd].items(), key=lambda kv: kv[1])[0] if pd in appearance else ""

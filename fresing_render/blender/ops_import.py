@@ -337,6 +337,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if event.type == "ESC" and event.value == "PRESS":
             self._job.cancel()
             self._cleanup(context)
+            _forget_choices(getattr(self._job, "step_path", ""))
             self.report({"WARNING"}, "Import cancelled")
             return {"CANCELLED"}
         if event.type != "TIMER":
@@ -362,6 +363,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if job.error:
             self.report({"ERROR"}, f"Import failed: {job.error}")
             s.last_message = f"Import failed: {job.error}"
+            _forget_choices(getattr(job, "step_path", ""))
             _redraw_panel()
             return {"CANCELLED"}
         old_root = bpy.data.objects.get(self.update_root) if self.update_root else None
@@ -370,6 +372,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             try:
                 res = reimport.update_model(context, old_root, job.cache_dir)
             except reimport.UpdateFailed as exc:          # the project is as it was (task 0052)
+                _forget_choices(getattr(job, "step_path", ""))
                 s.last_message = f"Model update failed: {exc}"
                 self.report({"ERROR"}, s.last_message)
                 return {"CANCELLED"}
@@ -426,12 +429,30 @@ def _can_ask(context) -> bool:
 def _ask(op, context, path: str = "", again: str = "") -> set:
     """Task 0340: open the import settings window for a picked or dropped file, Import again or a model update; its
     Continue starts the import."""
+    if _busy(op):                                   # an import is being read: say so before any window opens
+        return {"CANCELLED"}
     try:
-        return bpy.ops.fresing.import_settings("INVOKE_DEFAULT", filepath=path, update_root=op.update_root,
-                                               again=again)
+        bpy.ops.fresing.import_settings("INVOKE_DEFAULT", filepath=path, update_root=op.update_root, again=again)
     except RuntimeError as exc:                     # refused (another window is opening …): say why
         op.report({"WARNING"}, str(exc).split("Error: ", 1)[-1].strip())
-        return {"CANCELLED"}
+    return {"CANCELLED"}                            # nothing imported yet: no undo step (Continue makes the import's)
+
+
+def running() -> bool:
+    """An import is being read right now (task 0340: the import settings window waits for it)."""
+    if _ACTIVE_JOB is not None and not _ACTIVE_JOB.done:
+        try:
+            _ACTIVE_JOB.poll()
+        except Exception:
+            _ACTIVE_JOB.done = True
+    return _ACTIVE_JOB is not None and not _ACTIVE_JOB.done
+
+
+def _forget_choices(path: str) -> None:
+    """An import that failed or was cancelled leaves no import settings behind for a later import of that file."""
+    from . import import_settings
+    if path:
+        import_settings.PENDING.pop(import_settings.path_key(path), None)
 
 
 def _busy(op) -> bool:

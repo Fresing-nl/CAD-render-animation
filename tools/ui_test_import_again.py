@@ -101,7 +101,7 @@ def s_drop():
         res = bpy.ops.fresing.import_step("INVOKE_DEFAULT", True, directory=os.path.dirname(S["file"]),
                                           files=[{"name": os.path.basename(S["file"])}])
     check("a .step file may be dropped on the 3D view", ok)
-    check("the drop opens the import settings first, as the button", res == {"FINISHED"}, str(res))
+    check("the drop opens the import settings first, as the button", res == {"CANCELLED"} and ops_import._ACTIVE_JOB is None, str(res))
     check("nothing is read before Continue", ops_import._ACTIVE_JOB is None or ops_import._ACTIVE_JOB.done)
     check("1 Import opens", panels.is_open(ops_import.PANEL))
     check("the section tab goes back to All", panels.tab() == "ALL" and bpy.context.window_manager.fresing_tab == "ALL")
@@ -175,7 +175,7 @@ def s_again():
     S["t"] = time.time()
     with override():
         res = bpy.ops.fresing.import_step("INVOKE_DEFAULT", True, again=S["id"])
-    check("Import again opens the import settings first", res == {"FINISHED"}, str(res))
+    check("Import again opens the import settings first", res == {"CANCELLED"}, str(res))
     return 1.0
 
 

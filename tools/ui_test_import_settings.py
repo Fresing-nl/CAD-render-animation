@@ -119,7 +119,7 @@ def s_set_up():
 @step
 def s_pick():
     res = picked(S["file"])
-    check("a picked file opens the import settings, nothing is read yet", res == {"FINISHED"}
+    check("a picked file opens the import settings, nothing is read yet", res == {"CANCELLED"}
           and (mod("blender.ops_import")._ACTIVE_JOB is None), str(res))
     return 1.0
 
@@ -218,7 +218,7 @@ def s_update():
     with override():
         res = bpy.ops.fresing.import_step("EXEC_DEFAULT", True, filepath=b, update_root=S["root"], ask=True,
                                           quality="draft")
-    check("Update to new revision… opens the window too", res == {"FINISHED"}, str(res))
+    check("Update to new revision… opens the window too", res == {"CANCELLED"}, str(res))
     return 1.0
 
 

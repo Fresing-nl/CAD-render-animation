@@ -29,8 +29,10 @@ The user's choice per row (the import popup) is stored with the model; "CAD mate
 
 The sorting (``blender/logic.py``) puts a part whose row says Paint in the colour's group, "Colour #RRGGBB" – the
 group the default rules already give a coloured part, so a colour has ONE group however its parts got it (task 0287
-names those groups in words). Only the generic rules give way: the CAD-material rule, the colour rule and Unsorted;
-fastener rules, part types and the user's own rules come first.
+names those groups in words). The order agreed with the owner: fasteners and the user's own rules first, then the
+CAD paint (for a part with a material also before the part types: a painted tube of a weldment is paint), then part
+types, the CAD material, the colour. A bare part (Material) in a part type that paints the CAD colour is sorted by its
+CAD material instead; a part without a material is sorted as before.
 
     >>> part_default("S355J2", colour="#DFE0DB")
     'MATERIAL'
@@ -106,18 +108,40 @@ def _rgb255(hexv: str) -> tuple[int, int, int]:
 
 def same(a: str, b: str, tol: float = TOLERANCE) -> bool:
     """Two hex colours within ``tol`` 8-bit levels on every channel."""
-    if not a or not b:
+    if not a or not b or not _HEX.fullmatch(a) or not _HEX.fullmatch(b):
         return False
     return all(abs(p - q) <= tol for p, q in zip(_rgb255(a), _rgb255(b)))
 
 
-def own_colour(colour: str):
-    """(metal, where the value comes from) when ``colour`` is a material's own colour, else None."""
+def own_colour(colour: str, material: str = ""):
+    """(metal, where the value comes from) when ``colour`` is a material's own colour, else None. With ``material``
+    (a CAD material name) only that material's own colour counts: a steel part painted white is paint, even though
+    aluminium's own colour is a white (review of task 0340); a name the library does not place in a family takes any."""
     colour = norm_hex(colour)
+    family = metal_family(material) if material else ""
     for hexv, metal, source in OWN_COLOURS:
-        if same(colour, hexv):
+        if same(colour, hexv) and (not family or family == metal):
             return metal, source
     return None
+
+
+_FAMILY = (("stainless", "stainless"), ("aluminium", "aluminium"), ("cast_iron", "iron"), ("brass", "brass"),
+           ("bronze", "copper"), ("copper", "copper"), ("steel", "steel"), ("black_oxide", "steel"))
+
+
+@lru_cache(maxsize=4096)
+def metal_family(material: str) -> str:
+    """The metal of ``OWN_COLOURS`` a CAD material name belongs to ("steel" for S355J2, "aluminium" for 6061 …), ''
+    when the library does not know it or it is no such metal (zinc, chrome, galvanized …)."""
+    if re.search(r"\bTITAN", material.upper()):
+        return "titanium"
+    hit = cad_materials.lookup(material) if material else None
+    if hit is None:
+        return ""
+    for start, metal in _FAMILY:
+        if hit[0].startswith(start):
+            return metal
+    return ""
 
 
 @lru_cache(maxsize=4096)
@@ -157,20 +181,21 @@ def part_default(look: str = "", appearance: str = "", material: str = "", colou
     if k in ("coloured", "fixed"):
         return MATERIAL
     if k == "metal":
-        return MATERIAL if own_colour(colour) else PAINT
+        return MATERIAL if own_colour(colour, material or look) else PAINT
     return PAINT                                   # colour only
 
 
-def face_default(colour: str, part_colour: str = "", look: str = "") -> str | None:
+def face_default(colour: str, part_colour: str = "", look: str = "", material: str = "") -> str | None:
     """PAINT or MATERIAL for a face with a colour of its own; None when it is its part's colour (it looks like the
-    part). ``look``: the appearance name of the face's style, if the file has one."""
+    part). ``look``: the appearance name of the face's style, if the file has one; ``material``: the part's CAD
+    material (a face in another metal's own colour – a white marking on painted steel – is paint)."""
     colour, part_colour = norm_hex(colour), norm_hex(part_colour)
     if not colour or (part_colour and same(colour, part_colour, FACE_TOLERANCE)):
         return None
     if look and not cad_materials.is_placeholder(look):
         k = kind_of(look)
         return PAINT if k == "paint" or not k else MATERIAL
-    return MATERIAL if own_colour(colour) else PAINT
+    return MATERIAL if own_colour(colour, material) else PAINT
 
 
 def decide(choice: str, default: str, finish: str = FINISH_PAINT) -> str:
@@ -215,6 +240,7 @@ class Row:
     materials: list = field(default_factory=list)   # CAD material names of the parts (a few, for the tooltip)
     cast: int = 0                       # how many of the material names noted were cast iron …
     not_cast: int = 0                   # … and how many were not (Painted cast iron: every one cast iron)
+    shade: str = ""                     # " (lighter)" … when another colour of the file reads the same in words
     choice: str = ""                    # the user's choice: PAINT / MATERIAL ('' = the default)
     look: str = ""                      # the look picked in the row's fold-out ('' = the default look)
 
@@ -227,8 +253,8 @@ class Row:
     def words(self) -> str:
         """The colour in words; a material's own colour says so ("Light grey (bare steel)") – never a paint's name."""
         if self.metal:
-            return f"{colour_words.plain(self.hex)} (bare {self.metal})"
-        return colour_words.words(self.hex)
+            return f"{colour_words.plain(self.hex)} (bare {self.metal}){self.shade}"
+        return colour_words.words(self.hex) + self.shade
 
     def vote(self, decision: str | None, n: int = 1) -> None:
         if decision == PAINT:
@@ -237,11 +263,16 @@ class Row:
             self.material_votes += n
 
 
-def _row(rows: dict, colour: str) -> Row:
+def _row(rows: dict, colour: str, material: str = "") -> Row:
+    """The row of ``colour``; a part of ``material`` whose own colour it is makes it a bare-material row ("Light grey
+    (bare steel)")."""
     row = rows.get(colour)
     if row is None:
-        metal, source = own_colour(colour) or ("", "")
-        row = rows[colour] = Row(colour, own=source, metal=metal)
+        row = rows[colour] = Row(colour)
+    if not row.own and material:
+        hit = own_colour(colour, material)
+        if hit is not None and metal_family(material):
+            row.metal, row.own = hit
     return row
 
 
@@ -275,8 +306,29 @@ def paint_look_for(all_cast: bool, paint_look: str) -> str:
 
 
 def sort_rows(rows) -> list[Row]:
-    """Most used first (parts, then faces), then by colour."""
-    return sorted(rows, key=lambda r: (-(r.parts + r.faces), -r.parts, r.hex))
+    """Most parts first, then most faces, then by colour (the brief: by part count); colours that read the same in
+    words told apart."""
+    out = sorted(rows, key=lambda r: (-r.parts, -r.faces, r.hex))
+    tell_apart(out)
+    return out
+
+
+def tell_apart(rows: list[Row]) -> None:
+    """Rows whose colours read the same in words (two oranges a level apart are both "RAL 2000 Yellow orange") get
+    " (darker)" / " (lighter)" – or " (shade 1)" … for more – so the window's rows never read the same."""
+    same_words: dict[str, list] = {}
+    for r in rows:
+        r.shade = ""
+        same_words.setdefault(r.words, []).append(r)
+    for group in same_words.values():
+        if len(group) < 2:
+            continue
+        group.sort(key=lambda r: colour_words.to_lab(r.hex)[0])
+        if len(group) == 2:
+            group[0].shade, group[1].shade = " (darker)", " (lighter)"
+        else:
+            for i, r in enumerate(group, 1):
+                r.shade = f" (shade {i})"
 
 
 def rows_from_tree(info: dict, face_counts: dict | None = None) -> list[Row]:
@@ -293,7 +345,7 @@ def rows_from_tree(info: dict, face_counts: dict | None = None) -> list[Row]:
         colour = norm_hex(n.get("color"))
         look, appearance, material = n.get("material") or "", n.get("appearance") or "", n.get("material_name") or ""
         if colour:
-            row = _row(rows, colour)
+            row = _row(rows, colour, material or look)
             row.parts += 1
             row.vote(part_default(look, appearance, material, colour))
             _note_material(row, material or look)
@@ -306,7 +358,7 @@ def rows_from_tree(info: dict, face_counts: dict | None = None) -> list[Row]:
         if counts is None:
             counts = {c: 1 for c in palette}
         for fc, nf in counts.items():
-            d = face_default(fc, colour, names.get(fc, ""))
+            d = face_default(fc, colour, names.get(fc, ""), material or look)
             if d is None:
                 continue
             row = _row(rows, norm_hex(fc))
@@ -323,12 +375,12 @@ def rows_from_scan(scan: dict) -> list[Row]:
         n, copies = int(p.get("count") or 0), max(1, int(p.get("copies") or 1))
         material, appearance = p.get("material") or "", p.get("appearance") or ""
         if colour and n:
-            row = _row(rows, colour)
+            row = _row(rows, colour, material)
             row.parts += n
             row.vote(part_default(material, appearance, material, colour), n)
             _note_material(row, material)
         for fc, nf in (p.get("faces") or {}).items():
-            d = face_default(fc, colour, (p.get("face_names") or {}).get(fc, ""))
+            d = face_default(fc, colour, (p.get("face_names") or {}).get(fc, ""), material)
             if d is None:
                 continue
             row = _row(rows, norm_hex(fc))
@@ -344,17 +396,34 @@ def rows_from_scan(scan: dict) -> list[Row]:
     return sort_rows(r for r in rows.values() if r.hex)
 
 
+def matched(hexes, stored: dict) -> dict:
+    """{hex of ``hexes``: stored value} – each stored colour on the same colour, or, when the file does not have it,
+    on the nearest colour at most a level off that has no stored value of its own (a new revision written a level
+    off). Two colours of one file a level apart keep their own choices; keys that are no colour are left out."""
+    clean = {}
+    for key, val in (stored or {}).items():
+        h = norm_hex(key) if isinstance(key, str) else ""
+        if h:
+            clean[h] = val
+    hexes = [norm_hex(h) for h in hexes]
+    out = {h: clean[h] for h in hexes if h in clean}
+    for h, val in clean.items():
+        if h in out:
+            continue
+        free = [x for x in hexes if x not in out and x not in clean and same(h, x, 1)]
+        if free:
+            best = min(free, key=lambda x: sum(abs(p - q) for p, q in zip(_rgb255(h), _rgb255(x))))
+            out[best] = val
+    return out
+
+
 def merge(rows: list[Row], stored: dict) -> tuple[list[Row], list[str]]:
     """Put the stored choices ({hex: (choice, look)}) on the rows of a new reading of the file. Returns (rows, the hex
     colours that are new – they keep the rule's default and are named in the update report)."""
+    hits = matched([r.hex for r in rows], stored)
     new = []
     for row in rows:
-        hit = stored.get(row.hex)
-        if hit is None:
-            for hexv, val in stored.items():            # the same colour written a level off
-                if same(hexv, row.hex, 1):
-                    hit = val
-                    break
+        hit = hits.get(row.hex)
         if hit is None:
             new.append(row.hex)
             continue

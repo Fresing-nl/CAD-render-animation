@@ -169,7 +169,12 @@ def carry(new_root, old: dict | None, cache_dir: str) -> tuple[list, dict | None
     if data is None and old is None:
         return [], None
     stored = dict((old or {}).get("rows") or {})
-    stored.update((data or {}).get("rows") or {})
+    for key, val in ((data or {}).get("rows") or {}).items():      # the window's choice wins – also over a colour
+        key = IO.norm_hex(key)                                     # the model stored a level off
+        if key and key not in stored:
+            key = next((k for k in stored if IO.same(k, key, 1)), key)
+        if key:
+            stored[key] = val
     rows, new = IO.merge(rows_for_cache(cache_dir, info), stored)
     write(new_root, data or old, rows)
     store_base_materials(new_root, info)
@@ -189,12 +194,14 @@ def update_welds_on(old: dict | None, cache_dir: str) -> bool:
     return True if src is None else bool(src.get("welds", True))
 
 
-def colour_notes(rows: list) -> list:
-    """The update report's lines for colours a new revision brings (they got the rule's default)."""
+def colour_notes(rows: list, finish: str = IO.FINISH_PAINT) -> list:
+    """The update report's lines for colours a new revision brings (they got the rule's default; under "CAD material
+    only" every colour shows its material)."""
     out = []
     for r in rows:
-        what = "Paint" if (r.choice or r.default) == IO.PAINT else "Material"
-        out.append(f"New colour {r.words}: {what} (the default) – Update to new revision… shows it to change")
+        what = "Paint" if IO.decide(r.choice, r.default, finish) == IO.PAINT else "Material"
+        why = "CAD material only" if finish == IO.FINISH_MATERIAL else "the default"
+        out.append(f"New colour {r.words}: {what} ({why}) – Update to new revision… shows it to change")
     return out
 
 
@@ -461,6 +468,22 @@ def _all_cast(root, group: str) -> bool:
 # welds
 # ---------------------------------------------------------------------------------------------------------------------
 
+def drop_cad_welds(scene, objs) -> int:
+    """A model update with Welds off: the welds from the CAD file that sat on the old model's parts (``objs``) are
+    removed with their bead meshes (the new model's weld bodies are left out after the sort). Returns how many."""
+    from . import weld_cad, welds
+    names = {o.name for o in objs}
+    keys = [it.key for it in welds.items(scene) if it.from_cad and (
+        (it.cad_source is not None and it.cad_source.name in names)
+        or (it.part_a is not None and it.part_a.name in names))]
+    for k in keys:
+        it = welds.find_item(scene, k)
+        if it is not None:
+            weld_cad.remove_mesh(it)
+            welds.remove(scene, it)
+    return len(keys)
+
+
 def welds_on(root) -> bool:
     st = settings(root)
     return True if st is None else bool(st.welds)
@@ -476,13 +499,29 @@ def after_import(scene, root) -> None:
         leave_out_welds(scene, root)
 
 
-def leave_out_welds(scene, root) -> int:
+def welds_back(scene, root, bodies=()) -> str:
+    """A model update with the Welds switch on again: the weld bodies left out before (``bodies``: the new revision's
+    parts whose old ones were, a model update leaves them out as the old ones were) are parts again, and the weld
+    beads become welds as at an import."""
+    from . import logic, weld_cad
+    obs = [o for o in _parts_of(root) if o.name in set(bodies) or o.get(WELD_OFF)]
+    for o in obs:
+        if WELD_OFF in o:
+            del o[WELD_OFF]
+        if weld_cad.SOURCE in o:
+            del o[weld_cad.SOURCE]
+    if obs:
+        logic.exclude(obs, False)
+    return weld_cad.after_import(scene, root)
+
+
+def leave_out_welds(scene, root, include=()) -> int:
     """Leave out the weld bodies of a model (named as welds or found by their shape) and mark them, so Show all keeps
-    them out."""
+    them out (``include``: a model update's new weld bodies, left out already as the old ones were)."""
     from . import logic, weld_cad
     try:
         bpy.context.view_layer.update()
-        found, obs, named, _meshes = weld_cad.detect(scene, root)
+        found, obs, named, _meshes = weld_cad.detect(scene, root, include=tuple(include))
     except Exception as exc:               # noqa: BLE001 – never stop an import over the welds
         print("Fresing Render: weld bodies not looked for:", exc)
         return 0
@@ -490,6 +529,8 @@ def leave_out_welds(scene, root) -> int:
     objs = [obs[k] for k in sorted(keys) if k in obs]
     for ob in objs:
         ob[WELD_OFF] = True
+        if weld_cad.SOURCE in ob:                  # (a model update's: the welds it made are gone)
+            del ob[weld_cad.SOURCE]
     if objs:
         logic.exclude(objs, True)
     weld_cad.LAST.update(welds=0, by_shape=0, error="")
@@ -576,7 +617,7 @@ def _fill(context, rows: list, stored: dict | None = None) -> None:
     if coll is None:
         return
     coll.clear()
-    stored = stored or {}
+    stored = IO.matched([r.hex for r in rows], stored or {})
     for r in rows:
         it = coll.add()
         it.name = r.hex
@@ -672,6 +713,7 @@ def start(context, op) -> None:
         old = stored_dict(root)
         if old is None:
             op.finish = "AS_BEFORE"
+            STATE["as_before"] = True
         else:
             op.finish, op.paint_look, op.welds = old["finish"], old["paint_look"], old["welds"]
             STATE["stored_rows"] = old["rows"]
@@ -683,6 +725,8 @@ def start(context, op) -> None:
         entry = import_cache.find(cache_root(), op.again)
         if entry is not None:
             STATE["path"] = _again_source(op.again)
+            if entry.quality in ("draft", "normal", "fine"):
+                op.quality = entry.quality            # Import again keeps the stored detail (it is not read again)
             info = tree_of(entry.folder)
             rows = rows_for_cache(entry.folder, info)
             model = next((r for r in build.model_roots(context.scene)
@@ -795,11 +839,12 @@ class FRESING_UL_import_rows(bpy.types.UIList):
 
 
 def _uses(it) -> str:
+    from ..core.words import plural
     used = []
     if it.parts:
-        used.append(f"{it.parts} part{'s' if it.parts != 1 else ''}")
+        used.append(plural(it.parts, "part"))
     if it.faces:
-        used.append(f"{it.faces} face{'s' if it.faces != 1 else ''}")
+        used.append(plural(it.faces, "face"))
     return " and ".join(used) or "no part"
 
 
@@ -831,17 +876,18 @@ def draw_window(op, layout, context) -> None:
     if STATE.get("reading"):
         head.label(text="Reading the file…")
     elif n:
-        head.label(text=f"{n} part{'s' if n != 1 else ''}")
+        from ..core.words import plural
+        head.label(text=plural(n, "part"))
     if STATE.get("message"):
         wrap(layout, context, STATE["message"], icon="INFO")
     gap(layout)
     layout.label(text="Finish", icon="MATERIAL")
     row = layout.row(align=True)
-    if STATE.get("mode") == "update" and op.finish == "AS_BEFORE" or op.finish == "AS_BEFORE":
+    if STATE.get("as_before"):                       # a model from before: "As before" stays to go back to
         row.prop_enum(op, "finish", "AS_BEFORE")
     row.prop_enum(op, "finish", "PAINT")
     row.prop_enum(op, "finish", "MATERIAL")
-    if op.finish == "AS_BEFORE":
+    if STATE.get("as_before"):                       # (the line stays while the window is open: no jumping rows)
         hint(layout, context, "This model came in before the import settings: it keeps its looks. Keep CAD paint gives "
                               "its painted parts the CAD file's paint")
     split = layout.split(factor=0.25)
@@ -891,6 +937,7 @@ def draw_window(op, layout, context) -> None:
         hint(layout, context, "No part is named as a weld; weld beads are also found by their shape while importing")
     gap(layout)
     split = layout.split(factor=0.25)
+    split.active = split.enabled = STATE.get("mode") != "again"
     split.label(text="Detail")
     split.row(align=True).prop(op, "quality", expand=True)
     split = layout.split(factor=0.25)
@@ -899,6 +946,9 @@ def draw_window(op, layout, context) -> None:
     split.row(align=True).prop(op, "up_axis", expand=True)
     if STATE.get("mode") == "update":
         hint(layout, context, "A new revision keeps the model's place and up axis")
+    elif STATE.get("mode") == "again":
+        hint(layout, context, "Import again comes from the stored copy at its own detail; to change the detail, "
+                              "import the file with Import STEP…")
     # room for task 0342's rows: part size, bolts / nuts / washers, More options, "Use these next time"
 
 
@@ -908,7 +958,7 @@ class FRESING_OT_import_settings(bpy.types.Operator):
 
     bl_idname = "fresing.import_settings"
     bl_label = "Import settings"
-    bl_options = set()                     # Continue starts Import STEP, which makes its own undo step
+    bl_options = {"INTERNAL"}              # Continue starts Import STEP, which makes its own undo step; not in F3
 
     filepath: StringProperty(subtype="FILE_PATH", options={"HIDDEN", "SKIP_SAVE"})
     update_root: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
@@ -943,11 +993,18 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         draw_window(self, self.layout, context)
 
     def execute(self, context):
+        from . import ops_import
+        if ops_import.running():                     # the window stays open and says so (review of 0340)
+            self.report({"WARNING"}, "An import is still running: Continue once it is in")
+            return {"CANCELLED"}
         here = STATE.get("of") == _of(self)          # Continue in this file's window (else a call without it)
         path = (STATE.get("path") if here else "") or self.filepath or _again_source(self.again)
         data = choices(self, context, rows_too=here)
-        if data is not None and path:
-            PENDING[path_key(path)] = data
+        if path:
+            if data is not None:
+                PENDING[path_key(path)] = data
+            else:                                    # "As before": no choices – nor any left from an earlier window
+                PENDING.pop(path_key(path), None)
         stop()
         s = context.scene.fresing
         if self.update_root:

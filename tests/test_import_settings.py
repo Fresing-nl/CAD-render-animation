@@ -385,3 +385,32 @@ def test_welds_on_by_default():
     sc = imported(WELDMENT)
     assert IS.welds_on(root_of(sc))
     assert "welds from the CAD file" in sc.fresing.last_message
+
+
+def _cad_welds(sc):
+    from fresing_render.blender import welds
+    return [it for it in welds.items(sc) if it.from_cad]
+
+
+def test_welds_switched_off_in_a_model_update():
+    """Review 0340 finding 4: Welds off in the update's window left the old model's CAD welds in the list."""
+    sc = imported(WELDMENT)
+    assert len(_cad_welds(sc)) == 6
+    data = _window()
+    data["welds"] = False
+    _update(sc, WELDMENT, data)
+    assert not _cad_welds(sc)
+    off = [o for o in sc.objects if o.get(IS.WELD_OFF)]
+    assert off and all(o.get(build.PROP_EXCLUDED) for o in off)
+
+
+def test_welds_switched_on_again_in_a_model_update():
+    data = _window()
+    data["welds"] = False
+    sc = imported(WELDMENT, choices=data)
+    assert not _cad_welds(sc)
+    data = _window()
+    data["welds"] = True
+    _update(sc, WELDMENT, data)
+    assert len(_cad_welds(sc)) == 6
+    assert not [o for o in build.iter_parts(sc) if o.get(IS.WELD_OFF)]
