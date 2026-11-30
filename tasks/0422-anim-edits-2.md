@@ -21,6 +21,7 @@ Hunt 10 rows **4**, 15, 16, 18, 11 and row 25's "Build replaced …" message (`t
    is a Graph Editor); Back / Esc returns.
 6. **Row 25:** "Build replaced your own change …" also in the message row, not only the status bar.
 7. Tests: hunt 10's hC cases (module) for rows 4, 15, 16; the panel row for 18.
+8. **0441 row 15 (lead, 30 Nov):** `ui_motion.py` ~462 / ~562 – the Cylinders' how-to says "Shift+click for several", the Mechanisms' "Ctrl+click": one way, **Shift** (as in the view).
 
 ## Done when
 
