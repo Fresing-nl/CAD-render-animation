@@ -1,6 +1,6 @@
 # 0455 – AI user tests, wave 1, block B4: animator (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0455-ai-user-tests-b4`
+**Who:** worker · **Status:** running · **Branch:** `task/0455-ai-user-tests-b4`
 **Started by:** lead, 30 Nov 2026 (owner 10:0x: "Wave 2: B4–B6 user tests"; 0436's first-wave blocks after B1–B3) · **Model:** Opus · effort High (the block's worker); helpers as in the table below
 **Area:** none in the app – findings only. Pushes touch only `tasks/0455-ai-user-tests-b4.md`, `tasks/0455/` and `TASKS.md`, each with `[skip ci]`. No version, no claim, no `[full run]`.
 **Not:** any file outside `tasks/` – no code changes, also not to the driver in `tasks/0436/`.
