@@ -58,8 +58,8 @@ def run():
     yield 0.5
     dg = bpy.context.evaluated_depsgraph_get()
     spots, hit = [], set()
-    for i in range(5, 95, 6):
-        for j in range(5, 95, 6):
+    for i in range(10, 95, 12):
+        for j in range(10, 95, 12):
             px, py = region.width * i / 100, region.height * j / 100
             o = view3d_utils.region_2d_to_origin_3d(region, region.data, (px, py))
             d = view3d_utils.region_2d_to_vector_3d(region, region.data, (px, py))
@@ -67,6 +67,10 @@ def run():
             if ok and ob.get(build.PROP_KIND) == "part" and ob.name not in hit:
                 hit.add(ob.name)
                 spots.append((int(region.x + px), int(region.y + py)))
+                if len(spots) >= 4:
+                    break
+        if len(spots) >= 4:
+            break
     print(f"[click] {len(spots)} parts under a grid of pixels", flush=True)
     spots = spots[:4] + [spots[0], (region.x + 3, region.y + 3)]
     for x, y in spots:
