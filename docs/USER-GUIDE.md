@@ -4846,6 +4846,20 @@ your PC.
   Planner is told where.
 - Fresing Render checks each file before it opens it (its name, its size, and by its content that it really is a house
   or a STEP file). Anything else is refused with a reason, which the sender shows; the panel shows one line about it.
+- If House Planner is not reachable for a moment when the bake is done (another program holds its files), the panel
+  says **Sending the bake back to House Planner …** and Fresing Render sends it by itself a few seconds later; the
+  package waits in `Documents\Fresing Render\House bakes\Waiting to be sent` meanwhile. After half an hour it is
+  kept in `House bakes` instead and House Planner is told where.
+- **Update both on the same day.** House Planner and Fresing Render must use the same version of the Toolbox folder
+  (today 0.2). When House Planner (or another Toolbox tool) is newer, the panel and the status bar say **The other
+  Toolbox tools are newer than this Fresing Render – update Fresing Render to take houses from House Planner again**:
+  update Fresing Render (Fresing > Check for updates, then Update now). A house an older House Planner sent is refused with "written by an
+  older tool": update House Planner and send it again.
+- **In the Client view** no house is taken: the panel says **Leave the Client view to bake the house waiting**. Pick
+  another workspace in the **Workspace** row at the top of the side panel, then Bake now.
+- Two Fresing Render windows open at once never take the same house: the one that took it keeps it. If that one is
+  closed, the other takes the house over after about 5 minutes (a bake that was running then ends as "Fresing Render
+  was closed while it worked on this"; send it again from House Planner).
 - Until House Planner can send houses, `tools/toolbox_send.py <file.hpscene>` (in the source repository) sends one the
   same way. The Learning hub's stop "A house arrives by itself" uses a Toolbox folder of its own next to the tour.
 

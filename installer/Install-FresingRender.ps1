@@ -428,7 +428,10 @@ for mod in addon_utils.modules():
             path = tb.install(tb.home(), str(ver), exe or target, ["--app-template", "fresing_render"])
             print("Toolbox folder: " + str(path))
         except Exception as exc:
-            print("Toolbox folder: not made (" + str(exc) + "); the app tries again at its start")
+            if type(exc).__name__ == "NewerFolder":      # task 0437: the other Toolbox tools are newer (format 0.2)
+                print("Toolbox folder: " + str(exc))
+            else:
+                print("Toolbox folder: not made (" + str(exc) + "); the app tries again at its start")
         break
 else:
     sys.exit("Fresing Render is not installed in this Blender")
