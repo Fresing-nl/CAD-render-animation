@@ -1801,7 +1801,9 @@ the release → Delete); the next run on `main` publishes it again.
   part's place with `logic.world(ob)`, or run a batch read inside `with logic.awake(scene):` (`@logic.reads_hidden`;
   `joints.cad_pose` and `machining.sample` already do, so joint edits, copies, model updates and a hidden spindle
   head that still cuts are right – the last one found by `test_air.py` on GitHub). A driver on a child that reads a
-  disabled part (decals' hide) is not re-run by itself: `set_visible_flags` tags such children. A part hidden by hand
+  disabled part (decals' hide) is not re-run by itself: `set_visible_flags` tags such children – found from one map
+  of the file per Hide (`logic._driven_children`), never `ob.children` (~2.5 ms a call on 11,000 objects: 20 s to hide
+  4,876 bolts; task 0415 V2), and code that gives a child a driver calls `logic.drop_driven()`. A part hidden by hand
   in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a

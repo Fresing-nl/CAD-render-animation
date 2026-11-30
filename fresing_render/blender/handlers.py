@@ -75,6 +75,7 @@ def _on_change():
 
 @persistent
 def _on_depsgraph(scene, _depsgraph=None):
+    logic.drop_driven()                      # parents / drivers may have changed (Hide's map of decals, task 0415 V2)
     if not logic.tree_kept():
         pass                                 # nothing to drop: the updates are not looked at (a joint drag, task 0326)
     elif _depsgraph is not None:
@@ -178,6 +179,7 @@ def _upgrade_steps():
 @persistent
 def _on_load(_dummy=None):
     logic.drop_tree_cache()
+    logic.drop_driven()
     _IGNORE.clear()
     _subscribe()
     for sc in bpy.data.scenes:               # projects from before 0.2: store the CAD matrices once
@@ -238,6 +240,7 @@ def _on_load(_dummy=None):
 @persistent
 def _after_undo(_dummy=None):
     logic.drop_tree_cache()
+    logic.drop_driven()
     try:
         from . import queue
         if queue.belongs_here(bpy.context.scene):

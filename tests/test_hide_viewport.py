@@ -189,3 +189,65 @@ def test_the_readers_of_hidden_parts_are_woken():
     for fn in (machining.sample, welds.find, welds.rebuild, welds.carry_over, weld_cad.detect, weld_cad.carry_over,
                states.explode, surroundings._model_box):
         assert hasattr(fn, "__wrapped__"), fn.__name__
+
+
+# --- task 0415 V2: Hide asks for decal children from one map, not ``ob.children`` per part -------------------------
+
+def _decal_like(part, name):
+    """An empty on ``part`` that hides with it by the decals' own MAX drivers."""
+    from fresing_render.blender import decals
+    d = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(d)
+    d.parent = part
+    for prop in ("hide_render", "hide_viewport"):
+        decals._add_hide_driver(d, part, prop)
+    return d
+
+
+def _shown(d):
+    update()
+    e = d.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    return not e.hide_render and not e.hide_viewport
+
+
+def test_a_decal_made_after_a_hide_still_hides_with_its_part(scene):
+    parts = [o for o in scene.objects if o.get(build.PROP_KIND) == "part" and o.type == "MESH"]
+    a, b = parts[0], parts[1]
+    da = _decal_like(a, "decal A")
+    update()
+    logic.set_hidden(a, True)                          # the map is made here
+    db = _decal_like(b, "decal B")                     # a new decal in the same run, no scene update between
+    logic.set_hidden(b, True)
+    assert not _shown(da) and not _shown(db)
+    logic.set_hidden(a, False)
+    logic.set_hidden(b, False)
+    assert _shown(da) and _shown(db)
+
+
+def test_hide_does_not_search_the_file_for_every_part(scene):
+    """``ob.children`` searches every object of the file: asked per hidden part, hiding 4,876 bolts on the stress model
+    took ~16 s (0381a before the fix; ~5 s on 0.2.294). Hide may cost per part only a small share of one such search
+    more than setting the three flags itself."""
+    import time
+    fill = [bpy.data.objects.new(f"filler {i}", None) for i in range(8000)]
+    for o in fill:
+        bpy.context.scene.collection.objects.link(o)
+    update()
+    a, b = fill[:1500], fill[1500:3000]
+    t = time.perf_counter()
+    for o in fill[3000:3300]:
+        o.children
+    search = (time.perf_counter() - t) / 300
+    t = time.perf_counter()
+    for o in a:                                        # the flags alone, as Hide sets them
+        o.hide_set(True)
+        o.hide_render = True
+        o.hide_viewport = True
+    flags = (time.perf_counter() - t) / len(a)
+    logic.drop_driven()
+    t = time.perf_counter()
+    for o in b:
+        logic.set_visible_flags(o, True)
+    hide = (time.perf_counter() - t) / len(b)
+    assert all(o.hide_viewport for o in b)
+    assert hide - flags < 0.25 * search, (hide * 1e3, flags * 1e3, search * 1e3)

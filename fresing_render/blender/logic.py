@@ -422,10 +422,43 @@ def set_visible_flags(ob, hidden: bool) -> None:
         ob.hide_render = hidden
     if ob.hide_viewport != hidden and not _anim_keyed(ob):
         ob.hide_viewport = hidden
-        for c in ob.children:              # decals hide with their part by drivers that read it: a part that leaves
-            ad = c.animation_data          # the scene update no longer runs them by itself
-            if ad is not None and len(ad.drivers):
-                c.update_tag()
+        for c in _driven_children(ob):     # decals hide with their part by drivers that read it: a part that leaves
+            c.update_tag()                 # the scene update no longer runs them by itself
+
+
+_driven = None                             # {parent name: [names of its children with drivers]}
+
+
+def _driven_children(ob) -> list:
+    """The children of ``ob`` that have drivers (decals), from one map of the file kept until the next scene update,
+    undo or load (``drop_driven``). ``ob.children`` searches every object of
+    the file (~2.5 ms a call on 11,000 objects): asked for every hidden part, hiding the stress model's 4,876 bolts
+    took ~16 s (task 0415 V2). The map is ~10 ms once per Hide; names are checked against the parent again. Code that
+    gives a child a driver calls ``drop_driven`` (``decals._add_hide_driver``): counting the objects to notice a new
+    one costs 0.4 ms a call by itself."""
+    global _driven
+    objs = bpy.data.objects
+    if _driven is None:
+        m = {}
+        for o in objs:
+            p = o.parent
+            if p is not None:
+                ad = o.animation_data
+                if ad is not None and len(ad.drivers):
+                    m.setdefault(p.name, []).append(o.name)
+        _driven = m
+    out = []
+    for name in _driven.get(ob.name, ()):
+        c = objs.get(name)
+        if c is not None and c.parent == ob:
+            out.append(c)
+    return out
+
+
+def drop_driven() -> None:
+    """Forget the map of ``_driven_children`` (a scene update, undo or load may have changed parents or drivers)."""
+    global _driven
+    _driven = None
 
 
 def _anim_keyed(ob) -> bool:
