@@ -50,9 +50,25 @@ to send.
    which simplified (Inventor Simplify / shrinkwrap, Level of Detail, substitutes, suppressed fasteners), AP214 or AP242,
    one STEP or several, file size to expect, what the camera never sees.
 
+7. **A modular spread (added 30 Nov 17:4x – owner).** The real case is a **modular** cable-lay system: about 10 large
+   frame modules, installed on a ship in 1–3 days with a large onshore crane, set up per job (the full spread, or only
+   part of it, e.g. a cable repair job); cables up to **500 mm** diameter. Build your invented ship's spread the same way
+   and measure / answer:
+   - **~10 modules as separate STEPs** (plus the ship): import them one by one into one project – time, memory, and
+     whether one changed module can be updated alone (today's model update; what 0345 adds).
+   - **Configurations:** the full spread vs a repair set (a few modules, another deck layout) – one project with several
+     set-ups, or one project per film? What the app has today for this, what is missing (a "configuration" list?).
+   - **Mobilisation scene at the quay:** the onshore crane lifts the modules onto the deck one by one (time-lapse of 1–3
+     days) – what today's Lifting workspace (0412 → 0424) does, what 0458's lifting-gear builder adds (spreader, slings,
+     shackles), and whether simplified modules are enough for this film (numbers).
+   - **500 mm cable:** a cable path with a realistic minimum bend radius (several metres) through tensioners, chute and
+     overboarding wheel – does today's cable tool (0408 / 0409) keep the bend radius, look stiff and keep its speed?
+     What is missing.
+   Add these rows to the report's table and the ranked list.
+
 ## Done when
 
-- [ ] Report at the bottom of this file: **In short** (5–8 lines, plain), the table of sizes × lines (machine named),
+- [ ] Report at the bottom of this file: **In short** (5–8 lines, plain), the table of sizes × lines (machine named) + point 7's rows,
   the owner's-PC estimate, the ranked list with task numbers, "What to ask the CAD side", open points
 - [ ] Prototypes and pictures in `tasks/0465/` on your branch (the generator, a contact sheet of the ship at each size)
 - [ ] Report copied to `main` (`tasks/`-only push, `[skip ci]`); TASKS.md row → done
