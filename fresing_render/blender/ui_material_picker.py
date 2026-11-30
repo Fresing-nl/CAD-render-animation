@@ -201,10 +201,31 @@ def _grid(col, context, st, g, width: float) -> None:
         star.key = e.key
 
 
+def _detail_width(context) -> float:
+    """The width (px at UI scale 1) of the details column: the window gives it 0.8 x 0.3 of the region."""
+    region = getattr(context, "region", None)
+    try:
+        scale = context.preferences.system.ui_scale or 1.0
+    except AttributeError:
+        scale = 1.0
+    return (getattr(region, "width", 0) or 300) / scale * 0.24
+
+
+def _dwrap(col, context, text: str, icon: str = "NONE", alert: bool = False):
+    """``ui.wrap`` for the details column: wraps at that column's own width, so Blender never cuts a line in the middle."""
+    region = getattr(context, "region", None)
+    try:
+        scale = context.preferences.system.ui_scale or 1.0
+    except AttributeError:
+        scale = 1.0
+    full = (getattr(region, "width", 0) or 300) / scale
+    return ui.wrap(col, context, text, icon=icon, inset=int(full - _detail_width(context)), alert=alert)
+
+
 def _details(col, context, st, g) -> None:
     e = picked_entry(context)
     if e is None:
-        ui.hint(col, context, "Click a material's name to see it here; click it twice to use it")
+        _dwrap(col, context, "Click a material's name to see it here; click it twice to use it").active = False
         return
     mine = g is not None and MP.group_key(g) == e.key
     adj_icon, adj_busy = MP.adjusted_icon(g) if mine else (0, False)
@@ -213,7 +234,7 @@ def _details(col, context, st, g) -> None:
     r.active = False
     r.label(text=("Making the picture of your changes…" if adj_busy else
                   "Your changes, on the group" if adj_icon else ""), icon="RENDER_STILL" if adj_busy else "NONE")
-    ui.wrap(col, context, e.name, icon="MATERIAL")
+    _dwrap(col, context, e.name, icon="MATERIAL")
     r = col.row()
     r.active = False
     r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "FILE_FOLDER")
@@ -222,24 +243,24 @@ def _details(col, context, st, g) -> None:
     r.label(text=tag_line(e))
     slow = "" if e.is_blend else LA.cost_text(e.base)
     if slow:
-        ui.wrap(col, context, slow, icon="TIME")
+        _dwrap(col, context, slow, icon="TIME")
     if e.description:
-        ui.wrap(col, context, e.description)
+        _dwrap(col, context, e.description)
     if e.author:
-        ui.hint(col, context, f"Made by {e.author}")
+        _dwrap(col, context, f"Made by {e.author}").active = False
     for p in e.problems:
-        ui.wrap(col, context, p, icon="ERROR", alert=True)
+        _dwrap(col, context, p, icon="ERROR", alert=True)
     for n in e.notes:
-        ui.hint(col, context, n)
+        _dwrap(col, context, n).active = False
     if e.images_outside:
-        ui.wrap(col, context, f"Uses {ui.plural(len(e.images_outside), 'picture file')} outside its folder: on "
+        _dwrap(col, context, f"Uses {ui.plural(len(e.images_outside), 'picture file')} outside its folder: on "
                               "another PC they are missing", icon="ERROR")
     ui.gap(col)
     if g is None:
         ui.hint(col, context, "Pick a group in 3 Looks to give it a material")
     else:
         box = col.box()
-        box.label(text=f"Group: {g.name}", icon="MATERIAL")
+        _dwrap(box, context, f"Group: {g.name}", icon="MATERIAL")
         if not mine:
             if e.takes_colour:
                 row = box.row(align=True)
@@ -250,7 +271,7 @@ def _details(col, context, st, g) -> None:
         b = box.row()
         b.scale_y = 1.4
         b.enabled = e.ok
-        op = b.operator("fresing.mat_use", text=f"Use for {_short(g.name, 22)}", icon="CHECKMARK")
+        op = b.operator("fresing.mat_use", text=f"Use for {_short(g.name, max(8, int(_detail_width(context) / 7.0) - 12))}", icon="CHECKMARK")
         op.key = e.key
         if mine:
             r = box.row()
