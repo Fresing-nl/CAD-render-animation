@@ -138,6 +138,18 @@ if ($ToolboxHome -and [IO.Path]::IsPathRooted($ToolboxHome)) {
                 Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
                     if ($_.PSIsContainer) { [IO.Directory]::Delete($_.FullName) } else { [IO.File]::Delete($_.FullName) }
                 }
+            # task 0437 (toolbox format 0.2, 7.4): each job folder's job.json first - a folder left half deleted is then
+            # no job; a job.json that cannot go now stops here, and every job stays whole
+            $ToolboxInbox = Join-Path $ToolboxMine "inbox"
+            if (Test-Path -LiteralPath $ToolboxInbox -PathType Container) {
+                Get-ChildItem -LiteralPath $ToolboxInbox -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
+                    $jobFile = Join-Path $_.FullName "job.json"
+                    $it = Get-Item -LiteralPath $jobFile -Force -ErrorAction SilentlyContinue
+                    if ($it -and -not $it.PSIsContainer -and -not ($it.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                        [IO.File]::Delete($jobFile)
+                    }
+                }
+            }
             [IO.Directory]::Delete($ToolboxMine, $true)
         } catch {
             Write-Host "   (Fresing Render's part of the Toolbox folder could not be removed - in use or read-only: delete $ToolboxMine by hand)"

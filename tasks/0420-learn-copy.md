@@ -64,10 +64,26 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 30 Nov 2026
 
 **What changed:**
+- Row 2: **Open a copy** now writes a NEW file in `Documents\Fresing Render\Learning projects` (`learning.project_copy`;
+  `assets_small.numbered_name` adds "(2)", "(3)" … when the name is taken). Chosen over an untitled project because Blender
+  cannot clear a loaded file's path from a script, and a numbered file in Documents is easy to find and cannot lose work.
+  Tooltip and guide say so.
+- Row 12: in the Learn window the **Fresing projects** list now comes right under the lessons; the long "More sample
+  projects" list is a folded panel (closed at start). Titles in that list are clipped as before (44 characters).
+- **For 0434 – titles with test words / cut titles** (from `tour.SETS`): "Coolant liquid – six checks" (liquid_lab),
+  "Coolant liquid - 4th axis", "Coolant liquid - trunnion", "Import again and Up axis", "Round a frame, back to CAD",
+  "A hose avoids a block, a route shaped by hand" (45), "Hoses, a chain and a cable drawn by clicking" (44),
+  "Set up a crane – the KB-20 from its bare STEP" (45, cut at 44), "Lifting plan – crane, load, hook and rigging" (44),
+  "Lifting plan – a crane made from numbers", "Tensioner tracks and a belt", "Served cable look". `tour.py` not edited.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test pack): `tests/test_assets_small.py` (25 + new: second copy keeps the
+first saved copy, `numbered_name`, list order), `test_user_guide`, `test_functions`, tooltip report. Not looked at in a
+picture of the real window (no graphics card).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** `functions.py` `changed=` stamp for `learn.fresing_projects` is set with the version
+at the catch-up. Owner's check: Fresing > Learn… – "Fresing projects" is right under the lessons, the sample list is
+folded; press Open a copy, change something, Ctrl+S, open the copy again from Learn: a second file "… (2)" opens and
+your saved one is still in Documents\Fresing Render\Learning projects.

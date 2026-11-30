@@ -172,8 +172,9 @@ def pack_projects() -> list:
 
 def project_copy(asset) -> str:
     """Make the COPY of a pack learning project that is opened (the pack's file is never opened or changed): its bytes
-    are checked against the pack's list, then written to ``<config>/fresing_learning/``. Returns the path, or "" when
-    the file cannot be made (a plain line goes to the console)."""
+    are checked against the pack's list, then written as a NEW file in ``Documents\\Fresing Render\\Learning projects``
+    (task 0420: a folder the user can find; a second copy gets "(2)" – a copy saved there is never written over).
+    Returns the path, or "" when the file cannot be made (a plain line goes to the console)."""
     try:
         from ..core import assets_small
         from . import assets
@@ -181,9 +182,10 @@ def project_copy(asset) -> str:
         if pack is None:
             return ""
         data = assets._read_checked(pack, asset.file)
-        folder = os.path.join(bpy.utils.user_resource("CONFIG"), "fresing_learning")
+        from . import locations
+        folder = os.path.join(locations.documents(), "Fresing Render", "Learning projects")
         os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, assets_small.copy_name(asset))
+        path = os.path.join(folder, assets_small.numbered_name(assets_small.copy_name(asset), os.listdir(folder)))
         with open(path, "wb") as f:
             f.write(data)
         return path

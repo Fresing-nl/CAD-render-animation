@@ -8,8 +8,8 @@
 3. (``blender/demo.set_down_shares``: left with the vessel's equipment, task 0247 – its test is in the private kit.)
 
 It found five faults on the branch as handed over (16 Nov 2026); the worker fixed three (their tests now pass and say
-so). The two tests named "KNOWN_FAULT" are open points of task 0172: they hold the faults to the size they have now
-(``KNOWN_*``; the brief's bounds are in their docstrings), so they cannot grow unseen.
+so). The two tests named "KNOWN_FAULT" were open points of task 0172; task 0374 fixed the first, task 0408 the
+second (``test_where_the_free_bend_reaches_the_seabed_it_comes_onto_it``: the brief's 4°).
 """
 
 import math
@@ -25,9 +25,9 @@ HERE = os.path.dirname(__file__)
 ZB = -30.0                              # the cable's middle on the seabed
 AFT = np.array([-1.0, 0.0, 0.0])        # laid aft (-x)
 BEND_STEP = math.radians(0.5)           # paths_sea.BEND_STEP: a drawn point per 0.5° of free bend
-# the fault left open by task 0172 (its report, open point 2): the bound it reaches now – the brief's bound is 4°; lower
-# it when the fault is fixed (rename the test then). Open point 1 was fixed by task 0374.
-KNOWN_SEABED_KINK = 50.0                         # degrees
+# the brief's bound (0172 open point 2, fixed by task 0408; open point 1 by task 0374): no turn at one drawn point
+# of more than the gutter's own arc per point
+SEABED_KINK = 4.0                                # degrees
 
 
 # ---------------------------------------------------------------------------
@@ -68,8 +68,9 @@ def drawn(res, k, inputs, wmax=math.pi, n_cat=600, n_laid=4):
     psi = float(s["psi"][0])
     arc = np.stack([C.wheel_point(centre[k:k + 1], axis[k:k + 1], r, side, arrive[k:k + 1], psi * t)[0][0]
                     for t in np.linspace(0.0, 1.0, n_arc)])
-    n_bend = int(np.clip(math.ceil(float(res["bend"].max()) / BEND_STEP), 4, 400)) \
-        if float(res["bend"].max()) >= C.BEND_MIN else 0
+    turn = res.get("bend_turn", res["bend"])          # (task 0408: the whole free bend, onto the seabed too)
+    n_bend = int(np.clip(math.ceil(float(turn.max()) / BEND_STEP), 4, 400)) \
+        if float(turn.max()) >= C.BEND_MIN else 0
     bend = C.bend_points(s, n_bend)[0][0] if n_bend else np.zeros((0, 3))
     L, sh = float(s["L"][0]), float(s["suspended"][0])
     lam = np.concatenate([sh * np.arange(1, n_cat + 1) / n_cat, sh + (L - sh) * np.arange(1, n_laid + 1) / n_laid])
@@ -267,9 +268,12 @@ def test_lowering_a_flat_gutter_the_bends_end_moves_on_smoothly():
     for lat, extra in ((0.0, 3.0), (0.0, 6.0), (-2.0, 3.0), (2.0, 6.0)):
         g4 = gutter(400, H, R=4.0)
         S4 = np.array([-60.0, lat, ZB])
-        r4 = C.hang_off(*g4, math.pi, S4, AFT, ZB, length0(g4, S4, np.full(400, extra)))
+        # (task 0408: where the free bend comes onto the seabed the catenary's start moves on by metres in one
+        # moment; along an animation – ``hang_off_steady``, what Build uses – it is eased over a few frames)
+        r4 = C.hang_off_steady(*g4, math.pi, S4, AFT, ZB, length0(g4, S4, np.full(400, extra)))
         worst.append(float(np.linalg.norm(np.diff(r4["T"], axis=0), axis=1).max()))
-    assert step.max() < 0.1 and max(worst) < 0.3, (f"bend's end moves {step.max():.2f} m between moments 10 mm apart; "
+    # (task 0408: eased at most ``EASE`` 0.25 m + SLIDE_FOLLOW x the gutter's own 2 x 15 mm a moment – 0.37 m)
+    assert step.max() < 0.1 and max(worst) < 0.4, (f"bend's end moves {step.max():.2f} m between moments 10 mm apart; "
                                                    f"6 m → 2 cm sweeps: {np.round(worst, 2).tolist()} m")
 
 
@@ -304,29 +308,28 @@ def test_the_free_bend_near_the_seabed_is_a_settled_answer():
                                                      f"rounds 80/400/2000: y = {np.round(rounds, 3).tolist()}")
 
 
-def test_KNOWN_FAULT_where_the_free_bend_reaches_the_seabed_the_cable_kinks():
-    """FAULT (brief 1: "no bend outside the gutter of more than the gutter's own arc per point"). Where the free bend
-    reaches the seabed it is cut there (``_bend_fit``) still pointing down, and the catenary from 1 mm over the seabed
-    goes on flat: the drawn cable turns by up to 49° at that one point (NORMAL cable, flat 4 m gutter 2.3 m over the
-    seabed; 86–88° where the cable piles up). The gutter's own arc: 4° per point. (Before the change: up to 62° at
-    the wheel; the kink moved from the wheel to the seabed.)"""
+def test_where_the_free_bend_reaches_the_seabed_it_comes_onto_it():
+    """Brief 1: "no bend outside the gutter of more than the gutter's own arc per point". Before task 0408 the free
+    bend was cut where it reached the seabed (``_bend_fit``) still pointing down, and the catenary from 1 mm over the
+    seabed went on flat: the drawn cable turned by up to 49° at that one point (NORMAL cable, flat 4 m gutter 2.3 m
+    over the seabed; 86–88° where the cable piles up). Now it comes onto the seabed (``_land``): ≤ 4° per point, the
+    piled moments too (12 m of extra cable)."""
     F = 200
     h = np.linspace(6.0, 0.02, F)
     g = gutter(F, h, R=4.0)
     S = np.array([-60.0, 0.0, ZB])
-    res = C.hang_off(*g, math.pi, S, AFT, ZB, length0(g, S, np.full(F, 3.0)))
     worst, at = 0.0, None
-    for k in np.flatnonzero(res["kind"] == C.NORMAL):
-        arc, bend, cat = drawn(res, k, g)
-        if not len(bend):
-            continue
-        t = turns(np.concatenate([arc[-2:], bend, cat[:2]]))
-        if t.max() > worst:
-            worst, at = float(t.max()), (float(h[k]), float(res["T"][k, 2] - ZB), math.degrees(res["bend"][k]))
-    # KNOWN FAULT (open point 2 of task 0172): the brief wants ≤ 4° (the gutter's arc per point); 48.7° now (before the
-    # task the kink was at the wheel: up to 62°). Held to what it is now, so it cannot get worse unseen
-    assert worst <= KNOWN_SEABED_KINK, (f"{worst:.1f}° at one drawn point (centre {at[0]:.2f} m over the seabed, the bend's "
-                                 f"end {at[1] * 1000:.0f} mm over it, bend {at[2]:.1f}°)")
+    for extra, kind in ((3.0, C.NORMAL), (12.0, C.PILED)):
+        res = C.hang_off(*g, math.pi, S, AFT, ZB, length0(g, S, np.full(F, extra)))
+        for k in np.flatnonzero(res["kind"] == kind):
+            arc, bend, cat = drawn(res, k, g)
+            if not len(bend):
+                continue
+            t = turns(np.concatenate([arc[-2:], bend, cat[:2]]))
+            if t.max() > worst:
+                worst, at = float(t.max()), (float(h[k]), float(res["T"][k, 2] - ZB), math.degrees(res["bend"][k]))
+    assert worst <= SEABED_KINK, (f"{worst:.1f}° at one drawn point (centre {at[0]:.2f} m over the seabed, the bend's "
+                                  f"end {at[1] * 1000:.0f} mm over it, bend {at[2]:.1f}°)")
 
 
 # ---------------------------------------------------------------------------

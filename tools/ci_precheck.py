@@ -56,7 +56,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import difflib
 import glob
 import json
 import os
@@ -571,12 +570,12 @@ def stamps_only(old: str, new: str, version: str) -> bool:
     if not version or old == new:
         return old == new
     a, b = old.splitlines(), new.splitlines()
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
-        if tag == "equal":
-            continue
-        if tag != "replace" or i2 - i1 != j2 - j1:
-            return False
-        for x, y in zip(a[i1:i2], b[j1:j2]):
+    # Task 0464: line by line, not difflib – no line is added or taken away, so the lines pair up by their place, and
+    # difflib took minutes on a merge train's big changed files (test STEP files): the precheck hit its 10-min limit.
+    if len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        if x != y:
             if version not in y:
                 return False
             parts, pos = [], 0

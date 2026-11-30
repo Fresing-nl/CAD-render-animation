@@ -2451,6 +2451,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCnc.spindle_runup": {
+   "default": 3.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCnc.station": {
    "default": 1,
    "file": "blender/props.py",
@@ -12087,6 +12093,12 @@
    ],
    "kind": "derived"
   },
+  "fr_learn_more": {
+   "files": [
+    "blender/ops_learning.py"
+   ],
+   "kind": "name"
+  },
   "fr_len": {
    "files": [
     "blender/paths_riders.py"
@@ -12481,6 +12493,7 @@
    "files": [
     "blender/build.py",
     "blender/cameras.py",
+    "blender/kinds.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
     "blender/ui_lifting.py",
@@ -12914,6 +12927,12 @@
    ],
    "kind": "derived"
   },
+  "fr_runup_v": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rust": {
    "files": [
     "blender/materials.py",
@@ -13079,6 +13098,13 @@
   "fr_shift": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sht": {
+   "files": [
+    "blender/finishes.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },

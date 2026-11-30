@@ -1551,6 +1551,7 @@ def set_up_test_model(scene, folder: str, text: str = TEST_PROGRAM, fit: float =
             o = ob(asm)
             joints.create(scene, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=axis)
     gcode.find_axes(scene)
+    gcode.settings(scene).spindle_runup = 0.0     # task 0433: the test's numbers were made without a run-up
     tool, stock = ob("END MILL D10"), ob("STOCK 200x200x40")
     gcode.use_tool(scene, tool)
     gcode.use_workpiece(scene, stock)
@@ -1675,6 +1676,8 @@ def set_up_test_rotary(scene, folder: str, five: bool = False, fit: float = 16.0
     b.gcode_file = path
     b.gcode_speed, b.gcode_fit, b.gcode_path = "FIT", float(fit), False
     rotary.set_up_test_model(scene, b, five=five, milling=True)
+    from . import gcode
+    gcode.settings(scene).spindle_runup = 0.0       # task 0433: the test's numbers were made without a run-up
     c = settings(scene)
     c.enabled = True
     c.liquid_detail = detail
