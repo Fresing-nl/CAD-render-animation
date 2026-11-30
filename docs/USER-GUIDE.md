@@ -126,7 +126,10 @@ Everything that is not a step of the work sits on the left of the view, top to b
 - **Live preview** and **Build & play** – always there, outside every fold. Live preview shows the real render in
   the view ("Live preview: on" while it is on); Build & play builds the selected animation and plays it (greyed until
   there is an animation: make one in 6 Animation). They are only here: 5 Scene & Render and 6 Animation do not
-  repeat them.
+  repeat them. Under them a **message row** of two lines always stands (so nothing below it moves): it shows
+  "In use by …" while a colleague has this project open, the note of a project from a newer app, and the last message
+  of this session – a longer text ends in "…" and is whole in the tooltip of the ⓘ beside it. In the Client view,
+  after a lead motion has set the Build aside, the Play button reads **Back to start**.
 - **Update available** – only after an update is found ([Updates](#updates)).
 - **Workspace** – which functions this project shows ([below](#workspaces)).
 - **Learning hub** – View, Show me or Build it yourself in one click ([Learning hub](#learning-hub)); in a sample
@@ -3482,7 +3485,7 @@ Good to know:
 - Joints that follow another joint (couplings, tables, cylinders, mechanisms) move with it and are never a row.
 - A joint may be in several lead motions: the last one moved wins (above).
 - On a **built** animation a slider would be put back by the animation's keys at the next frame: moving one (also ▶
-  and Back to start) takes the Build off first and says so ("Moving a lead motion took the built animation off").
+  and Back to start) takes the Build off first and says so ("The animation was taken off because a lead motion moved the model").
   Build & play again to play the animation.
 - Saved with the project, in backups and Save as. A **model update** keeps them; a renamed joint is followed, a joint
   that is gone leaves its row marked **missing** in red (the rest still works).

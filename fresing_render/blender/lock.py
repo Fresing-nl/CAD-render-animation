@@ -79,7 +79,7 @@ ALLOWED = {
     "fresing.rebake", "fresing.rebake_cancel",          # cables follow a sea change the Client view may make
     "fresing.toolbox_report", "fresing.toolbox_not_now",     # task 0217: a status-bar line; turning a job down
     "fresing.lesson_stop", "fresing.lesson_more", "fresing.lesson_mode",   # task 0230: a lesson can always be stopped
-    "fresing.left_fold", "fresing.hub_mode",     # task 0260: the left panel folds; the Learning hub only opens projects
+    "fresing.left_fold", "fresing.left_message", "fresing.hub_mode",     # task 0260: the left panel folds; the Learning hub only opens projects
     "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
