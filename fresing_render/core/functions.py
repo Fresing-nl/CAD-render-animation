@@ -408,7 +408,7 @@ fn(id="looks.marine", title="Marine looks: growth, streaks, concrete", family="l
    changed="0.2.237")
 fn(id="looks.finishes", title="Finishes: knurls, spun, plates, blasted, grains, perlage", family="looks",
    panel="FRESING_PT_looks", button="fresing.materials", guide="finishes", tour=("finishes",),
-   pccheck=("looks.finishes",), since="0.2.229", changed="0.2.237")
+   pccheck=("looks.finishes",), since="0.2.229", changed="0.2.302")
 # task 0318: carbon fibre that follows every CAD face, the group's Rust slider, better existing looks
 fn(id="looks.carbon", title="Carbon fibre that follows curved parts and folds (no seam)", family="looks",
    panel="FRESING_PT_looks", prop="material", guide="carbon", tour=("finishes",), pccheck=("looks.rust",),

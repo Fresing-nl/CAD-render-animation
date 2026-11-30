@@ -3,7 +3,7 @@
  "sets": {
   "air": {
    "added": "0.2.47",
-   "changed": "0.2.263",
+   "changed": "0.2.303",
    "fp": "4592a92c5fb2e796"
   },
   "atc": {
@@ -28,7 +28,7 @@
   },
   "coolant": {
    "added": "0.2.48",
-   "changed": "0.2.263",
+   "changed": "0.2.303",
    "fp": "8ed24b2a51ef3935"
   },
   "copies": {
@@ -68,7 +68,7 @@
   },
   "doublearm": {
    "added": "0.2.51",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "9b31f79d832c2166"
   },
   "faces": {
@@ -128,17 +128,17 @@
   },
   "liquid": {
    "added": "0.2.263",
-   "changed": "0.2.263",
+   "changed": "0.2.303",
    "fp": "a1ce4c839634cdee"
   },
   "liquid4": {
    "added": "0.2.276",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "41848b195a75b8a8"
   },
   "liquid5": {
    "added": "0.2.276",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "d73639c8c2224495"
   },
   "liquid_lab": {
@@ -158,7 +158,7 @@
   },
   "marks": {
    "added": "0.2.73",
-   "changed": "0.2.263",
+   "changed": "0.2.303",
    "fp": "7966ad9c15981a58"
   },
   "measure": {
@@ -173,7 +173,7 @@
   },
   "mill": {
    "added": "0.2.47",
-   "changed": "0.2.263",
+   "changed": "0.2.303",
    "fp": "70a806648cafe740"
   },
   "moving_cable": {
@@ -183,7 +183,7 @@
   },
   "operator": {
    "added": "0.2.132",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "4a852a1354ade0c0"
   },
   "people": {
@@ -208,12 +208,12 @@
   },
   "rotary4": {
    "added": "0.2.52",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "67159102e816a132"
   },
   "rotary5": {
    "added": "0.2.52",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "82bab5e4c2eb6aa8"
   },
   "sea_cable": {
@@ -248,12 +248,12 @@
   },
   "toolpath": {
    "added": "0.2.55",
-   "changed": "0.2.276",
+   "changed": "0.2.303",
    "fp": "aa307e5450a99bd7"
   },
   "tools": {
    "added": "0.2.47",
-   "changed": "0.2.263",
+   "changed": "0.2.303",
    "fp": "11b371ebc7c1533e"
   },
   "tracks": {

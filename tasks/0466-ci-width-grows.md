@@ -1,6 +1,7 @@
 # 0466 – CI: a waiting run gets more jobs when slots free up
 
-**Who:** worker · **Status:** waits – after **0438** and **0464 batch 1** have merged (both change files you need) ·
+**Who:** worker · **Status:** running (30 Nov, branch `ccr-94d1c0eb-iy6825`; 0438 merged 17:27). **`tools/ci_precheck.py`: push your changes to it only
+after 0464 batch 1 has merged** (it is green and waits for the claim; update your branch to `main` first) ·
 **Branch:** the session's own
 **Started by:** lead, 30 Nov 2026 (owner 17:2x: "only Fresing Render is using GitHub now" – yet 14 of 40 slots were in
 use while 8 runs crawled at 1–4 jobs each) · **Model:** Opus · effort High
@@ -9,7 +10,7 @@ use while 8 runs crawled at 1–4 jobs each) · **Model:** Opus · effort High
 `tests/test_ci_tools.py`, CLAUDE.md section 2 (the CI / width lines), CHANGELOG (no version raise of its own unless the
 tools say so – follow 0400's and 0438's way).
 **Not:** app code; `SLOTS`' value (0384 sets the organization's 60 on transfer day); the merge path (main and the
-claim holder's catch-up keep every job at once); the version claim rules (0438).
+claim holder's catch-up keep every job at once – point 7 only adds the claim holder's full run to it); the version claim rules (0438).
 
 ## Why
 
@@ -45,11 +46,21 @@ Free slots must go to the runs that are waiting, without ever making a merge wai
    starts and when not, reuse of a green group, both runs counted as one green result, the merge path untouched.
 6. **Try it for real** on your branch: push `[full run]` while other runs are busy, show in the report that held-back
    jobs got picked up (run ids, slots in use before / after).
+7. **Added by the lead 30 Nov 21:2x (owner's yes): a claim holder's FULL run is on the merge path too.** Today
+   `ci_precheck.on_merge_path` gives every job at once only to `mode == "catchup"` of the claim holder's branch. A
+   claim holder whose last push must run full (0432, 30 Nov: its push changed `tests/data/compat/fields.json` beyond
+   the merge of `main`) got "Width: work in progress: 3 jobs at once" and its run 46462509723 took 3.5 h while every
+   other task waited for the claim. 0438 did not change this. Fix: the claim holder's branch is on the merge path in
+   mode `full` as well as `catchup` (and `wip_runs` keeps leaving it out, as today); a `[full run]` pushed **before**
+   the claim stays work in progress. A test in `tests/test_ci_tools.py`: claim holder + full → merge path; another
+   branch + full → work in progress; claim holder + lane → work in progress. One line in CLAUDE.md section 2's
+   "Width" paragraph. This is the only change to the merge path this task makes.
+
 
 ## Done when
 
 - [ ] Report: the measured empty job-hours, the way picked and why, the real try with run ids, what is still open
-- [ ] Merge path and claim unchanged (tests show it); CLAUDE.md section 2 explains the new width in a few lines
+- [ ] Merge path and claim unchanged apart from point 7 (tests show it); CLAUDE.md section 2 explains the new width in a few lines
 - [ ] Merged through the claim / the train as usual
 
 **Running beside it:** 0464 (merge train – it reads `ci_status.py`; tell the owner in your report push when your change

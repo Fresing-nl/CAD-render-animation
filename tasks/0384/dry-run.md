@@ -1,19 +1,18 @@
 # 0384 – dry run with a throw-away repository (steps; not run yet)
 
-**State (30 Nov 2026):** the organization does not exist yet, so the dry run has **not** been done. Below are the
+**State (30 Nov 2026, evening):** the organization is made as **`Fresing-nl`** (owner); the dry run has **not** been done yet. Below are the
 steps; the owner makes the two things only he can make (the organization, the test repository), then a worker chat
 (or this one, continued) runs the checks. GitHub's own documentation (docs.github.com) cannot be reached from a Claude
 Code on the web session (the host does not resolve), so every "GitHub does …" below is **from memory, not checked** –
 the dry run is what proves it.
 
-Organization name used everywhere: **`Fresing`** (`<org>`; one place in code: `fresing_render/core/repo.py` `OWNER`).
-If the owner picks another name: change that line, and `Fresing/` / `fresing.github.io` in the prepared branch's docs
+Organization name used everywhere: **`Fresing-nl`** (`<org>`; one place in code: `fresing_render/core/repo.py` `OWNER`).
+If it is renamed later (e.g. to `Fresing` after a trademark claim): change that line, and `Fresing-nl/` / `fresing-nl.github.io` in the prepared branch's docs
 (one `sed`, the same three patterns as its commit).
 
 ## A. Owner, before (about 10 minutes)
 
-1. github.com → your picture (top right) → **Your organizations** → **New organization** → plan **Team** → name
-   `Fresing`. (Team is needed for the 60 jobs; the dry run itself works on Free too.)
+1. ~~Make the organization~~ – done 30 Nov evening: `Fresing-nl` on **Team** (https://github.com/Fresing-nl).
 2. github.com → **+** (top right) → **New repository** → owner `smholte`, name `move-test`, **Public**, tick "Add a
    README file" → **Create repository**.
 3. Tell the worker chat "move-test is made". The worker attaches it (it asks you to allow that) and adds:
@@ -36,15 +35,15 @@ If the owner picks another name: change that line, and `Fresing/` / `fresing.git
 ## C. The move, and the checks right after (owner clicks, worker checks)
 
 1. Owner: **move-test** → **Settings** → bottom **Danger Zone** → **Transfer** → **Specify an organization or
-   username** → `Fresing` → type `smholte/move-test` → **I understand, transfer this repository**.
-2. Owner: github.com/organizations/Fresing/settings/installations → **Claude** → **Configure** → Repository access
-   **All repositories** → **Save**. (Without it the web sessions cannot push to anything under `Fresing`.)
+   username** → `Fresing-nl` → type `smholte/move-test` → **I understand, transfer this repository**.
+2. Owner: github.com/organizations/Fresing-nl/settings/installations → **Claude** → **Configure** → Repository access
+   **All repositories** → **Save**. (Without it the web sessions cannot push to anything under `Fresing-nl`.)
 3. Worker, **in the same session that cloned the old address** (nothing re-cloned) – each yes / no with the output:
    | # | Check | Expected (from memory) |
    | --- | --- | --- |
    | 1 | `git fetch origin` | works (redirect) – but the session's git proxy may allow only the repository *names* the session was started with: **this is the main unknown** |
    | 2 | `git push origin HEAD:refs/heads/dry-run-push` (a small commit) | works (redirect), same proxy question |
-   | 3 | `gh api repos/smholte/move-test` | the moved repository (`full_name` `Fresing/move-test`) |
+   | 3 | `gh api repos/smholte/move-test` | the moved repository (`full_name` `Fresing-nl/move-test`) |
    | 4 | `gh api -X POST repos/smholte/move-test/actions/workflows/hello.yml/dispatches -f ref=main` | POST through a redirect: may fail (the CI tools' `--claim` uses git, not this) |
    | 5 | `curl -sIL https://github.com/smholte/move-test/releases/latest/download/index.json` then the zip from its address, `sha256sum` | 301 → 302 → 200, same bytes |
    | 6 | `python3 -c` with the app's `core/updates.fetch_json` + `download(…, sha256=…)` on the OLD address | works (urllib follows 301/302) |
@@ -52,21 +51,21 @@ If the owner picks another name: change that line, and `Fresing/` / `fresing.git
    | 8 | the run started before the move | finished normally? its log readable? |
    | 9 | a new push: the workflow runs, `MY_SECRET` has its length | secret moved with the repository |
    | 10 | `https://smholte.github.io/move-test/` | **gone** (404) – Pages does not redirect |
-   | 11 | `https://fresing.github.io/move-test/` after the next `pages.yml` run | the page (maybe Settings → Pages → Source **GitHub Actions** must be set again: write down whether it had to be) |
-   | 12 | a fresh web session started on `Fresing/move-test` | clones, pushes |
+   | 11 | `https://fresing-nl.github.io/move-test/` after the next `pages.yml` run | the page (maybe Settings → Pages → Source **GitHub Actions** must be set again: write down whether it had to be) |
+   | 12 | a fresh web session started on `Fresing-nl/move-test` | clones, pushes |
 4. **The redirect page:** owner makes `smholte/smholte.github.io` (Public) if it does not exist, Settings → Pages →
    Source **Deploy from a branch** → `main` / root, and adds `move-test/index.html` = `tasks/0384/redirect/index.html`
    with `CAD-render-animation` replaced by `move-test`. Check: `https://smholte.github.io/move-test/` now lands on
-   `https://fresing.github.io/move-test/`, and `https://smholte.github.io/house-planner/` still shows House Planner
+   `https://fresing-nl.github.io/move-test/`, and `https://smholte.github.io/house-planner/` still shows House Planner
    (a project site wins over a user-site folder of the same name; the user site must **not** get a custom domain –
    that would move every project site of `smholte` with it).
 5. **Never** make a new `smholte/move-test` (it would break every redirect). After the checks the owner deletes
-   `Fresing/move-test` (Settings → Danger Zone → Delete) – or keeps it for the custom-domain test below.
+   `Fresing-nl/move-test` (Settings → Danger Zone → Delete) – or keeps it for the custom-domain test below.
 
 ## C2. Optional: the custom domain (only if the owner and the lead pick one)
 
-DNS at fresing.nl: `render` CNAME `fresing.github.io`. `Fresing/move-test` → Settings → Pages → Custom domain
-`render.fresing.nl` → Save → wait for the check → tick **Enforce HTTPS**. Check: `https://fresing.github.io/move-test/`
+DNS at fresing.nl: `render` CNAME `fresing-nl.github.io`. `Fresing-nl/move-test` → Settings → Pages → Custom domain
+`render.fresing.nl` → Save → wait for the check → tick **Enforce HTTPS**. Check: `https://fresing-nl.github.io/move-test/`
 redirects to `https://render.fresing.nl/` (from memory: GitHub does that for a project site with a custom domain).
 For the real page the prepared branch then changes one line: `PAGES_URL = "https://render.fresing.nl/"` in
 `fresing_render/core/repo.py` (+ `NEW` in the redirect page).

@@ -5,6 +5,39 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.303 – 30 Nov 2026 – Spindle run-up, smoother cable into the sea, whole material names, Toolbox 0.2 and small fixes (merge train 0464, batch 1)
+
+- **Spindle run-up in the cycle time (task 0433).** New setting *Spindle run-up (s)* in 4 Motion > CNC machine >
+  Machine (3 s for a new project): every M3 / M4 / speed change now takes that long in the cycle time and in the video,
+  the axes standing still meanwhile. Projects made before keep 0 s, so their timing does not change by itself.
+- **Cable into the sea without jumps (task 0408).** Where the cable leaves the vessel, its hanging start no longer jumps
+  when the free bend switches on or off; noisy or coarse CAD cables (Draft too) are read cleanly, and the corner on the
+  seabed and the piled hang are rounded.
+- **Material picker: whole names (task 0410).** In More materials… and the 3 Looks short list no two labels are alike: a
+  name that fits stays whole, a longer one goes on two lines, a very long one keeps its end. A narrow panel shows fewer,
+  wider cells instead of cut names; the tooltip always has the full name.
+- **Learn: Open a copy makes a new project (task 0420).** Open a copy now writes a new numbered file in
+  Documents\Fresing Render\Learning projects, so the lesson project is never changed. In the Learn window the Fresing
+  projects come right under the lessons; the long list of sample projects is folded.
+- **Small points (task 0426).** Export mesh keeps the CAD names ("BASE", not "BASE.001"); a hydraulic hose read from CAD
+  says how to get its ID band; a drag chain's standard size reads width x height; a pure-black cable band stays black;
+  and a few smaller fixes (splash, Make it after Cancel).
+- **Small follow-ups (task 0399).** Render animation renders only its own job; the test mill's spindle and servo motors
+  no longer sit inside other parts; the crane check keeps its cylinder exception; a shared project's "in use" mark is
+  always taken away when the app closes.
+- **Toolbox format 0.2 (task 0437).** Fresing Render now talks with House Planner through Toolbox format 0.2. When the
+  other Toolbox tools are newer, the status bar, the House panel and the installer say "update Fresing Render" instead
+  of failing; a busy or locked file is tried again later.
+
+## 0.2.302 – 30 Nov 2026 – Grille and perforated looks on thick parts (task 0432)
+
+- **A thick grille or perforated plate no longer shows a moiré of its front and back holes, and its sides are solid.**
+  The holes are now drawn only on a part's two large faces; the narrow sides (the plate's thickness, a disc's rim) stay
+  solid metal. On a thick part (thicker than about 1.5 holes) you look straight through each hole, so the back face's
+  holes no longer shine through beside the front ones. A thin sheet (1 mm) looks as before, and renders take no longer
+  (measured on the 4-core test machine: 3.7 s before, 3.5–3.9 s after). Grille, perforated plate and expanded metal
+  all get this. A project made earlier gets it when its material is built again (Looks > the group's material).
+
 ## 0.2.301 – 30 Nov 2026 – Built-in cranes without overlaps; model overlaps grouped (task 0425)
 
 - **The app's own cranes and test loads are drawn clean.** "Overlaps in the model itself" (6 Animation > Clash check)
