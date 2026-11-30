@@ -293,7 +293,10 @@ def stage(zip_path: str, install_dir: str, want: dict, app_version: str, progres
             json.dump({"version": want["version"], "sha256": want["sha256"]}, f)
         if not _rmtree(new):
             raise StageError(f"an older {NEW} could not be removed")
-        os.replace(part, new)
+        try:
+            _replace(part, new)
+        except OSError as e:
+            raise StageError(f"the checked pack could not be put beside the old one ({e})") from None
     except BaseException:
         _rmtree(part)
         raise
@@ -341,20 +344,44 @@ def own_files(root: str) -> list[str]:
     return sorted(out)
 
 
-def carry_own_files(old: str, new: str) -> list[str]:
-    """Copy the own files of ``old`` into ``new`` where ``new`` has no such file. Returns those copied."""
-    done = []
+def carry_own_files(old: str, new: str) -> tuple[list[str], list[str]]:
+    """Copy the own files of ``old`` into ``new``; a name the new pack uses gets " (own)" before its ending (never
+    overwritten). Returns (copied, not copied)."""
+    done, failed = [], []
     for rel in own_files(old):
         dest = os.path.join(new, *rel.split("/"))
         if os.path.exists(dest):
-            continue
+            stem, ext = os.path.splitext(dest)
+            dest = f"{stem} (own){ext}"
         try:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             shutil.copy2(os.path.join(old, *rel.split("/")), dest)
             done.append(rel)
         except OSError:
-            pass
-    return done
+            failed.append(rel)
+    return done, failed
+
+
+def _drop_old(old: str, cur: str) -> tuple[list[str], list[str]]:
+    """Carry ``old``'s own files into ``cur``; remove ``old`` only when every one of them arrived (else it stays, and
+    the next start tries again)."""
+    done, failed = carry_own_files(old, cur)
+    if not failed:
+        _rmtree(old)                                          # refused now: the next start tries again
+    return done, failed
+
+
+def _replace(src: str, dst: str, tries: int = 10) -> None:
+    """``os.replace`` of a folder, tried again for ~3 s: on Windows a virus scan holds freshly written files a moment."""
+    import time
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.3)
 
 
 # ---------------------------------------------------------------------------------------------- the swap
@@ -368,7 +395,7 @@ def swap(install_dir: str) -> dict:
     cur, new, old = (os.path.join(install_dir, n) for n in (ap.FOLDER, NEW, OLD))
     _rmtree(os.path.join(install_dir, PART))                  # an unpack that was cut off
     if os.path.isdir(old) and os.path.isdir(cur):
-        _rmtree(old)                                          # left from a swap whose clean-up was refused
+        _drop_old(old, cur)                                   # left from a swap whose clean-up was refused
     v = staged(install_dir)
     if not v:
         if os.path.isdir(new) and not os.path.isfile(os.path.join(new, READY)):
@@ -381,8 +408,8 @@ def swap(install_dir: str) -> dict:
     moved_old = False
     try:
         if os.path.isdir(cur):
-            if os.path.lexists(old) and not _rmtree(old):
-                return {"state": "later", "version": v, "line": f"{OLD} is in use"}
+            if os.path.lexists(old):
+                return {"state": "later", "version": v, "line": f"{OLD} is still there (in use, or files of yours)"}
             os.replace(cur, old)
             moved_old = True
         os.replace(new, cur)
@@ -397,7 +424,8 @@ def swap(install_dir: str) -> dict:
         os.remove(os.path.join(cur, READY))
     except OSError:
         pass
-    carried = carry_own_files(old, cur) if moved_old else []
-    if moved_old:
-        _rmtree(old)                                          # refused now: the next start removes it
-    return {"state": "swapped", "version": v, "carried": carried, "line": TEXT_SWAPPED.format(version=v)}
+    carried, failed = _drop_old(old, cur) if moved_old else ([], [])
+    line = TEXT_SWAPPED.format(version=v)
+    if failed:
+        line += f" – {len(failed)} file(s) of yours stay in {old}"
+    return {"state": "swapped", "version": v, "carried": carried, "failed": failed, "line": line}

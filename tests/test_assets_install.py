@@ -189,6 +189,30 @@ def test_swap_puts_the_new_pack_in_place_and_keeps_own_files(zips, tmp_path):
     assert ai.swap(str(inst))["state"] == "none"
 
 
+def test_an_own_file_with_a_name_the_new_pack_uses_is_kept_under_another(zips, tmp_path):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    data = json.loads((cur / "pack.json").read_text(encoding="utf-8"))
+    del data["files"]["LICENSE-ASSETS.txt"]                           # the old pack did not list it: the user's file
+    (cur / "pack.json").write_text(json.dumps(data), encoding="utf-8")
+    (cur / "LICENSE-ASSETS.txt").write_text("my own text")
+    res = ai.swap(str(inst))
+    assert res["state"] == "swapped" and res["carried"] == ["LICENSE-ASSETS.txt"] and not res["failed"]
+    assert (cur / "LICENSE-ASSETS (own).txt").read_text() == "my own text"
+    assert (cur / "LICENSE-ASSETS.txt").read_text() != "my own text"
+
+
+def test_an_old_folder_whose_own_files_did_not_arrive_stays(zips, tmp_path, monkeypatch):
+    inst, cur = _installed_with_staged(zips, tmp_path)
+    (cur / "mine.txt").write_text("mine")
+    real = shutil.copy2
+    monkeypatch.setattr(shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "locked")))
+    res = ai.swap(str(inst))
+    assert res["state"] == "swapped" and res["failed"] == ["mine.txt"] and (inst / ai.OLD / "mine.txt").exists()
+    monkeypatch.setattr(shutil, "copy2", real)
+    assert ai.swap(str(inst))["state"] == "none"                     # the next start carries them, then removes it
+    assert (cur / "mine.txt").read_text() == "mine" and not (inst / ai.OLD).exists()
+
+
 def test_swap_of_a_first_pack(zips, tmp_path):
     inst = tmp_path / "FresingRender"
     inst.mkdir()

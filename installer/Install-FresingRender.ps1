@@ -393,6 +393,9 @@ try {
             $fromHere = Test-Path -LiteralPath $zip
             if ($fromHere) {
                 Write-Host "   Using $pfile next to the installer"
+            } elseif (Test-Path -LiteralPath (Join-Path $InstallDir $pfile)) {
+                $zip = Join-Path $InstallDir $pfile          # downloaded at an earlier try (checked below)
+                Write-Host "   Using the download of an earlier try"
             } else {
                 $zip = Join-Path $InstallDir $pfile
                 $url = [string]$pin.url
@@ -417,7 +420,10 @@ try {
             $NewPack = Join-Path $Stage "Fresing Assets"
             if ((Pack-Version $NewPack) -ne $pv) { throw "$pfile holds no Fresing assets pack $pv" }
             $OldPack = Join-Path $InstallDir "Fresing Assets.old"
-            if (Test-Path -LiteralPath $OldPack) { Retry { Remove-Item -LiteralPath $OldPack -Recurse -Force } "Removing an old pack folder" }
+            if (Test-Path -LiteralPath $OldPack) {
+                if (@(Own-PackFiles $OldPack).Count) { throw "$OldPack still holds files of your own: move them out, then run Install.bat again" }
+                Retry { Remove-Item -LiteralPath $OldPack -Recurse -Force } "Removing an old pack folder"
+            }
             if (Test-Path -LiteralPath $AssetsDir) { Retry { Move-Item -LiteralPath $AssetsDir -Destination $OldPack } "Putting the older pack aside" }
             $placed = $false
             try {
@@ -430,14 +436,25 @@ try {
                 }
             }
             if (Test-Path -LiteralPath $OldPack) {
-                foreach ($rel in (Own-PackFiles $OldPack)) {          # files the user put in the older pack go along
+                # files the user put in the older pack go along (a name the new pack uses: " (own)" before its ending);
+                # the older folder goes only when every one of them arrived
+                $lost = 0
+                foreach ($rel in (Own-PackFiles $OldPack)) {
                     $to = Join-Path $AssetsDir ($rel.Replace('/', '\'))
-                    if (-not (Test-Path -LiteralPath $to)) {
-                        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
-                        Copy-Item -LiteralPath (Join-Path $OldPack ($rel.Replace('/', '\'))) -Destination $to -Force
+                    if (Test-Path -LiteralPath $to) {
+                        $to = Join-Path (Split-Path -Parent $to) ([IO.Path]::GetFileNameWithoutExtension($to) + " (own)" + [IO.Path]::GetExtension($to))
                     }
+                    try {
+                        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) -ErrorAction Stop | Out-Null
+                        Copy-Item -LiteralPath (Join-Path $OldPack ($rel.Replace('/', '\'))) -Destination $to -Force -ErrorAction Stop
+                        if (-not (Test-Path -LiteralPath $to)) { $lost++ }
+                    } catch { $lost++ }
                 }
-                Remove-Item -LiteralPath $OldPack -Recurse -Force -ErrorAction SilentlyContinue
+                if ($lost) {
+                    Write-Host "   $lost file(s) of your own stay in $OldPack (they could not be copied): move them out by hand" -ForegroundColor Yellow
+                } else {
+                    Remove-Item -LiteralPath $OldPack -Recurse -Force -ErrorAction SilentlyContinue
+                }
             }
             Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue
             if (-not $fromHere) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }
@@ -453,7 +470,8 @@ try {
 } catch {
     Write-Host ("   The Fresing assets pack was not installed: $($_.Exception.Message). Fresing Render works without it " +
                 "(its built-in looks); the app offers the pack in Fresing Settings > Updates.") -ForegroundColor Yellow
-    $AssetsLine = "Fresing assets: not installed"
+    $there = Pack-Version $AssetsDir
+    $AssetsLine = if ($there) { "Fresing assets $there" } else { "Fresing assets: not installed" }
 }
 
 # ---- 4. Self-test launcher + shortcuts ------------------------------------------------

@@ -443,6 +443,7 @@ if ($Uninstall) {
         Expand-Archive -LiteralPath $OldReleaseZip -DestinationPath $OldDir
         $oldBat = Get-ChildItem -LiteralPath $OldDir -Recurse -Filter "Install.bat" | Select-Object -First 1
         if ($BlenderZip) { Copy-Item -LiteralPath $BlenderZip -Destination $oldBat.DirectoryName }
+        if ($AssetsZip) { Copy-Item -LiteralPath $AssetsZip -Destination $oldBat.DirectoryName -Force }   # never GitHub
         $oldZipExt = Get-ChildItem -LiteralPath $oldBat.DirectoryName -Filter "fresing_render-*.zip" | Select-Object -First 1
         $OldVersion = [regex]::Match($oldZipExt.Name, '^fresing_render-(\d+(\.\d+)*)').Groups[1].Value
         $url = ""
