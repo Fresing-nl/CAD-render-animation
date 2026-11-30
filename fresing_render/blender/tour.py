@@ -6786,7 +6786,7 @@ stop("assets_use_new", OUT, HUB_SET, "Use the new Fresing looks",
      "pack's looks; every group keeps its own colour, wear and rust. Ctrl+Z brings the old looks back. With no pack on "
      "this PC the button is greyed and says why; in the Client view it is not offered.",
      where="Fresing menu > Use the new Fresing looks…; Fresing Settings > Assets; 3 Looks (a one-line hint)",
-     since="0.2.296", shot="Tour view", check=_check_use_new_looks, auto=lambda ctx, scene, st: "")
+     since="0.2.299", shot="Tour view", check=_check_use_new_looks, auto=lambda ctx, scene, st: "")
 
 def _check_locations(scene):
     """Task 0272: Locations and Exports in Fresing Settings – what the tour reads only (the user's own folders and

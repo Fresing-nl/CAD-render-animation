@@ -7602,7 +7602,7 @@ def assets_small(ctx):
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
 
 
-@line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.296",
+@line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.299",
       what="On the test crane made with the built-in looks and the made-up test pack put beside it: the list names the "
            "group with the marine look and the world's light picture, a background Blender makes the two small Draft "
            "pictures (now / with the new looks) from a copy without changing the project, and OK saves a backup and "
