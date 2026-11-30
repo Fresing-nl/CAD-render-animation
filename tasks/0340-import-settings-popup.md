@@ -6,7 +6,8 @@
 > `tests/data/compat/fields.json`. (2) **`reimport.py`:** task 0428 changes `_take_names` there – update your branch to
 > `main` before you edit `reimport.py`. (3) The import's own ".001" / "…12.004" copy names stay with 0345, not here.
 
-**Who:** worker · **Status:** open (high priority – done well, not fast) · **Branch:** `task/0340-import-settings-popup`
+**Who:** worker · **Status:** done (30 Nov 2026, **0.2.305**) · **Branch:** `claude/eager-goldberg-kearb4` (the session's own;
+the brief named `task/0340-import-settings-popup`)
 **Started by:** lead, 25 Nov 2026.
 - Owner, 23 Nov 17:07: every steel part of a work model came out bare steel although it is painted in Inventor.
 - Owner, 25 Nov 12:38: wants a popup with import settings, where you choose and then press Continue. Default: keep the
@@ -236,8 +237,8 @@ review of step 3; both get no worker code to copy, and their findings go back to
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web (worker, branch `claude/eager-goldberg-kearb4`), 30 Nov 2026 – step 1 done,
-waiting for the owner's OK. Machine: the 4-core web machine (no graphics card), version 0.2.297.
+**Chat / date:** Claude Code on the web (worker, branch `claude/eager-goldberg-kearb4`), 30 Nov 2026 – done, released as
+**0.2.305**. Machine: the 4-core web machine (no graphics card); started on version 0.2.297.
 
 **Findings (step 1):**
 
@@ -368,7 +369,7 @@ the owner.
   look}; every decision written out, so a later version never changes a project's look by itself; listed in
   `tests/data/compat/fields.json`). Import again and a model update reopen the window with them; a model update keeps
   them, a new colour gets its default and is named in the update report ("New colour Green: Paint (the default) …").
-  A model imported before 0.2.<n> has none and keeps today's result; the window says **As before** for it.
+  A model imported before 0.2.305 has none and keeps today's result; the window says **As before** for it.
 - **Welds off**: weld beads are left out (as welds and as parts), Show all keeps them out, a model update keeps that.
 - 0441 row 16: "Split by l…" fixed (the mesh import's file browser, its own line).
 - Tests: `tests/test_import_options.py` (41), `tests/test_import_settings.py` (19), the scan in `test_step_meta.py`;
@@ -452,6 +453,25 @@ After the fixes: the tester's 80 – 79 pass, 1 marked as a known limit (below);
 invented weldment test models: **leave as is** (they now show grey paint; the rule stays as agreed); group names:
 **leave to 0287**.
 
+**GitHub runs** (5 with tests + the release; subagents: the reviewer and the tester above, nothing re-done after the
+merges):
+- run 1 `[full run]` (d3c94681, 46440935492): red in pytest group 6 – the PC-check line's `since` was ahead of the
+  branch's version, and the Client view's allow-list cap; the pending groups run locally found a third (the learning
+  list's "new" left out Import STEP, an old function that got better). Fixed in one push.
+- run 2 `[full run]` (36fd4395): cancelled by my next push – `main` had moved with clashes in two test / CI lists, and
+  a clash at the claim would have made the catch-up a full run while holding the claim; so `main` was merged first.
+- run 3 `[full run]` (3c93424b, 46481841692): green, 117 min at 6 jobs at a time (work in progress).
+- run 4 (6288f306, 46513685097): `main` again (0432 and merge train batch 1 brought `props.py`, `handlers.py`,
+  `installer/`), so the catch-up after the claim would have been full while holding it – merged before the claim, full
+  run without the claim: green, 56 min at 12 jobs at a time.
+- run 5, after the claim (2514689b, 46524712951): `main` had brought merge train batch 2 (`installer/` again) – full,
+  on the merge path since 0466 (every job at once): green, 33 min. In it: version 0.2.305 and its stamps,
+  `MIN_LINES_FULL` 176 / `MIN_LINES_TOUR` 134 / `MIN_CHECKS` tour 134 (both sides had raised them to the same number,
+  so each merge kept one short – twice), and one fix found by the meeting tests run locally before the push: "6 welds
+  from the CAD file", left by a model update with Welds on again, came in the next import's message when that model
+  had no welds (every import now clears the old notice first; a test for both Welds settings).
+- `main`'s reuse run: 46530397522 (reuse, 3.7 min) published 0.2.305; the installed old version updated itself from it on Windows; offered to the apps.
+
 **Open points / follow-up tasks:**
 - **Group names in words → 0287** (the brief; the owner's answer 7): paint groups keep today's "Colour #RRGGBB"; the
   window shows the words.
@@ -472,4 +492,8 @@ invented weldment test models: **leave as is** (they now show grey paint; the ru
   where a colour came from. A bare weldment whose post tube is a "shaft" by name still shows two looks – 0287.
 - 0441 row 16: the RAL pick keeping "Colour #333333" (`ops_main.py`) and "Paint, s…" (`ui.py`) → 0287 rows 18 / 19;
   the weld list's "Length (…" → 0323's `ui_welds.py`.
+- **A test that fails when its file runs alone** (main too, older than 0340): `tests/test_workspaces_independent.py`
+  `test_zz_switching_the_extension_off_leaves_blender_as_it_was` – it notes the File menu's `draw` before the extension
+  registers; alone, the first registration turns that `draw` into Blender's draw list for good, so the check after
+  unregistering fails; in its CI group an earlier file has done it already and it passes. Workspaces / Client view lane.
 - The window is centred the first time; later it opens where it was last (as every app window, by design).
