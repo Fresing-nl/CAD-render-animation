@@ -1747,6 +1747,9 @@ own: drag it anywhere (also onto a second screen); it stays open while you work 
 always works on the group picked in 3 Looks (its name is in the window's title): pick another group in 3 Looks and
 the window follows, so you can walk through the groups with the window open.
 
+- **The names** read whole: a name too long for one line goes on a second line (both lines are the same button), and
+  no two buttons read the same. In a narrow panel the cells get wider instead of the names shorter. Point at a
+  name to see its full name and what the material is.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
