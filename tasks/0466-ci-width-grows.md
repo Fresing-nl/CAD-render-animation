@@ -56,3 +56,50 @@ Free slots must go to the runs that are waiting, without ever making a merge wai
 **Running beside it:** 0464 (merge train – it reads `ci_status.py`; tell the owner in your report push when your change
 reaches `main`, so the train's session updates its branch), 0384 (prepared branch, unmerged – it changes addresses in
 `ci_precheck.py` / `ci_status.py`; touch no address lines), 0465 (study, `[skip ci]`).
+
+## Report (filled in by the chat that did the task)
+
+**In short (for the owner):** when test slots free up on GitHub, a run that is crawling at 1–4 jobs now gets a
+**helper run** on the same commit ("Helper for run N" in the Actions list) that runs its waiting test groups at once.
+The run's own result still says everything: its jobs take the helper's results. Merges still go first.
+
+**Measured (point 1):** 28 Nov 19:00 → 30 Nov 19:00, 172 runs of `tests.yml` plus the jobs of the owner's other
+repositories (`tools/ci_usage.py`'s data, counted minute by minute): slots stood empty while jobs were held back by
+`max-parallel` for **412 job-hours** (all 40 slots), **308 job-hours beyond the 6-slot reserve** – 295 of them on 30 Nov
+alone (task 0400's width came in on 29 Nov; before it: 13). On 1,222 of the 2,880 minutes at least 3 jobs could have
+run. 30 Nov 17:25: 11 jobs running, 36 held back.
+
+**The way (point 2): the lead's preferred one, both halves, plus one change.**
+- A **sweep** (`tools/ci_helper.py --sweep`) in every precheck and every verdict starts ONE helper run
+  (`workflow_dispatch` of `tests.yml`, inputs `helper_for`, `sha`, `groups`, its own concurrency group, mode **helper**)
+  for a narrow run with ≥ 3 held jobs while slots are free beyond the reserve.
+- **Reuse by twin:** each test job's first step looks at the same job in the other run; whoever *started* the group
+  first runs it. Change from the brief: not "a group already green is reused" alone – a group can be in the middle of
+  running in the helper when the run's own job comes up, so the run's job **waits** for it (one look a minute) and
+  takes its result. That holds a slot, but only one of the run's own width, never more than running it again would.
+  Rejected, as in the brief: cancelling and restarting narrow runs; a "hand-over" that ends the job green and lets the
+  verdict wait (the job's own result would lie, and a re-run of failed jobs could not help).
+- Why it is safe for merges: helpers are work in progress (the reserve stays free; jobs about to get a runner and the
+  sweeping run's own width are counted busy); nothing while a run on main, the claim holder's or a run by hand waits
+  for a runner; a merge-path run's precheck starts no helper; the claim holder's own run, when it started narrow
+  before its task took the claim, is helped first. Main and the claim holder's catch-up keep every job at once.
+- Both runs = one result (point 3): the run's jobs carry the helper's results, so its verdict, `ci_status.py`
+  (`find_run` never takes a helper), the reuse on main, the docs / catch-up basis and the train read the run as
+  before; a helper run alone proves nothing (`run_is_proven`).
+
+**Independent review** (a helper agent that did not write the code, two rounds): no false green, no deadlock in the
+first round, but 8 points – slots double-counted (the sweeping run's own jobs, jobs about to start), the merge-path
+guard ending after 2 min, a cancelled helper making the run red, API load while waiting, stale helpers left running,
+the verdict's checkout able to turn a run red, the helper taking groups the run was about to start. Second round: my
+"a report push is not stale" made a helper test the newer commit – `ci_status --wait` on that commit would have read
+the helper as the branch's result (a false green) and helpers would have been started again and again. All fixed and
+each pinned by a test (`tests/test_ci_tools.py`, 15 tests of task 0466; 126 in the file).
+
+**Real try (point 6):** _(after 0464 batch 1 has merged and this branch is pushed – below)_
+
+**Open:**
+- Jobs of the owner's other repositories and of other workflows of this one are not counted; the reserve covers them.
+- Group times are not recorded (`--record`) for groups that ran in a helper; `wip_runs` counts a helper as a run.
+- A red helper run shows as a red "Tests" run in GitHub's list (read the run it helps; `ci_status.py` does).
+- Windows parts are never taken by a helper (it has no build); the old runs of today print no plan, so only runs
+  started after this reaches `main` (and branches that merged it) get helpers.
