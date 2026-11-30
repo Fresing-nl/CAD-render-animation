@@ -162,11 +162,15 @@ def apply_rules(scene) -> dict:
     from .props import held_looks
     from . import import_settings
     looks = plan["looks"]
+    from . import rule_sets
+    kept = rule_sets.saved_looks(s) if looks else {}
     with held_looks():                       # task 0366: new groups' looks reach the parts in one walk, not one each
         for name in list(per_group) + list(per_face_group):
             new = s.groups.get(name) is None
             g = ensure_group(s, name)
-            if new and name in looks:        # task 0340: a new group of the CAD paint takes its import's look
+            # task 0340: a new group of the CAD paint takes its import's look – a look picked in the window always,
+            # the Paint look only where the project's rule set has no look of its own for that group
+            if new and name in looks and (looks[name][2] or name not in kept):
                 import_settings.give_look(g, looks[name])
     for g in s.groups:
         g.count = per_group.get(g.name, 0)

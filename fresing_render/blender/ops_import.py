@@ -43,7 +43,7 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     s = scene.fresing
     root = build.build(cache_dir)
     from . import import_settings
-    from_window = import_settings.on_import(scene, root, cache_dir)     # task 0340: before the first sorting
+    picks = import_settings.on_import(scene, root, cache_dir)     # task 0340: before the first sorting
     logic.set_up_axis(root, up_axis)
     logic.lock_all(scene)
     template = prefs.default_template_path()
@@ -55,7 +55,7 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
         except (OSError, ValueError) as exc:
             print("Fresing Render: default template not loaded:", exc)
     logic.apply_rules(scene)
-    import_settings.apply_picks(scene, root, from_window)
+    import_settings.apply_picks(scene, root, picks)
     import_settings.after_import(scene, root)       # task 0323: weld beads become welds (task 0340: or left out)
     logic.rebuild_tree(scene)
     logic.update_bounds(scene)

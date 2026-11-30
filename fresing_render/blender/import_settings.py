@@ -138,44 +138,43 @@ def _parts_of(root) -> list:
             if build.model_root_of(ob, memo) == root] if scenes else []
 
 
-def on_import(scene, root, cache_dir: str) -> bool:
+def on_import(scene, root, cache_dir: str) -> dict | None:
     """A new STEP model: store its settings before its first sorting – the window's choices for this file, else the
-    defaults (scripted imports). True when the window's choices were used (``apply_picks`` then gives the groups their
-    looks)."""
+    defaults (scripted imports). Returns the window's hand-over (for ``apply_picks``), None without the window."""
     if root is None:
-        return False
+        return None
     try:
         info = tree_of(cache_dir)
     except (OSError, ValueError):
-        return False
+        return None
     if not is_step_cache(info):
-        return False
+        return None
     data = PENDING.pop(path_key(info.get("source") or ""), None)
     rows, _new = IO.merge(rows_for_cache(cache_dir, info), (data or {}).get("rows") or {})
     write(root, data or defaults(), rows)
     store_base_materials(root, info)
-    return data is not None
+    return data
 
 
-def carry(new_root, old: dict | None, cache_dir: str) -> tuple[list, bool]:
+def carry(new_root, old: dict | None, cache_dir: str) -> tuple[list, dict | None]:
     """A model update: the new root gets the old model's settings (the window's choices win), the new file's colours
-    as rows – a colour the old model did not have keeps the rule's default. Returns (the new colours' rows, whether the
-    window's choices were used). A model imported before task 0340 without the window's choices stays without settings
+    as rows – a colour the old model did not have keeps the rule's default. Returns (the new colours' rows, the
+    window's hand-over or None). A model imported before task 0340 without the window's choices stays without settings
     (sorted as before)."""
     try:
         info = tree_of(cache_dir)
     except (OSError, ValueError):
-        return [], False
+        return [], None
     data = PENDING.pop(path_key(info.get("source") or ""), None)
     if data is None and old is None:
-        return [], False
+        return [], None
     stored = dict((old or {}).get("rows") or {})
     stored.update((data or {}).get("rows") or {})
     rows, new = IO.merge(rows_for_cache(cache_dir, info), stored)
     write(new_root, data or old, rows)
     store_base_materials(new_root, info)
     news = [r for r in rows if r.hex in set(new)] if old is not None else []
-    return news, data is not None
+    return news, data
 
 
 def update_welds_on(old: dict | None, cache_dir: str) -> bool:
@@ -230,14 +229,20 @@ def _look(looks: dict, group: str, look: str, colour: str, explicit: bool) -> No
         looks[group] = (look, colour, explicit)
 
 
-def look_group(look: str) -> str:
-    """The group of the parts whose colour's row picked a material in its fold-out: named after that material."""
+def look_group(look: str, colour: str = "") -> str:
+    """The group of the parts whose colour's row picked a material in its fold-out: named after that material, and
+    after the colour too when the material takes it ("Plastic, matte #DD7100") – two colours picking one coloured
+    material stay two groups, each in its colour."""
     from ..core import materials_lib as ML
+    colour = IO.norm_hex(colour)
     if look in ML.MATERIALS:
-        return ML.MATERIALS[look].get("label", look)
+        name = ML.MATERIALS[look].get("label", look)
+        return f"{name} {colour}" if colour and ML.needs_color(look) else name
     from . import material_picker
     e = material_picker.find(bpy.context.scene, look)
-    return e.name if e is not None else look
+    if e is None:
+        return look
+    return f"{e.name} {colour}" if colour and getattr(e, "takes_colour", False) else e.name
 
 
 def adjust(parts: list, facts: list, groups: list, rules: list):
@@ -281,6 +286,8 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
             if kind == "metal" or (kind == "" and every and colour == every):
                 g, ri = R.classify_one(f, rules)
                 if ri < 0 or IO.is_generic_rule(rules[ri].target, rules[ri].field, part_types=kind == "metal"):
+                    if ri >= 0 and "{part_type}" in rules[ri].target and _paints_its_colour(out[i]):
+                        material[ob.name] = R.classify_one(replace(f, part_type=""), rules)[0]   # its bare faces
                     out[i] = IO.paint_group(colour)
                     _look(looks, out[i], pick or paint_look, colour, bool(pick))
                     n = cast.setdefault(out[i], [0, 0, paint_look])
@@ -295,8 +302,14 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
                 _look(looks, out[i], pick, colour, True)
         else:
             if pick:
-                out[i] = look_group(pick)
+                out[i] = look_group(pick, colour)
                 _look(looks, out[i], pick, colour, True)
+            elif kind == "metal":
+                g, ri = R.classify_one(f, rules)
+                if ri >= 0 and "{part_type}" in rules[ri].target and _paints_its_colour(out[i]):
+                    # bare (its material's own colour) in a part type that paints the CAD colour (pipes, railings,
+                    # sheaves, enclosures …): sorted again without the part type – its CAD material's look
+                    out[i] = R.classify_one(replace(f, part_type=""), rules)[0]
             elif kind == "paint":
                 base = ob.get(CAD_BASE, "")
                 if base and IO.kind_of(base) not in ("", "paint"):
@@ -310,6 +323,14 @@ def adjust(parts: list, facts: list, groups: list, rules: list):
         if old is not None and not old[2] and n_cast and not n_other:
             looks[g] = (IO.paint_look_for(True, paint_look), old[1], False)
     return out, material, looks
+
+
+def _paints_its_colour(group: str) -> bool:
+    """A part type's group that shows its parts painted in their CAD colour ("Pipes #DFE0DB", "Sheet metal parts
+    #737880" …)."""
+    from ..core import materials_lib as ML
+    look = part_types.look_for_group(group)
+    return bool(look and look[1] and ML.needs_color(look[0]))
 
 
 def _every_face(ob, memo: dict) -> str:
@@ -350,7 +371,8 @@ def face_chooser(material: dict, looks: dict, aliases: dict):
         pick = "" if finish == IO.FINISH_MATERIAL else (hit[1] or "")
         if decision == IO.MATERIAL:
             if pick:
-                g = aliases.get(look_group(pick), look_group(pick))
+                g = look_group(pick, colour)
+                g = aliases.get(g, g)
                 _look(looks, g, pick, colour, True)
                 return g
             if IO.kind_of(st.get("look", "")) not in ("", "paint"):
@@ -387,13 +409,18 @@ def give_look(g, look: tuple) -> None:
         print("Fresing Render: import look not applied:", exc)
 
 
-def apply_picks(scene, root, from_window: bool) -> int:
-    """After the sorting of an import or a model update: the looks of the model's rows reach their groups once – a look
-    picked in a row's fold-out always; with the window (``from_window``) also the Paint look on the colours that came
-    in as Paint. Scripted imports leave existing groups as they are (a new group already got its look). Later sorting
-    never sets them again, so a look changed in 3 Looks stays."""
+def apply_picks(scene, root, data: dict | None) -> int:
+    """After the sorting of an import or a model update: what the window CHANGED reaches the model's groups once – a
+    look picked in a row's fold-out (also for a group that is already there), and a Paint look changed for a model
+    that had one (its paint groups). Nothing else: a group made by this import already got its look in the sorting,
+    and a group that was there keeps the look it has (a look set in 3 Looks, a rule set's look) – also at a model update
+    continued without a change. ``data``: the window's hand-over (``PENDING``); None for a scripted import."""
     st = settings(root)
-    if st is None:
+    if st is None or not data:
+        return 0
+    picked = set(data.get("picked") or ())
+    relook = bool(data.get("paint_look_changed"))
+    if not picked and not relook:
         return 0
     s = scene.fresing
     aliases = {a.source: a.target for a in s.group_aliases}
@@ -403,19 +430,31 @@ def apply_picks(scene, root, from_window: bool) -> int:
         for r in st.rows:
             decision = IO.decide(r.choice, IO.PAINT, st.finish)
             pick = "" if st.finish == IO.FINISH_MATERIAL else r.look
-            if decision == IO.PAINT:
-                name = IO.paint_group(r.name)
-                look = pick or (st.paint_look if from_window else "")
-            else:
-                if not pick:
-                    continue
-                name = look_group(pick)
+            if r.name in picked and pick:
+                name = IO.paint_group(r.name) if decision == IO.PAINT else look_group(pick, r.name)
                 look = pick
+            elif relook and decision == IO.PAINT and not pick:
+                name = IO.paint_group(r.name)
+                look = IO.paint_look_for(_all_cast(root, aliases.get(name, name)), st.paint_look)
+            else:
+                continue
             g = s.groups.get(aliases.get(name, name))
             if g is not None and look:
                 give_look(g, (look, r.name, True))
                 done += 1
     return done
+
+
+def _all_cast(root, group: str) -> bool:
+    """Every part of the model in ``group`` is cast iron (its Paint look: painted cast iron)."""
+    found = False
+    for ob in _parts_of(root):
+        if ob.get(build.PROP_GROUP) != group:
+            continue
+        if not IO.is_cast_iron(ob.get(build.PROP_CAD_MATERIAL, "")):
+            return False
+        found = True
+    return found
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -515,6 +554,7 @@ class FRImportRowUI(bpy.types.PropertyGroup):
     look_label: StringProperty()
     colour_only: BoolProperty()                # only parts without a CAD material: they keep their colour
     all_cast: BoolProperty()                   # every part of this colour is cast iron (its Paint look: painted cast iron)
+    first_look: StringProperty()               # the look the row had when the window opened (a change is applied)
 
 
 def _rows(context=None):
@@ -548,6 +588,7 @@ def _fill(context, rows: list, stored: dict | None = None) -> None:
         it.stored = hit is not None
         it.choice = (hit[0] if hit and hit[0] in IO.CHOICES else r.default)
         it.look = (hit[1] if hit else "") or ""
+        it.first_look = it.look
         it.look_label = _look_label(it.look)
         it.colour_only = not r.materials and not r.faces
         it.all_cast = bool(r.cast) and not r.not_cast
@@ -634,6 +675,7 @@ def start(context, op) -> None:
         else:
             op.finish, op.paint_look, op.welds = old["finish"], old["paint_look"], old["welds"]
             STATE["stored_rows"] = old["rows"]
+    STATE["first_paint_look"] = op.paint_look if STATE.get("stored_rows") is not None else None
     if op.again:
         STATE["mode"] = "again"
         from .ops_import import cache_root
@@ -650,6 +692,7 @@ def start(context, op) -> None:
                 op.finish, op.paint_look, op.welds = old["finish"], old["paint_look"], old["welds"]
                 rows, _n = IO.merge(rows, old["rows"])
                 STATE["stored_rows"] = old["rows"]
+                STATE["first_paint_look"] = op.paint_look
             _fill(context, rows, STATE.get("stored_rows"))
             STATE["parts"] = sum(1 for n in info.get("nodes") or [] if n.get("kind") == "part")
             STATE["welds_named"] = _welds_named({"parts": [{"name": n.get("name", ""), "copies": 1}
@@ -690,11 +733,15 @@ def choices(op, context, rows_too: bool = True) -> dict | None:
     looks). ``rows_too``: the window's colour rows are this file's (False: a call without the window – the defaults)."""
     if op.finish == "AS_BEFORE":
         return None
-    rows = {}
+    rows, picked = {}, []
     for it in (_rows(context) or []) if rows_too else ():
+        if it.look and it.look != it.first_look:
+            picked.append(it.name)               # a look picked in this window: it reaches its group once
         if it.stored or it.choice != it.default or it.look:
             rows[it.name] = (it.choice, it.look)
-    return {"finish": op.finish, "paint_look": op.paint_look, "welds": op.welds, "rows": rows}
+    first = STATE.get("first_paint_look") if rows_too else None
+    return {"finish": op.finish, "paint_look": op.paint_look, "welds": op.welds, "rows": rows, "picked": picked,
+            "paint_look_changed": first is not None and op.paint_look != first}
 
 
 def _start_import(params: dict) -> None:

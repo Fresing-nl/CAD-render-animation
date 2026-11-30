@@ -245,6 +245,78 @@ def test_the_window_rows_from_a_scan():
     IS.stop()
 
 
+def _window(rows=None, picked=(), paint_look="paint_satin", changed=False, finish="PAINT"):
+    """What the window hands to the import at Continue."""
+    return {"finish": finish, "paint_look": paint_look, "welds": True, "rows": dict(rows or {}),
+            "picked": list(picked), "paint_look_changed": changed}
+
+
+def _update(sc, path=PAINTED, data=None):
+    """Update to new revision… of the model with ``path`` (the same file is fine); ``data``: through the window."""
+    if data is not None:
+        IS.PENDING[IS.path_key(path)] = data
+    assert bpy.ops.fresing.import_step(filepath=path, update_root=root_of(sc).name, quality="draft") == {"FINISHED"}
+
+
+def test_a_model_update_keeps_a_look_set_in_3_looks():
+    """Review 0340 finding 1: Continue in the update's window without a change gave the paint group its Paint look
+    again – a look set in 3 Looks was lost."""
+    sc = imported(choices=_window())
+    g = sc.fresing.groups["Colour #DD7100"]
+    g.material, g.color = "paint_gloss", "#FF0000"
+    _update(sc, data=_window())
+    g = sc.fresing.groups["Colour #DD7100"]
+    assert (g.material, g.color) == ("paint_gloss", "#FF0000")
+    _update(sc)                                                          # a scripted update too
+    assert (sc.fresing.groups["Colour #DD7100"].material, sc.fresing.groups["Colour #DD7100"].color) == \
+        ("paint_gloss", "#FF0000")
+
+
+def test_a_look_picked_in_the_window_reaches_a_group_that_is_there():
+    sc = imported()
+    assert material_of(sc, "Colour #DD7100")[0] == "paint_satin"
+    _update(sc, data=_window(rows={ORANGE: ("PAINT", "paint_gloss")}, picked=[ORANGE]))
+    assert material_of(sc, "Colour #DD7100") == ("paint_gloss", ORANGE)
+    _update(sc, data=_window(paint_look="powder_coat", changed=True, rows={ORANGE: ("PAINT", "paint_gloss")}))
+    assert material_of(sc, "Colour #2E5B8A") == ("powder_coat", BLUE)   # the Paint look changed: its paint groups
+    assert material_of(sc, "Colour #DD7100") == ("paint_gloss", ORANGE)  # … not a colour with its own look
+
+
+def test_a_rule_sets_look_for_a_colour_group_wins():
+    """Review 0340 finding 2: a company rule set's look for "Colour #DD7100" was overwritten by the Paint look."""
+    from fresing_render.blender import rule_sets
+    from fresing_render.core import rule_sets as RS, rules as R
+    sc = fresh()
+    rule_sets.set_saved(sc.fresing, RS.RuleSet("Company", rules=R.default_rules(),
+                                               looks={"Colour #DD7100": ("powder_coat", "#DD7100")}))
+    IS.PENDING[IS.path_key(PAINTED)] = _window()
+    assert bpy.ops.fresing.import_step(filepath=PAINTED, quality="draft") == {"FINISHED"}
+    assert material_of(sc, "Colour #DD7100") == ("powder_coat", ORANGE)
+
+
+def test_two_colours_picking_one_coloured_material_stay_two_groups():
+    """Review 0340 finding 5: both rows on "Plastic, matte" made one group in the last row's colour."""
+    sc = imported(choices=_window(rows={ORANGE: ("MATERIAL", "builtin:plastic_matte"),
+                                        BLUE: ("MATERIAL", "builtin:plastic_matte")}, picked=[ORANGE, BLUE]))
+    orange, blue = group(sc, "BRACKET WHOLE"), group(sc, "BRACKET BARE", 1)
+    assert orange != blue
+    assert material_of(sc, orange) == ("plastic_matte", ORANGE) and material_of(sc, blue) == ("plastic_matte", BLUE)
+
+
+def test_bare_steel_in_a_part_type_that_paints_its_colour_comes_in_as_steel(tmp_path):
+    """Review 0340 finding 7: a bare S355J2 pipe (its material's own colour, Material) came in as light-grey paint in
+    "Pipes #DFE0DB"; a painted one is paint."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    m = _maker()
+    tube = lambda: BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(0, 0, 1)), 30.0, 400.0).Shape()
+    path = str(tmp_path / "pipes.step")
+    m.write(path, [(tube(), "PIPE 1", m.STEEL, "S355J2", None), (tube(), "PIPE 2", m.ORANGE, "S355J2", None)])
+    sc = imported(path)
+    assert group(sc, "PIPE 1") == "S355J2" and material_of(sc, "S355J2")[0] == "steel_machined"
+    assert group(sc, "PIPE 2") == "Colour #DD7100"
+
+
 # ---- old projects -------------------------------------------------------------------------------------------------------
 
 def test_a_model_without_settings_is_sorted_as_before():

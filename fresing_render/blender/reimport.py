@@ -1144,10 +1144,10 @@ def _carry_over(context, st) -> dict:
     copy_mod.after_root(new_root, kept_root)
     bpy.context.view_layer.update()
     lap("remove old")
-    new_colours, from_window = import_settings.carry(new_root, getattr(st, "import_old", None),
+    new_colours, picks = import_settings.carry(new_root, getattr(st, "import_old", None),
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
-    import_settings.apply_picks(scene, new_root, from_window)
+    import_settings.apply_picks(scene, new_root, picks)
     if import_settings.settings(new_root) is not None and not import_settings.welds_on(new_root):
         import_settings.leave_out_welds(scene, new_root)
     lap("sort")
