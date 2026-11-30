@@ -3560,7 +3560,9 @@ Good to know:
 **Size.** Under the measure buttons the drop-down shows the size of what is selected – a part, a subassembly, a model
 or several: `Size: 5 000 × 3 000 × 500 mm`. It is the box round its shown parts along the 3D view's **X × Y × Z** (the
 world's axes, not the part's own: a part turned by 30° gives the box round it as it stands), in the units below; it
-follows the selection. Click the line to copy it. Nothing selected: it says so.
+follows the selection. Click the line to copy it. Nothing selected: it says so. In the **Client view**, where nothing
+can be selected, it is the size of the part you clicked (or right-clicked) last, and before any click the size of the
+whole shown model.
 
 <a id="milling"></a>
 ### Milling

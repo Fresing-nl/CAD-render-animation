@@ -278,6 +278,9 @@ def hold() -> int:
     return _hold()
 
 
+LAST_PICK = [""]             # task 0421 (hunt 10 row 8): the part a click in the Client view picked (then taken back)
+
+
 def _hold() -> int:
     n = 0
     for ob in _clickable():
@@ -296,6 +299,9 @@ def _hold() -> int:
             except (RuntimeError, AttributeError):
                 continue
             picked = [ob for ob in picked if ob is not None]     # a view layer read inside a load handler can hold
+            clicked = active if active is not None else (picked[0] if picked else None)
+            if clicked is not None and clicked.get("fr_kind") in ("part", "assembly"):
+                LAST_PICK[0] = clicked.name          # task 0421: Measure's size of the part last clicked
             for ob in picked:                                  # an empty entry (finding 7 of task 0062)
                 try:
                     ob.select_set(False, view_layer=vl)
@@ -883,6 +889,7 @@ def apply(scene, on: bool) -> None:
             ON[0] = True
             _lock_all()
             _hold()                          # task 0227: an object that kept the mark but lost hide_select
+            LAST_PICK[0] = ""                # what was selected before the lock is no click in the Client view
             if not bpy.app.background:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
         else:

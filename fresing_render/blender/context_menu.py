@@ -122,6 +122,9 @@ def pick(context, hit) -> None:
         HIT.update(part=ob.name, target=target.name, point=tuple(hit[2]))
         if not is_client:
             select(context, target, ob)
+        else:
+            from . import lock
+            lock.LAST_PICK[0] = ob.name      # task 0421: Measure's size follows the last click there too
     HIT["hidden"] = anything_hidden(scene)
 
 

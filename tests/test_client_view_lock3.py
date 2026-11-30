@@ -156,3 +156,32 @@ def test_f11_says_so_before_anything_was_rendered(crane):
     finally:
         lock.RENDERED[0] = was
         workspaces.switch(crane, "All functions")
+
+
+def test_measure_size_in_the_client_view_is_the_clicked_part_or_the_whole_model(crane):
+    """Row 8: Measure > Size stayed "select a part …" in the Client view, where nothing can be selected."""
+    from fresing_render.blender import measure
+    ctx = bpy.context
+    for o in list(ctx.selected_objects):
+        o.select_set(False)
+    assert measure.selection_size(ctx) is None           # outside the Client view: still "select a part"
+    boom = next(o for o in crane.objects if o.get("fr_name") == "BOOM")
+    context_menu.select(ctx, context_menu.target_of(crane, boom), boom)      # as a left click selects it
+    boom_size = measure.selection_size(ctx)
+    for o in list(ctx.selected_objects):
+        o.select_set(False)
+    workspaces.switch(crane, "Client view")
+    try:
+        assert lock.ON[0] and not ctx.selected_objects and lock.LAST_PICK[0] == ""   # the old selection is no click
+        whole = measure.selection_size(ctx)
+        assert whole is not None and all(w >= b - 1e-6 for w, b in zip(whole, boom_size))
+        assert whole[0] > boom_size[0] + 1e-3 or whole[2] > boom_size[2] + 1e-3
+        boom.hide_select = False                           # a click: Blender selects it, the lock takes it back
+        boom.select_set(True)
+        ctx.view_layer.objects.active = boom
+        lock.hold()
+        assert not ctx.selected_objects and lock.LAST_PICK[0] == boom.name
+        assert measure.selection_size(ctx) == pytest.approx(boom_size, abs=1e-6)
+        assert "select" not in measure.size_line(ctx)
+    finally:
+        workspaces.switch(crane, "All functions")
