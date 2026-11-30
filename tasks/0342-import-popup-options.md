@@ -1,5 +1,9 @@
 # 0342 – Import popup options: part size, bolts / nuts / washers, sub-assemblies, floor, remember
 
+> **Lead 30 Nov (0415):** for "Bolts as one set (faster)" (= 0381b) measure `stress.orbit` (0435) too, and weigh "every
+> repeated part (≥ 4 copies) as instances" (~1.7–2.5 x view, −23 % memory, drag 5.4 ms) against bolts only (~1.3–1.5 x,
+> 12.8 ms) – say which in the report before building it. 0342 stays before the baseline (same store as 0340).
+
 **Who:** worker · **Status:** open · **Branch:** `task/0342-import-popup-options`
 **Started by:** lead, 25 Nov 2026. These are the owner's choices of 12:38–12:4x; they were split out of 0340 on 12:5x so
 that 0340's paint part gets full attention.
