@@ -72,4 +72,17 @@ For the real page the prepared branch then changes one line: `PAGES_URL = "https
 
 ## D. Results
 
-(to fill in when it runs)
+C2 (custom domain) skipped: the page stays `fresing-nl.github.io/CAD-render-animation/` for now (owner 1 Dec).
+
+**B – before the move (1 Dec 2026, this session; it cloned `https://github.com/smholte/move-test` through its git proxy)**
+
+| What | Value |
+| --- | --- |
+| Repository id / node id | 1478553249 / `R_kgDOWCDuoQ` |
+| Workflow ids | Hello 436301508, Pages 436301509, Release 436301512 |
+| Runs | Hello 46534532980 (success after 4 min), Release 46534532967 (success: made v0.0.1), Pages 46534532904 (failure: Pages not switched on yet – expected) |
+| Release v0.0.1 | id 464061840, assets index.json 814866085, thing.zip 814866086 (300,222 bytes) |
+| `releases/latest/download/index.json` | 302 → `releases/download/v0.0.1/index.json` → 302 → `release-assets.githubusercontent.com/…` → 200 (a HEAD request to the file host answers 401; GET works) |
+| App's own update code (`core/updates.fetch_json` + `download` with size + sha256) on the old address | OK |
+| Session push to `smholte/move-test` (proxy) | OK |
+| Session API calls not allowed by the proxy | `POST repos/…/pages` (switch Pages on), secrets – the owner clicks those |
