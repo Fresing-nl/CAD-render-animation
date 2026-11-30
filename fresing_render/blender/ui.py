@@ -841,6 +841,11 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
                 wrap(col, context, f"CAD material: {ob[build.PROP_CAD_MATERIAL]}", inset=12)
             box.operator_menu_enum("fresing.part_move_group", "group", text="Move selected to group…",
                                    icon="FORWARD")
+        from . import lock, ops_assets          # task 0359: one line, last in the panel (nothing moves under it)
+        line = "" if lock.scene_locked(context) else ops_assets.offered(context.scene)
+        if line:
+            gap(layout)
+            layout.operator("fresing.assets_use_new", text=line + " …", icon="MATERIAL", emboss=False)
 
 
 class FRESING_PT_faces(_Panel, bpy.types.Panel):

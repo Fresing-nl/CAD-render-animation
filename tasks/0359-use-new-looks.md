@@ -69,12 +69,67 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 29 Nov 2026 (branch `claude/confident-ritchie-cfhdyz`) · version: see CHANGELOG
 
 **What changed:**
+- **Use the new Fresing looks…** (`fresing.assets_use_new`, `blender/ops_assets.py`): in the Fresing menu, on Settings >
+  Assets (a box "This project") and as a one-line hint at the very bottom of 3 Looks (last line: nothing moves under it)
+  when a code project is open with a pack there, or a pack project with a newer pack version. Greyed with its reason
+  without a pack, with the switch off, for a project from a newer app; not in the Client view (not in `lock.ALLOWED`).
+- **The window** (a function window, `form_window.WINDOWS`): the list by part (`core/assets_use.rows`: Newer version,
+  Groups, World, Environment, Props, counts + names) and two 320 px Draft pictures from the scene's camera, now / with
+  the new looks. They come from a **background Blender** (`fresing_render/assets_preview_runner.py`) that opens a copy of
+  the project written with `bpy.data.libraries.write` (no save handler, nothing of the project touched), renders, runs
+  `assets.apply(backup=False)` there, renders again. **Cancel** = the window closed: the job is stopped and its folder
+  deleted. **OK** = `assets.apply(backup=True)` inside the operator (`UNDO`: one step); a progress count and a status
+  line while it runs. No camera: the list without pictures, one line.
+- **What a code project changes today** (`blender/assets_looks.py`, registered as 0355 kinds `effect` and `light`):
+  groups whose look asks the pack for an id the pack has – today the **marine looks** (`material:paint_marine_*`); their
+  material is built again from the group's own settings (material, colour, wear, finish, rust, Adjust) after the project's
+  source is set to `pack` – and the **world's light picture** (`light:<kind>`, 0361; `world.apply` again). `GROUP_IDS` is
+  the hook 0360 adds `material:` / `finish:` ids to; 0362 registers environment / props as their own kinds and they show
+  under Environment / Props by themselves. A pack project: 0355's "newer" path, "N looks have a newer version".
+- One line in `assets.register` / `unregister` (the kinds; the pictures' previews freed).
+- Function entry `looks.use_new`, tour stop `assets_use_new` (reads only), PC-check line `assets.use_new` (Full, also on
+  Windows – it starts the real program in the background), guide section "Use the new Fresing looks" with the window's
+  picture (`docs/img/use_new_looks.png`, from the real-app test). MIN_LINES_FULL 174, MIN_LINES_TOUR 133, MIN_CHECKS
+  tour 133, new real-app test `uselooks` (21 checks, group motion).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux, Blender 5.2.3; 0354's test pack 1.0.0 / 1.1.0):
+- `tests/test_assets_use.py` (8): code project – list "Groups (1): Hull", "World (1): Light product studio"; OK makes a
+  backup, Hull takes FRP paint_marine_growth, its colour / wear / rust / Adjust and the group unchanged, Deck (not in the
+  pack) untouched, world = the pack's picture, source pack, nothing left to offer; Ctrl+Z gives all of it back in one
+  step. Pack project 1.0.0 → 1.1.0: "2 looks have a newer version", the group node's colour stays (0.9, 0.55, 0.05).
+  Pictures + Cancel: two 320 x 180 PNGs that differ, not black; after Cancel every datablock, stamp, user count, the
+  dirty mark and the .blend bytes on disk are as before. **Nothing by itself:** installing, updating and removing the
+  pack + opening (code and pack projects), and a model update (crane A → B, a marine group, Product light): no material,
+  node group, world picture or stamp changed. Not offered without pack / switch off / Client view; the window draws.
+  `tests/test_assets_use_core.py` (5): list, newer line, offer, hint, sizes.
+- Real app `tools/ui_test_use_new_looks.py`: 21/21 – the window from the Fresing menu's operator, the pictures from the
+  real background Blender (8.6 s with a pytest running beside it), Esc = Cancel changes nothing, Return = OK (backup,
+  group + world changed, 0.2 s), Ctrl+Z back in one step.
+- PC-check line `assets.use_new` on this machine: OK, 14.8 s.
+- **Speed** (machine otherwise idle unless said): the list 2 ms (demo) / 14 ms (stress model 11,228 parts). The two
+  pictures: **6.3 s on the demo** (copy 0.1 s, background Blender 5.8 s: open 1.7 s, each picture ~1.05 s; the aim was
+  ~5 s), **14.1 s on the stress model** (copy 1.8 s, open 3.2 s). OK: demo 0.35 s (apply 0.18 s + the backup), stress
+  model 2.5 s (apply 0.64 s, the rest the backup) – hence the progress line. The window and Blender stay usable while
+  the pictures are made.
+- Neighbours: `test_assets_*`, `test_settings_assets`, `test_form_window`, `test_functions`, `test_tour`, `test_usage*`,
+  `test_places` pass (`test_tour_versions` needed the record – done at the claim). With the test pack present
+  (`FRESING_ASSETS`): see the run line below.
 
 **Open points / follow-up tasks:**
+- 0360 (Looks plug-in): add its ids to `assets_looks.GROUP_IDS` (a group whose base look the pack has) – the window then
+  lists those groups and OK rebuilds them; marine looks are already listed by this task (do not list them twice).
+- 0362: register `code_changes` / `code_apply` for environments and props (they appear under Environment / Props).
+- Weld and chip materials (0363's small looks) are not rebuilt by OK: they take the pack's look the next time they are
+  made (the project's source is `pack` after OK). Tool marks only sit on the milled workpiece's own material, made again
+  at the next milling Build.
+- Pictures on the demo 6.3 s, over the ~5 s aim: most is the background Blender opening the copy (1.7 s) and Cycles'
+  start; fewer samples would not help much.
 
-**Owner's check:**
+**Owner's check:** open a tour project (Fresing > Open the Learning hub, then the crane), give one group "Marine paint,
+growth below the waterline" in 3 Looks. Once a pack is on the PC: Fresing > **Use the new Fresing looks…** – two small
+pictures appear after a few seconds and the list names that group and the world. **Cancel**: nothing changes. Open it
+again, **OK**: the group shows the pack's look, a backup is in Fresing > Restore a backup…; **Ctrl+Z**: the old look is
+back. Until a pack ships (0365) the menu entry is greyed and says "No Fresing assets pack was found on this PC."

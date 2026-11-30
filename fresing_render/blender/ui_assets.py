@@ -85,3 +85,13 @@ def draw_assets(layout, context) -> None:
         pass
     ui.hint(box, context, view.switch_note(found.pack is not None, bool(p.assets_use) if p else True, src))
     ui.hint(box, context, view.OPENED_KEEP)
+
+    box = layout.box()                               # task 0359: this project's looks
+    box.label(text="This project", icon="MATERIAL")
+    from . import ops_assets
+    from ..core import assets_use as use
+    row = box.row()
+    row.enabled = not locked
+    row.operator("fresing.assets_use_new", text=use.TITLE + "…", icon="MATERIAL")
+    line = ops_assets.offered(scene) if not locked else ""
+    ui.hint(box, context, line or use.SETTINGS_NOTE)

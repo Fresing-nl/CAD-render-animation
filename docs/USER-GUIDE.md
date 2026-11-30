@@ -629,6 +629,27 @@ Your projects keep their looks – they hold their own copies. **Use the new Fre
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
 set-up brings the pack (a shared folder, or "no downloads"), the box says so and offers nothing. **Help > About** names
 the pack in use.
+<a id="use-new-looks"></a>
+### Use the new Fresing looks
+
+A project keeps the looks it was made with: installing, updating or removing the pack, opening the project or a model
+update never changes them. **Use the new Fresing looks…** changes them when *you* choose. It is in the **Fresing** menu,
+on **Fresing Settings > Assets** (under *This project*) and, as a one-line hint at the bottom of **3 Looks**, whenever a
+project made with the built-in looks is open and a pack is on this PC (or a newer pack version is there).
+
+<img class="panel" src="img/use_new_looks.png" alt="Use the new Fresing looks: the two pictures and the list">
+
+The window shows two small pictures from the project's camera – **Now** and **With the new looks** – and the list of
+what changes: the **groups** whose look the pack has, the **world**'s light picture, the **environment** and **props**,
+or for a project that already uses the pack "**3 looks have a newer version**". The pictures take a few seconds; they
+are made from a copy of the project, so the project itself does not change while you look.
+
+- **Cancel** changes nothing.
+- **OK** first saves a backup of the project (as **Fresing > Restore a backup…** shows), then changes it. Every group
+  keeps its own colour, wear, rust, Adjust and finish settings. **Ctrl+Z** brings the old looks back in one step.
+- New groups follow the project from then on: they get the pack's looks.
+- With no pack on this PC, or with the switch on the Assets page unticked, the button is greyed and its tooltip says
+  why. In the **Client view** it is not offered.
 
 <a id="blender-editors"></a>
 ### Blender's Outliner and Properties (hidden)

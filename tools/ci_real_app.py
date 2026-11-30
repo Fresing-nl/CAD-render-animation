@@ -71,11 +71,11 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 29,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 134, "tour2": 2, "tourui": 31, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 135, "tour2": 2, "tourui": 31, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 19,
-              "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
+              "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 16, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 43,
               "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27}
@@ -107,7 +107,7 @@ GROUPS = {
            "panel", "setup", "firstsetup"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
-    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions"],   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks"],   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -242,6 +242,10 @@ TESTS = {
                  "with the app template, a damaged settings file gives the defaults and a note; Keys: a key changed by pressing "
                  "it works, a clash is refused, kept over the restart (ui_test_settings.py)",
                  "ui_test_settings.py", True),
+    "uselooks": ("Real app: Use the new Fresing looks (task 0359) – a project made with the built-in looks, the test pack put "
+                 "beside it: the window's list and its two Draft pictures from a background Blender on a copy, Esc = "
+                 "Cancel changes nothing, Return = OK makes a backup and changes the group and the world, Ctrl+Z gives "
+                 "the old looks back, not in the Client view (ui_test_use_new_looks.py)", "ui_test_use_new_looks.py", True),
     "forms": ("Real app: function windows – Make a crane… opens a window with only its form, stays open after a click in "
               "the main window, no second window, what was typed stays; a second function window beside it; Esc over "
               "one closes it; its size kept in the settings file and used again; Return saves a pose (undo step); a "
