@@ -3301,7 +3301,7 @@ def project_reopen(ctx):
     return f"{size:.1f} MB"
 
 
-@line("project.in_use_save", "Never save over a colleague's open project", "0.2.297",
+@line("project.in_use_save", "Never save over a colleague's open project", "0.2.295",
       what="A project with a colleague's fresh in-use file: the app's Save is refused with the colleague's name, "
            "Blender's own save fails and leaves the file as it was, Save As works")
 def project_in_use_save(ctx):
