@@ -11,6 +11,8 @@ copy of the project, and looks in the folder when that app has gone:
   render  a render running, Quit
   second  a colleague's fresh lock in the folder (another computer), Quit: it must stay
   crash   the process ends at once (as a crash does): the file stays and its 15-minute rule applies
+  hb      task 0419, hunt 10's repeat case hB: a colleague's fresh lock, open, change, Ctrl+S (refused), File > Quit and
+          Return on Blender's "Save changes?" question = its blue Save (refused, the app stays open), Save As (works)
 Started as the child (FR_LOCKQ_MODE = the way) it opens the project it was given on the command line, writes what it
 saw to FR_LOCKQ_OUT and ends the way asked.
 
@@ -81,6 +83,8 @@ def child():
         t["n"] += 1
         if pkg() is None and t["n"] < 40:
             return 0.5
+        if MODE == "hb":
+            return hb_step(t, seen, write)
         if t["phase"] == 0:
             try:
                 lk = lock_mod()
@@ -116,6 +120,76 @@ def child():
         return None
 
     bpy.app.timers.register(step, first_interval=4.0, persistent=True)
+
+
+def _stamp(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return [st.st_size, st.st_mtime_ns]
+
+
+def _key(k, **mods):
+    win = bpy.context.window_manager.windows[0]
+    x, y = win.width // 2, win.height // 2
+    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+    win.event_simulate(type=k, value="PRESS", x=x, y=y, **mods)
+    win.event_simulate(type=k, value="RELEASE", x=x, y=y, **mods)
+
+
+def hb_step(t, seen, write):
+    """Task 0419: one phase per timer call, so each simulated key is handled before the next look."""
+    path = seen.setdefault("file", bpy.data.filepath)
+    ph = t["phase"]
+    t["phase"] += 1
+    try:
+        lk = lock_mod()
+        if ph == 0:
+            _key("ESC")                                  # the splash swallows keys (CLAUDE.md section 8)
+            return 1.0
+        if ph == 1:
+            seen["before"] = _stamp(path)
+            seen["other"] = bool(lk.blocker(path))
+            seen["line"] = lk.in_use_text()
+            bpy.ops.object.empty_add("EXEC_DEFAULT", True)   # a change, like a button: with its undo step
+            seen["dirty"] = bpy.data.is_dirty
+            seen["refused0"] = lk.REFUSED[0]
+            _key("S", ctrl=True)                         # Ctrl+S
+            return 1.5
+        if ph == 2:
+            seen["after_ctrl_s"] = _stamp(path)
+            seen["refused_ctrl_s"] = lk.REFUSED[0] - seen["refused0"]
+            seen["message"] = bpy.context.scene.fresing.last_message
+            bpy.ops.wm.quit_blender("INVOKE_DEFAULT")    # File > Quit: Blender's "Save changes?" question
+            return 1.5
+        if ph == 3:
+            seen["refused1"] = lk.REFUSED[0]
+            _key("RET")                                  # its default (blue) button: Save
+            return 2.5
+        if ph == 4:
+            seen["still_open"] = True                    # this timer still runs: Blender did not quit
+            seen["after_quit_save"] = _stamp(path)
+            seen["refused_quit"] = lk.REFUSED[0] - seen["refused1"]
+            seen["guard_left"] = os.path.exists(path + "@")
+            _key("ESC")                                  # close what is still open (the question / the message)
+            return 1.0
+        if ph == 5:
+            mine = os.path.join(os.path.dirname(path), "kraan mine.blend")
+            seen["save_as"] = sorted(bpy.ops.fresing.save_as("EXEC_DEFAULT", name="kraan mine"))
+            seen["mine"] = os.path.isfile(mine)
+            seen["now_open"] = bpy.data.filepath
+            seen["mine_lock"] = os.path.exists(mine + ".inuse")
+            seen["after_save_as"] = _stamp(path)
+            write()
+            bpy.ops.wm.quit_blender()
+            return None
+    except Exception:  # noqa: BLE001
+        seen["error"] = traceback.format_exc()
+        write()
+        bpy.ops.wm.quit_blender()
+        return None
+    return None
 
 
 # ---------------------------------------------------------------- the test
@@ -187,6 +261,28 @@ def test():
     seen = run_child("second", p)
     kept = json.load(open(lock_file(p), encoding="utf-8")) if os.path.exists(lock_file(p)) else {}
     check("second: a colleague's in-use file is not touched by our Quit", kept.get("user") == "anna" and kept.get("computer") == "WS-07", str(kept))
+
+    # Task 0419, hunt 10 hB: a colleague's fresh lock – Ctrl+S, Quit > Save refused, Save As works
+    p = copy_for("hb")
+    now = time.time()
+    with open(lock_file(p), "w", encoding="utf-8") as fh:
+        json.dump({"user": "anna.berg", "computer": "WS-07", "pid": 4242, "since": now - 600, "heartbeat": now}, fh)
+    seen = run_child("hb", p)
+    before = seen.get("before")
+    check("hb: the colleague's lock is seen, the left panel's line says so",
+          seen.get("other") is True and str(seen.get("line") or "").startswith("In use by anna.berg on WS-07"), str(seen.get("line")))
+    check("hb: Ctrl+S is refused and the file is not written", seen.get("refused_ctrl_s") == 1 and seen.get("after_ctrl_s") == before
+          and seen.get("dirty") is True, str(seen))
+    check("hb: the message says who and offers Save As", str(seen.get("message", "")).startswith("In use by anna.berg")
+          and "Save As" in str(seen.get("message", "")), str(seen.get("message")))
+    check("hb: Quit > Save (the blue default) is refused: the file is not written, the app stays open",
+          seen.get("still_open") is True and seen.get("refused_quit", 0) >= 1 and seen.get("after_quit_save") == before
+          and not seen.get("guard_left"), str(seen))
+    check("hb: Save As works and the new project is this window's own",
+          seen.get("save_as") == ["FINISHED"] and seen.get("mine") is True and seen.get("mine_lock") is True
+          and seen.get("after_save_as") == before, str(seen))
+    check("hb: the colleague's file and lock are untouched at the end",
+          _stamp(p) == before and json.load(open(lock_file(p), encoding="utf-8")).get("user") == "anna.berg")
 
     # A crash leaves the file; the 15-minute rule frees it (here: this PC sees a window that is gone as free at once)
     p = copy_for("crash")

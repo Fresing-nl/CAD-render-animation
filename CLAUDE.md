@@ -1106,12 +1106,18 @@ small render of every item shows no pink and no black. OK / one line per problem
   0341 → 0287; **0345** (parts keep their identity through a model update); **0352** compatibility kit; **0353**
   format number on outputs; 0344's groundwork; the build tasks of **0305** (animation panel, exploded views) and
   **0286** (libraries) after the owner's picks. New features that only add data may come after the baseline.
+- **A new saved field** (a setting of a property group on a saved datablock, or an `fr_` key written in code; task
+  0416a): `python3 tools/compat_fields.py --record` (the venv's Python), then mark it in `tests/data/compat/fields.json`
+  as choice / derived / stamp / name – before your claim. The file also freezes every enum's item numbers (Blender
+  stores the number) and every default (Blender does not store one): new items only at the end; a changed number or
+  default is re-recorded before the baseline and needs a chain step after it (`tests/test_compat_fields.py`).
 - **Keep saved data small (owner 25 Nov 22:5x).** A project stores the user's choices and work (model link, joints,
   keys, looks picked, settings); everything that can be worked out again – bakes, caches, meshes made by the app,
   liquid, cable shapes, baked lights – is rebuilt from those choices, never upgraded. New saved data gets a name in the
   project's format list (0352) and an upgrade step when it changes; derived data gets none.
 - **Project format and the upgrade chain (task 0352).** Every save stamps each local scene with `fr_format`
-  (`core/compat.FORMAT`) and `fr_saved_by` (the app version) – plain custom properties, readable by any version.
+  (`core/compat.FORMAT`) and `fr_app_version` (the app version; `fr_saved_by` before task 0416a, still read) – plain custom
+  properties, readable by any version.
   **From the baseline on:** a change in what a project stores (a new, renamed or re-meant choice) = raise `FORMAT` by
   one + ONE step in `core/compat.STEPS` (from the old number to the new one; it runs once per file with the scenes
   below it, touches shared data once, is safe to run again – the chain stops at a failing step and retries at the next
