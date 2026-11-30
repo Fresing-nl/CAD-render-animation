@@ -843,3 +843,42 @@ def test_edges_hover_and_measure_and_labels_apart(tmp_path):
     for i in range(len(boxes)):
         for j in range(i + 1, len(boxes)):
             assert not overlap(boxes[i], boxes[j]), boxes
+
+
+def _inside(h, r, m=0.0):
+    """How many of the handles' screen points (knobs a, b, the arrow's tip t, the middle q) lie under the panel (or
+    within ``m`` px of it: a knob is ~20 px across)."""
+    return sum(1 for k in ("a", "b", "t", "q")
+               if r[0] - m <= h[k][0] <= r[2] + m and r[1] - m <= h[k][1] <= r[3] + m)
+
+
+@browser_test
+def test_the_slice_panel_moves_off_its_handles(tmp_path):
+    """Task 0382 (0218's open point): the panel left the slice's handles under it on a smaller window. It now moves
+    to the other side while the handles are under it (desktop: right; phone: from the bottom to the top) and comes
+    back once they are clear."""
+    path, _g = write(tmp_path / "dodge.html")
+    pt = "frPage.partTools"
+    rect = "(function () { var r = document.getElementById('fr-tpanel').getBoundingClientRect();" \
+           " return [r.left, r.top, r.right, r.bottom]; })()"
+    look = [{"wait": 300}, {"eval": f"{pt}.handles()"}, {"eval": rect}, {"eval": f"{pt}.state().panelMoved"}]
+    start = [{"eval": CAM}, {"wait": 300}, {"key": "c"}, {"eval": f"{pt}.addAcross('X', 0.5)"},
+             {"eval": f"{pt}.edit(1)"}]
+    # desktop 900 x 600: the handles lie where the panel starts (top left) – it goes to the right, all of them free
+    out = probe(path, start + look + [{"eval": "frPage.setCamera([0.2, 0.8, 1.0], [-0.1, 0.06, -0.1])"}] + look,
+                size="900x600")
+    assert out["ok"], out
+    o = out["out"]
+    h, r, moved = o[6], o[7], o[8]
+    assert moved and r[0] > 450 and _inside(h, r) == 0, (h, r)
+    home = [62, r[1], 362, r[3]]
+    assert _inside(h, home, 22) >= 1                                  # where it was: over a knob
+    h2, r2, moved2 = o[11], o[12], o[13]
+    assert not moved2 and r2[0] < 100 and _inside(h2, r2) == 0, (h2, r2)   # the view turned: back home
+    # a phone: the panel at the bottom; the model low on the screen puts the handles there – it goes to the top
+    phone = start + [{"eval": "frPage.setCamera([1.1, 0.95, 1.0], [0.42, 0.21, -0.1])"}] + look
+    out = probe(path, phone, size="390x844", mobile=True)
+    assert out["ok"], out
+    h, r, moved = out["out"][7], out["out"][8], out["out"][9]
+    assert moved and r[1] < 100, r
+    assert _inside(h, r) < _inside(h, [r[0], 515, r[2], 836]) and _inside(h, r) <= 1, (h, r)

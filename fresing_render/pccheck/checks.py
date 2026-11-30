@@ -4413,7 +4413,9 @@ def web3d_under(ctx):
            "pickled, aluminium, ground flush) saved as a web 3D model: every bead takes its look baked as a strip "
            "along the weld – its ripples as a normal picture –, the heat zones go on the page as see-through strips "
            "with their tint, a painted heat zone that shows nothing stays off; opened in Edge or Chrome without a "
-           "window, the page draws the beads and the heat zones with the app's colours (its tone curve 'app')")
+           "window, the page draws the beads and the heat zones with the app's colours (its tone curve 'app'); "
+           "task 0382: each heat zone fades out at an open seam's ends, and the page's studio light has its sun "
+           "taken out of the light picture with a soft shadow")
 def web3d_welds(ctx):
     from ..blender import web3d, welds
     from ..core import web3d as core
@@ -4453,6 +4455,11 @@ def web3d_welds(ctx):
     _check(wp.get("beads", 0) >= len(beads) and wp.get("heat", 0) >= len(tinted),
            f"the page draws {wp} (the file has {len(beads)} weld looks, {len(heat)} heat zones)")
     _check(pl.get("tone") == "app", f"the page's tone curve is {pl.get('tone')!r}, not the app's")
+    _check(wp.get("faded", 0) == wp.get("heat", 0),
+           f"{wp.get('faded', 0)} of {wp.get('heat', 0)} heat zones fade out at an open seam's ends (task 0382)")
+    sl = pl.get("sunLight") or {}
+    _check(sl.get("env") == "picture" and 0.0 < sl.get("shadow", 1.0) < 0.6,
+           f"the page's studio light: {sl} – wanted the light picture and a soft shadow (task 0382)")
     return note + "; the page draws them" + env.tries_note(got)
 
 
