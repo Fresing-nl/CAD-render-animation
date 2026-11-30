@@ -309,7 +309,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0454 | **Sales small points** (B2 G5, G6, G7: rows 12, 15, 18, 21, 22, 23): the Film tick says what to do, phone sheets keep the model in view, "Park at night" is night, Demo project opens the demo, favourites and renders counted | worker | Sonnet · effort Medium | waits – after 0426 and 0430 have merged (`ops_demo.py`, `web/fr_page.js`) | tasks/0454-sales-small-points.md |
 | 0455 | **AI user tests wave 1, B4 animator** (A1–A6: keys and curves, finishing, weather film, night queue, house backdrop, look pass) | worker | Opus · High (helpers Opus · Medium) | open – can start | tasks/0455-ai-user-tests-b4.md |
 | 0456 | **AI user tests wave 1, B5 machines** (A7 hydraulic arm + C1–C4: true cut, tool changes, 4th / 5th axis, toolpath) | worker | Opus · High (helpers Opus · Medium) | open – can start | tasks/0456-ai-user-tests-b5.md |
-| 0457 | **AI user tests wave 1, B6 CNC + offshore** (C5 Education + O1–O4: cable over sheaves, cable into the sea, 3D page at sea, method-statement video) | worker | Opus · High (helpers Opus · Medium) | open – can start | tasks/0457-ai-user-tests-b6.md |
+| 0457 | **AI user tests wave 1, B6 CNC + offshore** (C5 Education + O1–O4: cable over sheaves, cable into the sea, 3D page at sea, method-statement video) | worker | Opus · High (helpers Opus · Medium) | running | tasks/0457-ai-user-tests-b6.md |
 
 ## Done
 
