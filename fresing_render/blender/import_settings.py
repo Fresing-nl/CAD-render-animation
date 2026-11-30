@@ -493,6 +493,7 @@ def after_import(scene, root) -> None:
     """After the first sorting of a new model: weld beads become welds (task 0323) – or, with the Welds switch off,
     every weld body is left out, as weld and as part."""
     from . import weld_cad
+    weld_cad.take_notice()          # "6 welds from the CAD file" left by a model update (welds_back) is not this import's
     if welds_on(root):
         weld_cad.after_import(scene, root)
     else:

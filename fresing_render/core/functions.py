@@ -349,26 +349,26 @@ fn(id="learn.build", short="Build it", title="Build it yourself: a lesson that w
 fn(id="import.step", short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import",
    pccheck=("import.crane", "import.machine", "import.materials", "import.shapes", "project.reopen"), lesson="crane:1", since="0.1.0",
-   changed="0.2.300")                               # task 0340: the import settings window after the file is picked
+   changed="0.2.305")                               # task 0340: the import settings window after the file is picked
 fn(id="import.mesh", short="Import mesh", title="Import a mesh model (glTF, OBJ, FBX)", family="import", panel="FRESING_PT_import",
    button="fresing.import_mesh", text="Import mesh model…", guide="mesh-models", tour=("mesh_import",),
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
 fn(id="import.update", short="Update revision", title="Model update to a new revision", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", text="Update to new revision…", guide="update-model", tour=("update",),
-   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.300",
+   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.305",
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44")
 fn(id="import.drop", short="Drop a file", title="Drop a STEP or mesh file on the view", family="import",
    panel="FRESING_PT_import", button="fresing.import_step", text="Import STEP…", guide="drop-a-file",
-   pccheck=("import.drop",), since="0.2.218", changed="0.2.300")
+   pccheck=("import.drop",), since="0.2.218", changed="0.2.305")
 fn(id="import.again", short="Import again", title="Imported models: import again from the cache", family="import",
    panel="FRESING_PT_import", fold="fr_import_cached", button="fresing.import_step", text="Import again", guide="imported-models",
-   tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.300")
+   tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.305")
 fn(id="import.settings", short="Import settings", title="Import settings: paint or material for each colour, welds, "
    "detail and up axis before a STEP file is read", family="import", panel="FRESING_PT_import",
    button="fresing.import_settings", guide="import-settings", tour=("painted",), pccheck=("import.settings",),
-   since="0.2.300")
+   since="0.2.305")
 fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after the import", family="import",
    panel="FRESING_PT_import", button="fresing.model_up_axis", guide="up-axis-after-import",
    tour=("import_again",), pccheck=("import.up_axis",), since="0.2.218",

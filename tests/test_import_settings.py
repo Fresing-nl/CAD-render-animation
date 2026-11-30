@@ -387,6 +387,15 @@ def test_welds_on_by_default():
     assert "welds from the CAD file" in sc.fresing.last_message
 
 
+@pytest.mark.parametrize("welds", [True, False])
+def test_an_old_welds_notice_never_reaches_the_next_import(welds):
+    """'6 welds from the CAD file', left by a model update with Welds on again (``welds_back``), came in the message of
+    the next import of a model without welds (found when test_import_again.py ran after this file)."""
+    weld_cad._NOTICE[0] = "6 welds from the CAD file (3 Looks > Welds)"
+    sc = imported(PAINTED, choices={"finish": "PAINT", "paint_look": "paint_satin", "welds": welds, "rows": {}})
+    assert "weld" not in sc.fresing.last_message and weld_cad.take_notice() == ""
+
+
 def _cad_welds(sc):
     from fresing_render.blender import welds
     return [it for it in welds.items(sc) if it.from_cad]

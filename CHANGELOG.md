@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.305 – 30 Nov 2026 – Painted, bare and partly painted parts come in right; Import settings (task 0340)
+
+- **Painted parts come in painted.** A steel part painted as a whole in Inventor, or painted in an assembly (a
+  weldment painted in its welding assembly too), came in as bare steel: it now comes in painted in its CAD colour. Bare
+  parts still come in as their material, and a part with some faces painted comes in with exactly those faces painted
+  and the rest bare – a machined bore left bare on a painted part stays bare. A painted weldment comes in in one
+  look: its short post tube is paint like the rest, not a ground shaft. A colour whose parts are all cast iron looks
+  like painted cast iron.
+- **Import settings**: after you pick or drop a STEP file a small window shows how it will come in, before it is read.
+  **Keep CAD paint** (the default) or **CAD material only**; the **Paint look** (satin unless you pick gloss, matte,
+  powder coat or painted cast iron); every colour of the file as a row – in words, with how many parts and faces have
+  it – set to **Paint** or **Material**, and a look of its own for any colour if you like (a paint, or any material of
+  the library, your own included); **Weld beads** on or off; **Detail** and **Up axis**. **Continue** imports,
+  **Cancel** or **Esc** imports nothing. A big file's colours come a moment later ("Reading the file…"); Continue
+  already works.
+- **Update to new revision…** and **Import again** open the window with the model's own choices. A colour the new
+  revision brings gets its default and is named in the update report.
+- A light-grey paint (RAL 7035) and bare steel are told apart by the exact colour Inventor writes for the bare
+  material, never by "light grey". Fusion names its appearances: there the name decides ("Steel - Satin" is steel).
+- **Models imported before keep their looks.** To give one the CAD file's paint: **Update to new revision…** (the same
+  file is fine), choose **Keep CAD paint** (the window says **As before** first), **Continue**.
+- The mesh import's "Split by loose parts" is no longer cut off in the file browser.
+
 ## 0.2.304 – 30 Nov 2026 – Faster on big models, coolant restarts on a change, installer ready for the assets pack (merge train 0464, batch 2)
 
 - **Installer ready for the Fresing assets pack (task 0358).** Once a version names a pack, Install.bat fetches it like

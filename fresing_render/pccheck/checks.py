@@ -362,7 +362,7 @@ def import_again(ctx):
     return f"{import_cache.size_text(e.size)} stored, again in {time.time() - t0:.1f} s"
 
 
-@line("import.settings", "Import settings: painted, bare and partly painted parts", "0.2.298",
+@line("import.settings", "Import settings: painted, bare and partly painted parts", "0.2.305",
       what="The invented test model written the way Inventor writes paint (a part painted as a whole, every face "
            "painted, some faces painted, a bare bore in a painted part, a copy painted in the assembly, a grey paint, "
            "bare steel and stainless): the import window's quick scan gives its colours and defaults; imported with "

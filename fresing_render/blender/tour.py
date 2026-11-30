@@ -4854,7 +4854,7 @@ def build_import(b: Build):
     _shot(b, "@import_again")
 
 
-@tour_set("painted", "Painted, bare and partly painted", "test_painted.step", added="0.2.300", changed="0.2.300")
+@tour_set("painted", "Painted, bare and partly painted", "test_painted.step", added="0.2.305", changed="0.2.305")
 def build_painted(b: Build):
     """Task 0340: the invented model written the way Inventor writes paint, imported with the import settings'
     defaults (Keep CAD paint): painted parts come in painted, bare ones as their material, partly painted ones with
@@ -5589,7 +5589,7 @@ stop("painted", LOOK, "painted", "Painted, bare, partly painted",
      "the back has a bare machined bore. The blue bracket is the bare one's copy painted in the assembly, the flat "
      "cover is a light grey paint (RAL 7035) and the pin is bare stainless. Import STEP… shows these colours as rows "
      "in Import settings, each Paint or Material, before the file is read.",
-     where="1 Import: Import STEP… → Import settings; 3 Looks: the Colour groups", since="0.2.300",
+     where="1 Import: Import STEP… → Import settings; 3 Looks: the Colour groups", since="0.2.305",
      check=_check_painted)
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
