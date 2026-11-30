@@ -11245,7 +11245,8 @@
   },
   "fr_fade": {
    "files": [
-    "blender/fade.py"
+    "blender/fade.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -11701,6 +11702,12 @@
    ],
    "kind": "derived"
   },
+  "fr_house_root": {
+   "files": [
+    "blender/house_import.py"
+   ],
+   "kind": "derived"
+  },
   "fr_house_snow": {
    "files": [
     "blender/house_bake.py"
@@ -12068,8 +12075,7 @@
   },
   "fr_lead_rebuild": {
    "files": [
-    "blender/lead_motions.py",
-    "blender/ui_left.py"
+    "blender/lead_motions.py"
    ],
    "kind": "derived"
   },
