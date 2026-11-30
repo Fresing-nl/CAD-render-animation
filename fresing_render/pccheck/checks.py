@@ -5842,6 +5842,69 @@ def render_cpu(ctx):
     return f"{info['size'][0]}×{info['size'][1]} in {info['seconds']} s"
 
 
+@line("render.stop", "A picture can be stopped; time left; where it was saved", "0.2.297",
+      what="The app's picture waits for Blender's render with a timer – no modal operator in front of Esc and the ✕. "
+           "Esc (render_cancel) and the ✕ (render_complete with a 'Cancelled' line) both save nothing; a finished "
+           "picture is saved, the time left is read from Blender's line, the Draft size line names the size saved, "
+           "an unsaved project says 'Saved to Pictures…'")
+def render_stop(ctx):
+    import bpy
+
+    from ..blender import ops_main, ops_render_view, render
+    _check(not hasattr(ops_main.FRESING_OT_render, "modal") and not hasattr(ops_render_view.FRESING_OT_render_view,
+                                                                              "modal"),
+           "the app's render still has a modal operator (it sat in front of Blender's Esc and ✕)")
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    s.out_folder = os.path.join(ctx.work, "render_stop")
+    _small_output(s, 64, 36)
+    bpy.ops.fresing.camera_add()
+    keep = render._speed_path
+    render._speed_path = lambda: os.path.join(ctx.work, render.SPEED_FILE)      # the PC's own speed file untouched
+    try:
+        def hand_over():
+            final, target, device = render.prepare_still(scene, s, "draft")
+            ops_main._RENDER_STATE.clear()
+            ops_main._JOB.clear()
+            ops_main._JOB.update(scene=scene.name, final=final, target=target, device=device, t0=time.time(),
+                                 size=(32, 18))
+            return final
+        for how in ("Esc", "✕"):
+            final = hand_over()
+            if how == "Esc":
+                ops_main._on_render_cancel(scene)
+            else:
+                ops_main._on_render_stats("Remaining: 01:56:44.03 | Mem: 366M | Cancelled", None)
+                ops_main._on_render_complete(scene)
+            ops_main._poll_step()
+            _check(scene.get("fr_render_note") == "Stopped – nothing saved" and not os.path.exists(final),
+                   f"after {how} the line says '{scene.get('fr_render_note')}'")
+        render.render_still(scene, s, "draft", filepath=os.path.join(ctx.work, "render_stop_result.png"))
+        final = hand_over()
+        ops_main._on_render_stats("Remaining: 00:00:01.00 | Mem: 10M | Sample 1/48", None)
+        _check(ops_main._RENDER_STATE.get("first"), "Blender's render line was not read")
+        ops_main._RENDER_STATE["first"] = (time.time() - 2.0, 1)
+        ops_main._on_render_stats("Mem: 10M | Sample 48/48", None)
+        ops_main._on_render_stats("Mem: 10M | Finished", None)
+        ops_main._on_render_complete(scene)
+        ops_main._poll_step()
+        _check(os.path.isfile(final) and s.last_render == final, f"a finished picture was not saved: {final}")
+        plan = render.plan_line(s, "final")
+        _check("(from your last picture)" in plan, f"Make > Picture says: {plan}")
+    finally:
+        render._speed_path = keep
+        ops_main._JOB.clear()
+    s.out_format, s.out_resolution, s.quality = "presentation", "hd", "draft"
+    size = render.size_line(s)
+    _check(size == "1920 × 1080 px – Draft saves half: 960 × 540", f"the Draft size line says: {size}")
+    pics = render.pictures_dir()
+    saved = render.saved_note(os.path.join(pics, "Fresing Render", "x.png")) if not bpy.data.filepath else ""
+    _check(not saved or saved.startswith("Saved to Pictures" + os.sep + "Fresing Render (the project is not saved"),
+           f"an unsaved project's picture says: {saved}")
+    return f"Esc and ✕ save nothing; saved; '{plan}'"
+
+
 @line("render.eevee", "EEVEE: time per frame at HD", "0.2.4", requires=("import.crane",),
       what="Time test of a short motion at HD with Fast preview (EEVEE), in the background queue: two stills")
 def render_eevee(ctx):

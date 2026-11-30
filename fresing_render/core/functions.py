@@ -303,7 +303,8 @@ fn(id="panel.make", title="Make: every picture, video and 3D page, each in a win
    since="0.2.152", changed="0.2.223")
 fn(id="scene.render_view", short="Render this view", title="Render this view: what the 3D view shows, no camera needed",
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
-   tour=("render_view",), pccheck=("scene.render_view",), since="0.2.223")
+   tour=("render_view",), pccheck=("scene.render_view",), since="0.2.223",
+   changed="0.2.297")                                  # task 0444: Esc / ✕ stop it
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.257")
@@ -693,8 +694,9 @@ fn(id="scene.turntable", title="Turntable video", family="scene", panel="FRESING
    changed="0.2.247",                                  # task 0330: Turntable again keeps the steps the user added
    manual_estimate=("use", 900, "camera on a circle, keys, render settings and the video file"))
 fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
-   guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device"),
-   since="0.1.0")
+   guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
+                                                  "render.stop"),
+   since="0.1.0", changed="0.2.297")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="scene.shapes", title="Upright 9:16 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), since="0.2.23")
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",

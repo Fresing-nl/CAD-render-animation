@@ -10,7 +10,7 @@ from bpy_extras.io_utils import ImportHelper
 
 from ..importer.runner import ImportJob
 from ..core.words import plural
-from . import build, cameras, logic, prefs, render, world
+from . import build, cameras, files, logic, prefs, render, world
 
 _ACTIVE_JOB: ImportJob | None = None
 
@@ -277,7 +277,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
         if not os.path.isfile(path):
-            self.report({"ERROR"}, f"File not found: {path}")
+            # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
+            self.report({"WARNING"} if os.path.isdir(path) or not path else {"ERROR"}, files.missing_words(path))
             return {"CANCELLED"}
         if _ACTIVE_JOB is not None and not _ACTIVE_JOB.done:
             try:
@@ -557,7 +558,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
             self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
         if not os.path.isfile(path):
-            self.report({"ERROR"}, f"File not found: {path}")
+            # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
+            self.report({"WARNING"} if os.path.isdir(path) or not path else {"ERROR"}, files.missing_words(path))
             return {"CANCELLED"}
         from ..importer.runner import is_mesh
         if not is_mesh(path):

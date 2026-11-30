@@ -1394,7 +1394,8 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
         size = presets.compute(s.out_format, s.out_resolution, s.out_orientation, int(s.out_dpi),
                                s.out_bleed_mm if s.out_use_bleed else 0.0, s.out_custom_w, s.out_custom_h)
         col.prop(s, "quality", text="Quality")
-        layout.label(text=f"{size.width} × {size.height} px  ({size.megapixels:.1f} MP)", icon="IMAGE_DATA")
+        from . import render                           # task 0444: the line names the size that is saved
+        layout.label(text=render.size_line(s, size), icon="IMAGE_DATA")
 
         gap(layout)                         # task 0278: Live preview is on the left panel only (top left)
         primary(layout, "fresing.render", "Render image", "RENDER_STILL")
