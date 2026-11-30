@@ -770,9 +770,11 @@ def current_claim(ref: str = "origin/main") -> dict | None:
 
 
 def on_merge_path(event: str, ref: str, mode: str, claim: dict | None) -> tuple[bool, str]:
-    """(True, why) for a run that must not wait behind work in progress: main, and the catch-up of the task holding
-    the claim. A run started by hand counts as merge path too (the owner or a lead wants it now) – but not a helper run
-    (task 0466: started by a sweep for work in progress, only with free slots)."""
+    """(True, why) for a run that must not wait behind work in progress: main, and the catch-up or full run of the task
+    holding the claim (task 0466 point 7: a claim holder whose last push must run full got 3 jobs at once and held
+    everyone up for 3.5 h; a `[full run]` pushed before the claim, or a lane run, stays work in progress). A run started
+    by hand counts as merge path too (the owner or a lead wants it now) – but not a helper run (task 0466: started by a
+    sweep for work in progress, only with free slots)."""
     if mode == "helper":
         return False, "a helper run (work in progress)"
     if ref == "refs/heads/main":
@@ -780,8 +782,9 @@ def on_merge_path(event: str, ref: str, mode: str, claim: dict | None) -> tuple[
     if event == "workflow_dispatch":
         return True, "started by hand"
     branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ""
-    if mode == "catchup" and claim and branch and claim.get("branch") == branch:
-        return True, f"the catch-up of task {claim['task']}, which holds the version claim"
+    if mode in ("catchup", "full") and claim and branch and claim.get("branch") == branch:
+        kind = "catch-up" if mode == "catchup" else "full run"
+        return True, f"the {kind} of task {claim['task']}, which holds the version claim"
     return False, "work in progress"
 
 

@@ -1414,6 +1414,23 @@ def test_usage_reads_the_version_claims_from_main(tmp_path):
         [("0400", "0.2.290", True), ("0401", "", False)]
 
 
+def test_claim_holders_full_run_is_on_the_merge_path():
+    """Task 0466 point 7: the claim holder's full run (its last push had to run full) gets every job at once, like its
+    catch-up; a full run of another branch, a lane run of the claim holder and a full run with no claim stay work in
+    progress, and wip_runs keeps leaving the claim holder's runs out."""
+    P = _pre()
+    claim = {"version": "0.2.302", "task": "0432", "branch": "task/0432-x", "when": "30 Nov 18:00"}
+    merge, why = P.on_merge_path("push", "refs/heads/task/0432-x", "full", claim)
+    assert merge and "full run of task 0432" in why
+    assert not P.on_merge_path("push", "refs/heads/task/0433-y", "full", claim)[0]
+    assert not P.on_merge_path("push", "refs/heads/task/0432-x", "lane", claim)[0]
+    assert not P.on_merge_path("push", "refs/heads/task/0432-x", "full", None)[0]      # [full run] before the claim
+    runs = {"in_progress": [{"id": 1, "head_branch": "task/0432-x"}, {"id": 2, "head_branch": "task/0433-y"}],
+            "queued": []}
+    api = lambda path: {"workflow_runs": runs["queued" if "status=queued" in path else "in_progress"]}
+    assert P.wip_runs("9", claim, api=api) == 2                       # this run + task/0433-y, not the claim holder
+
+
 def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
     """Point 2: main and the claim holder's catch-up are never capped; work in progress shares what the reserve
     leaves, at least WIP_MIN, at most WIP_MAX jobs at once."""

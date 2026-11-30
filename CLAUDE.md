@@ -186,8 +186,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   the run summary at a second one, and when a catch-up would have done (after a merge of `main`, never write `[full
   run]` again). Measured 27–29 Nov: a full run is ~24 jobs and ~330 slot-minutes; tasks ran 2–7 of them.
 - **The merge path first (task 0400).** The account runs 40 jobs at once and GitHub queues first come, first served.
-  Runs on `main` and the catch-up of the task holding the claim run every job at once; every other run (lane runs,
-  a branch's `[full run]`) gets a share of what is left after a reserve – the precheck's "Width" line says how many
+  Runs on `main` and the catch-up – or full run, when its push must run full (task 0466) – of the task holding the
+  claim run every job at once; every other run (lane runs, a branch's `[full run]` pushed before the claim) gets a share of what is left after a reserve – the precheck's "Width" line says how many
   jobs at once, so a `[full run]` may take longer while many tasks build. Nothing to do for it; `python3
   tools/ci_usage.py --since <time>` measures where the slots went.
   **The width grows when slots free up (task 0466):** that share is fixed when a run starts, so every precheck and
@@ -965,7 +965,7 @@ as one whole check – `tests/clash_windows_child.py`, proved in `tests/test_cla
   version).
 
 **Width (task 0400):** the precheck also gives each matrix its `max-parallel` (output `par`): the merge path (`main`,
-the claim holder's catch-up, a run started by hand) runs every job at once; work in progress shares 40 minus a reserve
+the claim holder's catch-up or full run (task 0466), a run started by hand) runs every job at once; work in progress shares 40 minus a reserve
 (16 while a claim is held, else 6) over the work-in-progress runs going now, 2 … 24 jobs each
 (`ci_precheck.share`). Jobs held back by `max-parallel` are not queued at GitHub, so a merge run's jobs get a runner
 at once. Its warnings (a second `[full run]`, a catch-up without the claim, a claim sitting after a green run) show in

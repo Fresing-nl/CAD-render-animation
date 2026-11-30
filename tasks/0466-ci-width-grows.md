@@ -105,6 +105,11 @@ the verdict's checkout able to turn a run red, the helper taking groups the run 
 the helper as the branch's result (a false green) and helpers would have been started again and again. All fixed and
 each pinned by a test (`tests/test_ci_tools.py`, 15 tests of task 0466; 126 in the file).
 
+**Point 7 (claim holder's full run):** `ci_precheck.on_merge_path` now puts the claim holder's branch on the merge
+path in mode `full` as well as `catchup`; a `[full run]` pushed before the claim, a lane run and another branch's full
+run stay work in progress, and `wip_runs` still leaves the claim holder out
+(`test_claim_holders_full_run_is_on_the_merge_path`). CLAUDE.md sections 2 and 5 say so.
+
 **Real try (point 6):** _(after 0464 batch 1 has merged and this branch is pushed – below)_
 
 **Open:**
