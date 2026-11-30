@@ -94,3 +94,18 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 - A real thick grille seen at 40° would let little light through (hole walls); the look shows the face's open share.
 - Materials built before this version keep their old nodes until the material is built again (pre-baseline rule).
 - The 0.8 mm chamfer of the test plate counts as sheet (its thickness 3.5 mm < 1.25 x 3 mm): holes there, harmless.
+- `core/assets_pack.py` `FINISH_ATTRIBUTES` does not list `fr_sht` (Assets lane, not touched): a pack look with a
+  grille gets the attribute from the app's own face data, but the lane may want to add it there.
+
+**Version:** 0.2.302. **Runs:** 3 – one `[full run]` (46328766262, green); the run after the claim (46462509723, merge
+of `main` + version, ran full): red once in `test_update_reuse.py::test_fast_update_is_the_full_update[weldment]`
+(decal faces 4 vs 2 – the same failure, same numbers, came on 0425's branch run 46331805076 without this change; passes
+4/4 locally), green after a re-run of that one job; then a documents run for a second merge of `main` (task files
+only). **Open point for the lead:** that weldment decal test fails now and then on GitHub (2 of today's runs) – worth a
+small follow-up in the decals / update lane. The claim waited ~5 h behind
+0382, 0428, 0416a, 0419, 0421 and 0425.
+
+**Owner's check:** after Update now, open Help > Make test tour project, set "finishes", stop "Finishes": the round
+grille disc and the perforated plate show holes only on their faces, their edges are solid metal. On a thick plate of
+your own with Grille or Perforated, the holes look straight through – no second pattern of holes behind them.
+
