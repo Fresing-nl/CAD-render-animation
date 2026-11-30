@@ -317,6 +317,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0461 | **A G43 after the M6 counts** (B5 row 1): Fusion's `G0 X Y` / `G43 Z H2` – the second tool at its own length, no false warning, no false clash | worker | Opus · effort High | waits – after 0433 and 0350a have merged (`gcode.py`) | tasks/0461-g43-after-m6.md |
 | 0462 | **CNC: Check keeps the built animation; panel words** (B5 rows 3, 9, 13, 14) | worker | Sonnet · effort Medium | waits – after 0433 has merged (`ui_gcode.py`) | tasks/0462-cnc-check-words.md |
 | 0463 | **Save as saves once and proposes the user's folder** (B4 rows 6, 25; B6 rows 5, 14) | worker | Sonnet · effort Medium | waits – after 0419 has merged (`project_name.py`) | tasks/0463-save-as-once.md |
+| 0464 | **Merge train** (owner 30 Nov 14:4x: speed up the merges): the green tasks merge in batches of ≤ 8 by files – one `[full run]`, one claim and one release per batch; 0421 and 0438 first, alone; 0340 and 0384 never in it | worker | Opus · effort High | running (30 Nov, batch 1 being built on `train/0464-batch-1`; claims after 0421 and 0438 have merged) | tasks/0464-merge-train.md |
 
 ## Done
 
