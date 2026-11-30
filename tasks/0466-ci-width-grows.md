@@ -1,6 +1,6 @@
 # 0466 – CI: a waiting run gets more jobs when slots free up
 
-**Who:** worker · **Status:** running (30 Nov, branch `ccr-94d1c0eb-iy6825`; 0438 merged 17:27). **`tools/ci_precheck.py`: push your changes to it only
+**Who:** worker · **Status:** done – merged into `main` 30 Nov 22:4x (2daa4c70, no version), branch `ccr-94d1c0eb-iy6825`. **`tools/ci_precheck.py`: push your changes to it only
 after 0464 batch 1 has merged** (it is green and waits for the claim; update your branch to `main` first) ·
 **Branch:** the session's own
 **Started by:** lead, 30 Nov 2026 (owner 17:2x: "only Fresing Render is using GitHub now" – yet 14 of 40 slots were in
@@ -59,9 +59,9 @@ Free slots must go to the runs that are waiting, without ever making a merge wai
 
 ## Done when
 
-- [ ] Report: the measured empty job-hours, the way picked and why, the real try with run ids, what is still open
-- [ ] Merge path and claim unchanged apart from point 7 (tests show it); CLAUDE.md section 2 explains the new width in a few lines
-- [ ] Merged through the claim / the train as usual
+- [x] Report: the measured empty job-hours, the way picked and why, the real try with run ids, what is still open
+- [x] Merge path and claim unchanged apart from point 7 (tests show it); CLAUDE.md section 2 explains the new width in a few lines
+- [x] Merged through the claim / the train as usual
 
 **Running beside it:** 0464 (merge train – it reads `ci_status.py`; tell the owner in your report push when your change
 reaches `main`, so the train's session updates its branch), 0384 (prepared branch, unmerged – it changes addresses in
@@ -110,7 +110,22 @@ path in mode `full` as well as `catchup`; a `[full run]` pushed before the claim
 run stay work in progress, and `wip_runs` still leaves the claim holder out
 (`test_claim_holders_full_run_is_on_the_merge_path`). CLAUDE.md sections 2 and 5 say so.
 
-**Real try (point 6):** _(after 0464 batch 1 has merged and this branch is pushed – below)_
+**Real try (point 6):** GitHub was quiet when it could finally run (21:59 UTC, after batch 1): besides this branch
+only train batch 2 and a main run. What the live runs show:
+- `[full run]` 46511981276 (green, 33 min, 30 jobs): the precheck gave it 24 jobs at once and its sweep said "22 jobs
+  running, 0 about to start, reserve 16 (claim held) → 2 of 40 slots free · this run starts 22 jobs itself → 0 left for
+  helpers · no run has jobs held back". Its verdict's sweep, 34 min later: "21 jobs running, 13 about to start, reserve
+  6 → 0 of 40 slots free · run 46513685097 (0340): 3 held – only 0 slots free: no helper".
+- Merge of `main` after the claim, 46518156304 (lane, green); `main`'s run 46518714172: "main: every job at once ·
+  helpers: this run is on the merge path: it takes its slots first – no helper started now".
+- So the guards and the counting worked live; **a helper run itself was not seen yet**: no narrow run with free slots
+  came up, and runs started before this was on `main` print no plan (they can't be helped). The first busy hour with
+  branches that merged 2daa4c70 will show it – `ci_status.py` names a helper under the run it helps, the precheck's
+  Width lines say why one did or did not start. The lead may want to read one such hour (`ci_usage.py --since`).
+
+**Runs:** one `[full run]` (46511981276, green), the merge of `main` after the claim (46518156304, lane – a no-version
+branch never gets a catch-up, as for 0400 / 0438 –, green), then the fast-forward of `main` to 2daa4c70 (30 Nov 22:4x);
+`main`'s own full run 46518714172 tests the combination. No red run.
 
 **Open:**
 - Jobs of the owner's other repositories and of other workflows of this one are not counted; the reserve covers them.
