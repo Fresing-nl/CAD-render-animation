@@ -848,7 +848,7 @@ EASE = 0.25                     # m: the catenary's start moves at most this far
 #                                 moved, as ``SLIDE``) – task 0408
 EASE_GRID = 13                  # shares of the way to a moment's own free bend looked at …
 EASE_DRY_ROUNDS = 4             # bisection steps where keeping a blend out of the seabed moved the start too far
-EASE_REFINE = 2                 # … and this many times again, finer, between the two around the answer
+EASE_REFINE = 1                 # … and this many times again, finer, between the two around the answer
 
 
 def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True) -> dict:
@@ -901,10 +901,11 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
         rr = np.full(n, r[j])
         bx, x2, x3, xr = ((1.0 - lam)[:, None] * bb + lam[:, None] * b1[j], (1.0 - lam) * s2 + lam * th2[j],
                           (1.0 - lam) * s3 + lam * th3[j], (1.0 - lam) * q2 + lam * rb2[j])
+        raw = _shape(Tw, tg, rr, bx, x2, x3, xr)[0]
         if full:                                # (only for the share taken: it moves the start a little at most)
             dx = _keep_dry(Tw, tg, rr, bx, x2, x3, xr, floor)
-            return _shape(Tw, tg, rr, *dx)[0], (ps, bx, x2, x3, xr), dx
-        return _shape(Tw, tg, rr, bx, x2, x3, xr)[0]
+            return _shape(Tw, tg, rr, *dx)[0], (ps, bx, x2, x3, xr), dx, raw
+        return raw
 
     lam_prev = 1.0
 
@@ -961,7 +962,7 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
         lam = min(lam, 1.0)
         # (the blend goes on from where it got, kept out of the seabed only as drawn – else it never got further;
         # where keeping it out moves the start further than the step, less far)
-        e, (ps, bx, x2, x3, xr), dx = at(j, src, lam, full=True)
+        e, (ps, bx, x2, x3, xr), dx, raw = at(j, src, lam, full=True)
         if np.linalg.norm(e[0] - T_cur[j - 1]) > step[j] and lam > was:
             lo, hi = was, lam
             for _ in range(EASE_DRY_ROUNDS):
@@ -971,12 +972,12 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
                 else:
                     hi = mid
             lam = lo
-            e, (ps, bx, x2, x3, xr), dx = at(j, src, lam, full=True)
+            e, (ps, bx, x2, x3, xr), dx, raw = at(j, src, lam, full=True)
         lam_prev = lam
         cp[j], cb[j], c2[j], c3[j], cr[j] = ps[0], bx[0], x2[0], x3[0], xr[0]
         drawn[j] = tuple(np.array(x[0]) for x in dx)
         T_cur[j] = e[0]
-        T_raw[j] = at(j, src, lam)[0]
+        T_raw[j] = raw[0]
         eased.append(j)
     if not eased:
         return res
@@ -1148,20 +1149,25 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     top = T + r[:, None] * (np.sin(theta)[:, None] * tangent + (1.0 - np.cos(theta))[:, None] * m)
     if cut.any():
         c = np.flatnonzero(cut)
-        th1, mm1, th2, mm2, rr2, th3, mm3, top_c, am = _land(T[c], tangent[c], m[c], r[c], theta[c], floor[c],
+        th1, mm1, th2, mm2, rr2, th3, mm3, top_c, am, sub = _land(T[c], tangent[c], m[c], r[c], theta[c], floor[c],
                                                    _vec_rows(start, c, F), aft, bottom_z, L1[c], _rows(r_min, c, F),
                                                    float(bottom_z) + BED_GAP)
         theta[c], m[c], theta2[c], m2[c], theta3[c], m3[c], top[c] = th1, mm1, th2, mm2, th3, mm3, top_c
         r2[c] = rr2
-        a_hang = np.broadcast_to(np.asarray(r_min, dtype=float), (F,)).copy()
-        a_hang[c] = am
-        res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2, a_hang)
-        if cut.any():                           # (the landed ones as _land worked them out)
-            rest = (L1 - r * (theta + theta3) - r2 * theta2)[c]
-            sub = hang(top[c], _vec_rows(start, c, F), aft, _sunk(bottom_z, top[c]), rest, am, LAND_APPROACH)
-            for key, v in res.items():
-                if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
-                    v[c] = sub[key]
+        # (the landed ones as _land worked them out – its last hang –, the others hang from where their bend ends)
+        o = np.flatnonzero(~cut)
+        rest = (L1 - r * (theta + theta3) - r2 * theta2)[o]
+        other = hang(top[o], _vec_rows(start, o, F), aft, _sunk(bottom_z, top[o]), rest, _rows(r_min, o, F))
+        res = {}
+        for key, v in sub.items():
+            v = np.asarray(v)
+            if v.ndim == 0 or v.shape[0] != len(c):
+                res[key] = v
+                continue
+            out = np.empty((F,) + v.shape[1:], dtype=v.dtype)
+            out[c] = v
+            out[o] = np.asarray(other[key])
+            res[key] = out
     else:
         res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2, r_min)
     res["psi"], res["T_wheel"] = psi, T
@@ -1209,61 +1215,91 @@ def _shape(T, t, r, b1, th2, th3, r2=None):
                 "m3": m3, "turn": th1 + th2 + np.abs(th3)}
 
 
-DRY_ROUNDS = 8                  # bisection steps of a held bend kept above the seabed
-DRY_LOOK = 4                    # points looked at along each of a held bend's first two turns (``_keep_dry``)
+DRY_GRID = 17                   # values looked at (twice) to keep a held bend above the seabed
+
+
+def _arc_low(p, t, m, r, phi):
+    """(n,): the lowest height of the arc from p along t turning towards m by phi (≥ 0) on the radius r – in closed form:
+    z(φ) = z₀ + r (t_z sin φ + m_z (1 − cos φ)) is lowest at an end or where t_z cos φ + m_z sin φ = 0."""
+    z0 = p[:, 2]
+    a, b = t[:, 2], m[:, 2]
+    z = np.minimum(z0, z0 + r * (a * np.sin(phi) + b * (1.0 - np.cos(phi))))
+    star = np.mod(np.arctan2(-a, b), 2.0 * math.pi)       # a turning point of the height
+    for x in (star, star - math.pi, star + math.pi):
+        inside = (x > 0.0) & (x < phi)
+        z = np.where(inside, np.minimum(z, z0 + r * (a * np.sin(x) + b * (1.0 - np.cos(x)))), z)
+    return z
 
 
 def _low(T, t, r, b1, th2, th3, r2):
-    """(n,): the lowest a free bend given by ``_shape``'s numbers comes (``DRY_LOOK`` points along each turn)."""
-    th1 = np.linalg.norm(b1 - (b1 * t).sum(1, keepdims=True) * t, axis=1)
-    m1 = _unit(b1 - (b1 * t).sum(1, keepdims=True) * t, _Z)
-    f = np.linspace(0.0, 1.0, DRY_LOOK)
-    low = np.full(len(T), np.inf)
-    for x in f:
-        low = np.minimum(low, _arc(T, t, m1, r, th1 * x)[0][:, 2])
+    """(n,): the lowest a free bend given by ``_shape``'s numbers comes (each turn's lowest point in closed form)."""
+    b1 = b1 - (b1 * t).sum(1, keepdims=True) * t
+    th1 = np.linalg.norm(b1, axis=1)
+    m1 = _unit(b1, _Z)
+    low = _arc_low(T, t, m1, r, th1)
     p1, t1 = _arc(T, t, m1, r, th1)
     m2 = _level(t1)[1]
     th2 = np.maximum(th2, 0.0)
-    for x in f:
-        low = np.minimum(low, _arc(p1, t1, m2, r2, th2 * x)[0][:, 2])
+    low = np.minimum(low, _arc_low(p1, t1, m2, r2, th2))
     p2, t2 = _arc(p1, t1, m2, r2, th2)
     side = np.cross(_Z, t2)
     side = np.where(np.linalg.norm(side, axis=1, keepdims=True) > 1e-12, _unit(side), 0.0)
     m3 = side * np.where(th3 < 0.0, -1.0, 1.0)[:, None]
-    for x in f:
-        low = np.minimum(low, _arc(p2, t2, m3, r, np.abs(th3) * x)[0][:, 2])
-    return low
+    return np.minimum(low, _arc_low(p2, t2, m3, r, np.abs(th3)))
+
+
+def _grid_search(ok_of, n: int, lo, hi, first: bool):
+    """(n,): per row the last (``first`` False) / first (True) value between lo and hi (each (n,)) for which
+    ``ok_of(values (n, k))`` → (n, k) bool holds, by two looks of ``DRY_GRID`` values (the second between the two
+    around the answer); where none holds: hi (first) / lo (last)."""
+    for _ in range(2):
+        x = lo[:, None] + (hi - lo)[:, None] * np.linspace(0.0, 1.0, DRY_GRID)[None, :]
+        ok = ok_of(x)
+        if first:
+            k = np.where(ok.any(axis=1), np.argmax(ok, axis=1), DRY_GRID - 1)
+            lo, hi = x[np.arange(n), np.maximum(k - 1, 0)], x[np.arange(n), k]
+        else:
+            last = DRY_GRID - 1 - np.argmax(ok[:, ::-1], axis=1)
+            k = np.where(ok.any(axis=1), last, 0)
+            lo, hi = x[np.arange(n), k], x[np.arange(n), np.minimum(k + 1, DRY_GRID - 1)]
+    return hi if first else lo
 
 
 def _keep_dry(T, t, r, b1, th2, th3, r2, floor):
     """(b1, θ2, θ3, r2): a free bend held over a few frames while its wheel moves (``_ease``) that would go under the
-    seabed level ``floor`` turns down less – just enough less to stay above it (a bisection on its first turn); one
-    that still cannot (it leaves the wheel too low, pointing down) levels out more as well."""
+    seabed level ``floor`` turns down less – just enough less to stay above it; one that still cannot (it leaves the
+    wheel too low, pointing down) levels out more as well."""
     # (a leave point under the seabed's level – a wheel sunk into it – is left as it is)
     wet = (_low(T, t, r, b1, th2, th3, r2) < floor - 1e-4) & (T[:, 2] >= floor)
-    floor = np.full(len(T), float(floor))
     if not wet.any():
         return b1, th2, th3, r2
     w = np.flatnonzero(wet)
-    lo, hi = np.zeros(len(w)), np.ones(len(w))
-    for _ in range(DRY_ROUNDS):
-        mid = 0.5 * (lo + hi)
-        dry = _low(T[w], t[w], r[w], b1[w] * mid[:, None], th2[w], th3[w], r2[w]) >= floor[w] - 1e-4
-        lo, hi = np.where(dry, mid, lo), np.where(dry, hi, mid)
+    n = len(w)
+
+    def rows(x, k):
+        return np.repeat(np.asarray(x)[w], k, axis=0)
+
+    def dry_scale(x):
+        k = x.shape[1]
+        return (_low(rows(T, k), rows(t, k), rows(r, k), rows(b1, k) * x.reshape(-1)[:, None], rows(th2, k),
+                     rows(th3, k), rows(r2, k)) >= floor - 1e-4).reshape(n, k)
+
+    scale = _grid_search(dry_scale, n, np.zeros(n), np.ones(n), first=False)
     b1 = b1.copy()
-    b1[w] = b1[w] * lo[:, None]
-    still = _low(T[w], t[w], r[w], b1[w], th2[w], th3[w], r2[w]) < floor[w] - 1e-4
+    b1[w] = b1[w] * scale[:, None]
+    still = _low(T[w], t[w], r[w], b1[w], th2[w], th3[w], r2[w]) < floor - 1e-4
     if still.any():                             # (even with no first turn: level out – as much as keeps it dry)
         v = w[still]
-        p1, t1 = T[v], t[v]
-        a, _m2 = _level(t1)
-        lo2, hi2 = np.array(th2, dtype=float)[v], a
-        for _ in range(DRY_ROUNDS):
-            mid = 0.5 * (lo2 + hi2)
-            dry = _low(T[v], t[v], r[v], b1[v], mid, th3[v], r2[v]) >= floor[v] - 1e-4
-            lo2, hi2 = np.where(dry, lo2, mid), np.where(dry, mid, hi2)
+        w, n = v, len(v)
+        a, _m2 = _level(t[v])
+
+        def dry_level(x):
+            k = x.shape[1]
+            return (_low(rows(T, k), rows(t, k), rows(r, k), rows(b1, k), x.reshape(-1), rows(th3, k),
+                         rows(r2, k)) >= floor - 1e-4).reshape(n, k)
+
         th2 = np.array(th2, dtype=float).copy()
-        th2[v] = hi2
+        th2[v] = _grid_search(dry_level, n, np.array(th2[v]), a, first=True)
     return b1, th2, th3, r2
 
 
@@ -1279,12 +1315,13 @@ def _shape_of(res: dict):
     return th[:, None] * m, th2.copy(), np.where(left, th3, -th3), res["bend_r2"].copy()
 
 
-LAND_ROUNDS_NEAR = 16           # a bend ending within LAND_NEAR of the seabed that has not settled in this many rounds …
+LAND_ROUNDS_NEAR = 8            # a bend ending within LAND_NEAR of the seabed that has not settled in this many rounds …
 LAND_NEAR = 2.0                 # m
 LAND_OFF = math.radians(1.0)    # a bend that does not settle, still this far off the catenary's direction, comes onto
 #                                 the seabed (``_land``)
 LAND_TURN_MAX = 1.9 * math.pi   # the turn on the seabed looked at …
-LAND_LOOK = 13                  # … in this many steps
+LAND_LOOK = 13                  # … in at most this many steps
+LAND_WIDEN = 1.25               # the first step: this times the angle the cable is off where the turn starts
 LAND_TURN_BISECT = 26           # bisection steps on the turn on the seabed (each a hang of every landing moment)
 LAND_BISECT = 48                # bisection steps on its first turn
 LAND_APPROACH = math.radians(30.0)   # a cable brought onto the seabed beside the lay line goes onto it at no steeper
@@ -1357,7 +1394,7 @@ def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=N
     h = _unit(_horiz(t2), np.array([1.0, 0.0, 0.0]))
     side = _unit(np.cross(_Z, h))                          # a flat turn to the left of h (+) or the right (−)
 
-    def lies(phi, sel=None):
+    def lies(phi, sel=None, full=False):
         """(end, the signed flat angle from the cable's heading there to the way it lies on from there) – of the rows
         ``sel`` (None: all)."""
         q = np.arange(n) if sel is None else sel
@@ -1368,34 +1405,39 @@ def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=N
                    (L1 - r * th - r2 * a)[q] - r[q] * np.abs(phi), a_min[q], LAND_APPROACH)
         e = _horiz(sub["direction"])
         e = np.where(np.linalg.norm(e, axis=1, keepdims=True) > 1e-9, _unit(e), head)
-        return end, np.arctan2((np.cross(head, e) * _Z).sum(1), (head * e).sum(1))
+        ang = np.arctan2((np.cross(head, e) * _Z).sum(1), (head * e).sum(1))
+        return (end, ang, sub) if full else (end, ang)
 
     _e0, g0 = lies(np.zeros(n))
     phi = _turn_look(lies, g0)
     sg = np.where(phi < 0.0, -1.0, 1.0)[:, None]
-    end = lies(phi)[0]
-    return th, m, a, m2, r2, np.abs(phi), side * sg, end, a_min
+    end, _ang, sub = lies(phi, full=True)
+    return th, m, a, m2, r2, np.abs(phi), side * sg, end, a_min, sub
 
 
 def _turn_look(lies, g0):
-    """The turn on the seabed (``_land``) where a few rounds did not settle: a look along the turn and a bisection."""
+    """The turn on the seabed (``_land``): a look along the turn and regula falsi in the step where it is passed."""
     n = len(g0)
     way = np.where(g0 >= 0.0, 1.0, -1.0)                  # the side the cable lies on to
     # the first turn at which it points the way it lies on: a look along the turn (up to nearly a whole turn – a cable
-    # leaving its wheel the other way turns round on the seabed), then a bisection in that step
-    look = np.linspace(0.0, LAND_TURN_MAX, LAND_LOOK)
+    # leaving its wheel the other way turns round on the seabed) in steps of a little more than the angle it was off
+    # at the start (the way it lies on moves less than the heading: most rows are past it at the first step), then
+    # regula falsi in that step
+    g0w = g0 * way
+    step = np.clip(np.abs(g0w) * LAND_WIDEN, LAND_TURN_MAX / (LAND_LOOK - 1), LAND_TURN_MAX)
+    look = np.minimum(step[:, None] * np.arange(LAND_LOOK)[None, :], LAND_TURN_MAX)
     g_look = np.full((n, LAND_LOOK), np.inf)
-    g_look[:, 0] = g0 * way
+    g_look[:, 0] = g0w
     open_ = np.arange(n)
     for k in range(1, LAND_LOOK):                         # (only the rows not past it yet look further)
         open_ = open_[g_look[open_, k - 1] > 0.0]
         if not len(open_):
             break
-        g_look[open_, k] = lies(way[open_] * look[k], open_)[1] * way[open_]
+        g_look[open_, k] = lies(way[open_] * look[open_, k], open_)[1] * way[open_]
     past = g_look <= 0.0
     first = np.where(past.any(axis=1), np.argmax(past, axis=1), np.argmin(np.abs(g_look), axis=1))
-    lo = look[np.maximum(first - 1, 0)]
-    hi = np.where(past.any(axis=1), look[first], look[first])
+    lo = look[np.arange(n), np.maximum(first - 1, 0)]
+    hi = look[np.arange(n), first]
     lo = np.where(past.any(axis=1), lo, hi)
     # (regula falsi on the rows still open: the angle left changes smoothly within a step)
     glo = np.take_along_axis(g_look, np.maximum(first - 1, 0)[:, None], 1)[:, 0]
