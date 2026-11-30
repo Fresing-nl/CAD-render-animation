@@ -277,3 +277,62 @@ def test_standing_parts_only_when_ticked_never_touching_faces_or_fasteners():
     sc.fresing.clash.model_overlaps = False
     run = clash.check(sc, store=False)
     assert len(run.model_rows) == 2
+
+
+# ---------------------------------------------------------------------------
+# D: model rows grouped by name pair (task 0425)
+# ---------------------------------------------------------------------------
+
+def _mrow(a, b, d):
+    return core.Row("MODEL", a, b, 1, 1, 1.0, d, [])
+
+
+def test_model_rows_group_by_name_pair_deepest_first():
+    rows = [_mrow("HEB 300:1", "DECK PLATE", 0.008), _mrow("DECK PLATE:2", "HEB 300:4", 0.012),
+            _mrow("LUG", "FRAME", 0.020), _mrow("HEB 300:3", "DECK PLATE:1", 0.002), _mrow("POST:1", "POST:2", 0.003)]
+    groups = core.model_groups(rows)
+    assert [(a, b, len(hs)) for a, b, hs in groups] == [("LUG", "FRAME", 1), ("DECK PLATE", "HEB 300", 3),
+                                                       ("POST", "POST", 1)]
+    assert [r.depth for r in groups[1][2]] == [0.012, 0.008, 0.002]
+    listed = core.grouped_model_rows(rows)
+    assert [(r.a, n) for r, n in listed] == [("LUG", 1), ("DECK PLATE:2", 3), ("HEB 300:1", 0), ("HEB 300:3", 0),
+                                             ("POST:1", 1)]
+    # a cap keeps every group's first row before any group's others
+    assert [(r.a, n) for r, n in core.grouped_model_rows(rows, 4)] == [("LUG", 1), ("DECK PLATE:2", 3),
+                                                                      ("HEB 300:1", 0), ("POST:1", 1)]
+    assert core.group_name("BOLT M8x20:3") == "BOLT M8x20" and core.group_name("A:B") == "A:B"
+    # a frame member's length and number, an item code at the end; short names stay as they are
+    assert core.group_name("HEB 300 - 8072 (043)") == "HEB 300"
+    assert core.group_name("DECK PLATE t8 10203") == "DECK PLATE t8"
+    assert core.group_name("HANDRAIL SECTION HR-3000-002") == "HANDRAIL SECTION"
+    assert [core.group_name(x) for x in ("HEB 1000", "CRANE HOUSE CH-40", "TRACK LINK L")] == \
+        ["HEB 1000", "CRANE HOUSE CH-40", "TRACK LINK L"]
+
+
+def test_model_rows_are_stored_grouped():
+    sc = model_scene()
+    for k in range(3):                                   # three more blocks of one name in the deck: one group
+        ob = part(sc, "BLOCK", box((-0.9 + 0.3 * k, 0.8, -0.006 - 0.001 * k), (-0.8 + 0.3 * k, 0.9, 0.1)))
+        ob[clash.build.PROP_INSTANCE] = f"BLOCK:{k + 2}"
+    sc = _built(sc)
+    sc.fresing.clash.model_overlaps = True
+    run = clash.check(sc, store=False)
+    assert clash.save(sc, run)
+    c = sc.fresing.clash
+    model = [r for r in c.rows if r.kind == "MODEL"]
+    assert c.in_model == len(model) == 6
+    heads = {frozenset((core.group_name(r.label_a), core.group_name(r.label_b))): r.pairs for r in model if r.pairs}
+    assert heads == {frozenset(("BLOCK", "DECK")): 4, frozenset(("ROLLER A", "DECK")): 1,
+                     frozenset(("ROLLER B", "POST")): 1}, heads
+    i = next(k for k, r in enumerate(model) if r.pairs == 4)
+    assert model[i].depth == max(r.depth for r in model if "BLOCK" in (core.group_name(r.label_a),
+                                                                       core.group_name(r.label_b)))
+    assert [r.pairs for r in model[i + 1:i + 4]] == [0, 0, 0]
+    # the list shows one row per group (its deepest pair); "Every pair" shows them all
+    from types import SimpleNamespace
+    from fresing_render.blender import ui_clash
+    stub = SimpleNamespace(model=True, bitflag_filter_item=1 << 30)
+    shown = lambda: sum(1 for f in ui_clash._Rows.filter_items(stub, None, c, "rows")[0] if f)  # noqa: E731
+    assert shown() == 3
+    c.model_every = True
+    assert shown() == 6

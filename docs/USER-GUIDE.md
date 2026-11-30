@@ -294,6 +294,16 @@ For showing a finished project, or handing the PC to someone who should only loo
   under **Live preview** in the left panel, in every workspace;
 - <kbd>X</kbd> and <kbd>Delete</kbd> do nothing, also with <kbd>Shift</kbd>, and a part that was selected before you
   switched is no longer selected;
+- <kbd>H</kbd> hides the part under the mouse, <kbd>Shift</kbd>+<kbd>H</kbd> shows only it and <kbd>Alt</kbd>+<kbd>H</kbd>
+  shows everything again – in the view only, as the right-click menu's Hide, Show only this and Show all: renders and
+  the project stay as they are. **Show all** always brings every part back (also one hidden with Blender's own hide in an
+  older version, in a project saved that way); Blender's helper objects never show;
+- the window stays as the app laid it out: Blender's editor keys (<kbd>Shift</kbd>+<kbd>F1</kbd> … <kbd>F12</kbd> –
+  the Python console, Properties, the Text editor, the Dope Sheet …; <kbd>Shift</kbd>+<kbd>F5</kbd>, the 3D view, stays),
+  <kbd>T</kbd> (left panel), <kbd>N</kbd> (side panel) and <kbd>Ctrl</kbd>+<kbd>Space</kbd> (one area full size) do
+  nothing and give the lock's message;
+- <kbd>Space</kbd> while a lead motion has set the animation aside does **Back to start** and plays it (before, the
+  playhead ran with nothing moving); otherwise it plays and pauses as always;
 - File > Save As, Import and Export are off;
 - nothing can be renamed and Blender's Preferences do not open: <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd> (Batch
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
@@ -687,15 +697,21 @@ Fresing > Show all of Blender gives you Blender's keys"*:
   **Ctrl+A** (apply), **M**, **Shift+M** (collections), **Shift+A** (add), **Ctrl+H**, **Ctrl+0 … Ctrl+5**, **Tab**,
   **Ctrl+Tab** (Edit Mode and the other modes), **Ctrl+Page Up / Page Down** (Blender's workspaces) and **I**,
   **Alt+I**, **K** (keyframes – they would mix with the keys Build makes), **F2** and **Ctrl+F2** (rename, batch
-  rename), **Ctrl+,** (Blender's Preferences – the app's own settings are in **Fresing Settings**) and **F3** (Blender's
-  Menu Search: it reaches every one of Blender's menu entries).
+  rename), **Ctrl+,** (Blender's Preferences – the app's own settings are in **Fresing Settings**), **F3** (Blender's
+  Menu Search: it reaches every one of Blender's menu entries), **Shift+F1 … Shift+F12** but **Shift+F5** (they turn
+  the main view into another of Blender's editors), **Ctrl+G** (new collection), **Ctrl+L** and **Shift+S** (Blender's
+  link and snap menus) and **F9** (Blender's Adjust Last Operation).
+- **F11** shows the last render once something was rendered; before that it says *"No picture yet in this session: F12
+  renders one"* (Blender opened an empty picture window).
 - **Delete** and **X** (also with Shift) open the app's **Remove** window for what is selected: it lists what goes,
   and nothing is lost until you click Remove ([Remove](#remove-model)).
 - **Ctrl+C** copies what is selected and **Ctrl+V** pastes a copy beside it, with its joints and mechanisms
   ([Copy and paste](#copy-paste)).
 - **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** shows everything again, **A** selects all, **Home** and the
   number pad move the view, **Z** and **Ctrl+Space** for the shading and a bigger view, **Space** plays, **Ctrl+Z**
-  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens.
+  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
+  Alt+H hide in the view only (the part under the mouse), and T, N and Ctrl+Space do nothing
+  ([Client view](#client-view)).
 - **F12** renders a picture with the app – the same as the blue **Render image** button. **Ctrl+F12** renders the
   animation picked in 6 Animation in the background, as Make's **Render animation** does – only that job starts; jobs
   already waiting in the queue stay waiting. Both stay the app's in **Full access** (Blender's own render: **Render >
@@ -3556,7 +3572,9 @@ Good to know:
 **Size.** Under the measure buttons the drop-down shows the size of what is selected – a part, a subassembly, a model
 or several: `Size: 5 000 × 3 000 × 500 mm`. It is the box round its shown parts along the 3D view's **X × Y × Z** (the
 world's axes, not the part's own: a part turned by 30° gives the box round it as it stands), in the units below; it
-follows the selection. Click the line to copy it. Nothing selected: it says so.
+follows the selection. Click the line to copy it. Nothing selected: it says so. In the **Client view**, where nothing
+can be selected, it is the size of the part you clicked (or right-clicked) last, and before any click the size of the
+whole shown model.
 
 <a id="milling"></a>
 ### Milling
@@ -5823,6 +5841,12 @@ clashes (with how many on its right); fold it shut to hide the list. Clicking a 
 - Tick **Overlaps in the model itself** (off at first) to compare **all** parts that stand still against each other
   too: a block drawn into a plate, a frame member too long. On a big model this takes longer, and models drawn
   simply (members pushed a little into each other instead of welded ends) give many rows.
+- **Grouped by name.** Pairs of the same two parts are one row: "HEB 300 × DECK PLATE t8: 28 pairs", the deepest pair's
+  depth on the right, the group with the deepest pair first. A copy's number, a frame member's length and number
+  ("HEB 300 - 8072 (043)") and a long plate number do not count in the name. Click the row: the view shows the deepest
+  pair, and the box under the list says how deep the group's pairs go (from … to …). Tick **Every pair** above the list
+  to see each pair on its own row.
+- The app's own models – the built-in cranes and the test loads – have no overlaps in the model itself.
 - Not listed: parts that only touch (flat faces on each other, no deeper than the clash depth), bolts, screws, nuts
   and studs (a thread drawn at its full size in a hole drawn at its core), tools and the workpiece.
 - These rows are not counted as clashes: the header and the render queue's note stay as they were.

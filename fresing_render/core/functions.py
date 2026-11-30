@@ -850,7 +850,7 @@ fn(id="view.measure", short="Measure", title="Measure in the 3D view: distance, 
 # task 0395: the selection's size in the Measure drop-down; File > Export mesh… (STL / OBJ / glTF)
 fn(id="view.size", short="Size", title="The size of what is selected: X × Y × Z of the box round its shown parts",
    family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure_size_copy", guide="measure-size",
-   tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
+   tour=("size_export",), pccheck=("view.size_export",), since="0.2.291", changed="0.2.300",
    workspaces=_WORK + ("client", "lifting"),
    manual_estimate=("use", 60, "read the overall size off the drawing or the CAD program"))
 fn(id="import.export_mesh", short="Export mesh", title="Export mesh: STL, OBJ or glTF of the selection or the whole "
@@ -880,7 +880,7 @@ fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
 fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
    panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),
-   since="0.2.285")
+   since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
    pccheck=("animation.product_video",), since="0.2.81", changed="0.2.257",
@@ -949,7 +949,7 @@ fn(id="help.quiet_menus", short="Shorter menus", title="Shorter top-bar menus (F
 fn(id="help.blender_keys", short="Blender keys", title="Blender's keys that delete or change parts do nothing outside Full "
    "access; F12 / Ctrl+F12 render with the app (also in Full access)", family="help", panel="VIEW3D_HT_header",
    button="fresing.key_render",
-   guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.286",
+   guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.300",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.right_click", headline=True, short="Right-click menu", title="Right-click on a part: a short Fresing menu "
    "(zoom to it, show in the tree, hide, show only, label here, add joint here)", family="help",

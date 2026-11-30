@@ -1831,6 +1831,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRClash.model_every": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRClash.model_overlaps": {
    "default": false,
    "file": "blender/props.py",
@@ -1943,6 +1949,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRClashRow.pairs": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRClashRow.part_a": {
    "default": "",
@@ -12032,6 +12044,7 @@
    "files": [
     "blender/build.py",
     "blender/fade.py",
+    "blender/lock.py",
     "blender/place.py",
     "blender/surroundings.py",
     "blender/tour.py",
