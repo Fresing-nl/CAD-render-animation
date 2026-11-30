@@ -66,10 +66,32 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 30 Nov 2026
 
 **What changed:**
+- **Export mesh (F8):** OBJ / glTF keep the CAD names ("BASE", not "BASE.001"; materials of one look = one material, a
+  look shared by two colours of the same name keeps its ".001" because the file needs two names). The export's temporary
+  objects, meshes and materials carry an invisible marker that is taken out of the OBJ / MTL / GLB after writing.
+- **Hoses (F12):** a CAD hose named like a hydraulic hose still starts "as in the CAD file" (setting the kind would snap
+  its measured Ø and stiffness to a standard size – 5 existing tests showed it), but the panel now says in a grey line
+  "Pick Kind: Hydraulic hose to get the ID band." in the place where the band row appears. The drag chain's nearest
+  standard size is written width x height ("Chain 50 x 25", guide too), as the read size is.
+- **G6:** a pure-black yarn / band colour of a served cable is stored as 1e-6 per channel, so it stays black (the nodes and
+  the page read (0, 0, 0) as "the library's").
+- **Row 25:** the splash What's new summary keeps each number with its word ("11 changed" on one line).
+- **Row 24:** Make it right after Cancel waits for the stop (up to 10 s) and builds, instead of "still stopping …".
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, real bpy): `test_export_mesh.py` (new: names in OBJ + GLB), `test_cable_looks.py`
+(black band), `test_flex_followups_0376.py` (hint, chain label), `test_start.py` (splash line), `test_demo_cancel.py`
+(wait for the stop): all green locally. GitHub: one `[full run]`, green on the 2nd attempt of one job – the known flake
+`test_update_reuse[weldment]` (decal polygons 4 vs 2; also in 0295 and 0357; passes locally) failed once and passed on re-run.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** "Kind from the name" as a real start kind would need the CAD diameter kept when a kind
+is set (a kind that does not snap the size) – the lead may want a task for it. The row 24 "Switch to theirs" in a newer
+project and the second "Welded frames" group are not in this task's files (`ops_workspace.py`, rules): not done.
+`test_update_reuse[weldment]` flake: still open.
+
+**Owner's check:** 1) File > Export mesh…, OBJ, Whole model on the test crane: open the .obj in a text editor – the "o"
+lines read BASE, BOOM … without ".001". 2) Hoses: add the CAD hose "HYDRAULIC HOSE ARM": a grey line says to pick Kind
+Hydraulic hose; pick it and the ID band row shows. 3) Help > Make demo project…, Make it, Cancel, Make it at once: it
+waits a moment and builds.

@@ -2870,8 +2870,8 @@ A drag chain the app draws (drawn with **Draw drag chain**, or a CAD chain that 
 - **Half-open chain** – a lid on the outside of the bend, crossbars on the inside.
 - **Steel chain** – steel side plates with round crossbar tubes, for heavy duty.
 
-Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 25 x 50": inside height
-x inside width, in mm) sets the link's width, height and length and the bend radius nearest the one it has; the
+Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 50 x 25": inside width
+x inside height, in mm, as everywhere else in the app) sets the link's width, height and length and the bend radius nearest the one it has; the
 number of links changes so the chain keeps its length. A drawn chain keeps a bend no bigger than half the gap
 between its brackets (a bigger one could not come back to the moving bracket). A drawn chain starts as an open chain
 of the nearest size.
