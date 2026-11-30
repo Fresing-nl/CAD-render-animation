@@ -40,7 +40,9 @@ import ci_precheck as P  # noqa: E402
 HELPER_MIN = 3             # a run gets a helper only for at least this many held jobs (and this many free slots)
 HELD_AFTER = 120           # s: a job queued this long while slots are free is held back by max-parallel
 TITLE = "Helper for run "  # the helper run's name (tests.yml run-name): "Helper for run 46462509723"
-WAIT_STEP = 30             # s between two looks at the twin job
+POLL = 60                  # s between two looks at the twin job while waiting (one API call each)
+ERRORS_FOR = 600           # s of GitHub errors in a row while waiting before the job gives up waiting
+LATE_SHARE = 0.6           # a job that waited runs its own tests only with this share of its time limit left
 FAILED = 3                 # --job's exit code for "this group is red in the twin run" (any other failure: run the tests)
 KINDS = ("pytest", "demo", "realapp")
 TEST_STEPS = ("Test suite (pytest", "Real-app tests", "Packaged self-test", "Test suite verdict")
@@ -63,8 +65,11 @@ def plan_jobs(plan: dict) -> list[tuple[str, str, dict]]:
     return [(job_name(k, g), k, g) for k in KINDS for g in plan.get(k) or []]
 
 
-def plan_line(plan: dict) -> str:
-    return "PLAN: " + json.dumps({k: plan.get(k) or [] for k in KINDS}, separators=(",", ":"))
+def plan_line(plan: dict, par: dict | None = None) -> str:
+    """The run's test matrices and their widths (max-parallel) as one log line."""
+    body = {k: plan.get(k) or [] for k in KINDS}
+    body["par"] = {k: (par or {}).get(k, len(body[k])) for k in KINDS}
+    return "PLAN: " + json.dumps(body, separators=(",", ":"))
 
 
 def read_plan(log: str) -> dict | None:
@@ -109,13 +114,17 @@ def _when(iso: str | None) -> datetime | None:
 
 
 def ran_tests(job: dict) -> str:
-    """'success' / 'failure' when the job's test steps ran (the worst of them), '' when they did not (setup failed,
-    or the group was handed over / taken from a twin run)."""
+    """'success' when the job's test steps ran green, 'failure' only when a test step failed (or hung until the job's
+    time limit), '' when the tests did not really run: setup failed, the job was cancelled or lost its runner, or the
+    group was handed over / taken from a twin run (review of task 0466: a cancelled helper is no red result)."""
     steps = [s for s in job.get("steps") or [] if str(s.get("name", "")).startswith(TEST_STEPS)]
-    concl = [s.get("conclusion") for s in steps if s.get("conclusion") not in (None, "skipped")]
-    if not concl:
-        return "failure" if job.get("conclusion") == "timed_out" else ""
-    return "success" if all(c == "success" for c in concl) else "failure"
+    concl = [s.get("conclusion") for s in steps]
+    if "failure" in concl:
+        return "failure"
+    if job.get("conclusion") == "timed_out" and "cancelled" in concl:
+        return "failure"                                  # the tests themselves ran into the time limit
+    ran = [c for c in concl if c not in (None, "skipped")]
+    return "success" if ran and all(c == "success" for c in ran) else ""
 
 
 # ---------------------------------------------------------------------------------------------- GitHub
@@ -134,10 +143,11 @@ def jobs_of(run_id, api) -> list[dict]:
     return api(f"repos/{P.REPO}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
 
 
-def helpers_of(run: dict, api, runs: list[dict] | None = None) -> list[dict]:
-    """The helper runs of this run (any state), oldest first."""
+def helpers_of(run: dict, api, runs: list[dict] | None = None, any_run: bool = False) -> list[dict]:
+    """The helper runs of this run (any state), oldest first; any_run: every helper on this run's commit."""
     runs = P.runs_of(run["head_sha"], api) if runs is None else runs
-    return sorted([r for r in runs if helped(r) == str(run["id"])], key=lambda r: int(r["id"]))
+    return sorted([r for r in runs if is_helper(r) and (any_run or helped(r) == str(run["id"]))],
+                  key=lambda r: int(r["id"]))
 
 
 def precheck_log(jobs: list[dict]) -> str:
@@ -151,6 +161,23 @@ def precheck_log(jobs: list[dict]) -> str:
 
 def branch_head(branch: str, api) -> str:
     return api(f"repos/{P.REPO}/branches/{branch}")["commit"]["sha"]
+
+
+def task_list_only(files: list[str]) -> bool:
+    return bool(files) and all(f == "TASKS.md" or f.startswith("tasks/") for f in files)
+
+
+def moved_on(branch: str, sha: str, api, head_of=branch_head) -> bool:
+    """Has the branch moved past this commit with more than the task list? (a report or "running" push changes only
+    TASKS.md / tasks/, starts no run and leaves the run as it was – such a run still gets help)"""
+    head = head_of(branch, api)
+    if head == sha:
+        return False
+    try:
+        files = [f["filename"] for f in api(f"repos/{P.REPO}/compare/{sha}...{head}").get("files", [])]
+    except Exception:
+        return True
+    return not task_list_only(files)
 
 
 def gh_post(path: str, body: dict | None = None) -> bool:
@@ -177,45 +204,98 @@ def merge_path(run: dict, claim: dict | None) -> bool:
             or (run.get("event") == "workflow_dispatch" and not is_helper(run)))
 
 
-def sweep(api, claim: dict | None, now: datetime | None = None, log_of=precheck_log, head_of=branch_head) \
-        -> tuple[list[str], list[dict], list[str]]:
-    """(lines for the log, helpers to start {run, branch, sha, groups}, helper runs to cancel)."""
+def narrow(plan: dict | None) -> bool:
+    """Was this run started with fewer jobs at once than it has (task 0400's width)? Only such a run holds jobs back:
+    a queued job of any other run waits for a runner."""
+    par = (plan or {}).get("par") or {}
+    return any(int(par.get(k, 0) or 0) < len(plan.get(k) or []) for k in KINDS) if par else False
+
+
+def to_take(plan: dict, held_names: set[str], k: int) -> list[str]:
+    """Which held groups a helper takes: in each matrix the run itself starts its next `par` held groups when its
+    running ones end, so those stay; of the rest, the last ones of every matrix in turn (review point 7)."""
+    par = plan.get("par") or {}
+    tails = []
+    for kind in KINDS:
+        names = [job_name(kind, g) for g in plan.get(kind) or [] if job_name(kind, g) in held_names]
+        tails.append(names[int(par.get(kind, 1) or 1):])
+    take = []
+    while len(take) < k and any(tails):
+        for t in tails:
+            if t and len(take) < k:
+                take.append(t.pop())
+    order = [n for n, _k, _g in plan_jobs(plan)]
+    return sorted(take, key=order.index)
+
+
+def capacity(runs: list[dict], jobs: dict, claim: dict | None, now: datetime, plans) -> tuple[int, str, list[str]]:
+    """(free slots for helpers, '' or why a merge waits, lines). Busy = every job running plus every queued job that
+    is not held back by its run's own width (about to take a runner). `plans(run)` reads a run's plan, only asked for
+    a merge-path run with a job queued longer than a moment."""
+    running = sum(1 for js in jobs.values() for j in js if j.get("status") == "in_progress" and j.get("runner_name"))
+    young = sum(1 for js in jobs.values() for j in js
+                if j.get("status") == "queued" and not j.get("runner_name") and not held(j, now))
+    reserve = P.MERGE_RESERVE if claim else P.IDLE_RESERVE
+    free = P.SLOTS - reserve - running - young
+    lines = [f"{running} jobs running, {young} about to start, reserve {reserve} "
+             f"({'claim held' if claim else 'no claim'}) → {max(0, free)} of {P.SLOTS} slots free"]
+    for r in runs:
+        if not merge_path(r, claim):
+            continue
+        queued = [j for j in jobs[r["id"]] if j.get("status") == "queued" and not j.get("runner_name")]
+        if not queued:
+            continue
+        if any(not held(j, now) for j in queued) or not narrow(plans(r)):      # it waits for a runner, whatever age
+            return free, f"run {r['id']} ({r.get('head_branch')}, merge path) waits for a runner: no helper now", lines
+    return free, "", lines
+
+
+def sweep(api, claim: dict | None, now: datetime | None = None, log_of=precheck_log, head_of=branch_head,
+          own_width: int = 0) -> tuple[list[str], list[dict], list[str]]:
+    """(lines for the log, helpers to start {run, branch, sha, groups}, helper runs to cancel). own_width: the jobs
+    the sweeping run is about to start itself (a precheck's sweep runs before its own test jobs exist)."""
     now = now or datetime.now(timezone.utc)
     try:
         runs = going_runs(api)
         jobs = {r["id"]: jobs_of(r["id"], api) for r in runs}
     except Exception as exc:                          # GitHub not reachable: today's behaviour
         return [f"GitHub not reachable ({str(exc)[:120]}): no helper run"], [], []
-    lines, start, cancel = [], [], []
-    by_id = {str(r["id"]): r for r in runs}
-    running = sum(1 for js in jobs.values() for j in js if j.get("status") == "in_progress" and j.get("runner_name"))
-    reserve = P.MERGE_RESERVE if claim else P.IDLE_RESERVE
-    free = P.SLOTS - reserve - running
-    lines.append(f"{running} jobs running, reserve {reserve} ({'claim held' if claim else 'no claim'}) → "
-                 f"{max(0, free)} of {P.SLOTS} slots free")
+    plans: dict = {}
 
-    for h in runs:                                    # a helper whose own run was cancelled (a newer push): stop it
+    def plan_of(r):
+        if r["id"] not in plans:
+            plans[r["id"]] = read_plan(log_of(jobs[r["id"]]))
+        return plans[r["id"]]
+
+    start, cancel = [], []
+    try:
+        free, waits, lines = capacity(runs, jobs, claim, now, plan_of)
+    except Exception as exc:
+        return [f"could not count the slots ({str(exc)[:120]}): no helper run"], [], []
+    if own_width:
+        free -= own_width
+        lines.append(f"this run starts {own_width} jobs itself → {max(0, free)} left for helpers")
+    by_id = {str(r["id"]): r for r in runs}
+
+    for h in runs:                                    # a helper nothing will use any more (a newer push): stop it
         rid = helped(h)
-        if not rid or rid in by_id:
+        if not rid:
             continue
         try:
-            orig = api(f"repos/{P.REPO}/actions/runs/{rid}")
+            orig = by_id.get(rid) or api(f"repos/{P.REPO}/actions/runs/{rid}")
+            if orig.get("status") == "completed" and orig.get("conclusion") == "cancelled":
+                why = f"its run {rid} was cancelled"
+            elif moved_on(h["head_branch"], h["head_sha"], api, head_of):
+                why = "its branch has moved on"
+            else:
+                continue
         except Exception:
             continue
-        if orig.get("status") == "completed" and orig.get("conclusion") == "cancelled":
-            cancel.append(str(h["id"]))
-            lines.append(f"helper run {h['id']}: its run {rid} was cancelled – the helper is cancelled too")
+        cancel.append(str(h["id"]))
+        lines.append(f"helper run {h['id']}: {why} – the helper is cancelled too")
 
-    # a merge-path job about to get a runner (queued a moment) comes first; one queued longer while slots stand free is
-    # held by its own run's width (a run that started as work in progress and whose task took the claim since): that
-    # run is a candidate below, and the first one
-    waiting = [r for r in runs if merge_path(r, claim)
-               and any(j.get("status") == "queued" and not j.get("runner_name") and not held(j, now)
-                       for j in jobs[r["id"]])]
-    if waiting:
-        r = waiting[0]
-        lines.append(f"run {r['id']} ({r.get('head_branch')}, merge path) waits for a runner: no helper now")
-        return lines, start, cancel
+    if waits:
+        return lines + [waits], start, cancel
 
     cands = []
     for r in runs:
@@ -226,7 +306,6 @@ def sweep(api, claim: dict | None, now: datetime | None = None, log_of=precheck_
             cands.append((r, h))
     if not cands:
         lines.append("no run has jobs held back")
-    helped_now = {helped(r) for r in runs if is_helper(r)}
     first = lambda c: (not merge_path(c[0], claim), c[0].get("created_at", ""))   # noqa: E731 – the claim holder first
     for r, h in sorted(cands, key=first):
         tag = f"run {r['id']} ({r.get('head_branch')}): {len(h)} held"
@@ -237,29 +316,30 @@ def sweep(api, claim: dict | None, now: datetime | None = None, log_of=precheck_
             lines.append(f"{tag} – only {max(0, free)} slots free: no helper")
             continue
         try:
-            if str(r["id"]) in helped_now or helpers_of(r, api):
-                lines.append(f"{tag} – it has its helper already (one per commit)")
+            if any(helped(x) for x in runs if x["head_sha"] == r["head_sha"]) or helpers_of(r, api, any_run=True):
+                lines.append(f"{tag} – its commit has its helper already (one per commit)")
                 continue
-            if head_of(r["head_branch"], api) != r["head_sha"]:
+            if moved_on(r["head_branch"], r["head_sha"], api, head_of):
                 lines.append(f"{tag} – its branch has moved on (stale): no helper")
                 continue
-            plan = read_plan(log_of(jobs[r["id"]]))
+            plan = plan_of(r)
         except Exception as exc:
             lines.append(f"{tag} – could not look ({str(exc)[:100]}): no helper")
             continue
-        if not plan:
+        if not plan or not plan.get("par"):
             lines.append(f"{tag} – no plan in its precheck's log (an older run): no helper")
             continue
-        names = {j["name"] for j in h}
-        order = [n for n, _k, _g in plan_jobs(plan) if n in names]
-        k = min(len(order), free)
-        if k < HELPER_MIN:
-            lines.append(f"{tag} – {len(order)} of them in its plan: no helper")
+        if not narrow(plan):
+            lines.append(f"{tag} – it runs every job at once: its jobs wait for runners, not for its width")
             continue
-        take = order[-k:]                             # the run itself goes on from the front of its matrices
+        take = to_take(plan, {j["name"] for j in h}, free)
+        if len(take) < HELPER_MIN:
+            lines.append(f"{tag} – only {len(take)} beyond what it starts next itself: no helper")
+            continue
         start.append({"run": str(r["id"]), "branch": r["head_branch"], "sha": r["head_sha"], "groups": take})
-        free -= k
-        lines.append(f"{tag} → helper run with {k} of them at once ({', '.join(t.split(' - ', 1)[1] for t in take)})")
+        free -= len(take)
+        lines.append(f"{tag} → helper run with {len(take)} of them at once "
+                     f"({', '.join(t.split(' - ', 1)[1] for t in take)})")
     return lines, start, cancel
 
 
@@ -284,29 +364,41 @@ def do_sweep(api=P.gh_api, claim: dict | None = None, post=gh_post, **kw) -> lis
 # ---------------------------------------------------------------------------------------------- the helper's plan
 
 def helper_plan(helper_for: str, sha: str, groups: str, own_sha: str, own_run: str, api=P.gh_api,
-                log_of=precheck_log) -> tuple[str, str, dict | None]:
-    """In the helper's precheck: ('helper', why, plan) or ('stale', why, None) when there is nothing to help with."""
-    if own_sha != sha:
+                log_of=precheck_log, claim: dict | None = None, now: datetime | None = None,
+                diff=lambda a, b: P.git("diff", "--name-only", a, b).split()) -> tuple[str, str, dict | None]:
+    """In the helper's precheck: ('helper', why, plan) or ('stale', why, None) when there is nothing to help with. It
+    counts the slots again (a minute has passed since the sweep) and takes fewer groups when fewer are free."""
+    now = now or datetime.now(timezone.utc)
+    if own_sha != sha and not task_list_only(diff(sha, own_sha)):
         return "stale", f"helper of run {helper_for}: the branch has moved on ({own_sha[:7]} ≠ {sha[:7]})", None
     orig = api(f"repos/{P.REPO}/actions/runs/{helper_for}")
     if orig.get("status") == "completed":
         return "stale", f"helper of run {helper_for}: that run has finished ({orig.get('conclusion')})", None
-    earlier = [r for r in helpers_of(orig, api) if int(r["id"]) < int(own_run)]
+    earlier = [r for r in helpers_of(orig, api, any_run=True) if int(r["id"]) < int(own_run)]
     if earlier:
-        return "stale", f"helper of run {helper_for}: run {earlier[0]['id']} helps it already (one per commit)", None
+        return "stale", f"helper of run {helper_for}: run {earlier[0]['id']} helps this commit already", None
     plan = read_plan(log_of(jobs_of(helper_for, api)))
     if not plan:
         return "stale", f"helper of run {helper_for}: no plan in its precheck's log", None
-    want = set(json.loads(groups or "[]"))
+    runs = [r for r in going_runs(api) if str(r["id"]) != str(own_run)]
+    jobs = {r["id"]: jobs_of(r["id"], api) for r in runs}
+    free, waits, _lines = capacity(runs, jobs, claim, now, lambda r: read_plan(log_of(jobs[r["id"]])))
+    if waits:
+        return "stale", f"helper of run {helper_for}: {waits}", None
+    order = [n for n in json.loads(groups or "[]")]
+    mine = [j for j in jobs.get(int(helper_for), jobs.get(helper_for, [])) if j["name"] in order]
+    order = [n for n in order if not any(j["name"] == n and started(j) for j in mine)]   # started there meanwhile
+    want = set(order[-free:]) if free > 0 else set()
     out = {k: [] for k in KINDS}
     for name, kind, g in plan_jobs(plan):
         if name in want:
             out[kind].append(g)
     n = sum(len(v) for v in out.values())
-    if not n:
-        return "stale", f"helper of run {helper_for}: none of the groups it was given is in that run's plan", None
-    return "helper", (f"helper of run {helper_for} (same commit {sha[:7]}): {n} of its held groups, all at once – "
-                      "each group runs here or there, whichever starts it first"), out
+    if n < min(HELPER_MIN, len(order)) or not n:
+        return "stale", (f"helper of run {helper_for}: only {max(0, free)} slots free now for "
+                         f"{len(order)} groups – nothing to help with"), None
+    return "helper", (f"helper of run {helper_for} (commit {sha[:7]}): {n} of its held groups, all at once "
+                      f"({max(0, free)} slots free now) – each group runs here or there, whichever starts it first"), out
 
 
 # ---------------------------------------------------------------------------------------------- a job's first step
@@ -350,37 +442,62 @@ def _first(twin: dict, me: dict | None) -> bool:
     return a < b or (a == b and twin.get("_original", False))
 
 
+def time_left(me: dict | None, timeout_min: float, now: datetime) -> float:
+    """Minutes this job has left before its time limit."""
+    t = _when((me or {}).get("started_at"))
+    return timeout_min if t is None else timeout_min - (now - t).total_seconds() / 60
+
+
 def job_step(name: str, run_id: str, sha: str, helper_for: str, attempt: int, runner: str, api=P.gh_api,
-             sleep=time.sleep, out=print) -> str:
+             sleep=time.sleep, out=print, timeout_min: float = 40, now=lambda: datetime.now(timezone.utc)) -> str:
     """The first step of a test job: 'run' (the steps after it run), 'skip' (passed elsewhere / handed back) or
-    'fail'. Any trouble asking GitHub: 'run' (as before task 0466)."""
+    'fail'. Any trouble asking GitHub before waiting: 'run' (as before task 0466). While it waits it looks at the twin
+    job alone, once a minute, and rides out errors; a job that has waited and then must run its tests itself with too
+    little time left fails with "re-run this job" instead of running into its time limit (a re-run runs its tests)."""
+    if attempt > 1:
+        out("a re-run: this job runs its tests")
+        return "run"
     try:
-        if attempt > 1:
-            out("a re-run: this job runs its tests")
-            return "run"
         if helper_for:
             twin_run = api(f"repos/{P.REPO}/actions/runs/{helper_for}")
         else:
             hs = [r for r in P.runs_of(sha, api) if helped(r) == str(run_id)]
             twin_run = min(hs, key=lambda r: int(r["id"])) if hs else None
-        while True:
-            twin = me = None
-            if twin_run is not None:
-                twin = next((j for j in jobs_of(twin_run["id"], api) if j["name"] == name), None)
-                if twin is not None and helper_for:
-                    twin["_original"] = True
-                mine = [j for j in jobs_of(run_id, api) if j["name"] == name]
-                me = next((j for j in mine if j.get("runner_name") == runner), mine[0] if mine else None)
-            what, why = decide_job(name, me, twin, bool(helper_for), twin_run, attempt)
-            if what != "wait":
-                out(why)
-                return what
-            out(why)
-            sleep(WAIT_STEP)
-            twin_run = api(f"repos/{P.REPO}/actions/runs/{twin_run['id']}")
+        twin = me = None
+        if twin_run is not None:
+            twin = next((j for j in jobs_of(twin_run["id"], api) if j["name"] == name), None)
+            if twin is not None and helper_for:
+                twin["_original"] = True
+            mine = [j for j in jobs_of(run_id, api) if j["name"] == name]
+            me = next((j for j in mine if j.get("runner_name") == runner), mine[0] if mine else None)
     except Exception as exc:
         out(f"could not ask GitHub about a twin run ({str(exc)[:160]}): this job runs its tests")
         return "run"
+    waited, errors = False, 0
+    while True:
+        what, why = decide_job(name, me, twin, bool(helper_for), twin_run, attempt)
+        if what == "run" and waited and time_left(me, timeout_min, now()) < LATE_SHARE * timeout_min:
+            out(f"{why} – but this job waited for it and has too little time left: re-run this job (a re-run runs "
+                "its tests)")
+            return "fail"
+        out(why)
+        if what != "wait":
+            return what
+        waited = True
+        sleep(POLL)
+        try:
+            twin = dict(api(f"repos/{P.REPO}/actions/jobs/{twin['id']}"), _original=twin.get("_original", False))
+            errors = 0
+        except Exception as exc:
+            errors += 1
+            out(f"could not look at the helper's job ({str(exc)[:120]}) – trying again")
+            if errors * POLL >= ERRORS_FOR:
+                what, why = "run", "GitHub did not answer for a while"
+                if time_left(me, timeout_min, now()) < LATE_SHARE * timeout_min:
+                    out(f"{why} and too little time is left: re-run this job (a re-run runs its tests)")
+                    return "fail"
+                out(f"{why}: this job runs its tests")
+                return "run"
 
 
 # ---------------------------------------------------------------------------------------------- main
@@ -408,9 +525,8 @@ def main(argv=None) -> int:
         notes = []
         what = job_step(a.job, os.environ.get("GITHUB_RUN_ID", "0"), os.environ.get("GITHUB_SHA", ""),
                         os.environ.get("HELPER_FOR", ""), int(os.environ.get("GITHUB_RUN_ATTEMPT", "1") or 1),
-                        os.environ.get("RUNNER_NAME", ""), out=notes.append)
-        for n in notes:
-            print(n)
+                        os.environ.get("RUNNER_NAME", ""), out=lambda t: (notes.append(t), print(t, flush=True)),
+                        timeout_min=float(os.environ.get("TIMEOUT_MIN", "40") or 40))
         last = notes[-1] if notes else ""
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:

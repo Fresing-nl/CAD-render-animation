@@ -946,13 +946,21 @@ def main(argv=None) -> int:
     if args.github and not problems and args.helper_for:
         import ci_helper
         try:
-            mode, why, plan = ci_helper.helper_plan(args.helper_for, args.helper_sha, args.helper_groups, sha, args.run)
+            try:
+                hclaim = current_claim()
+            except Exception:
+                hclaim = None
+            mode, why, plan = ci_helper.helper_plan(args.helper_for, args.helper_sha, args.helper_groups, sha, args.run,
+                                                    claim=hclaim)
         except Exception as exc:                      # never more than a skipped helper
             mode, why, plan = "stale", f"helper of run {args.helper_for}: could not read that run ({exc})", None
         if plan:
             plan = dict(plan, windows=[], build=False)
     elif args.github and not problems:
-        mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run)
+        try:
+            mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run)
+        except Exception as exc:                      # task 0466 review: GitHub's answers failing never fail a run
+            mode, art_run, why, plan = "full", args.run, f"could not ask GitHub ({str(exc)[:160]}): everything", None
     if plan:
         pytest_m, real_m, demo_m, win_m, build = plan["pytest"], plan["realapp"], plan["demo"], plan["windows"], plan["build"]
     if mode == "stale":
@@ -984,7 +992,12 @@ def main(argv=None) -> int:
                          "(`python3 tools/ci_status.py --claim`), then merge main – this run waits like work in progress")
         try:                                          # task 0466: free slots to the runs that wait
             import ci_helper
-            helper_lines = ci_helper.do_sweep(gh_api, claim)
+            if merge:
+                helper_lines = ["this run is on the merge path: it takes its slots first – no helper started now"]
+            else:
+                mine = sum(min(par.get(k, 0), n) for k, n in (("pytest", len(pytest_m)), ("demo", len(demo_m)),
+                                                               ("realapp", len(real_m)), ("windows", len(win_m))))
+                helper_lines = ci_helper.do_sweep(gh_api, claim, own_width=mine + (1 if build else 0))
         except Exception as exc:
             helper_lines = [f"could not look for runs that wait ({str(exc)[:160]}): no helper run"]
         try:
@@ -1037,7 +1050,7 @@ def main(argv=None) -> int:
     print(f"MODE: {mode} {art_run if mode == 'reuse' else ''}".rstrip())     # read by tools/ci_status.py
     if mode in ("full", "lane", "catchup"):           # task 0466: a helper run takes its groups from this line
         import ci_helper
-        print(ci_helper.plan_line({"pytest": pytest_m, "demo": demo_m, "realapp": real_m}))
+        print(ci_helper.plan_line({"pytest": pytest_m, "demo": demo_m, "realapp": real_m}, par))
     for p in problems:
         print(f"::error title=Precheck::{p}")
     for w in warns:

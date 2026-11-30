@@ -971,17 +971,22 @@ the claim holder's catch-up, a run started by hand) runs every job at once; work
 at once. Its warnings (a second `[full run]`, a catch-up without the claim, a claim sitting after a green run) show in
 the run summary and as annotations; they never fail a run.
 **Helper runs (task 0466):** `tools/ci_helper.py --sweep` runs in every precheck (inside `ci_precheck.py`, its lines
-under "Width") and at the end of every verdict: it counts the jobs running now, keeps the reserve, and for a
-work-in-progress `push` run (not main, not the claim holder, not stale, no helper yet) with ≥ 3 jobs held back (queued
-2 min, no runner) it dispatches tests.yml with `helper_for` / `sha` / `groups` – the **last** held groups of the run's
-plan (the run goes on from the front), as many as are free. Never while a run on main, the claim holder's or a run
-started by hand has a queued job. The run's precheck prints its plan (`PLAN: {...}`); the helper's precheck (mode
-**helper**, its own concurrency group, every job at once, no build, no Windows) takes the groups from there. Every test
-job's first step (`ci_helper.py --job`) asks its twin: the original run's job **waits** for a twin the helper started
-first and takes its result (green: passed, red tests: failed, setup broke: runs itself); a helper's job hands the group
-back when the original started it first; a re-run (attempt 2+) runs itself; no answer from GitHub → it runs. A helper
-run proves nothing by itself (`run_is_proven`: "helper run" in its verdict name); `ci_status.py --record` skips jobs
-that took a twin's result. API cost: ~2 calls per test job, ~10–15 per sweep (GITHUB_TOKEN: 1,000 an hour).
+under "Width"; not in a merge-path run's precheck, and leaving room for the jobs the run starts itself) and at the end
+of every verdict. Busy = every job running + every job queued a moment (about to get a runner); the reserve stays
+free. A `push` run started narrow (its plan line `PLAN: {...}` names its widths), not stale (a push of only the task
+list does not count), with ≥ 3 jobs held back (queued 2 min, no runner), and no helper yet on its commit, gets one:
+tests.yml dispatched with `helper_for` / `sha` / `groups` – of each matrix the held groups the run does not start next
+itself, the last ones first, as many as are free; the claim holder's run first, then the oldest. Nothing while a run
+on main, the claim holder's or a run started by hand waits for a runner. The helper's precheck (mode **helper**, its
+own concurrency group, no build, no Windows) counts the slots again and takes fewer groups (or none). Every test job's
+first step (`ci_helper.py --job`) asks its twin: the original run's job **waits** for a twin the helper started first
+(one look a minute) and takes its result – green: passed; a failed test step: failed; cancelled, lost runner, setup
+broken: it runs the tests itself, or, with less than 60 % of its time limit left, fails with "re-run this job" (a
+re-run always runs its tests); a helper's job hands the group back when the original started it first. A sweep
+cancels a helper whose run was cancelled or whose branch moved on. A helper run proves nothing by itself
+(`run_is_proven`: "helper run" in its verdict name); `ci_status.py` shows the push run and names its helper; a red
+helper still shows as a red "Tests" run in GitHub's list – read the run it helps. `--record` skips jobs that took a
+twin's result. API cost: 1–3 calls per test job, ~15–25 per sweep (GITHUB_TOKEN: 1,000 an hour per repository).
 
 When the precheck fails, nothing else starts. On `main` with a new version, three release jobs follow (below):
 

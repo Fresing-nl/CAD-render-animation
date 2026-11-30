@@ -161,6 +161,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HELPER_FOR: ${{ inputs.helper_for }}
+          TIMEOUT_MIN: 40                 # the job's timeout-minutes: a job that waited keeps time for its tests
           JOB_NAME: Linux - test suite ${{ matrix.group.name }}${{ matrix.group.selftest && ' + packaged self-test' || '' }}
         run: |
           # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
@@ -256,6 +257,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HELPER_FOR: ${{ inputs.helper_for }}
+          TIMEOUT_MIN: 30                 # the job's timeout-minutes: a job that waited keeps time for its tests
           JOB_NAME: Linux - test suite ${{ matrix.group.name }}
         run: |
           # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
@@ -338,6 +340,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HELPER_FOR: ${{ inputs.helper_for }}
+          TIMEOUT_MIN: 40                 # the job's timeout-minutes: a job that waited keeps time for its tests
           JOB_NAME: Linux - real app ${{ matrix.group.name }}
         run: |
           # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
@@ -752,6 +755,7 @@ jobs:
       # task 0466: this run's slots are free now – give them to runs whose jobs are held back (a helper run each)
       - uses: actions/checkout@v7
         if: always()
+        continue-on-error: true      # a hiccup here never turns the verdict red
         with:
           sparse-checkout: tools
 

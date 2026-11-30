@@ -1620,7 +1620,8 @@ def _helper():
 
 PLAN = {"pytest": [{"name": str(i), "files": f"tests/test_{i}.py", "selftest": i == 8} for i in range(1, 11)],
         "demo": [{"name": "demo 1", "files": "tests/test_demo_project.py"}],
-        "realapp": [{"name": n} for n in ("pccheck", "tour", "ui", "scenes")]}
+        "realapp": [{"name": n} for n in ("pccheck", "tour", "ui", "scenes")],
+        "par": {"pytest": 2, "demo": 1, "realapp": 1}}       # a narrow run: it started with 4 of its 15 jobs at once
 NOW = "2026-11-30T17:30:00Z"
 
 
@@ -1639,8 +1640,9 @@ def _hrun(rid, branch, sha="s" * 40, event="push", status="queued", conclusion=N
 class FakeGitHub:
     """GitHub's answers for the sweep and the job step: runs going, every run's jobs, runs by commit, branch heads."""
 
-    def __init__(self, runs, jobs, heads=None, extra=None):
+    def __init__(self, runs, jobs, heads=None, extra=None, compare=None):
         self.runs, self.jobs, self.heads, self.extra = runs, jobs, heads or {}, extra or {}
+        self.compare = compare or ["fresing_render/x.py"]
         self.calls = []
 
     def __call__(self, path):
@@ -1653,6 +1655,11 @@ class FakeGitHub:
             return {"workflow_runs": [r for r in self.runs + list(self.extra.values()) if r["head_sha"] == sha]}
         if path.endswith("/jobs?per_page=100"):
             return {"jobs": self.jobs[int(path.split("/runs/")[1].split("/")[0])]}
+        if "/actions/jobs/" in path:
+            jid = int(path.rsplit("/", 1)[1])
+            return dict(next(j for js in self.jobs.values() for j in js if j["id"] == jid))
+        if "/compare/" in path:
+            return {"files": [{"filename": f} for f in self.compare]}
         if "/branches/" in path:
             b = path.split("/branches/")[1]
             return {"commit": {"sha": self.heads.get(b, "s" * 40)}}
@@ -1679,6 +1686,11 @@ def _held_run(rid, branch, n_running=2, held_names=None, sha="s" * 40):
     return _hrun(rid, branch, sha=sha), jobs
 
 
+AVAIL = ["Linux - test suite " + str(i) for i in range(5, 8)] + ["Linux - test suite 8 + packaged self-test",
+         "Linux - test suite 9", "Linux - test suite 10", "Linux - real app tour", "Linux - real app ui",
+         "Linux - real app scenes"]       # held, less what the run starts next itself (pytest 3, 4; demo 1; pccheck)
+
+
 def _now():
     from datetime import datetime
     return datetime.fromisoformat(NOW.replace("Z", "+00:00"))
@@ -1686,9 +1698,11 @@ def _now():
 
 def test_plan_line_is_read_back_from_a_log_with_time_stamps():
     H = _helper()
-    line = H.plan_line(dict(PLAN, windows=[{"name": "A"}], build=True))
+    line = H.plan_line(dict(PLAN, windows=[{"name": "A"}], build=True), dict(PLAN["par"], windows=1))
     log = f"2026-11-30T16:29:59.1234567Z MODE: full\n2026-11-30T16:29:59.2Z {line}\n2026-11-30T16:30:00Z done\n"
-    assert H.read_plan(log) == PLAN                                  # only the three Linux kinds
+    assert H.read_plan(log) == PLAN                                  # only the three Linux kinds and their widths
+    assert H.narrow(PLAN) and not H.narrow(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))
+    assert not H.narrow(H.read_plan(H.plan_line(PLAN)))              # no widths given: every job at once
     assert H.read_plan("no plan here") is None and H.read_plan("x PLAN: {broken") is None
     names = [n for n, _k, _g in H.plan_jobs(PLAN)]
     assert "Linux - test suite 8 + packaged self-test" in names and "Linux - test suite demo 1" in names
@@ -1703,8 +1717,10 @@ def test_sweep_starts_a_helper_for_the_held_jobs_when_slots_are_free():
     assert not cancel and len(start) == 1
     s = start[0]
     assert s["run"] == "1" and s["branch"] == "task/a" and s["sha"] == "s" * 40
-    assert s["groups"] == [n for n, _k, _g in H.plan_jobs(PLAN)][2:]     # all 13 held: 40 - 6 - 12 running = 22 free
-    assert any("22 of 40 slots free" in ln for ln in lines) and any("helper run with 13" in ln for ln in lines)
+    assert s["groups"] == AVAIL                                       # 40 - 6 - 12 running = 22 free: all 9 it can take
+    assert any("22 of 40 slots free" in ln for ln in lines) and any("helper run with 9" in ln for ln in lines)
+    assert H.to_take(PLAN, set(AVAIL) | {"Linux - test suite 3"}, 4) == [
+        "Linux - test suite 9", "Linux - test suite 10", "Linux - real app ui", "Linux - real app scenes"]
 
 
 def test_sweep_gives_the_last_held_groups_when_slots_are_few_and_shares_oldest_first():
@@ -1716,9 +1732,8 @@ def test_sweep_gives_the_last_held_groups_when_slots_are_few_and_shares_oldest_f
     api = FakeGitHub([r1, r2, _hrun(9, "task/c", sha="c" * 40, status="in_progress")],
                      {1: j1, 2: j2, 9: _busy(22, [])}, heads={"task/b": "b" * 40})
     lines, start, _c = H.sweep(api, None, _now(), log_of=lambda js: "PLAN: " + json.dumps(PLAN))
-    # 40 - 6 - 26 running = 8 free: run 1 (oldest) gets its LAST 8 held groups, run 2 nothing (0 left)
-    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
-    assert [s["run"] for s in start] == ["1"] and start[0]["groups"] == names[-8:]
+    # 40 - 6 - 26 running = 8 free: run 1 (oldest) gets the last 8 of what it does not start next, every matrix in turn
+    assert [s["run"] for s in start] == ["1"] and start[0]["groups"] == AVAIL[1:]
     assert any("run 2" in ln and "only 0 slots free" in ln for ln in lines)
 
 
@@ -1737,6 +1752,12 @@ def test_sweep_starts_nothing_for_few_held_jobs_stale_runs_and_runs_with_a_helpe
                   title="Helper for run 1")                         # one helper per commit, also a finished one
     lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, extra={5: helper}), None, _now(), log_of=log)
     assert not start and any("helper already" in ln for ln in lines)
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, heads={"task/a": "n" * 40}, compare=["TASKS.md", "tasks/x.md"]),
+                               None, _now(), log_of=log)              # only the task list moved on: still helped
+    assert start
+    wide = lambda js: "PLAN: " + json.dumps(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))   # noqa: E731
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=wide)
+    assert not start and any("every job at once" in ln for ln in lines)       # queued for runners, not by its width
     lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=lambda js: "")    # an older run: no plan
     assert not start and any("no plan" in ln for ln in lines)
     young = [dict(x, created_at=NOW) if x["status"] == "queued" else x for x in j]   # queued a moment: not held yet
@@ -1760,11 +1781,20 @@ def test_sweep_keeps_the_merge_path_first():
         held_long = FakeGitHub([r, merge_run], {1: j, 7: [_hjob("Linux - test suite 1", "in_progress", runner="m"),
                                                           _hjob("Linux - test suite 2")]})     # held by its own width
         assert H.sweep(held_long, claim, _now(), log_of=log)[1], merge_run
+        wide = lambda js: "PLAN: " + json.dumps(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))  # noqa: E731
+        lines, start, _c = H.sweep(held_long, claim, _now(), log_of=wide)  # every job at once: 4 min for a runner
+        assert not start and any("waits for a runner" in ln for ln in lines), merge_run
     lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), claim, _now(), log_of=log)
-    assert start and len(start[0]["groups"]) == 13 and any("reserve 16" in ln for ln in lines)
+    assert start and len(start[0]["groups"]) == 9 and any("reserve 16" in ln for ln in lines)
     lines, start, _c = H.sweep(FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(16, [])}),
                                claim, _now(), log_of=log)
     assert start and len(start[0]["groups"]) == 40 - 16 - 18       # what the reserve leaves
+    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=log, own_width=30)
+    assert not start and any("starts 30 jobs itself" in ln for ln in lines)   # a precheck leaves room for its own jobs
+    young = _hrun(8, "x", sha="x" * 40, status="queued")              # 17 jobs queued a moment ago: about to start
+    lines, start, _c = H.sweep(FakeGitHub([r, young], {1: j, 8: [_hjob(f"Linux - real app y{i}", created=NOW, jid=i)
+                                                                   for i in range(17)]}), claim, _now(), log_of=log)
+    assert len(start[0]["groups"]) == 40 - 16 - 2 - 17
     held_main, jm = _held_run(1, "main")                            # main itself never gets a helper
     assert not H.sweep(FakeGitHub([held_main], {1: [x for x in jm if x["status"] != "queued"]}), None, _now(),
                        log_of=log)[1]
@@ -1776,7 +1806,7 @@ def test_sweep_keeps_the_merge_path_first():
                      heads={"task/claim": "c" * 40})
     lines, start, _c = H.sweep(api, claim, _now(), log_of=log)
     assert [s["run"] for s in start] == ["2", "1"]                  # 40 - 16 - 8 running = 16 free
-    assert len(start[0]["groups"]) == 13 and len(start[1]["groups"]) == 3
+    assert len(start[0]["groups"]) == 9 and len(start[1]["groups"]) == 7
 
 
 def test_sweep_without_github_starts_nothing_and_cancels_a_helper_whose_run_was_cancelled():
@@ -1792,6 +1822,10 @@ def test_sweep_without_github_starts_nothing_and_cancels_a_helper_whose_run_was_
     lines, start, cancel = H.sweep(FakeGitHub([helper], {5: []}, extra={1: gone}), None, _now(),
                                    log_of=lambda js: "PLAN: " + json.dumps(PLAN))
     assert cancel == ["5"] and not start
+    going = dict(gone, status="in_progress", conclusion=None)          # its branch moved on: the helper is stale
+    lines, start, cancel = H.sweep(FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40}), None,
+                                   _now(), log_of=lambda js: "")
+    assert cancel == ["5"] and any("moved on" in ln for ln in lines)
     posted = []
     H.do_sweep(FakeGitHub([helper], {5: []}, extra={1: gone}), None, post=lambda p, b=None: posted.append((p, b)) or True,
                now=_now())
@@ -1808,7 +1842,7 @@ def test_do_sweep_dispatches_the_helper_on_the_runs_branch_with_its_commit_and_g
     (path, body), = posted
     assert path.endswith("/actions/workflows/tests.yml/dispatches") and body["ref"] == "task/a"
     assert body["inputs"]["helper_for"] == "1" and body["inputs"]["sha"] == "s" * 40
-    assert len(json.loads(body["inputs"]["groups"])) == 13
+    assert json.loads(body["inputs"]["groups"]) == AVAIL
 
 
 def test_helper_plan_takes_its_groups_from_the_helped_runs_plan():
@@ -1820,14 +1854,25 @@ def test_helper_plan_takes_its_groups_from_the_helped_runs_plan():
     log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
     api = FakeGitHub([r], {1: j})
     mode, why, plan = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", api, log_of=log)
-    assert mode == "helper" and "3 of its held groups" in why
+    assert mode == "helper" and "3 of its held groups" in why and "32 slots free now" in why
     assert [g["name"] for g in plan["pytest"]] == ["9"] and [g["name"] for g in plan["demo"]] == ["demo 1"]
     assert [g["name"] for g in plan["realapp"]] == ["scenes"] and plan["pytest"][0]["files"] == "tests/test_9.py"
-    assert H.helper_plan("1", "s" * 40, json.dumps(want), "n" * 40, "5", api, log_of=log)[0] == "stale"  # moved on
+    assert H.helper_plan("1", "s" * 40, json.dumps(want), "n" * 40, "5", api, log_of=log,
+                         diff=lambda a, b: ["fresing_render/x.py"])[0] == "stale"           # the branch moved on
+    assert H.helper_plan("1", "s" * 40, json.dumps(want), "n" * 40, "5", api, log_of=log,
+                         diff=lambda a, b: ["TASKS.md"])[0] == "helper"                     # by the task list only
+    busy = FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(31, [])})   # 40 - 6 - 33 = 1 free now
+    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", busy, log_of=log)
+    assert m == "stale" and "only 1 slots free now" in why
+    busy = FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(30, [])})   # 2 free: 2 of 3 is too few
+    assert H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", busy, log_of=log)[0] == "stale"
+    main_waits = FakeGitHub([r, _hrun(7, "main", sha="m" * 40)], {1: j, 7: [_hjob("Linux - test suite 1", created=NOW)]})
+    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", main_waits, log_of=log, now=_now())
+    assert m == "stale" and "merge path" in why
     other = _hrun(4, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
     api2 = FakeGitHub([r, other], {1: j})
     m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", api2, log_of=log)
-    assert m == "stale" and "run 4 helps it already" in why       # a second helper does nothing
+    assert m == "stale" and "run 4 helps this commit already" in why     # a second helper does nothing
     r2 = dict(r, status="completed", conclusion="success")
     assert H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", FakeGitHub([r2], {1: j}), log_of=log)[0] \
         == "stale"
@@ -1865,6 +1910,13 @@ def test_a_job_takes_its_twins_result_or_runs_whoever_started_first():
     assert D("x", me, red, False, helper)[0] == "fail"
     assert D("x", me, setup_broke, False, helper)[0] == "run"                     # its tests never ran
     assert D("x", me, handed_back, False, helper)[0] == "run"
+    for concl, step in (("cancelled", "cancelled"), ("failure", "cancelled"), ("timed_out", "skipped")):
+        broken = _hjob("Linux - test suite 9", "completed", concl, runner="h", steps=[{"name": TEST_STEP,
+                                                                                         "conclusion": step}])
+        assert D("x", me, broken, False, helper)[0] == "run", concl     # cancelled, lost runner, setup hung: no red
+    hung = _hjob("Linux - test suite 9", "completed", "timed_out", runner="h",
+                 steps=[{"name": TEST_STEP, "conclusion": "cancelled"}])
+    assert D("x", me, hung, False, helper)[0] == "fail"                 # the tests themselves hung
     assert D("x", me, green, False, helper, attempt=2)[0] == "run"                # a re-run runs itself
     # the helper's job
     mine = dict(late)
@@ -1884,9 +1936,9 @@ def test_job_step_waits_for_the_helper_and_falls_back_to_running():
     H = _helper()
     orig = _hrun(1, "task/a", status="in_progress")
     helper = _hrun(5, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
-    me = _hjob("Linux - test suite 9", "in_progress", runner="r", started="2026-11-30T17:00:00Z")
-    states = [_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T16:50:00Z"),
-              _hjob("Linux - test suite 9", "completed", "success", runner="h", started="2026-11-30T16:50:00Z",
+    me = _hjob("Linux - test suite 9", "in_progress", runner="r", started="2026-11-30T17:00:00Z", jid=1)
+    states = [_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T16:50:00Z", jid=2),
+              _hjob("Linux - test suite 9", "completed", "success", runner="h", started="2026-11-30T16:50:00Z", jid=2,
                    steps=[{"name": TEST_STEP, "conclusion": "success"}])]
     jobs = {1: [me], 5: [states[0]]}
     api = FakeGitHub([orig, helper], jobs)
@@ -1896,7 +1948,35 @@ def test_job_step_waits_for_the_helper_and_falls_back_to_running():
         slept.append(s)
         jobs[5] = [states[1]]
     assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", api, sleep, said.append) == "skip"
-    assert slept == [H.WAIT_STEP] and "waiting" in said[0] and "passed in helper run 5" in said[-1]
+    assert slept == [H.POLL] and "waiting" in said[0] and "passed in helper run 5" in said[-1]
+    assert sum("/actions/jobs/" in c for c in api.calls) == 1             # one call per look while waiting
+
+    from datetime import datetime, timezone
+    cancelled = _hjob("Linux - test suite 9", "completed", "cancelled", runner="h", started="2026-11-30T16:50:00Z", jid=2,
+                      steps=[{"name": TEST_STEP, "conclusion": "cancelled"}])
+    for at, want in ((datetime(2026, 11, 30, 17, 5, tzinfo=timezone.utc), "run"),      # 35 of 40 min left: runs
+                     (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), "fail")):   # 15 left: "re-run this job"
+        jobs = {1: [me], 5: [states[0]]}
+
+        def sleep2(s, jobs=jobs):
+            jobs[5] = [cancelled]
+        said = []
+        assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", FakeGitHub([orig, helper], jobs), sleep2,
+                          said.append, timeout_min=40, now=lambda at=at: at) == want, at
+    assert "re-run this job" in said[-1]
+
+    errors = {"n": 0}
+
+    def flaky(path, base=FakeGitHub([orig, helper], {1: [me], 5: [states[0]]})):
+        if "/actions/jobs/" in path:
+            errors["n"] += 1
+            raise RuntimeError("HTTP 502")
+        return base(path)
+    said = []
+    early = datetime(2026, 11, 30, 17, 1, tzinfo=timezone.utc)
+    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", flaky, lambda s: None, said.append,
+                      now=lambda: early) == "run"
+    assert errors["n"] == H.ERRORS_FOR // H.POLL                          # it rode out errors for 10 min first
 
     def down(path):
         raise RuntimeError("HTTP 403 rate limit")
