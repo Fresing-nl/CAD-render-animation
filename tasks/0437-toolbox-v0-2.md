@@ -1,6 +1,6 @@
 # 0437 – Toolbox re-pin v0.1.1 → v0.2 (with House Planner's move)
 
-**Who:** worker · **Status:** open – can start (points 1–6, 8 now; tests after 0413, installer after 0358) · **Branch:** `task/0437-toolbox-v0-2`
+**Who:** worker · **Status:** running (30 Nov) · **Branch:** `claude/cad-render-task-0437-eb6m5a`
 **Started by:** lead, 30 Nov 2026 (ToolBox lead 30 Nov 01:46: `v0.2` tagged; 0418's change list) · **Model:** Opus · effort Medium (+ the independent Windows review of CLAUDE.md section 6)
 **Area:** Toolbox – `core/tbf/` (`names.py`, `detect.py`, `types.json`, `VERSION`), `core/toolbox.py` (`ensure_folder`, `read_tool`, `all_types`, `send`, `Inbox`: `start`, `look`, `reply`, `clean`, `_new_jobs`, `_adopt`, `_others`, `_write`, `_flush`, `uninstall`, `_remove_tree`), `blender/toolbox_inbox.py`, `blender/ui_house.py`, new `tests/data/toolbox/tbf-v0.2/` (the pinned copy, as 0245 made `tbf-v0.1.1/`), `tests/test_toolbox*.py` **after 0413 has merged** (it holds them), `installer/Install-FresingRender.ps1` (~425) and both `Uninstall-FresingRender.ps1` (`installer/`, `fresing_render/installer_files/`) **after 0358 has merged** (it holds `installer/`).
 **Not:** `lock.py` (0421), `core/house_scene.py` / `house_hash.py` (0413's), the format repository itself.

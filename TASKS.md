@@ -290,7 +290,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0434 | **Learning sets: framing of the sequence and night sets; user titles** (0414 G7, points 13, 20; 0420's titles) | worker | Sonnet · Low | waits – after 0413 has merged (`tour.py`) | tasks/0434-learning-sets-framing.md |
 | 0435 | **PC check: "Stress model: turning the 3D view"** (0415 V1: `stress.orbit` with a windowed child Blender; `stress.solid` relabelled) | worker | Opus · Medium | waits – after 0381a has merged (`pccheck/stress.py`) | tasks/0435-pccheck-orbit.md |
 | 0436 | **Study: AI user tests (persona sessions) – how to run them** (findings + one pilot; owner 20 / 29 Nov: after hunt 10) | worker | Opus · High | done – findings (30 Nov, pilot on `v0.2.295`: driver + brief + coverage in `tasks/0436/`, 8 personas × 40 jobs reach all 235 functions ≥ 2×, pilot 12 rows (1 hurts 3: crane lesson accepts a wrong axis), first wave = 9 blocks) | tasks/0436-study-ai-user-tests.md |
-| 0437 | **Toolbox re-pin `v0.1.1` → `v0.2`** (0418's change list, 9 points; moves together with House Planner's 0052) | worker | Opus · Medium (+ independent Windows review) | open – can start (`v0.2` = `7aa705c` tagged 30 Nov; tests after 0413, installer after 0358) | tasks/0437-toolbox-v0-2.md |
+| 0437 | **Toolbox re-pin `v0.1.1` → `v0.2`** (0418's change list, 9 points; moves together with House Planner's 0052) | worker | Opus · Medium (+ independent Windows review) | running (30 Nov, branch `claude/cad-render-task-0437-eb6m5a`; tests after 0413, installer after 0358) | tasks/0437-toolbox-v0-2.md |
 
 ## Done
 
