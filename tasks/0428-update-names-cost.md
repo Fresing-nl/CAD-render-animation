@@ -1,6 +1,6 @@
 # 0428 – Model update: keep the names without the cost
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0428-update-names-cost`
+**Who:** worker · **Status:** running · **Branch:** `claude/gallant-noether-gyj12u`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F10) · **Model:** Opus · effort Medium
 **Area:** Import (model update) – `blender/reimport.py` (`_take_names` ~977, the "remove old" lap ~1129), its tests.
 **Not:** `build.py`, `importer/` (0340); the model-update rework itself (0345, later).
