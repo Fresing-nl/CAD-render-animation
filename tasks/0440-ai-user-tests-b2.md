@@ -1,0 +1,41 @@
+# 0440 – AI user tests, wave 1, block B2: sales (findings only)
+
+**Who:** worker · **Status:** running · **Branch:** `claude/ai-user-tests-wave1-b2-viwke4` (the session's branch)
+**Started by:** lead, 30 Nov 2026 (owner 07:4x: "AI user-test wave 1"; method = study 0436) · **Model:** Opus · effort
+High (the block's worker); helpers as in the table below
+**Area:** none in the app – findings only. Pushes touch only `tasks/0440-ai-user-tests-b2.md`, `tasks/0440/` and
+`TASKS.md`, each with `[skip ci]`. No version, no claim, no `[full run]`.
+
+## Do
+
+Run **block B2 of 0436's first wave** exactly as 0436's report says: read its **"How to run"**, **"4. Rules that keep
+findings real"**, **"6. Size and cost"** and **"7. Pilot"** (`tasks/0436-study-ai-user-tests.md`), the helper brief
+`tasks/0436/brief_template.md`, the jobs in `tasks/0436/coverage.py` (`JOBS`) and the driver `tasks/0436/drive.py` +
+`fr_drive.py` (copy them out of the repository as "How to run" step 3 says).
+
+| helper | persona | jobs | model |
+|---|---|---|---|
+| 1 | sales (no 3D knowledge, shows machines to customers) | **S1 + S2** | Sonnet · Medium |
+| 2 | sales | **S3 + S4** | Sonnet · Medium |
+| 3 | sales | **S5 + S6** | Sonnet · Medium |
+
+- **Version:** the newest `v0.2.*` tag when you start (`git tag -l 'v0.2.*' | sort -V | tail -1`) – name it in the
+  report. If block B1 (0439) has already said Sonnet finds clearly less than Opus, run helper 1 on Opus · Medium.
+- **Helpers' files:** only invented / openly licensed models from the repository, under plain names. Never the owner's
+  STEPs, never the Fresing 400 or a model of its size class. **S5 ("our ship in a wind park"): only the public ship,
+  deck crane and wind park** – never the private vessel's equipment (CLAUDE.md section 6).
+- S2 (3D page): open the exported page in the machine's Chromium (Playwright), also at a phone size.
+- At most 3 helpers at once, never two Final renders at once; the budget per helper as 0436 section 6.
+- Missing features go to an **Owner's picks** box at the top of the report (as 0411); they are not fix tasks.
+
+## Done when
+
+- [ ] Report in this file in 0436's format (sections 1–8: In short, rows worst first, worked well, missing features,
+      did they finish, coverage reached via `coverage.py`, method notes, **fix tasks grouped by lane** with model ·
+      effort and the files running tasks hold)
+- [ ] Pictures for the worst rows in `tasks/0440/` (small crops); TASKS.md row "done – findings"
+
+**Running beside it:** **0439** (B1 newcomers) and **0441** (B3 engineer) – each its own session and machine, no
+shared files. Code tasks of the 30 Nov wave run beside; nothing here touches their files.
+
+## Report (filled in by the chat that did the task)
