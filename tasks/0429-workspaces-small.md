@@ -1,6 +1,6 @@
 # 0429 – Workspaces and quiet window small points (Back, Animator's functions, newer project)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0429-workspaces-small`
+**Who:** worker · **Status:** running · **Branch:** `task/0429-workspaces-small`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F11) · **Model:** Sonnet · effort Medium
 **Area:** Workspaces – `blender/quiet.py` (`KEEP` ~983 / ~1012, `render_info` ~501, the File menu), `blender/ops_workspace.py` (the pick, ~153), `core/functions.py` (`TASK_WORKSPACES` ~118–135 only), `blender/workspaces.py` **only after 0350a has merged** and only if `take_in` must change, their tests, the guide's workspace table.
 **Not:** `ui_left.py` (0423), `lock.py` (0421).

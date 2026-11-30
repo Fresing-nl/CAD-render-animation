@@ -131,6 +131,9 @@ TASK_WORKSPACES = {
         # the weather step, people, Save start scene, Render this view, shapes, every paint scheme
         "scene.weather_presets", "animation.weather_change", "animation.weather_step", "animation.people",
         "scene.start_scene_save", "scene.render_view", "scene.shapes", "queue.schemes",
+        # task 0429 (owner 30 Nov, hunt 10 row 23): the Vessel at work step, the 3D page + Film, the weather extras
+        "animation.vessel_step", "web.export", "web.film",
+        "scene.night", "scene.lightning", "scene.sea_mist", "scene.hail", "scene.heat",
     ),
     # look at a finished model
     "reviewer": _COMMON + (
@@ -176,6 +179,9 @@ TASK_WORKSPACES = {
         "animation.lead_motion_step", "animation.weather_step", "animation.people",
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later", "queue.schemes",
+        # task 0429 (owner 30 Nov, hunt 10 row 23): the Vessel at work step, the 3D page + Film, the weather extras
+        "animation.vessel_step", "web.export", "web.film",
+        "scene.night", "scene.lightning", "scene.sea_mist", "scene.hail", "scene.heat",
     ),
     # task 0321: a house from House Planner shown in its place – surroundings, weather and time, light, camera, picture,
     # turntable, 3D page (0294's proposal)
