@@ -1,6 +1,6 @@
 # 0430 – 3D page: no slow clicks with its panel open; light estimate, phone pan, strict checks
 
-**Who:** worker · **Status:** waits – after **0382** has merged (`web3d.py`, `fr_page.js`) · **Branch:** `task/0430-web3d-clicks`
+**Who:** worker · **Status:** open – can start (**0382** merged 30 Nov, 0.2.296 – update your branch to `main`) · **Branch:** `task/0430-web3d-clicks`
 **Started by:** lead, 30 Nov 2026 (0414 G1) · **Model:** Opus · effort Medium
 **Area:** Web 3D – `blender/web3d.py` (`_marine_estimate`, `own_share_key`, `needs_own_bake`), `web/fr_page.js` (pan scale), `blender/ui_web3d.py` (labels), `pccheck/checks.py` (the two web3d lines, additively), their tests.
 **Not:** `web3d_env.py`, `fr_tools.js` (0382's, then free – only if a point needs them); 0407 (Sea on the page, later).
