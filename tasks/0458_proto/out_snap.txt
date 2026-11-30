@@ -1,0 +1,53 @@
+
+4 points, plates along the skid (as welded), lengths solved + rounded to 30 mm links  (hang 48 ms)
+  A: leg 2.075 m,  0.59 t at 40.2°; side angle 16.2° -> shackle 92% of its WLL
+  B: leg 1.835 m,  0.87 t at 30.6°; side angle 18.3° -> shackle 90% of its WLL
+  C: leg 1.835 m,  0.87 t at 30.6°; side angle 18.3° -> shackle 90% of its WLL
+  D: leg 2.075 m,  0.59 t at 40.2°; side angle 16.2° -> shackle 92% of its WLL
+  tilt 0.15°; notes: []; problems: []
+
+4 points, plates turned to the middle  (hang 55 ms)
+  A: leg 2.072 m,  0.58 t at 40.0°; side angle  3.4° -> shackle 100% of its WLL
+  B: leg 1.832 m,  0.87 t at 30.1°; side angle  3.9° -> shackle 100% of its WLL
+  C: leg 1.832 m,  0.87 t at 30.1°; side angle  3.9° -> shackle 100% of its WLL
+  D: leg 2.072 m,  0.58 t at 40.0°; side angle  3.4° -> shackle 100% of its WLL
+  tilt 0.17°; notes: []; problems: []
+
+4 points at two heights (0.35 m step), equal legs 2.4 m  (hang 160 ms)
+  A: leg 2.400 m,  0.00 t at 31.7° SLACK; side angle 16.2° -> shackle 92% of its WLL
+  B: leg 2.400 m,  1.60 t at 22.3°; side angle 18.3° -> shackle 90% of its WLL
+  C: leg 2.400 m,  0.03 t at 26.1°; side angle 21.8° -> shackle 87% of its WLL
+  D: leg 2.400 m,  1.08 t at 34.3°; side angle 18.4° -> shackle 90% of its WLL
+  tilt 14.28°; notes: ['Leg A is slack: it carries nothing.', 'The load hangs tilted by 14.3°: its CoG is not under the middle of its lift points.']; problems: []
+
+4 points at two heights, lengths solved  (hang 84 ms)
+  A: leg 2.075 m,  0.00 t at 40.2° SLACK; side angle 16.2° -> shackle 92% of its WLL
+  B: leg 1.835 m,  1.57 t at 30.5°; side angle 18.3° -> shackle 90% of its WLL
+  C: leg 1.565 m,  0.31 t at 36.8°; side angle 21.8° -> shackle 87% of its WLL
+  D: leg 1.835 m,  1.16 t at 46.7°; side angle 18.4° -> shackle 90% of its WLL
+  tilt 0.93°; notes: ['Leg A is slack: it carries nothing.']; problems: []
+
+3 points (D left off)  (hang 63 ms)
+  A: leg 2.075 m,  1.18 t at 40.2°; side angle 16.2° -> shackle 92% of its WLL
+  B: leg 1.835 m,  0.35 t at 30.6°; side angle 18.3° -> shackle 90% of its WLL
+  C: leg 1.835 m,  1.39 t at 30.6°; side angle 18.3° -> shackle 90% of its WLL
+  tilt 0.14°; notes: []; problems: []
+
+2 points (A, C diagonal)  (hang 78 ms)
+  A: leg 2.075 m,  1.29 t at 40.0°; side angle 16.2° -> shackle 92% of its WLL
+  C: leg 1.835 m,  1.64 t at 30.3°; side angle 18.3° -> shackle 90% of its WLL
+  tilt 21.76°; notes: ['The load hangs tilted by 21.8°: its CoG is not under the middle of its lift points.']; problems: []
+
+fit on a thin plate with a big hole (60 mm, 12 mm plate), force 3 t:
+  3.25 t: [amber] A: the hole (60 mm) is 42 mm larger than the pin (18 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 42% of the jaw (28 mm) – spacers or cheek plates keep the shackle in line.
+  4.75 t: [amber] A: the hole (60 mm) is 39 mm larger than the pin (21 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 35% of the jaw (34 mm) – spacers or cheek plates keep the shackle in line.
+  6.5 t: [amber] A: the hole (60 mm) is 35 mm larger than the pin (25 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 30% of the jaw (40 mm) – spacers or cheek plates keep the shackle in line.
+  8.5 t: [amber] A: the hole (60 mm) is 31 mm larger than the pin (29 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 26% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.
+  9.5 t: [amber] A: the hole (60 mm) is 30 mm larger than the pin (30 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 25% of the jaw (48 mm) – spacers or cheek plates keep the shackle in line.
+  12 t: [amber] A: the hole (60 mm) is 26 mm larger than the pin (34 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 22% of the jaw (54 mm) – spacers or cheek plates keep the shackle in line.
+  13.5 t: [amber] A: the hole (60 mm) is 24 mm larger than the pin (36 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 21% of the jaw (58 mm) – spacers or cheek plates keep the shackle in line.
+  17 t: [amber] A: the hole (60 mm) is 20 mm larger than the pin (40 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 19% of the jaw (65 mm) – spacers or cheek plates keep the shackle in line.
+  25 t: [amber] A: the hole (60 mm) is 11 mm larger than the pin (49 mm) – loose: a bigger shackle fits better.; [amber] A: the plate (12 mm) fills 15% of the jaw (78 mm) – spacers or cheek plates keep the shackle in line.
+  35 t: [amber] A: the plate (12 mm) fills 13% of the jaw (93 mm) – spacers or cheek plates keep the shackle in line.
+  55 t: [red] A: the pin (73 mm) does not go through the hole (60 mm) – a smaller shackle, or a bigger hole.; [amber] A: the plate (12 mm) fills 10% of the jaw (116 mm) – spacers or cheek plates keep the shackle in line.
+  -> 3.25 t

@@ -1,0 +1,12 @@
+150 links of 10 mm chain, one move of the joint + a scene update (mean of 30, this machine):
+  a) one object per link :    1.31 ms
+  b) one mesh rewritten  :    4.54 ms
+  c) Geometry Nodes      :    0.22 ms  (instances: 150)
+600 links of 10 mm chain, one move of the joint + a scene update (mean of 30, this machine):
+  a) one object per link :    5.41 ms
+  b) one mesh rewritten  :   20.69 ms
+  c) Geometry Nodes      :    0.30 ms  (instances: 600)
+2400 links of 10 mm chain, one move of the joint + a scene update (mean of 30, this machine):
+  a) one object per link :   21.02 ms
+  b) one mesh rewritten  :   90.09 ms
+  c) Geometry Nodes      :    0.32 ms  (instances: 2400)

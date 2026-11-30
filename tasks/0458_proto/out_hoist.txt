@@ -1,0 +1,28 @@
+CH-5 on a 6 t beam clamp lifts the 2.4 t skid B up to the portal beam A (4 legs, 1.9 m):
+  chain out 3.00 m: hook at 0.60 m, B's CoG at -1.17 m, slack chain 0.00 m, hang  79 ms; H1 49%; H2 42%
+  chain out 2.62 m: hook at 0.98 m, B's CoG at -0.79 m, slack chain 0.75 m, hang  84 ms; H1 49%; H2 42%
+  chain out 2.25 m: hook at 1.35 m, B's CoG at -0.42 m, slack chain 1.50 m, hang  82 ms; H1 49%; H2 42%
+  chain out 1.88 m: hook at 1.73 m, B's CoG at -0.04 m, slack chain 2.25 m, hang  84 ms; H1 49%; H2 42%
+  chain out 1.50 m: hook at 2.10 m, B's CoG at 0.33 m, slack chain 3.00 m, hang  84 ms; H1 49%; H2 42%
+  chain out 1.12 m: hook at 2.48 m, B's CoG at 0.71 m, slack chain 3.75 m, hang  71 ms; H1 49%; H2 42%
+  chain out 0.75 m: hook at 2.85 m, B's CoG at 1.08 m, slack chain 4.50 m, hang  51 ms; H1 49%; H2 42%
+
+tandem 2 x CH-2, suspension 1.6 m apart, CoG +0.00 m (solve 10 ms), tilt 0.0°:
+  Hoist 1: H1 Hoist CH-2 WLL: 61% (1.21 t on 2 t); H2 Support (beam clamp): 41% (1.23 t (load + hoist 21 kg) on 3 t); H3 Side pull: 129% (the load chain 7.7° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+  Hoist 2: H1 Hoist CH-2 WLL: 61% (1.21 t on 2 t); H2 Support (beam clamp): 41% (1.23 t (load + hoist 21 kg) on 3 t); H3 Side pull: 129% (the load chain 7.7° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+
+tandem 2 x CH-2, suspension 2 m apart, CoG +0.00 m (solve 10 ms), tilt 0.0°:
+  Hoist 1: H1 Hoist CH-2 WLL: 60% (1.20 t on 2 t); H2 Support (beam clamp): 41% (1.22 t (load + hoist 21 kg) on 3 t); H3 Side pull: 0% (the load chain 0.0° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+  Hoist 2: H1 Hoist CH-2 WLL: 60% (1.20 t on 2 t); H2 Support (beam clamp): 41% (1.22 t (load + hoist 21 kg) on 3 t); H3 Side pull: 0% (the load chain 0.0° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+
+tandem 2 x CH-2, suspension 2 m apart, CoG +0.25 m (solve 50 ms), tilt 0.0°:
+  Hoist 1: H1 Hoist CH-2 WLL: 45% (0.90 t on 2 t); H2 Support (beam clamp): 31% (0.92 t (load + hoist 21 kg) on 3 t); H3 Side pull: 0% (the load chain 0.0° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+  Hoist 2: H1 Hoist CH-2 WLL: 75% (1.50 t on 2 t); H2 Support (beam clamp): 51% (1.52 t (load + hoist 21 kg) on 3 t); H3 Side pull: 0% (the load chain 0.0° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+
+tandem 2 x CH-2, suspension 3 m apart, CoG +0.25 m (solve 66 ms), tilt 2.1°:
+  Hoist 1: H1 Hoist CH-2 WLL: 51% (1.01 t on 2 t); H2 Support (beam clamp): 34% (1.03 t (load + hoist 21 kg) on 3 t); H3 Side pull: 399% (the load chain 24.0° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+  Hoist 2: H1 Hoist CH-2 WLL: 77% (1.53 t on 2 t); H2 Support (beam clamp): 52% (1.55 t (load + hoist 21 kg) on 3 t); H3 Side pull: 260% (the load chain 15.6° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+
+tandem 2 x CH-2, suspension 4 m apart, CoG +0.00 m (solve 12 ms), tilt 0.0°:
+  Hoist 1: H1 Hoist CH-2 WLL: 81% (1.62 t on 2 t); H2 Support (beam clamp): 55% (1.65 t (load + hoist 21 kg) on 3 t); H3 Side pull: 707% (the load chain 42.4° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
+  Hoist 2: H1 Hoist CH-2 WLL: 81% (1.62 t on 2 t); H2 Support (beam clamp): 55% (1.65 t (load + hoist 21 kg) on 3 t); H3 Side pull: 707% (the load chain 42.4° out of plumb (app limit: amber from 3°, red above 6° – to be confirmed: makers say 'no side pull'))
