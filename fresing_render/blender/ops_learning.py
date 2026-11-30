@@ -310,8 +310,9 @@ class FRESING_OT_learn_project(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        return ("Opens a copy of this Fresing project in a new project (your open project is not changed: save it "
-                "first). The copy is yours: change it and save it where you like")
+        return ("Opens a copy of this Fresing project as a new file in Documents\\Fresing Render\\Learning projects (your "
+                "open project is not changed: save it first). The copy is yours: change it and save it with Ctrl+S; "
+                "opening a copy again makes another file")
 
     def execute(self, context):
         asset = next((a for a in learning.pack_projects() if a.id == self.project), None)
@@ -410,16 +411,6 @@ def draw_lessons(layout) -> None:
         sub = box.row()
         sub.active = False
         sub.label(text="      " + _clip(les.teaches, 96))
-    layout.separator()
-    row = layout.row()
-    row.label(text="More sample projects – View now; Show me and Build it yourself: lesson coming", icon="TIME")
-    flow = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
-    for set_id, ts in tour.SETS.items():
-        if set_id in lesson.LESSONS:
-            continue
-        cell = flow.row(align=True).split(factor=0.76, align=True)
-        cell.label(text=_clip(ts.title, 44))
-        cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
     projects = learning.pack_projects()                # task 0363: not drawn without the pack
     if projects:
         from ..core import assets_small
@@ -431,6 +422,16 @@ def draw_lessons(layout) -> None:
             split = row.split(factor=0.76, align=True)
             split.label(text=_clip(assets_small.title_of(a), 52), icon="FILE_BLEND")
             split.operator("fresing.learn_project", text="Open a copy", icon="FILE_FOLDER").project = a.id
+    head, body = layout.panel("fr_learn_more", default_closed=True)
+    head.label(text="More sample projects – View now; Show me and Build it yourself: lesson coming", icon="TIME")
+    if body is not None:
+        flow = body.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+        for set_id, ts in tour.SETS.items():
+            if set_id in lesson.LESSONS:
+                continue
+            cell = flow.row(align=True).split(factor=0.76, align=True)
+            cell.label(text=_clip(ts.title, 44))
+            cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
 
 
 class FRESING_OT_learn_window(bpy.types.Operator):
