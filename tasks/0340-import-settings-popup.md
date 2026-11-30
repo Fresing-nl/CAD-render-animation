@@ -286,9 +286,14 @@ the owner.
 
 **Tested and measured** (name the machine and the model):
 
+*6. The owner's answers (30 Nov, click box):* the rule – **"Yes, build it"**. His work model: steel parts are painted
+**sometimes in the part itself** (a standalone part, PT) and **sometimes in the assembly** (a welding part, WP, painted
+in its welding assembly; a PT sometimes painted in an assembly too) – both are cases A and B, both in the rule.
+Calibration export: **yes** – steps sent (m01–m09 one block per material "As Material", a01 an assembly with a copy
+painted in the assembly and a demoted sub-assembly painted as a whole, p01 the block painted as a whole part; AP214 +
+AP242). Paint look: **a choice in the popup, default the recommended one** (Paint, satin) – added to the popup.
+
 **Open points / follow-up tasks:**
-- Step 1 (30 Nov): waiting for the owner's OK on the rule, how his work model's steel parts are painted (part
-  appearance / in the assembly / faces), and one calibration export (one block per material "As Material", one block
-  with a part appearance, an assembly with one copy painted in the assembly; AP214 and AP242).
+- Step 2 started 30 Nov after the owner's OK; the calibration files fill the default-colour table when they come.
 - For the lead: the CAD-paint step is one new default rule in `core/rules.py` (after fasteners) with its own
   placeholder for the colour in words; 0287 keeps the other group names there. OK to add it in 0340?
