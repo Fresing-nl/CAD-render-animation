@@ -1872,7 +1872,10 @@ Good to know:
 - The round-part finishes use the round faces the STEP file has. A knob made of flat facets in CAD gets no
   knurl on them (the end faces still get their rings).
 - Tread plate, expanded metal and the grille are relief in the material: the plate's outline stays flat.
-  The see-through finishes show the part's back face through the holes.
+  The see-through finishes (grille, perforated, expanded) put their holes on the part's two large faces only –
+  the sides of a plate stay solid. On a thick part (a vent or speaker grille drawn as a solid plate) you see
+  straight through the holes of the face you look at; a thin sheet also shows its back face's holes, as a
+  real sheet does at an angle.
 - In the **web 3D model** the fine finishes (knurls, spun, blasted, VDI, fabric, carbon, perlage …) are exported
   as their average colour and shine; the coarser ones (tread plate, perforated, expanded, hammertone, spangle,
   leather, scraped …) as a texture.

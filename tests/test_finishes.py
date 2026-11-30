@@ -277,6 +277,17 @@ def test_face_data_on_the_test_model_copies_share_it(board):
     assert (k == 3).any() and (k == -3).any()
     plate = parts["PLATE TREAD"][0].data                           # a box pattern needs no face data
     assert not finishes.has_faces(plate)
+    # task 0432: the see-through ones know their sheet – the 1 mm grille disc: top and bottom 1 mm through, its
+    # round side an edge (no holes); the 3 mm perforated plate: its four sides
+    for name, thick in (("DISC GRILLE", 0.001), ("PLATE PERFORATED", 0.003)):
+        me = parts[name][0].data
+        assert finishes.has_faces(me), name
+        t = _attr(me, "fr_sht")
+        nz = np.empty(len(me.polygons) * 3)
+        me.polygons.foreach_get("normal", nz)
+        z = np.abs(nz.reshape(-1, 3)[:, 2])
+        assert np.allclose(t[z > 0.999], thick, atol=2e-5), name
+        assert (t[z < 0.01] == -1).all(), name                     # the sides (a chamfer may count as the sheet)
     # face data taken off (an older project): giving the parts their materials again writes it
     sh = parts["SHAFT FACED"][0]
     assert finishes.has_faces(sh.data)
@@ -379,3 +390,24 @@ def test_a_tile_finish_bakes_its_pattern_at_full_detail(blender):
     finally:
         baker.close()
         bpy.data.scenes.remove(sc)
+
+
+def test_sheet_faces_holes_only_on_the_sheet():
+    """Task 0432: a 40 x 20 x 40 mm plate – front and back 20 mm through, the four sides 40 mm: the sides are edges."""
+    t = np.array([0.02, 0.02, 0.04, 0.04, 0.04, 0.04])
+    a = np.array([16e-4, 16e-4, 8e-4, 8e-4, 8e-4, 8e-4])
+    got = fc.sheet_faces(t, a)
+    assert np.allclose(got, [0.02, 0.02, -1, -1, -1, -1])
+    # a 1 mm sheet with a few narrow 0.6 mm lips: the lips do not set the reference (area-weighted quantile)
+    t = np.array([0.001] * 4 + [0.0006] * 2 + [0.04] * 4)
+    a = np.array([4e-4] * 4 + [1e-7] * 2 + [4e-5] * 4)
+    got = fc.sheet_faces(t, a)
+    assert np.allclose(got[:4], 0.001) and (got[6:] == -1).all()
+    # an open sheet (nothing behind any face) and nothing at all: kept as it is (the old look)
+    assert np.allclose(fc.sheet_faces([0.0, 0.0], [1.0, 1.0]), 0.0)
+    assert fc.sheet_faces([], []).size == 0
+    # a cube: every face the same – all sheet
+    assert (fc.sheet_faces([0.01] * 6, [1e-4] * 6) == 0.01).all()
+    # the see-through finishes write face data, the others with a box pattern do not
+    assert fc.needs_faces("grille") and fc.needs_faces("perforated") and fc.needs_faces("expanded")
+    assert not fc.needs_faces("tread") and not fc.needs_faces("crosshatch")

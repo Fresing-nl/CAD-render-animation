@@ -1037,7 +1037,8 @@ def looks_marine(ctx):
 
 @line("looks.finishes", "Finishes: knurls, spun, plates, blasted, grains", "0.2.229",
       what="The finishes test model (23 sample parts and a headphone-like set) with every finish: a knurled knob gets "
-           "its face data (its round face, a whole number of teeth, its end faces), the far-away fade follows the "
+           "its face data (its round face, a whole number of teeth, its end faces), the grille disc has holes on its "
+           "faces and none on its round side, the far-away fade follows the "
            "camera; a close-up of the headset's right-hand cup rendered small (processor, draft): judge the knurled "
            "knob, the spun cap, the blue cross-hatch cup and the leather cushion")
 def looks_finishes(ctx):
@@ -1061,6 +1062,12 @@ def looks_finishes(ctx):
     _check((k == 1).any() and (k == 2).any(), "the knob's round face or its end faces were not found")
     radius = float(np.median(r[k == 1]))
     _check(abs(radius - 0.010) < 0.0003, f"the knob's round face has radius {radius * 1000:.2f} mm, not 10 mm")
+    grille = parts["DISC GRILLE"].data                     # task 0432: holes on its 1 mm faces, none on its round side
+    _check(finishes.has_faces(grille), "the grille disc has no face data")
+    t = np.empty(len(grille.polygons), np.float32)
+    grille.attributes["fr_sht"].data.foreach_get("value", t)
+    _check((t == -1).any() and (np.abs(t - 0.001) < 3e-5).any(),
+           "the grille disc's 1 mm faces and its round side were not told apart (holes on its side)")
     cam = tour.marine_camera(scene, 0.0, name="Finishes close-up")
     from mathutils import Vector
     knob_ob = next(ob for ob in build.iter_parts(scene) if ob.get(build.PROP_NAME) == "HEADSET KNOB")
