@@ -1,6 +1,6 @@
 # 0384 – Move to the GitHub organization: prepare (findings, a ready branch, the transfer-day list)
 
-**Who:** worker · **Status:** done – prepared (branch pushed, unmerged until transfer day; the dry run waits for the organization) · **Branch:** `task/0384-github-org-move`
+**Who:** worker · **Status:** done – prepared (branch pushed, unmerged until transfer day). **Organization made 30 Nov evening as `Fresing-nl`** – the branch and `tasks/0384/` get the new name (lead's paste line); the dry run waits for `smholte/move-test` · **Branch:** `task/0384-github-org-move`
 **Started by:** lead, 30 Nov 2026 (owner 30 Nov 11:0x: GitHub organization on Team – 60 jobs of its own; House Planner's runs share the account's 40 today) · **Model:** Opus · effort Medium
 **Area:** findings in this file; a branch that changes every address of this repository (code, installer, workflows, site, docs, CLAUDE.md) – kept unmerged until transfer day; `tasks/0384/` for the dry-run notes.
 **Not:** `tests/data/` (pinned copies of other repositories – never edit them); other repositories' addresses (`house-scene-format`, `toolbox-format`, `house-planner`, `lead-post`, `fresing-render-vessel`, `fresing-assets-src`) – list them, change only the ones the owner's answers move; the lead post.
@@ -60,7 +60,7 @@ redirect (never make one); Actions secrets, settings and workflow ids – what m
 7. **Other repositories:** list every other repository this one names, and which of them the owner's answers move with
    it (the lead fills `Owner's answers` below before transfer day; today's answer: lead post and House Planner stay).
 
-**Owner's answers (lead fills in):** organization name: `Fresing` planned, **not made yet (30 Nov 13:2x)** ·
+**Owner's answers (lead fills in):** organization name: **`Fresing-nl`** – made by the owner 30 Nov evening (https://github.com/Fresing-nl; `Fresing` was taken by another user account – the owner may claim it later on the trademark, so keep the name in one place where the code allows, `core/repo.py` `OWNER`); it belongs to the business Fresing (KvK), **Team** plan, 1 seat; Pages address `https://fresing-nl.github.io/CAD-render-animation/` until a custom domain is chosen; `smholte/Fresing` (brand repository) is a different thing and keeps its name ·
 **repositories that move (owner 30 Nov 13:4x): this one, `toolbox-format` + `ToolBox`, `house-scene-format`,
 `fresing-render-vessel`** – the lead post and House Planner (`house-planner`, `house-planner-dev`) stay on `smholte`.
 The two formats are pinned by other projects (House Planner, ToolBox): list for each where this repository pins them
@@ -87,8 +87,8 @@ on transfer day, not merged before. Never push to `main` beyond `tasks/`.
 
 **What changed:**
 - **Prepared branch `task/0384-github-org-move`** (commit 68cf25e, `[skip ci]`, **unmerged** – merge only on transfer
-  day): 45 files. One place for the address: new `fresing_render/core/repo.py` – `OWNER = "Fresing"`, `REPO`,
-  `OLD_REPOS = ("smholte/CAD-render-animation",)`, `REPO_URL`, `PAGES_URL` (`https://fresing.github.io/CAD-render-animation/`;
+  day): 45 files. One place for the address: new `fresing_render/core/repo.py` – `OWNER = "Fresing-nl"`, `REPO`,
+  `OLD_REPOS = ("smholte/CAD-render-animation",)`, `REPO_URL`, `PAGES_URL` (`https://fresing-nl.github.io/CAD-render-animation/`;
   a custom domain = this one line), `DOCS_URL`, `is_ours(url)`. `core/updates.py`, `installed_apps.py`, `toolbox.py`,
   `about.py`, `blender/learning.py`, `blender/ui.py` take their addresses from it; the tools (`ci_precheck`,
   `ci_status`, `ci_usage`, `build_site`, `make_site_projects`, `make_test_stress`, `assets_check`,
@@ -96,7 +96,7 @@ on transfer day, not merged before. Never push to `main` beyond `tasks/`.
   and the new address as ours (`is_ours`); `assets_check` accepts an assets pin written with the old address. The
   rest (installer `.ps1`, `ci_windows_install.ps1`, workflows' comments, README, SECURITY, CONTRIBUTING, issue form,
   docs incl. both byte copies in `fresing_render/licenses/`, site files, render kit, CLAUDE.md) by text:
-  `smholte/CAD-render-animation` → `Fresing/…`, `smholte.github.io/CAD-render-animation` → `fresing.github.io/…`,
+  `smholte/CAD-render-animation` → `Fresing-nl/…`, `smholte.github.io/CAD-render-animation` → `fresing-nl.github.io/…`,
   and the repositories that move with it (`house-scene-format`, `toolbox-format`, `fresing-render-vessel`).
   New tests: `test_release_page_for_the_old_and_new_address`, `test_a_pin_from_before_the_move_is_good`.
 - **On `main`** (this push, `[skip ci]`, `tasks/` only): this report, `tasks/0384/dry-run.md` (the dry run's steps),
@@ -154,7 +154,7 @@ addresses (test added).
 
 ### 3. The landing page
 
-New address `https://fresing.github.io/CAD-render-animation/` (Pages lower-cases the organization). The old address
+New address `https://fresing-nl.github.io/CAD-render-animation/` (Pages lower-cases the organization). The old address
 stops at the transfer. Plan: the owner's **user site** `smholte/smholte.github.io` (make it if it does not exist)
 serves `CAD-render-animation/index.html` = `tasks/0384/redirect/index.html` (meta refresh + script that keeps the
 sub-page, e.g. `/install/`, + a plain link) and the same file as its root `404.html` for the sub-pages. A user-site
@@ -162,7 +162,7 @@ folder is served once no project site of that name exists (from memory; checked 
 that `smholte.github.io/house-planner/` keeps working). The user site must get **no** custom domain (it would carry
 every `smholte` project site with it). **Custom domain** (open choice, owner + lead): `render.fresing.nl` would make the
 address independent of any account; the branch then changes one line, `PAGES_URL` in `core/repo.py`, plus the domain
-in Settings → Pages and one DNS CNAME (`render` → `fresing.github.io`); dry run C2 has the steps. Either way the
+in Settings → Pages and one DNS CNAME (`render` → `fresing-nl.github.io`); dry run C2 has the steps. Either way the
 branch works.
 
 ### 4. Dry run
@@ -181,6 +181,10 @@ worker merges `main` in (conflicts are only address lines; then `git grep -n -i 
 ':!tasks/' ':!CHANGELOG.md' ':!TASKS.md'` must list only the "leave" rows above), runs it with `[full run]` and
 releases it the normal way.
 
+Renamed to Fresing-nl (30 Nov evening, branch commit 0d0e296), 402 tests passed (the same 10 files + a new test that the
+installer's fixed addresses equal `core/repo.py`); `python3 -I tools/ci_precheck.py` OK. Found and fixed: my first
+rename had also turned the two "old address" tests' `smholte/` into the new address – they test `smholte/` again.
+
 ### 6. The transfer-day list
 
 **Before**
@@ -189,23 +193,23 @@ releases it the normal way.
 2. **Owner:** tells the sessions still running (ideally ≤ 3, none in its claim/merge steps): "Push your branch now and
    stop; continue in a new session after the move." Check (lead): every running task's branch has a push from the last
    hour (`git for-each-ref --sort=-committerdate refs/remotes/origin`).
-3. **Owner:** the organization `Fresing` exists on **Team**, and the dry run (`tasks/0384/dry-run.md`) is done and
+3. **Owner:** the organization `Fresing-nl` exists on **Team** (made 30 Nov), and the dry run (`tasks/0384/dry-run.md`) is done and
    green. Check: section D of the dry run filled in.
 
 **The transfer**
 4. **Owner:** github.com/smholte/CAD-render-animation → **Settings** → bottom **Danger Zone** → **Transfer** →
-   `Fresing` → type the name → **I understand, transfer this repository**. Then the same for `house-scene-format`,
+   `Fresing-nl` → type the name → **I understand, transfer this repository**. Then the same for `house-scene-format`,
    `toolbox-format`, `ToolBox`, `fresing-render-vessel` (one at a time). Check: github.com/smholte/CAD-render-animation
-   opens github.com/Fresing/CAD-render-animation. **Never make a new repository with an old name under `smholte`.**
+   opens github.com/Fresing-nl/CAD-render-animation. **Never make a new repository with an old name under `smholte`.**
 
 **Right after**
-5. **Owner:** github.com/organizations/Fresing/settings/installations → **Claude** → **Configure** → **All
-   repositories** → **Save**. Check: a new web session on `Fresing/CAD-render-animation` can push its branch.
-6. **Owner:** claude.ai/code → environment **"CAD-render-animation"** → its repository: pick `Fresing/CAD-render-animation`
+5. **Owner:** github.com/organizations/Fresing-nl/settings/installations → **Claude** → **Configure** → **All
+   repositories** → **Save**. Check: a new web session on `Fresing-nl/CAD-render-animation` can push its branch.
+6. **Owner:** claude.ai/code → environment **"CAD-render-animation"** → its repository: pick `Fresing-nl/CAD-render-animation`
    (and the private vessel / format repositories where an environment names them); network list unchanged
    (`download.blender.org`). Check: a new session's `git remote -v` names `Fresing/…`, `tools/web_setup.sh` ends "ready".
 7. **Owner:** repository → **Settings** → **Pages** → Source **GitHub Actions** (if it is not still set); then
-   **Actions** → **Landing page** → **Run workflow**. Check: https://fresing.github.io/CAD-render-animation/ shows the page.
+   **Actions** → **Landing page** → **Run workflow**. Check: https://fresing-nl.github.io/CAD-render-animation/ shows the page.
 8. **Owner:** **Settings** → **Secrets and variables** → **Actions**: `ASSETS_SRC_DEPLOY_KEY` still listed (repository
    secrets should move with it – dry run C3 #9); if not, add it again (`docs/ASSETS-RELEASE.md` step 3). **Settings** →
    **Environments**: `github-pages` there. Organization → **Settings** → **Actions** → **General**: allow all actions
@@ -216,18 +220,18 @@ releases it the normal way.
    https://smholte.github.io/CAD-render-animation/install/ lands on the new install page.
 10. **Worker** (Opus · Medium, start sentence from the lead): merges `main` into `task/0384-github-org-move`, renames
     nothing else, pushes `[full run]`, claims a version, catch-up, fast-forward, release – the normal path. Check: the
-    release `v0.2.NN` on `github.com/Fresing/CAD-render-animation/releases`, its `index.json` names `Fresing/…`, the run's
+    release `v0.2.NN` on `github.com/Fresing-nl/CAD-render-animation/releases`, its `index.json` names `Fresing/…`, the run's
     precheck "Width" line shows the organization's own slots (60 on Team – compare `ci_usage.py` after a few runs; the
     precheck's 40-job assumption, `ci_precheck.share`, is a follow-up for 0385).
 11. **Worker** (same): `curl -sIL https://github.com/smholte/CAD-render-animation/releases/latest/download/index.json`
     ends in 200 with the new version; the zip from it has the listed sha256. Write it in this file.
 12. **Lead:** a line in the lead post to the House Planner and ToolBox leads: the formats are now
-    `Fresing/house-scene-format` and `Fresing/toolbox-format` (tags unchanged; their old addresses redirect; they
+    `Fresing-nl/house-scene-format` and `Fresing-nl/toolbox-format` (tags unchanged; their old addresses redirect; they
     should update any pin that names the address – their repositories are not readable from here, so the lead asks
     them); the Fresing Render page moved. Also tell the House Planner lead that `smholte.github.io/house-planner/`
     must keep working (the user-site change of step 9 must not touch it).
 13. **Lead:** CLAUDE.md is changed by the branch; the lead's own progress note and start sentences use
-    `github.com/Fresing/CAD-render-animation` from now on.
+    `github.com/Fresing-nl/CAD-render-animation` from now on.
 14. **Owner, on his PC:** open Fresing Render (still the old version, old address) → **Update available** → **Update
     now**. Check: it installs the new version; Fresing > About shows it. This proves step 11 on Windows.
 15. Then **0385** (clean-up: the redirect page's lifetime, old notes, the precheck's job-slot numbers, anything left).
@@ -251,8 +255,8 @@ session, so points 2–4 are from memory and the code, to be proven by the dry r
 **Runs:** none (`[skip ci]`)
 
 **Owner's to-do:**
-1. Make the organization: github.com → your picture → **Your organizations** → **New organization** → **Team** → name
-   `Fresing` (or tell the lead another name – one line in the branch changes).
+1. ~~Make the organization~~ – done 30 Nov evening as `Fresing-nl` (a later rename to `Fresing` = `OWNER` in
+   `core/repo.py` + the same text rename on the branch).
 2. Make `smholte/move-test` (Public, with a README) and say "move-test is made" in a worker chat on this task
    (`… and continue task 0384`): it runs `tasks/0384/dry-run.md` with you (you click Transfer and the Claude app
    access when it says so).

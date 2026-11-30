@@ -74,6 +74,7 @@ YARN, BAND = "fr_cable_yarn", "fr_cable_band"                       # served cab
 YARN_RGB, BAND_RGB = "fr_cable_yarn_rgb", "fr_cable_band_rgb"
 #: every property a look writes on a cable object (a spool's rope copies them, a cable that stops being one loses them)
 PROPS = (LOOK, YARN, BAND, YARN_RGB, BAND_RGB)
+BLACK_MIN = 1e-6                                                      # a served cable's black stays given (task 0426)
 
 #: most stripes round a cable (a stripe almost along the cable would need endlessly many)
 STARTS_MAX = 64
@@ -322,15 +323,16 @@ def served_props(diameter: float = 0.0, distance: float = 0.0, width: float | No
     look = look_values("SERVED", dia, distance, 0.0, width)
     n = yarn_starts(dia, yp, pick(lay_angle, "lay_angle"))
     cnt = int(d["count"] if count is None else count)
-    lin = lambda c: [float(v) for v in c[:3]]                          # noqa: E731
+    # a pure black colour would read as "missing = the library's" in the nodes: 1e-6 a channel instead (task 0426)
+    lin = lambda c: ([BLACK_MIN] * 3 if sum(float(v) ** 2 for v in c[:3]) <= 1e-12 else [float(v) for v in c[:3]])  # noqa: E731
     from ..core import ral
     return {LOOK: look,
             YARN: [yp, float(n), 0.5 * dia, min(1.0, max(0.0, pick(wear, "wear")))],
             BAND: [float(1 if cnt <= 1 else 2), max(0.0, pick(gap, "gap")),
                    min(1.0, max(0.0, pick(band_wear, "band_wear"))),
                    float(max(-1, min(1, int(d["band_starts"] if band_starts is None else band_starts))))],
-            YARN_RGB: lin(yarn_rgb) if yarn_rgb is not None else [ral.srgb_to_linear(c) for c in d["yarn"]],
-            BAND_RGB: lin(band_rgb) if band_rgb is not None else [ral.srgb_to_linear(c) for c in d["band"]]}
+            YARN_RGB: lin(yarn_rgb) if yarn_rgb is not None else lin([ral.srgb_to_linear(c) for c in d["yarn"]]),
+            BAND_RGB: lin(band_rgb) if band_rgb is not None else lin([ral.srgb_to_linear(c) for c in d["band"]])}
 
 
 def yarn_starts(diameter: float, yarn_pitch: float, angle: float) -> int:

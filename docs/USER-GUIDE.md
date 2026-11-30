@@ -989,8 +989,10 @@ From your [learning list](#learning-list) (**Show me**, **Build**) and from the 
 ### Fresing projects
 
 When the **Fresing assets pack** is installed, the Learn window ends with a list **Fresing projects**: projects Fresing made
-to learn from, each with an **Open a copy** button. It opens a **copy** of the project as a new project – the file in the pack
-is never opened or changed, so change the copy as you like and save it where you want. Save your open project first: the
+to learn from, each with an **Open a copy** button. The list sits right under the lessons; the long list of other sample
+projects below it is folded (click its title to open it). **Open a copy** makes a **new file** in *Documents\Fresing Render\Learning projects*
+and opens it – the file in the pack is never opened or changed. Change the copy and save it (Ctrl+S) as you like: opening
+a copy again makes another file ("… (2)"), it never writes over the one you saved. Save your open project first: the
 copy replaces it.
 
 Without the pack (or with the pack switched off in the settings) the list is not there, and everything else in the Learn
@@ -1819,6 +1821,9 @@ own: drag it anywhere (also onto a second screen); it stays open while you work 
 always works on the group picked in 3 Looks (its name is in the window's title): pick another group in 3 Looks and
 the window follows, so you can walk through the groups with the window open.
 
+- **The names** read whole: a name too long for one line goes on a second line (both lines are the same button), and
+  no two buttons read the same. In a narrow panel the cells get wider instead of the names shorter. Point at a
+  name to see its full name and what the material is.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
@@ -1945,7 +1950,10 @@ Good to know:
 - The round-part finishes use the round faces the STEP file has. A knob made of flat facets in CAD gets no
   knurl on them (the end faces still get their rings).
 - Tread plate, expanded metal and the grille are relief in the material: the plate's outline stays flat.
-  The see-through finishes show the part's back face through the holes.
+  The see-through finishes (grille, perforated, expanded) put their holes on the part's two large faces only –
+  the sides of a plate stay solid. On a thick part (a vent or speaker grille drawn as a solid plate) you see
+  straight through the holes of the face you look at; a thin sheet also shows its back face's holes, as a
+  real sheet does at an angle.
 - In the **web 3D model** the fine finishes (knurls, spun, blasted, VDI, fabric, carbon, perlage …) are exported
   as their average colour and shine; the coarser ones (tread plate, perforated, expanded, hammertone, spangle,
   leather, scraped …) as a texture.
@@ -2937,8 +2945,8 @@ A drag chain the app draws (drawn with **Draw drag chain**, or a CAD chain that 
 - **Half-open chain** – a lid on the outside of the bend, crossbars on the inside.
 - **Steel chain** – steel side plates with round crossbar tubes, for heavy duty.
 
-Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 25 x 50": inside height
-x inside width, in mm) sets the link's width, height and length and the bend radius nearest the one it has; the
+Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 50 x 25": inside width
+x inside height, in mm, as everywhere else in the app) sets the link's width, height and length and the bend radius nearest the one it has; the
 number of links changes so the chain keeps its length. A drawn chain keeps a bend no bigger than half the gap
 between its brackets (a bigger one could not come back to the moving bracket). A drawn chain starts as an open chain
 of the nearest size.
@@ -3006,7 +3014,10 @@ the new cable: no extra joint is made, and everything that follows it follows th
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
 straight nor one round bend – a spline or a coil with a pitch, as an Inventor sweep can have – is read as a row of short
-bends that keep to it (before 0.2.271 such a cable was refused). It makes a joint
+bends that keep to it (before 0.2.271 such a cable was refused). A centreline with a little roughness – a spline
+exported with some noise, a cable part imported at **Draft** – is read again from a smoothed copy of its middle line
+(before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
+part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
 sheave that already has a joint of your own keeps it. **Two cables over one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
@@ -3259,8 +3270,11 @@ reads the place at that frame again, so a changed motion is taken along.
 
 **A chute or quadrant lying flat.** A quadrant tipped flat over the seabed holds the cable in its gutter: the cable
 goes round to the gutter's end that points the way it lies on the seabed and leaves there, in a bend of the gutter's
-radius down to the seabed. Lowered so close that a whole bend no longer fits, the bend turns only as far as fits and
-the cable lies on the seabed from there – it never kinks at the gutter or curls into the seabed.
+radius down to the seabed. Lowered so close that a whole bend no longer fits, the cable comes onto the seabed in
+one smooth S: it bends down, levels out on the seabed and turns there the way it lies on – it never kinks at the
+gutter, folds at the seabed or curls into it (before 0.2.NEXT it stopped where it reached the seabed and folded
+there) – a slack cable piling up under the gutter too. Where the cable comes to touch the gutter, or the gutter comes up out of the
+seabed, while it tips through flat, the cable moves over in a few frames (about 1 s) instead of jumping.
 
 **Rollers and sheaves the cable has left stand still.** A roller or sheave that turns with the cable's speed turns
 only while the drawn cable touches it: one the cable has lifted off, runs past or no longer reaches stands still for
@@ -4122,6 +4136,10 @@ next to its field (**Reverse**).
   axis' maximum acceleration in mm per second² (LinuxCNC's `MAX_ACCELERATION`; the rotary axes' in °/s² are under
   Rotary axes). Projects made before this setting came keep it off, so their timing stays as it was, until you
   tick it.
+- **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
+  changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
+  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
+  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
@@ -4905,6 +4923,20 @@ your PC.
   Planner is told where.
 - Fresing Render checks each file before it opens it (its name, its size, and by its content that it really is a house
   or a STEP file). Anything else is refused with a reason, which the sender shows; the panel shows one line about it.
+- If House Planner is not reachable for a moment when the bake is done (another program holds its files), the panel
+  says **Sending the bake back to House Planner …** and Fresing Render sends it by itself a few seconds later; the
+  package waits in `Documents\Fresing Render\House bakes\Waiting to be sent` meanwhile. After half an hour it is
+  kept in `House bakes` instead and House Planner is told where.
+- **Update both on the same day.** House Planner and Fresing Render must use the same version of the Toolbox folder
+  (today 0.2). When House Planner (or another Toolbox tool) is newer, the panel and the status bar say **The other
+  Toolbox tools are newer than this Fresing Render – update Fresing Render to take houses from House Planner again**:
+  update Fresing Render (Fresing > Check for updates, then Update now). A house an older House Planner sent is refused with "written by an
+  older tool": update House Planner and send it again.
+- **In the Client view** no house is taken: the panel says **Leave the Client view to bake the house waiting**. Pick
+  another workspace in the **Workspace** row at the top of the side panel, then Bake now.
+- Two Fresing Render windows open at once never take the same house: the one that took it keeps it. If that one is
+  closed, the other takes the house over after about 5 minutes (a bake that was running then ends as "Fresing Render
+  was closed while it worked on this"; send it again from House Planner).
 - Until House Planner can send houses, `tools/toolbox_send.py <file.hpscene>` (in the source repository) sends one the
   same way. The Learning hub's stop "A house arrives by itself" uses a Toolbox folder of its own next to the tour.
 
@@ -5563,7 +5595,7 @@ axis that moves allows (its **accel.**); on an arc it goes no faster than √(ac
 **G61** / **G61.1** stops at every corner; **G64** (the default) slows down at a corner only as much as its angle
 needs – a line cut into many short pieces runs straight through, a sharp corner is taken slowly, turning back
 stops – and **G64 P** (a tolerance) slows down more at corners, as on the machine. Before and after a dwell, a tool
-change or a pause the machine stops. The head visibly speeds up and slows down in the video, and the milling, chips,
+change, a pause or a spindle run-up (**Spindle run-up**, every M3 / M4 / speed change) the machine stops. The head visibly speeds up and slows down in the video, and the milling, chips,
 coolant and tool marks follow it. This is close to LinuxCNC but not its exact planner (no jerk limit, corners not
 rounded off in the picture): time one program on your machine and compare with the step's time.
 
@@ -5902,7 +5934,8 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
    real video with **Preview** or **Final**.
 3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
    how long the whole video will take. The test frame is kept, so you can check the look.
-4. **Render animation** puts the video in 7 Render queue and starts the queue.
+4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay
+   waiting (**Start queue** renders them all).
 
 <a id="trails"></a>
 **Trail lines: the path of a point**

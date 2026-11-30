@@ -12,7 +12,9 @@ from the part itself:
   when its mesh changed (a model update). Read with an Attribute node (Geometry), Cycles and EEVEE.
 * **The part's own box axes** (cross-hatch, fabric, grille, tread plate, perforated, expanded, scraped ways): a box
   projection in object space; flat sheet patterns take the face's main direction only (one projection: a third of
-  the work), shell patterns blend the three on curved faces.
+  the work), shell patterns blend the three on curved faces. The see-through ones (grille, perforated, expanded)
+  also read ``fr_sht`` (task 0432, ``through`` + ``core.sheet_faces``): the part's thickness through each face, -1
+  on its edge faces – holes only on the sheet, and a thick sheet's back face clear.
 * **Nothing** (blasted, hammertone, wrinkle, anti-skid, VDI, leather, spangle, as-cast, soft-touch): a 3-D grain in
   object space. Grains finer than ~0.3 mm use noise (cheap); Voronoi only where its cells are big enough to see.
 
@@ -39,7 +41,7 @@ from .materials import _Nodes
 
 #: what the mesh's face data was written from (``signature``: a model update that changes the part: written again)
 FX_COUNT = "fr_fx_n"
-FX_NAMES = ("fr_fx_o", "fr_fx_d", "fr_fx_r", "fr_fx_k", "fr_cw_a", "fr_cw_b")
+FX_NAMES = ("fr_fx_o", "fr_fx_d", "fr_fx_r", "fr_fx_k", "fr_cw_a", "fr_cw_b", "fr_sht")
 #: FACE attributes read as vectors (the others as numbers)
 FX_VECTORS = ("fr_fx_o", "fr_fx_d", "fr_cw_a", "fr_cw_b")
 #: on a finish material: the finish id, its settings key and its numbers for the web model (JSON)
@@ -77,8 +79,10 @@ def prepare_faces(me) -> dict:
                                   list(me.get("fr_face_starts", [])), me.get(materials.AX_CENTRE),
                                   me.get(materials.AX_ROUND))
     wa, wb = core.weave_frames(co, tri, o, d, r, k, list(me.get("fr_face_starts", [])))     # task 0318: carbon
+    sht = core.sheet_faces(*through(me))                                                    # task 0432: see-through
     for name, arr, kind in (("fr_fx_o", o, "FLOAT_VECTOR"), ("fr_fx_d", d, "FLOAT_VECTOR"), ("fr_fx_r", r, "FLOAT"),
-                            ("fr_fx_k", k, "FLOAT"), ("fr_cw_a", wa, "FLOAT_VECTOR"), ("fr_cw_b", wb, "FLOAT_VECTOR")):
+                            ("fr_fx_k", k, "FLOAT"), ("fr_cw_a", wa, "FLOAT_VECTOR"), ("fr_cw_b", wb, "FLOAT_VECTOR"),
+                            ("fr_sht", sht, "FLOAT")):
         at = me.attributes.get(name)
         if at is not None and (at.domain != "FACE" or at.data_type != kind):
             me.attributes.remove(at)
@@ -89,6 +93,40 @@ def prepare_faces(me) -> dict:
     me[FX_COUNT] = signature(me)
     return {"round": int((k == 1).sum()), "bore": int((k == -1).sum()), "end": int((k == 2).sum()),
             "sphere": int((np.abs(k) == 3).sum()), "other": int((k == 0).sum())}
+
+
+def through(me):
+    """Per face: how thick the part is straight through it (a ray from the face's middle inwards, against its
+    normal, to the next face; 0 = nothing behind it) and its area. Task 0432: the see-through finishes put holes
+    only on the sheet's faces and draw a thick sheet's back face clear."""
+    import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    P = len(me.polygons)
+    area = np.empty(P, np.float64)
+    me.polygons.foreach_get("area", area)
+    thick = np.zeros(P, np.float64)
+    if not P:
+        return thick, area
+    cen = np.empty(P * 3, np.float64)
+    me.polygons.foreach_get("center", cen)
+    nrm = np.empty(P * 3, np.float64)
+    me.polygons.foreach_get("normal", nrm)
+    cen, nrm = cen.reshape(-1, 3), nrm.reshape(-1, 3)
+    co = np.empty(len(me.vertices) * 3, np.float64)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    mid = co.mean(axis=0) if len(co) else np.zeros(3)
+    size = float(np.ptp(co, axis=0).max()) if len(co) else 0.0
+    eps = max(size * 1e-6, 1e-7)
+    # the tree round the mesh's own centre (32-bit numbers: CLAUDE.md, the clash check's BVH)
+    tree = BVHTree.FromPolygons([Vector(v) for v in co - mid], [tuple(p.vertices) for p in me.polygons])
+    org = cen - mid - nrm * eps
+    for i in range(P):
+        loc, _n, _idx, dist = tree.ray_cast(Vector(org[i]), Vector(-nrm[i]))
+        if loc is not None:
+            thick[i] = dist + eps
+    return thick, area
 
 
 def signature(me) -> str:
@@ -478,6 +516,22 @@ def _hex_dist(b: F, u, v, p: float):
     return b.math("MINIMUM", dd, d2)
 
 
+def _sheet(b: F, alpha, height, size: float):
+    """Task 0432, a see-through finish on a part that has a thickness: no holes on its edge faces (``fr_sht`` < 0:
+    the sides of a plate), and a sheet thicker than ``core.THICK_HOLES`` x ``size`` draws its back faces clear – one
+    grid of holes, the one on the face you look at, no moiré of the front and back grids; edge faces seen from
+    inside are clear too. A mesh without the data
+    (0 everywhere) keeps the old look. Returns (alpha, height)."""
+    t = b.gattr("fr_sht")
+    edge = b.math("LESS_THAN", t, -0.5)
+    back = b.node("ShaderNodeNewGeometry").outputs["Backfacing"]
+    # seen from inside (through a hole of the front) an edge face is clear too: else a dark band along the side
+    thick = b.math("MAXIMUM", b.math("GREATER_THAN", t, core.THICK_HOLES * float(size)), edge)
+    clear = b.math("MULTIPLY", back, thick)
+    alpha = b.math("MULTIPLY", b.math("MAXIMUM", alpha, edge), b.math("SUBTRACT", 1.0, clear))
+    return alpha, b.math("MULTIPLY", height, b.math("SUBTRACT", 1.0, edge))
+
+
 def grille(b: F, s: dict):
     """A fine plastic grille: round holes on a 60° grid, see-through; far away its open share."""
     p, rh = s["pitch"], s["hole"] / 2
@@ -485,7 +539,8 @@ def grille(b: F, s: dict):
     vis = b.lod(p, 2.0, 5.0)
     solid = b.smooth(dist, rh * 0.92, rh * 1.08)                   # 0 in a hole
     alpha = b.mix("FLOAT", vis, 1.0 - core.open_share("grille", {"size": s["hole"]}), solid)
-    return dict(alpha=alpha, normal=b.bump(b.math("MULTIPLY", solid, vis), 0.0003))
+    alpha, h = _sheet(b, alpha, b.math("MULTIPLY", solid, vis), s["hole"])
+    return dict(alpha=alpha, normal=b.bump(h, 0.0003))
 
 
 def perforated(b: F, s: dict):
@@ -509,7 +564,8 @@ def perforated(b: F, s: dict):
     share = (math.pi * rh * rh + (slot - 2 * rh) * 2 * rh) / ((slot + p) * p) if slot else \
         math.pi * rh * rh / (p * p * math.sqrt(3) / 2)
     alpha = b.mix("FLOAT", vis, 1.0 - share, solid)
-    return dict(alpha=alpha, normal=b.bump(b.math("MULTIPLY", solid, vis), rh * 0.15))
+    alpha, h = _sheet(b, alpha, b.math("MULTIPLY", solid, vis), s["hole"])
+    return dict(alpha=alpha, normal=b.bump(h, rh * 0.15))
 
 
 def expanded(b: F, s: dict):
@@ -531,6 +587,7 @@ def expanded(b: F, s: dict):
     alpha = b.mix("FLOAT", vis, 1.0 - (1.0 - share) ** 2, edge)
     slope = b.math("MULTIPLY", b.math("MULTIPLY", b.math("DIVIDE", b.math("SUBTRACT", m, 1.0 - share), share), edge),
                    vis)
+    alpha, slope = _sheet(b, alpha, slope, SW)
     return dict(alpha=alpha, normal=b.bump(slope, st * 0.8))
 
 

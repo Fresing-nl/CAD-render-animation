@@ -250,3 +250,21 @@ def test_the_splash_box_wraps_its_lines_to_the_splash_width():
     for line in welcome.WELCOME_TEXT(3):
         assert all(len(p) <= welcome.SPLASH_WIDTH for p in textwrap.wrap(line, welcome.SPLASH_WIDTH))
     assert welcome.SPLASH_WIDTH <= 56
+
+
+def test_the_splash_summary_keeps_a_number_with_its_word():
+    """Task 0426 (hunt 10 row 25): "11 changed" never splits over two lines in the splash's box."""
+    bpy = pytest.importorskip("bpy")
+    from fresing_render.blender import welcome
+
+    class Lay:
+        def __init__(self):
+            self.lines = []
+
+        def label(self, text="", icon="NONE"):
+            self.lines.append(text)
+
+    lay = Lay()
+    welcome._lines(lay, "3 new functions, 11 better, 1 new test model, 11 changed", welcome.SPLASH_WIDTH, keep_numbers=True)
+    assert lay.lines[-1].replace(" ", " ") == "11 changed" or all(" " in x for x in lay.lines[-1:])
+    assert not any(x.rstrip().endswith(("11", "1", "3")) for x in lay.lines)
