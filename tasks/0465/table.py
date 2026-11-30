@@ -32,7 +32,7 @@ ROWS = [  # (label, line id, metric, unit)
     ("Save s / open s / project MB", "stress.save", ("save", "open", "project file"), ""),
     ("Backup s", "stress.backup", ("backup",), "s"),
     ("Undo s", "stress.undo", ("undo",), "s"),
-    ("Cycles still s (960x540 Draft, CPU) / peak MB", "stress.render", ("render", "peak memory"), ""),
+    ("Cycles still s (480x270 Draft, CPU) / peak MB", "stress.render", ("render", "peak memory"), ""),
     ("EEVEE still s (960x540, software GL) / peak MB", "ship.eevee", ("eevee still", "peak memory"), ""),
     ("Web 3D export s / MB", "stress.web3d", ("export", "file"), ""),
     ("Model update s / parts changed / reused", "stress.update", ("model update", "parts changed", "parts reused"), ""),
