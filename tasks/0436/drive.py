@@ -3,6 +3,7 @@
     python3 tasks/0436/drive.py start --user <settings folder> --drive <folder> [--size 1920x1080] [--file <.blend>]
     python3 tasks/0436/drive.py do --drive <folder> "click 120 300" "wait 2" "shot after_click"
     python3 tasks/0436/drive.py do --drive <folder> "shot panel 1500 80 420 900"      # a crop: x y w h
+    python3 tasks/0436/drive.py do --drive <folder> "drag 900 500 1000 500 middle"   # turn the view
     python3 tasks/0436/drive.py stop --drive <folder>
 
 Each "do" waits for the app to finish the steps (at most --timeout seconds) and prints the pictures it took. A step
@@ -26,7 +27,15 @@ TESTS = {"FRESING_WELCOME_TEST": "1", "FRESING_USAGE_TEST": "1", "FRESING_BACKUP
 def start(a):
     os.makedirs(a.drive, exist_ok=True)
     w, h = a.size.split("x")
+    # Show in folder / Open: Linux has no file manager here – a stand-in xdg-open writes what the user would see
+    # opened into <drive>/opened.txt (on Windows Explorer opens; the helper may `ls` that folder).
+    bin_dir = os.path.join(a.drive, "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    with open(os.path.join(bin_dir, "xdg-open"), "w") as f:
+        f.write(f'#!/bin/sh\necho "opened: $1" >> "{os.path.join(a.drive, "opened.txt")}"\n')
+    os.chmod(os.path.join(bin_dir, "xdg-open"), 0o755)
     env = dict(os.environ, BLENDER_USER_RESOURCES=a.user, FR_DRIVE=a.drive, **TESTS)
+    env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
     cmd = ["xvfb-run", "-a", "-s", f"-screen 0 {w}x{h}x24", BLENDER, "-p", "0", "0", w, h,
            "--app-template", "fresing_render", "--enable-event-simulate"]
     if a.file:
@@ -55,7 +64,8 @@ def do(a):
         os.remove(done)
     os.replace(tmp, os.path.join(a.drive, "cmd.json"))
     t0 = time.time()
-    while time.time() - t0 < a.timeout:
+    limit = a.timeout or 120 + sum(float(st[1]) for st in steps if st[0] == "wait" and len(st) > 1)
+    while time.time() - t0 < limit:
         time.sleep(0.2)
         if os.path.exists(done):
             try:
@@ -65,7 +75,7 @@ def do(a):
             if r["id"] == n:
                 print(("ok" if r["ok"] else "FAILED"), f"{time.time() - t0:.1f} s", *r["said"], sep="\n")
                 return
-    print(f"no answer after {a.timeout} s (the app may be busy or closed) – see app.log")
+    print(f"no answer after {limit:.0f} s (the app may be busy or closed) – see app.log")
 
 
 def stop(a):
@@ -84,7 +94,7 @@ ap.add_argument("--drive", default="/tmp/fr_drive")
 ap.add_argument("--user", default=os.path.expanduser("~/fr_user"))
 ap.add_argument("--size", default="1920x1080")
 ap.add_argument("--file", default="")
-ap.add_argument("--timeout", type=float, default=300)
+ap.add_argument("--timeout", type=float, default=0)    # 0 = the steps' waits + 120 s
 a = ap.parse_args()
 {"start": start, "do": do, "stop": stop}[a.what](a)
 sys.exit(0)

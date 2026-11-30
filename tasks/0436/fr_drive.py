@@ -17,7 +17,8 @@ start set-up, the usage counting behind favourites / declutter, the automatic ba
 A command is one JSON file ``<folder>/cmd.json`` = {"id": n, "do": [[verb, args…], …]}; the answer is
 ``<folder>/done.json`` = {"id": n, "ok": bool, "said": […]}. Verbs (screen pixels, top-left = 0, 0, as in the shot):
 
-    move x y · click x y [left|right|middle] [double] · drag x1 y1 x2 y2 · wheel x y up|down [n]
+    move x y · click x y [left|right|middle] [double] · drag x1 y1 x2 y2 [middle [shift]] (middle = turn the view)
+    wheel x y up|down [n]
     key NAME [ctrl] [shift] [alt] (NAME = Blender's event type: A, RET, ESC, F12, SPACE, NUMPAD_1 …)
     type "text" · wait seconds · shot NAME [x y w h] · quit
 """
@@ -60,7 +61,9 @@ def ev(x, y, type, value, **kw):
 
 
 def move(x, y):
+    """Two small moves, as a real hand gives: Blender opens a tooltip only after the mouse moved inside a button."""
     STATE["x"], STATE["y"] = x, y
+    ev(x - 2, y, "MOUSEMOVE", "NOTHING")
     ev(x, y, "MOUSEMOVE", "NOTHING")
 
 
@@ -87,11 +90,14 @@ def run(cmd):
         return 0.3
     elif verb == "drag":
         x1, y1, x2, y2 = map(int, a[:4])
+        btn = {"right": "RIGHTMOUSE", "middle": "MIDDLEMOUSE"}.get(a[4] if len(a) > 4 else "", "LEFTMOUSE")
+        kw = {m: True for m in a[4:] if m in MODS}       # drag … middle shift = pan the view
         move(x1, y1)
-        ev(x1, y1, "LEFTMOUSE", "PRESS")
+        ev(x1, y1, btn, "PRESS", **kw)
         for i in range(1, 11):
-            move(x1 + (x2 - x1) * i // 10, y1 + (y2 - y1) * i // 10)
-        ev(x2, y2, "LEFTMOUSE", "RELEASE")
+            STATE["x"], STATE["y"] = x1 + (x2 - x1) * i // 10, y1 + (y2 - y1) * i // 10
+            ev(STATE["x"], STATE["y"], "MOUSEMOVE", "NOTHING", **kw)
+        ev(x2, y2, btn, "RELEASE", **kw)
         return 0.3
     elif verb == "wheel":
         x, y = int(a[0]), int(a[1])
