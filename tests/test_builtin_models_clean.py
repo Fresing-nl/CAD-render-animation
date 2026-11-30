@@ -46,15 +46,20 @@ def test_the_shape_check_finds_an_overlap():
 
 # --- the app's own check -------------------------------------------------------------------------------------------
 
-def _app():
+@pytest.fixture(scope="module")
+def app():
+    """Registered for these tests only, as every other test module does (the next module registers it again)."""
     bpy = pytest.importorskip("bpy")
+    import fresing_render
     import lifting_rig as LR
-    LR.app()
-    return bpy, LR
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    yield bpy, LR
+    fresing_render.unregister()
 
 
-def test_the_app_finds_nothing_in_the_model_itself_in_the_at40():
-    _bpy, LR = _app()
+def test_the_app_finds_nothing_in_the_model_itself_in_the_at40(app):
+    _bpy, LR = app
     from fresing_render.blender import animation, clash, logic
     r = LR.Rigged("AT-40", out=tempfile.mkdtemp(prefix="fr_0425_"))
     logic.exclude(r.m.by_name.get("HOIST ROPE", []))
@@ -66,8 +71,8 @@ def test_the_app_finds_nothing_in_the_model_itself_in_the_at40():
     assert [clash.core.row_text(x) for x in run.rows] == []
 
 
-def test_the_app_finds_nothing_in_the_model_itself_in_the_test_loads():
-    bpy, _LR = _app()
+def test_the_app_finds_nothing_in_the_model_itself_in_the_test_loads(app):
+    _bpy, _LR = app
     import fresing_render
     import make_site_pictures as kit
     from fresing_render.blender import clash
