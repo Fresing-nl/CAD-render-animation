@@ -1,6 +1,6 @@
 # 0444 – A picture can be stopped; time left; where it was saved; the size that is saved
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0444-render-stop`
+**Who:** worker · **Status:** running · **Branch:** `task/0444-render-stop`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F1, B2 rows 1 + 13, B3 row 19; owner 10:0x: "fix tasks from B1–B3") · **Model:** Opus · effort High
 **Area:** `blender/ops_main.py` (`RenderStill` ~1069–1083 + its `modal`, the import's file check), `blender/ops_render_view.py`, `blender/render.py` (status line, `QUALITY["draft"]` size line, `default_output_dir` words), `blender/files.py`, `blender/ops_make.py` (Make > Picture), `blender/ops_decals.py` (picture-not-found text), their tests; a new real-app test.
 **Not:** `ui.py` (0359), `queue.py` / the queue (0445), `decals.py` (0381a – if the decal message sits there, leave it and say so), `locations.py` (0448).
