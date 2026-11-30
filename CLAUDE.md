@@ -973,18 +973,19 @@ the run summary and as annotations; they never fail a run.
 **Helper runs (task 0466):** `tools/ci_helper.py --sweep` runs in every precheck (inside `ci_precheck.py`, its lines
 under "Width"; not in a merge-path run's precheck, and leaving room for the jobs the run starts itself) and at the end
 of every verdict. Busy = every job running + every job queued a moment (about to get a runner); the reserve stays
-free. A `push` run started narrow (its plan line `PLAN: {...}` names its widths), not stale (a push of only the task
-list does not count), with ≥ 3 jobs held back (queued 2 min, no runner), and no helper yet on its commit, gets one:
+free. A `push` run started narrow (its plan line `PLAN: {...}` names its widths), whose branch head still is its
+commit (a helper is dispatched on the branch: after even a report push it would test another commit), with ≥ 3 jobs
+held back (queued 2 min, no runner), and no helper yet on its commit, gets one:
 tests.yml dispatched with `helper_for` / `sha` / `groups` – of each matrix the held groups the run does not start next
 itself, the last ones first, as many as are free; the claim holder's run first, then the oldest. Nothing while a run
 on main, the claim holder's or a run started by hand waits for a runner. The helper's precheck (mode **helper**, its
 own concurrency group, no build, no Windows) counts the slots again and takes fewer groups (or none). Every test job's
 first step (`ci_helper.py --job`) asks its twin: the original run's job **waits** for a twin the helper started first
 (one look a minute) and takes its result – green: passed; a failed test step: failed; cancelled, lost runner, setup
-broken: it runs the tests itself, or, with less than 60 % of its time limit left, fails with "re-run this job" (a
-re-run always runs its tests); a helper's job hands the group back when the original started it first. A sweep
-cancels a helper whose run was cancelled or whose branch moved on. A helper run proves nothing by itself
-(`run_is_proven`: "helper run" in its verdict name); `ci_status.py` shows the push run and names its helper; a red
+broken: it runs the tests itself, or, without time left for its group (1.3 x the group's usual minutes + 5), fails with
+"re-run this job" (a re-run always runs its tests); a helper's job hands the group back when the original started it first. A sweep
+cancels a helper whose run was cancelled or whose branch moved on by more than the task list. A helper run proves nothing by itself
+(`run_is_proven`: "helper run" in its verdict name); `ci_status.py` never takes a helper as a commit's run and names it under the run it helps; a red
 helper still shows as a red "Tests" run in GitHub's list – read the run it helps. `--record` skips jobs that took a
 twin's result. API cost: 1–3 calls per test job, ~15–25 per sweep (GITHUB_TOKEN: 1,000 an hour per repository).
 

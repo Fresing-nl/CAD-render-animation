@@ -42,7 +42,8 @@ HELD_AFTER = 120           # s: a job queued this long while slots are free is h
 TITLE = "Helper for run "  # the helper run's name (tests.yml run-name): "Helper for run 46462509723"
 POLL = 60                  # s between two looks at the twin job while waiting (one API call each)
 ERRORS_FOR = 600           # s of GitHub errors in a row while waiting before the job gives up waiting
-LATE_SHARE = 0.6           # a job that waited runs its own tests only with this share of its time limit left
+LATE_SHARE = 0.6           # a job that waited runs its own tests only with this share of its time limit left …
+SETUP_MIN = 5              # … or, when its group's usual minutes are known, with 1.3 x those + this much left
 FAILED = 3                 # --job's exit code for "this group is red in the twin run" (any other failure: run the tests)
 KINDS = ("pytest", "demo", "realapp")
 TEST_STEPS = ("Test suite (pytest", "Real-app tests", "Packaged self-test", "Test suite verdict")
@@ -176,7 +177,7 @@ def moved_on(branch: str, sha: str, api, head_of=branch_head) -> bool:
     try:
         files = [f["filename"] for f in api(f"repos/{P.REPO}/compare/{sha}...{head}").get("files", [])]
     except Exception:
-        return True
+        return False                      # not sure: a helper is stopped only for certain (review of task 0466)
     return not task_list_only(files)
 
 
@@ -319,8 +320,10 @@ def sweep(api, claim: dict | None, now: datetime | None = None, log_of=precheck_
             if any(helped(x) for x in runs if x["head_sha"] == r["head_sha"]) or helpers_of(r, api, any_run=True):
                 lines.append(f"{tag} – its commit has its helper already (one per commit)")
                 continue
-            if moved_on(r["head_branch"], r["head_sha"], api, head_of):
-                lines.append(f"{tag} – its branch has moved on (stale): no helper")
+            if head_of(r["head_branch"], api) != r["head_sha"]:
+                # a helper is dispatched on the branch, so it would test the branch's head: only while that IS this
+                # run's commit (after a report push it would be another commit, which no job of this run looks at)
+                lines.append(f"{tag} – its branch has a newer commit: no helper")
                 continue
             plan = plan_of(r)
         except Exception as exc:
@@ -365,11 +368,11 @@ def do_sweep(api=P.gh_api, claim: dict | None = None, post=gh_post, **kw) -> lis
 
 def helper_plan(helper_for: str, sha: str, groups: str, own_sha: str, own_run: str, api=P.gh_api,
                 log_of=precheck_log, claim: dict | None = None, now: datetime | None = None,
-                diff=lambda a, b: P.git("diff", "--name-only", a, b).split()) -> tuple[str, str, dict | None]:
+                ) -> tuple[str, str, dict | None]:
     """In the helper's precheck: ('helper', why, plan) or ('stale', why, None) when there is nothing to help with. It
     counts the slots again (a minute has passed since the sweep) and takes fewer groups when fewer are free."""
     now = now or datetime.now(timezone.utc)
-    if own_sha != sha and not task_list_only(diff(sha, own_sha)):
+    if own_sha != sha:                    # the run's jobs look for their twin on their own commit only
         return "stale", f"helper of run {helper_for}: the branch has moved on ({own_sha[:7]} ≠ {sha[:7]})", None
     orig = api(f"repos/{P.REPO}/actions/runs/{helper_for}")
     if orig.get("status") == "completed":
@@ -448,8 +451,15 @@ def time_left(me: dict | None, timeout_min: float, now: datetime) -> float:
     return timeout_min if t is None else timeout_min - (now - t).total_seconds() / 60
 
 
+def time_enough(me: dict | None, timeout_min: float, now: datetime, group_min: float = 0) -> bool:
+    """Has a job that waited enough time left to run its tests itself?"""
+    need = 1.3 * group_min + SETUP_MIN if group_min > 0 else LATE_SHARE * timeout_min
+    return time_left(me, timeout_min, now) >= min(need, timeout_min)
+
+
 def job_step(name: str, run_id: str, sha: str, helper_for: str, attempt: int, runner: str, api=P.gh_api,
-             sleep=time.sleep, out=print, timeout_min: float = 40, now=lambda: datetime.now(timezone.utc)) -> str:
+             sleep=time.sleep, out=print, timeout_min: float = 40, now=lambda: datetime.now(timezone.utc),
+             group_min: float = 0) -> str:
     """The first step of a test job: 'run' (the steps after it run), 'skip' (passed elsewhere / handed back) or
     'fail'. Any trouble asking GitHub before waiting: 'run' (as before task 0466). While it waits it looks at the twin
     job alone, once a minute, and rides out errors; a job that has waited and then must run its tests itself with too
@@ -476,7 +486,7 @@ def job_step(name: str, run_id: str, sha: str, helper_for: str, attempt: int, ru
     waited, errors = False, 0
     while True:
         what, why = decide_job(name, me, twin, bool(helper_for), twin_run, attempt)
-        if what == "run" and waited and time_left(me, timeout_min, now()) < LATE_SHARE * timeout_min:
+        if what == "run" and waited and not time_enough(me, timeout_min, now(), group_min):
             out(f"{why} – but this job waited for it and has too little time left: re-run this job (a re-run runs "
                 "its tests)")
             return "fail"
@@ -493,7 +503,7 @@ def job_step(name: str, run_id: str, sha: str, helper_for: str, attempt: int, ru
             out(f"could not look at the helper's job ({str(exc)[:120]}) – trying again")
             if errors * POLL >= ERRORS_FOR:
                 what, why = "run", "GitHub did not answer for a while"
-                if time_left(me, timeout_min, now()) < LATE_SHARE * timeout_min:
+                if not time_enough(me, timeout_min, now(), group_min):
                     out(f"{why} and too little time is left: re-run this job (a re-run runs its tests)")
                     return "fail"
                 out(f"{why}: this job runs its tests")
@@ -501,6 +511,13 @@ def job_step(name: str, run_id: str, sha: str, helper_for: str, attempt: int, ru
 
 
 # ---------------------------------------------------------------------------------------------- main
+
+def _number(text: str) -> float:
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return 0.0
+
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
@@ -526,7 +543,8 @@ def main(argv=None) -> int:
         what = job_step(a.job, os.environ.get("GITHUB_RUN_ID", "0"), os.environ.get("GITHUB_SHA", ""),
                         os.environ.get("HELPER_FOR", ""), int(os.environ.get("GITHUB_RUN_ATTEMPT", "1") or 1),
                         os.environ.get("RUNNER_NAME", ""), out=lambda t: (notes.append(t), print(t, flush=True)),
-                        timeout_min=float(os.environ.get("TIMEOUT_MIN", "40") or 40))
+                        timeout_min=float(os.environ.get("TIMEOUT_MIN", "40") or 40),
+                        group_min=_number(os.environ.get("GROUP_MIN", "")))
         last = notes[-1] if notes else ""
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:

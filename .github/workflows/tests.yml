@@ -162,6 +162,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HELPER_FOR: ${{ inputs.helper_for }}
           TIMEOUT_MIN: 40                 # the job's timeout-minutes: a job that waited keeps time for its tests
+          GROUP_MIN: ${{ matrix.group.minutes }}   # its usual minutes: a job that waited runs only with time for them
           JOB_NAME: Linux - test suite ${{ matrix.group.name }}${{ matrix.group.selftest && ' + packaged self-test' || '' }}
         run: |
           # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
@@ -258,6 +259,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HELPER_FOR: ${{ inputs.helper_for }}
           TIMEOUT_MIN: 30                 # the job's timeout-minutes: a job that waited keeps time for its tests
+          GROUP_MIN: ${{ matrix.group.minutes }}   # its usual minutes: a job that waited runs only with time for them
           JOB_NAME: Linux - test suite ${{ matrix.group.name }}
         run: |
           # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
@@ -341,6 +343,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HELPER_FOR: ${{ inputs.helper_for }}
           TIMEOUT_MIN: 40                 # the job's timeout-minutes: a job that waited keeps time for its tests
+          GROUP_MIN: ${{ matrix.group.minutes }}   # its usual minutes: a job that waited runs only with time for them
           JOB_NAME: Linux - real app ${{ matrix.group.name }}
         run: |
           # exit 3 = this group is red in the twin run; anything else that goes wrong here: run the tests as before
