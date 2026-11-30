@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.302 – 30 Nov 2026 – Grille and perforated looks on thick parts (task 0432)
+
+- **A thick grille or perforated plate no longer shows a moiré of its front and back holes, and its sides are solid.**
+  The holes are now drawn only on a part's two large faces; the narrow sides (the plate's thickness, a disc's rim) stay
+  solid metal. On a thick part (thicker than about 1.5 holes) you look straight through each hole, so the back face's
+  holes no longer shine through beside the front ones. A thin sheet (1 mm) looks as before, and renders take no longer
+  (measured on the 4-core test machine: 3.7 s before, 3.5–3.9 s after). Grille, perforated plate and expanded metal
+  all get this. A project made earlier gets it when its material is built again (Looks > the group's material).
+
 ## 0.2.301 – 30 Nov 2026 – Built-in cranes without overlaps; model overlaps grouped (task 0425)
 
 - **The app's own cranes and test loads are drawn clean.** "Overlaps in the model itself" (6 Animation > Clash check)

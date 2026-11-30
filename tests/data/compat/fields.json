@@ -13082,6 +13082,13 @@
    ],
    "kind": "derived"
   },
+  "fr_sht": {
+   "files": [
+    "blender/finishes.py",
+    "pccheck/checks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sig": {
    "files": [
     "blender/section.py",
