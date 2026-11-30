@@ -181,12 +181,114 @@ gives the start prompt then.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker, branch `claude/eager-goldberg-kearb4`), 30 Nov 2026 – step 1 done,
+waiting for the owner's OK. Machine: the 4-core web machine (no graphics card), version 0.2.297.
 
 **Findings (step 1):**
+
+*1. What Inventor 2027 wrote* (the owner's three files, attach-only; AP214 `AUTOMOTIVE_DESIGN`, ST-Developer v20.2).
+Each file: one part, one solid of 13 faces; material `S355J2` as `PROPERTY_DEFINITION('material property','material
+name')` → `DESCRIPTIVE_REPRESENTATION_ITEM('S355J2','S355J2')`, density 7.85 g/cm³; no `MATERIAL_DESIGNATION`.
+
+| File | Colour on the solid (`MANIFOLD_SOLID_BREP`) | Colours on single faces (`ADVANCED_FACE`) | Faces without their own colour |
+|---|---|---|---|
+| 1 bare | #DFE0DB (223, 224, 219) | none | 13 |
+| 2 painted | #DFE0DB | #DD7100 (221, 113, 0) on all 13 | 0 |
+| 3 partly painted | #DFE0DB | #DD7100 on 11 | 2: the round base's side (cylinder) and the bottom face |
+
+- **Every name is empty**: `STYLED_ITEM('')`, `SURFACE_SIDE_STYLE('')`, `FILL_AREA_STYLE('')`, `FILL_AREA_STYLE_COLOUR('')`,
+  `COLOUR_RGB('')` – Inventor writes **no appearance names** (Fusion does). Chain: `STYLED_ITEM` →
+  `PRESENTATION_STYLE_ASSIGNMENT` → `SURFACE_STYLE_USAGE(.BOTH.)` → `SURFACE_SIDE_STYLE` → `SURFACE_STYLE_FILL_AREA` →
+  `FILL_AREA_STYLE` → `FILL_AREA_STYLE_COLOUR` → `COLOUR_RGB`, plus `SURFACE_STYLE_RENDERING_WITH_PROPERTIES` (same
+  colour, `SURFACE_STYLE_TRANSPARENT(0.)`). No reflectance, no `OVER_RIDING_STYLED_ITEM`, no layers.
+- **Painted faces differ from the rest only by a `STYLED_ITEM` of their own.** The solid keeps the material's colour
+  (#DFE0DB) in all three files: Inventor writes the material's appearance colour on the body and the paint on faces.
+- Colours are exact 8-bit values (223/255 …). #DD7100 is ΔE 4.4 from the app's RAL 2000 (#DD7907, the Wikipedia value
+  in `core/ral.py`) – its nearest RAL. #DFE0DB is ΔE 2.7 from RAL 9002 and 6.2 from RAL 7035: light-grey paint and
+  Inventor's steel are told apart only by an exact match, never by "light grey = steel".
+
+*2. What today's import does* (`fresing.import_step`, Normal, Y up; one Cycles picture each, shown to the owner):
+- File 1: group "S355J2", Steel (machined), colour unused → **bare steel – right**.
+- File 2: part in "S355J2" (steel) + all 13 faces as one face set in "Colour #DD7100" (Paint, satin) → **looks fully
+  painted – right** (but two groups and a hex name).
+- File 3: 11 faces in "Colour #DD7100", the base's side and bottom bare → **right**.
+- So **the three files already come in right** (CAD paint on single faces works since 0.2.9). The owner's work-model
+  bug (23 Nov) is a case they do not hold. Made from file 1 in the scratchpad (not committed): **A** the solid's colour
+  #DD7100, no face colours (a part painted as a whole) → today **bare steel**; **B** an assembly with two copies, the
+  second coloured on its occurrence (painted in the assembly; OpenCascade writes `OVER_RIDING_STYLED_ITEM` +
+  `PRESENTATION_STYLE_BY_CONTEXT`, the reader gets an instance colour) → today **both bare**. Cause as the brief says:
+  a metal's CAD-material group ignores the CAD colour (`cad_materials.COLOURED`, `part_types.cad_group`).
+- Fusion (`tests/data/test_waycover_a.step`, Autodesk Translation Framework = Fusion's STEP writer): 6 bodies with
+  appearance "Steel - Satin" #A0A0A0 and material "Steel" → group "Steel - Satin", steel → right. Also right today:
+  `test_step_meta.py`'s Autodesk sample and `test_materials.step` (names: "Paint - Enamel Glossy (Red)" → paint).
+- AP203: file 3 written as AP203 by OpenCascade keeps the solid's and the faces' colours (here also the material name,
+  which other AP203 writers usually leave out) → today the same as file 3.
+- The reader already knows the three places a colour can sit: on a face (sub-shape colour), on the part (body), on an
+  occurrence / sub-assembly (instance / inherited colour) – `step_reader.add_node`, `_face_colors`.
+
+*3. Default appearance colours* (what a bare part's colour is; tolerance **±2/255 per channel** – Inventor and Fusion
+write exact n/255 values, OpenCascade reads them to 4 decimals):
+
+| Material | Inventor (colour in the STEP) | Fusion (appearance name → colour) | Where from |
+|---|---|---|---|
+| Steel | #DFE0DB 223,224,219 (the owner's S355J2, Inventor 2027) | "Steel - Satin" #A0A0A0 160,160,160 | owner's file 1; owner's Fusion file `test_waycover_a.step` + a public Fusion STEP quoted by web search |
+| Cast iron / iron | 191,189,187 (Autodesk metal "Iron") – *not confirmed in an Inventor file* | – | Autodesk Rendering help "About Metal Material" (measured metal colours) |
+| Stainless | 203,203,203 (Autodesk metal "Stainless") – *not confirmed* | – | same page |
+| Aluminium | 245,245,246 (Autodesk metal "Aluminum") – *not confirmed in Inventor* | "Aluminum - Satin" 245,245,246 (exact) | same page; public Fusion STEP files (ATF v15.8) quoted by web search: 0.96078, 0.96078, 0.96471 |
+| Brass | 243,203,124 – *not confirmed* | – | same page |
+| Copper | 237,206,195 – *not confirmed* | – | same page |
+| (Titanium) | 191,186,179 – *not confirmed* | – | same page |
+| Plastics, rubber, glass | no own colour: dyed – the CAD colour is the material's colour (Material in that colour, as today) | as Inventor | today's rule (`COLOURED`) |
+
+Autodesk publishes no list of Inventor's library appearance colours (searched: help pages, forums, public Inventor
+STEP files – those show near-neutral greys but cannot be tied to one material). The page:
+https://help.autodesk.com/cloudhelp/ENU/ARENDERING/files/GUID-B0F49D7F-76F7-442E-BD9B-F32F69420204.htm. Fusion's
+Aluminum - Satin matching that page exactly suggests Autodesk's metal appearances export these measured colours;
+whether Inventor 2027's library uses them for its stainless, cast iron, brass and copper materials needs **one
+calibration export** from the owner (asked).
+
+*4. The proposed rule* – every colour of the file gets **Paint** (its CAD colour on a paint look) or **Material** (the
+CAD material's own look, the colour unused):
+
+| Case | Default | Example |
+|---|---|---|
+| Face colour different from its part's colour | Paint (the faces) | file 3, file 2 |
+| Every face one colour (the solid not) | Paint – the part counts as painted, no face set | file 2 |
+| Part colour = its material's own colour (table above, ±2/255) | Material | file 1 |
+| Part colour ≠ its material's own colour (material named) | Paint | case A |
+| Colour set in the assembly (occurrence, sub-assembly) ≠ the material's own colour | Paint | case B |
+| Named appearance (Fusion …): paint, enamel, powder coat, RAL … | Paint | "Paint - Enamel Glossy (Red)" |
+| Named metal appearance ("Steel - Satin", "Aluminum - Anodized …") | Material – the name wins over the colour; anodized takes its colour (as today) | the way cover |
+| Plastic, rubber, glass (named or as material) | Material in the CAD colour (as today) | "ABS #1A1A1A" |
+| No material name (colour only, AP203, vendor files) | the part's name decides first (fasteners, part types: rods, seals … as today), else Paint in its colour (as today) | vendor cylinders keep their chrome rod |
+| Fasteners (by name) | their finish from the name, as today | |
+
+Order inside the sorting: fasteners → **CAD paint** (the rows above) → part types → CAD material → colour → Unsorted.
+CAD paint beats part types only where the CAD file says so on a part that has a material, or in the assembly (the
+designer's choice); colour-only parts keep today's order. Paint look: "Paint, satin" (today's); a colour whose parts are
+all cast iron: "Painted cast iron". One group per paint colour, named in words – "Paint RAL 2000 Yellow orange" when a
+RAL Classic colour is within ΔE 5, else the colour in words; hex only in tooltips. "CAD material only" = every row
+Material. Mock-up renders of cases A and B with this rule (made by hand with the app's group buttons) were shown to
+the owner.
+
+*5. 0441 row 16 (lead 30 Nov)* – where each part lives:
+- "Colour #333333" kept after a RAL pick: the name comes from the default rule "Colour {color}" (`core/rules.py`,
+  0287's area); the RAL pick (`ops_main.FRESING_OT_pick_ral`) only sets `g.color`. In 0340: the paint groups get names
+  in words (above). A group named after its colour taking the picked RAL's name needs `ops_main.py` – not in 0340's
+  files (lead: include, or 0287).
+- Names with hex codes: 0340's paint groups and painted faces get none (above); other "Colour #…" groups → 0287 row 18.
+- "Paint, s…": the Material drop-down in 3 Looks (`ui.py`, split column) – not in 0340's files → 0287 row 19.
+- "Split by l…": the mesh import's "Split by loose parts" in the file browser (`ops_import.py`) – in 0340's files →
+  fixed in step 2.
+- Weld list "Length (…": `ui_welds.py` (0323's) – not 0340.
 
 **What changed:**
 
 **Tested and measured** (name the machine and the model):
 
 **Open points / follow-up tasks:**
+- Step 1 (30 Nov): waiting for the owner's OK on the rule, how his work model's steel parts are painted (part
+  appearance / in the assembly / faces), and one calibration export (one block per material "As Material", one block
+  with a part appearance, an assembly with one copy painted in the assembly; AP214 and AP242).
+- For the lead: the CAD-paint step is one new default rule in `core/rules.py` (after fasteners) with its own
+  placeholder for the colour in words; 0287 keeps the other group names there. OK to add it in 0340?
