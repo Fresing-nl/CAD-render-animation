@@ -157,8 +157,9 @@ def _world_area(md: _MeshData, mw) -> float:
 
 
 def _scale(mw) -> float:
-    """The largest of the matrix's three column lengths (``to_scale``, in C: task 0430, 2 µs → 0.3 µs a part)."""
-    return float(max(mw.to_scale()))
+    """The largest of the matrix's three column lengths (``to_scale``, in C: task 0430, 2 µs → 0.3 µs a part). A
+    mirrored matrix gives a negative axis there: its length is the size."""
+    return float(max(abs(v) for v in mw.to_scale()))
 
 
 # ---------------------------------------------------------------------------

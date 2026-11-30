@@ -426,6 +426,12 @@ def test_quick_estimate_keeps_mesh_areas(monkeypatch):
     obs[0].scale = (1.0, 2.0, 3.0)
     bpy.context.view_layer.update()
     assert lightbake._scale(obs[0].matrix_world) == pytest.approx(3.0, abs=1e-6)
+    obs[0].scale = (-2.0, 1.0, 1.0)                          # a mirrored copy: its size, not -2
+    bpy.context.view_layer.update()
+    assert lightbake._scale(obs[0].matrix_world) == pytest.approx(2.0, abs=1e-6)
+    obs[0].scale = (-1.0, -1.0, -0.5)
+    bpy.context.view_layer.update()
+    assert lightbake._scale(obs[0].matrix_world) == pytest.approx(1.0, abs=1e-6)
 
 
 def test_the_bake_scene_does_not_pull_in_the_project():
