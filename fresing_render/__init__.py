@@ -300,6 +300,8 @@ def unregister():
 
     from . import pccheck
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
+    # task 0399 (0394): first, so a step below that fails can never leave the project's ".inuse" file behind
+    project_lock.unregister()
     from .blender import compat
     compat.unregister()                      # task 0352
     from .blender import assets
@@ -364,7 +366,6 @@ def unregister():
     project_name.unregister()
     from .blender import ops_backups
     ops_backups.unregister()
-    project_lock.unregister()
     handlers.unregister()
     from .blender import ops_tour
     ops_tour.unregister_handlers()
