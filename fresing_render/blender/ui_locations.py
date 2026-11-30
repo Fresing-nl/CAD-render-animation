@@ -156,11 +156,12 @@ def draw_exports(layout, context) -> None:
 def draw_save_to(layout, context, scene) -> None:
     """The "Save to: [place ▾]" row every output shows (render, queue, web 3D)."""
     s = scene.fresing
-    row = layout.row(align=True)
-    row.label(text="Save to")
-    if s.out_folder:
-        row.label(text="Own folder: " + os.path.basename(os.path.normpath(s.out_folder)), icon="FILE_FOLDER")
+    if s.out_folder:                    # task 0430 (hunt 10 row 25): one line of its own, wrapped – it read "Own folder: Ren…"
+        wrap(layout, context, "Save to own folder: " + os.path.basename(os.path.normpath(s.out_folder)),
+             icon="FILE_FOLDER")
     else:
+        row = layout.row(align=True)
+        row.label(text="Save to")
         row.operator_menu_enum("fresing.out_place", "place", text=locations.place_name(scene), icon="EXPORT")
     also = locations.also_name() if locations.state()["exports"]["also"] else ""
     if also:
