@@ -1,0 +1,140 @@
+{
+ "ship_size": "50k",
+ "set_up": "repair",
+ "steps": [
+  {
+   "step": "ship",
+   "message": "Imported ship.step (from cache: file unchanged since last import). 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 67.81,
+   "memory_mb": 3330,
+   "objects": 47890
+  },
+  {
+   "step": "import M03",
+   "message": "Imported M03 TENSIONER TN-1 30t.step (from cache: file unchanged since last import). 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 17.02,
+   "memory_mb": 3363,
+   "objects": 48380
+  },
+  {
+   "step": "import M07",
+   "message": "Imported M07 OVERBOARDING WHEEL OW-8000.step (from cache: file unchanged since last import). 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 16.34,
+   "memory_mb": 3386,
+   "objects": 48491
+  },
+  {
+   "step": "import M08",
+   "message": "Imported M08 A-FRAME AF-150.step (from cache: file unchanged since last import). 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 16.38,
+   "memory_mb": 3381,
+   "objects": 48558
+  },
+  {
+   "step": "import M09",
+   "message": "Imported M09 POWER PACK HPU-800.step (from cache: file unchanged since last import). 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 16.71,
+   "memory_mb": 3373,
+   "objects": 48710
+  },
+  {
+   "step": "import M10",
+   "message": "Imported M10 CONTROL CABIN CC-1.step (from cache: file unchanged since last import). 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 16.5,
+   "memory_mb": 3379,
+   "objects": 48780
+  },
+  {
+   "step": "import M11",
+   "message": "Imported M11 JOINTING CONTAINER JC-40.step. 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s \u2013 3 Looks > Welds > Find in CAD file looks further",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 17.38,
+   "memory_mb": 3378,
+   "objects": 48857
+  },
+  {
+   "step": "place modules (repair layout)",
+   "moved": 5,
+   "ok": true,
+   "seconds": 0.29,
+   "memory_mb": 3378,
+   "objects": 48857
+  },
+  {
+   "step": "update M03 alone",
+   "message": "Model updated: 404 parts kept, 0 new, 0 missing",
+   "stats": {
+    "build new": 1.01,
+    "before": 0.49,
+    "take apart": 7.58,
+    "place new": 0.18,
+    "records": 0.05,
+    "match": 0.01,
+    "settings": 0.0,
+    "faces, decals, welds": 3.39,
+    "set aside": 3.22,
+    "joints and set-up": 1.34,
+    "repoint": 0.03,
+    "remove old": 7.52,
+    "sort": 1.09,
+    "structure list": 0.92,
+    "bounds, surroundings": 3.88,
+    "after": 0.03,
+    "total": 30.74
+   },
+   "ok": true,
+   "seconds": 39.55,
+   "memory_mb": 3381,
+   "objects": 48857
+  },
+  {
+   "step": "save",
+   "mb": 30.0,
+   "ok": true,
+   "seconds": 1.13,
+   "memory_mb": 3397,
+   "objects": 48857
+  }
+ ]
+}

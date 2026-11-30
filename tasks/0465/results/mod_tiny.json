@@ -1,0 +1,433 @@
+{
+ "ship_size": "tiny",
+ "set_up": "full",
+ "steps": [
+  {
+   "step": "ship",
+   "message": "Imported ship.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 7.57,
+   "memory_mb": 630,
+   "objects": 2577
+  },
+  {
+   "step": "import M01",
+   "message": "Imported M01 CAROUSEL CR-2000t.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.2,
+   "memory_mb": 670,
+   "objects": 3308
+  },
+  {
+   "step": "import M02",
+   "message": "Imported M02 LOADING TOWER LT-12.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.15,
+   "memory_mb": 696,
+   "objects": 3378
+  },
+  {
+   "step": "import M03",
+   "message": "Imported M03 TENSIONER TN-1 30t.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.18,
+   "memory_mb": 701,
+   "objects": 3548
+  },
+  {
+   "step": "import M04",
+   "message": "Imported M04 TENSIONER TN-2 30t.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.22,
+   "memory_mb": 713,
+   "objects": 3718
+  },
+  {
+   "step": "import M05",
+   "message": "Imported M05 ROLLER SKID RS-FWD.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.18,
+   "memory_mb": 718,
+   "objects": 3822
+  },
+  {
+   "step": "import M06",
+   "message": "Imported M06 ROLLER SKID RS-AFT.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.12,
+   "memory_mb": 725,
+   "objects": 3910
+  },
+  {
+   "step": "import M07",
+   "message": "Imported M07 OVERBOARDING WHEEL OW-8000.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.15,
+   "memory_mb": 742,
+   "objects": 4021
+  },
+  {
+   "step": "import M08",
+   "message": "Imported M08 A-FRAME AF-150.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.14,
+   "memory_mb": 742,
+   "objects": 4088
+  },
+  {
+   "step": "import M09",
+   "message": "Imported M09 POWER PACK HPU-800.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 5.79,
+   "memory_mb": 752,
+   "objects": 4240
+  },
+  {
+   "step": "import M10",
+   "message": "Imported M10 CONTROL CABIN CC-1.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.25,
+   "memory_mb": 766,
+   "objects": 4310
+  },
+  {
+   "step": "update M03 alone",
+   "message": "Model updated: 148 parts kept, 0 new, 0 missing",
+   "stats": {
+    "build new": 0.05,
+    "before": 0.04,
+    "take apart": 0.58,
+    "place new": 0.01,
+    "records": 0.01,
+    "match": 0.0,
+    "settings": 0.0,
+    "faces, decals, welds": 0.24,
+    "set aside": 0.2,
+    "joints and set-up": 0.1,
+    "repoint": 0.0,
+    "remove old": 0.38,
+    "sort": 0.13,
+    "structure list": 0.06,
+    "bounds, surroundings": 0.29,
+    "after": 0.0,
+    "total": 2.1
+   },
+   "ok": true,
+   "seconds": 7.78,
+   "memory_mb": 813,
+   "objects": 4310
+  },
+  {
+   "step": "save",
+   "mb": 8.5,
+   "ok": true,
+   "seconds": 0.2,
+   "memory_mb": 800,
+   "objects": 4310
+  },
+  {
+   "step": "draw cable route (coil, chute, rollers, wheel; \u00d8 500 mm)",
+   "tried": {
+    "500 mm": "PathError: The path of 'Product cable 500' cannot be read: The path that can be read lies 205.5 mm beside the cable as it is drawn, 29.92 m from its start: a bend there has too few points on it to be read, or it is no round bend.",
+    "400 mm": "PathError: The path of 'Product cable 400' cannot be read: The path that can be read lies 229.3 mm beside the cable as it is drawn, 29.76 m from its start: a bend there has too few points on it to be read, or it is no round bend.",
+    "300 mm": "drawn in 3.8 s"
+   },
+   "draw_s": 3.77,
+   "notes": [
+    "Cable 'Product cable 300': 1 sheave, 34 rollers, 1 chute, 2 bends; \u00d8 300 mm, 68.41 m; the path is at most 15 mm off the route as drawn",
+    "Cable 'Product cable 300': 29 new joints so that what it touches turns with it",
+    "Cable 'Product cable 300': 6 joints you had made now follow the cable",
+    "Cable 'Product cable 300': the CAD cable does not lie exactly on 2 contacts (at most 28 mm off 'RIM ROLLER RR-200'); the app draws it where CAD drew it"
+   ],
+   "length_m": 68.41,
+   "contacts": [
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "SHEAVE",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "WHEEL RIM WR-8000"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "ROLLER",
+     "RIM ROLLER RR-200"
+    ],
+    [
+     "BEND",
+     "Bend 1"
+    ],
+    [
+     "ROLLER",
+     "ROLLER RL-300x1000"
+    ],
+    [
+     "BEND",
+     "Bend 2"
+    ],
+    [
+     "CHUTE",
+     "CABLE CHUTE R6000"
+    ]
+   ],
+   "problem": "",
+   "ok": true,
+   "seconds": 7.96,
+   "memory_mb": 833,
+   "objects": 4372
+  },
+  {
+   "step": "drawn cable: bend-radius warnings",
+   "diameter_mm": 300.0,
+   "mbr 0 m": {
+    "problem": "",
+    "solve_ms": 247.0
+   },
+   "mbr 4 m": {
+    "problem": "bends tighter than its smallest bend (MBR 4000 mm) at 'Bend 2': 286 mm",
+    "solve_ms": 206.8
+   },
+   "mbr 10 m": {
+    "problem": "bends tighter than its smallest bend (MBR 10000 mm) at 'Bend 2': 286 mm",
+    "solve_ms": 199.4
+   },
+   "ok": true,
+   "seconds": 0.68,
+   "memory_mb": 838,
+   "objects": 4372
+  },
+  {
+   "step": "drawn cable: Run motor step, Build, playback",
+   "build_s": 0.59,
+   "frames": 151,
+   "playback_ms": 8.8,
+   "ok": true,
+   "seconds": 1.92,
+   "memory_mb": 838,
+   "objects": 4372
+  },
+  {
+   "step": "import CAD cable cable_500.step",
+   "message": "Imported cable_500.step",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 7.53,
+   "memory_mb": 854,
+   "objects": 4374
+  },
+  {
+   "step": "add cable from the CAD cable cable_500.step",
+   "ok": false,
+   "error": "PathError: The path of 'PRODUCT CABLE 220 kV OD500' cannot be read: The path that can be read lies 4450.0 mm beside the cable as it is drawn, 12.19 m from its start: a bend there has too few points on it to be read, or it is no round bend.",
+   "trace": "Traceback (most recent call last):\n  File \"/home/user/CAD-render-animation/tasks/0465/modules_run.py\", line 54, in step\n    got = fn() or {}\n          ~~^^\n  File \"/home/user/CAD-render-animation/tasks/0465/modules_run.py\", line 212, in cad_cable\n    got = ops_paths.add_from(sc, part)\n  File \"/home/user/w465/user/extensions/user_default/fresing_render/blender/ops_paths.py\", line 81, in add_from\n    notes = paths.read_cad(scene, item, part)\n  File \"/home/user/w465/user/extensions/user_default/fresing_render/blender/paths.py\", line 1195, in read_cad\n    geo = _read(scene, item, part)\n  File \"/home/user/w465/user/extensions/user_default/fresing_render/blender/paths.py\", line 883, in _read\n    raise PathError(f\"The path of '{name}' cannot be read: {why}\")\nbl_ext.user_default.fresing_render.blender.paths.PathError: The path of 'PRODUCT CABLE 220 kV OD500' cannot be read: The path that can be read lies 4450.0 mm beside the cable as it is drawn, 12.19 m from its start: a bend there has too few points on it to be read, or it is no round bend.\n",
+   "seconds": 2.81,
+   "memory_mb": 918,
+   "objects": 4374
+  },
+  {
+   "step": "import CAD cable cable_300.step",
+   "message": "Imported cable_300.step",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 7.15,
+   "memory_mb": 926,
+   "objects": 4376
+  },
+  {
+   "step": "add cable from the CAD cable cable_300.step",
+   "ok": false,
+   "error": "PathError: The path of 'PRODUCT CABLE 220 kV OD300' cannot be read: The path that can be read lies 4505.7 mm beside the cable as it is drawn, 12.28 m from its start: a bend there has too few points on it to be read, or it is no round bend.",
+   "trace": "Traceback (most recent call last):\n  File \"/home/user/CAD-render-animation/tasks/0465/modules_run.py\", line 54, in step\n    got = fn() or {}\n          ~~^^\n  File \"/home/user/CAD-render-animation/tasks/0465/modules_run.py\", line 212, in cad_cable\n    got = ops_paths.add_from(sc, part)\n  File \"/home/user/w465/user/extensions/user_default/fresing_render/blender/ops_paths.py\", line 81, in add_from\n    notes = paths.read_cad(scene, item, part)\n  File \"/home/user/w465/user/extensions/user_default/fresing_render/blender/paths.py\", line 1195, in read_cad\n    geo = _read(scene, item, part)\n  File \"/home/user/w465/user/extensions/user_default/fresing_render/blender/paths.py\", line 883, in _read\n    raise PathError(f\"The path of '{name}' cannot be read: {why}\")\nbl_ext.user_default.fresing_render.blender.paths.PathError: The path of 'PRODUCT CABLE 220 kV OD300' cannot be read: The path that can be read lies 4505.7 mm beside the cable as it is drawn, 12.28 m from its start: a bend there has too few points on it to be read, or it is no round bend.\n",
+   "seconds": 3.3,
+   "memory_mb": 932,
+   "objects": 4376
+  }
+ ]
+}

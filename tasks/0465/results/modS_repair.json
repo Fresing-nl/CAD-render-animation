@@ -1,0 +1,140 @@
+{
+ "ship_size": "100k-simple",
+ "set_up": "repair",
+ "steps": [
+  {
+   "step": "ship",
+   "message": "Imported ship.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.62,
+   "memory_mb": 467,
+   "objects": 140
+  },
+  {
+   "step": "import M03",
+   "message": "Imported M03 TENSIONER TN-1 30t.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.03,
+   "memory_mb": 536,
+   "objects": 630
+  },
+  {
+   "step": "import M07",
+   "message": "Imported M07 OVERBOARDING WHEEL OW-8000.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 5.34,
+   "memory_mb": 586,
+   "objects": 741
+  },
+  {
+   "step": "import M08",
+   "message": "Imported M08 A-FRAME AF-150.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 5.77,
+   "memory_mb": 617,
+   "objects": 808
+  },
+  {
+   "step": "import M09",
+   "message": "Imported M09 POWER PACK HPU-800.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 5.82,
+   "memory_mb": 524,
+   "objects": 960
+  },
+  {
+   "step": "import M10",
+   "message": "Imported M10 CONTROL CABIN CC-1.step (from cache: file unchanged since last import)",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 5.82,
+   "memory_mb": 612,
+   "objects": 1030
+  },
+  {
+   "step": "import M11",
+   "message": "Imported M11 JOINTING CONTAINER JC-40.step",
+   "root_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ok": true,
+   "seconds": 6.64,
+   "memory_mb": 618,
+   "objects": 1107
+  },
+  {
+   "step": "place modules (repair layout)",
+   "moved": 5,
+   "ok": true,
+   "seconds": 0.01,
+   "memory_mb": 618,
+   "objects": 1107
+  },
+  {
+   "step": "update M03 alone",
+   "message": "Model updated: 404 parts kept, 0 new, 0 missing",
+   "stats": {
+    "build new": 0.03,
+    "before": 0.01,
+    "take apart": 0.16,
+    "place new": 0.01,
+    "records": 0.04,
+    "match": 0.01,
+    "settings": 0.0,
+    "faces, decals, welds": 0.11,
+    "set aside": 0.06,
+    "joints and set-up": 0.03,
+    "repoint": 0.0,
+    "remove old": 0.08,
+    "sort": 0.02,
+    "structure list": 0.01,
+    "bounds, surroundings": 0.06,
+    "after": 0.0,
+    "total": 0.64
+   },
+   "ok": true,
+   "seconds": 6.49,
+   "memory_mb": 647,
+   "objects": 1107
+  },
+  {
+   "step": "save",
+   "mb": 5.9,
+   "ok": true,
+   "seconds": 0.12,
+   "memory_mb": 585,
+   "objects": 1107
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "reader": {
+  "unique_parts": 7635,
+  "placed_parts": 98940,
+  "triangles_unique": 2048251,
+  "seconds_read": 86.3,
+  "seconds_parse": 20.3,
+  "seconds_transfer": 65.95,
+  "seconds_tree": 2.35,
+  "seconds_material_names": 1.52,
+  "parts_with_material": 0,
+  "seconds_mesh": 25.9,
+  "mesh_helpers": 3,
+  "seconds_copy": 0.0,
+  "seconds_hash": 0.6,
+  "seconds_part_total": 69.6,
+  "seconds_biggest_part": 0.968,
+  "seconds_write": 0.8,
+  "parts_reused": 0,
+  "seconds_total": 116.9
+ },
+ "blender": {
+  "Blender: meshes": 4.97,
+  "Blender: objects": 81.35,
+  "Blender: sorting": 4.491941749999569,
+  "Blender: welds from the file": 24.61632528700011,
+  "Blender: structure": 0.955783411000084,
+  "Blender: bounds": 0.9101086350001424,
+  "Blender: surroundings": 0.8697497389994169
+ },
+ "total": 260.0074487410002
+}

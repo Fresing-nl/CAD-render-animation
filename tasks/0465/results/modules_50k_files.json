@@ -1,0 +1,237 @@
+{
+ "ship_size": "50k",
+ "files": {
+  "ship": {
+   "file": "ship.step",
+   "parts": 46410,
+   "unique": 5821,
+   "fasteners": 17564,
+   "mb": 267.06,
+   "seconds": 24.3,
+   "joints": 7
+  },
+  "M01": {
+   "file": "M01 CAROUSEL CR-2000t.step",
+   "parts": 1262,
+   "unique": 22,
+   "fasteners": 948,
+   "mb": 0.95,
+   "seconds": 0.7,
+   "joints": 1
+  },
+  "M02": {
+   "file": "M02 LOADING TOWER LT-12.step",
+   "parts": 67,
+   "unique": 11,
+   "fasteners": 36,
+   "mb": 0.36,
+   "seconds": 0.0,
+   "joints": 0
+  },
+  "M03": {
+   "file": "M03 TENSIONER TN-1 30t.step",
+   "parts": 404,
+   "unique": 18,
+   "fasteners": 212,
+   "mb": 0.58,
+   "seconds": 0.1,
+   "joints": 1
+  },
+  "M04": {
+   "file": "M04 TENSIONER TN-2 30t.step",
+   "parts": 404,
+   "unique": 18,
+   "fasteners": 212,
+   "mb": 0.58,
+   "seconds": 0.1,
+   "joints": 1
+  },
+  "M05": {
+   "file": "M05 ROLLER SKID RS-FWD.step",
+   "parts": 98,
+   "unique": 13,
+   "fasteners": 72,
+   "mb": 0.42,
+   "seconds": 0.0,
+   "joints": 0
+  },
+  "M06": {
+   "file": "M06 ROLLER SKID RS-AFT.step",
+   "parts": 83,
+   "unique": 13,
+   "fasteners": 60,
+   "mb": 0.42,
+   "seconds": 0.0,
+   "joints": 0
+  },
+  "M07": {
+   "file": "M07 OVERBOARDING WHEEL OW-8000.step",
+   "parts": 106,
+   "unique": 13,
+   "fasteners": 36,
+   "mb": 0.4,
+   "seconds": 0.0,
+   "joints": 1
+  },
+  "M08": {
+   "file": "M08 A-FRAME AF-150.step",
+   "parts": 62,
+   "unique": 13,
+   "fasteners": 36,
+   "mb": 0.43,
+   "seconds": 0.0,
+   "joints": 1
+  },
+  "M09": {
+   "file": "M09 POWER PACK HPU-800.step",
+   "parts": 145,
+   "unique": 17,
+   "fasteners": 100,
+   "mb": 1.16,
+   "seconds": 0.1,
+   "joints": 0
+  },
+  "M10": {
+   "file": "M10 CONTROL CABIN CC-1.step",
+   "parts": 67,
+   "unique": 11,
+   "fasteners": 36,
+   "mb": 0.37,
+   "seconds": 0.0,
+   "joints": 0
+  },
+  "M11": {
+   "file": "M11 JOINTING CONTAINER JC-40.step",
+   "parts": 74,
+   "unique": 12,
+   "fasteners": 36,
+   "mb": 0.4,
+   "seconds": 0.0,
+   "joints": 0
+  },
+  "M03B": {
+   "file": "M03 TENSIONER TN-1 30t rev B.step",
+   "parts": 404,
+   "unique": 18,
+   "fasteners": 212,
+   "mb": 0.58,
+   "seconds": 0.1,
+   "joints": 1
+  },
+  "cable": {
+   "file": "cable_500.step",
+   "parts": 1,
+   "unique": 1,
+   "fasteners": 0,
+   "mb": 0.03,
+   "seconds": 0.0,
+   "joints": 0
+  },
+  "cable300": {
+   "file": "cable_300.step",
+   "parts": 1,
+   "unique": 1,
+   "fasteners": 0,
+   "mb": 0.03,
+   "seconds": 0.0,
+   "joints": 0
+  }
+ },
+ "full": {
+  "M01": [
+   51000,
+   0,
+   0
+  ],
+  "M02": [
+   40000,
+   0,
+   0
+  ],
+  "M03": [
+   26000,
+   0,
+   0
+  ],
+  "M04": [
+   17000,
+   0,
+   0
+  ],
+  "M05": [
+   33500,
+   0,
+   0
+  ],
+  "M06": [
+   10750,
+   0,
+   0
+  ],
+  "M07": [
+   6000,
+   0,
+   0
+  ],
+  "M08": [
+   2500,
+   0,
+   0
+  ],
+  "M09": [
+   45000,
+   -9000,
+   0
+  ],
+  "M10": [
+   36000,
+   9000,
+   0
+  ]
+ },
+ "repair": {
+  "M03": [
+   22000,
+   0,
+   0
+  ],
+  "M07": [
+   6000,
+   0,
+   0
+  ],
+  "M08": [
+   2500,
+   0,
+   0
+  ],
+  "M09": [
+   30000,
+   -9000,
+   0
+  ],
+  "M10": [
+   30000,
+   9000,
+   0
+  ],
+  "M11": [
+   45000,
+   0,
+   90
+  ]
+ },
+ "names": {
+  "M01": "CAROUSEL CR-2000t",
+  "M02": "LOADING TOWER LT-12",
+  "M03": "TENSIONER TN-1 30t",
+  "M04": "TENSIONER TN-2 30t",
+  "M05": "ROLLER SKID RS-FWD",
+  "M06": "ROLLER SKID RS-AFT",
+  "M07": "OVERBOARDING WHEEL OW-8000",
+  "M08": "A-FRAME AF-150",
+  "M09": "POWER PACK HPU-800",
+  "M10": "CONTROL CABIN CC-1",
+  "M11": "JOINTING CONTAINER JC-40"
+ }
+}

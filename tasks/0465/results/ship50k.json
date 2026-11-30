@@ -1,0 +1,306 @@
+{
+ "model": "ship:50k",
+ "minutes": 30.6,
+ "finished": true,
+ "lines": [
+  {
+   "id": "stress.model",
+   "status": "OK",
+   "seconds": 60.2,
+   "reason": "",
+   "note": "48503 parts, 5855 unique, 269 MB",
+   "metrics": {
+    "make": 60.233,
+    "file": 268.7,
+    "parts placed": 48503,
+    "unique parts": 5855,
+    "fasteners": 39,
+    "faces (unique)": 60921,
+    "peak memory": 387,
+    "peak memory with helper programs": 3166,
+    "  at that moment: the app": 387,
+    "  at that moment: helper programs": 2779,
+    "helper programs, most at once": 1
+   }
+  },
+  {
+   "id": "stress.import_draft",
+   "status": "OK",
+   "seconds": 112.8,
+   "reason": "",
+   "note": "48503 parts, 5.7 M triangles",
+   "metrics": {
+    "import": 112.658,
+    "parts": 48503,
+    "triangles": 5.71,
+    "triangles (unique)": 0.8,
+    "peak memory": 3345,
+    "peak memory with helper programs": 3345,
+    "  at that moment: the app": 3345,
+    "  at that moment: helper programs": 0,
+    "helper programs, most at once": 4
+   }
+  },
+  {
+   "id": "stress.import_normal",
+   "status": "OK",
+   "seconds": 178.8,
+   "reason": "",
+   "note": "48503 parts, 10.5 M triangles",
+   "metrics": {
+    "import": 125.48,
+    "parts": 48503,
+    "triangles": 10.48,
+    "triangles (unique)": 1.61,
+    "from cache (build + sort)": 53.059,
+    "peak memory": 3775,
+    "peak memory with helper programs": 5445,
+    "  at that moment: the app": 2510,
+    "  at that moment: helper programs": 2935,
+    "helper programs, most at once": 4
+   }
+  },
+  {
+   "id": "ship.stages",
+   "status": "OK",
+   "seconds": 128.0,
+   "reason": "",
+   "note": "128 s",
+   "metrics": {
+    "reader: mesh_helpers": 3.0,
+    "reader: parts_reused": 0.0,
+    "reader: parts_with_material": 0.0,
+    "reader: placed_parts": 48512.0,
+    "reader: seconds_biggest_part": 0.775,
+    "reader: seconds_copy": 0.0,
+    "reader: seconds_hash": 0.5,
+    "reader: seconds_material_names": 1.28,
+    "reader: seconds_mesh": 17.8,
+    "reader: seconds_parse": 14.74,
+    "reader: seconds_part_total": 47.33,
+    "reader: seconds_read": 42.7,
+    "reader: seconds_total": 63.5,
+    "reader: seconds_transfer": 27.97,
+    "reader: seconds_tree": 1.29,
+    "reader: seconds_write": 0.42,
+    "reader: triangles_unique": 1605801.0,
+    "reader: unique_parts": 5864.0,
+    "Blender: meshes": 3.15,
+    "Blender: objects": 29.59,
+    "Blender: sorting": 1.948,
+    "Blender: welds from the file": 16.769,
+    "Blender: structure": 0.399,
+    "Blender: bounds": 0.363,
+    "Blender: surroundings": 0.573,
+    "import, whole": 127.986,
+    "peak memory": 3833,
+    "peak memory with helper programs": 6071,
+    "  at that moment: the app": 3140,
+    "  at that moment: helper programs": 2931,
+    "helper programs, most at once": 4
+   }
+  },
+  {
+   "id": "stress.lists",
+   "status": "OK",
+   "seconds": 62.2,
+   "reason": "",
+   "note": "48503 parts in 87 groups, 13342 list rows, 136 names found, 10824 selected",
+   "metrics": {
+    "sort parts": 1.086,
+    "structure list": 0.865,
+    "one redraw of the list": 4.15,
+    "one redraw, searching": 7.255,
+    "find": 0.083,
+    "select a group": 0.78,
+    "peak memory": 3806
+   }
+  },
+  {
+   "id": "stress.select",
+   "status": "OK",
+   "seconds": 4.4,
+   "reason": "",
+   "note": "48503 parts; hover 57.1 ms per mouse move (52 of 60 on a part)",
+   "metrics": {
+    "select all": 0.405,
+    "deselect all": 0.38,
+    "hover, mean": 57.082,
+    "hover, slowest": 69.118,
+    "peak memory": 3663
+   }
+  },
+  {
+   "id": "stress.solid",
+   "status": "OK",
+   "seconds": 62.4,
+   "reason": "",
+   "note": "first picture 18.5 s, 0.3 pictures a second while turning",
+   "metrics": {
+    "first picture": 18.546,
+    "turning": 0.285,
+    "peak memory": 6145
+   }
+  },
+  {
+   "id": "stress.live",
+   "status": "OK",
+   "seconds": 16.3,
+   "reason": "",
+   "note": "16.0 s on CPU",
+   "metrics": {
+    "first picture": 16.0,
+    "peak memory": 7279
+   }
+  },
+  {
+   "id": "stress.build",
+   "status": "OK",
+   "seconds": 48.5,
+   "reason": "",
+   "note": "12 joints, 251 frames, 130.3 ms per frame",
+   "metrics": {
+    "make joints": 10.984,
+    "joints": 12,
+    "build": 4.478,
+    "playback": 130.275,
+    "frames": 251,
+    "coolant frame handlers, no liquid": 0.004,
+    "peak memory": 5833
+   }
+  },
+  {
+   "id": "stress.drag",
+   "status": "OK",
+   "seconds": 8.7,
+   "reason": "",
+   "note": "124.7 ms per step (slowest 151 ms)",
+   "metrics": {
+    "per step": 124.652,
+    "slowest step": 150.932,
+    "peak memory": 5829
+   }
+  },
+  {
+   "id": "stress.clash",
+   "status": "OK",
+   "seconds": 305.4,
+   "reason": "",
+   "note": "48503 parts, 251 frames + 10757 between: 35 clashes",
+   "metrics": {
+    "clash check": 301.464,
+    "moments": 11008,
+    "clashes": 35,
+    "peak memory": 8074
+   }
+  },
+  {
+   "id": "ship.sea",
+   "status": "OK",
+   "seconds": 37.8,
+   "reason": "",
+   "note": "125.9 ms a frame",
+   "metrics": {
+    "still, no sea": 121.089,
+    "make the sea": 22.381,
+    "moving sea": 125.894,
+    "moving sea, hull foam hidden": 160.454,
+    "peak memory": 6080
+   }
+  },
+  {
+   "id": "stress.save",
+   "status": "OK",
+   "seconds": 11.0,
+   "reason": "",
+   "note": "31 MB",
+   "metrics": {
+    "save": 4.314,
+    "project file": 31.5,
+    "open": 6.659,
+    "peak memory": 6210
+   }
+  },
+  {
+   "id": "stress.backup",
+   "status": "OK",
+   "seconds": 0.9,
+   "reason": "",
+   "note": "0.9 s",
+   "metrics": {
+    "backup": 0.938,
+    "backup file": 31.5,
+    "peak memory": 6152
+   }
+  },
+  {
+   "id": "stress.undo",
+   "status": "OK",
+   "seconds": 4.8,
+   "reason": "",
+   "note": "",
+   "metrics": {
+    "sort parts": 1.23,
+    "undo step": 0.156,
+    "undo": 3.092,
+    "peak memory": 6037
+   }
+  },
+  {
+   "id": "stress.render",
+   "status": "OK",
+   "seconds": 17.6,
+   "reason": "",
+   "note": "480 \u00d7 270 in 17 s on CPU",
+   "metrics": {
+    "render": 17.2,
+    "peak memory": 7471
+   }
+  },
+  {
+   "id": "ship.eevee",
+   "status": "OK",
+   "seconds": 147.8,
+   "reason": "",
+   "note": "147.8 s",
+   "metrics": {
+    "eevee still": 147.798,
+    "peak memory": 8642
+   }
+  },
+  {
+   "id": "stress.web3d",
+   "status": "OK",
+   "seconds": 53.6,
+   "reason": "",
+   "note": "26 MB compressed \u00b7 10,481,050 triangles \u00b7 12 textures \u00b7 53.1 s",
+   "metrics": {
+    "export": 53.061,
+    "file": 26.2,
+    "peak memory": 8700
+   }
+  },
+  {
+   "id": "stress.update",
+   "status": "OK",
+   "seconds": 574.8,
+   "reason": "",
+   "note": "352 of 48503 parts changed; 5846 of 5876 parts reused; joints kept",
+   "metrics": {
+    "make revision B": 58.131,
+    "parts changed": 352,
+    "share changed": 0.7,
+    "model update": 516.273,
+    "parts reused": 5846,
+    "update: build new": 66.79,
+    "update: take apart": 13.24,
+    "update: remove old": 317.72,
+    "peak memory": 9160,
+    "peak memory with helper programs": 10640,
+    "  at that moment: the app": 7739,
+    "  at that moment: helper programs": 2901,
+    "helper programs, most at once": 4
+   }
+  }
+ ]
+}

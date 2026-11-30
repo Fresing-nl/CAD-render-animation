@@ -1,0 +1,77 @@
+update: 348.6 s
+         63269310 function calls (63159399 primitive calls) in 348.539 seconds
+
+   Ordered by: internal time
+   List reduced from 1039 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        2  245.667  122.834  245.667  122.834 {method 'batch_remove' of 'BlendData' objects}
+        1   38.350   38.350   40.770   40.770 /home/user/CAD-render-animation/fresing_render/blender/build.py:236(build)
+        1    8.973    8.973    9.007    9.007 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:977(_take_names)
+        1    6.817    6.817  304.735  304.735 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:1000(_carry_over)
+  8185015    4.178    0.000    4.178    0.000 {method 'get' of 'bpy_struct' objects}
+        1    3.817    3.817   17.005   17.005 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:456(carry_over)
+       94    3.769    0.040    9.829    0.105 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:385(_touches)
+        1    3.762    3.762    3.779    3.779 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:633(_set_aside)
+        1    2.950    2.950    3.243    3.243 /home/user/CAD-render-animation/fresing_render/blender/logic.py:367(update_bounds)
+  3037507    1.930    0.000    3.382    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:86(_wrapreduction_any_all)
+        9    1.920    0.213    1.921    0.213 /home/user/CAD-render-animation/fresing_render/blender/joints.py:962(_update)
+        1    1.787    1.787  348.561  348.561 /home/user/CAD-render-animation/tasks/0465/profile_build.py:56(<lambda>)
+  3171146    1.490    0.000    1.490    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+   894981    1.140    0.000    1.724    0.000 /home/user/CAD-render-animation/fresing_render/blender/build.py:95(logical_parent)
+  2914470    1.126    0.000    1.315    0.000 /home/user/CAD-render-animation/fresing_render/blender/joints.py:924(<genexpr>)
+  3035893    1.098    0.000    4.476    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2474(any)
+        6    0.640    0.107    0.640    0.107 /usr/local/lib/python3.13/json/decoder.py:351(raw_decode)
+  3142414    0.529    0.000    0.529    0.000 {built-in method builtins.getattr}
+        2    0.444    0.222    4.913    2.456 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:53(records)
+  2240960    0.438    0.000    0.973    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:133(lo)
+      265    0.423    0.002    0.423    0.002 {method 'get' of 'bpy_prop_collection' objects}
+    49820    0.412    0.000    1.175    0.000 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:97(_shape)
+    49820    0.412    0.000    1.129    0.000 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:87(_centre)
+    49823    0.402    0.000    0.402    0.000 /home/user/CAD-render-animation/fresing_render/blender/build.py:52(mat_to_list)
+   370073    0.384    0.000    0.728    0.000 {built-in method builtins.min}
+
+
+         63269310 function calls (63159399 primitive calls) in 348.539 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1039 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.787    1.787  348.561  348.561 /home/user/CAD-render-animation/tasks/0465/profile_build.py:56(<lambda>)
+        1    0.018    0.018  346.773  346.773 /home/user/CAD-render-animation/fresing_render/blender/ops_import.py:257(execute)
+        1    0.006    0.006  346.132  346.132 /home/user/CAD-render-animation/fresing_render/blender/ops_import.py:347(_finish)
+        1    0.042    0.042  346.112  346.112 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:697(update_model)
+        1    6.817    6.817  304.735  304.735 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:1000(_carry_over)
+        2  245.667  122.834  245.667  122.834 {method 'batch_remove' of 'BlendData' objects}
+        1   38.350   38.350   40.770   40.770 /home/user/CAD-render-animation/fresing_render/blender/build.py:236(build)
+        1    3.817    3.817   17.005   17.005 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:456(carry_over)
+        1    0.007    0.007   13.099   13.099 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:524(_carry_over_found)
+        1    0.068    0.068   13.010   13.010 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:119(detect)
+        1    0.244    0.244   10.078   10.078 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:564(find)
+       94    3.769    0.040    9.829    0.105 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:385(_touches)
+        1    8.973    8.973    9.007    9.007 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:977(_take_names)
+3235/3233    0.001    0.000    7.529    0.002 {built-in method builtins.next}
+        8    0.000    0.000    7.146    0.893 /home/user/CAD-render-animation/fresing_render/blender/joints.py:969(cad_pose)
+        1    0.000    0.000    7.124    7.124 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:797(_take_apart)
+      8/7    0.000    0.000    6.673    0.953 /usr/local/lib/python3.13/contextlib.py:136(__enter__)
+        2    0.444    0.222    4.913    2.456 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:53(records)
+  3035893    1.098    0.000    4.476    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2474(any)
+  8185015    4.178    0.000    4.178    0.000 {method 'get' of 'bpy_struct' objects}
+        1    3.762    3.762    3.779    3.779 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:633(_set_aside)
+  3037507    1.930    0.000    3.382    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:86(_wrapreduction_any_all)
+        1    2.950    2.950    3.243    3.243 /home/user/CAD-render-animation/fresing_render/blender/logic.py:367(update_bounds)
+        5    0.080    0.016    3.055    0.611 /home/user/CAD-render-animation/fresing_render/blender/animation.py:791(clear_keys)
+        1    0.000    0.000    2.966    2.966 /home/user/CAD-render-animation/fresing_render/blender/cylinders.py:752(before_model_update)
+        9    1.920    0.213    1.921    0.213 /home/user/CAD-render-animation/fresing_render/blender/joints.py:962(_update)
+   894981    1.140    0.000    1.724    0.000 /home/user/CAD-render-animation/fresing_render/blender/build.py:95(logical_parent)
+   224190    0.089    0.000    1.702    0.000 /home/user/CAD-render-animation/fresing_render/blender/joints.py:923(_same)
+   277331    0.313    0.000    1.647    0.000 {built-in method builtins.all}
+        8    0.193    0.024    1.602    0.200 /home/user/CAD-render-animation/fresing_render/blender/joints.py:949(apply_free_moves)
+        5    0.113    0.023    1.588    0.318 /home/user/CAD-render-animation/fresing_render/blender/joints.py:927(free_moves)
+        1    0.000    0.000    1.556    1.556 /home/user/CAD-render-animation/fresing_render/blender/reimport.py:813(_put_together)
+  3171146    1.490    0.000    1.490    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.000    0.000    1.477    1.477 /home/user/CAD-render-animation/fresing_render/blender/joints.py:1746(dissolve_all)
+        1    0.000    0.000    1.450    1.450 /home/user/CAD-render-animation/fresing_render/blender/joints.py:1823(rebuild_from_specs)
+
+

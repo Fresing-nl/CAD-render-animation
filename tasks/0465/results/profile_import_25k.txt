@@ -1,0 +1,77 @@
+import_from_cache: 25.1 s
+         37057236 function calls (36948442 primitive calls) in 25.125 seconds
+
+   Ordered by: internal time
+   List reduced from 740 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      106    3.215    0.030    9.781    0.092 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:385(_touches)
+        1    2.999    2.999    5.160    5.160 /home/user/CAD-render-animation/fresing_render/blender/build.py:236(build)
+  3400369    2.185    0.000    3.785    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:86(_wrapreduction_any_all)
+        1    1.717    1.717   25.136   25.136 /home/user/CAD-render-animation/tasks/0465/profile_build.py:47(<lambda>)
+  3499169    1.517    0.000    1.517    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    1.486    1.486   14.419   14.419 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:139(after_import)
+  3398731    1.230    0.000    5.011    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2474(any)
+  1092961    0.509    0.000    0.509    0.000 {method 'get' of 'bpy_struct' objects}
+  2527040    0.494    0.000    0.898    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:133(lo)
+  3420353    0.401    0.000    0.401    0.000 {built-in method builtins.getattr}
+        2    0.372    0.186    0.613    0.306 /home/user/CAD-render-animation/fresing_render/blender/cameras.py:78(_points)
+        4    0.347    0.087    0.394    0.099 /home/user/CAD-render-animation/fresing_render/blender/world.py:53(softbox)
+  3404823    0.343    0.000    0.343    0.000 {method 'items' of 'dict' objects}
+     3224    0.294    0.000    0.344    0.000 /home/user/CAD-render-animation/fresing_render/blender/build.py:106(_new_mesh)
+  3398731    0.272    0.000    0.272    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2469(_any_dispatcher)
+   127173    0.254    0.000    0.254    0.000 {built-in method numpy.array}
+        3    0.252    0.084    0.252    0.084 /usr/local/lib/python3.13/json/decoder.py:351(raw_decode)
+        1    0.247    0.247   10.032   10.032 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:564(find)
+        3    0.244    0.081    0.855    0.285 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:50(meshes_of)
+    49823    0.214    0.000    0.214    0.000 /home/user/CAD-render-animation/fresing_render/blender/build.py:52(mat_to_list)
+  1163044    0.199    0.000    0.279    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:91(<genexpr>)
+        1    0.191    0.191   23.224   23.224 /home/user/CAD-render-animation/fresing_render/blender/ops_import.py:40(finish_import)
+   871876    0.176    0.000    0.315    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:139(hi)
+    52787    0.132    0.000    0.411    0.000 {method 'join' of 'str' objects}
+    47680    0.126    0.000    0.297    0.000 /home/user/CAD-render-animation/fresing_render/blender/materials.py:753(assign)
+
+
+         37057236 function calls (36948442 primitive calls) in 25.125 seconds
+
+   Ordered by: cumulative time
+   List reduced from 740 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.717    1.717   25.136   25.136 /home/user/CAD-render-animation/tasks/0465/profile_build.py:47(<lambda>)
+        1    0.000    0.000   23.419   23.419 /home/user/CAD-render-animation/fresing_render/blender/ops_import.py:257(execute)
+        1    0.000    0.000   23.224   23.224 /home/user/CAD-render-animation/fresing_render/blender/ops_import.py:347(_finish)
+        1    0.191    0.191   23.224   23.224 /home/user/CAD-render-animation/fresing_render/blender/ops_import.py:40(finish_import)
+        1    1.486    1.486   14.419   14.419 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:139(after_import)
+        1    0.010    0.010   12.932   12.932 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:166(make_all)
+        1    0.063    0.063   12.892   12.892 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:119(detect)
+        1    0.247    0.247   10.032   10.032 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:564(find)
+      106    3.215    0.030    9.781    0.092 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:385(_touches)
+        1    2.999    2.999    5.160    5.160 /home/user/CAD-render-animation/fresing_render/blender/build.py:236(build)
+  3398731    1.230    0.000    5.011    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2474(any)
+  3400369    2.185    0.000    3.785    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:86(_wrapreduction_any_all)
+  3499169    1.517    0.000    1.517    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.048    0.048    1.317    1.317 /home/user/CAD-render-animation/fresing_render/blender/logic.py:141(apply_rules)
+    12896    0.034    0.000    1.088    0.000 /root/venv/lib/python3.13/site-packages/numpy/lib/_npyio_impl.py:239(__getitem__)
+  2527040    0.494    0.000    0.898    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:133(lo)
+     4711    0.022    0.000    0.878    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:219(maybe_bead)
+        3    0.244    0.081    0.855    0.285 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:50(meshes_of)
+        1    0.003    0.003    0.755    0.755 /home/user/CAD-render-animation/fresing_render/blender/cameras.py:186(add_camera)
+        1    0.001    0.001    0.662    0.662 /home/user/CAD-render-animation/fresing_render/blender/world.py:275(apply)
+        1    0.038    0.038    0.635    0.635 /home/user/CAD-render-animation/fresing_render/blender/logic.py:112(sort_plan)
+    12896    0.081    0.000    0.633    0.000 /root/venv/lib/python3.13/site-packages/numpy/lib/_format_impl.py:780(read_array)
+        2    0.372    0.186    0.613    0.306 /home/user/CAD-render-animation/fresing_render/blender/cameras.py:78(_points)
+        1    0.001    0.001    0.606    0.606 /home/user/CAD-render-animation/fresing_render/blender/world.py:211(_env_branch)
+        1    0.059    0.059    0.605    0.605 /home/user/CAD-render-animation/fresing_render/blender/world.py:157(studio_image)
+        1    0.088    0.088    0.542    0.542 /home/user/CAD-render-animation/fresing_render/blender/world.py:40(_studio_pixels)
+    23840    0.029    0.000    0.535    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:94(weld_name)
+    52391    0.068    0.000    0.515    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:88(_norm)
+  1092961    0.509    0.000    0.509    0.000 {method 'get' of 'bpy_struct' objects}
+    28551    0.050    0.000    0.424    0.000 /home/user/CAD-render-animation/fresing_render/core/weld_cad.py:203(known_part)
+    12896    0.064    0.000    0.420    0.000 /root/venv/lib/python3.13/site-packages/numpy/lib/_format_impl.py:621(_read_array_header)
+    52787    0.132    0.000    0.411    0.000 {method 'join' of 'str' objects}
+    23840    0.043    0.000    0.410    0.000 /home/user/CAD-render-animation/fresing_render/blender/weld_cad.py:69(_may_be)
+  3420353    0.401    0.000    0.401    0.000 {built-in method builtins.getattr}
+        1    0.017    0.017    0.398    0.398 /home/user/CAD-render-animation/fresing_render/blender/cameras.py:106(fit)
+
+
