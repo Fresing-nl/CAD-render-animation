@@ -271,6 +271,11 @@ def _before_save(_dummy=None):
     except Exception:
         pass
     try:
+        from . import gcode
+        gcode.stamp_runup()                      # a new project saves its spindle run-up as known (task 0433)
+    except Exception:
+        pass
+    try:
         from . import spool
         spool.web_sweep()                        # drum solids a scripted web export left (task 0187)
     except Exception:

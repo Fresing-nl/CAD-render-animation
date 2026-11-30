@@ -574,6 +574,18 @@ def upgrade_runup(scene) -> bool:
     return had
 
 
+def stamp_runup() -> None:
+    """Before a save (task 0433): every scene of this project knows its spindle run-up from now on, so a project made
+    with this version keeps its 3 s at the next open (only a file saved before it came gets 0 s)."""
+    for sc in bpy.data.scenes:
+        try:
+            c = settings(sc)
+            if RUNUP_MARK not in c:
+                c[RUNUP_MARK] = 1
+        except Exception:
+            pass
+
+
 def runup_of(scene) -> float:
     """Seconds the machine waits at every spindle start / speed change."""
     try:

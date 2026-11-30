@@ -1551,6 +1551,7 @@ def set_up_test_model(scene, folder: str, text: str = TEST_PROGRAM, fit: float =
             o = ob(asm)
             joints.create(scene, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=axis)
     gcode.find_axes(scene)
+    gcode.settings(scene).spindle_runup = 0.0     # task 0433: the test's numbers were made without a run-up
     tool, stock = ob("END MILL D10"), ob("STOCK 200x200x40")
     gcode.use_tool(scene, tool)
     gcode.use_workpiece(scene, stock)

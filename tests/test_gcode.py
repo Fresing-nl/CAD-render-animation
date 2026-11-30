@@ -797,14 +797,9 @@ def test_spindle_runup_is_in_the_cycle_time_and_an_old_project_keeps_zero(scene,
     bpy.ops.wm.open_mainfile(filepath=path)
     gcode._CACHE.clear()
     sc = bpy.context.scene
-    assert gcode.RUNUP_MARK in sc.fresing.cnc or sc.fresing.cnc.spindle_runup == 0.0   # (the mark comes with the load)
-    del sc.fresing.cnc[gcode.RUNUP_MARK]                                 # as saved by an older version
-    sc.fresing.cnc.spindle_runup = 3.0
-    path = str(tmp_path / "old.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    gcode._CACHE.clear()
-    sc = bpy.context.scene
+    assert sc.fresing.cnc.spindle_runup == 3.0 and gcode.RUNUP_MARK in sc.fresing.cnc
+    del sc.fresing.cnc[gcode.RUNUP_MARK]                                 # a file saved before the setting came
+    assert gcode.upgrade_runup(sc)                                      # (what the load handler does)
     assert sc.fresing.cnc.spindle_runup == 0.0 and gcode.RUNUP_MARK in sc.fresing.cnc
     a = sc.fresing.animations["Program"]
     gcode.step_changed(sc, a.blocks[0])
