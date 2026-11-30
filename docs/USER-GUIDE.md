@@ -4048,6 +4048,10 @@ next to its field (**Reverse**).
   axis' maximum acceleration in mm per second² (LinuxCNC's `MAX_ACCELERATION`; the rotary axes' in °/s² are under
   Rotary axes). Projects made before this setting came keep it off, so their timing stays as it was, until you
   tick it.
+- **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
+  changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
+  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
+  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
@@ -5489,7 +5493,7 @@ axis that moves allows (its **accel.**); on an arc it goes no faster than √(ac
 **G61** / **G61.1** stops at every corner; **G64** (the default) slows down at a corner only as much as its angle
 needs – a line cut into many short pieces runs straight through, a sharp corner is taken slowly, turning back
 stops – and **G64 P** (a tolerance) slows down more at corners, as on the machine. Before and after a dwell, a tool
-change or a pause the machine stops. The head visibly speeds up and slows down in the video, and the milling, chips,
+change, a pause or a spindle run-up (**Spindle run-up**, every M3 / M4 / speed change) the machine stops. The head visibly speeds up and slows down in the video, and the milling, chips,
 coolant and tool marks follow it. This is close to LinuxCNC but not its exact planner (no jerk limit, corners not
 rounded off in the picture): time one program on your machine and compare with the step's time.
 

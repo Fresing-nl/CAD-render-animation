@@ -171,7 +171,11 @@ def _upgrade_steps():
         from . import gcode
         gcode.upgrade_accel(sc)          # older projects: a CNC machine keeps its timing without acceleration (0103)
 
-    return (("acceleration", accel), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids), ("paint faces", faces_off),
+    def runup(sc):
+        from . import gcode
+        gcode.upgrade_runup(sc)          # older projects: a CNC machine keeps a spindle run-up of 0 s (0433)
+
+    return (("acceleration", accel), ("spindle run-up", runup), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids), ("paint faces", faces_off),
             ("joint drivers", drivers), ("looks", looks), ("rule set", rules), ("tool changer", changer))
 
 
@@ -264,6 +268,11 @@ def _before_save(_dummy=None):
     try:
         from . import queue
         queue.warn_busy_save(bpy.context.scene)   # Ctrl+S during a House bake / web 3D export / clash check (0118)
+    except Exception:
+        pass
+    try:
+        from . import gcode
+        gcode.stamp_runup()                      # a new project saves its spindle run-up as known (task 0433)
     except Exception:
         pass
     try:
