@@ -973,8 +973,10 @@ From your [learning list](#learning-list) (**Show me**, **Build**) and from the 
 ### Fresing projects
 
 When the **Fresing assets pack** is installed, the Learn window ends with a list **Fresing projects**: projects Fresing made
-to learn from, each with an **Open a copy** button. It opens a **copy** of the project as a new project – the file in the pack
-is never opened or changed, so change the copy as you like and save it where you want. Save your open project first: the
+to learn from, each with an **Open a copy** button. The list sits right under the lessons; the long list of other sample
+projects below it is folded (click its title to open it). **Open a copy** makes a **new file** in *Documents\Fresing Render\Learning projects*
+and opens it – the file in the pack is never opened or changed. Change the copy and save it (Ctrl+S) as you like: opening
+a copy again makes another file ("… (2)"), it never writes over the one you saved. Save your open project first: the
 copy replaces it.
 
 Without the pack (or with the pack switched off in the settings) the list is not there, and everything else in the Learn
