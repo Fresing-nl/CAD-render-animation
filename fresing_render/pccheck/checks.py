@@ -3301,6 +3301,55 @@ def project_reopen(ctx):
     return f"{size:.1f} MB"
 
 
+@line("project.in_use_save", "Never save over a colleague's open project", "0.2.299",
+      what="A project with a colleague's fresh in-use file: the app's Save is refused with the colleague's name, "
+           "Blender's own save fails and leaves the file as it was, Save As works")
+def project_in_use_save(ctx):
+    import json
+    import time
+
+    import bpy
+
+    from ..blender import project_lock
+    ctx.fresh(CRANE_A)
+    folder = os.path.join(ctx.work, "Shared é")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "PC check colleague.blend")
+    mine = os.path.join(folder, "PC check colleague (mine).blend")
+    for p in (mine, mine + ".inuse"):
+        if os.path.exists(p):
+            os.remove(p)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    now = time.time()
+    with open(project_lock.lock_path(path), "w", encoding="utf-8") as fh:
+        json.dump({"user": "anna.berg", "computer": "WS-07", "pid": 4242, "since": now - 600, "heartbeat": now}, fh)
+    st = os.stat(path)
+    before = (st.st_size, st.st_mtime_ns)
+    bpy.data.objects.new("PC check change", None)
+    was = project_lock.GUARD_IN_BACKGROUND[0]
+    project_lock.GUARD_IN_BACKGROUND[0] = True          # the PC check may run in a background Blender
+    try:
+        _check(bpy.ops.fresing.save("EXEC_DEFAULT") == {"CANCELLED"}, "Save wrote over a colleague's open project")
+        _check(bpy.context.scene.fresing.last_message.startswith("In use by anna.berg"),
+               "the refusal does not say who has the project open")
+        try:
+            bpy.ops.wm.save_mainfile()
+            wrote = True
+        except RuntimeError:
+            wrote = False
+        st = os.stat(path)
+        _check(not wrote and (st.st_size, st.st_mtime_ns) == before,
+               "Blender's own save wrote over a colleague's open project")
+        _check(not os.path.exists(path + "@"), "the folder that stopped Blender's save was left behind")
+        bpy.ops.wm.save_as_mainfile(filepath=mine)
+        _check(os.path.isfile(mine), "Save As did not work while a colleague has the project open")
+    finally:
+        project_lock.GUARD_IN_BACKGROUND[0] = was
+        project_lock._unguard()
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return "Save refused, Blender's save refused, Save As works"
+
+
 @line("project.newer", "A project from a newer app is only looked at", "0.2.264",
       what="A project stamped by a newer Fresing Render opens with a plain message; Save is refused, Blender's own "
            "save keeps the newer file aside first, and no backup is made of it")

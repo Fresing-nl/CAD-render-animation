@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 
 import bpy
-from bpy.props import FloatVectorProperty, StringProperty
+from bpy.props import EnumProperty, FloatVectorProperty, StringProperty
 from mathutils import Vector
 
 from . import build, logic
@@ -75,7 +75,7 @@ def _subtree(scene, ob) -> list:
 def anything_hidden(scene) -> bool:
     """Is there something Show all would bring back?"""
     if client(scene):
-        return any(CV_HIDE in o for o in scene.objects)
+        return any(CV_HIDE in o for o in scene.objects) or bool(stray_hidden(scene))
     if scene.fresing.isolated:
         return True
     return any(o.get("fr_hidden") and not o.get(build.PROP_EXCLUDED) for o in scene.objects
@@ -122,6 +122,9 @@ def pick(context, hit) -> None:
         HIT.update(part=ob.name, target=target.name, point=tuple(hit[2]))
         if not is_client:
             select(context, target, ob)
+        else:
+            from . import lock
+            lock.LAST_PICK[0] = ob.name      # task 0421: Measure's size follows the last click there too
     HIT["hidden"] = anything_hidden(scene)
 
 
@@ -250,6 +253,35 @@ def unhide_client(scene=None) -> int:
             except RuntimeError:
                 pass
             n += 1
+    return n
+
+
+def stray_hidden(scene) -> list:
+    """Task 0421 (hunt 10 row 3): model parts hidden in the view only, not by the project – Blender's own H / Shift+H
+    hid them (before 0421 in the Client view too, and a project saved so opened empty). The project's own hides
+    (Hide, Show only, Clean-up) hide in the render too, so a part shown in the render but hidden in the view is one of
+    these. Helper objects (joint and cylinder empties) are no model parts: they are never shown."""
+    out = []
+    for o in scene.objects:
+        if o.get(build.PROP_KIND) not in build.MODEL_KINDS or o.get(build.PROP_EXCLUDED) or o.hide_render:
+            continue
+        try:
+            if o.hide_get():
+                out.append(o)
+        except RuntimeError:
+            pass
+    return out
+
+
+def show_all_client(scene) -> int:
+    """The Client view's Show all: what its menu and its H keys hid, and what Blender's own hide left hidden."""
+    n = unhide_client(scene)
+    for o in stray_hidden(scene):
+        try:
+            o.hide_set(False)
+            n += 1
+        except RuntimeError:
+            pass
     return n
 
 
@@ -488,7 +520,7 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
         from .tree import ISO_HIDDEN
         scene = context.scene
         if client(scene):
-            unhide_client(scene)
+            show_all_client(scene)
             return {"FINISHED"}
         _take_build_off(self, context)
         for ob in scene.objects:                 # as 2 Structure's Show all (ops_main.FRESING_OT_show_all)
@@ -549,7 +581,49 @@ class FRESING_OT_ctx_joint(_OnPart, bpy.types.Operator):
         return self.invoke(context, None)
 
 
-CLASSES = (FRESING_OT_view_menu, FRESING_OT_ctx_zoom, FRESING_OT_ctx_tree, FRESING_OT_ctx_hide, FRESING_OT_ctx_only,
+class FRESING_OT_cv_hide_key(bpy.types.Operator):
+    """H, Shift+H and Alt+H in the Client view: H hides the part under the mouse, Shift+H shows only it, Alt+H shows
+    everything again – in the view only, as the right-click menu's Hide, Show only this and Show all. The project
+    stays as it is: leaving the Client view shows those parts again. Outside the Client view the keys are Blender's"""
+
+    bl_idname = "fresing.cv_hide_key"
+    bl_label = "Hide in the view"
+    bl_options = {"INTERNAL"}
+
+    mode: EnumProperty(items=[("HIDE", "Hide", ""), ("ONLY", "Show only this", ""), ("ALL", "Show all", "")],
+                       default="HIDE", options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        from . import lock
+        return bool(lock.ON[0] and context.area is not None and context.area.type == "VIEW_3D"
+                    and client(context.scene))
+
+    def invoke(self, context, event):
+        if self.mode == "ALL":
+            return self.execute(context)
+        from .ops_motion import _raycast, over_panel
+        hit = None if over_panel(context, event) else _raycast(context, event)
+        pick(context, hit)
+        if not HIT["target"]:
+            self.report({"INFO"}, "Point at a part with the mouse, then press "
+                        + ("H" if self.mode == "HIDE" else "Shift+H"))
+            return {"CANCELLED"}
+        return self.execute(context)
+
+    def execute(self, context):
+        if self.mode == "ALL":
+            n = show_all_client(context.scene)
+            self.report({"INFO"}, "Everything is shown again" if n else "Nothing is hidden")
+            return {"FINISHED"}
+        op = bpy.ops.fresing.ctx_hide if self.mode == "HIDE" else bpy.ops.fresing.ctx_only
+        op("EXEC_DEFAULT", part=HIT["target"])
+        self.report({"INFO"}, "Hidden in the view only: Alt+H or right-click > Show all brings it back"
+                    if self.mode == "HIDE" else "The rest is hidden in the view only: Alt+H shows everything again")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_cv_hide_key, FRESING_OT_view_menu, FRESING_OT_ctx_zoom, FRESING_OT_ctx_tree, FRESING_OT_ctx_hide, FRESING_OT_ctx_only,
            FRESING_OT_ctx_show_all, FRESING_OT_ctx_label, FRESING_OT_ctx_joint)
 
 

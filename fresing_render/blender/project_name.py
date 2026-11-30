@@ -11,6 +11,8 @@
   entries to the app's operators (``_file_menu``); every other entry and every appended function stay Blender's.
 * **Any other way to the save browser** (the "Save changes?" question when closing, Save as and update …): a draw
   handler of the file browser fills in the proposal once when Blender's own name ("untitled.blend") is there.
+* Task 0419: Save refuses while someone else has the project open (``project_lock.refuse_save``); Blender's own saves
+  of it fail on purpose (``project_lock._guard``).
 * An already saved project is never renamed by the app (``wm.save_mainfile`` on a saved project is left alone).
 """
 
@@ -136,7 +138,8 @@ def _locked() -> bool:
 
 class FRESING_OT_save(bpy.types.Operator):
     """Saves the project. A project never saved: the file browser opens with the first model's name filled in, in
-    its STEP folder (Fresing Settings > General: Name of a new project). A saved project is saved under its own name"""
+    its STEP folder (Fresing Settings > General: Name of a new project). A saved project is saved under its own name –
+    not while someone else has it open ("In use by …"): then use Save As… to keep your changes"""
 
     bl_idname = "fresing.save"
     bl_label = "Save"
@@ -150,6 +153,9 @@ class FRESING_OT_save(bpy.types.Operator):
     def execute(self, context):
         from . import compat
         if compat.refuse_save(self):         # task 0352: a project from a newer app is never saved over itself
+            return {"CANCELLED"}
+        from . import project_lock
+        if bpy.data.filepath and project_lock.refuse_save(self):   # task 0419: never over a colleague's open project
             return {"CANCELLED"}
         if bpy.data.filepath:
             return bpy.ops.wm.save_mainfile("EXEC_DEFAULT")

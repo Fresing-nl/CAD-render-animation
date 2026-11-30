@@ -96,7 +96,10 @@ def _track(lower: Asm, kit: K.Kit, c: C.Crawler, tr: dict, side: str, yc: float)
     fz = R - hh - 0.25 * pp
     frame = g.box(-a, yc - fw, zs - fz, 2 * a, 2 * fw, 2 * fz)
     slot_r = R + 0.35 * hh + 40.0
-    slots = [g.cyl(slot_r, width + 80.0, (x, yc - width / 2 - 40.0, zs), (0, 1, 0)) for x in (-a, a)]
+    # wide enough for the wheel's hub too (task 0425: the hubs stood up to 216 mm in the frame)
+    slots = [g.cyl(slot_r, 1.6 * width + 80.0, (x, yc - 0.8 * width - 40.0, zs), (0, 1, 0)) for x in (-a, a)]
+    # a bore for each shaft (task 0425: the shafts stood 46 mm in the frame)
+    slots += [g.cyl(shaft_r + 1.0, 2 * fw + 20.0, (x, yc - fw - 10.0, zs), (0, 1, 0)) for x in (-a, a)]
     K.put(lower, Part(f"TRACK FRAME {side}", g.cut(frame, *slots), K.CARRIER_GREY))
     for x in (-a, a):
         K.put(lower, Part("SPROCKET SHAFT", g.cyl(shaft_r, 2 * fw, (x, yc - fw, zs), (0, 1, 0)), K.STEEL))
@@ -122,9 +125,9 @@ def build(c: C.Crawler):
     zs, R, hh = tr["zs"], tr["R"], tr["hh"]
     fz = R - hh - 0.25 * c.pitch
     inner_y = c.gauge / 2 - sw / 2 - 40.0
-    body = g.box(-0.3 * tr["contact"], -inner_y, zs - fz + 1.0, 0.6 * tr["contact"], 2 * inner_y, top - (zs - fz))
-    beams = [g.box(x - 0.08 * tr["contact"], -(c.gauge / 2 - fw) - 1.0, zs - 0.6 * fz, 0.16 * tr["contact"],
-                   c.gauge - 2 * fw + 2.0, 1.2 * fz) for x in (-0.22 * tr["contact"], 0.22 * tr["contact"])]
+    body = g.box(-0.3 * tr["contact"], -inner_y, zs - fz + 1.0, 0.6 * tr["contact"], 2 * inner_y, top - (zs - fz) - 1.0)
+    beams = [g.box(x - 0.08 * tr["contact"], -(c.gauge / 2 - fw), zs - 0.6 * fz, 0.16 * tr["contact"],
+                   c.gauge - 2 * fw, 1.2 * fz) for x in (-0.22 * tr["contact"], 0.22 * tr["contact"])]
     K.put(low, Part("CARBODY", g.fuse(body, *beams), K.CARRIER_GREY))
     K.put(low, Part("SLEWING RING", g.cyl(0.26 * c.gauge, 60.0, (0, 0, top), (0, 0, 1)), K.STEEL))
     # ---- upper works ------------------------------------------------------------------------------------------
@@ -140,7 +143,7 @@ def build(c: C.Crawler):
     pin_r = 0.07 * W
     for sy in (-1, 1):
         y0 = lug_y if sy > 0 else -lug_y - 100.0
-        lug = g.fuse(g.box(xp - 2.2 * pin_r, y0, frame_top - 1.0, 4.4 * pin_r, 100.0, zp - frame_top),
+        lug = g.fuse(g.box(xp - 2.2 * pin_r, y0, frame_top, 4.4 * pin_r, 100.0, zp - frame_top),
                      g.cyl(2.2 * pin_r, 100.0, (xp, y0, zp), (0, 1, 0)))
         K.put(up, Part("BOOM FOOT LUG", g.cut(lug, g.cyl(pin_r + 1, 102.0, (xp, y0 - 1, zp), (0, 1, 0))),
                        K.BOOM_YELLOW))
@@ -148,16 +151,17 @@ def build(c: C.Crawler):
     house_x1 = xp - 0.75 * W - 300.0
     house_x0 = -c.cw_x + cw_l / 2 + 100.0
     house_h = 0.5 * W + 1400.0
-    K.put(up, Part("MACHINERY HOUSE", g.box(house_x0, -lug_y - 150.0, frame_top - 1.0, house_x1 - house_x0,
-                                            2 * lug_y + 300.0, house_h), K.CAB_WHITE))
+    house = g.box(house_x0, -lug_y - 150.0, frame_top, house_x1 - house_x0, 2 * lug_y + 300.0, house_h)
+    house_at = len(up.children)
     cab_y0 = lug_y + 300.0
-    cab = g.box(xp - 0.6 * W - 600.0, cab_y0, frame_top - 1.0, 2200.0, 1300.0, 2000.0)
+    cab = g.box(xp - 0.6 * W - 600.0, cab_y0, frame_top, 2200.0, 1300.0, 2000.0)
     K.put(up, Part("OPERATOR CAB", g.cut(cab, g.box(xp - 0.6 * W + 1560, cab_y0 + 80, frame_top + 900, 60, 1140,
                                                      900)), K.CAB_WHITE))
     K.put(up, Part("OPERATOR CAB WINDOW", g.box(xp - 0.6 * W + 1570, cab_y0 + 85, frame_top + 905, 20, 1130, 890),
                    K.GLASS))
-    K.put(up, Part("CAB PLATFORM", g.box(xp - 0.6 * W - 600.0, lug_y + 99.0, frame_top - 120.0, 2200.0,
-                                         cab_y0 - lug_y - 98.0, 120.0), K.BOOM_YELLOW))
+    # beside the upper frame (its side at lug_y + 200), under the cab (task 0425: 101 mm in the frame)
+    K.put(up, Part("CAB PLATFORM", g.box(xp - 0.6 * W - 600.0, lug_y + 200.0, frame_top - 120.0, 2200.0,
+                                         cab_y0 + 1300.0 - lug_y - 200.0, 120.0), K.BOOM_YELLOW))
     # gantry: lug plates down from each pendant pin, a cross tie behind the pins
     gpt = np.array(p["gantry"])
     cyls = {cy["name"]: cy for cy in L.cylinders}
@@ -176,18 +180,23 @@ def build(c: C.Crawler):
         pin = gpt + np.array([0.0, sy * pend_y, 0.0])
         shapes += K.lug_pair(pin, (0, 0, -1), gap, tp, 1.6 * rr, 1.0, 0.45 * rr + 1.0)
         for ly in (leg_y, 2 * pend_y - leg_y):          # a leg beside each plate of the pair
-            shapes.append(g.box(pin[0] - 1.6 * rr, sy * ly - leg_w / 2, frame_top - 1.0, 3.2 * rr, leg_w,
-                                pin[2] - frame_top + 1.0))
+            shapes.append(g.box(pin[0] - 1.6 * rr, sy * ly - leg_w / 2, frame_top, 3.2 * rr, leg_w,
+                                pin[2] - frame_top))
     span = leg_y + leg_w / 2 + 40.0
     shapes.append(g.box(gpt[0] - 1.2 * rr, -span, frame_top + 0.25 * (gpt[2] - frame_top), 2.4 * rr, 2 * span,
                         2.4 * rr))
     shapes.append(g.box(gpt[0] - 1.2 * rr, -span, gpt[2] - 1.6 * rr - 3.4 * rr, 2.4 * rr, 2 * span, 2.4 * rr))
-    K.put(up, Part("GANTRY", K.one(shapes[-1], *shapes[:-1]), K.BOOM_YELLOW))
+    gantry = K.one(shapes[-1], *shapes[:-1])
+    K.put(up, Part("GANTRY", gantry, K.BOOM_YELLOW))
+    # the gantry's legs and ties go through the machinery house's roof: the house is cut round them (task 0425: 235 mm
+    # into each other); put in its old place in the tree
+    K.put(up, Part("MACHINERY HOUSE", g.cut(house, gantry), K.CAB_WHITE))
+    up.children.insert(house_at, up.children.pop())
     cwa = Asm("COUNTERWEIGHT.ASM")
     K.put(up, cwa)
     cw_w = min(0.85 * c.gauge, c.gauge - 400.0)
     cw_h = max(c.counterweights) / 7.85e-9 / (cw_w * cw_l)
-    K.put(cwa, Part("COUNTERWEIGHT", g.box(-c.cw_x - cw_l / 2, -cw_w / 2, frame_top - 1.0, cw_l, cw_w, cw_h),
+    K.put(cwa, Part("COUNTERWEIGHT", g.box(-c.cw_x - cw_l / 2, -cw_w / 2, frame_top, cw_l, cw_w, cw_h),
                     K.COUNTERWEIGHT))
     # ---- lattice boom -----------------------------------------------------------------------------------------
     boom = Asm("LATTICE BOOM.ASM")
@@ -198,10 +207,13 @@ def build(c: C.Crawler):
     pv = np.array([xp, 0.0, zp])
     Lb = c.boom_cad
     chord_r = 0.045 * W
-    K.lattice(boom, kit, "BOOM", pv, u, n, W, 0.25 * W, Lb - 0.75 * W, chord_r, 0.018 * W)
+    # the chords run from the foot's face to the head's cap (task 0425: 75 mm into both)
+    K.lattice(boom, kit, "BOOM", pv, u, n, W, 0.30 * W, Lb - 0.80 * W, chord_r, 0.018 * W)
     # task 0204: full size only where the chords start; round the pin a block as high as the foot lugs' eyes (the full
     # block's rear corner dipped into the upper frame at flat boom angles)
-    foot = g.cut(g.fuse(K.solid_box(pv, u, n, 0.15 * W, 0.30 * W, W + 2 * chord_r, W + 2 * chord_r),
+    # (no wider than the gap between the foot lugs, 1 mm clear each side – task 0425: up to 100 mm into them)
+    foot = g.cut(g.fuse(K.solid_box(pv, u, n, 0.15 * W, 0.30 * W, min(W + 2 * chord_r, 2 * lug_y - 2.0),
+                                    W + 2 * chord_r),
                         K.solid_box(pv, u, n, -1.5 * pin_r, 0.15 * W + 1.0, W, 4.0 * pin_r)),
                  K.pin_across(pv, pin_r + 2.0, W))
     K.put(boom, Part("BOOM FOOT", foot, K.BOOM_YELLOW))
@@ -221,7 +233,10 @@ def build(c: C.Crawler):
     tl_n = float((tl - pv) @ n)
     tie = K.solid_box(pv, u, n, Lb - 0.80 * W, Lb - 0.70 * W, 2 * (pend_y + ew / 2 + 80.0),
                       tl_n - 1.6 * rr - 0.4 * W, dn=(tl_n - 1.6 * rr + 0.4 * W) / 2)
-    K.put(boom, Part("BOOM HEAD", K.one(cap, *plates, tie, *lug_shapes), K.BOOM_YELLOW))
+    head_shape = K.one(cap, *plates, tie, *lug_shapes)
+    if c.jib_cad > 0:                                 # a bore for the jib foot pin (task 0425: 214–276 mm in the head)
+        head_shape = g.cut(head_shape, K.pin_across(np.array(p["jib_pin"]), 0.07 * p["jib_w"] + 1.0, W))
+    K.put(boom, Part("BOOM HEAD", head_shape, K.BOOM_YELLOW))
     K.put(boom, K.sheave_part("HEAD SHEAVE", head, rs, 0.8 * hw))
     tip = boom
     swings = 1
@@ -250,7 +265,8 @@ def build(c: C.Crawler):
                                            dy=sy * py))      # (the pair is symmetric: either sign of y is right)
             sshapes += K.lug_pair(pin, foot - st, jgap, jtp, 1.5 * jrr, 1.0, 0.45 * jrr + 1)
         sshapes.append(K.solid_box(foot, u, n, -1.4 * jrr, 1.4 * jrr, 2 * (post_y + post_w / 2 + 40.0), 2.8 * jrr))
-        K.put(boom, Part("JIB STRUT", K.one(sshapes[-1], *sshapes[:-1]), K.BOOM_YELLOW))
+        # its posts start inside the boom head: cut round it (task 0425: 78 mm into it)
+        K.put(boom, Part("JIB STRUT", K.largest(g.cut(K.one(sshapes[-1], *sshapes[:-1]), head_shape)), K.BOOM_YELLOW))
         # jib foot lugs under the boom head
         jpin_r = 0.07 * Wj
         jl = []
@@ -268,7 +284,7 @@ def build(c: C.Crawler):
         ju, jn = C.boom_dir(th + c.jib_angle), C.boom_up(th + c.jib_angle)
         Lj = c.jib_cad
         jcr = 0.045 * Wj
-        K.lattice(jib, kit, "JIB", jp, ju, jn, Wj, 0.30 * Wj, Lj - 0.75 * Wj, jcr, 0.02 * Wj)
+        K.lattice(jib, kit, "JIB", jp, ju, jn, Wj, 0.35 * Wj, Lj - 0.80 * Wj, jcr, 0.02 * Wj)
         # task 0214 (0209 row 17): a side plate at each pair of chords, outside the boom head's plates and inside the
         # jib foot lugs, a round hub on the pin outside the head plates, and a cross bar where the lattice starts.
         # The full-width block went 100-450 mm into the boom head as the jib luffed.
@@ -279,8 +295,10 @@ def build(c: C.Crawler):
         for sy in (-1, 1):
             jfoot_parts.append(K.solid_box(jp, ju, jn, -2.0 * jpin_r, 0.35 * Wj, jt, Wj + 2 * jcr,
                                            dy=sy * (y_out - jt / 2)))
-            y0 = y_in if sy > 0 else -y_out + 1.0
-            jfoot_parts.append(g.cyl(2.0 * jpin_r, y_out - 1.0 - y_in, jp + np.array([0.0, y0, 0.0]), y))
+            # the hub ends on the plate's inner face (task 0425: run 1 mm into the plate, the fuse left a face inside it
+            # that the importer drew across the pin's bore – a 138 mm "overlap" with the pin)
+            y0 = y_in if sy > 0 else -y_out + jt
+            jfoot_parts.append(g.cyl(2.0 * jpin_r, y_out - jt - y_in, jp + np.array([0.0, y0, 0.0]), y))
         jfoot_parts.append(K.solid_box(jp, ju, jn, 0.26 * Wj, 0.35 * Wj, 2 * y_out, 2 * jcr, dn=-Wj / 2))
         jfoot = g.cut(K.one(*jfoot_parts), K.pin_across(jp, jpin_r + 2.0, Wj))
         K.put(jib, Part("JIB FOOT", jfoot, K.BOOM_YELLOW))
