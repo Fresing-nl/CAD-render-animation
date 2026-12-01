@@ -123,12 +123,104 @@ CAD coil's (a, r) against the valley radii, `stack`'s solid = the top full layer
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker session), 1–2 Dec 2026, branch `claude/affectionate-turing-nnsn4y`.
+Version 0.2.VV.
 
 **What changed:**
+- **Point 1, fleet-angle ease** (`core/paths.py`: `ease_curve`, `ease_reach`, `_Chain.polyline(ease=, start_dir=,
+  start_radius=)`; `solve` / `solve_frames` pass them on; the app: `paths.EASE` = 8 points per eased end in
+  `_solve_item`, the drawn route and the sea cable's path, `spool.start_ease` = the wound rope's direction at the leave
+  point). The ease sits on the **straight's** side: over e = max(r/2, 3.95 r tan β) (≤ a third of the straight) the
+  cable leaves the arc (or the wound rope) along its own direction and bends onto the straight with no corner at
+  either end (a quintic, f'' = 0 at both ends), between the straight and the groove's plane, at most 0.2 e tan β off
+  the straight. Arcs, touching points, wraps and the straight beyond e are exactly as solved – why 0374's checks of
+  the read-back, the drum's helix and the sea hang-off need no change now (0374's ease bent the arc's end out of its
+  plane). Lifted wheels: their straights' eased points are spread with the wheel's own (`_spread_lifted`).
+- **Point 2, layers ride over crossings / Lebus nesting** (`core/spool.py`: `_Ride`, `Spool.ride` (False = before),
+  `ride_height`, `ride_radius`; `wound_at` reads a CAD coil against the layers' valley radii; `stack`'s solid = the
+  top full layer's highest point + d/2; `polyline` draws a layer's own pieces as one stretch, keeping a point at every
+  corner over 2°). A layer k + 1 lies `d sqrt(1 − (x/pitch)²)` above the turns of layer k at the same drum angle (x:
+  the distance along the axis to the nearest of them): a whole d over a crossing, d cos 30° in a valley. Spiral
+  groove: two crossings per turn. Lebus: each layer nests half a pitch over the one below (valleys in every parallel
+  zone, one turn ridden over in each crossover zone); at the flange the climb moves the rope over into the first
+  nesting place (with the square of the climb's share) and rises over the turn beside it (`sqrt(d² − x²)`). Pieces
+  ≤ 15° and ≤ 1 % radius change where it changes, then every point moved out so each piece is as long as the curve
+  (the rope came out 1e-4 of its length short; now 1e-6).
+- **The app** (`blender/spool.py`): the drum's tables are thinned to 0.5 mm at the leave point (`thin`, `THIN`; the
+  CAD pose's key kept exact), `fr_spool_ride` on a spool item (a stamp, `tests/data/compat/fields.json`): a drum drawn
+  before 0409 keeps its tables, rope and layers until it is set up again (a setting changed, Read it again) – never
+  rebuilt by itself, so a built animation is not taken off by opening an old project.
+- Guide (Drums and carousels: the riding layers and the ease; the status line's numbers; `panel_spools.png`,
+  `view_spools_full.jpg` again), tour stop `spool` text, tour check of `cables` (the drum's turn per metre on layer 3),
+  function list `offshore.spool` / `offshore.cables` `changed=`, CHANGELOG.
 
-**Tested and measured** (name the machine and the model):
+**The checks that compare with the eased drawing** (old → new; each named):
+1. `test_paths.py` `arcs` / `check_on_seats` (5 tests use it) – "the rings within 1 mm of a seat are the wheel's":
+   the first eased ring lies 0.50 mm off the seat (0.84 mm at the luffed frame) → `on_seat`: the run within 1 mm less
+   its end rings more than 0.25 mm off. The arc's own rings: still within 0.5 mm (they are at 6e-8 m).
+2. `test_paths.py` `check_straight_past` – "every step ≥ 5 % of the longest" (the lifted wheels' points spread) →
+   "every step ≥ 1 mm" (the eased points lie e/8 ≈ 12 mm apart, the lifted ones up to 1.9 m).
+3. `test_paths.py` `test_a_sheave_the_cable_lifts_off` – the free end "last chord = 1.55 m" → measured from the point
+   before the last straight's eased points (no ease there: they lie on it, checked to 0.01 mm).
+4. `test_paths.py` `test_a_thicker_cable_lies_higher` – as 1 (seat + 8 mm).
+5. `test_paths.py` `test_a_sheave_the_cable_lifts_off` "further still: the same straight" – was failing by 0.29 m
+   because the eased points sat on the lifted wheel's point; fixed in the code (`_spread_lifted`), the check unchanged.
+0374's five (read-back of a drawn cable, the drum's helix, the sea hang-off: `test_flex_drawn*`, `test_paths_core`,
+`test_paths_independent`, `test_paths_sea*`, `test_cable_*_independent`) pass unchanged.
+
+**Numbers that changed with the riding layers** (reason: the layers lie further out where they cross):
+- Test drum (test_spool.step): wound read from the CAD 49.6 → 50.0 m, holds 201.5 → 207.3 m; `test_spool.py` wound
+  estimate now adds the mean riding height (0.9566 d instead of 0.866 d for layer k: + k · 0.0906 d).
+- Winch drum (test_paths_a.step): wound 39.70 → 40.00 m (estimate 40.003 m from the mean riding height); 1 m off
+  layer 3 turns the drum 226° → 222° (mean radius 0.2536 → 0.2579 m); the leave radius 0.2536 ± 1 mm → 0.2536 …
+  0.2600 m.
+- The drum's turn against an exact reference: 0.01° → 0.5 mm at the leave point (0.1° on the test drum) – the table
+  thinned for the frame cost (below); unthinned the table is within 1.6e-4 rad (spiral) / 6e-5 (Lebus) of exact, and
+  the path within 1e-6 of its length of an independent riding model (stepped every 0.05°).
+- Lebus layers after the first run up to half a pitch shorter (they start nested); a Lebus climb's pieces 2 … 8.5 mm
+  (were 7 … 8.5); the tests of the old constant-radius model run with `ride=False` (`test_spool_core`,
+  `test_spool_independent` part 1 – named there), the app tests against an independent riding reference
+  (`test_spool_independent.RideRef`).
+- No two turns closer than d (touching): before 0.866 d (the old model let them sink in), now ≥ 0.995 d on the
+  default drums (spiral and Lebus, 90° climb).
+
+**Tested and measured** (4-core web machine, Linux; other jobs on it at times):
+- Speed, best of 4 × 40 frames, the same session, before (origin/main) and after interleaved: **public demo** (crane
+  drum, 485 table keys after thinning; 195 before) 7.87 / 7.99 → 7.91 / 7.93 ms a frame; **test_spool.step** (spiral)
+  1.63 / 2.03 / 2.03 → 2.00 / 1.66 / 2.25 ms – within the machine's noise (±10 % between runs of the same code). A
+  Lebus variant of the test drum: +20 % with the full table (6,500 keys); the keys are what costs (thinned to 500: back
+  to before). Setting a drum up (the window stop): test drum 0.03 → 0.40 s, Lebus 0.11 → 0.64 s, the demo's drum 0.3
+  → 0.45 s (the whole drum wound and drawn, < 2 s).
+- Locally green: test_spool*.py, test_paths*.py, test_cable_lay_0374_independent, test_cable_sea_side_0408_independent,
+  test_flex_drawn(_independent), test_copy, test_model_update_cables, test_paths_update_same, test_drum_side_0409
+  (new, the app), test_drum_side_0409_independent (new, 123 tests), PC check lines motion.spool, motion.paths,
+  motion.drawn.
+
+**Independent tester** (subagent, wrote `tests/test_drum_side_0409_independent.py` from a spec, no code): 123 tests, 12
+faults. Fixed by the worker: Lebus nesting was not by the parallel zones when a layer started mid-zone (radius 0.84 mm
+off the model, pitch 1.2 d); Lebus climbs cut into the turn beside them (0.68–0.96 d) – the climb now rises over it;
+a spiral climb of 0 jumped by d; a missed crest inside a piece. Kept as KNOWN FAULTS held to today's size (open
+points 1–3); the two table-error tests settled at 3e-4 rad.
 
 **Open points / follow-up tasks:**
+1. A layer above a **climb** rides on the layer below's pattern, not on the climbing rope: spiral pitch = d 0.969 d;
+   a Lebus climb of 180° 0.63 d (default 90°: ≥ 0.995 d). `test_KNOWN_FAULT_spiral_…`, `LEBUS_CLIMB_HELD`.
+2. Lebus with a **20° crossover** and pitch = d: 0.954 d at a zone's edge (the height is worked out at the same drum
+   angle only). `test_KNOWN_FAULT_lebus_narrow_crossover_…`.
+3. Where a Lebus climb rolls over the turn beside it the rope's slope has a corner (up to ~50° over a few mm).
+4. A Lebus drum's tables cost per key: a big Lebus drum with many layers may cost more per frame than before (+20 %
+   on the test drum unthinned; thinned to 0.5 mm it was within noise).
+5. Old projects: a drum keeps its pre-0409 drawing until it is set up again; a typed or read wound length keeps its
+   metres (Read it again gives the riding length).
 
-**Owner's check:**
+**Owner's check** (after Update now to 0.2.VV):
+1. Help > Make test tour project, stop **Drum and carousel spooling**: play it; when the drum is full, zoom onto it –
+   the outer layers show a gentle ripple where they cross, no wire sinks into the one below; the wire leaves the drum
+   towards its sheave in a smooth bend.
+2. In your private cable-lay demo (Lebus / spiral drums): select a drum in 4 Motion > Drums and carousels and change
+   **Grooves** there and back once (that draws it again the new way), then play: the layers lie on each other and the
+   wire eases onto its first sheave. Tell me if a frame plays slower than before.
+
+**GitHub runs:** (filled in at the end)
+
+**Subagents:** one independent tester (above). Its faults were fixed by the worker, the tests renamed / held as said.
