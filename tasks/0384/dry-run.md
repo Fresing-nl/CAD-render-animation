@@ -86,3 +86,24 @@ C2 (custom domain) skipped: the page stays `fresing-nl.github.io/CAD-render-anim
 | App's own update code (`core/updates.fetch_json` + `download` with size + sha256) on the old address | OK |
 | Session push to `smholte/move-test` (proxy) | OK |
 | Session API calls not allowed by the proxy | `POST repos/…/pages` (switch Pages on), secrets – the owner clicks those |
+
+**A4 (1 Dec 11:34 UTC):** one push to `site/` → Pages run 46637735208 green, deployment "success" at
+`https://smholte.github.io/move-test/`; the owner saw the page ("Published from smholte/move-test …"). The session itself
+cannot open `*.github.io` (its network does not allow it). Hello run 46637905932 started by hand at 11:35 UTC with a
+25-minute sleep – still running when the owner clicked Transfer.
+
+**C – after the move (1 Dec, ~11:45 UTC; the owner moved `smholte/move-test` to `Fresing-nl`)**
+
+The owner's screen right after: `github.com/Fresing-nl/move-test`, 3 commits, release v0.0.1 "Latest", 2 deployments,
+and the About link already changed by GitHub to `fresing-nl.github.io/move-test/`.
+
+| # | Check (this session, cloned at the OLD address, nothing re-cloned) | Result |
+| --- | --- | --- |
+| 1 | `git fetch origin` | **works** (`From https://github.com/smholte/move-test`) |
+| 2 | `git push` a new branch (`dry-run-push`) and to `main` (`72c8c96`) | **works** – GitHub's answer already names `Fresing-nl/move-test` |
+| 3 | `gh api repos/smholte/move-test` | **refused by the session's proxy**: GitHub redirects to `repositories/<id>`, which the proxy does not allow ("the repository was renamed or transferred") |
+| 3b | `gh api repos/Fresing-nl/move-test` (and plain `curl` to api.github.com) | **refused**: the new name is not attached to this session |
+| 3c | attach `Fresing-nl/move-test` to the running session (`add_repo`) | **refused**: two repositories named `move-test` cannot share one session – "start a new session with Fresing-nl/move-test" |
+| 4 | `POST …/dispatches` on the old name | **refused** (same proxy rule, writes to `repositories/<id>`) |
+| 5 | `curl -L https://github.com/smholte/move-test/releases/latest/download/index.json` | **200 after 3 redirects**: old → `Fresing-nl/move-test/releases/latest/…` → `…/download/v0.0.1/index.json` → file host |
+| 6 | the app's own update code (`fetch_json` + `download` with size + sha256) on the OLD address | **OK** – 300,222 bytes, sha256 checked (the zip's address inside index.json is still the old one: redirected too) |
