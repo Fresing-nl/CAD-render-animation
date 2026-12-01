@@ -168,9 +168,13 @@ branch works.
 
 ### 4. Dry run
 
-**Not run:** the organization is not made yet (lead's note, 30 Nov 13:2x). The steps, who does what, and the 12 checks
-are in `tasks/0384/dry-run.md`. The main unknown is not GitHub but **the web sessions' git proxy**: whether a running
-session that cloned `smholte/CAD-render-animation` may still fetch / push once the name is `Fresing/…` (check C3 #1–2).
+**Done 1 Dec 2026** with `smholte/move-test` → `Fresing-nl/move-test` (results: `tasks/0384/dry-run.md` section D). git
+clone / fetch / push, release downloads (also through the app's own update code with size + sha256), workflow ids,
+repository secrets and the Pages source all carry over; the old Pages address is a 404 and the new one works after one
+Pages run. **Two findings change the transfer-day list:** (1) a run going during the transfer is **cancelled**; (2) a
+worker session that is running at the transfer can still fetch / push, but **every GitHub API call fails** (old name →
+`repositories/<id>`, refused by the session proxy; the new name cannot be attached to a running session) – so no
+worker may hold or wait on the claim at the transfer, and every task continues in a new session afterwards.
 
 ### 5. The prepared branch
 

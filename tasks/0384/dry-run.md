@@ -107,3 +107,30 @@ and the About link already changed by GitHub to `fresing-nl.github.io/move-test/
 | 4 | `POST …/dispatches` on the old name | **refused** (same proxy rule, writes to `repositories/<id>`) |
 | 5 | `curl -L https://github.com/smholte/move-test/releases/latest/download/index.json` | **200 after 3 redirects**: old → `Fresing-nl/move-test/releases/latest/…` → `…/download/v0.0.1/index.json` → file host |
 | 6 | the app's own update code (`fetch_json` + `download` with size + sha256) on the OLD address | **OK** – 300,222 bytes, sha256 checked (the zip's address inside index.json is still the old one: redirected too) |
+| 7 | workflow ids after the move (new session, `gh api …/actions/workflows`) | **same**: Hello 436301508, Pages 436301509, Release 436301512; old run ids readable under the new name |
+| 8 | the Hello run started before the move (46637905932, 25-min sleep) | **cancelled** – a run going during the transfer does not finish |
+| 9 | first push to `main` after the move (from this session, old address): Hello 46640153228 | **success**: `repository=Fresing-nl/move-test`, `workflow_ref=Fresing-nl/move-test/.github/workflows/hello.yml@refs/heads/main`, `secret length=9` – **the repository secret moved with it** |
+| 10 | `https://smholte.github.io/move-test/` (owner's phone, 13:13) | **404** "There isn't a GitHub Pages site here" – Pages does not redirect |
+| 11 | `https://fresing-nl.github.io/move-test/` (Pages run 46640153061, same push) | **the page**, "Published from Fresing-nl/move-test (… after the move)"; Settings → Pages → Source still **GitHub Actions** (nothing to set again); GitHub changed the About link to the new address by itself |
+| 12 | a NEW web session started on `Fresing-nl/move-test` (session made by this one) | remote `https://github.com/Fresing-nl/move-test`; push of branch `new-session-test` **works**; `gh api repos/Fresing-nl/move-test` → `Fresing-nl/move-test`; runs and workflows readable |
+
+Not checked: C4 (the redirect page on the user site – needs `smholte/smholte.github.io`; the owner makes it on transfer day,
+step 9 of the list) and C2 (no custom domain for now, owner 1 Dec).
+
+**What this changes in the transfer-day list (task file, section 6)**
+
+- **Running worker sessions:** git still works on the old address (fetch, push – step 2's "push your branch now" is safe
+  even after the move), but **every GitHub API call fails** (`ci_status.py`, `--claim`, `--wait`, run logs): the old name
+  is redirected to `repositories/<id>`, which the sessions' proxy refuses, and the new name cannot be attached to a running
+  session (two repositories of the same name). So: **no worker may be in its claim / wait / merge steps at the transfer;
+  every running worker pushes its branch and ends; each task continues in a NEW session** ("… and continue task NNNN from
+  its branch"), which gets the new address and works fully.
+- **Runs going at the transfer are cancelled** (#8): transfer when no run on `main` is going (a release publishes from
+  `main`'s run) – check Actions before clicking.
+- **Secrets, workflow ids, Pages source and the `github-pages` environment move with the repository** (#7, #9, #11): step 8
+  of the list is a look, not work. Step 7 is just the first Pages run (the new address is live as soon as Pages runs
+  once – the prepared branch's merge does that).
+- **Old installs:** the old release address leads through to the file and the app's own update code downloads and checks
+  it (#5, #6) – no change needed in installed apps.
+- Clean-up for the owner (0385 or now): delete the test repository (`Fresing-nl/move-test` → Settings → Danger Zone →
+  Delete) – it holds the branches `dry-run-push` and `new-session-test`, nothing else.
