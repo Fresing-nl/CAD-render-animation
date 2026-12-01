@@ -13306,6 +13306,12 @@
    ],
    "kind": "derived"
   },
+  "fr_spool_ride": {
+   "files": [
+    "blender/spool.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_spool_role": {
    "files": [
     "blender/spool.py",

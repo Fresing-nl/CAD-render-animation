@@ -223,6 +223,16 @@ def pitch_of(scene, sp) -> float:
     return float(sp.pitch) if sp.pitch > 0.0 else GROOVE * d
 
 
+RIDE = "fr_spool_ride"  # on a spool item: 1 = its drum is wound with layers riding over each other (task 0409)
+
+
+def rides(sp) -> bool:
+    """A drum drawn since task 0409 lies with its layers riding over the turns below (``core.spool._Ride``); one drawn
+    before keeps every layer on one radius – its tables, rope and layers as they were – until it is set up again (a
+    setting changed, Read it again): derived, so rebuilt then, never upgraded on its own."""
+    return bool(sp.get(RIDE, 0))
+
+
 def core_spool(scene, sp, hand: int | None = None) -> S.Spool:
     """The core's description of this spool (its arrow's coordinates, metres)."""
     d = diameter(scene, sp)
@@ -235,17 +245,23 @@ def core_spool(scene, sp, hand: int | None = None) -> S.Spool:
                        a_top=float(sp.a_top), start=start, hand=h)
     return S.Spool(kind="DRUM", d=d, r1=float(sp.r1), a_lo=float(sp.a_lo), a_hi=float(sp.a_hi),
                    pitch=pitch_of(scene, sp), start=start, hand=h, r_max=float(sp.r_max), groove=sp.groove,
-                   crossover=float(sp.crossover))
+                   crossover=float(sp.crossover), ride=rides(sp))
 
 
 def _key(scene, sp) -> tuple:
+    """The spool's numbers (what its drawing is made from; ``ride`` left out: a project drawn before task 0409 keeps
+    its key, and so its drawing, until it is set up again – ``_cache_key`` tells the two apart)."""
     c = core_spool(scene, sp)
-    return tuple((k, round(v, 9) if isinstance(v, float) else v) for k, v in sorted(vars(c).items()))
+    return tuple((k, round(v, 9) if isinstance(v, float) else v) for k, v in sorted(vars(c).items()) if k != "ride")
+
+
+def _cache_key(scene, sp) -> tuple:
+    return _key(scene, sp) + (("ride", rides(sp)),)
 
 
 def path_of(scene, sp):
     """The wound path (cached by the spool's numbers)."""
-    key = _key(scene, sp)
+    key = _cache_key(scene, sp)
     hit = _STATE["path"].get(key)
     if hit is None:
         hit = S.wind(core_spool(scene, sp))
@@ -264,7 +280,7 @@ def sag_of(scene, sp) -> float:
 
 def polyline_of(scene, sp):
     """(points (n, 3) in the spool frame before its phase, L (n,)): the whole wound path as drawn."""
-    key = _key(scene, sp) + (("sag", round(sag_of(scene, sp), 9)),)
+    key = _cache_key(scene, sp) + (("sag", round(sag_of(scene, sp), 9)),)
     hit = _STATE["poly"].get(key)
     if hit is None:
         path = path_of(scene, sp)
@@ -1202,7 +1218,7 @@ def _write_layers(scene, sp, path, M, scale: float, top, k: float, c: float, sig
     W0 = float(sp.wound)
     tree = _layer_tree()
     ins = _inputs(tree)
-    key = repr((_key(scene, sp), round(sag_of(scene, sp), 9), [round(v, 9) for v in M.reshape(-1)]))
+    key = repr((_cache_key(scene, sp), round(sag_of(scene, sp), 9), [round(v, 9) for v in M.reshape(-1)]))
     for kk in range(n):
         ob = have.get(kk)
         if ob is None:
@@ -1442,12 +1458,12 @@ def _write_window(scene, sp, p_lo: float, p_hi: float, M=None) -> None:
     if old is not None and old.users == 0:
         bpy.data.meshes.remove(old)
     sh["fr_window"] = [float(Ls[0]), float(Ls[-1])]
-    sh["fr_window_key"] = repr(_key(scene, sp))
+    sh["fr_window_key"] = repr(_cache_key(scene, sp))
 
 
 def _window_holds(scene, sp, p: float) -> bool:
     sh = _made(scene, sp, "shapes")
-    if sh is None or "fr_window" not in sh or sh.get("fr_window_key") != repr(_key(scene, sp)):
+    if sh is None or "fr_window" not in sh or sh.get("fr_window_key") != repr(_cache_key(scene, sp)):
         return False
     a, b = (float(v) for v in sh["fr_window"])
     path = path_of(scene, sp)
@@ -1753,6 +1769,7 @@ def _setup(scene, sp, read: bool = False) -> list[str]:
     j = _joint(scene, sp)
     if it is None or j is None:
         raise SpoolError("its cable or its turning joint is gone")
+    sp[RIDE] = 1                                        # (task 0409: set up again = the layers ride from now on)
     _STATE["busy"] += 1
     try:
         if read:

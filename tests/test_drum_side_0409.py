@@ -102,3 +102,22 @@ def test_the_full_drum_rides_over_its_crossings(made):
         assert r[m].max() - r[m].min() > 0.25 * d * (1 - S.COS30), layer         # it does ride
     L, gap = S.turn_gaps(path, 0.0, min(path.total, 80.0), step=d / 3.0)
     assert gap.min() >= 0.98 * d, gap.min() / d
+
+
+def test_a_drum_drawn_before_rides_only_once_set_up_again(made):
+    """A project from before task 0409 (its spool has no ``fr_spool_ride``): its drum keeps every layer on one radius –
+    the tables, rope and layers it was drawn with stay as they are (no rebuild by itself, the draw key unchanged) – and
+    rides once it is set up again (a setting changed)."""
+    sc = made
+    sp = spool.find(sc, "Drum")
+    assert spool.rides(sp)
+    key = spool._key(sc, sp)
+    del sp[spool.RIDE]
+    sp = spool.find(sc, "Drum")
+    assert not spool.rides(sp) and spool._key(sc, sp) == key          # (after_draw sees no change: no rebuild)
+    path = spool.path_of(sc, sp)
+    assert path.c is None and np.allclose(path.r0[path.kind == S.HELIX],
+                                          S.layer_radius(path, path.layer[path.kind == S.HELIX]))
+    spool.changed(sc, sp)
+    sp = spool.find(sc, "Drum")
+    assert spool.rides(sp) and spool.path_of(sc, sp).c is not None
