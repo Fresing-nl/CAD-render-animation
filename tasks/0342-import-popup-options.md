@@ -75,6 +75,44 @@ changes them.
 - [ ] Tests added/updated; full suite passes; GitHub run green; real-app check
 - [ ] Report below filled in, merged, released
 
+## Design (worker, 1 Dec)
+
+**One "leave out" record** – plain data, `core/import_options.leave_options(...)`: `{"min_mm": 10.0, "fasteners":
+"simple" | "leave", "skip": [sub-assembly uids]}`; the defaults (all parts, fasteners Include, nothing unticked) are
+`{}`, so an import with the defaults is byte for byte today's (same cache key, same reader command).
+
+- **Reader** (`step_reader.py`, additive): `--leave <json file>`. After the tree walk and before any meshing it drops
+  the part nodes of an unticked sub-assembly, the fasteners (by name, `fasteners.parse`) and the parts whose own box's
+  largest side is below `min_mm` (`_part_size`, only when asked), in that order of reasons; an assembly with no part
+  left is not made; meshes nobody uses are not meshed. Uids stay the full file's. `tree.json` gets `"leave"` (the
+  options) and `"left_out"`: `[{"uid", "name", "reason": "subassembly" | "fasteners" | "size", "size_mm"}]`, and
+  `"skip_not_found"` (unticked uids the file does not have). Everything left out → a plain error, nothing built.
+- **Simple fasteners**: the part is meshed at the coarsest settings (Draft, 6 segments round), then
+  `core/simple_fasteners.py` (pure, NumPy) replaces it by a plain head + shank (hex bolt / screw, socket / cheese /
+  pan / button head, countersunk, nut, washer, stud / rod / set screw) along the round face whose radius fits the
+  size's d/2, its extent read from the coarse mesh; anything it cannot read stays the coarse mesh. Mesh key: the
+  `facets` dict gets `"simple": 1` (a model update never takes a full bolt's mesh for a simple one).
+- **Runner** (`runner.py`): `ImportJob(..., leave=…)`; the cache key takes the options only when there are any; the
+  older-cache prune keeps caches whose options differ.
+- **Scan** (`step_meta.scan`): `"tree"` = the placed sub-assemblies `[uid, name, depth, parts, parent row]` (checked:
+  the same uids as the reader on all 60 test models), fastener copies counted by name in `core/import_options`.
+- **Window** (`import_settings.py`): Part size (All / < 5 / 10 / 25 mm / own number + "Leaves out about N parts" from
+  a stored import of the file, else "Counted during the import"); Bolts, nuts, washers (Include / Simple / Leave out,
+  with the count); More options (a fold): Sub-assemblies to include – Choose… shows the tick tree in the window (a
+  UIList over `WindowManager` rows, filtered by folded branches with `foreach_get`), Put the model on the floor,
+  centred (on for the first model of an empty project); bottom left "Use these next time without asking".
+- **Stored per model**: `FRImportSettings` (props.py, additive) `min_mm`, `fasteners`, `skip` (JSON), `floor`; a
+  model update / Import again opens the window with them, and without the window uses them.
+- **Saved defaults**: prefs `import_ask` ("Ask for import settings at each import", Settings > General) and
+  `import_saved` (JSON of the choices, no colour rows) – kept by `settings_store` like every pref. With ask off the
+  window is skipped: new imports use the saved choices, a model update / Import again the model's own.
+- **Floor** (`build.py` helper `put_on_floor_centred`): x/y centre of the model's box to 0, then `place.put_on_floor`.
+- **Report**: `scene.fresing.report_left` lines (reason, count, names); a fresh import with parts left out shows the
+  report box ("Imported X: N parts left out"); a model update lists parts the new settings leave out under "Left out"
+  instead of "Missing", and parts left out before come in as "New".
+- **0381b** (bolts as one set) is not built here: the report gives the weighing asked for (instances of every repeated
+  part vs bolts only) from 0415's numbers; `stress.orbit` (0435) is not on `main` yet.
+
 ---
 
 **Running beside it now (1 Dec 22:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
