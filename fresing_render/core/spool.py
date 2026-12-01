@@ -300,6 +300,9 @@ def _lebus_layer(pieces: _Pieces, spool: Spool, phi: float, a: float, going: int
 
 RIDE_STEP = math.radians(15.0)      # rad: where a layer's radius changes, a piece turns at most this much …
 RIDE_SHARE = 0.01                   # … and its radius changes by at most this share (phi linear in L to ~1e-4 rad)
+RIDE_LEAST = math.radians(1.0)      # … but no piece is cut shorter than this for it
+RIDE_SAG = 0.005                    # … and its middle lies within this share of d of the straight between its ends
+CORNER = 2.0                        # degrees: the drawing keeps a point where the path turns more than this at once
 
 
 def ride_height(x, d: float, pitch: float):
@@ -441,18 +444,22 @@ class _Ride:
         straight = _length(dphi, a[1:] - a[:-1], r[:-1], r[1:])
         turn = np.abs(dphi)
         bent = (np.ptp(np.concatenate([r_lo, r_hi], axis=1), axis=1) > 1e-12) & (turn > 1e-9)
-        return np.where(bent, (true - straight) / np.where(turn > 1e-9, turn, 1.0), 0.0), bent
+        # (a piece that hardly turns – a climb's sliver at a zone's edge – cannot make up length by its radius: none)
+        fixable = bent & (turn > 1e-3)
+        out = np.where(fixable, (true - straight) / np.where(fixable, turn, 1.0), 0.0)
+        return out, bent
 
     # -- the layers --------------------------------------------------------------------------------------
 
     def _start(self, k: int, phi: float, a_end: float) -> float:
         """Where layer k (>= 1) begins along the axis at drum angle phi (after the climb out of layer k - 1, which ended
-        at ``a_end``): a spiral groove: there; Lebus: in the valley of layer k - 1 nearest that flange (half a pitch
-        off its turns, the flange's corner counts), so that the layer nests."""
+        at ``a_end``): a spiral groove: there; Lebus: at the place nearest that flange that nests it half a pitch over
+        layer k - 1 in the parallel zones (in a valley there; the flange's corner counts)."""
         if not self.lebus:
             return a_end
-        below = self.c[k - 1] + self.going[k - 1] * self.hand * float(self.lattice(phi))
-        first = below + 0.5 * self.p                     # the valleys: below + p/2 + n p
+        # nested where both lie still (the parallel zones): c[k] = c[k-1] + p/2 + n p, so layer k's places at this angle
+        # are c[k-1] + p/2 + n p + going[k] * hand * lattice(phi) (at a zone's edge: the valleys of layer k - 1)
+        first = self.c[k - 1] + 0.5 * self.p - self.going[k - 1] * self.hand * float(self.lattice(phi))
         n = np.arange(math.floor((self.lo - first) / self.p) - 1, math.ceil((self.hi - first) / self.p) + 2)
         cand = first + n * self.p
         cand = cand[(cand >= self.lo - 1e-9) & (cand <= self.hi + 1e-9)]
@@ -505,17 +512,24 @@ class _Ride:
 
     def _row_funcs(self, k, kind, a0, a1, b0, b1):
         """(radius_at(phi, u), a_at(u)) along one row of the skeleton (u: 0 … 1 along it)."""
-        def radius_at(ph, u):
-            lower = self.radius(k, ph)
-            if kind != CLIMB:
-                return lower
-            return lower + (b0 + (b1 - b0) * np.asarray(u)) * (self.radius(k + 1, ph) - lower)
-
         def a_at(uu):
             if kind == CLIMB:                           # over to the next layer's first valley once it has risen
                 blend = b0 + (b1 - b0) * np.asarray(uu)
                 return a0 + (a1 - a0) * blend * blend
             return a0 + (a1 - a0) * np.asarray(uu)
+
+        def radius_at(ph, u):
+            lower = self.radius(k, ph)
+            if kind != CLIMB:
+                return lower
+            r = lower + (b0 + (b1 - b0) * np.asarray(u)) * (self.radius(k + 1, ph) - lower)
+            # … and never into the turn of its own layer laid a turn before beside it (on Lebus that turn comes up to
+            # half a pitch nearer the flange while the rope climbs): at least touching it, sqrt(d^2 - x^2) over it
+            # (where that turn comes within d the rope rolls up over it: a corner in its slope there)
+            beside = self.c[k] + self.going[k] * self.hand * self.lattice(ph) - self.going[k] * self.p
+            x = np.abs(np.broadcast_to(a_at(u), np.shape(ph)) - beside)
+            clear = lower + np.sqrt(np.maximum(self.d * self.d - x * x, 0.0))
+            return np.maximum(r, clear)
         return radius_at, a_at
 
     def _nodes(self, row, p0: float, radius_at) -> np.ndarray:
@@ -546,10 +560,14 @@ class _Ride:
                 # finer until no piece changes its radius by more than RIDE_SHARE (a climb: SHARE, as before)
                 share = SHARE if kind == CLIMB else RIDE_SHARE
                 for _ in range(10):
-                    x = np.linspace(0.0, 1.0, m + 1)
+                    x = np.linspace(0.0, 1.0, 2 * m + 1)  # (the ends of the pieces and their middles)
                     rr = radius_at(q0 + (q1 - q0) * x, u0 + (u1 - u0) * x)
-                    if np.all(np.abs(np.diff(rr)) <= share * np.minimum(rr[:-1], rr[1:])):
+                    ends, mid = rr[0::2], rr[1::2]
+                    if np.all(np.abs(np.diff(ends)) <= share * np.minimum(ends[:-1], ends[1:])) and \
+                            np.all(np.abs(mid - 0.5 * (ends[:-1] + ends[1:])) <= RIDE_SAG * self.d):
                         break
+                    if abs(q1 - q0) / m < RIDE_LEAST and abs(dphi) > _TINY:
+                        break                           # (a corner – where a climb meets the turn beside it)
                     m *= 2
             x = np.linspace(0.0, 1.0, m + 1)
             fine.append(np.stack([q0 + (q1 - q0) * x, u0 + (u1 - u0) * x], axis=1)[(0 if not fine else 1):])
@@ -592,7 +610,7 @@ class _Ride:
                 counts[j][-1] = counts[j + 1][0] = n
                 still[j][-1] = still[j + 1][0] = s0
             for m_, f, n, s0 in zip(made, fixes, counts, still):
-                m_[4] = m_[4] + np.where(s0, 0.0, f / np.maximum(n, 1.0))
+                m_[4] = m_[4] + np.where(s0, 0.0, np.clip(f / np.maximum(n, 1.0), -0.01 * self.d, 0.01 * self.d))
         for row, ph, u, a, r, _ra, _aa in made:
             _dphi, _a0, _a1, k, kind, _b0, _b1 = row
             for i in range(len(ph) - 1):
@@ -689,8 +707,11 @@ def _u_of(path: Path, i, L):
     bent = path.r1[i] != path.r0[i]
     if np.any(bent):
         ib, tb, ub = i[bent], t[bent], u[bent]
-        for _ in range(6):
-            ub = np.clip(ub - (_length_to(path, ib, ub) - tb) / _speed(path, ib, ub), 0.0, 1.0)
+        for _ in range(12):                 # (a climb rolling up over a turn changes its radius steeply: 6 were short)
+            step = (_length_to(path, ib, ub) - tb) / _speed(path, ib, ub)
+            ub = np.clip(ub - step, 0.0, 1.0)
+            if np.max(np.abs(step), initial=0.0) < 1e-15:
+                break
         u = u.copy()
         u[bent] = ub
     return u
@@ -905,6 +926,29 @@ def polyline(path: Path, L_lo: float, L_hi: float, sag: float):
     keep = hi - lo > _TINY
     idx, lo, hi = idx[keep], lo[keep], hi[keep]
     kappa = np.atleast_1d(_curvature(path, idx))
+    if path.c is not None and len(idx) > 1:
+        # a drum riding over its crossings (task 0409) has short pieces (15° at most): a layer's own pieces are drawn
+        # as one stretch (its sharpest bend decides the step), so the drawing has as many points as a plain helix's –
+        # the layers' ends and the climbs keep a point at every piece's end
+        own = path.kind[idx] != CLIMB
+        # (… but not over a corner of the path: a Lebus run turning into a crossover keeps its point there)
+        t_end = tangent(path, np.maximum(path.L1[idx[:-1]] - 1e-9, path.L0[idx[:-1]]))
+        t_start = tangent(path, path.L0[idx[1:]] + np.minimum(1e-9, 0.5 * (path.L1[idx[1:]] - path.L0[idx[1:]])))
+        corner = np.einsum("ij,ij->i", t_end, t_start) < math.cos(math.radians(CORNER))
+        new = np.r_[True, (path.layer[idx][1:] != path.layer[idx][:-1]) | ~own[1:] | ~own[:-1] | corner]
+        g = np.cumsum(new) - 1
+        n_g = int(g[-1]) + 1
+        g_lo = np.full(n_g, np.inf)
+        g_hi = np.full(n_g, -np.inf)
+        g_k = np.zeros(n_g)
+        np.minimum.at(g_lo, g, lo)
+        np.maximum.at(g_hi, g, hi)
+        np.maximum.at(g_k, g, kappa)
+        many = np.bincount(g, minlength=n_g) > 1
+        # (the small corners left inside a stretch – a riding layer's radius is straight between its points – cost
+        # sag too: a stretch of many pieces is drawn as if it bent 1.4 x as sharply, on Lebus 2 x: measured within the sag)
+        lo, hi, kappa = g_lo, g_hi, np.where(many, (2.0 if path.spool.groove == LEBUS else 1.4) * g_k, g_k)
+        idx = idx[np.r_[np.flatnonzero(new)]]           # (only for the count below; the pieces come from L)
     h = np.where(kappa > 0.0, np.sqrt(8.0 * sag / np.where(kappa > 0.0, kappa, 1.0)), hi - lo)  # one segment's length
     m = np.maximum(1, np.ceil((hi - lo) / (2.0 * h))).astype(np.int64)                         # pairs of segments
     count = 2 * m + 1
@@ -915,6 +959,10 @@ def polyline(path: Path, L_lo: float, L_hi: float, sag: float):
     drop = (j == 0) & (k > 0)
     L, piece = L[~drop], idx[k[~drop]]
     L[0], L[-1] = L_lo, L_hi
+    if path.c is not None:
+        piece = _index(path, L)[0]
+        ends = (j == 2 * m[k])[~drop]                   # (a stretch's last point: on the piece it ends)
+        piece = np.where(ends, _index(path, L, upper=True)[0], piece)
     phi, a, r = _eval(path, piece, L)
     # a point that ends a piece is worked out on that piece (the same point as on the next, to rounding)
     pts = xyz(phi, a, r)

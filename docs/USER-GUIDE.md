@@ -3429,10 +3429,18 @@ the drum turns, the rope comes off, and the free cable always starts where the r
 out** and the layers come off one by one down to the bare drum or core (the free cable then starts where it is fixed
 there); haul it **all in** and they go on again until the drum or carousel is full.
 
+**The layers lie as on a real drum** (since 0.2.NN). Each layer lies in the grooves the layer below leaves – where it
+crosses over a wrap of the layer below it rides up over it (a whole cable diameter higher), between them it lies in
+the valley. On a spiral-groove drum the layers cross twice a turn, so the outer layers show a gentle ripple; on a
+**Lebus** drum each layer lies half a groove over the one below, steps over one wrap in each crossover zone and
+changes layer at the flange as a Lebus drum does – the crossovers build up into the low humps a full Lebus drum shows.
+Where the rope leaves the drum, and where it runs onto a sheave at a fleet angle, it eases out of the groove over half
+the drum's or sheave's radius instead of bending there at once.
+
 <img class="wide" src="img/view_spools_full.jpg" alt="The test model wound full and paid out: left the drum full to its flanges, every layer wire rope with its climbs at the flanges; right the carousel paid out down to its last layers, every layer cable">
 
 The line under the list says how much is on it now, on which layer the cable leaves and how much it holds:
-"49.6 m on it, layer 3 of 8; holds 201.5 m".
+"50.0 m on it, layer 3 of 8; holds 209.4 m".
 
 **The settings**
 
