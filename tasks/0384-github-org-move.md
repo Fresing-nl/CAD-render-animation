@@ -195,14 +195,17 @@ rename had also turned the two "old address" tests' `smholte/` into the new addr
 **Before**
 1. **Lead:** pick a quiet moment: `python3 tools/ci_status.py --claimed` shows no claim, no task's catch-up running.
    Give no new start sentences from the day before. Check: `--claimed` empty.
-2. **Owner:** tells the sessions still running (ideally ≤ 3, none in its claim/merge steps): "Push your branch now and
-   stop; continue in a new session after the move." Check (lead): every running task's branch has a push from the last
-   hour (`git for-each-ref --sort=-committerdate refs/remotes/origin`).
+2. **Owner:** tells every session still running: "Push your branch now and end; continue in a new session after the
+   move." (Dry run: after the move a running session can still push, but `ci_status.py`, the claim and every other GitHub
+   API call fail, and it cannot be given the new name.) No session may hold the claim or wait on a run. Check (lead):
+   `--claimed` empty, every running task's branch pushed in the last hour (`git for-each-ref --sort=-committerdate
+   refs/remotes/origin`).
 3. **Owner:** the organization `Fresing-nl` exists on **Team** (made 30 Nov), and the dry run (`tasks/0384/dry-run.md`) is done and
    green. Check: section D of the dry run filled in.
 
 **The transfer**
-4. **Owner:** github.com/smholte/CAD-render-animation → **Settings** → bottom **Danger Zone** → **Transfer** →
+4. **Owner:** first github.com/smholte/CAD-render-animation/actions – no run going (a run going during the
+   transfer is cancelled; dry run #8). Then github.com/smholte/CAD-render-animation → **Settings** → bottom **Danger Zone** → **Transfer** →
    `Fresing-nl` → type the name → **I understand, transfer this repository**. Then the same for `house-scene-format`,
    `toolbox-format`, `ToolBox`, `fresing-render-vessel` (one at a time). Check: github.com/smholte/CAD-render-animation
    opens github.com/Fresing-nl/CAD-render-animation. **Never make a new repository with an old name under `smholte`.**
