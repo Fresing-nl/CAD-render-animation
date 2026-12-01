@@ -55,7 +55,9 @@ class _Turbine:
 MODELS = {"thor": thor, "ceb_press": ceb, "iea15_offshore": _Turbine("offshore"),
           "iea15_onshore": _Turbine("onshore")}
 GIT_MODELS = ("thor", "ceb_press")           # sources anyone can clone; the turbine needs the owner's STEP
-REPO = "smholte/CAD-render-animation"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 KIT_TAG = "site-kit"
 KIT_ASSET = "fresing_site_kit.zip"
 KIT_FOLDER = "Fresing site kit"

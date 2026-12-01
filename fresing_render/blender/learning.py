@@ -16,7 +16,8 @@ from ..core import functions as F
 from ..core import learning as core
 from . import usage
 
-GUIDE_URL = "https://github.com/smholte/CAD-render-animation/blob/main/docs/USER-GUIDE.md"
+from ..core.repo import DOCS_URL  # noqa: E402  (task 0384)
+GUIDE_URL = f"{DOCS_URL}/USER-GUIDE.md"
 _PEND = {"fid": ""}                      # a function to point at once its test-tour stop is set up
 
 

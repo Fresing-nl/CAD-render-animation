@@ -25,11 +25,14 @@ import json
 import re
 import statistics
 import subprocess
+import os
 import sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-REPO = "smholte/cad-render-animation"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 WORKFLOW = "tests.yml"
 TEST_PREFIXES = ("Linux - test suite", "Linux - real app", "Windows - install", "Linux - real assets pack")
 
