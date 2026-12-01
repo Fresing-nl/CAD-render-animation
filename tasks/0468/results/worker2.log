@@ -1,0 +1,5 @@
+00:00.028  color_management | Using OCIO=/root/venv/lib/python3.13/site-packages/bpy/5.2/datafiles/colormanagement/config.ocio
+00:01.202  blend            | Read blend: "/tmp/jc/clash11k/built.blend"
+whole animation: 5 parts held still; waited 33 s
+window 1-32: 5 rows in 63 s
+window 95-126: 32 rows in 68 s

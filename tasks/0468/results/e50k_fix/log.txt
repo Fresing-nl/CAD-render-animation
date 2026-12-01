@@ -1,0 +1,21 @@
+[0468] prototype fixes ['A', 'B', 'C']
+[0468] start 48512 parts 50207 objects opts {'everyday', 'fix'}
+[0468] aim 0 WHEEL HUB WH-800 WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre 67.6 ms
+[0468] selected ['WHEEL HUB WH-800'] 1 objects selected 1.332
+[0468] selected ['CABLE LAY SPREAD'] 2317 objects selected 1.332
+[0468] picker {'RUNNING_MODAL'}
+[0468] hover [(0.61, 53.6, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.557, 52.9, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.574, 52.9, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.097, 53.8, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.097, 53.0, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre'), (0.097, 54.3, 'WHEEL HUB WH-800: Shaft Ø800 mm – axis through its centre')]
+[0468] joint click {"click -> window back s": 4.419, "python (profiled) s": 1.679, "blender's own s (rest)": 2.74, "joints made": 1, "joint there (timer saw it) s": 0.471, "first 3D-view draw after s": 4.391, "draws": 1, "spans s": {"blender.hover.pick": [0.0545], "blender.joints.axis_from_hit": [0.0001], "blender.joints.stack_info": [0.0, 0.0], "blender.joint_show.joint_parts": [0.0561], "blender.joints.create": [0.1855], "blender.joint_show._draw": [0.1091]}, "handlers s": {}, "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm", "prototype B": [{"chain": 5, "joints on it": 0, "moved": 0, "updated": false}]}
+[0468] after [{"where": "view", "busy s": 1.087, "3D view draws": 1, "joint highlight draw s": [0.0577]}, {"where": "view", "busy s": 0.548, "3D view draws": 1, "joint highlight draw s": [0.0451]}, {"where": "view", "busy s": 0.538, "3D view draws": 1, "joint highlight draw s": [0.0459]}, {"where": "view", "busy s": 0.0, "3D view draws": 0, "joint highlight draw s": []}, {"where": "view", "busy s": 0.001, "3D view draws": 0, "joint highlight draw s": []}, {"where": "view", "busy s": 0.0, "3D view draws": 0, "joint highlight draw s": []}, {"where": "side panel", "busy s": 0.0, "3D view draws": 0, "joint highlight draw s": []}, {"where": "side panel", "busy s": 0.0, "3D view draws": 0, "joint highlight draw s": []}, {"where": "side panel", "busy s": 0.0, "3D view draws": 0, "joint highlight draw s": []}, {"where": "side panel", "busy s": 0.421, "3D view draws": 0, "joint highlight draw s": []}]
+[0468] everyday drag a joint, 5 steps 0.634 draw 1.132 127 ms a step (value + scene update, no draw)
+[0468] everyday drag a joint, drawn 3.589 draw 1.206 1196 ms a step drawn (the slider redraws the view each step)
+[0468] everyday select in 2 Structure (a list row) 0.254 draw 1.082 row 4547 of 13342
+[0468] everyday second joint (joints.create, the crane) 0.128 draw 3.368 DECK CRANE DC-40 rotate
+[0468] everyday lead motion: new, the joint as a row, slider 0.309 draw 0.791 slider to 50 %: 0.308 s
+[0468] everyday a joint step + Build animation 5.677 draw 0.745 Build 5.68 s, 76 frames
+[0468] everyday undo push / undo / redo 7.322 draw 0.804 undo push 0.18 s, undo 3.90 s, redo 3.24 s
+[0468] everyday save (a copy) 13.773 draw 0.82 13.77 s, 31 MB
+[0468] everyday backup 13.595 draw 0.842 /tmp/ships/Backups/ship50k backup 2026-12-01 00-11.blend
+[0468] everyday Looks: a group's wear 0.132 draw 1.055 group 'Plates, blocks & brackets #263347' wear
+[0468] everyday hover: one look (ray + face) 0.073 draw 0.709 72.2 ms (WHEEL HUB WH-800: Shaft Ø800 mm – axis t)
+[0468] DONE

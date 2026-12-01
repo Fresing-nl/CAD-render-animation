@@ -1,0 +1,19 @@
+{
+ "parts": 10635,
+ "whole check, one process s": 248.7,
+ "whole check rows": 35,
+ "whole check peak MB (this process)": 2136,
+ "3 workers s": 184.2,
+ "3 workers: windows s (each)": [
+  70.5,
+  23.2,
+  29.1,
+  67.5,
+  54.3,
+  24.7,
+  62.9,
+  68.4
+ ],
+ "3 workers: clash rows (windows, before joining)": 96,
+ "whole check: clashing pairs": 28
+}

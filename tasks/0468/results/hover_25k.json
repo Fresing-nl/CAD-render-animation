@@ -1,0 +1,30 @@
+{
+ "objects": 24913,
+ "boxes: parts": 23840,
+ "boxes: build s": 0.279,
+ "boxes: meshes s / matrices s": [
+  0.194,
+  0.048
+ ],
+ "different": [
+  [
+   "FR Floor",
+   "MESH",
+   null
+  ]
+ ],
+ "rays": 40,
+ "scene.ray_cast ms (mean / max)": [
+  29.27,
+  70.09
+ ],
+ "boxes ms (mean / max)": [
+  3.51,
+  4.74
+ ],
+ "boxes: candidates mean / parts tested mean": [
+  13.8,
+  1.5
+ ],
+ "same part hit": "39 of 40"
+}

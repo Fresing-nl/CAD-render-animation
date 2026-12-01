@@ -1,0 +1,23 @@
+{
+ "objects": 50207,
+ "boxes: parts": 48503,
+ "boxes: build s": 0.54,
+ "boxes: meshes s / matrices s": [
+  0.37,
+  0.1
+ ],
+ "rays": 40,
+ "scene.ray_cast ms (mean / max)": [
+  54.71,
+  65.26
+ ],
+ "boxes ms (mean / max)": [
+  7.04,
+  9.61
+ ],
+ "boxes: candidates mean / parts tested mean": [
+  16.5,
+  1.4
+ ],
+ "same part hit": "38 of 40"
+}

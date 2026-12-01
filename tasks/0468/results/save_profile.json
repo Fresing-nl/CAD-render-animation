@@ -1,0 +1,16 @@
+{
+ "objects": 101782,
+ "copy, compressed as set": {
+  "s": 2.1,
+  "python s": 0.0,
+  "handlers s": {},
+  "MB": 48.1
+ },
+ "copy, not compressed": {
+  "s": 2.07,
+  "python s": 0.0,
+  "handlers s": {},
+  "MB": 655.3
+ },
+ "use_file_compression": true
+}

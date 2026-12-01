@@ -1,0 +1,156 @@
+{
+ "steps": {
+  "hover look (no window) ms": 121.4,
+  "select a part (click -> window back) s": 2.114,
+  "Add rotate joint button (picker starts) s": 0.738,
+  "hover move -> window back s (each)": [
+   0.96,
+   0.864,
+   0.896,
+   0.15,
+   0.158,
+   0.161
+  ],
+  "hover look ms (each)": [
+   118.8,
+   113.1,
+   111.9,
+   109.1,
+   116.7,
+   109.3
+  ],
+  "timer looks before the joint was there": 1,
+  "joint click": {
+   "click -> window back s": 10.774,
+   "python (profiled) s": 3.851,
+   "blender's own s (rest)": 6.923,
+   "joints made": 1,
+   "joint there (timer saw it) s": 1.172,
+   "first 3D-view draw after s": 10.742,
+   "draws": 1,
+   "spans s": {
+    "blender.hover.pick": [
+     0.1092
+    ],
+    "blender.joints.axis_from_hit": [
+     0.0001
+    ],
+    "blender.joints.stack_info": [
+     0.0,
+     0.0001
+    ],
+    "blender.joint_show.joint_parts": [
+     0.2844
+    ],
+    "blender.joints.create": [
+     0.5605
+    ],
+    "blender.joint_show._draw": [
+     1.1366
+    ]
+   },
+   "handlers s": {},
+   "message": "Joint 'ACCOMMODATION BLOCK rotate' added on a round face \u00d8800.0 mm",
+   "prototype B": [
+    {
+     "chain": 6,
+     "joints on it": 0,
+     "moved": 0,
+     "updated": false
+    }
+   ]
+  },
+  "mouse moves after the joint": [
+   {
+    "where": "view",
+    "busy s": 2.622,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.5219
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 1.327,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.5998
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 1.218,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.4754
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "view",
+    "busy s": 0.001,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "view",
+    "busy s": 0.001,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.077,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 1.095,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   }
+  ],
+  "mouse moves after: total busy s": 6.34
+ },
+ "notes": [],
+ "fixes": [
+  "A",
+  "B",
+  "C"
+ ],
+ "parts": 98940,
+ "objects": 101782,
+ "opts": [
+  "asclicked",
+  "fix"
+ ],
+ "undo_steps": 32,
+ "global_undo": true,
+ "movers": [
+  "ACCOMMODATION BLOCK"
+ ],
+ "mover parts": 36505,
+ "hover_text": "WHEEL HUB WH-800: Shaft \u00d8800 mm \u2013 axis through its centre",
+ "joint members": [
+  "ACCOMMODATION BLOCK"
+ ],
+ "joint moves parts": 36505
+}

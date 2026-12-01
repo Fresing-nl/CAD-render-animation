@@ -1,0 +1,156 @@
+{
+ "steps": {
+  "hover look (no window) ms": 66.7,
+  "select a part (click -> window back) s": 1.215,
+  "Add rotate joint button (picker starts) s": 0.294,
+  "hover move -> window back s (each)": [
+   0.646,
+   0.58,
+   0.573,
+   0.1,
+   0.097,
+   0.098
+  ],
+  "hover look ms (each)": [
+   54.8,
+   54.8,
+   54.8,
+   57.2,
+   55.5,
+   55.9
+  ],
+  "timer looks before the joint was there": 1,
+  "joint click": {
+   "click -> window back s": 4.351,
+   "python (profiled) s": 1.85,
+   "blender's own s (rest)": 2.5,
+   "joints made": 1,
+   "joint there (timer saw it) s": 0.271,
+   "first 3D-view draw after s": 4.323,
+   "draws": 1,
+   "spans s": {
+    "blender.hover.pick": [
+     0.0534
+    ],
+    "blender.joints.axis_from_hit": [
+     0.0001
+    ],
+    "blender.joints.stack_info": [
+     0.0,
+     0.0
+    ],
+    "blender.joint_show.joint_parts": [
+     0.0546
+    ],
+    "blender.joints.create": [
+     0.1749
+    ],
+    "blender.joint_show._draw": [
+     0.1438
+    ]
+   },
+   "handlers s": {},
+   "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm",
+   "prototype B": [
+    {
+     "chain": 5,
+     "joints on it": 0,
+     "moved": 0,
+     "updated": false
+    }
+   ]
+  },
+  "mouse moves after the joint": [
+   {
+    "where": "view",
+    "busy s": 1.003,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.0454
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.548,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.0506
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.529,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.0468
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "view",
+    "busy s": 0.001,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "view",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.477,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   }
+  ],
+  "mouse moves after: total busy s": 2.56
+ },
+ "notes": [],
+ "fixes": [
+  "A",
+  "B",
+  "C"
+ ],
+ "parts": 48512,
+ "objects": 50207,
+ "opts": [
+  "fix",
+  "noundo"
+ ],
+ "undo_steps": 32,
+ "global_undo": false,
+ "movers": [
+  "CABLE LAY SPREAD"
+ ],
+ "mover parts": 2093,
+ "hover_text": "WHEEL HUB WH-800: Shaft \u00d8800 mm \u2013 axis through its centre",
+ "joint members": [
+  "CABLE LAY SPREAD"
+ ],
+ "joint moves parts": 2093
+}

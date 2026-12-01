@@ -271,6 +271,20 @@ def s_select():
 @step
 def s_selected():
     R["steps"]["select a part (click -> window back) s"] = round(time.perf_counter() - S["t0"], 3)
+    act = bpy.context.view_layer.objects.active
+    if (act is None or act.name != S["hub"]) and "asclicked" not in OPTS:
+        # Blender's own selection (drawn ids) took another part than the ray: select the hub as that click would
+        R["notes"].append(f"the click selected {act.get('fr_name', act.name) if act else None}; the hub selected instead")
+        for o in bpy.context.selected_objects:
+            o.select_set(False)
+        hub = bpy.data.objects[S["hub"]]
+        hub.select_set(True)
+        bpy.context.view_layer.objects.active = hub          # the selection handler (msgbus) takes its subassembly
+        return ("goto", s_selected_again)
+    return s_selected_log()
+
+
+def s_selected_log():
     movers = mod("blender.ops_motion").selected_movers(bpy.context)
     R["movers"] = [m.get("fr_name", m.name) for m in movers]
     tm = mod("blender.tree_maps").Maps()
@@ -278,6 +292,11 @@ def s_selected():
     n = len([o for o in bpy.context.selected_objects])
     log("selected", R["movers"], n, "objects selected", R["steps"]["select a part (click -> window back) s"])
     return 0.5
+
+
+@step
+def s_selected_again():
+    return s_selected_log()
 
 
 def start_picker():
@@ -375,6 +394,7 @@ def finish_click(label):
     R["steps"][label] = row
     with open(os.path.join(OUT, f"{label.replace(' ', '_')}_{R['parts']}.prof.txt"), "w") as fh:
         fh.write(prof_text(pr))
+    pr.dump_stats(os.path.join(OUT, f"{label.replace(' ', '_')}_{R['parts']}.prof"))
     SPANS.clear()
     if S.get("proto") is not None:
         row["prototype B"] = list(S["proto"].STATE.get("b", []))
@@ -457,7 +477,8 @@ def s_everyday():
         return ("goto", s_end)
     ev = importlib_everyday()
     try:
-        ev.run(R, S, sys.modules[__name__])
+        import types
+        ev.run(R, S, types.SimpleNamespace(**globals()))
     except Exception:  # noqa: BLE001
         R["notes"].append("everyday failed: " + traceback.format_exc()[-800:])
         log(traceback.format_exc())
@@ -479,6 +500,7 @@ def s_end():
         json.dump(R, fh, indent=1)
     log("DONE")
     bpy.context.preferences.system.use_region_overlap = True
+    bpy.context.preferences.edit.use_global_undo = True
     bpy.ops.wm.quit_blender()
     return None
 

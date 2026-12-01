@@ -1,0 +1,119 @@
+         1717215 function calls (1717207 primitive calls) in 2.143 seconds
+
+   Ordered by: cumulative time
+   List reduced from 678 to 60 due to restriction <60>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       20    0.000    0.000    1.203    0.060 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:392(draw)
+        1    0.000    0.000    0.734    0.734 /root/fr_user/extensions/user_default/fresing_render/blender/ui_motion.py:719(draw)
+        1    0.000    0.000    0.734    0.734 /root/fr_user/extensions/user_default/fresing_render/blender/ops_motion.py:70(_target_subassembly)
+        1    0.001    0.001    0.734    0.734 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:363(subassembly_for_pick)
+        1    0.000    0.000    0.732    0.732 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:341(top_level)
+        1    0.267    0.267    0.732    0.732 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:282(__init__)
+   830127    0.508    0.000    0.508    0.000 {method 'get' of 'bpy_struct' objects}
+       20    0.001    0.000    0.376    0.019 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:346(draw_title)
+        1    0.000    0.000    0.374    0.374 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:221(create)
+        1    0.012    0.012    0.374    0.374 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:2733(_joint_clicked)
+   104475    0.219    0.000    0.296    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:95(logical_parent)
+       18    0.014    0.001    0.243    0.014 {built-in method builtins.sum}
+        1    0.000    0.000    0.240    0.240 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:489(draw_header_preset)
+    98934    0.022    0.000    0.226    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:494(<genexpr>)
+    98934    0.103    0.000    0.204    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:390(iter_parts)
+        1    0.000    0.000    0.187    0.187 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:311(ensure_bases)
+        1    0.091    0.091    0.187    0.187 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:82(ensure_bases)
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/ui_top.py:37(draw)
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:251(draw_header_preset)
+        1    0.077    0.077    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:385(model_roots)
+        7    0.000    0.000    0.134    0.019 {built-in method builtins.next}
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:411(hidden_in_use)
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:402(hidden_used)
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:286(used_functions)
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/house_import.py:46(has_house)
+        1    0.000    0.000    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/house_import.py:50(root)
+        1    0.073    0.073    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/house_import.py:51(<genexpr>)
+        1    0.004    0.004    0.133    0.133 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:258(_draw)
+        1    0.000    0.000    0.126    0.126 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:150(joint_clicked)
+        1    0.000    0.000    0.126    0.126 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:78(show)
+        1    0.126    0.126    0.126    0.126 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:110(show)
+        5    0.006    0.001    0.115    0.023 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:64(_objects)
+        1    0.000    0.000    0.113    0.113 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:394(end)
+      6/2    0.001    0.000    0.113    0.057 /home/user/CAD-render-animation/tasks/0468/joint_click.py:146(w)
+        1    0.000    0.000    0.113    0.113 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:277(pick)
+        1    0.113    0.113    0.113    0.113 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:80(cast)
+        1    0.001    0.001    0.109    0.109 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:57(joint_parts)
+        2    0.002    0.001    0.108    0.054 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:42(_meshes)
+        5    0.042    0.008    0.105    0.021 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:45(name_map)
+        1    0.003    0.003    0.103    0.103 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:57(children_recursive)
+        1    0.067    0.067    0.097    0.097 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+        1    0.000    0.000    0.093    0.093 /root/fr_user/extensions/user_default/fresing_render/blender/ui_motion.py:150(draw)
+        1    0.000    0.000    0.074    0.074 /root/fr_user/extensions/user_default/fresing_render/blender/ui_motion.py:221(_draw_joints)
+        1    0.000    0.000    0.074    0.074 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:107(hidden_count)
+     5488    0.063    0.000    0.063    0.000 {built-in method builtins.len}
+        2    0.005    0.002    0.060    0.030 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:242(_fill)
+        2    0.000    0.000    0.051    0.026 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:316(step)
+       14    0.048    0.003    0.048    0.003 {method 'get' of 'bpy_prop_collection' objects}
+   203582    0.042    0.000    0.042    0.000 {method 'setdefault' of 'dict' objects}
+   221007    0.038    0.000    0.038    0.000 {method 'append' of 'list' objects}
+        1    0.000    0.000    0.037    0.037 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:82(_arrow)
+        2    0.000    0.000    0.034    0.017 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:279(users_collection)
+        4    0.033    0.008    0.033    0.008 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:290(<genexpr>)
+     2413    0.011    0.000    0.032    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/highlight.py:992(_geo)
+   104846    0.023    0.000    0.023    0.000 {built-in method builtins.isinstance}
+       94    0.021    0.000    0.021    0.000 {method 'foreach_get' of 'bpy_prop_collection' objects}
+        1    0.008    0.008    0.020    0.020 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:507(world_bounds)
+     2414    0.020    0.000    0.020    0.000 {method 'draw' of 'GPUBatch' objects}
+        2    0.018    0.009    0.018    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:96(_sel_sig)
+        1    0.007    0.007    0.018    0.018 /root/fr_user/extensions/user_default/fresing_render/blender/ops_motion.py:25(selected_movers)
+
+
+
+
+==== by own time ====
+         1717215 function calls (1717207 primitive calls) in 2.143 seconds
+
+   Ordered by: internal time
+   List reduced from 678 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   830127    0.508    0.000    0.508    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.267    0.267    0.732    0.732 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:282(__init__)
+   104475    0.219    0.000    0.296    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:95(logical_parent)
+        1    0.126    0.126    0.126    0.126 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:110(show)
+        1    0.113    0.113    0.113    0.113 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:80(cast)
+    98934    0.103    0.000    0.204    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:390(iter_parts)
+        1    0.091    0.091    0.187    0.187 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:82(ensure_bases)
+        1    0.077    0.077    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:385(model_roots)
+        1    0.073    0.073    0.134    0.134 /root/fr_user/extensions/user_default/fresing_render/blender/house_import.py:51(<genexpr>)
+        1    0.067    0.067    0.097    0.097 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+     5488    0.063    0.000    0.063    0.000 {built-in method builtins.len}
+       14    0.048    0.003    0.048    0.003 {method 'get' of 'bpy_prop_collection' objects}
+        5    0.042    0.008    0.105    0.021 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:45(name_map)
+   203582    0.042    0.000    0.042    0.000 {method 'setdefault' of 'dict' objects}
+   221007    0.038    0.000    0.038    0.000 {method 'append' of 'list' objects}
+        4    0.033    0.008    0.033    0.008 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:290(<genexpr>)
+   104846    0.023    0.000    0.023    0.000 {built-in method builtins.isinstance}
+    98934    0.022    0.000    0.226    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:494(<genexpr>)
+       94    0.021    0.000    0.021    0.000 {method 'foreach_get' of 'bpy_prop_collection' objects}
+     2414    0.020    0.000    0.020    0.000 {method 'draw' of 'GPUBatch' objects}
+        2    0.018    0.009    0.018    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:96(_sel_sig)
+       18    0.014    0.001    0.243    0.014 {built-in method builtins.sum}
+        1    0.012    0.012    0.374    0.374 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:2733(_joint_clicked)
+        2    0.012    0.006    0.012    0.006 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1070(_new_empty)
+     2413    0.011    0.000    0.032    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/highlight.py:992(_geo)
+        1    0.008    0.008    0.020    0.020 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:507(world_bounds)
+        1    0.007    0.007    0.018    0.018 /root/fr_user/extensions/user_default/fresing_render/blender/ops_motion.py:25(selected_movers)
+        5    0.006    0.001    0.115    0.023 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:64(_objects)
+    15489    0.005    0.000    0.005    0.000 {method 'get' of 'dict' objects}
+        2    0.005    0.002    0.060    0.030 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:242(_fill)
+       45    0.005    0.000    0.005    0.000 {built-in method numpy.array}
+        1    0.004    0.004    0.133    0.133 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:258(_draw)
+        1    0.003    0.003    0.003    0.003 /home/user/CAD-render-animation/tasks/0468/proto_fix.py:110(<genexpr>)
+        1    0.003    0.003    0.103    0.103 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:57(children_recursive)
+        2    0.002    0.001    0.108    0.054 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:42(_meshes)
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:308(drop_tree_cache)
+      6/2    0.001    0.000    0.113    0.057 /home/user/CAD-render-animation/tasks/0468/joint_click.py:146(w)
+        1    0.001    0.001    0.734    0.734 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:363(subassembly_for_pick)
+     2416    0.001    0.000    0.001    0.000 {method 'uniform_float' of 'GPUShader' objects}
+     2414    0.001    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:501(<genexpr>)
+
+

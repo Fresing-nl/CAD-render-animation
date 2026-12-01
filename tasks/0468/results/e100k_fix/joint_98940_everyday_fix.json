@@ -1,0 +1,216 @@
+{
+ "steps": {
+  "hover look (no window) ms": 120.3,
+  "select a part (click -> window back) s": 2.082,
+  "Add rotate joint button (picker starts) s": 0.599,
+  "hover move -> window back s (each)": [
+   0.945,
+   0.868,
+   0.896,
+   0.156,
+   0.152,
+   0.161
+  ],
+  "hover look ms (each)": [
+   112.7,
+   114.8,
+   111.6,
+   114.8,
+   110.6,
+   116.9
+  ],
+  "timer looks before the joint was there": 1,
+  "joint click": {
+   "click -> window back s": 8.771,
+   "python (profiled) s": 2.143,
+   "blender's own s (rest)": 6.628,
+   "joints made": 1,
+   "joint there (timer saw it) s": 0.898,
+   "first 3D-view draw after s": 8.746,
+   "draws": 1,
+   "spans s": {
+    "blender.hover.pick": [
+     0.1129
+    ],
+    "blender.joints.axis_from_hit": [
+     0.0001
+    ],
+    "blender.joints.stack_info": [
+     0.0,
+     0.0
+    ],
+    "blender.joint_show.joint_parts": [
+     0.1107
+    ],
+    "blender.joints.create": [
+     0.3743
+    ],
+    "blender.joint_show._draw": [
+     0.1329
+    ]
+   },
+   "handlers s": {},
+   "message": "Joint 'CABLE LAY SPREAD rotate' added on a round face \u00d8800.0 mm",
+   "prototype B": [
+    {
+     "chain": 5,
+     "joints on it": 0,
+     "moved": 0,
+     "updated": false
+    }
+   ]
+  },
+  "mouse moves after the joint": [
+   {
+    "where": "view",
+    "busy s": 1.841,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.0714
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.919,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.0569
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.826,
+    "3D view draws": 1,
+    "joint highlight draw s": [
+     0.0738
+    ]
+   },
+   {
+    "where": "view",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "view",
+    "busy s": 0.001,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "view",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.001,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.0,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.027,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   },
+   {
+    "where": "side panel",
+    "busy s": 0.916,
+    "3D view draws": 0,
+    "joint highlight draw s": []
+   }
+  ],
+  "mouse moves after: total busy s": 4.53,
+  "everyday": {
+   "window draw, joint shown s": 1.372,
+   "drag a joint, 5 steps": {
+    "s": 1.343,
+    "draw after s": 1.913,
+    "note": "269 ms a step (value + scene update, no draw)"
+   },
+   "drag a joint, drawn": {
+    "s": 6.201,
+    "draw after s": 2.134,
+    "note": "2067 ms a step drawn (the slider redraws the view each step)"
+   },
+   "select in 2 Structure (a list row)": {
+    "s": 0.531,
+    "draw after s": 1.888,
+    "note": "row 8311 of 21299"
+   },
+   "second joint (joints.create, the crane)": {
+    "s": 0.26,
+    "draw after s": 6.857,
+    "note": "DECK CRANE DC-40 rotate"
+   },
+   "lead motion: new, the joint as a row, slider": {
+    "s": 0.621,
+    "draw after s": 1.371,
+    "note": "slider to 50 %: 0.620 s"
+   },
+   "a joint step + Build animation": {
+    "s": 12.073,
+    "draw after s": 1.268,
+    "note": "Build 12.07 s, 76 frames"
+   },
+   "undo push / undo / redo": {
+    "s": 15.331,
+    "draw after s": 1.305,
+    "note": "undo push 0.38 s, undo 7.99 s, redo 6.96 s"
+   },
+   "save (a copy)": {
+    "s": 24.61,
+    "draw after s": 1.39,
+    "note": "24.61 s, 48 MB"
+   },
+   "backup": {
+    "s": 24.357,
+    "draw after s": 1.345,
+    "note": "/tmp/ships/Backups/ship100k backup 2026-12-01 00-15.blend"
+   },
+   "Looks: a group's wear": {
+    "s": 0.267,
+    "draw after s": 1.897,
+    "note": "group 'Plates, blocks & brackets #263347' wear"
+   },
+   "hover: one look (ray + face)": {
+    "s": 0.141,
+    "draw after s": 1.261,
+    "note": "140.4 ms (WHEEL HUB WH-800: Shaft \u00d8800 mm \u2013 axis t)"
+   }
+  }
+ },
+ "notes": [
+  "the click selected DIN 7985 M6 x 40 HANGER; the hub selected instead"
+ ],
+ "fixes": [
+  "A",
+  "B",
+  "C"
+ ],
+ "parts": 98940,
+ "objects": 101782,
+ "opts": [
+  "everyday",
+  "fix"
+ ],
+ "undo_steps": 32,
+ "global_undo": true,
+ "movers": [
+  "CABLE LAY SPREAD"
+ ],
+ "mover parts": 2413,
+ "hover_text": "WHEEL HUB WH-800: Shaft \u00d8800 mm \u2013 axis through its centre",
+ "joint members": [
+  "CABLE LAY SPREAD"
+ ],
+ "joint moves parts": 2413
+}
