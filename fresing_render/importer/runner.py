@@ -126,18 +126,21 @@ class ImportJob:
     off); ``converter``: Blender's program, for FBX and compressed glTF (``mesh_reader.convert_with_blender``)."""
 
     def __init__(self, step_path: str, quality: str, cache_root: str, options: dict | None = None,
-                 converter: str | None = None, reuse: str | None = None):
+                 converter: str | None = None, reuse: str | None = None, leave: dict | None = None):
         self.step_path = step_path
         self.reuse = reuse                    # task 0324: the old revision's cache (STEP only)
         self.mesh = is_mesh(step_path)
         self.options = {k: str(v) for k, v in (options or {}).items()} if self.mesh else {}
+        # task 0342: what the import settings leave out (STEP only; {} = every part, the cache key as before)
+        self.leave = {} if self.mesh else step_reader.leave_options(leave)
         if self.mesh:
             for key, default in (("units", "auto"), ("up", "auto"), ("split", "auto")):
                 self.options.setdefault(key, default)
             quality = "mesh"
         self.converter = converter
         self.quality = quality
-        self.cache_dir = cache_dir_for(step_path, quality, cache_root, self.options or None)
+        self.cache_dir = cache_dir_for(step_path, quality, cache_root,
+                                       self.options or ({"leave": self.leave} if self.leave else None))
         self.tmp_dir = f"{self.cache_dir}.partial-{os.getpid()}-{next(_JOB_NUMBER)}-{secrets.token_hex(4)}"
         self.proc: subprocess.Popen | None = None
         self.events: "queue.Queue[dict]" = queue.Queue()
@@ -149,6 +152,12 @@ class ImportJob:
         self._threads: list[threading.Thread] = []
 
     @property
+    def leave_file(self) -> str:
+        """Task 0342: the leave-out options handed to the reader (a file: a long list of sub-assemblies would not fit
+        on a Windows command line)."""
+        return f"{self.tmp_dir}.leave.json"
+
+    @property
     def cached(self) -> bool:
         return cache_is_valid(self.cache_dir)
 
@@ -158,6 +167,8 @@ class ImportJob:
             cmd = [python_executable(), READER, self.step_path, self.tmp_dir, "--quality", self.quality]
             if self.reuse and os.path.abspath(self.reuse) != os.path.abspath(self.cache_dir):
                 cmd += ["--reuse", self.reuse]
+            if self.leave:
+                cmd += ["--leave", self.leave_file]
             return cmd
         cmd = [python_executable(), MESH_READER, self.step_path, self.tmp_dir]
         for key in ("units", "up", "split"):
@@ -190,6 +201,9 @@ class ImportJob:
             shutil.rmtree(self.tmp_dir, ignore_errors=True)
         os.makedirs(os.path.dirname(self.cache_dir), exist_ok=True)
         self._clear_stale()
+        if self.leave:
+            with open(self.leave_file, "w", encoding="utf-8") as fh:
+                json.dump(self.leave, fh)
         env = dict(os.environ)
         for var in ("PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE"):
             env.pop(var, None)              # another program's Python settings must not leak in
@@ -242,6 +256,7 @@ class ImportJob:
                 self._move_into_place()
         finally:
             self.done = True
+            self._drop_leave_file()
         return True
 
     def _drain(self) -> None:
@@ -295,8 +310,16 @@ class ImportJob:
                 except (OSError, ValueError):
                     continue
                 if os.path.abspath(head.get("source", "")) == os.path.abspath(self.step_path) \
-                        and head.get("quality") == self.quality:
+                        and head.get("quality") == self.quality \
+                        and step_reader.leave_options(head.get("leave")) == self.leave:   # (task 0342: same options)
                     shutil.rmtree(full, ignore_errors=True)
+
+    def _drop_leave_file(self) -> None:
+        if self.leave:
+            try:
+                os.remove(self.leave_file)
+            except OSError:
+                pass
 
     def cancel(self) -> None:
         if self.proc and self.proc.poll() is None:
@@ -308,6 +331,7 @@ class ImportJob:
         self.error = "Cancelled"
         self.done = True
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
+        self._drop_leave_file()
 
 
 _CODES = {

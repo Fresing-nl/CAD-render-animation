@@ -338,6 +338,8 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                 wrap(box, context, f"Missing ({len(s.report_missing)}): "
                      + ", ".join(x.text for x in list(s.report_missing)[:6])
                      + (" …" if len(s.report_missing) > 6 else ""), inset=12)
+            for line in s.report_left:             # task 0342: what the import settings left out
+                wrap(box, context, "Left out: " + line.text, icon="FILTER", inset=12)
             from . import reimport
             for note in s.report_notes:
                 if note.uid.startswith(reimport.CHANGED):          # task 0390: parts that changed shape

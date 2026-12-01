@@ -29,8 +29,9 @@ WELD_OFF = "fr_weld_off"            # a weld body left out because the model's W
 CAD_BASE = "fr_cad_base"            # the CAD material under a named appearance (a Fusion paint on steel)
 
 # the window's choices for the import that follows it: {absolute file path: {"finish", "paint_look", "welds",
-# "rows": {hex: (choice, look)}}} – taken by ``on_import`` / ``carry``
+# "rows": {hex: (choice, look)}, "min_mm", "fasteners", "skip", "floor"}} – taken by ``on_import`` / ``carry``
 PENDING: dict[str, dict] = {}
+LAST: dict = {"welds_left": 0}      # task 0342: weld bodies the last import left out (Welds off), for its report
 
 
 def path_key(path: str) -> str:
@@ -39,7 +40,8 @@ def path_key(path: str) -> str:
 
 
 def defaults() -> dict:
-    return {"finish": IO.FINISH_PAINT, "paint_look": IO.DEFAULT_PAINT_LOOK, "welds": True, "rows": {}}
+    return {"finish": IO.FINISH_PAINT, "paint_look": IO.DEFAULT_PAINT_LOOK, "welds": True, "rows": {},
+            "min_mm": 0.0, "fasteners": IO.FASTENERS_INCLUDE, "skip": [], "floor": False}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -58,7 +60,99 @@ def stored_dict(root) -> dict | None:
     if st is None:
         return None
     return {"finish": st.finish, "paint_look": st.paint_look, "welds": st.welds,
-            "rows": {r.name: (r.choice, r.look) for r in st.rows}}
+            "rows": {r.name: (r.choice, r.look) for r in st.rows},
+            "min_mm": float(st.min_mm), "fasteners": st.fasteners, "skip": _skip_list(st.skip), "floor": st.floor}
+
+
+def _skip_list(text: str) -> list:
+    """The unticked sub-assemblies stored on a model (a JSON list of uids)."""
+    try:
+        got = json.loads(text) if text else []
+    except ValueError:
+        return []
+    return [str(u) for u in got if u] if isinstance(got, list) else []
+
+
+def leave_of(data: dict | None) -> dict:
+    """The reader's leave-out options (task 0342) from a window's hand-over or a model's stored settings."""
+    if not data:
+        return {}
+    return IO.leave_options(data.get("min_mm") or 0.0, data.get("fasteners") or IO.FASTENERS_INCLUDE,
+                            data.get("skip") or ())
+
+
+def stored_leave(root) -> dict:
+    """What a model's import left out (its stored settings; {} for every part, or a model without settings)."""
+    return leave_of(stored_dict(root)) if root is not None else {}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0342: "Use these next time without asking" – the saved choices (Settings), never per file
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _prefs():
+    try:
+        from . import prefs
+        return prefs.get()
+    except Exception:  # noqa: BLE001 – while Blender starts, or the extension is off
+        return None
+
+
+def ask() -> bool:
+    """The import settings window opens at each import (Settings > General: Ask for import settings at each import)."""
+    p = _prefs()
+    return True if p is None else bool(p.import_ask)
+
+
+def saved() -> dict | None:
+    """The saved choices (``IO.clean_saved``), None when nothing was saved."""
+    p = _prefs()
+    text = getattr(p, "import_saved", "") if p is not None else ""
+    if not text:
+        return None
+    try:
+        return IO.clean_saved(json.loads(text))
+    except ValueError:
+        return None
+
+
+def save_choices(data: dict) -> None:
+    """Keep a window's choices as the user's defaults and stop asking (the settings file keeps them, task 0283)."""
+    p = _prefs()
+    if p is None:
+        return
+    p.import_saved = json.dumps(IO.clean_saved(data), sort_keys=True)
+    p.import_ask = False
+
+
+def saved_line() -> str:
+    """The saved choices in one line for Settings ('' when none)."""
+    got = saved()
+    if got is None:
+        return ""
+    from ..core import materials_lib as ML
+    parts = ["Keep CAD paint" if got["finish"] == IO.FINISH_PAINT else "CAD material only"]
+    if got["finish"] == IO.FINISH_PAINT:
+        parts.append(ML.MATERIALS.get(got["paint_look"], {}).get("label", got["paint_look"]))
+    parts.append("welds on" if got["welds"] else "welds off")
+    parts.append(got["quality"].capitalize())
+    parts.append(f"{got['up_axis']} up")
+    parts.append(f"parts under {got['min_mm']:g} mm left out" if got["min_mm"] else "all parts")
+    parts.append({"INCLUDE": "bolts included", "SIMPLE": "bolts simple", "LEAVE": "bolts left out"}[got["fasteners"]])
+    parts.append("first model on the floor" if got["floor"] else "CAD place")
+    return "Saved: " + ", ".join(parts)
+
+
+def from_saved(scene) -> dict:
+    """A hand-over built from the saved choices, for an import without the window (the colours keep the rule's
+    defaults; the floor only for the first model of an empty project)."""
+    got = saved() or IO.clean_saved({})
+    data = dict(defaults())
+    data.update({k: got[k] for k in ("finish", "paint_look", "welds", "min_mm", "fasteners")})
+    data["floor"] = bool(got["floor"]) and not build.model_roots(scene)
+    data["saved"] = True
+    data["quality"], data["up_axis"] = got["quality"], got["up_axis"]
+    return data
 
 
 def write(root, data: dict, rows: list) -> None:
@@ -68,6 +162,10 @@ def write(root, data: dict, rows: list) -> None:
     st.finish = data.get("finish") if data.get("finish") in (IO.FINISH_PAINT, IO.FINISH_MATERIAL) else IO.FINISH_PAINT
     st.paint_look = data.get("paint_look") or IO.DEFAULT_PAINT_LOOK
     st.welds = bool(data.get("welds", True))
+    st.min_mm = max(0.0, float(data.get("min_mm") or 0.0))          # task 0342
+    st.fasteners = data.get("fasteners") if data.get("fasteners") in IO.FASTENER_CHOICES else IO.FASTENERS_INCLUDE
+    st.skip = json.dumps(sorted(set(data.get("skip") or ()))) if data.get("skip") else ""
+    st.floor = bool(data.get("floor", False))
     st.rows.clear()
     for row in rows:
         r = st.rows.add()
@@ -203,6 +301,39 @@ def colour_notes(rows: list, finish: str = IO.FINISH_PAINT) -> list:
         why = "CAD material only" if finish == IO.FINISH_MATERIAL else "the default"
         out.append(f"New colour {r.words}: {what} ({why}) – Update to new revision… shows it to change")
     return out
+
+
+def report_left_out(scene, cache_dir: str, title: str = "", welds: int = 0) -> int:
+    """Task 0342: the report's "Left out" lines from a stored import's ``left_out`` (and ``welds`` weld bodies left
+    out after the sorting): one line per reason with the count and the most common names. ``title``: a new import's
+    report title ("Imported X") – the report box opens with it when anything was left out; '' keeps the title (a model
+    update writes its own). Returns how many parts were left out."""
+    s = scene.fresing
+    s.report_left.clear()
+    try:
+        info = tree_of(cache_dir)
+    except (OSError, ValueError):
+        info = {}
+    leave = info.get("leave") or {}
+    lines = IO.summary(info.get("left_out") or [], float(leave.get("min_mm") or 0.0), welds)
+    total = sum(n for _r, n, _w, _names in lines)
+    from ..core.words import plural
+    for reason, n, words, names in lines:
+        line = s.report_left.add()
+        line.uid = reason
+        line.text = f"{plural(n, 'part')} {words}" + (f": {names}" if names else "")
+    missing = info.get("skip_not_found") or []
+    if missing:
+        line = s.report_left.add()
+        line.uid = "not_found"
+        line.text = (f"{plural(len(missing), 'unticked sub-assembly', 'unticked sub-assemblies')} not found in this "
+                     "file: imported as they are")
+    if title and (total or missing):
+        s.report_new.clear()
+        s.report_missing.clear()
+        s.report_notes.clear()
+        s.report_title = f"{title}: {plural(total, 'part')} left out by the import settings"
+    return total
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -494,10 +625,11 @@ def after_import(scene, root) -> None:
     every weld body is left out, as weld and as part."""
     from . import weld_cad
     weld_cad.take_notice()          # "6 welds from the CAD file" left by a model update (welds_back) is not this import's
+    LAST["welds_left"] = 0
     if welds_on(root):
         weld_cad.after_import(scene, root)
     else:
-        leave_out_welds(scene, root)
+        LAST["welds_left"] = leave_out_welds(scene, root)
 
 
 def welds_back(scene, root, bodies=()) -> str:
@@ -543,7 +675,8 @@ def leave_out_welds(scene, root, include=()) -> int:
 # ``WindowManager.fresing_import_rows`` – a form cannot hold a collection)
 # ---------------------------------------------------------------------------------------------------------------------
 
-from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntProperty, StringProperty  # noqa: E402
+from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProperty, IntProperty,  # noqa: E402
+                       StringProperty)
 
 FINISH_ITEMS = [
     ("PAINT", "Keep CAD paint", "Parts and faces painted in the CAD file come in painted in their colour, bare parts as "
@@ -567,11 +700,84 @@ QUALITY_ITEMS = [("draft", "Draft", "Fast, coarse curves", 0), ("normal", "Norma
                  ("fine", "Fine", "Smooth curves for close-ups", 2)]
 UP_ITEMS = [("Z", "Z up", "The file's Z axis points up", 0),
             ("Y", "Y up", "The file's Y axis points up (Inventor and Fusion often draw parts Y up)", 1)]
+# task 0342
+SIZE_ITEMS = [("ALL", "All parts", "Every part comes in, however small", 0),
+              ("5", "< 5 mm", "Parts whose largest side is shorter than 5 mm are left out (not read, not meshed)", 1),
+              ("10", "< 10 mm", "Parts whose largest side is shorter than 10 mm are left out (not read, not meshed)", 2),
+              ("25", "< 25 mm", "Parts whose largest side is shorter than 25 mm are left out (not read, not meshed)", 3),
+              ("OWN", "Own", "Parts smaller than the number you type are left out", 4)]
+FASTENER_ITEMS = [("INCLUDE", "Include", "Bolts, nuts and washers come in as they are in the CAD file", 0),
+                  ("SIMPLE", "Simple", "Bolts, nuts and washers come in as a light plain shape: a hex or round head and "
+                                       "a shank, a hex nut, a flat washer – far fewer triangles", 1),
+                  ("LEAVE", "Leave out", "Bolts, nuts and washers are left out: not read, not meshed, not in the "
+                                         "project. A model update with Include brings them back", 2)]
 
 # the window's state besides its values: {"path", "mode" (new / update / again), "root", "job", "parts",
 # "welds_named", "system", "message", "reading"}
 STATE: dict = {}
 _ROW_LOOKS: list = []            # the look list's items stay alive while Blender shows them
+
+
+def _tree(context=None):
+    wm = (context or bpy.context).window_manager
+    return getattr(wm, "fresing_import_tree", None)
+
+
+def tree_refresh(context=None) -> None:
+    """The tick tree's derived flags after a tick or a fold (task 0342): ``off`` = under an unticked row, ``shown`` =
+    every row above it unfolded; the count of the parts the unticked rows leave out (``STATE["tree_left"]``)."""
+    import numpy as np
+    coll = _tree(context)
+    if coll is None:
+        return
+    n = len(coll)
+    if not n:
+        STATE["tree_left"] = 0
+        return
+    ticked = np.zeros(n, bool)
+    folded = np.zeros(n, bool)
+    parent = np.zeros(n, np.int32)
+    parts = np.zeros(n, np.int32)
+    coll.foreach_get("ticked", ticked)
+    coll.foreach_get("folded", folded)
+    coll.foreach_get("parent", parent)
+    coll.foreach_get("parts", parts)
+    off = np.zeros(n, bool)
+    shown = np.zeros(n, bool)
+    left = 0
+    for i in range(n):                         # rows come depth first: a parent before its children
+        p = int(parent[i])
+        if 0 <= p < i:
+            off[i] = off[p] or not ticked[p]
+            shown[i] = shown[p] and not folded[p]
+        else:
+            shown[i] = True
+        if not ticked[i] and not off[i]:
+            left += int(parts[i])
+    coll.foreach_set("off", off)
+    coll.foreach_set("shown", shown)
+    STATE["tree_left"] = left
+    _redraw()
+
+
+def _tree_changed(self, context) -> None:
+    tree_refresh(context)
+
+
+class FRImportTreeRow(bpy.types.PropertyGroup):
+    """One sub-assembly of the file in the import settings window (task 0342; ``name`` = its uid)."""
+    label: StringProperty()
+    depth: IntProperty()
+    parts: IntProperty()
+    parent: IntProperty(default=-1)
+    kids: BoolProperty()
+    ticked: BoolProperty(name="Include", default=True, update=_tree_changed,
+                         description="Ticked: this sub-assembly comes in. Unticked: it is left out with everything in "
+                                     "it (not read, not meshed); a model update with it ticked brings it back")
+    folded: BoolProperty(name="Show what is inside", default=True, update=_tree_changed,
+                         description="Show or hide the sub-assemblies inside this one")
+    shown: BoolProperty()
+    off: BoolProperty()                        # under an unticked row: left out with it
 
 
 class FRImportRowUI(bpy.types.PropertyGroup):
@@ -657,6 +863,80 @@ def _welds_named(scan: dict) -> int:
     return sum(int(p.get("copies") or 1) for p in scan.get("parts") or [] if cad.weld_name(p.get("name") or ""))
 
 
+def _fill_tree(context, rows: list, skip=()) -> None:
+    """The scan's sub-assembly rows into the window's tick tree (``skip``: uids to show unticked – the model's own)."""
+    coll = _tree(context)
+    if coll is None:
+        return
+    coll.clear()
+    skip = set(skip or ())
+    kids = {int(r[4]) for r in rows if int(r[4]) >= 0}
+    for i, (uid, name, depth, parts, parent) in enumerate(rows):
+        it = coll.add()
+        it.name = uid
+        it.label = name
+        it.depth, it.parts, it.parent = int(depth), int(parts), int(parent)
+        it.kids = i in kids
+        if uid in skip:
+            it["ticked"] = False               # (no update per row: one refresh below)
+    context.window_manager.fresing_import_tree_index = 0
+    STATE["tree_rows"] = len(rows)
+    tree_refresh(context)
+
+
+def unticked(context=None) -> list:
+    """The uids the tick tree leaves out: each unticked row that is not inside another unticked one."""
+    coll = _tree(context)
+    if coll is None:
+        return []
+    return [it.name for it in coll if not it.ticked and not it.off]
+
+
+def _sizes_for(path: str, extra_cache: str = "") -> list | None:
+    """Every part's size from a stored import of this file (task 0342: "Leaves out about N parts" at once): an
+    unchanged stored copy of the same file, else ``extra_cache`` (the old revision a model update replaces)."""
+    from .ops_import import cache_root
+    from ..core import import_cache
+    folders = []
+    try:
+        for e in import_cache.entries(cache_root()):
+            if e.state in (import_cache.OK, import_cache.MOVED) and e.source and path and \
+                    os.path.normcase(os.path.abspath(e.source)) == os.path.normcase(os.path.abspath(path)):
+                folders.append(e.folder)
+    except Exception:  # noqa: BLE001 – no estimate then
+        pass
+    if extra_cache:
+        folders.append(extra_cache)
+    for folder in folders:
+        try:
+            got = IO.sizes_from_tree(tree_of(folder))
+        except (OSError, ValueError):
+            continue
+        if got is not None:
+            return got
+    return None
+
+
+def min_mm_of(op) -> float:
+    """The part size the window leaves out below (0 = all parts)."""
+    choice = getattr(op, "size_choice", "ALL")
+    if choice == "ALL":
+        return 0.0
+    if choice == "OWN":
+        return max(0.0, float(getattr(op, "size_own", 0.0)))
+    return float(choice)
+
+
+def _set_size(op, mm: float) -> None:
+    mm = float(mm or 0.0)
+    if mm <= 0:
+        op.size_choice = "ALL"
+    elif any(abs(mm - v) < 1e-6 for v in IO.SIZE_PRESETS):
+        op.size_choice = f"{mm:g}"
+    else:
+        op.size_choice, op.size_own = "OWN", mm
+
+
 def _take_scan(context) -> bool:
     """The scan's rows into the window once it is done. True when there is nothing left to wait for."""
     job = STATE.get("job")
@@ -672,6 +952,12 @@ def _take_scan(context) -> bool:
         _redraw()
         return True
     scan = job.result
+    STATE["fasteners_n"] = IO.fastener_copies(scan)          # task 0342
+    _fill_tree(context, scan.get("tree") or [], STATE.get("stored_skip") or ())
+    if STATE.get("tree_only"):                                # Import again: the colours come from the stored copy
+        STATE["seconds"] = job.seconds
+        _redraw()
+        return True
     rows = IO.rows_from_scan(scan)
     if STATE.get("stored_rows"):
         rows, _new = IO.merge(rows, STATE["stored_rows"])
@@ -704,10 +990,21 @@ def start(context, op) -> None:
     stop()
     STATE.clear()
     STATE.update(path=op.filepath, mode="new", root="", job=None, parts=0, welds_named=-1, system="", message="",
-                 reading=False, stored_rows=None, seconds=0.0, of=_of(op))
+                 reading=False, stored_rows=None, seconds=0.0, of=_of(op), fasteners_n=-1, tree_rows=0, tree_left=0,
+                 stored_skip=[], sizes=None, tree_only=False, has_model=bool(build.model_roots(context.scene)))
     coll = _rows(context)
     if coll is not None:
         coll.clear()
+    tree = _tree(context)
+    if tree is not None:
+        tree.clear()
+    op.floor = not STATE["has_model"]                 # task 0342: the first model of an empty project
+    got = saved() if not op.update_root and not op.again else None
+    if got is not None:                               # a new file starts from the saved choices
+        op.finish, op.paint_look, op.welds = got["finish"], got["paint_look"], got["welds"]
+        op.fasteners = got["fasteners"]
+        _set_size(op, got["min_mm"])
+        op.floor = got["floor"] and not STATE["has_model"]
     root = bpy.data.objects.get(op.update_root) if op.update_root else None
     if root is not None:
         STATE.update(mode="update", root=root.name)
@@ -718,6 +1015,11 @@ def start(context, op) -> None:
         else:
             op.finish, op.paint_look, op.welds = old["finish"], old["paint_look"], old["welds"]
             STATE["stored_rows"] = old["rows"]
+            op.fasteners = old["fasteners"]                       # task 0342: the model's own leave-out choices
+            _set_size(op, old["min_mm"])
+            op.floor = old["floor"]
+            STATE["stored_skip"] = old["skip"]
+        STATE["sizes"] = _sizes_for(op.filepath, str(root.get("fr_cache", "") or ""))
     STATE["first_paint_look"] = op.paint_look if STATE.get("stored_rows") is not None else None
     if op.again:
         STATE["mode"] = "again"
@@ -738,15 +1040,31 @@ def start(context, op) -> None:
                 rows, _n = IO.merge(rows, old["rows"])
                 STATE["stored_rows"] = old["rows"]
                 STATE["first_paint_look"] = op.paint_look
+            leave = info.get("leave") or {}                       # task 0342: as the stored copy was made
+            op.fasteners = {"simple": "SIMPLE", "leave": "LEAVE"}.get(leave.get("fasteners"), "INCLUDE")
+            _set_size(op, float(leave.get("min_mm") or 0.0))
+            STATE["stored_skip"] = list(leave.get("skip") or ())
+            STATE["sizes"] = IO.sizes_from_tree(info)
             _fill(context, rows, STATE.get("stored_rows"))
             STATE["parts"] = sum(1 for n in info.get("nodes") or [] if n.get("kind") == "part")
             STATE["welds_named"] = _welds_named({"parts": [{"name": n.get("name", ""), "copies": 1}
                                                            for n in info.get("nodes") or []
                                                            if n.get("kind") == "part"]})
+            src = STATE["path"]
+            if src and os.path.isfile(src):                       # the sub-assemblies and bolts: from the file
+                STATE["tree_only"] = True
+                STATE["job"] = ScanJob(src)
+                if not _take_scan(context):
+                    bpy.app.timers.register(_poll_scan, first_interval=0.2)
+            else:
+                STATE["message"] = ("The file is not where it was: Import again takes the stored copy as it is – "
+                                    "part size, bolts and sub-assemblies cannot change")
             return
     if not op.filepath or not os.path.isfile(op.filepath):
         STATE["message"] = "Pick a STEP file first"
         return
+    if STATE["sizes"] is None:
+        STATE["sizes"] = _sizes_for(op.filepath)
     STATE["job"] = ScanJob(op.filepath)
     if not _take_scan(context):
         STATE["reading"] = True
@@ -785,8 +1103,28 @@ def choices(op, context, rows_too: bool = True) -> dict | None:
         if it.stored or it.choice != it.default or it.look:
             rows[it.name] = (it.choice, it.look)
     first = STATE.get("first_paint_look") if rows_too else None
-    return {"finish": op.finish, "paint_look": op.paint_look, "welds": op.welds, "rows": rows, "picked": picked,
+    data = {"finish": op.finish, "paint_look": op.paint_look, "welds": op.welds, "rows": rows, "picked": picked,
             "paint_look_changed": first is not None and op.paint_look != first}
+    data.update(leave_choices(op, context, rows_too))
+    return data
+
+
+def leave_choices(op, context, rows_too: bool = True) -> dict:
+    """Task 0342: part size, bolts, sub-assemblies and floor of a window (``rows_too`` False: a call without the
+    window – no tree; a model's own unticked sub-assemblies stay)."""
+    if rows_too and STATE.get("tree_rows"):
+        skip = unticked(context)
+    else:
+        skip = list(STATE.get("stored_skip") or ()) if rows_too else []
+    floor = bool(getattr(op, "floor", False)) and STATE.get("mode") != "update"
+    if STATE.get("mode") == "update" and rows_too:
+        root = bpy.data.objects.get(STATE.get("root") or "")
+        old = stored_dict(root) if root is not None else None
+        floor = bool(old and old.get("floor"))            # how the model came in first; an update never moves it
+    out = {"min_mm": min_mm_of(op), "fasteners": getattr(op, "fasteners", IO.FASTENERS_INCLUDE), "skip": skip,
+           "floor": floor}
+    out["leave"] = leave_of(out)
+    return out
 
 
 def _start_import(params: dict) -> None:
@@ -950,7 +1288,102 @@ def draw_window(op, layout, context) -> None:
     elif STATE.get("mode") == "again":
         hint(layout, context, "Import again comes from the stored copy at its own detail; to change the detail, "
                               "import the file with Import STEP…")
-    # room for task 0342's rows: part size, bolts / nuts / washers, More options, "Use these next time"
+    draw_leave(op, layout, context)                  # task 0342
+
+
+def size_line(op) -> str:
+    """The line under Part size: how many parts it leaves out, when a stored import of the file tells at once."""
+    mm = min_mm_of(op)
+    if mm <= 0:
+        return "Every part comes in"
+    sizes = STATE.get("sizes")
+    if sizes is None:
+        return f"Parts smaller than {mm:g} mm are left out: counted during the import"
+    from ..core.words import plural
+    return f"Leaves out about {plural(IO.count_smaller(sizes, mm), 'part')} of {len(sizes)}"
+
+
+def fastener_line(op) -> str:
+    n = STATE.get("fasteners_n", -1)
+    from ..core.words import plural
+    found = ("Reading the file…" if STATE.get("reading") else "") if n < 0 else (
+        f"{plural(n, 'bolt, nut or washer', 'bolts, nuts and washers')} in this file (by their names)" if n else
+        "No bolts, nuts or washers found by their names")
+    what = {"INCLUDE": "", "SIMPLE": "a plain head and shank, a hex nut, a flat washer – about half the triangles",
+            "LEAVE": "left out: not read, not meshed"}[op.fasteners]
+    return "; ".join(x for x in (found, what) if x)
+
+
+def tree_line() -> str:
+    from ..core.words import plural
+    n = STATE.get("tree_rows", 0)
+    if STATE.get("reading") and not n:
+        return "Reading the file…"
+    if not n:
+        return "This file has no sub-assemblies to choose from"
+    coll = _tree()
+    off = len(unticked()) if coll is not None else 0
+    if not off:
+        return f"All {plural(n, 'sub-assembly', 'sub-assemblies')} come in"
+    return (f"{plural(off, 'sub-assembly', 'sub-assemblies')} unticked: leaves out "
+            f"{plural(STATE.get('tree_left', 0), 'part')}")
+
+
+def draw_leave(op, layout, context) -> None:
+    """Task 0342: Part size, Bolts / nuts / washers, More options (sub-assemblies, floor), Use these next time."""
+    from .ui import gap, hint
+    again_stuck = STATE.get("mode") == "again" and STATE.get("message", "").startswith("The file is not where")
+    gap(layout)
+    col = layout.column()
+    col.enabled = not again_stuck
+    col.label(text="Part size", icon="FULLSCREEN_EXIT")
+    col.row(align=True).prop(op, "size_choice", expand=True)
+    split = col.split(factor=0.25)                    # always drawn: the window's rows never jump
+    split.active = op.size_choice == "OWN"
+    split.label(text="Smaller than")
+    r = split.row(align=True)
+    r.prop(op, "size_own", text="")
+    r.label(text="mm")
+    hint(col, context, size_line(op))
+    gap(layout)
+    col = layout.column()
+    col.enabled = not again_stuck
+    col.label(text="Bolts, nuts, washers", icon="TOOL_SETTINGS")
+    col.row(align=True).prop(op, "fasteners", expand=True)
+    hint(col, context, fastener_line(op))
+    gap(layout)
+    row = layout.row()
+    row.prop(op, "more", text="More options", icon="DOWNARROW_HLT" if op.more else "RIGHTARROW", emboss=False)
+    if op.more:
+        box = layout.box()
+        sub = box.column()
+        sub.enabled = not again_stuck
+        r = sub.row()
+        r.label(text="Sub-assemblies to include", icon="OUTLINER_COLLECTION")
+        if STATE.get("tree_rows"):
+            r.prop(op, "choose", text="Hide list" if op.choose else "Choose…", toggle=True)
+        hint(sub, context, tree_line())
+        if op.choose and STATE.get("tree_rows"):
+            wm = context.window_manager
+            sub.template_list("FRESING_UL_import_tree", "", wm, "fresing_import_tree", wm,
+                              "fresing_import_tree_index", rows=10)
+            r = sub.row(align=True)
+            r.operator("fresing.import_tree_all", text="Tick all").tick = True
+            r.operator("fresing.import_tree_all", text="Untick all").tick = False
+        box.separator()
+        sub = box.column()
+        sub.enabled = STATE.get("mode") != "update"
+        sub.prop(op, "floor")
+        if STATE.get("mode") == "update":
+            hint(sub, context, "A model update never moves the model")
+        elif STATE.get("has_model"):
+            hint(sub, context, "Off for a second model: separate files keep their CAD places to each other")
+        else:
+            hint(sub, context, "On for the first model of a project")
+    gap(layout)
+    row = layout.row()
+    row.alignment = "LEFT"
+    row.prop(op, "remember")
 
 
 class FRESING_OT_import_settings(bpy.types.Operator):
@@ -979,6 +1412,29 @@ class FRESING_OT_import_settings(bpy.types.Operator):
     up_axis: EnumProperty(name="Up axis", items=UP_ITEMS, default="Z",
                           description="Which axis of the file points up. Turn it later with Z up / Y up on the model's "
                                       "line in 1 Import")
+    # task 0342
+    size_choice: EnumProperty(name="Part size", items=SIZE_ITEMS, default="ALL",
+                              description="Leave out small parts: they are not read or meshed, so a big model comes in "
+                                          "faster and lighter. Size = the part's largest side. A model update with All "
+                                          "parts brings them back")
+    size_own: FloatProperty(name="Smaller than", default=10.0, min=0.1, max=100000.0, precision=1,
+                            description="Parts whose largest side is shorter than this many mm are left out")
+    fasteners: EnumProperty(name="Bolts, nuts, washers", items=FASTENER_ITEMS, default="INCLUDE",
+                            description="Bolts, nuts and washers, found by their names: as they are, as a light plain "
+                                        "shape, or left out")
+    more: BoolProperty(name="More options", default=False,
+                       description="Show the sub-assemblies to include and where the model is put")
+    choose: BoolProperty(name="Choose…", default=False,
+                         description="Show every sub-assembly of the file with a tick box: untick one to leave it out "
+                                     "with everything in it")
+    floor: BoolProperty(name="Put the model on the floor, centred", default=False,
+                        description="On: the model's lowest point goes on the floor and its middle over the centre of "
+                                    "the scene. Off: it keeps its place from the CAD file (separate files of one machine "
+                                    "keep their places to each other). On by itself for the first model of a project")
+    remember: BoolProperty(name="Use these next time without asking", default=False,
+                           description="Keep these settings as yours and skip this window from now on: files come in "
+                                       "with them (the colours as the rules say). Settings > General brings the window "
+                                       "back")
 
     def invoke(self, context, event):
         s = context.scene.fresing
@@ -987,7 +1443,7 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         self.up_axis = s.import_up_axis
         start(context, self)
         from . import form_window
-        return form_window.open(self, context, width=620, height=640, title="Import settings", confirm="Continue",
+        return form_window.open(self, context, width=620, height=820, title="Import settings", confirm="Continue",
                                 icon="IMPORT")
 
     def draw(self, context):
@@ -1001,6 +1457,12 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         here = STATE.get("of") == _of(self)          # Continue in this file's window (else a call without it)
         path = (STATE.get("path") if here else "") or self.filepath or _again_source(self.again)
         data = choices(self, context, rows_too=here)
+        if self.remember:                            # task 0342: the user's defaults from now on, no window
+            keep = dict(data or defaults())
+            if data is None:                         # "As before" is no choice to keep
+                keep.update(leave_choices(self, context, here))
+            keep.update(quality=self.quality, up_axis=self.up_axis, floor=self.floor)
+            save_choices(keep)
         if path:
             if data is not None:
                 PENDING[path_key(path)] = data
@@ -1126,9 +1588,82 @@ class FRESING_OT_import_row_look_clear(bpy.types.Operator):
         return {"FINISHED"}
 
 
-PROP_CLASSES = (FRImportRowUI,)
+class FRESING_UL_import_tree(bpy.types.UIList):
+    """The sub-assemblies of the file (task 0342): fold arrow, tick box, name, how many parts are inside."""
+
+    def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index=0):
+        row = layout.row(align=True)
+        row.active = not item.off
+        if item.depth and not self.filter_name:
+            row.separator(factor=1.4 * item.depth)
+        if item.kids and not self.filter_name:
+            row.prop(item, "folded", text="", icon="RIGHTARROW" if item.folded else "DOWNARROW_HLT", emboss=False)
+        else:
+            row.label(text="", icon="BLANK1")
+        row.prop(item, "ticked", text="")
+        row.label(text=item.label)
+        right = row.row()
+        right.alignment = "RIGHT"
+        from ..core.words import plural
+        right.label(text=plural(item.parts, "part"))
+
+    def filter_items(self, context, data, propname):
+        import numpy as np
+        coll = getattr(data, propname)
+        if self.filter_name:                        # a search shows every match, folded or not
+            flags = bpy.types.UI_UL_list.filter_items_by_name(self.filter_name, self.bitflag_filter_item, coll,
+                                                              "label")
+            return flags, []
+        shown = np.zeros(len(coll), bool)
+        coll.foreach_get("shown", shown)
+        return np.where(shown, self.bitflag_filter_item, 0).tolist(), []
+
+
+class FRESING_OT_import_tree_all(bpy.types.Operator):
+    """Tick or untick every sub-assembly in the list"""
+
+    bl_idname = "fresing.import_tree_all"
+    bl_label = "Tick all"
+    bl_options = {"INTERNAL"}
+
+    tick: BoolProperty(default=True, options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return ("Tick every sub-assembly: the whole file comes in" if getattr(properties, "tick", True) else
+                "Untick every sub-assembly: then tick the ones you want")
+
+    def execute(self, context):
+        coll = _tree(context)
+        if coll is None or not len(coll):
+            return {"CANCELLED"}
+        coll.foreach_set("ticked", [bool(self.tick)] * len(coll))
+        tree_refresh(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_import_saved_clear(bpy.types.Operator):
+    """Forget the saved import settings and ask again at each import: the import settings window opens after you pick
+    or drop a file"""
+
+    bl_idname = "fresing.import_saved_clear"
+    bl_label = "Forget them and ask again"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        p = _prefs()
+        if p is None:
+            return {"CANCELLED"}
+        p.import_saved = ""
+        p.import_ask = True
+        self.report({"INFO"}, "The import settings window opens again at each import")
+        return {"FINISHED"}
+
+
+PROP_CLASSES = (FRImportRowUI, FRImportTreeRow)
 CLASSES = (FRESING_UL_import_rows, FRESING_OT_import_settings, FRESING_OT_import_row_look,
-           FRESING_OT_import_row_pick, FRESING_OT_import_row_look_clear)
+           FRESING_OT_import_row_pick, FRESING_OT_import_row_look_clear, FRESING_UL_import_tree,
+           FRESING_OT_import_tree_all, FRESING_OT_import_saved_clear)
 
 
 def register():
@@ -1137,11 +1672,14 @@ def register():
         bpy.utils.register_class(c)
     bpy.types.WindowManager.fresing_import_rows = CollectionProperty(type=FRImportRowUI)
     bpy.types.WindowManager.fresing_import_rows_index = IntProperty(default=0)
+    bpy.types.WindowManager.fresing_import_tree = CollectionProperty(type=FRImportTreeRow)       # task 0342
+    bpy.types.WindowManager.fresing_import_tree_index = IntProperty(default=0)
 
 
 def unregister():
     stop()
-    for attr in ("fresing_import_rows_index", "fresing_import_rows"):
+    for attr in ("fresing_import_tree_index", "fresing_import_tree", "fresing_import_rows_index",
+                 "fresing_import_rows"):
         if hasattr(bpy.types.WindowManager, attr):
             delattr(bpy.types.WindowManager, attr)
     for c in reversed(PROP_CLASSES):

@@ -425,6 +425,20 @@ class FRImportSettings(bpy.types.PropertyGroup):
                         description="On: weld beads in the file become welds. Off: they are left out, as welds and as "
                                     "parts")
     rows: CollectionProperty(type=FRImportColour)
+    # task 0342: what the import left out or made simple (a model update and Import again take them over)
+    min_mm: FloatProperty(name="Leave out parts smaller than", default=0.0, min=0.0, unit="NONE",
+                          description="Parts whose largest side is shorter than this many mm were left out at the import "
+                                      "(0: every part came in)")
+    fasteners: EnumProperty(
+        name="Bolts, nuts, washers", default="INCLUDE",
+        items=[("INCLUDE", "Include", "Bolts, nuts and washers came in as they are in the CAD file", 0),
+               ("SIMPLE", "Simple", "Bolts, nuts and washers came in as a light plain shape", 1),
+               ("LEAVE", "Leave out", "Bolts, nuts and washers were left out", 2)],
+        description="How the import took bolts, nuts and washers (found by their names)")
+    skip: StringProperty(name="Sub-assemblies left out",
+                         description="The sub-assemblies unticked at the import (a list of their IDs)")
+    floor: BoolProperty(name="On the floor, centred", default=False,
+                        description="The model was put on the floor and centred when it was imported")
 
 
 class FRPersonSettings(bpy.types.PropertyGroup):
@@ -5354,6 +5368,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     report_missing: CollectionProperty(type=FRReportLine)
     report_notes: CollectionProperty(type=FRReportLine)
     report_title: StringProperty()
+    report_left: CollectionProperty(type=FRReportLine)      # task 0342: what the import settings left out
 
     # ---- milling (task 0027) ----
     milling: PointerProperty(type=FRMilling)

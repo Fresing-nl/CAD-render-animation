@@ -37,6 +37,7 @@ try:                                   # inside the package (tests, Blender)
     from ..core import cad_materials
     from ..core import fasteners
     from ..core import part_hash
+    from ..core import simple_fasteners
 except ImportError:                    # run as a script by the import job
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
     import step_meta                   # noqa: E402  (next to this file)
@@ -44,6 +45,7 @@ except ImportError:                    # run as a script by the import job
     import cad_materials               # noqa: E402
     import fasteners                   # noqa: E402
     import part_hash                   # noqa: E402
+    import simple_fasteners            # noqa: E402
 
 # Linear deflection relative to each part's size, angular deflection in radians.
 QUALITY = {
@@ -679,8 +681,9 @@ def _exit_with_parent(parent_pid: int) -> None:
 
 
 def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: float, facets: dict | None = None,
-              standard: bool = False):
-    """Mesh one part sent as binary BRep. Returns (mid, result, axes, axis_faces, error, face starts, seconds)."""
+              standard: bool = False, simple=None):
+    """Mesh one part sent as binary BRep. Returns (mid, result, axes, axis_faces, error, face starts, seconds).
+    ``simple``: (kind, d mm) of a fastener the import settings make simple (task 0342), else None."""
     t0 = time.perf_counter()
     if os.environ.get("FRESING_TEST_CRASH_PART") == str(mid):
         os._exit(3)                                  # tests: a helper that dies on one part
@@ -693,9 +696,38 @@ def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: flo
         starts: list = []
         res = _mesh_shape(occ, shape, lin_rel, ang, face_colours, axes=axes, face_starts=starts, facets=facets,
                           standard=standard)
+        res, ax, af, starts = simplify(res, axes.axes, axes.faces, starts, simple)
     except Exception as exc:
         return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0
-    return mid, res, axes.axes, axes.faces, None, starts, time.perf_counter() - t0
+    return mid, res, ax, af, None, starts, time.perf_counter() - t0
+
+
+def simplify(res, axes: list, axis_faces: list, starts: list, simple):
+    """Task 0342: a fastener's coarse mesh replaced by its simple shape (``core/simple_fasteners.py``) – one face, its
+    main axis kept for joint picking, every triangle in the colour most of its faces had. Anything that cannot be
+    read keeps the coarse mesh. Returns (result, axes, axis faces, face starts)."""
+    if not simple or res is None:
+        return res, axes, axis_faces, starts
+    kind, d_mm = simple
+    try:
+        made = simple_fasteners.make(res[0], axes, axis_faces, kind, d_mm)
+    except Exception:                                   # never lose a part over its simple shape
+        made = None
+    if made is None:
+        return res, axes, axis_faces, starts
+    pos, nrm, tri = made
+    tcol, palette = res[3], list(res[4] or [])
+    idx = np.asarray(tcol)[np.asarray(tcol) >= 0] if len(tcol) else np.zeros(0, np.int16)
+    colour = int(np.bincount(idx).argmax()) if len(idx) else -1
+    new_tcol = np.full(len(tri), colour if palette else -1, dtype=np.int16)
+    main = simple_fasteners._main_axis(res[0], axes, axis_faces)
+    ax = []
+    if main is not None:
+        o, d = main
+        r = float(np.linalg.norm(np.cross(np.asarray(pos, float) - o, d), axis=1).max())
+        ax = [[float(o[0]), float(o[1]), float(o[2]), float(d[0]), float(d[1]), float(d[2]), r]]
+    return (pos, nrm, tri, new_tcol, palette if colour >= 0 else []), ax, ([0, len(tri), 0] if ax else []), \
+        [0, len(tri)]
 
 
 def _no_crash_dialog() -> None:
@@ -962,24 +994,140 @@ def _take_old(old, key: str):
         return None
 
 
+# ---- task 0342: what the import settings leave out ---------------------------------------------------------------
+
+LEAVE_FASTENERS = ("simple", "leave")          # "include" (the default) is never stored
+
+
+def leave_options(leave) -> dict:
+    """The leave-out options in one form: {"min_mm": > 0, "fasteners": "simple" | "leave", "skip": [uid, …] sorted};
+    the defaults are left out, so every part as it is = {}."""
+    out: dict = {}
+    if not isinstance(leave, dict):
+        return out
+    try:
+        mm = float(leave.get("min_mm") or 0.0)
+    except (TypeError, ValueError):
+        mm = 0.0
+    if math.isfinite(mm) and mm > 0:
+        out["min_mm"] = round(mm, 3)
+    if leave.get("fasteners") in LEAVE_FASTENERS:
+        out["fasteners"] = leave["fasteners"]
+    skip = sorted({str(u) for u in (leave.get("skip") or ()) if u})
+    if skip:
+        out["skip"] = skip
+    return out
+
+
+def _simple_info(name: str):
+    """(kind, d in mm) of a fastener's name for its simple shape (task 0342); None when it is no fastener."""
+    try:
+        info = fasteners.parse(name or "")
+    except Exception:
+        return None
+    if info is None:
+        return None
+    return info.kind, simple_fasteners.size_of(info.size)
+
+
+def _leave_out(occ, nodes: list, mesh_labels: list, mesh_names: list, leave: dict):
+    """Drop what the import settings leave out, before meshing (task 0342). Reasons in order: an unticked
+    sub-assembly, a fastener (Leave out), a part smaller than ``min_mm`` (its own box's largest side). An assembly
+    with no part left is not made (one that had none in the file stays); uids stay the file's own.
+
+    Returns (nodes, mesh labels, mesh names, left out [{uid, name, reason, size_mm}], unticked uids not in the file).
+    Raises when nothing would be left."""
+    skip = set(leave.get("skip") or ())
+    min_mm = float(leave.get("min_mm") or 0.0)
+    drop_fasteners = leave.get("fasteners") == "leave"
+    found = {n["uid"] for n in nodes} & skip
+    reason: list = [None] * len(nodes)
+    sizes: dict = {}
+    standard: dict = {}
+    for i, n in enumerate(nodes):                     # parents come before their children
+        p = n["parent"]
+        if n["uid"] in skip or (p >= 0 and reason[p] == "subassembly"):
+            reason[i] = "subassembly"
+            continue
+        if n["kind"] != "part":
+            continue
+        if drop_fasteners:
+            name = n["name"]
+            if name not in standard:
+                standard[name] = is_standard_part(name)
+            if standard[name]:
+                reason[i] = "fasteners"
+                continue
+        if min_mm > 0:
+            mid = n["mesh"]
+            if mid not in sizes:
+                try:
+                    sizes[mid] = _part_size(occ, occ["XCAFDoc_ShapeTool"].GetShape_s(mesh_labels[mid]))
+                except Exception:
+                    sizes[mid] = math.inf                 # (no box: kept)
+            if sizes[mid] < min_mm:
+                reason[i] = "size"
+    has_part = [False] * len(nodes)
+    keeps = [False] * len(nodes)
+    for i in range(len(nodes) - 1, -1, -1):           # children after their parents: walk back up
+        n = nodes[i]
+        if n["kind"] == "part":
+            has_part[i] = True
+            keeps[i] = reason[i] is None
+        p = n["parent"]
+        if p >= 0:
+            has_part[p] = has_part[p] or has_part[i]
+            keeps[p] = keeps[p] or keeps[i]
+    keep = [reason[i] is None and (keeps[i] or not has_part[i]) for i in range(len(nodes))]
+    if not any(keeps[i] for i in range(len(nodes)) if nodes[i]["kind"] == "part") and \
+            any(n["kind"] == "part" for n in nodes):
+        raise RuntimeError("Every part was left out by the import settings: import it with fewer parts left out")
+    new_index: dict = {}
+    mesh_map: dict = {}
+    out_nodes: list = []
+    left: list = []
+    for i, n in enumerate(nodes):
+        if not keep[i]:
+            if n["kind"] == "part":
+                row = {"uid": n["uid"], "name": n["name"], "reason": reason[i] or "subassembly"}
+                if reason[i] == "size":
+                    row["size_mm"] = round(float(sizes.get(n["mesh"], 0.0)), 2)
+                left.append(row)
+            continue
+        m = dict(n)
+        m["parent"] = new_index.get(n["parent"], -1) if n["parent"] >= 0 else -1
+        if n["kind"] == "part":
+            mid = n["mesh"]
+            if mid not in mesh_map:
+                mesh_map[mid] = len(mesh_map)
+            m["mesh"] = mesh_map[mid]
+        new_index[i] = len(out_nodes)
+        out_nodes.append(m)
+    order = sorted(mesh_map, key=mesh_map.get)
+    return (out_nodes, [mesh_labels[k] for k in order], [mesh_names[k] for k in order], left,
+            sorted(skip - found))
+
+
 def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | None = None,
-              reuse_dir: str | None = None) -> dict:
+              reuse_dir: str | None = None, leave: dict | None = None) -> dict:
     """``workers``: helper processes for meshing; None = automatic (all cores but one, big files only).
     ``reuse_dir``: the cache of the revision a model update replaces – parts whose mesh key is in it take its mesh
-    instead of being meshed again (task 0324)."""
+    instead of being meshed again (task 0324). ``leave``: what the import settings leave out or make simple (task
+    0342, ``leave_options``); None / {} = every part as it is."""
     if workers is None:
         workers = worker_count()
         if os.path.getsize(path) < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
             workers = 0
     helpers = _Helpers(workers) if workers >= 2 else None
     try:
-        return _read_step(path, out_dir, quality, helpers, reuse_dir)
+        return _read_step(path, out_dir, quality, helpers, reuse_dir, leave)
     finally:
         if helpers is not None:
             helpers.close()
 
 
-def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None", reuse_dir: str | None = None) -> dict:
+def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None", reuse_dir: str | None = None,
+               leave: dict | None = None) -> dict:
     t0 = time.time()
     occ = _occ()
     lin_rel, ang = QUALITY.get(quality, QUALITY["normal"])
@@ -1096,6 +1244,17 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         add_node(lab, -1, loc.Transformation(), None, root_counts)
 
     t_tree = time.time() - t_tree
+    leave = leave_options(leave)
+    left_out: list = []
+    skip_not_found: list = []
+    t_leave = time.time()
+    if leave:                                  # task 0342: dropped before anything is meshed
+        nodes, mesh_labels, mesh_names, left_out, skip_not_found = _leave_out(occ, nodes, mesh_labels, mesh_names,
+                                                                             leave)
+        if left_out:
+            emit("structure", 29, f"{len(left_out)} part{'s' if len(left_out) != 1 else ''} left out by the import "
+                                  "settings")
+    t_leave = time.time() - t_leave
     n_parts = sum(1 for n in nodes if n["kind"] == "part")
     n_unique = len(mesh_labels)
     emit("structure", 30, f"{n_unique} unique part{'s' if n_unique != 1 else ''}, "
@@ -1114,6 +1273,14 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     face_colours = [_face_colour_list(occ, shapes[mid], _face_colors(occ, stool, ctool, label))
                     for mid, label in enumerate(mesh_labels)]
     standard = [is_standard_part(mesh_names[mid]) for mid in range(len(mesh_labels))]
+    simple = [_simple_info(mesh_names[mid]) if leave.get("fasteners") == "simple" and standard[mid] else None
+              for mid in range(len(mesh_labels))]     # task 0342: fasteners made simple (meshed coarse first)
+    simple_lin, simple_ang = QUALITY["draft"]
+    simple_facets = dict(FACETS["draft"], simple=1.0)
+
+    def params(mid: int) -> tuple:
+        """(lin_rel, ang, facets) a part is meshed with."""
+        return (simple_lin, simple_ang, simple_facets) if simple[mid] else (lin_rel, ang, facets)
     results: list = [None] * len(mesh_labels)       # (mesh result, axes, axis faces, error, face starts)
     counter = [0]
     where = [""]
@@ -1129,7 +1296,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         except Exception:                               # (out of memory...) no key: meshed, never taken from old
             continue
         names = [_face_look(c, face_looks) for c in part_hash.palette_of(face_colours[mid])]
-        keys[mid] = part_hash.part_key(blob, quality=quality, lin_rel=lin_rel, ang=ang, facets=facets,
+        p_lin, p_ang, p_facets = params(mid)
+        keys[mid] = part_hash.part_key(blob, quality=quality, lin_rel=p_lin, ang=p_ang, facets=p_facets,
                                        standard=standard[mid], face_colours=face_colours[mid], colour_names=names,
                                        version=CACHE_VERSION)
         if use_helpers:
@@ -1176,7 +1344,11 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             try:
                 blob = blobs[mid] if blobs[mid] is not None else _part_blob(occ, shapes[mid])
                 blobs[mid] = None
-                jobs.append([mid, blob, face_colours[mid], lin_rel, ang, facets, standard[mid]])
+                p_lin, p_ang, p_facets = params(mid)
+                job = [mid, blob, face_colours[mid], p_lin, p_ang, p_facets, standard[mid]]
+                if simple[mid]:
+                    job.append(simple[mid])
+                jobs.append(job)
             except Exception:                           # (out of memory...) this part is meshed here instead
                 pending.append(mid)
         jobs.sort(key=lambda j: -len(j[1]))            # biggest parts first: no core waits at the end
@@ -1205,9 +1377,11 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         starts: list = []
         tp = time.perf_counter()
         try:
-            res = _mesh_shape(occ, shapes[mid], lin_rel, ang, face_colours[mid], axes=axes, face_starts=starts,
-                              facets=facets, standard=standard[mid])
-            store((mid, res, axes.axes, axes.faces, None, starts, time.perf_counter() - tp))
+            p_lin, p_ang, p_facets = params(mid)
+            res = _mesh_shape(occ, shapes[mid], p_lin, p_ang, face_colours[mid], axes=axes, face_starts=starts,
+                              facets=p_facets, standard=standard[mid])
+            res, ax, af, starts = simplify(res, axes.axes, axes.faces, starts, simple[mid])
+            store((mid, res, ax, af, None, starts, time.perf_counter() - tp))
         except Exception as exc:  # keep going, report the part
             store((mid, None, [], [], str(exc), [], time.perf_counter() - tp))
 
@@ -1219,6 +1393,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
                 "axes": ax if res is not None else [], "axis_faces": af if res is not None else []}
         if keys[mid] and res is not None:
             meta["key"] = keys[mid]
+        if simple[mid]:
+            meta["simple"] = True                        # task 0342: a fastener the import settings made simple
         if res is not None:
             pos, nrm, tri, tcol, palette = res
             arrays[f"p{mid}"] = pos
@@ -1267,6 +1443,9 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         "units": "m",
         "nodes": nodes,
         "meshes": mesh_meta,
+        "leave": leave,                                    # task 0342: the import settings' leave-out options
+        "left_out": left_out,
+        "skip_not_found": skip_not_found,
         "stats": {
             "unique_parts": len(mesh_labels),
             "placed_parts": n_parts,
@@ -1285,6 +1464,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "seconds_biggest_part": round(max(part_seconds, default=0.0), 3),
             "seconds_write": round(t_write, 2),             # meshes.npz
             "parts_reused": len(reused),
+            "parts_left_out": len(left_out),               # task 0342
+            "seconds_leave_out": round(t_leave, 2),
             "seconds_total": round(time.time() - t0, 1),
         },
     }
@@ -1304,9 +1485,14 @@ def main(argv=None) -> int:
     ap.add_argument("out_dir")
     ap.add_argument("--quality", default="normal", choices=sorted(QUALITY))
     ap.add_argument("--reuse", default="", help="the cache of the revision a model update replaces (task 0324)")
+    ap.add_argument("--leave", default="", help="a JSON file: what the import settings leave out (task 0342)")
     args = ap.parse_args(argv)
     try:
-        read_step(args.step, args.out_dir, args.quality, reuse_dir=args.reuse or None)
+        leave = None
+        if args.leave:
+            with open(args.leave, encoding="utf-8") as fh:
+                leave = json.load(fh)
+        read_step(args.step, args.out_dir, args.quality, reuse_dir=args.reuse or None, leave=leave)
     except Exception as exc:
         emit("error", 100, str(exc))
         return 1

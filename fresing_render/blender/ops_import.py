@@ -45,6 +45,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     from . import import_settings
     picks = import_settings.on_import(scene, root, cache_dir)     # task 0340: before the first sorting
     logic.set_up_axis(root, up_axis)
+    if picks and picks.get("floor"):                              # task 0342: on the floor, centred
+        build.put_on_floor_centred(scene, root)
     logic.lock_all(scene)
     template = prefs.default_template_path()
     if template and not s.rule_set and len(s.rules) == 0:     # a new project: the template sets it up
@@ -57,6 +59,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, root, picks)
     import_settings.after_import(scene, root)       # task 0323: weld beads become welds (task 0340: or left out)
+    import_settings.report_left_out(scene, cache_dir, f"Imported {root.get(build.PROP_NAME, root.name)}",
+                                    import_settings.LAST.get("welds_left", 0))   # task 0342: what was left out
     logic.rebuild_tree(scene)
     logic.update_bounds(scene)
     scene.unit_settings.system = "METRIC"
@@ -254,6 +258,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         return ImportHelper.invoke(self, context, event)
 
     _note = ""
+    _again_folder = ""                  # task 0342: the stored import Import again starts from
 
     def _path(self) -> str:
         if self.again and self.filepath:
@@ -271,22 +276,35 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
                 return _ask(self, context, path=path)
         global _ACTIVE_JOB
         self._note = ""
+        self._again_folder = ""
         if self.again:
             entry = _again_entry(self)
             if entry is None:
                 return {"CANCELLED"}
+            self._again_folder = entry.folder
             if _busy(self):
                 return {"CANCELLED"}
             show_import_panel(context)
-            if entry.state != "changed":                 # unchanged or moved: the stored copy, nothing is read
+            want = _leave_for(self, entry.source or "")
+            have = _stored_leave(entry.folder)
+            if want is not None and want != have:        # task 0342: other settings – read the file with them
+                if entry.source and os.path.isfile(entry.source):
+                    self.filepath = entry.source
+                    self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
+                    self._note = " (read again with the new import settings)"
+                    entry = None
+                else:
+                    self._note = " (from the stored copy: the file is not there, so its parts are as stored)"
+            if entry is not None and entry.state != "changed":   # unchanged or moved: the stored copy, nothing read
                 self._job = _Stored(entry)
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
                 if entry.state == "moved":
                     self._note = " (from the stored copy: the file was moved)"
                 return self._finish(context, cached=True)
-            self.filepath = entry.source
-            self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
-            self._note = " (the file had changed since it was stored: read again)"
+            if entry is not None:
+                self.filepath = entry.source
+                self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
+                self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
         if not os.path.isfile(path):
             # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
@@ -313,7 +331,10 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             from ..importer.runner import reuse_dir_for
             old = bpy.data.objects.get(self.update_root)
             reuse = reuse_dir_for(str(old.get("fr_cache", "") or ""), self.quality) if old is not None else None
-        job = ImportJob(path, self.quality, cache_root(), reuse=reuse)
+        leave = _leave_for(self, path)                      # task 0342: what the import settings leave out
+        if leave is None:
+            leave = _stored_leave(self._again_folder) if self.again else {}
+        job = ImportJob(path, self.quality, cache_root(), reuse=reuse, leave=leave)
         if job.cached:
             self._job = job
             return self._finish(context, cached=True)
@@ -379,13 +400,19 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
                 return {"CANCELLED"}
             res["root"]["fr_quality"] = self.quality
             s.last_message = s.report_title
+            if _took_saved(job.step_path):         # task 0342: the window was skipped
+                s.last_message += " – with the model's own import settings (Settings: ask for them at each import)"
             self.report({"INFO"}, s.last_message)
             _redraw_panel()
             return {"FINISHED"}
+        saved = _took_saved(job.step_path)
         root = finish_import(context, job.cache_dir, self.up_axis)
         root["fr_quality"] = self.quality
         s.last_message = f"Imported {os.path.basename(job.step_path)}" + (
             self._note or (" (from cache: file unchanged since last import)" if cached else ""))
+        if saved:                                  # task 0342: the window was skipped
+            s.last_message = (f"Imported {os.path.basename(job.step_path)} with your saved import settings – change "
+                              "them in Settings")
         _redraw_panel()
         self.report({"INFO"}, s.last_message)
         from . import rule_sets
@@ -432,11 +459,72 @@ def _ask(op, context, path: str = "", again: str = "") -> set:
     Continue starts the import."""
     if _busy(op):                                   # an import is being read: say so before any window opens
         return {"CANCELLED"}
+    from . import import_settings
+    if not import_settings.ask():                   # task 0342: "Use these next time without asking"
+        return _without_window(op, context, path, again)
     try:
         bpy.ops.fresing.import_settings("INVOKE_DEFAULT", filepath=path, update_root=op.update_root, again=again)
     except RuntimeError as exc:                     # refused (another window is opening …): say why
         op.report({"WARNING"}, str(exc).split("Error: ", 1)[-1].strip())
     return {"CANCELLED"}                            # nothing imported yet: no undo step (Continue makes the import's)
+
+
+def _without_window(op, context, path: str, again: str) -> set:
+    """Task 0342: the import settings window is switched off – a new file comes in with the saved choices, a model
+    update and Import again with the model's own."""
+    from . import import_settings
+    key = import_settings.path_key(path or (import_settings._again_source(again) if again else ""))
+    if not op.update_root and not again:
+        data = import_settings.from_saved(context.scene)
+        op.quality, op.up_axis = data.pop("quality"), data.pop("up_axis")
+        import_settings.PENDING[key] = data
+    elif key:
+        import_settings.PENDING.pop(key, None)
+    if key:
+        _SAVED.add(key)
+    op.ask = False
+    if path and not again:
+        op.filepath = path
+        op.files.clear()
+        op.directory = ""
+    return op.execute(context)
+
+
+_SAVED: set = set()            # task 0342: files imported without the window (their message says so)
+
+
+def _took_saved(path: str) -> bool:
+    from . import import_settings
+    key = import_settings.path_key(path)
+    if key in _SAVED:
+        _SAVED.discard(key)
+        return True
+    return False
+
+
+def _leave_for(op, path: str):
+    """Task 0342: the leave-out options for this import – the window's (or the saved ones'), else a model update's
+    model's own; None when nothing says (Import again then keeps its stored copy's)."""
+    from . import import_settings
+    data = import_settings.PENDING.get(import_settings.path_key(path)) if path else None
+    if data is not None:
+        return import_settings.leave_of(data)
+    if op.update_root:
+        return import_settings.stored_leave(bpy.data.objects.get(op.update_root))
+    return None if op.again else {}
+
+
+def _stored_leave(folder: str) -> dict:
+    """What a stored import left out (its ``tree.json``)."""
+    from ..importer import step_reader
+    if not folder:
+        return {}
+    try:
+        import json
+        with open(os.path.join(folder, "tree.json"), encoding="utf-8") as fh:
+            return step_reader.leave_options(json.load(fh).get("leave"))
+    except (OSError, ValueError):
+        return {}
 
 
 def running() -> bool:
