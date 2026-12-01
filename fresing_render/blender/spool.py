@@ -385,6 +385,33 @@ def starts(scene, item, rel: np.ndarray, slots, scale: float) -> np.ndarray:
     return np.einsum("fij,fj->fi", rel[:, ks, :3, :3], pt) + rel[:, ks, :3, 3]
 
 
+def start_ease(scene, item, rel: np.ndarray, slots, scale: float) -> tuple:
+    """(dirs (F, 3), radius (F,)) for ``starts``' moments (task 0409): the way the wound rope runs off the spool where
+    it leaves (in the cable part's coordinates) and its radius there (part units) – the free span eases from that
+    direction into its own (``core.paths.ease_curve``), as off a wheel, with no kink of the fleet angle. (None, None)
+    when the cable does not start on a spool."""
+    roles = {sl.role: k for k, sl in enumerate(slots) if sl.role}
+    sp = of_cable(scene, item)
+    F = rel.shape[0]
+    if sp is None or "spool" not in roles:
+        return None, None
+    ks = roles["spool"]
+    if "pay_frame" in roles and "pay_motion" in roles:
+        local = np.linalg.inv(rel[:, roles["pay_frame"]]) @ rel[:, roles["pay_motion"]]
+        x = local[:, 2, 3]
+    else:
+        x = np.zeros(F)
+    _top, k, c, sign = _pay_map(scene, sp)
+    p = sign * (k * x + c)
+    path = path_of(scene, sp)
+    L = np.clip(float(sp.wound) - p, 0.0, float(path.total))
+    t = np.asarray(S.tangent(path, L), dtype=float).reshape(F, 3) @ (_flip(sp) @ _rz(float(sp.phase)))[:3, :3].T
+    _phi, _a, r, _k = S.at(path, L)
+    dirs = np.einsum("fij,fj->fi", rel[:, ks, :3, :3], t)
+    dirs = dirs / np.maximum(np.linalg.norm(dirs, axis=1, keepdims=True), 1e-300)
+    return dirs, np.asarray(r, dtype=float).reshape(F) / max(float(scale), 1e-300)
+
+
 # ---------------------------------------------------------------------------
 # reading the spool from the model
 # ---------------------------------------------------------------------------

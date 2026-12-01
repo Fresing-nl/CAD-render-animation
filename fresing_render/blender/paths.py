@@ -1319,7 +1319,7 @@ def _route(start, wheels: list, end, on_drum: bool) -> tuple:
         ws = [P.Wheel(w["centre"], w["axis"], w["radius"], int(x)) for w, x in zip(wheels, sd)]
         # held: every arc in its wheel's plane (a groove holds the cable), a straight that leaves it meets it with a
         # kink of the fleet angle – as a CAD cable is drawn, so the route reads back the same (a helix would not)
-        return P.solve(start, ws, end, start_on_wheel=on_drum, held=True)
+        return P.solve(start, ws, end, start_on_wheel=on_drum, held=True, ease=EASE)
 
     tries = [sides]
     if on_drum:
@@ -1390,6 +1390,8 @@ def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
     path, _sides = _route(a_point, rows, b_point, on_drum)
     return path, rows, on_drum
 
+
+EASE = 8                                # task 0409: points on each end of a straight where it eases into a groove
 
 ROUTE = "fr_route"                      # on a drawn cable item: its clicks, each in its part's coordinates (json)
 
@@ -2028,18 +2030,29 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
     else:
         ends = _end_points(scene, item, rel, slots, b_slot, first, let_go)
         on1 = item.b_kind == "WHEEL" and W > 0
-        res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, on1, held=True, wraps0=wraps0)
+        s_dir, s_rad = start_ease(scene, item, rel, slots, scale)
+        res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, on1, held=True, wraps0=wraps0,
+                             ease=EASE, start_dir=s_dir, start_radius=s_rad)
         _STATE["solves"] += F
         if res["ok"].any() and W:
             counts = _counts(radii * scale, res["wrap"][res["ok"]].max(axis=0))
             if list(counts) != [int(n) for n in res["counts"]]:
                 res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, on1, counts=counts, held=True,
-                                     wraps0=wraps0)
+                                     wraps0=wraps0, ease=EASE, start_dir=s_dir, start_radius=s_rad)
     names = [c.name for c in wheels]
     res["problems"] = {f: _named(t, names) for f, t in res["problems"].items()}
     res["scale"], res["names"] = scale, names
     _spread_lifted(res)
     return res
+
+
+def start_ease(scene, item, rel: np.ndarray, slots, scale: float) -> tuple:
+    """(dirs (F, 3), radius (F,)) where the cable starts on a spool: the free span eases off the wound rope (task 0409,
+    ``spool.start_ease``); else (None, None) – it starts at a point and has no direction of its own there."""
+    if item.a_kind != "SPOOL":
+        return None, None
+    from . import spool as _spool
+    return _spool.start_ease(scene, item, rel, slots, scale)
 
 
 def _spread_lifted(res: dict) -> None:

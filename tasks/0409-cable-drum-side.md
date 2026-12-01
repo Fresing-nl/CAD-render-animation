@@ -93,6 +93,32 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 (one entry each), the guide. Whoever merges second updates its branch to `main`; one merge at a time via
 `tasks/MERGING.md` (CLAUDE.md section 2).
 
+## Design (worker, 1 Dec 2026)
+
+**Ease (point 1)** – on the *straight's* side, not the arc's: `core/paths._Chain.polyline(ease=K)` puts K points on
+each end of a straight that meets an arc (and on the start's end when the start has a direction: a spool's wound rope,
+`start_dir` / `start_radius`). Over e = max(r/2, 3.95 tan β r) (≤ a third of the straight) the cable is
+P(σ) = A + σ d + e f(σ/e) (t − (t·d) d)/(t·d), f(x) = x − 6x³ + 8x⁴ − 3x⁵ (`ease_curve`): it leaves the arc along the
+arc's own direction with no bend, joins the straight with no bend, lies between the straight and the groove's plane.
+Arcs, touching points, wraps and the straights beyond e are exactly as solved, so the read-back's arcs stay in their
+planes (why 0374's arc-side ease broke them). `s` is the eased curve's length. The app passes `ease=paths.EASE` (8) in
+`_solve_item`, the drawn route (`_route`) and the sea cable's `_Arrive` (`paths_sea`: the points of the wheels a sea
+cable has left are counted from the total, so their straights' eases go onto the catenary as their arcs' points do).
+`spool.start_ease` gives the wound rope's direction and radius at the leave point.
+
+**Riding layers (point 2)** – `core/spool._Ride` (`Spool.ride`, default True; False = before). A layer's place along
+the axis is `c[k] + going[k] * hand * lattice(phi)` (lattice: one pitch per turn, evenly in a spiral groove, only in
+the crossover zones on Lebus), carried on beyond the layer, so layer k + 1 knows where the turns below it lie at every
+drum angle; its radius is R(k, phi) = r1 + Σ d sqrt(1 − (x_j / pitch)²) (x_j: distance to the nearest turn below).
+Lebus: each layer after the first starts in the first valley next to the flange (the climb moves it over with the
+square of the climb's share) and so nests in the parallel zones and rides over one turn in each crossover zone.
+Pieces: nodes at the crests / valleys and zone edges, ≤ 15° (`RIDE_STEP`) and ≤ 1 % radius change (`RIDE_SHARE`;
+climbs `SHARE`), radius linear between, then each point moved out so every piece is as long as the curve
+(`_shortfall`: the rope was 1e-4 short, now ~1e-6). `ride_radius`, `layer_radius` (= the valley), `wound_at` reads a
+CAD coil's (a, r) against the valley radii, `stack`'s solid = the top full layer's highest rope middle + d/2.
+
+**Subagents:** one independent tester (writes `tests/test_drum_side_0409_independent.py` from a spec, no code).
+
 ---
 
 ## Report (filled in by the chat that did the task)

@@ -85,11 +85,22 @@ def test_drum_turns_by_table_and_leave_point_on_its_layer(made):
     pay("Wire", 0.0)
 
 
+def riding_extra_mm() -> float:
+    """Task 0409: how much longer the maker's drum rope is when its layers ride over the turns below them – layer k lies
+    on average k * 0.0906 d further out than its valley radius (the rope's distance x from the turns below runs evenly
+    over 0 … pitch / 2; its height d sqrt(1 - (x / pitch)^2) averages 0.9566 d, the valley's is 0.866 d)."""
+    mean = 2.0 * (0.25 * math.sqrt(0.75) + math.asin(0.5) / 2.0)
+    up = M.WIRE_D * (mean - math.cos(math.radians(30.0)))
+    turns = [M.TURNS, M.TURNS, M.TURNS3]
+    return sum(n * 2.0 * math.pi * k * up for k, n in enumerate(turns))
+
+
 def test_wound_lengths_read_from_the_cad(made):
-    """Wound at the start, read from where the CAD cable leaves: the maker's plain estimate + the climbs."""
+    """Wound at the start, read from where the CAD cable leaves: the maker's plain estimate + the climbs (+ the layers
+    riding over the turns below, task 0409: 48.96 -> 49.37 m estimated without the climbs, the app 50.02 m)."""
     sc = _sc()
     d, c = spool.find(sc, "Drum"), spool.find(sc, "Carousel")
-    assert d.wound == pytest.approx(M.wound_estimate("wire")["total"] / 1000.0, rel=0.02)
+    assert d.wound == pytest.approx((M.wound_estimate("wire")["total"] + riding_extra_mm()) / 1000.0, rel=0.02)
     assert c.wound == pytest.approx(M.wound_estimate("cable")["total"] / 1000.0, rel=0.01)
 
 
