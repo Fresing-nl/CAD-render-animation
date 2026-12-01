@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.308 – 1 Dec 2026 – A real example house, house format v1.0.2 (merge train 0464, batch 5)
+
+- **A real example house (task 0413).** The House part of the test tour now opens an example house with three storeys
+  and six moments of the day, and previews it on a summer evening (instead of the small brick box). The app reads the
+  house format at version 1.0.2; the format is open (MIT, © Fresing), as the third-party notices now say.
+- **Looks keep working with newer Blender (task 0442).** Six places in the looks (weather, marine growth, materials,
+  tool marks, finishes) now pick a node's input by its name instead of its number, so a later Blender that adds inputs
+  cannot mix them up. Nothing you see changes.
+
 ## 0.2.307 – 1 Dec 2026 – Use the new Fresing looks (merge train 0464, batch 4)
 
 - **Use the new Fresing looks (task 0359).** A project keeps the looks it was made with; **Use the new Fresing looks…**
