@@ -1408,6 +1408,12 @@ class FRLeadMotion(bpy.types.PropertyGroup):
 
 
 
+def _anim_block_timing(self, context):
+    """Task 0422 (0456 row 4): a step's start, length or motion changed – the built animation is out of date."""
+    from . import animation
+    animation.timing_changed(getattr(context, "scene", None), self)
+
+
 class FRAnimBlock(bpy.types.PropertyGroup):
     name: StringProperty(name="Label", description="Shown in the list and as a marker on the timeline. Empty: a "
                                                    "name made from the step")
@@ -1416,10 +1422,12 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                       "and the video")
     kind: EnumProperty(name="Type", default="JOINT", items=BLOCK_KINDS)
     start: FloatProperty(name="Start (s)", default=0.0, min=0.0, soft_max=120.0, step=10, precision=2,
+                         update=_anim_block_timing,
                          description="When this step starts, in seconds from the beginning of the video")
     duration: FloatProperty(name="Duration (s)", default=2.0, min=0.0, soft_max=60.0, step=10, precision=2,
+                            update=_anim_block_timing,
                             description="How long this step takes, in seconds")
-    easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH",
+    easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", update=_anim_block_timing,
                          description="How the motion starts and stops: smooth (slow start and stop), constant "
                                      "speed, slow start or slow stop")
     joint: StringProperty(name="Joint", description="The joint this step moves (made in 4 Motion)")

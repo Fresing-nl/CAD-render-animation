@@ -400,28 +400,132 @@ def _prints_read(text: str):
         return np.zeros(0, dtype=np.uint32)
 
 
-def _merge_keys(fc, edited: dict, was) -> tuple[bool, bool]:
-    """Put the keys the user changed back key by key where the steps now give a key that is the same as the one
-    they gave before (the same frame, value, interpolation) – a lead slider or a saved scene that moved the joint
-    before the Build changes only its first keys. ``was``: the per-key prints of the keys the steps gave before.
-    Returns (something kept, something lost)."""
+def _time_map(old, new):
+    """Task 0422 (0455 row 7): (old frames, new frames) of the step windows that move a joint – the steps' starts and
+    ends, last Build -> this Build – or None when they are the same or cannot be matched one to one (another count, a
+    window that runs backwards). Frames between two windows are spread evenly; after the last they shift with it."""
+    if not old or not new or len(old) != len(new):
+        return None
+    xs, ys = [1.0], [1.0]
+    for (a, b), (c, d) in zip(sorted(old), sorted(new)):
+        for x, y in ((float(a), float(c)), (float(b), float(d))):
+            if x == xs[-1] and y == ys[-1]:
+                continue
+            if x <= xs[-1] or y <= ys[-1]:
+                return None
+            xs.append(x)
+            ys.append(y)
+    if xs == ys:
+        return None
+    return xs, ys
+
+
+def _mapped(frames, xs, ys):
+    """Frames carried along a time map (``_time_map``); a frame within 1/1000 of a whole frame is that frame (the steps
+    key whole frames)."""
     import numpy as np
+    f = np.asarray(frames, dtype=np.float64)
+    out = np.interp(f, xs, ys)
+    out = np.where(f > xs[-1], f + (ys[-1] - xs[-1]), out)
+    out = np.where(f < xs[0], f, out)
+    r = np.round(out)
+    return np.where(np.abs(out - r) < 1e-3, r, out)
+
+
+def _prints_at(keys: dict, frames):
+    """The per-key prints of ``keys`` as if they sat at ``frames``."""
+    import numpy as np
+    n = keys["n"]
+    co = keys["co"].reshape(n, 2).copy()
+    co[:, 0] = np.asarray(frames, dtype=np.float32)
+    return _key_prints(dict(keys, co=co.reshape(-1)))
+
+
+def _merge_keys(fc, edited: dict, was, old_win=None, new_win=None) -> tuple[bool, bool, str]:
+    """Put the keys the user changed back key by key, matched by frame (task 0422, hunt 10 row 15): where the steps
+    now give a key that is the same as the one they gave before (frame, value, interpolation), the user's version of
+    it counts – a changed key, a key deleted, a key added –; where the steps' key changed (a lead slider or a saved
+    scene moved the joint before the Build: its first keys), the steps win there and only there. A step that got
+    another start or length (0455 row 7) carries the keys inside it along (``old_win`` / ``new_win``: the windows of
+    the steps that move this joint, last Build and now). ``was``: the per-key prints of the keys the steps gave
+    before. Returns (something kept, something lost, why: "start" – the joint stood elsewhere at the start, "time" –
+    a step's time changed, "" – the steps changed)."""
+    import numpy as np
+    from collections import Counter
     now = _keys_of(fc)
-    n = len(was)
-    if not n or edited["n"] != n or now["n"] != n:
-        return False, True
-    new_p, ed_p = _key_prints(now), _key_prints(edited)
-    changed = ed_p != was                         # the keys the user changed
-    take = changed & (new_p == was)               # … whose key the steps still give the same
-    lost = bool(np.any(changed & ~take))
-    if not np.any(take):
-        return False, lost
+    nn, ne = now["n"], edited["n"]
+    if not len(was) or not nn:
+        return False, True, ""
+    tm = _time_map(old_win, new_win)
+    timed = bool(old_win) and bool(new_win) and [list(w) for w in old_win] != [list(w) for w in new_win]
+
+    def fwd(f):
+        return _mapped(f, *tm) if tm else np.asarray(f, dtype=np.float64)
+
+    def back(f):
+        return _mapped(f, tm[1], tm[0]) if tm else np.asarray(f, dtype=np.float64)
+
+    pool = Counter(was.tolist())                  # the keys the steps gave last time …
+    ed_p = _key_prints(edited) if ne else np.zeros(0, dtype=np.uint32)
+    untouched = np.zeros(ne, dtype=bool)
+    for i, p in enumerate(ed_p.tolist()):         # … the ones the user left as they were
+        if pool[p] > 0:
+            pool[p] -= 1
+            untouched[i] = True
+    same = Counter(ed_p[untouched].tolist())      # (what is left in ``pool``: the keys the user changed or deleted)
+    now_f = now["co"].reshape(nn, 2)[:, 0].astype(np.float64)
+    keep_now, changed, dropped = [], [], 0
+    for i, p in enumerate(_prints_at(now, back(now_f)).tolist()):
+        if same[p] > 0:                           # the steps still give it, the user left it: stays
+            same[p] -= 1
+            keep_now.append(i)
+        elif pool[p] > 0:                         # the steps still give it, the user changed or deleted it: goes
+            pool[p] -= 1
+            dropped += 1
+        else:                                     # the steps give another key now: theirs
+            keep_now.append(i)
+            changed.append(i)
+    lost = sum(pool.values()) > 0                 # a key the user changed that the steps changed too
+    ed_f = edited["co"].reshape(ne, 2)[:, 0].astype(np.float64) if ne else np.zeros(0)
+    user = np.nonzero(~untouched)[0]
+    user_f = fwd(ed_f[user]) if len(user) else np.zeros(0)
+    at = {round(float(now_f[i]), 3): i for i in keep_now}
+    changed_at = {round(float(now_f[i]), 3) for i in changed}
+    placed = []
+    for i, f in zip(user.tolist(), np.asarray(user_f).tolist()):
+        r = round(f, 3)
+        if r in changed_at:                       # on a key the steps changed: theirs
+            lost = True
+            continue
+        if r in at:
+            keep_now.remove(at.pop(r))
+        placed.append((i, f))
+    why = ""
+    if lost:
+        first = float(now_f.min())
+        if any(abs(now_f[i] - first) < 1e-6 for i in changed):
+            why = "start"
+        elif timed:
+            why = "time"
+    if not placed and not dropped:
+        return False, lost, why
+    rows = {}
     for name, k, _t in _KEY_ARRAYS:
-        a, b = now[name].reshape(n, k), edited[name].reshape(n, k)
-        a[take] = b[take]
-    _put_keys(fc, now)
+        a = now[name].reshape(nn, k)[keep_now]
+        if placed:
+            b = edited[name].reshape(ne, k)[[i for i, _f in placed]].copy()
+            if name in ("co", "handle_left", "handle_right"):
+                shift = np.array([f - ed_f[i] for i, f in placed], dtype=np.float64)
+                b[:, 0] = (b[:, 0].astype(np.float64) + shift).astype(b.dtype)
+            a = np.concatenate([a, b])
+        rows[name] = a
+    order = np.argsort(rows["co"][:, 0], kind="stable")
+    out = {"n": len(order)}
+    for name, _k, _t in _KEY_ARRAYS:
+        out[name] = np.ascontiguousarray(rows[name][order]).reshape(-1)
+    _put_keys(fc, out)
     fc.keyframe_points.handles_recalc()
-    return True, lost
+    return True, lost, why
 
 
 def _put_keys(fc, keys: dict) -> None:
@@ -455,16 +559,81 @@ def _built_ids(scene):
             yield kind, idb
 
 
+JOINT_ID = "fr_joint_id"           # on a joint's motion helper (task 0422, hunt 10 row 4): the id its kept edits,
+#                                    prints and step windows go by – a renamed joint keeps them
+
+
+def _joint_ids(scene, make: bool = False) -> dict:
+    """{motion helper's pointer: (id, joint)}; ``make`` (Build only – never while drawing) gives a helper without one
+    (or with another joint's, a copy) its own."""
+    import uuid
+    out, seen = {}, set()
+    for j in scene.fresing.joints:
+        m = j.motion
+        if m is None:
+            continue
+        uid = m.get(JOINT_ID)
+        if make and (not isinstance(uid, str) or not uid or uid in seen):
+            uid = uuid.uuid4().hex[:12]
+            m[JOINT_ID] = uid
+        if isinstance(uid, str) and uid and uid not in seen:
+            seen.add(uid)
+            out[m.as_pointer()] = (uid, j)
+    return out
+
+
+def _head(idb, kind: str, ids: dict) -> str:
+    """The first part of a curve key: ``J:<id>`` for a joint's motion helper, else ``OB:<name>`` / ``CA:<name>``."""
+    jid = ids.get(idb.as_pointer()) if kind == "OB" else None
+    return f"J:{jid[0]}" if jid else f"{kind}:{idb.name}"
+
+
 def _built_curves(scene) -> dict:
     """{curve key: (ID, F-curve)} of the keys Build wrote."""
+    ids = _joint_ids(scene)
     out = {}
     for kind, idb in _built_ids(scene):
         cb = _bag(idb)
         if cb is None:
             continue
+        head = _head(idb, kind, ids)
         for fc in cb.fcurves:
-            out[f"{kind}:{idb.name}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
+            out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
     return out
+
+
+def _aliases(scene, now: dict) -> dict:
+    """{other key: key of ``now``}: a joint's curve is also found by its helper's name (a key stored before task 0422)
+    and by ``N:<joint name>`` (a joint made again by a model update has a new helper, no id)."""
+    ids = _joint_ids(scene)
+    out = {}
+    for key, (idb, _fc) in now.items():
+        if not key.startswith("J:"):
+            continue
+        rest = key.split(":", 2)[2]
+        jid = ids.get(idb.as_pointer())
+        out[f"OB:{idb.name}:{rest}"] = key
+        if jid is not None:
+            out[f"N:{jid[1].name}:{rest}"] = key
+    return out
+
+
+def _alt(scene, key: str, idb) -> str:
+    """The ``N:<joint name>:…`` key of a joint's curve (``_aliases``), '' for other curves."""
+    if not key.startswith("J:"):
+        return ""
+    for j in scene.fresing.joints:
+        if j.motion is not None and j.motion == idb:
+            return f"N:{j.name}:{key.split(':', 2)[2]}"
+    return ""
+
+
+def _find(now: dict, aliases: dict, key: str, info: dict) -> str:
+    """The key of ``now`` a kept edit's key stands for, '' when none."""
+    for k in (key, aliases.get(key), aliases.get(info.get("alt") or "")):
+        if k and k in now:
+            return k
+    return ""
 
 
 def _read_print(scene) -> dict:
@@ -480,6 +649,26 @@ def edited_keys(scene) -> dict:
     if not old or not has_keys(scene):
         return {}
     return {k: v for k, v in _built_curves(scene).items() if k in old and _print_of(_keys_of(v[1])) != old[k]}
+
+
+_EDITED_NOW: dict = {}             # (scene, animation) -> (time, answer): the panel asks at every redraw
+
+
+def edited_now(scene) -> bool:
+    """Are built keys changed by hand right now (hunt 10 row 18: right after an edit 6 Animation still said "Space
+    plays it again")? Worked out at most once a second: a G-code animation has many keys."""
+    import time
+    key = (scene.name, scene.fresing.anim_baked)
+    t, ans = _EDITED_NOW.get(key, (0.0, False))
+    now = time.monotonic()
+    if now - t > 1.0:
+        try:
+            ans = bool(edited_keys(scene))
+        except Exception:  # noqa: BLE001 - a panel line never fails
+            ans = False
+        _EDITED_NOW.clear()
+        _EDITED_NOW[key] = (now, ans)
+    return ans
 
 
 def edited_text(scene) -> str:
@@ -526,8 +715,19 @@ def _aside_curves(scene, warnings: list) -> None:
 # the curves added by hand for the next Build of that animation; only Stop animation lets them go
 # ---------------------------------------------------------------------------
 
+LOST_LINE = "Build replaced"         # the start of the line that says a kept edit went (anim_build's message row)
+WINDOWS = "fr_anim_windows"        # on the scene: JSON {curve key: [[first, last frame], …]} of the steps that moved
+#                                    each joint in the last Build (task 0422): a step's new time carries the edits along
 EDITS = "fr_anim_edits"            # on the scene: JSON {animation: {"edits": {key: [label, keys, print]},
 #                                    "extra": {key: [label, keys]}}} – kept while the animation is not built
+
+
+def _read_windows(scene) -> dict:
+    try:
+        d = json.loads(scene.get(WINDOWS) or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
 
 
 def _pack(keys: dict) -> dict:
@@ -570,7 +770,13 @@ def kept_edits(scene, name: str) -> list[str]:
     """The names (joint 'Boom', 'Animation camera' …) whose own keys the animation ``name`` keeps for its next Build
     (it is not built now), [] when none."""
     e = _read_edits(scene).get(name) or {}
-    return sorted({v[0] for part in ("edits", "extra") for v in (e.get(part) or {}).values()})
+    by_id = {uid: j for uid, j in _joint_ids(scene).values()}
+    out = set()
+    for part in ("edits", "extra"):
+        for key, v in (e.get(part) or {}).items():
+            j = by_id.get(key.split(":", 2)[1]) if key.startswith("J:") else None
+            out.add(f"joint '{j.name}'" if j is not None else v[0])     # its name now (task 0422: a rename)
+    return sorted(out)
 
 
 def forget_edits(scene, name: str | None = None) -> None:
@@ -600,22 +806,33 @@ def _stash(scene) -> None:
         per_key = json.loads(scene.get(KEY_PRINTS) or "{}")
     except (TypeError, ValueError):
         per_key = {}
+    windows = _read_windows(scene)
     edits, extra = {}, {}
     for key, (idb, fc) in _built_curves(scene).items():
         keys = _keys_of(fc)
+        info = {"alt": _alt(scene, key, idb)}
         if key not in old:
             if keys["n"]:
-                extra[key] = [_label(scene, idb), _pack(keys)]
+                extra[key] = [_label(scene, idb), _pack(keys), info]
         elif _print_of(keys) != old[key]:
-            edits[key] = [_label(scene, idb), _pack(keys), old[key], per_key.get(key, "")]
+            if key in windows:
+                info["win"] = windows[key]
+            edits[key] = [_label(scene, idb), _pack(keys), old[key], per_key.get(key, ""), info]
     store = _read_edits(scene)
     store[name] = {"edits": edits, "extra": extra}
     _write_edits(scene, store)
 
 
-def _id_of(scene, key: str):
-    """The object / camera of a curve key ``OB:<name>:…`` / ``CA:<name>:…``, or None."""
+def _id_of(scene, key: str, alt: str = ""):
+    """The object / camera of a curve key ``OB:<name>:…`` / ``CA:<name>:…`` / ``J:<joint id>:…``, or None."""
     kind, rest = key.split(":", 1)
+    if kind in ("J", "N"):
+        head, curve = rest.split(":", 1)
+        for j in scene.fresing.joints:
+            m = j.motion
+            if m is not None and (m.get(JOINT_ID) == head if kind == "J" else j.name == head):
+                return m, "OBJECT", curve
+        return _id_of(scene, alt) if alt else None
     for ob in scene.objects:
         if kind == "OB" and rest.startswith(ob.name + ":"):
             return ob, "OBJECT", rest[len(ob.name) + 1:]
@@ -624,68 +841,87 @@ def _id_of(scene, key: str):
     return None
 
 
+LOST_WHY = {
+    "start": "the joint stood elsewhere when Build started (a lead motion, a saved scene or a hand move put it "
+             "there), so the steps give other keys there",
+    "time": "a step that moves it got another start or length, and those keys could not be moved along with it",
+    "": "the steps that make those keys changed",
+}
+
+
 def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
     """Put the kept edits of this animation back on its new Build (rows 2 and 3 of 0328 and 0380): a changed key where
-    the steps gave the same keys as last time, a curve of its own on a channel the Build does not key. Both said.
+    the steps gave the same keys as last time (matched by frame, carried along a step that got another time: task
+    0422), a curve of its own on a channel the Build does not key. Both said, with the reason when something goes.
     Returns the names kept."""
     if not kept:
         return []
     now = _built_curves(scene)
-    keep, lost = set(), set()
+    aliases = _aliases(scene, now)
+    windows = _read_windows(scene)
+    keep, lost = set(), {}
     for key, (name, packed, was, *more) in (kept.get("edits") or {}).items():
-        hit = now.get(key)
+        info = more[1] if len(more) > 1 and isinstance(more[1], dict) else {}
+        now_key = _find(now, aliases, key, info)
+        hit = now.get(now_key)
+        if hit is not None:
+            name = _label(scene, hit[0])                 # the joint's name now (it may have been renamed)
         try:
             keys = _unpack(packed)
         except (KeyError, ValueError, TypeError):
-            lost.add(name)
+            lost.setdefault(name, "")
             continue
         if hit is None:
-            lost.add(name)
+            lost.setdefault(name, "")
         elif _print_of(_keys_of(hit[1])) == was:
             _put_keys(hit[1], keys)
             keep.add(name)
         else:                                    # the steps' keys changed somewhere: key by key
-            got, gone = _merge_keys(hit[1], keys, _prints_read(more[0] if more else ""))
+            got, gone, why = _merge_keys(hit[1], keys, _prints_read(more[0] if more else ""), info.get("win"),
+                                         windows.get(now_key))
             if got:
                 keep.add(name)
             if gone:
-                lost.add(name)
-    for key, (name, packed) in (kept.get("extra") or {}).items():
+                lost[name] = why
+    for key, (name, packed, *more) in (kept.get("extra") or {}).items():
+        info = more[0] if more and isinstance(more[0], dict) else {}
         try:
             keys = _unpack(packed)
-            idb, id_type, curve = _id_of(scene, key)
+            idb, id_type, curve = _id_of(scene, key, info.get("alt") or "")
             path, index = curve.rsplit(":", 1)
             index = int(index)
         except (TypeError, ValueError, KeyError):
-            lost.add(name)
+            lost.setdefault(name, "")
             continue
-        if key in now:                           # the steps key that channel now: theirs win, and it is said
-            lost.add(name)
+        name = _label(scene, idb)
+        if _find(now, aliases, key, info):       # the steps key that channel now: theirs win, and it is said
+            lost.setdefault(name, "")
             continue
         ad = idb.animation_data
         act = ad.action if ad is not None else None
         if act is not None and act.get(TAG) and act.users > 1:
-            lost.add(name)                       # (a key shared with other parts, as visibility: not its own)
+            lost.setdefault(name, "")            # (a key shared with other parts, as visibility: not its own)
             continue
         cb = _bag(idb) if act is not None and act.get(TAG) else None
         if cb is None:
             cb = _channelbag(idb, id_type)
         if cb.fcurves.find(path, index=index) is not None:
-            lost.add(name)
+            lost.setdefault(name, "")
             continue
         try:
             fc = cb.fcurves.new(path, index=index)
         except (RuntimeError, TypeError):
-            lost.add(name)
+            lost.setdefault(name, "")
             continue
         _put_keys(fc, keys)
         keep.add(name)
     if keep:
         warnings.append(f"Kept your own change to the keys of {', '.join(sorted(keep))}. To go back to the keys the "
                         "steps make: Stop animation (it lets your changes go), then Build again")
-    if lost:
-        warnings.append(f"Build replaced your own change to the keys of {', '.join(sorted(lost))}: the steps that "
-                        "make them changed")
+    for why in sorted(set(lost.values())):
+        names = sorted(n for n, w in lost.items() if w == why)
+        part = "part of " if all(n in keep for n in names) else ""
+        warnings.append(f"{LOST_LINE} {part}your own change to the keys of {', '.join(names)}: {LOST_WHY[why]}")
     return sorted(keep)
 
 
@@ -708,17 +944,26 @@ def graph_targets(scene, selected) -> list:
     return mine or [j.motion for j in built]
 
 
+def graph_cameras(scene) -> list:
+    """The cameras Build keyed (task 0422, 0455 row 14: an animation that only moves the camera)."""
+    return [ob for ob in scene.objects if ob.type == "CAMERA" and ob.get(TAG) and ob.animation_data is not None
+            and ob.animation_data.action is not None and ob.animation_data.action.get(TAG)]
+
+
 def show_for_graph(scene, motions) -> None:
-    """Show and select ``motions`` (Blender selects no hidden object, and the Graph Editor lists only what is
-    selected): hidden again when the Build comes off (``clear_keys``)."""
+    """Show and select ``motions`` (Blender selects no hidden object): hidden again when the Build comes off
+    (``clear_keys``). A helper the app keeps disabled in the view (task 0381a) is shown for the while too."""
     vl = bpy.context.view_layer
     for ob in scene.objects:
         if ob.select_get(view_layer=vl):
             ob.select_set(False, view_layer=vl)
     for ob in motions:
+        if ob.hide_viewport:
+            ob.hide_viewport = False
+            ob[GRAPH_SHOWN] = 2
         if ob.hide_get(view_layer=vl):
             ob.hide_set(False, view_layer=vl)
-            ob[GRAPH_SHOWN] = True
+            ob[GRAPH_SHOWN] = ob.get(GRAPH_SHOWN) or 1
         ob.select_set(True, view_layer=vl)
     if motions:
         vl.objects.active = motions[0]
@@ -726,8 +971,11 @@ def show_for_graph(scene, motions) -> None:
 
 def _hide_graph_helpers(scene) -> None:
     for ob in scene.objects:
-        if ob.get(GRAPH_SHOWN):
+        how = ob.get(GRAPH_SHOWN)
+        if how:
             del ob[GRAPH_SHOWN]
+            if how == 2:
+                ob.hide_viewport = True
             try:
                 ob.hide_set(True)
             except RuntimeError:
@@ -788,6 +1036,40 @@ def has_keys(scene) -> bool:
     return bool(scene.fresing.anim_baked)
 
 
+STALE = "fr_anim_stale"            # on the scene: a step of the built animation got another start, length or motion
+#                                    since its Build (task 0422, 0456 row 4): "changed – Build & play"
+TEST_OLD = "fr_test_old"           # on an animation: the id of its time test made before such a change (it goes)
+_BAKING = [0]                      # Build itself sets the length of G-code and sequence steps: no change of the user's
+
+
+def is_stale(scene) -> bool:
+    return bool(scene.fresing.anim_baked) and bool(scene.get(STALE))
+
+
+def anim_of_block(scene, b):
+    for a in scene.fresing.animations:
+        for x in a.blocks:
+            if x == b:
+                return a
+    return None
+
+
+def timing_changed(scene, b) -> None:
+    """A step's start, length or motion changed (the ``update`` of ``FRAnimBlock``'s timing, task 0422): a Build of
+    its animation is out of date, and so is its time test."""
+    if _BAKING[0] or scene is None:
+        return
+    a = anim_of_block(scene, b)
+    if a is None:
+        return
+    from . import queue
+    test = queue.last_time_test(scene, a.name)
+    if test is not None and test.status == "DONE" and a.get(TEST_OLD) != test.job_id:
+        a[TEST_OLD] = test.job_id
+    if scene.fresing.anim_baked == a.name and not scene.get(STALE):
+        scene[STALE] = True
+
+
 def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
     """Remove every key made by 'Build animation' and put the model back as it was. Keys changed and curves added by
     hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go."""
@@ -826,6 +1108,9 @@ def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
         del scene[KEPT]
     if KEY_PRINTS in scene:
         del scene[KEY_PRINTS]
+    for k in (WINDOWS, STALE):
+        if k in scene:
+            del scene[k]
     if JUMPS in scene:
         del scene[JUMPS]
     if was_baked:
@@ -1058,6 +1343,14 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 
 def bake(scene, anim) -> dict:
     """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
+    _BAKING[0] += 1
+    try:
+        return _bake(scene, anim)
+    finally:
+        _BAKING[0] -= 1
+
+
+def _bake(scene, anim) -> dict:
     s = scene.fresing
     # Build reads everything at the animation's first frame, whatever frame is shown (task 0138): let go and the
     # clock (vessel motion, a seabed that sails) follow the frame even after Clear keys. Build ends there anyway.
@@ -1121,6 +1414,7 @@ def bake(scene, anim) -> dict:
     ident = Matrix.Identity(4)
 
     busy_until: dict[str, int] = {}
+    jwin: dict[str, list] = {}           # task 0422: joint -> [(first, last frame)] of the steps that move it
     seq_home: dict = {}                  # Assembly sequence: per part a stack of its places before Take apart steps
     jumps: dict = {}                     # frame -> parts a step puts elsewhere at once (task 0132): JUMPS, clash check
 
@@ -1128,6 +1422,7 @@ def bake(scene, anim) -> dict:
         if busy_until.get(j.name, 0) > f0:
             warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
         busy_until[j.name] = max(f1, f0 + 1)
+        jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
         interp, ez = EASING.get(easing, EASING["SMOOTH"])
         _merge(keys, f0, v_from, interp, ez)
@@ -1146,6 +1441,7 @@ def bake(scene, anim) -> dict:
         if busy_until.get(j.name, 0) > f0:
             warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
         busy_until[j.name] = max(f1, f0 + 1)
+        jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
         v0 = jstate[j.name]
         speed, total = motor_speed(j, b), max(0.0, float(b.duration))
@@ -1196,6 +1492,7 @@ def bake(scene, anim) -> dict:
             warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
         span = max(1, f1 - f0)
         busy_until[j.name] = max(busy_until.get(j.name, 0), f0 + span)
+        jwin.setdefault(j.name, []).append((f0, f0 + span))
         closed, full = c.closed_length, c.full_stroke
         s0 = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
         s1 = b.to_stroke
@@ -1233,6 +1530,7 @@ def bake(scene, anim) -> dict:
             warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
         span = max(1, f1 - f0)
         busy_until[j.name] = max(busy_until.get(j.name, 0), f0 + span)
+        jwin.setdefault(j.name, []).append((f0, f0 + span))
         _lk, h, sign = linkages.linkage_of(m)
         lo, hi = sorted(sign * x for x in joints.limits(j))
         sol = linkages.solver(m).copy()
@@ -1586,6 +1884,10 @@ def bake(scene, anim) -> dict:
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
+    ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
+    by_joint = {j.name: uid for uid, j in ids.values()}
+    scene[WINDOWS] = json.dumps({f'J:{by_joint[n]}:["{joints.VALUE}"]:0': sorted(w) for n, w in jwin.items()
+                                 if n in by_joint})
     prints, per_key = {}, {}
     for k, (_i, fc) in _built_curves(scene).items():
         keys = _keys_of(fc)
@@ -1599,9 +1901,26 @@ def bake(scene, anim) -> dict:
     _write_edits(scene, store)
     if keep:
         scene[KEPT] = ", ".join(keep)     # 6 Animation says it while built (0380 row 27)
+        last = _last_key(scene)
+        if last > f_end + 1e-6:           # task 0422 (hunt 10 row 16, 0456 row 6): a kept key past the steps' end
+            warnings.append(f"Your own key at frame {last:g} is past the end of the steps (frame {f_end}): the "
+                            f"animation now runs to frame {int(math.ceil(last - 1e-6))}")
+            f_end = int(math.ceil(last - 1e-6))
+            scene.frame_end = f_end
+            seconds = (f_end - 1) / fps
     scene.frame_set(1)
     fit_timeline(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
+
+
+def _last_key(scene) -> float:
+    """The frame of the last key Build left (with the kept edits)."""
+    last = 0.0
+    for _idb, fc in _built_curves(scene).values():
+        pts = fc.keyframe_points
+        if len(pts):
+            last = max(last, max(pts[0].co[0], pts[-1].co[0]))
+    return last
 
 
 def fit_timeline(scene) -> None:

@@ -2668,7 +2668,7 @@ exactly, without ever flipping over to the other way the links could be put toge
 2. Click the **base** – the frame or chassis it stands on, which does not move with it – and press
    **Base**. (Without a base, the rest of the subassembly the links are in is the base. Pick it whenever
    that subassembly also holds other moving parts, such as the lifting cylinder.)
-3. Select every moving link: each arm or link one subassembly (Ctrl+click in the view, or in
+3. Select every moving link: each arm or link one subassembly (Shift+click in the view, or in
    2 Structure). For a scissor lift: every arm and the platform. For a four-bar: the crank, the coupler
    and the rocker. For a slider-crank: the crank, the rod and the slider or piston. Click the link that
    drives **last** (for a scissor lift it does not matter: the arm on the fixed pin drives).
@@ -5677,9 +5677,14 @@ about 30 minutes on the machine, 45,349 frames at 25 fps) builds in 2–3 s, too
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
-   when it kept a key you changed), and the **X** beside it takes the animation off the model, so the joints can be
-   moved by hand again (before it is built: "Not built yet"). The X also lets go of keys you changed by hand: its
-   tooltip names them.
+   when it kept a key you changed, or right after you changed one), and the **X** beside it takes the animation off
+   the model, so the joints can be moved by hand again (before it is built: "Not built yet"). The X also lets go of
+   the keys you changed by hand in this animation (other animations keep theirs): its tooltip names them. Change a
+   step's **Start**, **Duration** or **Motion** while it is built and the line says **Built · changed – Build &
+   play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
+   as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
+   built, the joints' values in 4 Motion are greyed ("· from the steps"): the keys set them – Stop animation to move
+   a joint by hand.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
 <a id="own-keys"></a>
@@ -5690,9 +5695,15 @@ change to the keys of …", the message line under the panel's top says "your ow
 says **Built with your own keys**. A curve you add on a channel the steps do not key (the camera's f-stop, a new curve
 on a joint's helper) stays too. Everything that takes the animation off – a lead motion slider, Make turntable, Hide
 selected, Go to a saved scene, Fit camera, building another animation – keeps your changes for the next Build & play
-of this animation (here: "Your own keys of … come back at the next Build & play"). When you change the step that made
-such a key, Build & play makes it anew and says so. To go back to the steps' keys: the **X** (Stop animation – the one
-button that lets your changes go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
+of this animation (here: "Your own keys of … come back at the next Build & play", with **Forget** beside it to let
+them go without building). Renaming the joint keeps them too. The keys are matched by their frame: a key you added or
+deleted stays added or deleted, and when a lead slider, a saved scene or a hand move put the joint elsewhere before
+the Build, only the keys the steps now make differently (its start) are made anew – the warnings and the message line
+say "Build replaced (part of) your own change … the joint stood elsewhere when Build started". Change a step's start
+or **Duration** and the keys you changed inside it move along with it (a key 4/5 into the step stays 4/5 into it). A
+key you moved past the end of the steps makes the animation longer: "Your own key at frame 76 is past the end of the
+steps (frame 51): the animation now runs to frame 76". To go back to the steps' keys: the **X** (Stop animation – it
+lets your changes of this animation go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
 Render as you set them, even when the animation's start scene was saved with others (only Go to that scene puts
 them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
 on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
@@ -5701,9 +5712,10 @@ while built and the warnings name it.
 To change a key (Full access):
 
 1. Build & play the animation, then select the part whose motion you want to change (or nothing, for every joint).
-2. Press **Edit keys in the Graph Editor** (under Fit camera). The timeline at the bottom becomes Blender's Graph
-   Editor with the joint's curve in it: the keys sit on the joint's hidden helper ("Joint Boom (motion)"), which the
-   button shows and selects. The timeline comes back with the editor-type menu at the top left of that area.
+2. Press **Edit keys in the Graph Editor** (under Fit camera). Blender's Graph Editor fills the window with the keys
+   of the built animation in it; the joint's curve is selected – its keys sit on the joint's hidden helper ("Joint Boom
+   (motion)"), which the button shows and selects. An animation that only moves the camera opens with the camera's
+   keys. <kbd>Esc</kbd> (or **Back to Previous** at the top) puts the window back as it was, with the timeline.
 3. Click a key and drag it (<kbd>G</kbd>), or type its value in the Graph Editor's side panel (<kbd>N</kbd>) – a turn
    is in radians.
 4. <kbd>Space</kbd> plays the changed motion. The helper is hidden again when the animation comes off.

@@ -46,9 +46,11 @@ def draw_place(layout, context, window: bool = False) -> None:
               ("FILE_FOLDER" if ob.get(build.PROP_KIND) == "assembly" else "MESH_CUBE"))
     row.operator("fresing.place_lock", text="Locked" if is_locked else "Free", icon="LOCKED" if is_locked
                  else "UNLOCKED", depress=is_locked).name = ob.name
-    if is_locked:
-        hint(layout, context, "Locked in place: click the lock to move it on its own (it still moves with "
-                              "its subassembly and its joints).")
+    # the same line locked or free (task 0422, 0457 row 11: the rows under it moved when it was unlocked)
+    hint(layout, context, "Locked in place: click the lock to move it on its own (it still moves with its "
+                          "subassembly and its joints)." if is_locked else
+         "Free: it moves on its own with the fields and buttons below (and still with its subassembly and its "
+         "joints).")
     from . import animation
     if animation.has_keys(scene):
         hint(layout, context, "The animation is built: a move takes it off (Build again after).")

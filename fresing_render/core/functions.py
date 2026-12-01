@@ -833,7 +833,7 @@ fn(id="animation.build", title="Build & play", family="animation", panel="FRESIN
    since="0.2.10", changed="0.2.284")     # task 0278: only on the left panel; tasks 0330, 0387: keep the user's own keys
 fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
    family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
-   pccheck=("animation.user_keys",), since="0.2.284")     # task 0387 (0380 row 17)
+   pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284")     # task 0387 (0380 row 17); 0422
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
