@@ -38,7 +38,9 @@ RESULTS = []
 STATE = {"mark": ""}
 MM = 0.001
 END_FRAME = 201                                 # 8 s at 25 fps: 6 m of wire and 6 m of cable have run
-R_LAYER3 = 0.194641                             # the wire's layer where the CAD rope leaves the drum (make_test_spool)
+# the wire's layer where the CAD rope leaves the drum (make_test_spool: its valleys 0.194641 m); task 0409: the layers ride
+# over the turns below them, on average 2 x 0.0906 d further out on layer 3 (the height averages 0.9566 d, not 0.866 d)
+R_LAYER3 = 0.194641 + 2 * 0.0906 * 0.020
 
 
 def log(*a):
@@ -521,7 +523,7 @@ def s_drum_added():
     pay("Wire", 1.0)
     turned = abs(value("Drum turn"))
     sp = spool().active(sc)
-    check("1 m of wire paid out: the drum turns 1 m / r of its layer (294°), 1 m less on it",
+    check("1 m of wire paid out: the drum turns 1 m / r of its layer (289°), 1 m less on it",
           abs(turned * R_LAYER3 - 1.0) < 0.01 and abs(spool().payout(sc, sp) - 1.0) < 1e-6,
           f"{math.degrees(turned):.2f}°")
     gap = rope_gap(spool().active(sc), "Wire")
