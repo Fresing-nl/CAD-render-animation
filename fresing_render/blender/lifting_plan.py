@@ -1,0 +1,537 @@
+"""The printed lift plan (PDF) and the 2D drawings (DXF) of a lift (task 0412, Lifting lane L7): 8 Lifting plan > Plan and
+drawings. The drawing and the measuring are ``core/lifting_drawing``'s, the pages ``core/lifting_sheet``'s, the files
+``core/pdf`` / ``core/dxf``; this module reads the project.
+
+* **The steps.** Checked along the path (and not out of date): the pick, then the end of every step of the path's
+  animation (the proposed "Lift · …" steps, or the steps of your own animation), each at its frame; the crane's joint
+  values are read from their keys (``lifting_path.reader``) – no frame is set. Not checked: one step, the pose shown.
+* **What a step draws.** The crane's mesh parts shown, one outline per joint (the joint's parts – carrier, outriggers,
+  superstructure, counterweight, boom sections, jib, hook block – sorted by the crane file's mass groups, else by the
+  joint's role), each part's points read once in its joint's frame at zero and moved by the crane's own kinematics to
+  every step (``lifting_zones.motion_of``); the load and its rigging; the obstacles the clearance looks at (the same
+  set, ``lifting_zones.clearance_for``); the pads, the reach rings and the exclusion zone as ``lifting_zones`` works
+  them out; the nearest obstacle and the two points of the gap.
+* **Derived only.** Nothing here is saved in the project but the paper size (``FRLifting.sheet_paper``); the drawings
+  are made on demand. The files go next to the project's outputs: "<project> – lift plan.pdf" and a folder
+  "<project> – lift drawings" with one DXF per view per step (mm, R12).
+"""
+
+from __future__ import annotations
+
+import datetime
+import math
+import os
+import re
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+from ..core import lifting as core
+from ..core import lifting_drawing as LD
+from ..core import lifting_reach as LR
+from ..core import lifting_sheet as LS
+from ..core import lifting_zones as Z
+from . import build, lifting, logic
+
+MOST_STEPS = 24                       # pages: the pick + at most this many steps
+SUPPORT_DIRECTIONS = 2048             # a part's outline points: the furthest in this many directions (3-D)
+PICTURE_WIDTH = 1400                  # px: the 3D picture is made at most this wide for the sheet
+
+ROLE_KIND = {"slew": "superstructure", "luff": "boom", "telescope": "boom", "extension": "boom", "knuckle": "boom",
+             "jib": "jib", "hoist": "hook", "swing": "hook", "outrigger": "outrigger", "jack": "outrigger",
+             "track": "carrier", "travel": "carrier"}
+GROUP_KIND = {"carrier": "carrier", "superstructure": "superstructure", "upper": "superstructure",
+              "counterweight": "counterweight", "boom": "boom", "jib": "jib", "hook_block": "hook", "hook": "hook"}
+_CW = re.compile(r"counter\s*weight|ballast|\bcw\b", re.I)
+PIECE = re.compile(r"\s+\d+\s*/\s*\d+$")             # the pieces of one proposed movement
+
+
+def units(scene) -> str:
+    """"mm" when the project's lengths are millimetres (an import sets them), else "m"."""
+    try:
+        return "mm" if scene.unit_settings.length_unit == "MILLIMETERS" else "m"
+    except Exception:  # noqa: BLE001
+        return "m"
+
+
+def _sphere(n: int) -> np.ndarray:
+    i = np.arange(n) + 0.5
+    phi = np.arccos(1.0 - 2.0 * i / n)
+    th = math.pi * (1.0 + 5 ** 0.5) * i
+    return np.stack([np.cos(th) * np.sin(phi), np.sin(th) * np.sin(phi), np.cos(phi)], axis=1)
+
+
+_DIRS = _sphere(SUPPORT_DIRECTIONS)
+
+
+def support(points) -> np.ndarray:
+    """The points of a set that are furthest in one of ``SUPPORT_DIRECTIONS`` directions: what its outline needs."""
+    p = np.asarray(points, float).reshape(-1, 3)
+    if len(p) <= SUPPORT_DIRECTIONS // 2:
+        return p
+    c = p.mean(axis=0)
+    return p[np.unique(np.argmax((p - c) @ _DIRS.T, axis=0))]
+
+
+def _verts(ob) -> np.ndarray:
+    n = len(ob.data.vertices)
+    v = np.empty(n * 3, np.float32)
+    ob.data.vertices.foreach_get("co", v)
+    M = np.array(logic.world(ob))            # task 0381a: also a part disabled in viewports
+    v = v.reshape(-1, 3).astype(np.float64)
+    return v @ M[:3, :3].T + M[:3, 3]
+
+
+def _ancestry(ob):
+    o = ob
+    while o is not None:
+        yield o
+        o = o.parent
+
+
+def _kind_of(ob, joint: str | None, rig, groups: dict) -> str:
+    role = LR.role_of(rig.by[joint]) if joint and joint in rig.by else None
+    if role in ("outrigger", "jack"):
+        return "outrigger"
+    for o in _ancestry(ob):
+        g = groups.get(str(o.get(build.PROP_NAME, o.name)))
+        if g is not None and g in GROUP_KIND:
+            return GROUP_KIND[g]
+    kind = ROLE_KIND.get(role, "carrier") if joint else "carrier"
+    if kind == "superstructure" and any(_CW.search(str(o.get(build.PROP_NAME, o.name))) for o in _ancestry(ob)):
+        return "counterweight"
+    return kind
+
+
+class Parts:
+    """The crane's (and the load's) mesh parts, read once: points in their joint's frame at zero, so that any joint
+    values put them in place (``groups``)."""
+
+    def __init__(self, scene, crane, load):
+        from . import lifting_zones as LZ
+        self.crane_name = crane.name                # no Blender references kept: undo replaces the data
+        self.rig = lifting.rig_of(crane)
+        self.motion = LZ.motion_of(crane, self.rig)
+        vals = lifting.values(scene, crane)
+        pre = lifting.prefix(crane)
+        data = lifting.item_at(lifting.path_of(crane)).data
+        groups = {}
+        for key, g in ((data.get("rig") or {}).get("groups") or {}).items():
+            for nm in g.get("parts") or ():
+                groups[str(nm)] = key
+        self.items = []                         # (name, kind, joint, points at zero)
+        for ob in crane.root.children_recursive:
+            if ob.type != "MESH" or not LZ._visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
+                continue
+            if "ROPE" in str(ob.get(build.PROP_NAME, ob.name)).upper():
+                continue
+            j = LZ.carrier_joint(scene, ob)
+            jn = j.name[len(pre):] if (j is not None and j.name.startswith(pre)) else None
+            if jn is not None and jn not in self.rig.by:
+                jn = None
+            if not len(ob.data.vertices):
+                continue
+            pw = support(_verts(ob))
+            G = self.motion(jn, vals) if jn else np.eye(4)
+            z = (pw - G[:3, 3]) @ G[:3, :3]
+            self.items.append((str(ob.get(build.PROP_NAME, ob.name)), _kind_of(ob, jn, self.rig, groups), jn, z))
+        if load is not None:
+            hung = load.rig_state == "HUNG" and load.hung_on == crane.name
+            hoist = self.rig.role.get("hoist") if hung else None
+            G = self.motion(hoist, vals) if hoist else np.eye(4)
+            parts = [(ob, "load") for ob in lifting.load_parts(load) if LZ._visible(ob)]
+            parts += [(ob, "rigging") for ob in scene.objects if ob.type == "MESH"
+                      and ob.get(LZ.RIGGING_TAG) == load.name and LZ._visible(ob)]
+            for ob, kind in parts:
+                if not len(ob.data.vertices):
+                    continue
+                pw = support(_verts(ob))
+                z = (pw - G[:3, 3]) @ G[:3, :3]
+                self.items.append((load.name if kind == "load" else "Rigging", kind, hoist, z))
+
+    def groups(self, vals) -> list:
+        """[LD.Group] at the joint values ``vals``: one per (kind, joint)."""
+        by: dict = {}
+        mats: dict = {}
+        for name, kind, jn, z in self.items:
+            if jn not in mats:
+                mats[jn] = self.motion(jn, vals) if jn else np.eye(4)
+            M = mats[jn]
+            key = (kind, jn if kind not in ("load", "rigging") else kind)
+            by.setdefault(key, [name, []])[1].append(z @ M[:3, :3].T + M[:3, 3])
+        out = []
+        for (kind, jn), (name, pts) in by.items():
+            label = {"load": name, "rigging": "Rigging"}.get(kind) or (jn or kind)
+            out.append(LD.Group(label, kind, np.vstack(pts)))
+        return out
+
+
+def _obstacles(clr) -> list:
+    ob = getattr(clr, "obstacles", None)
+    out = []
+    for name, v, _t in getattr(ob, "parts", []) or []:
+        out.append(LD.Group(name, "obstacle", support(np.asarray(v, float))))
+    return out
+
+
+def _nearest(clr, vals) -> dict | None:
+    """The nearest obstacle at ``vals``: its distance and the two points of the gap."""
+    try:
+        n = clr.nearest(vals)
+    except Exception:  # noqa: BLE001 - the row says why it is grey
+        return None
+    if n.distance >= Z.FAR / 2 or not n.points:
+        return None
+    a = np.asarray(n.points[0], float)
+    b = None
+    ob = clr.obstacles
+    tree = getattr(ob, "tree", None)
+    if tree is not None:
+        co, _nrm, _i, _d = tree.find_nearest(Vector(a - ob.origin))
+        if co is not None:
+            b = np.array(co) + ob.origin
+    return {"distance": float(n.distance), "a": tuple(map(float, a)), "b": None if b is None else tuple(map(float, b)),
+            "body": n.body, "obstacle": n.obstacle}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the moments drawn
+
+def moments(scene, crane) -> tuple:
+    """([(title, frame | None)], values at a frame, words): the pick and the end of every step of the checked path,
+    or the pose shown."""
+    from . import animation
+    from . import lifting_path as LP
+    r = LP.result(scene)
+    a = LP.path_anim(scene)
+    if r is None or LP.stale(scene) or a is None or scene.fresing.anim_baked != a.name:
+        vals = lifting.values(scene, crane)
+        why = ("the path is not checked" if r is None else
+               "the path's checks are out of date – Check along the path again" if LP.stale(scene)
+               else "the path's animation is not the one built")
+        return [("The pose shown", None)], (lambda _f, v=vals: v), f"The pose shown ({why})."
+    at, _keys, (f0, f1) = LP.reader(scene, crane)
+    ends: dict = {}
+    for b in a.blocks:
+        if not b.enabled:
+            continue
+        label = animation.block_label(b, scene)
+        if label.startswith(LP.PREFIX):
+            label = label[len(LP.PREFIX):]
+        label = PIECE.sub("", label)                   # "Luff / telescope 3/6": one step, drawn where it ends
+        e = animation.block_end(b)
+        key = label if LP.is_proposed(a) else (label, round(e, 3))
+        if key not in ends or e > ends[key][1]:
+            ends[key] = (label, e)
+    out = [("Pick", float(f0))]
+    for label, e in sorted(ends.values(), key=lambda x: x[1])[:MOST_STEPS]:
+        f = min(float(animation.frame_of(a, e)), float(f1))
+        out.append((label[:1].upper() + label[1:], f))
+    words = (f"Along '{a.name}', frames {f0:g}–{f1:g}: the pick and the end of each of its {len(out) - 1} "
+             f"step{'s' if len(out) != 2 else ''}.")
+    return out, at, words
+
+
+def steps(scene, crane=None, load=None) -> tuple:
+    """([LD.Step], words on where they come from) of the active crane and load."""
+    from . import lifting_path as LP
+    from . import lifting_zones as LZ
+    crane = crane if crane is not None else lifting.active_crane(scene)
+    load = load if load is not None else lifting.active_load(scene)
+    if crane is None or crane.root is None:
+        raise ValueError("No crane yet: place one under Equipment.")
+    rig = lifting.rig_of(crane)
+    parts = Parts(scene, crane, load)
+    mom, at, words = moments(scene, crane)
+    try:
+        clr = LZ.clearance_for(scene, crane, load)
+    except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
+        clr = None
+    obstacles = _obstacles(clr) if clr is not None else []
+    path = None
+    r = LP.result(scene)
+    if r is not None and mom[0][1] is not None:
+        path = [np.array(p) for p in (r.get("view") or {}).get("path_world", [])] or None
+    ck = LP.checks(scene, crane, load, clearance=False)
+    L = lifting.plan(scene)
+    out = []
+    for title, frame in mom:
+        vals = at(frame)
+        d = LZ.view_data(scene, crane, load, values=vals, path=path)
+        ro = LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
+                        contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
+                        rigging_kg=ck.plan.rigging_kg)
+        hook = lifting.to_world(crane, rig.hook(vals))
+        sheave = lifting.to_world(crane, rig.point(rig.role["hoist"], vals)) if rig.role.get("hoist") else None
+        st = LD.Step(title=title, frame=frame, slew=tuple(d["slew"]), ground=float(d["z"]) - LZ.LIFT_GAP,
+                     hook=tuple(map(float, hook)), sheave=None if sheave is None else tuple(map(float, sheave)),
+                     groups=parts.groups(vals), obstacles=obstacles,
+                     nearest=_nearest(clr, vals) if clr is not None else None, required=float(L.clearance_m),
+                     pads=d["patches"], zone=d["zone"], rings=d["rings"],
+                     path=[tuple(map(float, p)) for p in (path or [])],
+                     readout={"radius": ro.radius, "height": ro.height, "use": ro.use, "status": ro.status,
+                              "capacity": ro.capacity, "gross": ro.gross, "boom": ro.boom,
+                              "boom_angle": ro.boom_angle})
+        out.append(st)
+    return out, words
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the files
+
+def _base(scene) -> str:
+    return os.path.splitext(os.path.basename(bpy.data.filepath or ""))[0] or "lift"
+
+
+def pdf_path(scene) -> str:
+    from . import render
+    return os.path.join(render.default_output_dir(scene), f"{_base(scene)} – lift plan.pdf")
+
+
+def dxf_dir(scene) -> str:
+    from . import render
+    return os.path.join(render.default_output_dir(scene), f"{_base(scene)} – lift drawings")
+
+
+def picture(scene, width: int = PICTURE_WIDTH):
+    """(rgb bytes, w, h) of the project's last rendered picture (Make > Render image), or (None, why)."""
+    s = scene.fresing
+    path = getattr(s, "last_render", "") or ""
+    if not path or not os.path.exists(path):
+        return None, "No 3D picture: Render image (Make) puts the last picture of the project on the plan's first page."
+    img = None
+    try:
+        img = bpy.data.images.load(path, check_existing=False)
+        w, h = img.size
+        if w <= 0 or h <= 0:
+            return None, "The last rendered picture could not be read."
+        px = np.empty(w * h * img.channels, np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(h, w, img.channels)
+        rgb = px[:, :, :3]
+        if img.channels == 4:                          # over white where the picture is see-through
+            a = px[:, :, 3:4]
+            rgb = rgb * a + (1.0 - a)
+        if img.is_float:                               # 16-bit / float pictures load as linear values
+            rgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(np.clip(rgb, 0, None), 1 / 2.4) - 0.055)
+        step = max(1, int(math.ceil(w / float(width))))
+        rgb = rgb[::-1][::step, ::step]                # rows top first
+        out = (np.clip(rgb, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+        return (out.tobytes(), out.shape[1], out.shape[0]), os.path.basename(path)
+    except Exception as exc:  # noqa: BLE001
+        return None, f"The last rendered picture could not be read ({exc})."
+    finally:
+        if img is not None:
+            bpy.data.images.remove(img)
+
+
+def rigging_words(load) -> str:
+    """The load's rigging in a few words: its gear (sling set, shackles, spreader) and the legs taut."""
+    if load is None:
+        return "none"
+    import json
+    gear = []
+    for attr in ("sling", "shackle", "spreader"):
+        v = str(getattr(load, attr, "") or "")
+        if v:
+            gear.append(os.path.splitext(os.path.basename(v.rstrip("/\\")))[0].split(":")[-1])   # "builtin:SH-2"
+    try:
+        got = json.loads(load.rig_result) if load.rig_result else {}
+    except ValueError:
+        got = {}
+    legs = got.get("legs") or []
+    words = ", ".join(gear)
+    if legs:
+        taut = sum(1 for lg in legs if lg.get("taut", True))
+        words += (", " if words else "") + f"{len(legs)} legs ({taut} taut)"
+    if not words:
+        words = "hung on the hook" if load.rig_state == "HUNG" else "not rigged"
+    return words
+
+
+def info(scene, crane, load, words: str) -> LS.Info:
+    """The sheet's words about the lift."""
+    from .. import __version__ as version
+    from . import lifting_path as LP
+    L = lifting.plan(scene)
+    rig = lifting.rig_of(crane)
+    vals = lifting.values(scene, crane)
+    ck = LP.checks(scene, crane, load, clearance=False)
+    ro = LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
+                    contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg, rigging_kg=ck.plan.rigging_kg)
+    r = LP.result(scene)
+    fresh = r is not None and not LP.stale(scene)
+    if fresh:
+        rows = LP.rows(scene)
+    else:
+        rows = LP.live_rows(scene, crane, load, force=True)
+        rows = rows if isinstance(rows, list) else []
+    u = units(scene)
+    m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
+    rig_words = rigging_words(load)
+    lines = [("Crane", crane.name), ("Chart", ro.chart.name if ro.chart is not None else "none applies"),
+             ("Load", f"{load.name}, {core.tonnes(m):.2f} t" + (f" x {float(load.contingency):g} contingency"
+                                                              if load is not None and float(load.contingency) != 1.0
+                                                              else "") if load else "none"),
+             ("Rigging", rig_words),
+             ("Steps drawn", words),
+             ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
+                          f"({r['evaluations']} moments)") if fresh else "the pose shown"),
+             ("Clearance needed", LD.length_text(float(L.clearance_m), u)),
+             ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
+             ("Allowable ground pressure", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
+             ("Mat", (f"{LD.length_text(L.mat_size[0], u)} x {LD.length_text(L.mat_size[1], u)}"
+                      if min(L.mat_size) > 0 else "none (the pad)"))]
+    notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this plan is a planning aid.",
+             f"Clearance needed by default: {Z.REQUIRED_SOURCE}. A clearance is measured from points 5 cm apart on the "
+             "moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
+             "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
+             "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
+             "The views: outlines of the parts as seen from above and from the side, one per joint; measured from the "
+             "model (the crane's own kinematics at each step). Dimensions in " + ("mm" if u == "mm" else "m") + "."]
+    sample = bool(ro.sample)
+    if sample:
+        notes.insert(0, core.SAMPLE_MARK)
+    proj = _base(scene) if bpy.data.filepath else "not saved yet"
+    lift = (f"Lift {load.name}" if load is not None else f"Crane {crane.name}")
+    if fresh and r.get("anim") and r.get("anim") != lift:
+        lift += f" ('{r.get('anim')}')"
+    return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
+                   crane=crane.name, load=(f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
+                   rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
+                   lines=lines, rows=rows, notes=notes, sample=sample, units=u)
+
+
+def write_pdf(scene, path: str | None = None, paper: str | None = None, with_picture: bool = True) -> dict:
+    """Write the printed lift plan. Returns {"path", "pages", "steps", "seconds", "picture"}."""
+    import time
+    t0 = time.perf_counter()
+    crane, load = lifting.active_crane(scene), lifting.active_load(scene)
+    if crane is None:
+        raise ValueError("No crane yet: place one under Equipment.")
+    st, words = steps(scene, crane, load)
+    inf = info(scene, crane, load, words)
+    pic, note = picture(scene) if with_picture else (None, "")
+    inf.picture = pic
+    inf.picture_note = "" if pic is not None else note
+    paper = paper or getattr(lifting.plan(scene), "sheet_paper", "A4") or "A4"
+    data = LS.sheet_pdf(inf, st, paper)
+    path = path or pdf_path(scene)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".part"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, path)
+    return {"path": path, "pages": data.count(b"/Type /Page "), "steps": len(st), "picture": pic is not None,
+            "seconds": round(time.perf_counter() - t0, 3), "bytes": len(data)}
+
+
+def _safe(s: str) -> str:
+    """A step's title as part of a file name: no character Windows refuses, at most 60 long."""
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", s)[:60].strip(" .") or "step"
+
+
+def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dict:
+    """Write one DXF per view per step into ``folder`` (made; its old DXF files of this kind replaced). Returns
+    {"folder", "files", "steps", "seconds"}."""
+    import time
+    t0 = time.perf_counter()
+    crane, load = lifting.active_crane(scene), lifting.active_load(scene)
+    if crane is None:
+        raise ValueError("No crane yet: place one under Equipment.")
+    st, _words = steps(scene, crane, load)
+    paper = paper or getattr(lifting.plan(scene), "sheet_paper", "A4") or "A4"
+    W, H = LS.PAPERS.get(paper, LS.PAPERS["A4"])
+    u = units(scene)
+    folder = folder or dxf_dir(scene)
+    os.makedirs(folder, exist_ok=True)
+    for f in os.listdir(folder):                      # the drawings of an earlier export (never another file)
+        if re.match(r"^\d\d .* – (plan|side) view\.dxf$", f):
+            try:
+                os.remove(os.path.join(folder, f))
+            except OSError:
+                pass
+    files = []
+    plan_box = ((W - 20.0) * 0.58, H - 70.0)
+    side_box = ((W - 20.0) * 0.42 - 4.0, H - 70.0)
+    for i, s in enumerate(st):
+        for view, make, box in (("plan", LD.plan_view, plan_box), ("side", LD.side_view, side_box)):
+            dr = make(s, box, u)
+            name = f"{i + 1:02d} {_safe(s.title)} – {view} view.dxf"
+            p = os.path.join(folder, name)
+            tmp = p + ".part"
+            with open(tmp, "w", encoding="ascii", newline="\r\n") as fh:
+                fh.write(LD.to_dxf(dr, f"{s.title} – {view} view"))
+            os.replace(tmp, p)
+            files.append(p)
+    return {"folder": folder, "files": files, "steps": len(st), "seconds": round(time.perf_counter() - t0, 3)}
+
+
+def summary(scene) -> dict:
+    """For tests and the PC check: the steps' numbers (no files)."""
+    st, words = steps(scene)
+    return {"words": words, "steps": [LD.measures(s) for s in st]}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the outlines in the 3D view (8 Lifting plan > Clearance & zones > Outlines from above)
+
+_LIVE: dict = {"pkey": None, "parts": None, "key": None, "data": None, "at": 0.0}
+
+
+def outlines(scene, crane, load, vals=None) -> dict:
+    """The plan view's outlines at ``vals`` (default: now) as world x-y polygons: {"z": the ground, "crane": [...],
+    "load": [...], "obstacles": [...]} – what the 3D view draws on the ground."""
+    from . import lifting_zones as LZ
+    pkey = LZ.fingerprint(scene, crane, load)
+    if _LIVE["pkey"] != pkey or _LIVE["parts"] is None:
+        _LIVE.update(pkey=pkey, parts=Parts(scene, crane, load))
+    parts = _LIVE["parts"]
+    vals = vals if vals is not None else lifting.values(scene, crane)
+    rig = parts.rig
+    ground = float(LZ._flat_to_world(crane, rig, (0.0, 0.0))[2])
+    out = {"z": ground + LZ.LIFT_GAP, "crane": [], "load": [], "obstacles": []}
+    for g in parts.groups(vals):
+        o = LD.outline(np.asarray(g.points)[:, :2])
+        if len(o) >= 3:
+            out["load" if g.kind in LD.LOAD_KINDS else "crane"].append(o)
+    try:
+        clr = LZ.clearance_for(scene, crane, load)
+        for g in _obstacles(clr):
+            o = LD.outline(np.asarray(g.points)[:, :2])
+            if len(o) >= 3:
+                out["obstacles"].append(o)
+    except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
+        pass
+    return out
+
+
+def live_outlines(scene):
+    """``outlines`` at the pose shown, looked at most every ``lifting_path.LIVE_EVERY`` s and worked out only on a
+    change; None without a crane."""
+    import time
+    from . import lifting_path as LP
+    now = time.perf_counter()
+    if _LIVE["data"] is not None and now - _LIVE["at"] < LP.LIVE_EVERY:
+        return _LIVE["data"]
+    crane, load = lifting.active_crane(scene), lifting.active_load(scene)
+    if crane is None or crane.root is None:
+        return None
+    try:
+        key = LP._live_key(scene, crane, load)
+    except Exception:  # noqa: BLE001
+        return None
+    _LIVE["at"] = now
+    if key == _LIVE["key"] and _LIVE["data"] is not None:
+        return _LIVE["data"]
+    try:
+        data = outlines(scene, crane, load)
+    except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
+        data = None
+    _LIVE.update(key=key, data=data)
+    return data
+
+
+def forget() -> None:
+    _LIVE.update(pkey=None, parts=None, key=None, data=None, at=0.0)

@@ -6512,12 +6512,51 @@ against the real crane or ground: the lift must be checked and approved by a com
 The rings, the zone and the footprint are drawn in the 3D view only – never in a render; untick any of them. They
 show where the Lifting plan's load shows.
 
-**Plan sheet…** writes one page to the project's outputs folder and opens it in your browser to print (A4
-landscape): the **plan view** to scale – the exclusion zone, the reach rings, the footprint coloured at the ground
-check's worst moment, the load's path from the pick to the set-down –, the **range diagram** – the hook's highest
-point over the radius as the boom luffs, the chart's capacity at each row, the reach lines and the path –, and the
-**table of every check** with its worst value, limit and frame. After **Check along the path** it shows the whole
-path; before, the pose shown. Its notes say that it is a planning aid and where the default numbers come from.
+The rings, the zone and the footprint – and, with **Outlines from above** ticked, the crane's outline seen from
+above (carrier, outriggers, superstructure, counterweight, boom, hook block) and the outlines of the obstacles near the
+lift, as the plan view of the printed plan draws them – are on the ground of the 3D view.
+
+The plan to print and the drawings for CAD are in **Plan and drawings**, the next panel.
+
+<a id="lifting-plan"></a>
+### Plan and drawings: the printed lift plan (PDF) and the 2D drawings (DXF)
+
+<img class="panel" src="img/panel_8_lifting_plan.png" alt="Plan and drawings: the steps, A4 or A3, Plan sheet (PDF), Drawings (DXF)">
+
+8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
+
+- **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
+  lift's data (crane, chart, load, rigging, clearance needed, ground), the **3D picture** – the project's last
+  **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
+  frame, the **steps** in one table (radius, hook and tip height, tail swing, crane use, clearance, the most loaded
+  pad) and the notes. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
+  plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
+  the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
+  spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
+  "(3D)" where the view shows the gap at a slant), the exclusion zone, the reach rings and the hook's path; under the
+  views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
+  lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and a free **Checked by**
+  box to sign. A SAMPLE chart prints its mark on every page.
+- **Paper: A4 / A3** – landscape; each view picks the largest standard scale (1:100, 1:200, 1:250, 1:500 …) that
+  fits.
+- **Drawings (DXF)…** writes the same views as DXF files (AutoCAD R12, the oldest DXF every CAD program reads – it
+  opens in Autodesk Inventor, AutoCAD, DWG TrueView and LibreCAD) into a folder "<project> – lift drawings": a plan
+  view and a side view per step, **in mm**, the plan's 0, 0 on the slew axis, the side view's on the slew axis at the
+  ground. Layers: **CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS**, **PATH** (the hook's path, the reach rings) and
+  **NOTES** (labels, the ground line, the north arrow). The dimensions are lines and text, so they look the same in
+  every program. A new export replaces the earlier export's drawings in that folder and nothing else.
+
+**The steps.** After **Check along the path** (Lift path & checks) the plan has one page per step: the **pick**, then
+the end of every step of the path's animation – the proposed steps (hoist clear, slew, luff / telescope, lower; the
+pieces of one luff count as one step), or the steps of your own animation. Before the check, or when the path changed
+since, it draws the **pose shown** only, and page 1 says so.
+
+The drawings are made from the model each time – nothing of them is kept in the project. The outlines are the parts as
+seen from above and from the side, one per joint (a boom section, the counterweight …).
+
+<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid, measured, with the title block">
+
+<img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
 <a id="lifting-own-crane"></a>
 ### Set up your own crane

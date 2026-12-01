@@ -77,6 +77,12 @@ BSD-3-Clause – only its output is shipped) and the brand files (see the brand 
 repository's `LICENSE` at the tag), byte for byte but one marked line; the MIT notice is in `core/tbf/__init__.py`.
 A copy of the whole tag (text, schemas, checker, made-up samples) is in `tests/data/toolbox/tbf-v0.2/` (repository only).
 
+**Font metrics in the PDF writer** (task 0412): `fresing_render/core/pdf.py` holds the character widths of the PDF
+standard fonts Helvetica and Helvetica-Bold (Adobe's Core 14 font metrics, 95 + 17 numbers per font) so that the lift
+plan's tables wrap their words; no font is embedded – every PDF reader has these two. The numbers were typed in and
+checked against the copy in ReportLab 5.1.2 (BSD licence; `reportlab/pdfbase/_fontdata_widths_helvetica*.py`) on
+29 Nov 2026; Adobe's own AFM files were not reachable from the work machine (see "Needs the owner").
+
 No pictures, HDRIs, sounds or music of others ship with the app. (360° photos and music are the user's own, chosen in
 the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 
@@ -104,3 +110,4 @@ the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 | 6 | The installer **switches Blender's online access on** (`Install-FresingRender.ps1`, the `set_prefs.py` block) for the app's own update check. Blender's own extension repository `extensions.blender.org` is set to sync at start-up by default in Blender 5.2.3 | **Done in 0206:** the installer sets `use_sync_on_startup = False` on every remote repository, and an older install gets the same once at its first start after the update (`blender/ext_sync.py`); the Windows test checks it | nothing |
 | 7 | CC BY-SA 4.0 pictures of Thor and the CEB press sit in a GPL repository | CC BY-SA 4.0 stays on them; fine as long as the credit lines stay (they are on the page and in `site/CREDITS.md`) | nothing now; keep the credits when the page changes |
 | 8 | No contact address in `SECURITY.md` and `CONTRIBUTING.md` | none was given in the start line, so GitHub's private report form is the only private route | give an address if you want one |
+| 9 | **Helvetica widths** in `core/pdf.py` (task 0412): checked against ReportLab's copy, not at Adobe's AFM files (not reachable here); Adobe's Core 14 AFM files allow use and copying with their notice | 112 numbers of font metrics, no font file | a later task with network to adobe.com checks the AFM notice and adds it here if it asks for one |

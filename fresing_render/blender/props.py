@@ -4628,6 +4628,17 @@ class FRLifting(bpy.types.PropertyGroup):
         name="Ground footprint", default=True, update=_lift_zones_changed,
         description="Colours the outrigger mats or the crawler tracks by the ground pressure under them at the "
                     "frame shown: green, amber, red against the allowable pressure entered (grey: none entered)")
+    # ---- the printed plan and the 2D drawings (task 0412) ----
+    show_outlines: BoolProperty(
+        name="Outlines from above", default=True, update=_lift_zones_changed,
+        description="Draws on the ground the crane's outline seen from above (carrier, superstructure, counterweight, "
+                    "boom, hook block) and the outlines of the obstacles near the lift – what the plan view of Plan "
+                    "and drawings shows. In the 3D view only, never in a render")
+    sheet_paper: EnumProperty(
+        name="Paper", default="A4",
+        items=[("A4", "A4", "A4 landscape: 297 x 210 mm"), ("A3", "A3", "A3 landscape: 420 x 297 mm – larger views")],
+        description="The paper the printed lift plan is laid out for (landscape). The views pick their scale (1:N) "
+                    "to fit it, and the DXF drawings' texts are sized for it")
 
 
 # ---- Set up a crane (task 0203) ----

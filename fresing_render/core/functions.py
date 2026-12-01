@@ -762,9 +762,17 @@ fn(id="lifting.clearance", short="Clearance", title="Clearance along the lift: t
 fn(id="lifting.zones", short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
    tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
-fn(id="lifting.sheet", short="Plan sheet", title="Plan sheet to print: plan view, range diagram, every check",
-   family="lifting", panel="FRESING_PT_lifting_zones", button="fresing.lifting_plan_sheet", guide="lifting-zones",
-   tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
+fn(id="lifting.sheet", short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
+   "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
+   button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.293", workspaces=_LIFT)
+fn(id="lifting.drawings", short="Lift drawings", title="Lift drawings (DXF): plan and side view of every step in mm "
+   "for Inventor, AutoCAD, LibreCAD", family="lifting", panel="FRESING_PT_lifting_plan",
+   button="fresing.lifting_plan_dxf", guide="lifting-plan", tour=("lifting_plan",), pccheck=("lifting.plan",),
+   since="0.2.293", workspaces=_LIFT)
+fn(id="lifting.outlines", short="Lift outlines", title="The crane's and the obstacles' outlines from above on the "
+   "ground", family="lifting", panel="FRESING_PT_lifting_zones", prop="show_outlines", guide="lifting-zones",
+   tour=("lifting_plan",), pccheck=("lifting.plan",), since="0.2.293", workspaces=_LIFT)
 
 fn(id="lifting.make", short="Make a crane", title="Make a crane from numbers (type, start from a class, Make)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_make", guide="lifting-make", tour=("lifting_make",),

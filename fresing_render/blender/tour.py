@@ -4985,7 +4985,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan – crane, load, hook and rigging", "test_loads.step", added="0.2.156",
-          changed="0.2.301")
+          changed="0.2.308")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -5031,6 +5031,7 @@ def build_lifting(b: Build):
     _camera(b, "TOP", "Tour lifting zones", lens=35.0,
             points=np.vstack([_lifting_points(sc, LIFT_LOAD), _path_points(sc, pr), _zone_points(sc)]))
     _shot(b, "@lifting_zones")
+    _shot(b, "@lifting_plan")                  # task 0412: the same lift from above, the outlines on the ground
     animation.clear_keys(sc)
     _lift_rest(sc)
     sc.fresing.lifting.load_index = 0
@@ -5132,6 +5133,15 @@ def _lift_zones(scene):
     L.show_reach = L.show_zone = L.show_footprint = True
     pr = _lift_path(scene)
     lifting_zones.forget()
+    return pr
+
+
+def _lift_plan(scene):
+    """Task 0412: the lift of ``_lift_zones``, the crane's and the obstacles' outlines from above on the ground too."""
+    from . import lifting, lifting_plan
+    lifting.plan(scene).show_outlines = True
+    pr = _lift_zones(scene)
+    lifting_plan.forget()
     return pr
 
 
@@ -5394,6 +5404,28 @@ def _check_lifting_zones(scene):
     worst = max(v["patches"], key=lambda d: d["force"])
     return (f"clearance {clr['value']} ({clr['status']}), zone {Z.polygon_area(zone):.0f} m², reach "
             f"{v['reach']['full']:g} m, heaviest mat {worst['name']} {core.force_t(worst['force']):.1f} t; " + seen)
+
+
+def _check_lifting_plan(scene):
+    import os
+    import tempfile
+
+    from ..core import dxf
+    from . import lifting_path, lifting_plan
+    seen = _cog_in_view(scene, with_hook=True, load=_lift_loads(scene)["Pump skid"])
+    _check(lifting_path.result(scene) is not None and not lifting_path.stale(scene), "the lift path was not checked")
+    out = tempfile.mkdtemp(prefix="fr_tour_plan_")
+    got = lifting_plan.write_pdf(scene, os.path.join(out, "plan.pdf"))
+    _check(got["steps"] >= 4 and got["pages"] == 1 + got["steps"],
+           f"{got['pages']} pages for {got['steps']} steps (the pick, hoist, slew, luff, lower expected)")
+    dx = lifting_plan.write_dxf(scene, os.path.join(out, "drawings"))
+    _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
+    ents = dxf.read(open(dx["files"][0], encoding="ascii").read())
+    layers = {e.get("layer") for e in ents}
+    _check({"CRANE", "LOAD", "PADS", "ZONE", "DIMENSIONS"} <= layers, f"the plan view's DXF has the layers {layers}")
+    live = lifting_plan.live_outlines(scene)
+    _check(live is not None and len(live["crane"]) >= 5 and live["load"], "no outlines from above")
+    return f"{got['pages']} pages, {len(dx['files'])} DXF files, {len(live['crane'])} crane outlines; " + seen
 
 
 def _check_lifting_spreader(scene):
@@ -5803,6 +5835,14 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "> Clearance & zones shows the clearance now (3.05 m needed) and the table of Lift path & checks has its row "
      "'Clearance'. Plan sheet… opens the plan view, the range diagram and the checks to print.",
      where="8 Lifting plan > Clearance & zones", since="0.2.275", check=_check_lifting_zones, setup=_lift_zones)
+stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
+     "The same lift from above, now with the outlines of the crane (carrier, outriggers, superstructure, "
+     "counterweight, boom, hook block) and of the skid on the ground, as the printed plan draws them. 8 Lifting plan > "
+     "Plan and drawings: Plan sheet (PDF)… opens the lift plan – page 1 with every check and the steps, then a page "
+     "per step (the pick, hoist clear, slew, luff / telescope, lower) with a plan and a side view to scale, the "
+     "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block to "
+     "sign; Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
+     where="8 Lifting plan > Plan and drawings", since="0.2.293", check=_check_lifting_plan, setup=_lift_plan)
 stop("crane_setup", MOTION, "crane_setup", "Set up a crane: KB-20 rigged",
      "The built-in KB-20's bare STEP made a lifting-plan crane through Set up a crane (8 Lifting plan > Equipment > Set "
      "up a crane… > Knuckle-boom crane): its slew, main boom, knuckle, five extensions, hoist with two hook swings and "
