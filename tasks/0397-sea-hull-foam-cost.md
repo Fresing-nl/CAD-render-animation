@@ -97,10 +97,47 @@ second updates its branch to `main`; one merge at a time via `tasks/MERGING.md` 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 1 Dec 2026 · branch `claude/eloquent-meitner-nn29ff` (the session's own branch
+instead of `task/0397-…`)
+
+**Main finding – the brief's premise was wrong (point 1):** the hull foam is not what costs ~21 ms a frame on the
+stress model. That cost is **Blender's own floor for a frame in which anything moves** on ~11,000 objects:
+- Stress model (11,228 parts, Draft), no surroundings, ONE empty with a driver on the frame: 12–22 ms a frame; one
+  material driver: 17–22; one Geometry Nodes object with Scene Time: 12–18. Nothing moving: 0.0 ms (Blender skips).
+- **Plain Blender** (no app), 11,228 meshes in a hierarchy + one driver: 16–20 ms a frame. So the app adds nothing.
+- 0396's "hidden hull foam → 6.7 ms" was measured with the material drivers already removed: hiding the foam left
+  nothing moving at all, so the floor went away – not the foam.
+- The same floor is paid by every Build animation that moves a joint (stress.build's playback: 21.3 ms a frame).
+- What the sea adds ON TOP of the floor (A/B interleaved, 8 rounds, median of the differences, one empty with a driver
+  as the floor): Simple sea + foam **+0.2 ms**, Detailed sea **+5.8 ms**, Detailed + foam **+6.3 ms** (the foam
+  ~0.5 ms). Per frame only the sea's and the foam's own IDs update (Object / Mesh / Material); no model part.
+- Single passes on the 4-core web machine are bimodal (the same set-up gives ~12 or ~22 ms from pass to pass), so
+  every number above is best-of / median of many passes.
 
 **What changed:**
+- No change to the hull foam or the sea (point 2: nothing to cut – the look is unchanged by construction, so no
+  before / after pictures; the 3D page export and old projects are untouched, point 3's and 4's checks are moot; no
+  "re-build the sea" needed).
+- New Stress line **`stress.sea` "Sea: moving sea on a big model, ms a frame"** (`pccheck/stress.py`, after
+  stress.build; 15 s expected, limit 45 s): plays 60 frames of the Build animation without a sea, with a moving Rough
+  sea Simple and Detailed (best of 2 passes each), shows the sea's own share, puts the background back; fails only if
+  the Simple sea adds more than 15 ms, or if a moving sea makes Blender update any model part at each frame that
+  the Build's playback alone does not. `tests/test_stress.py` names it.
+- New test `tests/test_sea.py::test_a_moving_sea_updates_only_its_own_objects_each_frame` (Simple and Detailed): a
+  frame change with a moving sea updates only surroundings objects, the hull foam's geometry every frame – the guard
+  against the foam (or the sea) pulling model parts into each frame. It passes before and after (there was no fault).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card): the stress model (11,228 parts, Draft) as above;
+`stress.model` → `import_normal` → `build` → `sea` run through the PC-check runner: all OK, stress.sea 23.0 s:
+no sea 20.6 ms a frame, Simple 13.6 (share 0.0 – lower than without, pass-to-pass noise), Detailed 30.1 (share
+9.5 ms). The small stress model (a few hundred parts): no sea 1.9 ms, Simple 2.4 (+0.4), Detailed 7.3 (+5.4) –
+the floor grows with the objects, the sea's own share stays. `test_sea.py` (moving-sea + hull-foam tests), `test_stress.py` 13 passed.
 
 **Open points / follow-up tasks:**
+- The floor (~15–20 ms a frame on 11,000 objects on this machine) is Blender's; only fewer objects lower it (parts
+  disabled when hidden, task 0381a; merged / simplified parts, study 0465). The goal "≤ ~8 ms for Simple" is only
+  reachable when nothing else moves – and a moving sea must move.
+- The Detailed sea's +6–10 ms is the waves' own geometry (1 m+ waves on the near mesh) – a matter for S1 / S2
+  (0401, 0402: level of detail), not the foam.
+- **Owner's check:** after the update, run the PC check (stress) and send the line "Sea: moving sea on a big model":
+  its "sea's own share" numbers on your 24 cores.
