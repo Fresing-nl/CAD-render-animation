@@ -185,7 +185,18 @@ Guide pictures not made again (the changed rows show only with kept edits / whil
 - Real Blender 5.2.3 under xvfb (1800 × 1400): Edit keys in the Graph Editor → the Graph Editor fills the window
   (1,352 px tall, was ~60), Only Show Selected off, Show Hidden on; Esc's operator → back, the strip a timeline (98 px).
 
+- Independent tester (a subagent that did not write the code, Sonnet, 24 cases from the brief: several steps on one
+  joint, a step moved later, two joints, motor ramps, a key before frame 1, two keys deleted, a key on a changed frame,
+  two Builds in a row, save + reopen, a camera key, a joint renamed twice, removed and made again, a step removed):
+  found 1 real bug – a step starting at frame 1 that got a later Start left the edited key at its old frame and blamed
+  a lead motion (`_time_map` seeded frame 1 as a fixed point). Fixed, test
+  `test_a_step_from_the_start_moved_later_carries_its_key`. Its other 2 failures: steps that overlap after a longer
+  Duration (no time map: the edit keeps its frame; Build already warns "Two steps move … at the same time") and its own
+  test order.
+
 **Open points / follow-up tasks:**
+- Two steps of one joint that overlap after a change: a hand-changed key keeps its frame (said: "Kept …", and the
+  overlap warning), it is not carried along.
 - Hoses, cables and drums are baked from the steps' keys before the kept edits are put back (as before this task):
   with an edited joint they follow the steps' motion, and after a stretched end they keep their last shape.
 - B6 row 9: waits for the owner's PC check (below).

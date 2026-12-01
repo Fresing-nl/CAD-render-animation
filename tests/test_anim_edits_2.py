@@ -225,6 +225,21 @@ def test_a_key_moved_in_time_inside_a_step_is_carried_along(scene):
     assert [f for f, _v in got][-2:] == [101.0, 151.0]
 
 
+def test_a_step_from_the_start_moved_later_carries_its_key(scene):
+    """Found by the independent tester: a step that started at frame 1 and got a later Start kept the edit at its old
+    frame (in the middle of the motion) and blamed a lead motion."""
+    sc = scene
+    a = add_anim(sc, seconds=2.0)                        # keys at 1 and 51
+    animation.bake(sc, a)
+    set_key(curve(sc), -1, EDIT)
+    a.blocks[0].start = 1.0                              # now 26 … 76
+    r = animation.bake(sc, a)
+    got = keys(sc)
+    assert got[-1] == (76.0, pytest.approx(EDIT, abs=1e-4)), (got, r)
+    assert 51.0 not in [f for f, _v in got]
+    assert not any(w.startswith(animation.LOST_LINE) for w in r["warnings"]), r
+
+
 # ---------------------------------------------------------------------------
 # row 16, B5 row 6: a kept key past the end
 # ---------------------------------------------------------------------------

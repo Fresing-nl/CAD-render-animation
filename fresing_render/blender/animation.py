@@ -406,12 +406,14 @@ def _time_map(old, new):
     window that runs backwards). Frames between two windows are spread evenly; after the last they shift with it."""
     if not old or not new or len(old) != len(new):
         return None
-    xs, ys = [1.0], [1.0]
-    for (a, b), (c, d) in zip(sorted(old), sorted(new)):
+    old, new = sorted(old), sorted(new)
+    # frame 1 stays frame 1 – unless a step starting there moved (its keys go with it; the start key stays put)
+    xs, ys = ([1.0], [1.0]) if old[0][0] > 1 and new[0][0] > 1 else ([], [])
+    for (a, b), (c, d) in zip(old, new):
         for x, y in ((float(a), float(c)), (float(b), float(d))):
-            if x == xs[-1] and y == ys[-1]:
+            if xs and x == xs[-1] and y == ys[-1]:
                 continue
-            if x <= xs[-1] or y <= ys[-1]:
+            if xs and (x <= xs[-1] or y <= ys[-1]):
                 return None
             xs.append(x)
             ys.append(y)
