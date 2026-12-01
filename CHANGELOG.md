@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.311 – 1 Dec 2026 – Fresing Render now lives at Fresing-nl on GitHub (task 0384)
+
+- **New home on GitHub:** the app's repository moved from the owner's own account to the organization **Fresing-nl**
+  (github.com/Fresing-nl/CAD-render-animation). The update check, the links in the app (What's new, the user guide,
+  free 360° photos, Using it in a company), the Installed apps entry and the installer now use the new address.
+  Nothing to do: an app installed before the move keeps finding updates – GitHub forwards the old address.
+- **The landing page** is now https://fresing-nl.github.io/CAD-render-animation/ (the old address forwards to it).
+
 ## 0.2.310 – 1 Dec 2026 – Old test-version projects: five load-time upgrades taken out (task 0350a)
 
 - **Old test-version projects: five load-time upgrades taken out** (there are no real user projects yet; full

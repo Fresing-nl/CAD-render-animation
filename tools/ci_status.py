@@ -47,7 +47,9 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
-REPO = "smholte/cad-render-animation"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 
 
 def gh(path: str, raw: bool = False):

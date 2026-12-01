@@ -121,7 +121,7 @@
   "test_atc": {
    "title": "Test mill with a tool changer",
    "credit": "Test mill with a double-arm tool changer: an invented machine made by Fresing Render's own test-model maker (tools/make_test_atc.py)",
-   "link": "https://github.com/smholte/CAD-render-animation",
+   "link": "https://github.com/Fresing-nl/CAD-render-animation",
    "licence": "GPL-3.0-or-later (as Fresing Render)"
   },
   "iea15_offshore": {
