@@ -44,7 +44,7 @@ cleaner.
 - [x] Every row done or a report line saying why; the list of removed functions / tests in the report
 - [x] `old_project_0_2_195.blend` and 0352's compat test projects open without an error; full suite green (also on
       GitHub, incl. the Windows install and the tour)
-- [ ] Report filled in (the rows left for 0350b …), merged with the version claim, released
+- [x] Report filled in (the rows left for 0350b …), merged with the version claim, released
 
 **Running beside it (29 Nov 22:3x – check `git branch -r` and `tasks/MERGING.md` first; a task below that has merged
 frees its files):** **0357** assets P3 (`ui_settings.py`, `prefs.py`, `assets.py`, `ops_assets.py`, `ui_assets.py`,
@@ -123,7 +123,9 @@ branch name; the brief named `task/0350a-old-cleanup-a`).
 - `workspaces.app_made` stays (`take_in` uses it).
 - The branch is `claude/amazing-cannon-9n70kp` (the session's), not `task/0350a-old-cleanup-a`.
 
-**State:** finished and green on the branch; **not claimed** (owner 30 Nov: the merge train, task 0464, takes it in
-batch 4 – it raises the version, adds the CHANGELOG lines from `tasks/0350a-changelog-draft.md` and merges).
+**Merge:** the merge train (0464) did not take the branch; merged by hand on 1 Dec – main (0.2.309) merged, a second
+`[full run]` (run 46611977005, green, 32 min; main had brought code), claim 0.2.310, version + CHANGELOG (docs run
+46617387074, green), fast-forward, reuse run 46617993294: released **0.2.310**, offered to the apps; claim freed.
+**Runs:** 2 full (one per merge of main), 1 docs, 1 reuse; none red.
 
 **Owner's check:**
