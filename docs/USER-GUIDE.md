@@ -323,7 +323,8 @@ no password: it stops accidents, not people.
 
 In a new project a small card at the bottom of the left panel says what to do next (import, sort the parts into
 groups, then the surroundings and **Render image**) with a button that opens that section. It goes away after the
-first render; the **×** hides it for this project. The small arrow in its title row folds it to that row – it stays
+first render; the **×** hides it for this project. With only a house from House Planner in the project it points to
+5 Scene & Render > House from House Planner instead (a house keeps House Planner's looks – nothing to sort). The small arrow in its title row folds it to that row – it stays
 folded, also in other projects, until you open it again.
 
 <a id="make"></a>
@@ -4944,6 +4945,9 @@ moments in summer and winter. (The small brick-box `sample-house.hpscene` is kep
 
 **Good to know**
 
+- **A machine next to the house:** import its STEP as usual. The house keeps the materials House Planner gave it –
+  sorting (after an import, **Sort parts into groups**, a rule set, a paint scheme) only gives the machine's parts
+  their looks.
 - The project does not change when you bake: the weather, the camera and what is shown are put back afterwards.
 - **Night** moments have no sun: the night sky with stars and the moon, and the lamps that are on. The package says
   how much brighter Fresing Render shows the night, so House Planner can show it the same way.
