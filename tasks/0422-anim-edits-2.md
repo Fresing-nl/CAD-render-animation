@@ -1,6 +1,6 @@
 # 0422 – Animation keeps edits, round 2: joint rename, changed key counts, end frame, Forget
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0422-anim-edits-2`
+**Who:** worker · **Status:** running (started 1 Dec 22:xx) · **Branch:** `claude/beautiful-dirac-jystjx` (the web session's branch)
 **Started by:** lead, 30 Nov 2026 (hunt 10 F4; + wave 2: B4 rows 7, 13, 14; B5 rows 4, 6; B6 rows 9, 11) · **Model:** Opus · effort High
 **Area:** Motion (animation) – `blender/animation.py` (`_built_curves` ~458, `_stash` ~593, `_keep_edits` ~627, `_merge_keys` ~403, the message ~690, `bake` ~1596), `blender/ui_motion.py` (~1258–1265), `blender/ops_motion.py` (`anim_graph` ~1213, `_graph_area` ~1240, `anim_clear` ~1257, anim_build's message), their tests, the guide; `blender/props.py` (additive: the `update=` of `FRAnimBlock`'s timing).
 **Not:** `joints.py` (0381a, then 0350a) – row 4 is fixed inside `animation.py`; `lead_motions.py` (0423).
