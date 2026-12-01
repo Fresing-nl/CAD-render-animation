@@ -4985,7 +4985,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan – crane, load, hook and rigging", "test_loads.step", added="0.2.156",
-          changed="0.2.308")
+          changed="0.2.309")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -5842,7 +5842,7 @@ stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
      "per step (the pick, hoist clear, slew, luff / telescope, lower) with a plan and a side view to scale, the "
      "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block to "
      "sign; Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
-     where="8 Lifting plan > Plan and drawings", since="0.2.293", check=_check_lifting_plan, setup=_lift_plan)
+     where="8 Lifting plan > Plan and drawings", since="0.2.309", check=_check_lifting_plan, setup=_lift_plan)
 stop("crane_setup", MOTION, "crane_setup", "Set up a crane: KB-20 rigged",
      "The built-in KB-20's bare STEP made a lifting-plan crane through Set up a crane (8 Lifting plan > Equipment > Set "
      "up a crane… > Knuckle-boom crane): its slew, main boom, knuckle, five extensions, hoist with two hook swings and "

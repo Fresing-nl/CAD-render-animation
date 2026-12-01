@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.309 – 1 Dec 2026 – Lifting plan as a PDF with 2D drawings and a DXF (merge train 0464, batch 6)
+
+- **Lifting plan: a printed plan and 2D drawings (task 0412).** 8 Lifting plan > Plan and drawings has **Plan sheet
+  (PDF)…**: a PDF in A4 or A3 with the lift's data, the 3D picture, every check, the steps, and then one page per step
+  with a plan view and a side view to scale – radius, tip and hook height, tail swing, outrigger pads – and a title block
+  with a "Checked by" box. The same drawings can be saved as a DXF for CAD. The crane's, the load's and the obstacles'
+  outlines now also show in the 3D plan view.
+
 ## 0.2.308 – 1 Dec 2026 – A real example house, house format v1.0.2 (merge train 0464, batch 5)
 
 - **A real example house (task 0413).** The House part of the test tour now opens an example house with three storeys

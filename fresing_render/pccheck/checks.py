@@ -812,7 +812,7 @@ def lifting_zones(ctx):
             f"heaviest mat {worst['name']} {core.force_t(worst['force']):.1f} t")
 
 
-@line("lifting.plan", "Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)", "0.2.293",
+@line("lifting.plan", "Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)", "0.2.309",
       what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
            "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
            "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
