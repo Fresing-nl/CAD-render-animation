@@ -608,7 +608,10 @@ def test_drum_turn_against_my_helix_and_tangent_over_100_m(made):
         worst = max(worst, abs(spool_value(sc, sp) - theta(p)))
         layers.add(int(ref.at(W0 - p)[3][0]))
     assert len(layers) >= 3, layers
-    assert math.degrees(worst) < 0.01, math.degrees(worst)
+    # task 0409: the drum's table is kept to spool.THIN (0.5 mm) along its outermost layer, not to 0.01°: a drum riding
+    # over its crossings has a key every 15° or less and every key costs per frame (0.1° on this drum)
+    reach = max(float(np.max(ref.r)), 1e-3)
+    assert worst * reach < spool.THIN * 1.05 and math.degrees(worst) < 0.1, math.degrees(worst)
 
 
 @pytest.mark.parametrize("name,cable", [("Drum", "Wire"), ("Carousel", "Power cable")])

@@ -2042,6 +2042,7 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
     names = [c.name for c in wheels]
     res["problems"] = {f: _named(t, names) for f, t in res["problems"].items()}
     res["scale"], res["names"] = scale, names
+    res["ease"] = EASE if item.b_kind != "SEA" else 0
     _spread_lifted(res)
     return res
 
@@ -2063,10 +2064,14 @@ def _spread_lifted(res: dict) -> None:
         return
     first, counts, pts, along = res["first"], res["counts"], res["points"], res["s"]
     n = pts.shape[1]
+    K = int(res.get("ease", 0))
     for f in np.flatnonzero(np.asarray(lifted).any(axis=1)):
         mask = np.zeros(n, dtype=bool)
         for i in np.flatnonzero(lifted[f]):
-            mask[int(first[i]):int(first[i]) + int(counts[i])] = True
+            # (task 0409: with the eased points of the straights on both sides – they sit where the lifted wheel's
+            # point is, which moves along the straight with the wheel)
+            lo = int(first[i]) - (K if int(first[i]) - K >= 0 else 0)
+            mask[lo:min(int(first[i]) + int(counts[i]) + K, n)] = True
         idx = np.flatnonzero(mask)
         for run in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1):
             lo, hi = int(run[0]) - 1, int(run[-1]) + 1

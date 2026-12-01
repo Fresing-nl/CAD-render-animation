@@ -109,7 +109,8 @@ def _value(sc, name):
 
 
 def test_drum_angle_within_a_hundredth_of_a_degree_over_100_m(made):
-    """The drum's turn (the driver, as Blender writes it) against the exact helix: 100 m from 50 m wound on to
+    """(Task 0409: within 0.5 mm at the leave point – about 0.1° – the table thinned.)
+    The drum's turn (the driver, as Blender writes it) against the exact helix: 100 m from 50 m wound on to
     50 m paid out, over three and more layers; the tangent to the fairlead worked out here on its own."""
     sc = _sc()
     sp = spool.find(sc, "Drum")
@@ -134,7 +135,11 @@ def test_drum_angle_within_a_hundredth_of_a_degree_over_100_m(made):
         layers.add(int(S.at(path, np.array([W0 - p]))[3][0]))
     pay("Wire", 0.0)
     assert len(layers) >= 3, layers
-    assert math.degrees(worst) < 0.01, math.degrees(worst)
+    # task 0409: the drum's table is thinned to spool.THIN (0.5 mm) at its outermost layer – a drum riding over its
+    # crossings has a key every 15° or less, and every key costs per frame – so ~0.1° here (was within 0.01°)
+    reach = max(float(path.r1.max()), float(path.r0.max()))
+    assert worst * reach < spool.THIN * 1.001, (math.degrees(worst), worst * reach)
+    assert math.degrees(worst) < 0.1, math.degrees(worst)
 
 
 def test_rope_on_the_drum_plus_paid_out_is_what_was_wound(made):

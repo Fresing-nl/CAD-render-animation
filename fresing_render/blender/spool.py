@@ -780,14 +780,15 @@ def tables(scene, sp) -> dict:
     return out
 
 
-THIN = {"ROTATE": 2e-5, "SLIDE": 2e-6}     # rad / m: keys a table can do without (task 0409, ``thin``)
+THIN = 0.0005     # m: a drum's table keeps the leave point (and a follower) within this of exact (task 0409, ``thin``)
 
 
 def thin(x, y, tol: float):
     """The keys of a piecewise-straight table (x rising) that are needed to stay within ``tol`` of every key
     (Ramer-Douglas-Peucker on the values, measured up and down): a drum riding over its crossings (task 0409) has
-    a key every 15° of turn or less, and Blender's driver curves cost per key (a Lebus test drum: 6,550 keys, the
-    frame +22 %). Gives the indices kept (the first and the last always)."""
+    a key every 15° of turn or less, and Blender's driver curves cost per key (the public demo's crane drum: 3,011 keys,
+    the frame +22 %; kept to ``THIN`` at the leave point: ~500 keys). Gives the indices kept (the first and the last
+    always)."""
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     n = len(x)
     if n <= 2:
@@ -817,6 +818,8 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
         raise SpoolError("The cable's speed joint is gone: check the cable in Cables and paths")
     tab = tab if tab is not None else tables(scene, sp)
     owner = f"spool:{sp.name}"
+    path = path_of(scene, sp)
+    reach = max(float(np.max(path.r1)), float(np.max(path.r0)), 1e-3)
     notes = []
     for name, (p, y) in tab.items():
         if name == "psi":
@@ -829,8 +832,11 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
         x, y = x[order], np.asarray(y, dtype=float)[order]
         keep = np.r_[True, np.diff(x) > 1e-9]
         x, y = x[keep], y[keep]
-        keep = thin(x, y, THIN.get(j.kind, 1e-6))
-        joints.set_table(scene, j, it.joint, x[keep], y[keep], owner)
+        if sp.kind == "DRUM":       # (a turn: THIN along the outermost layer's circle; a slide: THIN)
+            keep = thin(x, y, THIN / reach if j.kind == "ROTATE" else THIN)
+            keep = np.union1d(keep, [int(np.argmin(np.abs(x)))])      # (the CAD pose, nothing paid out: exact)
+            x, y = x[keep], y[keep]
+        joints.set_table(scene, j, it.joint, x, y, owner)
     return notes
 
 

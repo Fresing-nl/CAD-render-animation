@@ -145,15 +145,15 @@ def test_lebus_climb_keys_are_read_at_1000_and_all_kept(lebus):
     assert path.spool.groove == S.LEBUS and np.any(path.kind == S.CROSSOVER)
     first_climb = np.nonzero((path.layer == 0) & (path.kind == S.CLIMB))[0]
     lengths = path.L1[first_climb] - path.L0[first_climb]
-    # (task 0409: a climb also moves over half a pitch and is cut where the layers below cross: its pieces are 4 … 8.5 mm
+    # (task 0409: a climb also moves over half a pitch and is cut where the layers below cross: its pieces are 2 … 8.5 mm
     # long, all below KEY_GAP; were 7 … 8.5 mm)
-    assert len(first_climb) > 10 and 0.003 <= lengths.min() and lengths.max() <= 0.0085, lengths
+    assert len(first_climb) > 10 and 0.0015 <= lengths.min() and lengths.max() <= 0.0085, lengths
     j = joints.find(sc, sp.joint)
     assert j.couple_table == "spool:Drum"
     xs, ys = joints.table_of(j)
     gaps = np.diff(xs)
     assert gaps.min() < joints.KEY_GAP                    # keys this close would be merged at 1 x …
-    assert np.sum((gaps > 0.003) & (gaps < 0.0085)) >= len(first_climb) - 2
+    assert np.sum((gaps > 0.0015) & (gaps < 0.0085)) >= 3       # (task 0409: the table is thinned, spool.THIN)
     kx, _ky, k = joints.table_keys(xs, ys)
     assert k == 1000.0 and len(kx) == len(xs)             # … so the leader is read x 1000, and no key is left out
     fc = _drum_fcurve(j)

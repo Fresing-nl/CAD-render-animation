@@ -3440,7 +3440,7 @@ the drum's or sheave's radius instead of bending there at once.
 <img class="wide" src="img/view_spools_full.jpg" alt="The test model wound full and paid out: left the drum full to its flanges, every layer wire rope with its climbs at the flanges; right the carousel paid out down to its last layers, every layer cable">
 
 The line under the list says how much is on it now, on which layer the cable leaves and how much it holds:
-"50.0 m on it, layer 3 of 8; holds 209.4 m".
+"50.0 m on it, layer 3 of 8; holds 207.3 m".
 
 **The settings**
 

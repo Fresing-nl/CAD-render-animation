@@ -2263,8 +2263,9 @@ def _check_cables(scene):
     _check(slip < 1e-3, f"a sheave or roller is {slip * 1000:.2f} mm behind the rope")
     _check(moved > 0.05, f"the rope moved only {moved * 1000:.0f} mm: it does not follow the A-frame")
     _check(turning == 4, f"{turning} of the 4 turning sheaves and rollers turn")
-    # the drum: the rope comes off its 3rd layer (rope middle r 0.2536 m; on the 2nd 0.2328): pay / r radians
-    _check(pay / 0.2536 - 0.05 < turned < pay / 0.2328 + 0.05,
+    # the drum: the rope comes off its 3rd layer (rope middle r 0.2536 m in the valleys, up to 0.2600 m riding over the
+    # turns of the two layers below, task 0409; on the 2nd 0.2328): pay / r radians
+    _check(pay / 0.2600 - 0.05 < turned < pay / 0.2328 + 0.05,
            f"the winch drum turned {math.degrees(turned):.0f}° for {pay:.2f} m of rope")
     return (f"{len(it.contacts)} contacts, {pay:.2f} m of rope ran, the rope on its sheaves to {off * 1000:.2f} mm, "
             f"{turning} parts turning with it to {slip * 1000:.3f} mm, the winch drum {math.degrees(turned):.0f}°")
@@ -5727,9 +5728,11 @@ stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "towards the rim) and the arm swings out so its guide stays over the turn being paid out. Then, fast: the drum "
      "winds its wire fully in – every layer is wire, with its climbs at the flanges – and pays it all out to its "
      "anchor; the carousel pays its cable all out (every layer cable, one after the other, down to its core) and "
-     "winds it back in. No grey sleeve or ring under the top layer.",
+     "winds it back in. No grey sleeve or ring under the top layer. On the full drum each layer lies in the grooves "
+     "of the one below and rides up over it where they cross: the outer layers show a gentle ripple, no wire sinks "
+     "into another; the wire eases off the drum towards its sheave without a kink.",
      where="4 Motion > Drums and carousels", animation=SPOOL_ANIM, play=True, since="0.2.85", check=_check_spool,
-     auto="clip", changed="0.2.230")
+     auto="clip", changed="0.2.NN")
 stop("tracks", MOTION, "tracks", "Tensioner tracks and a belt",
      "Front, the tensioner: the cable runs through at 15 m/min and the pads of both tracks run round their sprockets "
      "with it – the pads that hold the cable move exactly as fast as the cable. The top track lifts 150 mm (its pads "
