@@ -150,10 +150,73 @@ Area.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 1–2 Dec 2026, branch `claude/happy-clarke-4w9uhp`.
 
 **What changed:**
+- **Import settings window** (`import_settings.py`): Part size (All / < 5 / 10 / 25 mm / Own number, with "Leaves out
+  about N parts of M" when a stored import of the file tells, else "counted during the import"); Bolts, nuts, washers
+  Include / Simple / Leave out (with the file's count by name); More options: Sub-assemblies to include (Choose… → a
+  tick tree in the window, folds, search, Tick all / Untick all, "N unticked: leaves out M parts"), Put the model on the
+  floor, centred (on for the first model of an empty project, off with a model already there, greyed for a model
+  update); "Use these next time without asking" bottom left. The window opens at 620 × 1040.
+- **Reader** (`step_reader.py`, `--leave <json>`): parts of unticked sub-assemblies, fasteners (Leave out) and parts
+  under the size are dropped after the tree walk, **before meshing**; an assembly left without parts is not made; uids
+  stay the file's own. `tree.json` gets `leave`, `left_out` (uid, name, reason, size) and `skip_not_found`. Everything
+  left out → a plain error.
+- **Simple fasteners** (`core/simple_fasteners.py`, new, pure NumPy): the fastener is meshed at Draft first, then
+  replaced by a plain shape along its main round face: hex head + 8-sided shank, round / cone heads, rods, hex nut,
+  flat washer; anything it cannot read keeps the Draft mesh. Its own mesh key (`facets["simple"]`).
+- **Runner**: `ImportJob(leave=)`, options handed over in a file; the cache key carries the options only when there are
+  any (an all-defaults import has today's key); the prune of older caches keeps caches made with other options.
+- **Scan** (`step_meta.scan` → `tree`): the placed sub-assemblies with the reader's uids – checked equal on all 60 test
+  models and on the Stress model (311 rows).
+- **Stored per model** (`FRImportSettings.min_mm / fasteners / skip / floor`, marked "choice" in
+  `tests/data/compat/fields.json`); a model update / Import again open the window with them and, without the window,
+  use them. Import again with other options reads the file again; with the file gone it takes the stored copy and
+  keeps its options.
+- **Saved defaults**: prefs `import_ask` + `import_saved` (kept by `settings_store` like every pref); Settings >
+  General > Import: the switch "Ask for import settings at each import", the saved line, "Forget them and ask again".
+  With ask off: new files come in with the saved choices ("Imported X with your saved import settings – change them
+  in Settings"), a model update / Import again with the model's own.
+- **Report**: `scene.fresing.report_left` – "Left out: 4876 bolts, nuts and washers: ISO 4032 M20 – 8 HDG ×724, …",
+  per reason (sub-assemblies, fasteners, size, weld bodies with Welds off, unticked uids not found). A new import with
+  parts left out opens the report box; a model update lists parts the new options leave out as left out, not missing,
+  and parts left out before come back as **new**.
+- **Floor** (`build.put_on_floor_centred`): box centre to x = y = 0, then `place.put_on_floor`; the place becomes the
+  model's rest basis. A model update never moves it.
+- Guide section "Import options" (+ picture `window_import_options.png`, `window_import_settings.png` again),
+  function `import.leave_out`, PC-check line `import.leave_out`, tour set + stop `leave_out`, real-app steps in
+  `ui_test_import_settings.py` (16 → 24 checks), tests `test_import_leave_out.py`, `test_import_popup_options.py`,
+  `test_import_options_independent.py`.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, no graphics card; Stress model of `pccheck/stress_scene.py`, revision A,
+11,228 parts, 206 MB, Normal):
+- Scan before the window: 2.6 s; 311 sub-assemblies; 4,876 bolts, nuts and washers by name.
+- Reader (helper processes on 3 cores), two runs each: all parts 63.2 / 64.7 s, "< 10 mm + bolts left out" 63.9 / 63.4 s,
+  "bolts Simple" 64.2 / 63.4 s. **The read does not get faster**: 44 s is OpenCascade reading the file (every part,
+  before anything can be left out), and the 4,876 bolts are only ~34 unique shapes, so meshing stays ~18 s.
+- In the app (build + sort from the cache): all parts 7.3 s, 11,542 objects, 4.14 M placed triangles; "< 10 mm + bolts
+  left out" **4.3 s, 6,666 objects, 3.29 M triangles** (no other part of the model is under 10 mm); "bolts Simple" 7.0 s,
+  bolt triangles **0.84 M → 0.26 M** (−70 %), all 4.14 M → 3.55 M. On the floor, centred: +1.1 s (the lowest point read
+  from every vertex), lowest point 0.000 mm.
+- Simple shapes on the test crane: socket cap M24 216 → 72 triangles, hex bolt M30 120 → 48, same box (< 0.2 mm).
+- The tick tree: 311 rows fill and refresh at once (one NumPy pass per tick).
+- Tests: the new files (11 + 9 + 48), the import / update / settings / tour / function-list / compat-fields files;
+  real app `--only importsettings` 24/24 (window picture checked at its size). Independent tester (a subagent that did
+  not write the code, 48 tests from the brief): found 3 faults – a skip given as one string read as letters; Import
+  again from a missing file stored the window's options instead of the stored copy's, so a later plain update brought
+  8 bolts in unasked – fixed, all 48 pass.
+- **0381b weighing (asked by the lead):** `stress.orbit` (0435) is not on `main`, so not measured here. From 0415's
+  numbers: every repeated part (≥ 4 copies) as instances ~1.7–2.5 x pictures/s, −23 % memory, drag 5.4 ms, against
+  bolts only ~1.3–1.5 x, 12.8 ms. **Recommendation: every repeated part**, with the bolts as its first case – the
+  extra work is the same identity code (pick by matrix, hide / colour per instance) and it also covers chain links,
+  gratings clips and repeated brackets.
 
 **Open points / follow-up tasks:**
+- Leaving parts out does not shorten the read itself (44 of 64 s on Stress): only skipping their transfer in
+  OpenCascade would (0301 #2's reading work) – the options give the Blender side (objects, triangles, drag, view).
+- "Leaves out about N parts" needs a stored import of the file; a first import says "counted during the import".
+- Simple shapes cover hex / round / countersunk heads, rods, hex nuts, plain washers; eye bolts, T-bolts, cap / castle
+  / square nuts, split pins keep the Draft mesh.
+- The real-app test's window picture: the colours picture is cropped to its old size; on the owner's 2560 × 1440 screen
+  the whole window (1040 px) fits.
