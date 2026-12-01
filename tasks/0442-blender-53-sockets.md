@@ -38,6 +38,8 @@ on 5.2.3: same pictures, no saved-data change.
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.308 (batch 5).**
+
 **Changed:** the six Vector Transform places pick `inputs["Vector"]`: `weather_look.py`, `marine_looks.py` (2),
 `materials.py`, `toolmarks.py`, `finishes.py` (after 0432, 0.2.302). New `tests/test_node_sockets.py` (constant
 `MOVED_NODES`, source 0417): fails on a number-picked input of Vector Transform, Principled BSDF (from no. 20) or Glass
