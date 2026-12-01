@@ -109,6 +109,8 @@ Independent tester (subagent, did not write the code): tests from the brief in `
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.309 (batch 6).**
+
 **Chat / date:** Claude Code on the web (branch `claude/clever-edison-tuovwz`), 29–30 Nov 2026. Merged `main` 0.2.304
 (with 0381a) on 30 Nov; not merged to `main` by this session – the merge train 0464 takes it (owner 30 Nov).
 

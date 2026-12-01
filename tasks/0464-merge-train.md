@@ -79,7 +79,7 @@ report).
 
 **Chat / date:** Claude Code on the web (worker), 30 Nov 2026. No subagents.
 
-**Batches** (0413 and 0442 came back green after their paste lines and went in batch 5; 0412 is batch 6)
+**Done – all 6 batches merged, one release each.** **Batches** (0413 and 0442 came back green after their paste lines and went in batch 5; 0412 is batch 6)
 
 | Batch | Tasks | Full run | Catch-up | Release | Minutes (push → main) |
 | --- | --- | --- | --- | --- | --- |
@@ -88,6 +88,7 @@ report).
 | 3 | 0423, 0429, 0444 | 46517597209 green (1 re-run of the flake) | 46534153810 green (full: main brought 0340; 28 min) | 0.2.306 | ~3 h (0340 took 0.2.305 between) |
 | 4 | 0359 | 46535874364 green (223 min at work-in-progress width) | 46566057821 green (catch-up, 17 jobs, 33 min) | 0.2.307, reuse run 46570218379 | ~4.5 h |
 | 5 | 0413, 0442 (back from their sessions) | 46557684517 green (39 min) | 46570410709 green (catch-up, 16 jobs, 29 min) | 0.2.308 | ~3 h (full run while batch 4 ran) |
+| 6 | 0412 (back from its session) | 46571924019 green (32 min) | 46575996110 green (catch-up, 16 jobs, 24 min) | 0.2.309 | ~2.5 h (full run while batch 5 ran) |
 
 **What I settled** (counts and marks only, no code of a task): `tests/data/compat/fields.json` – FRCnc.spindle_runup
 (choice), fr_runup_v (derived), fr_learn_more (name), fr_sht (derived) – 0433 / 0420 / 0432 branched before 0416a's
@@ -135,4 +136,14 @@ were real catch-ups (16–17 jobs), unlike batch 2's.
 catch-up check took the older one, counted batch N's shared files as "main brought" and ran a full catch-up (batch 2).
 Batch 3 is built on batch 2's catch-up commit instead. `test_update_reuse[weldment]` (decal 4 vs 2) failed twice today on
 GitHub (batch 1, 0432's catch-up) and passes locally (7/7) – the flake named in 0295 / 0357 / 0426: worth its own task.
+Batch 6: 0412's counts settled (179 / 136 / tour 136); its stamps (two function entries, `lifting.plan`, the tour stop,
+the `lifting` set) → 0.2.309 (its report's open point 7); a TASKS.md-only conflict with main kept main's rows.
+
+**Done-when check:** every task green at the start (0433, 0358, 0425, 0437, 0408, 0431, 0426, 0432, 0410, 0413, 0427,
+0420, 0381a, 0399, 0412) is on main – 0425 and 0432 by their own sessions, the rest by the train; of the later ones
+0444, 0430, 0423, 0429, 0359, 0442 by the train, 0438 by its own session. Runs: 6 `[full run]`s + 6 catch-ups (2 of them
+full), 3 re-runs of the flake; 1 precheck hang (the fix above).
+
+**For the owner:** the integration branches `train/0464-batch-1` … `-6` can be deleted on github.com (Code → branches);
+everything on them is on main.
 
