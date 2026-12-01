@@ -6432,7 +6432,9 @@ drum's layers.
    looked through). The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
    it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
-   animation "Lift <load>" in 6 Animation: change a duration, a value or the order there, or drag their keys in the
+   animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
+   luff", "… 2/6 telescope", "… 2/6 hoist" for the joints of one piece): change a duration, a value or the order
+   there, or drag their keys in the
    timeline (Build keeps your own keys). **Propose again** works it out once more after a change of the clearance,
    the crane's pose or the load.
 4. Or **Use an animation**: any animation of your own – Go to pose steps, joint steps, lead motions – is the path.
@@ -6485,13 +6487,16 @@ against the real crane or ground: the lift must be checked and approved by a com
 8 Lifting plan > **Clearance & zones** adds four things to the lift:
 
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
-  other models, a second crane as it stands, props, a hall's walls (not the ground, a floor or the sea). Type the
+  other models, a second crane as it stands, props, a hall's walls, a mast. Not counted: the crane's own parts, its
+  rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
+  (what lies below the crane's base, under its carrier and outriggers). Type the
   **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
   – set what your site, the line's owner or the lift plan's author asks for. The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
-  gets a row **Clearance** with its worst moment along the whole path: green, amber from your 75 % limit (the
-  clearance needed is 75 % of the distance), red under the clearance needed – for example *"Clearance 0.82 m: the
-  load (SKID FRAME) to CONTAINER SHELL, 3.05 m needed – red."* What the load stands on where the lift starts and
+  gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
+  amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
+  *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
+  2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* What the load stands on where the lift starts and
   ends does not count for it. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
   exact faces: the true gap, or up to about 3 cm more.
 - **Reach rings.** Two rings on the ground round the slew axis: **red** – how far out the crane's chart (for its

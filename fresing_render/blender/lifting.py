@@ -553,9 +553,11 @@ def remove(scene, crane) -> dict:
     s.joints_index = max(0, min(s.joints_index, len(s.joints) - 1))
     joints.refresh_couplings(scene)
     if root is not None:
+        from . import tree_maps
+        maps = tree_maps.Maps()                    # one walk of the file, not one per part (0414 point 21)
         obs = [root] + list(logic.descendants(root))
         meshes = {o.data for o in obs if o.type == "MESH" and o.data is not None}
-        colls = {c for o in obs for c in o.users_collection if c != scene.collection}
+        colls = {c for o in obs for c in maps.collections(o) if c != scene.collection}
         mats = {m for o in obs if o.type == "MESH" for m in o.data.materials if m is not None}
         mats |= {sl.material for o in obs for sl in o.material_slots if sl.material is not None}
         added = list(root.get("fr_lift_groups", []))
