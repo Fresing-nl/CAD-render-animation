@@ -109,14 +109,35 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 1 Dec 2026.
 
 **What changed:**
+- **Row 1: fixed.** `logic.sortable_parts(scene)` = every part but a House Planner house's (`house_import.TAG == "part"`).
+  `sort_plan` (and so `apply_rules`, every import's first sorting, a model update, rule sets), `refresh_group_materials`
+  (paint schemes, look upgrades) and `parts_in_group` use it: a house part is never put in a group and keeps the
+  material House Planner gave it. `ops_import.py` and `house_import.py` untouched (no line needed there).
+- **Row 23: fixed.** What's next (`ui_top.next_step`): with only a house in the project it says "5 Scene & Render >
+  House from House Planner – pick a moment and a camera view, then Render image; a machine next to it: Import STEP…,
+  the house keeps its own looks" and opens that panel. With a machine next to it the usual steps come back (sorting
+  now touches only the machine).
+- Guide: What's next paragraph + a "machine next to the house" bullet in House from House Planner. Function list:
+  `panel.next` and `house.import` `changed=` the new version.
+- No new PC-check line or tour stop: no new function; the pytest covers the case (a tour stop would need a STEP in the
+  house set).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, sample house of house-scene-format v1.0.2 + test crane):
+- `tests/test_house_keeps_looks.py` (new, 2 tests): on today's `main` both fail – "52 of 52 house parts lost their
+  look" (the row's exact count) and the Sort advice; on the branch both pass. The crane is still sorted, group counts
+  = its parts only.
+- Locally also `test_blender`, `test_fixes_0120`, `test_material_picker`, `test_queue_schemes`, `test_house_scene`,
+  `test_rule_sets`: 172 passed.
 
-**Runs:**
+**Runs:** RUNS_LINE
 
-**Owner's check:**
+**Owner's check:** In a new project: File > Import House Planner scene… (the example house), then 1 Import > Import
+STEP… (any machine), then 3 Looks > Sort parts into groups. Switch the view to Rendered: the house keeps its plaster,
+brick and wood; only the machine's parts are in the groups. Before the STEP import, What's next (left panel) points to
+House from House Planner, not to Sort parts.
 
-**Open points:**
+**Open points:** A project saved before this version whose house already lost its looks stays so – import the house
+again (it replaces it, same ids). No subagents ran (small change; independent review skipped: no Windows code).
