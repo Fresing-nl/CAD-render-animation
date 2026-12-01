@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.307 – 1 Dec 2026 – Use the new Fresing looks (merge train 0464, batch 4)
+
+- **Use the new Fresing looks (task 0359).** A project keeps the looks it was made with; **Use the new Fresing looks…**
+  changes them when you choose. It is in the Fresing menu, on Fresing Settings > Assets and as a one-line hint at the
+  bottom of 3 Looks when a project made with the built-in looks is open and the Fresing assets pack is on this PC (or a
+  newer pack version is there). The window shows two small pictures from the project's camera – now and with the new
+  looks – and the list of what changes. Cancel changes nothing; OK first saves a backup, then changes the project, and
+  Ctrl+Z brings the old looks back in one step. Without a pack the button is greyed and says why.
+
 ## 0.2.306 – 1 Dec 2026 – A picture can be stopped, a steadier left panel, workspace small points (merge train 0464, batch 3)
 
 - **A picture can be stopped (task 0444).** Esc over the picture or a click on ✕ beside "Rendering… n %" now stops Render

@@ -529,7 +529,7 @@ def _music(path: str) -> str:
 
 # ----- the crane (the hub: the project the owner opens) -----
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.306")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.307")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6849,7 +6849,7 @@ stop("assets_use_new", OUT, HUB_SET, "Use the new Fresing looks",
      "pack's looks; every group keeps its own colour, wear and rust. Ctrl+Z brings the old looks back. With no pack on "
      "this PC the button is greyed and says why; in the Client view it is not offered.",
      where="Fresing menu > Use the new Fresing looks…; Fresing Settings > Assets; 3 Looks (a one-line hint)",
-     since="0.2.299", shot="Tour view", check=_check_use_new_looks, auto=lambda ctx, scene, st: "")
+     since="0.2.307", shot="Tour view", check=_check_use_new_looks, auto=lambda ctx, scene, st: "")
 
 def _check_locations(scene):
     """Task 0272: Locations and Exports in Fresing Settings – what the tour reads only (the user's own folders and
