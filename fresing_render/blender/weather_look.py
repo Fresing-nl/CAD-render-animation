@@ -171,7 +171,7 @@ def _wet(b, gin, wet, up, p):
     # world "down" in the part's coordinates: the streaks run along it
     vt = b.node("ShaderNodeVectorTransform", -1420, -100, vector_type="VECTOR", convert_from="WORLD",
                 convert_to="OBJECT")
-    vt.inputs[0].default_value = (0.0, 0.0, 1.0)
+    vt.inputs["Vector"].default_value = (0.0, 0.0, 1.0)
     d = b.vmath("NORMALIZE", vt.outputs[0], x=-1250, y=-100)
     along = b.vmath("DOT_PRODUCT", p, d, x=-1100, y=-100)
     q1 = b.vmath("SCALE", p, x=-1100, y=-200, scale=60.0)
