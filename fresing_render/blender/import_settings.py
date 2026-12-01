@@ -318,10 +318,10 @@ def report_left_out(scene, cache_dir: str, title: str = "", welds: int = 0) -> i
     lines = IO.summary(info.get("left_out") or [], float(leave.get("min_mm") or 0.0), welds)
     total = sum(n for _r, n, _w, _names in lines)
     from ..core.words import plural
-    for reason, n, words, names in lines:
+    for reason, n, _words, names in lines:
         line = s.report_left.add()
         line.uid = reason
-        line.text = f"{plural(n, 'part')} {words}" + (f": {names}" if names else "")
+        line.text = IO.reason_text(reason, n, float(leave.get("min_mm") or 0.0)) + (f": {names}" if names else "")
     missing = info.get("skip_not_found") or []
     if missing:
         line = s.report_left.add()
@@ -1353,6 +1353,7 @@ def draw_leave(op, layout, context) -> None:
     hint(col, context, fastener_line(op))
     gap(layout)
     row = layout.row()
+    row.alignment = "LEFT"                            # (a button centres its text)
     row.prop(op, "more", text="More options", icon="DOWNARROW_HLT" if op.more else "RIGHTARROW", emboss=False)
     if op.more:
         box = layout.box()
@@ -1366,7 +1367,7 @@ def draw_leave(op, layout, context) -> None:
         if op.choose and STATE.get("tree_rows"):
             wm = context.window_manager
             sub.template_list("FRESING_UL_import_tree", "", wm, "fresing_import_tree", wm,
-                              "fresing_import_tree_index", rows=10)
+                              "fresing_import_tree_index", rows=min(8, max(3, STATE.get("tree_rows", 0))))
             r = sub.row(align=True)
             r.operator("fresing.import_tree_all", text="Tick all").tick = True
             r.operator("fresing.import_tree_all", text="Untick all").tick = False
@@ -1443,7 +1444,7 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         self.up_axis = s.import_up_axis
         start(context, self)
         from . import form_window
-        return form_window.open(self, context, width=620, height=820, title="Import settings", confirm="Continue",
+        return form_window.open(self, context, width=620, height=1040, title="Import settings", confirm="Continue",
                                 icon="IMPORT")
 
     def draw(self, context):

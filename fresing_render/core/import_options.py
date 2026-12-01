@@ -443,6 +443,16 @@ REASON_WORDS = {"subassembly": "in sub-assemblies you unticked", "fasteners": "b
                 "size": "smaller than {mm} mm", "welds": "weld bodies (Welds off)"}
 
 
+def reason_text(reason: str, n: int, min_mm: float = 0.0) -> str:
+    """"4876 bolts, nuts and washers", "12 parts smaller than 10 mm" … – a report line's start."""
+    from .words import plural
+    if reason == "fasteners":
+        return plural(n, "bolt, nut or washer", "bolts, nuts and washers")
+    if reason == "welds":
+        return plural(n, "weld body", "weld bodies") + " (Welds off)"
+    return f"{plural(n, 'part')} {REASON_WORDS.get(reason, reason).format(mm=_mm(min_mm))}"
+
+
 def leave_options(min_mm: float = 0.0, fasteners: str = FASTENERS_INCLUDE, skip=()) -> dict:
     """The leave-out record the STEP reader takes (``step_reader.leave_options`` keeps the same form): the defaults
     leave nothing out and give {} – the import is exactly as before."""
@@ -458,6 +468,8 @@ def leave_options(min_mm: float = 0.0, fasteners: str = FASTENERS_INCLUDE, skip=
         out["fasteners"] = "simple"
     elif f == FASTENERS_LEAVE:
         out["fasteners"] = "leave"
+    if isinstance(skip, str):                 # one uid, not a bag of letters
+        skip = (skip,)
     skip = sorted({str(u) for u in (skip or ()) if u})
     if skip:
         out["skip"] = skip

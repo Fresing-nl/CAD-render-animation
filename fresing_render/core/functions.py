@@ -376,6 +376,10 @@ fn(id="import.settings", short="Import settings", title="Import settings: paint 
    "detail and up axis before a STEP file is read", family="import", panel="FRESING_PT_import",
    button="fresing.import_settings", guide="import-settings", tour=("painted",), pccheck=("import.settings",),
    since="0.2.305")
+fn(id="import.leave_out", short="Import options", title="Import options: leave out small parts, bolts or "
+   "sub-assemblies, simple bolts, on the floor, use these next time without asking", family="import",
+   panel="FRESING_PT_import", button="fresing.import_settings", guide="import-options", tour=("leave_out",),
+   pccheck=("import.leave_out",), since="0.2.311")      # task 0342
 fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after the import", family="import",
    panel="FRESING_PT_import", button="fresing.model_up_axis", guide="up-axis-after-import",
    tour=("import_again",), pccheck=("import.up_axis",), since="0.2.218",

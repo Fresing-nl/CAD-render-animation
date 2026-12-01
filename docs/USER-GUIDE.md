@@ -1374,8 +1374,9 @@ your work.
    change it after the import, per model (below).
 3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
 4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
-   (the choices above are its starting values). Check them and click **Continue** (see
-   [Import settings](#import-settings) below).
+   (the choices above are its starting values), and what to leave out of a big model (part size, bolts,
+   sub-assemblies). Check them and click **Continue** (see [Import settings](#import-settings) and
+   [Import options](#import-options) below).
 5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
@@ -1435,6 +1436,42 @@ colour whose parts are all cast iron gets **Cast iron, painted** while the Paint
 **Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**
 first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
 is named in the update report.
+
+<a id="import-options"></a>
+### Import options – leave out small parts, bolts or sub-assemblies
+
+<img class="panel" src="img/window_import_options.png" alt="Import settings: part size, bolts, nuts and washers, the sub-assemblies to include">
+
+Under the colours, the same window has the options that make a big model lighter. Each starts at "everything as it
+is", so a file comes in as before unless you change one.
+
+- **Part size**: **All parts** (the default), or leave out parts smaller than **5**, **10** or **25 mm**, or **Own**: a
+  number you type. A part's size is its largest side. When the file is in the import cache already (1 Import >
+  Imported models), the line under it says at once how many parts that leaves out ("Leaves out about 1,240 parts of
+  11,228"); otherwise they are counted while the file is read.
+- **Bolts, nuts, washers** (found by their names, as the sorting finds them): **Include** (the default), **Simple** – each
+  becomes a plain light shape: a hex or round head and a shank, a hex nut, a flat washer, about half the triangles or
+  less – or **Leave out**. The line under it says how many the file has.
+- **More options** (click to open):
+  - **Sub-assemblies to include**: **Choose…** shows every sub-assembly of the file with a tick box, all ticked.
+    Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
+    The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
+    **Untick all** under the list.
+  - **Put the model on the floor, centred**: its lowest point on the floor, its middle over the centre of the scene.
+    It is on for the first model of a project and off when the project already has a model – separate files of one
+    machine keep their places from the CAD file to each other. A model update never moves a model.
+- **Use these next time without asking** (bottom left): your choices become your defaults (not the colours – they
+  belong to each file) and the window is skipped from then on: a picked or dropped file comes in with them, and the
+  message says **Imported with your saved import settings – change them in Settings**. **Update to new revision…** and
+  **Import again** then use the model's own settings. To get the window back: **Fresing > Settings > General >
+  Ask for import settings at each import**, or **Forget them and ask again** under it.
+
+**What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
+makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
+nuts and washers, parts smaller than the size, weld bodies (Welds off) – with the most common names. A sub-assembly
+that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
+again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
+update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
 
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the

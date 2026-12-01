@@ -293,12 +293,20 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
                     self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
                     self._note = " (read again with the new import settings)"
                     entry = None
-                else:
+                else:                                    # the stored copy as it is: the model keeps what it
                     self._note = " (from the stored copy: the file is not there, so its parts are as stored)"
+                    from . import import_settings     # is (independent test of 0342), not the window's choice
+                    data = import_settings.PENDING.get(import_settings.path_key(entry.source or ""))
+                    if data is not None:
+                        data.update(min_mm=float(have.get("min_mm") or 0.0),
+                                    fasteners={"simple": "SIMPLE", "leave": "LEAVE"}.get(have.get("fasteners"),
+                                                                                       "INCLUDE"),
+                                    skip=list(have.get("skip") or ()))
+                        data["leave"] = import_settings.leave_of(data)
             if entry is not None and entry.state != "changed":   # unchanged or moved: the stored copy, nothing read
                 self._job = _Stored(entry)
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
-                if entry.state == "moved":
+                if entry.state == "moved" and not self._note:
                     self._note = " (from the stored copy: the file was moved)"
                 return self._finish(context, cached=True)
             if entry is not None:

@@ -1013,7 +1013,10 @@ def leave_options(leave) -> dict:
         out["min_mm"] = round(mm, 3)
     if leave.get("fasteners") in LEAVE_FASTENERS:
         out["fasteners"] = leave["fasteners"]
-    skip = sorted({str(u) for u in (leave.get("skip") or ()) if u})
+    raw = leave.get("skip") or ()
+    if isinstance(raw, str):                  # one uid, not a bag of letters (independent test of 0342)
+        raw = (raw,)
+    skip = sorted({str(u) for u in raw if u})
     if skip:
         out["skip"] = skip
     return out

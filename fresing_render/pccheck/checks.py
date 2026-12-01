@@ -423,6 +423,63 @@ def import_settings(ctx):
             f"render {info['seconds']} s")
 
 
+@line("import.leave_out", "Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor",
+      "0.2.311",
+      what="The test crane: the import window's quick scan gives its sub-assemblies and bolts; imported with parts "
+           "under 260 mm and the bolts left out, they are not in the project and the import report lists them; a model "
+           "update with every part brings them back as new, none missing; imported again with Simple bolts and On the "
+           "floor, centred: each bolt is a plain head and shank with fewer triangles, the crane stands on the floor")
+def import_leave_out(ctx):
+    from ..blender import build, import_settings as settings, place
+    from ..core import import_options as IO
+    from ..importer import step_meta, step_reader
+    t0 = time.time()
+    scan = step_meta.scan(CRANE_A)
+    ctx.metric("scan", time.time() - t0, "s")
+    rows = scan.get("tree") or []
+    _check(len(rows) >= 3 and IO.fastener_copies(scan) == 8,
+           f"the scan found {len(rows)} sub-assemblies and {IO.fastener_copies(scan)} bolts (3 and 8 expected)")
+
+    def window(**kw):
+        data = settings.defaults()
+        data.update(picked=[], paint_look_changed=False, **kw)
+        data["leave"] = settings.leave_of(data)
+        settings.PENDING[settings.path_key(CRANE_A)] = data
+
+    def bolts(scene):
+        return [o for o in build.iter_parts(scene) if step_reader.is_standard_part(o.get(build.PROP_NAME, ""))]
+
+    window(fasteners="LEAVE", min_mm=260.0)
+    t1 = time.time()
+    scene = ctx.fresh(CRANE_A)
+    ctx.metric("import with parts left out", time.time() - t1, "s")
+    names = [o.get(build.PROP_NAME, "") for o in build.iter_parts(scene)]
+    _check(not bolts(scene) and not any("LUFF.PIN" in n for n in names),
+           f"left-out parts came in: {[n for n in names if 'ISO' in n or 'LUFF' in n]}")
+    lines = [ln.text for ln in scene.fresing.report_left]
+    _check(any("bolts, nuts and washers" in t for t in lines) and any("smaller than 260 mm" in t for t in lines),
+           f"the import report says {lines}")
+    root = build.model_roots(scene)[0]
+    window()
+    import bpy
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft", update_root=root.name)
+    _check(res == {"FINISHED"}, f"the model update returned {res}: {scene.fresing.last_message}")
+    s = scene.fresing
+    _check(len(s.report_new) == 10 and len(s.report_missing) == 0,
+           f"the update brought back {len(s.report_new)} new parts (10 expected), {len(s.report_missing)} missing")
+    full = sum(len(o.data.polygons) for o in bolts(scene))
+    window(fasteners="SIMPLE", floor=True)
+    scene = ctx.fresh(CRANE_A)
+    simple = sum(len(o.data.polygons) for o in bolts(scene))
+    _check(len(bolts(scene)) == 8 and simple < full, f"8 simple bolts expected: {len(bolts(scene))}, {simple} "
+                                                     f"triangles against {full}")
+    low = place.lowest_z(scene, [build.model_roots(scene)[0]])
+    _check(abs(low) < 1e-4, f"the crane's lowest point is {low * 1000:.2f} mm off the floor")
+    ctx.metric("bolt triangles", simple, "")
+    return (f"{len(rows)} sub-assemblies, 8 bolts found; 10 parts left out and brought back; simple bolts {simple} "
+            f"triangles instead of {full}; on the floor")
+
+
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",
       what="The crane turned to Y up and back after its import: a joint and a built animation give the same motion")
 def import_up_axis(ctx):
