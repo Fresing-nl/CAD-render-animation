@@ -4921,8 +4921,9 @@ photos it wants. Fresing Render bakes the light of every moment with Cycles – 
 lamps that are on, the snow of that season – and saves it all in one **bake package**. House Planner opens that
 package and shows the baked light at once, also on a phone, and switching between the moments is instant.
 
-The example below is the made-up sample house that comes with the app (`sample-house.hpscene` in the app's data
-folder): two storeys, a stair, a window, a table under a ceiling lamp, a terrace, four moments in summer and winter.
+The example below is the made-up example house that comes with the app (`example-house.hpscene` in the app's data
+folder): three storeys, a gable roof with windows and doors, furnished rooms, a terrace and a planted garden, six
+moments in summer and winter. (The small brick-box `sample-house.hpscene` is kept for the tests.)
 
 1. In House Planner: **Export to Fresing Render**. It saves a `.hpscene` file.
 2. In Fresing Render: **File > Import House Planner scene…** (in Full access: File > Import > House Planner scene

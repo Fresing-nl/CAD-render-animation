@@ -4716,26 +4716,20 @@ def _check_storm(scene):
 HOUSE_MOMENT = "summer-evening"
 
 
-@tour_set("house", "House from House Planner", "sample-house.hpscene", added="0.2.92", changed="0.2.270")
+@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.293")
 def build_house(b: Build):
-    """The made-up sample house: imported, one moment baked small (the package next to the tour), the evening
-    shown in the view from the recipe's garden camera."""
+    """The made-up example house (task 0413: three storeys, 5.9 MB; before it the brick box): imported and shown on the summer evening in the view
+    from the recipe's camera. Not baked here (task 0413: baking the 5.9 MB house made the stop ~80 s longer; the bake
+    is tested by the PC check's house lines and tests/test_house_blender.py)."""
     import shutil
 
     import bpy
 
     from . import house_bake, house_import
     sc = b.scene
-    src = b.file("sample-house.hpscene")
-    shutil.copyfile(os.path.join(DATA, "sample-house.hpscene"), src)
+    src = b.file("example-house.hpscene")
+    shutil.copyfile(os.path.join(DATA, "example-house.hpscene"), src)
     house = house_import.import_scene(sc, src)["house"]
-    path = b.file("sample-house.hpbake")
-    out = house_bake.HouseBake(sc, path, moments=[house.recipe.moments[0].id], photos=False, videos=False,
-                               samples=4).run()
-    h = house_import.settings(sc)
-    h.last_bake, h.last_seconds = out["path"], float(out["seconds"])
-    h.last_problems = "\n".join(out["problems"])
-    h.last_text = f"1 moment baked in {out['seconds'] / 60:.1f} min (tour: 4 samples)"
     cam = house.recipe.cameras.get("garden-view") or next(iter(house.recipe.cameras.values()))
     data = bpy.data.cameras.new("Tour garden")
     data.sensor_fit = "VERTICAL"
@@ -4760,10 +4754,8 @@ def _check_house(scene):
     el, az = hs.sun_angles(m.direction)
     got = house_import._angle(el, az, _channel(scene, "sun_el"), _channel(scene, "sun_az"))
     _check(got < 0.5, f"the sky's sun is {got:.1f}° from House Planner's evening sun")
-    _check(bool(h.last_bake) and os.path.exists(h.last_bake), "the bake package next to the tour is missing")
-    bad = hs.structure_problems(h.last_bake, house)
-    _check(not bad, "the bake package is not right: " + "; ".join(bad[:2]))
-    return f"evening sun {el:.1f}° high; package {os.path.getsize(h.last_bake) / 1024:.0f} KB"
+    _check(len(house.recipe.moments) == 6, f"the example house has {len(house.recipe.moments)} moments, not 6")
+    return f"evening sun {el:.1f}° high; {len(house.recipe.moments)} moments"
 
 
 # ----- a mesh model (task 0117) -----
@@ -6444,12 +6436,11 @@ def _check_toolbox(scene):
 
 
 stop("house", OUT, "house", "House from House Planner",
-     "The made-up sample house from House Planner on a summer evening: a low sun from the north-west, long warm "
-     "shadows across the plot, the terrace in front. 5 Scene & Render > House from House Planner lists the seasons "
-     "and moments (Preview shows each one) and the bake of the summer morning this tour made (Show in folder: "
-     "sample-house.hpbake next to the tour, for House Planner).",
+     "The made-up example house from House Planner (three storeys, a gable roof, a terrace and a planted garden) on a "
+     "summer evening: a low sun, long warm shadows across the plot. 5 Scene & Render > House from House Planner lists the seasons "
+     "and moments (Preview shows each one). The tour does not bake this house: that takes minutes.",
      where="File > Import House Planner scene (Full access: File > Import > …); 5 Scene & Render > House from House Planner", since="0.2.92",
-     check=_check_house, changed="0.2.152")
+     check=_check_house, changed="0.2.293")
 stop("house_toolbox", OUT, "house", "A house arrives by itself",
      "A house sent from House Planner waits at the top of 5 Scene & Render > House from House Planner: \"From House "
      "Planner: Sample house – test tour\" with Bake now and Not now. Press Bake now: a scene \"House – Sample house – "
