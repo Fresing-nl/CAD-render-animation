@@ -1257,7 +1257,7 @@ def _expected_steps(sc, LP, animation):
             continue
         label = animation.block_label(b, sc)
         assert label.startswith(LP.PREFIX)
-        label = re.sub(r"\s+\d+\s*/\s*\d+$", "", label[len(LP.PREFIX):])
+        label = re.sub(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$", "", label[len(LP.PREFIX):])
         ends[label] = max(ends.get(label, 0.0), animation.block_end(b))
     return a, sorted(ends.items(), key=lambda kv: kv[1])
 
@@ -1287,7 +1287,7 @@ def test_app_4_steps_are_the_pick_and_the_end_of_each_step(app, checked):
     for s, (label, end) in zip(st[1:], exp):
         vals = at(s.frame)
         for b in a.blocks:
-            lab = re.sub(r"\s+\d+\s*/\s*\d+$", "", animation.block_label(b, sc)[len(LP.PREFIX):])
+            lab = re.sub(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$", "", animation.block_label(b, sc)[len(LP.PREFIX):])
             if lab != label or animation.block_end(b) < end - 1e-6:
                 continue
             name = b.joint[len(pre):]
