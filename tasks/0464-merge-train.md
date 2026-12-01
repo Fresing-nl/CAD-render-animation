@@ -79,13 +79,15 @@ report).
 
 **Chat / date:** Claude Code on the web (worker), 30 Nov 2026. No subagents.
 
-**Batches so far**
+**Batches** (0413 and 0442 came back green after their paste lines and went in batch 5; 0412 is batch 6)
 
 | Batch | Tasks | Full run | Catch-up | Release | Minutes (push → main) |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0433, 0408, 0410, 0420, 0426, 0399, 0437 | 46437363390 green (204 min at 2–4 jobs at once; 1 re-run of the known flake) | 46505775710 green (full: main brought 0425's `props.py`; 32 min) | 0.2.303, docs run 46511559139 | ~6 h (most of it waiting: runners, then 0425's and 0432's own claims) |
 | 2 | 0358, 0381a, 0427, 0431, 0430 | 46481893248 green | 46511800890 green (full, see 3.; 30 min) | 0.2.304, docs run 46517649279 | ~2.5 h (full run while batch 1 waited for the claim) |
 | 3 | 0423, 0429, 0444 | 46517597209 green (1 re-run of the flake) | 46534153810 green (full: main brought 0340; 28 min) | 0.2.306 | ~3 h (0340 took 0.2.305 between) |
+| 4 | 0359 | 46535874364 green (223 min at work-in-progress width) | 46566057821 green (catch-up, 17 jobs, 33 min) | 0.2.307, reuse run 46570218379 | ~4.5 h |
+| 5 | 0413, 0442 (back from their sessions) | 46557684517 green (39 min) | 46570410709 green (catch-up, 16 jobs, 29 min) | 0.2.308 | ~3 h (full run while batch 4 ran) |
 
 **What I settled** (counts and marks only, no code of a task): `tests/data/compat/fields.json` – FRCnc.spindle_runup
 (choice), fr_runup_v (derived), fr_learn_more (name), fr_sht (derived) – 0433 / 0420 / 0432 branched before 0416a's
@@ -105,6 +107,12 @@ limit (run 46434454320): `full_run_warnings` → `catchup_decision` → `stamps_
 files (the test STEP files) with `difflib`, which is quadratic. `stamps_only` now pairs the lines by their place (a
 stamp adds or takes no line: same answer, linear); `tests/test_ci_precheck_0464.py`. Batch precheck: hang → 0.8 min.
 Without it every batch push would hang.
+
+Batch 4: 0359's merge on main (0340, 0444) – both sides added: `form_window.py` WINDOWS (0340's `import_settings`, 0359's
+`assets_use_new`), the guide (0358's pack sections, 0359's "Use the new Fresing looks"), counts (178 / 135 / tour 135,
+`uselooks` 21); 0359's three `since="0.2.299"` → 0.2.307. Batch 5: 0413's `house` set and stop `changed=` → 0.2.308.
+Batches 4 and 5 were built on the previous batch's `[full run]` commit while `main` brought no code: their catch-ups
+were real catch-ups (16–17 jobs), unlike batch 2's.
 
 **2. Left the train / not taken:**
 - **0425, 0432, 0438** merged by their own sessions (they took the claim themselves; 0438 with no version).
