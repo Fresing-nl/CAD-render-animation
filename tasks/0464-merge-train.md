@@ -85,12 +85,20 @@ report).
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0433, 0408, 0410, 0420, 0426, 0399, 0437 | 46437363390 green (204 min at 2–4 jobs at once; 1 re-run of the known flake) | 46505775710 green (full: main brought 0425's `props.py`; 32 min) | 0.2.303, docs run 46511559139 | ~6 h (most of it waiting: runners, then 0425's and 0432's own claims) |
 | 2 | 0358, 0381a, 0427, 0431, 0430 | 46481893248 green | 46511800890 green (full, see 3.; 30 min) | 0.2.304, docs run 46517649279 | ~2.5 h (full run while batch 1 waited for the claim) |
+| 3 | 0423, 0429, 0444 | 46517597209 green (1 re-run of the flake) | 46534153810 green (full: main brought 0340; 28 min) | 0.2.306 | ~3 h (0340 took 0.2.305 between) |
 
 **What I settled** (counts and marks only, no code of a task): `tests/data/compat/fields.json` – FRCnc.spindle_runup
 (choice), fr_runup_v (derived), fr_learn_more (name), fr_sht (derived) – 0433 / 0420 / 0432 branched before 0416a's
 list; `MIN_LINES_FULL` 175 (batch 2) and 176 (batch 3); `MIN_CHECKS` keeps main's `projectlock` 19 and 0444's new
 `renderstop` 27; the test tour sets on the test mill's new STEP (0399) `changed="0.2.303"`, `crane` `changed="0.2.304"`.
 `tools/ci_precheck.py` in batch 2 keeps both sides: 0358's `check_pin` and the fix below (lead's note).
+Batch 3's merge of main (0340): `tools/ci_real_app.py` GROUPS keeps 0340's `importsettings` and 0444's `renderstop`;
+**`tests/test_learning.py` `test_new_since_lists_only_teachable_functions_that_came_after`: both tasks had replaced the
+same assertion for the same reason (a first-version function improved later) – I kept both sides' assertions** (strictly
+an edited line on both sides; both hold, 23 passed). Stamps: 0444's function `changed=` and PC-check line → 0.2.306;
+**0358's three `since="0.2.295"` (function, PC-check line, tour stop) → 0.2.304** (its report's note: the train had not
+raised them, so What's new missed the pack update for 0.2.295–0.2.303 users). 0444's report is empty (What changed);
+the CHANGELOG paragraph is from its commits and brief.
 
 **1. One fix outside the brief (CI tool, flagged for the lead):** the first batch push's precheck ran past its 10-min
 limit (run 46434454320): `full_run_warnings` → `catchup_decision` → `stamps_only` compared the merged tasks' big changed
