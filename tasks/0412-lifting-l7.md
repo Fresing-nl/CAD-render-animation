@@ -1,6 +1,6 @@
 # 0412 – Lifting L7: the printed plan as a PDF, 2D drawings with measurements per step, DXF export
 
-**Who:** worker (web, branch `claude/clever-edison-tuovwz`) · **Status:** running (29 Nov); **`lifting_zones.py`, `core/lifting_zones.py` and `lifting_path.py`
+**Who:** worker (web, branch `claude/clever-edison-tuovwz`) · **Status:** green on its branch (30 Nov), merges with the merge train 0464 (batch 4); **`lifting_zones.py`, `core/lifting_zones.py` and `lifting_path.py`
 only after 0381a has merged** (update your branch to `main` first) · **Branch:** `task/0412-lifting-l7`
 **Started by:** lead, 29 Nov 2026 (Lifting lane plan: L6 → **L7 printed plan + 2D drawings with measurements per step
 (radius, tip height, hook height, tail swing, outrigger pads) + DXF export** (owner 18 Nov) → L8 → L9 → 0211; 0349's
@@ -47,11 +47,11 @@ TASKS.md; the existing **Plan sheet…** (`lifting_zones.py`) and `core/keys.py`
 
 ## Done when
 
-- [ ] Every point done or a report line saying why (no silent drops)
-- [ ] The independent tester's tests (from this brief) pass; full suite green (also on GitHub)
-- [ ] Sample sheet PDF and DXF of a test crane lift in `tasks/img/0412_*` (small)
+- [x] Every point done or a report line saying why (no silent drops)
+- [x] The independent tester's tests (from this brief) pass; full suite green (also on GitHub)
+- [x] Sample sheet PDF and DXF of a test crane lift in `tasks/img/0412_*` (small)
 - [ ] Report filled in (Open points for L8 and 0211; Owner's check: open the DXF in Inventor), merged with the version
-      claim, released
+      claim, released – report done; the merge, version and release go with the merge train 0464 (owner 30 Nov)
 
 **Running beside it (29 Nov 22:3x – check `git branch -r` and `tasks/MERGING.md` first; a task below that has merged
 frees its files):** **0357** assets P3 (`ui_settings.py`, `prefs.py`, `assets.py`, `ops_assets.py`, `ui_assets.py`,
@@ -109,7 +109,8 @@ Independent tester (subagent, did not write the code): tests from the brief in `
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web (branch `claude/clever-edison-tuovwz`), 29 Nov 2026.
+**Chat / date:** Claude Code on the web (branch `claude/clever-edison-tuovwz`), 29–30 Nov 2026. Merged `main` 0.2.304
+(with 0381a) on 30 Nov; not merged to `main` by this session – the merge train 0464 takes it (owner 30 Nov).
 
 **What changed:**
 - **Plan sheet (PDF)** – a **direct PDF**, no new library and no browser: an own small PDF writer (`core/pdf.py`:
@@ -139,8 +140,12 @@ Independent tester (subagent, did not write the code): tests from the brief in `
   are where programs differ; lines, closed polylines, circles, text, SOLID arrow heads only. mm, `$INSUNITS` 4; layers
   CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS + **PATH** (hook path, reach rings) and **NOTES** (labels, ground
   line, north arrow, title). A new export replaces only the earlier export's drawings in the folder.
-- **3D view**: Clearance & zones > **Outlines from above** (`show_outlines`) draws the crane's, the load's and the
-  obstacles' plan outlines on the ground (same data as the plan view; `lifting_plan.live_outlines`).
+- **3D view** (after 0381a, 30 Nov): Clearance & zones > **Outlines from above** (`show_outlines`) draws the crane's
+  (blue), the load's (orange) and the obstacles' (grey) plan outlines on the ground (same data as the plan view;
+  `lifting_plan.live_outlines`, worked out at most every 0.2 s and only on a change; `lifting_zones._draw`). Parts are
+  read with `logic.world` (0381a), so a part disabled in viewports sits right.
+- Saved fields (0416a): `FRLifting.sheet_paper`, `FRLifting.show_outlines` marked "choice", `fr_how_lifting_plan`
+  "name", the tour's `fr_tour_plan_` folder "derived" in `tests/data/compat/fields.json`.
 - Function list: `lifting.sheet` (changed), `lifting.drawings`, `lifting.outlines` (new); tour stop
   `lifting_plan` "Lifting: plan and drawings" in the lifting set; PC-check line `lifting.plan`; guide section
   "Plan and drawings" with a step page and the DXF in LibreCAD; THIRD-PARTY-NOTICES: the Helvetica widths.
@@ -159,6 +164,13 @@ Independent tester (subagent, did not write the code): tests from the brief in `
   characters.
 - Times (PC check `lifting.plan`, web machine): plan sheet 6 pages 0.5–0.7 s, 10 DXF files 0.5–0.7 s; whole line 5.4 s.
 - Tour stop `lifting_plan` and the lifting set's other stops pass (`tests/test_tour_lifting.py`).
+- After merging 0.2.304 (30 Nov): the lifting tests (`test_lifting_plan_app`, `test_lifting_zones_app`,
+  `test_lifting_drawing`, `test_lifting_drawing_independent`: 116 passed, 2.9 min), `test_tour_lifting`,
+  `test_tour_versions`, `test_places`, `test_functions` (56 passed), `test_compat_fields` + `test_tree_maps` (30 passed),
+  the precheck locally; then the `[full run]` on GitHub (below).
+- Samples: `tasks/img/0412_sample_plan_sheet.pdf` (65 KB, 6 pages, AT-40 lifting the pump skid past a wall) and
+  `tasks/img/0412_sample_pick_plan_view.dxf` (76 KB, the pick's plan view). The guide's `lifting_plan_sheet.png` made
+  again with the final code (the old one showed the rigging as "builtin:CH8-2L-10").
 
 **Open points / follow-up tasks:**
 1. **L8**: forklifts, gantry / overhead cranes, telehandlers – their own drawing kinds (a forklift's load centre
@@ -173,6 +185,14 @@ Independent tester (subagent, did not write the code): tests from the brief in `
 5. Adobe's AFM notice for the Helvetica widths not checked at adobe.com (THIRD-PARTY-NOTICES "Needs the owner" 9).
 6. The range diagram of the HTML sheet is not in the PDF (the side view replaces it); add it to page 1 if supervisors
    ask for it.
+7. **For the merge train:** the version stamps of this task still read `0.2.293` (the placeholder from the start) and
+   need the batch's version: `core/functions.py` `lifting.sheet` `changed=`, `lifting.drawings` / `lifting.outlines`
+   `since=`; `pccheck/checks.py` line `lifting.plan`; `tour.py` stop `lifting_plan` `since=` and the set `lifting`
+   `changed=` (now 0.2.301, from another task), then `python3 tools/tour_versions.py --record`. CHANGELOG lines: the
+   plan sheet as a PDF (A4 / A3, a page per step with two measured views, title block with "Checked by"), the DXF
+   drawings for CAD, the outlines from above in the 3D view.
+8. 0424 (clearance only against real obstacles) changes what the drawings call an obstacle – it reads
+   `lifting_zones.clearance_for`, which the drawings use as they are.
 
 **Owner's check:**
 1. Update, open a project with a crane and a load (or Help > Make test tour project, set "Lifting plan").
@@ -185,4 +205,12 @@ Independent tester (subagent, did not write the code): tests from the brief in `
    (e.g. "spread 7 900 mm") measures the same with Inventor's own measure tool. Tell the lead if Inventor or AutoCAD
    (DWG TrueView) refuses the file or shows the wrong size.
 
-**Runs:** (filled in at the end)
+**Runs:** 2 full runs. Before them only `[skip ci]` pushes while building (no runs). Run 46530163160 (`[full run]`
+after merging 0.2.304): red only in suite 6 – 7 of the independent tester's 101 tests called `pdftoppm`, which GitHub's
+Linux runners do not have (on the web machine it is there, so they passed here); they now check the pages' drawing
+commands themselves when it is missing. Run 46552232362 (`[full run]`): **green**, 30 jobs, 38.2 min. Then this report
+with the samples and the guide's sheet picture made again (a docs run). No claim, no version: the merge train 0464
+takes the branch (owner 30 Nov).
+
+**Subagents:** one – the independent tester (wrote `tests/test_lifting_drawing_independent.py` from the brief, did not
+write the code; 6 faults found, fixed by me, all 101 pass). No other helpers.
