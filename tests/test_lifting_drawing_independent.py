@@ -1081,9 +1081,46 @@ def test_pdf_empty_sheet_and_no_steps():
     _render(data, 1)
 
 
+_OPS = {b"q", b"Q", b"cm", b"w", b"J", b"j", b"d", b"RG", b"rg", b"G", b"g", b"m", b"l", b"c", b"h", b"re", b"S",
+        b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"n", b"W", b"W*", b"BT", b"ET", b"Tf", b"Td", b"TD", b"Tm", b"Tj",
+        b"TJ", b"TL", b"Tc", b"Tw", b"Tz", b"T*", b"'", b'"', b"Do", b"gs", b"M", b"i", b"ri", b"Ts", b"Tr"}
+
+
+def _check_content(data: bytes, pages: int):
+    """Without pdftoppm (GitHub's runners): every page's drawing commands read as a PDF reader would read them –
+    numbers finite, strings closed, only known operators, q/Q and BT/ET balanced (task 0412)."""
+    d = _check_pdf_structure(data)
+    assert len(d["pages"]) == pages, (len(d["pages"]), pages)
+    streams = [zlib.decompress(m.group(2)) for m in
+               re.finditer(rb"\d+ 0 obj\s*<<((?:(?!endobj).)*?)>>\s*stream\r?\n(.*?)\r?\nendstream", data, re.S)
+               if m.group(2)[:1] == b"x" and b"/Image" not in m.group(1)]       # the pages' drawing, not pictures
+    assert len(streams) >= pages
+    tok = re.compile(rb"\s*(?:(\((?:\\.|[^\\)])*\))|(/[^\s/\[\]()<>]+)|([-+]?(?:\d+\.?\d*|\.\d+))|(\[|\])|([A-Za-z*'\"]+))",
+                     re.S)
+    for st in streams:
+        q = bt = 0
+        pos = 0
+        while pos < len(st):
+            if st[pos:].strip() == b"":
+                break
+            m = tok.match(st, pos)
+            assert m and m.end() > pos, st[pos:pos + 40]
+            pos = m.end()
+            num, op = m.group(3), m.group(5)
+            if num is not None:
+                assert math.isfinite(float(num)), num
+            if op is not None:
+                assert op in _OPS, op
+                q += {b"q": 1, b"Q": -1}.get(op, 0)
+                bt += {b"BT": 1, b"ET": -1}.get(op, 0)
+                assert q >= 0 and bt in (0, 1), (op, q, bt)
+        assert q == 0 and bt == 0, (q, bt)
+
+
 def _render(data: bytes, pages: int):
-    if PDFTOPPM is None:
-        pytest.fail("pdftoppm is not installed")
+    if PDFTOPPM is None:                     # GitHub's runners have no poppler: read the drawing commands instead
+        _check_content(data, pages)
+        return
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "x.pdf")
