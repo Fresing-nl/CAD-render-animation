@@ -58,6 +58,20 @@ def running() -> bool:
     return proc is not None and proc.poll() is None
 
 
+def wait_stopped(limit: float | None = None) -> bool:
+    """Task 0426 (hunt 10 row 24): Make it right after Cancel waits for the stop – the build's own, or the forced one at
+    ``CANCEL_WAIT`` – instead of refusing. True when nothing of the last build runs any more."""
+    limit = CANCEL_WAIT + 6.0 if limit is None else limit
+    t0 = time.time()
+    while running() and time.time() - t0 < limit:
+        try:
+            end_step()
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.1)
+    return not running()
+
+
 def progress_text() -> str:
     if not running():
         return ""
@@ -192,6 +206,8 @@ class FRESING_OT_demo_make(bpy.types.Operator):
                 self.report({"ERROR"}, why)
                 return {"CANCELLED"}
         kit_title = title if info is not None else ""
+        if (_BUILD.get("cancel_at") or _BUILD.get("ended_at")) and not (self.in_place or bpy.app.background):
+            wait_stopped()                           # Cancel was pressed a moment ago: the stop is waited for
         if _BUILD.get("proc") is not None and not (self.in_place or bpy.app.background) and end_step():
             wrap_up(context, self.report)            # the last build ended, nobody has said so yet (task 0371)
         if running() and not (self.in_place or bpy.app.background):

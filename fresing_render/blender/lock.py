@@ -57,6 +57,8 @@ MESSAGE = "Client view: the project is locked against changes. Workspace > Full 
 # fresing operators that still work in the Client view: looking, importing, rendering – nothing that edits the model
 ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
+    "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
+    "fresing.import_row_pick",
     "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.light_look", "fresing.pick_hdri",
     "fresing.camera_activate", "fresing.shot_apply",
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
@@ -85,6 +87,7 @@ ALLOWED = {
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
+    "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
@@ -277,6 +280,9 @@ def hold() -> int:
     return _hold()
 
 
+LAST_PICK = [""]             # task 0421 (hunt 10 row 8): the part a click in the Client view picked (then taken back)
+
+
 def _hold() -> int:
     n = 0
     for ob in _clickable():
@@ -295,6 +301,9 @@ def _hold() -> int:
             except (RuntimeError, AttributeError):
                 continue
             picked = [ob for ob in picked if ob is not None]     # a view layer read inside a load handler can hold
+            clicked = active if active is not None else (picked[0] if picked else None)
+            if clicked is not None and clicked.get("fr_kind") in ("part", "assembly"):
+                LAST_PICK[0] = clicked.name          # task 0421: Measure's size of the part last clicked
             for ob in picked:                                  # an empty entry (finding 7 of task 0062)
                 try:
                     ob.select_set(False, view_layer=vl)
@@ -478,7 +487,11 @@ def _file_menu(on: bool) -> None:
 # task 0227: X and Delete with any modifier – Shift+X / Shift+Delete is Blender's "Delete globally"
 _KEYS = (("Object Mode", "EMPTY", "DEL", {"any": True}), ("Object Mode", "EMPTY", "X", {"any": True}),
          ("Object Non-modal", "EMPTY", "TAB", {}), ("Outliner", "OUTLINER", "DEL", {"any": True}),
-         ("Outliner", "OUTLINER", "X", {"any": True}), ("Window", "EMPTY", "S", {"ctrl": True, "shift": True}))
+         ("Outliner", "OUTLINER", "X", {"any": True}), ("Window", "EMPTY", "S", {"ctrl": True, "shift": True}),
+         # task 0421 (hunt 10 row 13): T and N hide the left panel (Play) and show the side panel, Ctrl+Space fills the
+         # window with one area (the timeline gone) – the Client view's window stays as the app laid it out
+         ("3D View Generic", "VIEW_3D", "T", {}), ("3D View Generic", "VIEW_3D", "N", {}),
+         ("Screen", "EMPTY", "SPACE", {"ctrl": True}))
 
 
 # ---------------------------------------------------------------------------
@@ -495,8 +508,10 @@ def keys_quiet() -> bool:
     return _SHOWN[0] is False
 
 
-# (keymap, space, key, modifiers, what it is in Blender) – swallowed outside Full access. H / Alt+H / Shift+H, A,
-# G / R / S, Home, the numpad, Z, Space, Ctrl+Space, Ctrl+Z, N, F11, Ctrl+S / Ctrl+O stay Blender's.
+# (keymap, space, key, modifiers, what it is in Blender) – swallowed outside Full access. A, G / R / S, Home, the
+# numpad, Z, Ctrl+Z, Ctrl+S / Ctrl+O stay Blender's; H / Alt+H / Shift+H, Space, Ctrl+Space, T, N and F11 too, except
+# in the Client view (``CLIENT_APP_KEYS`` and ``_KEYS``, task 0421).
+SHIFT_F = ("F1", "F2", "F3", "F4", "F6", "F7", "F8", "F9", "F10", "F11", "F12")   # Shift+F5 = the 3D view: kept
 BLENDER_KEYS = (
     ("Object Non-modal", "EMPTY", "TAB", {}, "Edit Mode"),
     ("Object Non-modal", "EMPTY", "TAB", {"ctrl": True}, "mode menu"),
@@ -527,6 +542,15 @@ BLENDER_KEYS = (
     # Info – so in the Client view it added a cube to the locked project; outside Full access it is off (the quiet
     # Edit menu leaves it out too)
     ("Window", "EMPTY", "F3", {}, "Menu Search"),
+    # task 0421 (hunt 10 rows 13, 20; the lead's choice 30 Nov): the main view stays the 3D view – Shift+F1 … F12 turn
+    # it into another of Blender's editors (Python console, Properties, Text editor, Dope Sheet …) with no way back in
+    # the app; Shift+F5 (the 3D view) stays. Ctrl+G added an empty collection to the locked project, Ctrl+L and
+    # Shift+S open Blender's menus, F9 Blender's "Adjust Last Operation"
+    *(("Window", "EMPTY", k, {"shift": True}, "another Blender editor") for k in SHIFT_F),
+    ("Object Mode", "EMPTY", "G", {"ctrl": True}, "new collection"),
+    ("Object Mode", "EMPTY", "L", {"ctrl": True}, "link / copy data"),
+    ("3D View", "VIEW_3D", "S", {"shift": True}, "snap menu"),
+    ("Screen", "EMPTY", "F9", {}, "Adjust Last Operation"),
     ("Outliner", "OUTLINER", "X", {"any": True}, "delete"),
     ("Outliner", "OUTLINER", "DEL", {"any": True}, "delete"),
 )
@@ -550,6 +574,18 @@ APP_KEYS = (("Screen", "EMPTY", "F12", {}, "fresing.key_render", {"animation": F
             # Alt+M = Measure everywhere (Blender has nothing on Alt+M in Object Mode)
             ("Object Mode", "EMPTY", "M", {}, "fresing.measure_key", {}),
             ("Object Mode", "EMPTY", "M", {"alt": True}, "fresing.measure", {}))
+
+
+# task 0421: keys that are the app's in the Client view only; elsewhere their poll is False and Blender's key runs.
+# H / Shift+H / Alt+H = the right-click menu's Hide / Show only this / Show all on the part under the mouse (in the
+# view only); Space while a lead motion has set the Build aside = Back to start, then play; F11 before any render in
+# this session says so (Blender's opened an empty picture window)
+CLIENT_APP_KEYS = (("Object Mode", "EMPTY", "H", {}, "fresing.cv_hide_key", {"mode": "HIDE"}),
+                   ("Object Mode", "EMPTY", "H", {"shift": True}, "fresing.cv_hide_key", {"mode": "ONLY"}),
+                   ("Object Mode", "EMPTY", "H", {"alt": True}, "fresing.cv_hide_key", {"mode": "ALL"}),
+                   ("Frames", "EMPTY", "SPACE", {}, "fresing.space_key", {}),
+                   ("Screen", "EMPTY", "F11", {}, "fresing.key_last_render", {}))
+RENDERED = [False]           # task 0421: a render finished in this session (F11 has a picture to show)
 
 
 def key_label(key: str, mods: dict) -> str:
@@ -579,7 +615,7 @@ class FRESING_OT_client_locked(bpy.types.Operator):
 
 class FRESING_OT_blender_key(bpy.types.Operator):
     """That is one of Blender's own keys (delete, duplicate, join, parent, apply, add, modes, keyframes, rename,
-    Preferences): outside Full access it does nothing, so no part is lost or changed by accident. Fresing > Show all of Blender gives you
+    Preferences, Blender's other editors and menus): outside Full access it does nothing, so no part is lost or changed by accident. Fresing > Show all of Blender gives you
     Blender's keys"""
 
     bl_idname = "fresing.blender_key"
@@ -648,6 +684,61 @@ class FRESING_OT_key_render(bpy.types.Operator):
             res = bpy.ops.fresing.render("INVOKE_DEFAULT")
             return {"FINISHED"} if res & {"FINISHED", "RUNNING_MODAL"} else {"CANCELLED"}
         return render_animation(self, context)
+
+
+class FRESING_OT_space_key(bpy.types.Operator):
+    """Space in the Client view while a lead motion has set the built animation aside: Back to start (the animation
+    comes back), then it plays – Blender's Space alone ran the playhead with nothing moving. Otherwise Space is
+    Blender's play / pause"""
+
+    bl_idname = "fresing.space_key"
+    bl_label = "Back to start and play"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        scene = getattr(context, "scene", None)
+        if not ON[0] or scene is None or getattr(scene, "fresing", None) is None:
+            return False
+        from . import lead_motions
+        return lead_motions.set_aside(scene)
+
+    def execute(self, context):
+        from . import animation, lead_motions
+        scene = context.scene
+        res = bpy.ops.fresing.lead_back_to_start("EXEC_DEFAULT")
+        if "FINISHED" not in res:                  # no lead motion left: put the Build back all the same
+            lead_motions.rebuild(scene)
+        screen = getattr(context, "screen", None)
+        if animation.has_keys(scene) and screen is not None and not screen.is_animation_playing:
+            scene.frame_set(scene.frame_start)
+            try:
+                bpy.ops.screen.animation_play()
+            except RuntimeError:
+                pass
+        return {"FINISHED"}
+
+
+class FRESING_OT_key_last_render(bpy.types.Operator):
+    """F11 before anything was rendered in this session (outside Full access): says so – Blender's F11 opened an empty
+    picture window. After a render F11 shows the last picture, as Render > View Last Render"""
+
+    bl_idname = "fresing.key_last_render"
+    bl_label = "View Last Render"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return keys_quiet() and not RENDERED[0]
+
+    def execute(self, context):
+        LAST_KEY[0] = "F11"
+        self.report({"INFO"}, "No picture yet in this session: F12 renders one")
+        return {"FINISHED"}
+
+
+def _on_render_done(*_args) -> None:
+    RENDERED[0] = True
 
 
 def render_animation(op, context) -> set:
@@ -722,6 +813,7 @@ def _wanted() -> list:
             for n, sp, k, m, _what in BLENDER_KEYS
             if not any(core_keys.same((k, m), x) for x in mine) or n in ("Outliner", "User Interface")]
     out += app_keys(changes)
+    out += [(n, sp, k, dict(m), op, dict(p)) for n, sp, k, m, op, p in CLIENT_APP_KEYS]
     return out
 
 
@@ -744,7 +836,8 @@ def _add_keys() -> None:
     _remove_keys()
     for name, space, key, mods, idname, props in wanted:
         km = kc.keymaps.new(name=name, space_type=space)
-        kmi = km.keymap_items.new(idname, key, "PRESS", **mods)
+        # "Frames" (Space) is looked at before the other keymaps; head = before Blender's own Space there
+        kmi = km.keymap_items.new(idname, key, "PRESS", head=name == "Frames", **mods)
         for k, v in props.items():
             setattr(kmi.properties, k, v)
         _KEYMAPS.append((km, kmi))
@@ -798,6 +891,7 @@ def apply(scene, on: bool) -> None:
             ON[0] = True
             _lock_all()
             _hold()                          # task 0227: an object that kept the mark but lost hide_select
+            LAST_PICK[0] = ""                # what was selected before the lock is no click in the Client view
             if not bpy.app.background:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
         else:
@@ -883,12 +977,15 @@ def blender_ui(on: bool, toolbar: bool = False) -> None:
             print("Fresing Render: keys / right-click menu not switched:", exc)
 
 
-CLASSES = (FRESING_OT_client_locked, FRESING_OT_blender_key, FRESING_OT_key_render)
+CLASSES = (FRESING_OT_client_locked, FRESING_OT_blender_key, FRESING_OT_key_render, FRESING_OT_space_key,
+           FRESING_OT_key_last_render)
 
 
 def register() -> None:
     if _after_change not in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.append(_after_change)
+    if _on_render_done not in bpy.app.handlers.render_complete:
+        bpy.app.handlers.render_complete.append(_on_render_done)
     if not bpy.app.background:
         _add_keys()
 
@@ -896,6 +993,8 @@ def register() -> None:
 def unregister() -> None:
     while _after_change in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.remove(_after_change)
+    while _on_render_done in bpy.app.handlers.render_complete:
+        bpy.app.handlers.render_complete.remove(_on_render_done)
     _remove_keys()
     ON[0] = False
     _stop_guard()

@@ -731,6 +731,9 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
     clock.lap("build new")
     st = _State(old_root, new_root, before)
     st.clock = clock
+    from . import import_settings                # task 0340: the old model's import settings, read while it is there
+    st.import_old = import_settings.stored_dict(old_root)
+    st.cache_dir = cache_dir
     from . import vessel_motion
     with vessel_motion.at_rest(scene):           # task 0085: joints are rebuilt from world places on a still sea
         try:
@@ -1089,8 +1092,17 @@ def _carry_over(context, st) -> dict:
     from . import welds                          # task 0319: welds find their faces again on the new parts
     weld_notes, st.welds_undo = welds.carry_over(scene, [(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"])
     from . import weld_cad                       # task 0323: welds from the CAD file follow the new model's beads
-    cad_notes, cad_undo = weld_cad.carry_over(scene, [(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"],
-                                              new_root)
+    from . import import_settings
+    weld_bodies = [n["ob"] for o, n in pairs if o["kind"] == "part" and (o["ob"].get(weld_cad.SOURCE)
+                                                                        or o["ob"].get(import_settings.WELD_OFF))]
+    if import_settings.update_welds_on(getattr(st, "import_old", None), getattr(st, "cache_dir", "")):
+        cad_notes, cad_undo = weld_cad.carry_over(scene, [(o["ob"], n["ob"]) for o, n in pairs
+                                                          if o["kind"] == "part"], new_root)
+    else:                                        # task 0340: Welds off – the weld bodies are left out after the sort,
+        cad_notes, cad_undo = [], None           # and the old model's welds from the CAD file go
+        gone = import_settings.drop_cad_welds(scene, [o["ob"] for o, _n in pairs if o["kind"] == "part"])
+        if gone:
+            cad_notes = [f"Welds off: {plural(gone, 'weld')} from the CAD file removed"]
     weld_notes = list(weld_notes) + cad_notes
     st.welds_undo = _both(st.welds_undo, cad_undo)
     changed = changed_parts(pairs)               # task 0390: read while the old meshes are still there
@@ -1137,7 +1149,14 @@ def _carry_over(context, st) -> dict:
     copy_mod.after_root(new_root, kept_root)
     bpy.context.view_layer.update()
     lap("remove old")
+    new_colours, picks = import_settings.carry(new_root, getattr(st, "import_old", None),
+                                                     getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
+    import_settings.apply_picks(scene, new_root, picks)
+    if import_settings.settings(new_root) is not None and not import_settings.welds_on(new_root):
+        import_settings.leave_out_welds(scene, new_root, include=[o.name for o in weld_bodies])   # (renamed since:
+    elif not (getattr(st, "import_old", None) or {}).get("welds", True):     # no ".001") – task 0340: Welds on again
+        import_settings.welds_back(scene, new_root, [o.name for o in weld_bodies])
     lap("sort")
     logic.rebuild_tree(scene)
     lap("structure list")
@@ -1167,6 +1186,9 @@ def _carry_over(context, st) -> dict:
     for n in decal_notes:
         s.report_notes.add().text = n
     for n in weld_notes:
+        s.report_notes.add().text = n
+    finish = getattr(import_settings.settings(new_root), "finish", "PAINT")
+    for n in import_settings.colour_notes(new_colours, finish):      # task 0340: colours this revision brings
         s.report_notes.add().text = n
     if changed:                                  # task 0390 (0380 row 13): what changed shape, by name
         line = s.report_notes.add()

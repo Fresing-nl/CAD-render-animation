@@ -69,10 +69,12 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Merged by 0464 in 0.2.306 (batch 3).**
 
-**What changed:**
+**Chat / date:** Claude Code web, Sonnet, 30 Nov 2026
 
-**Tested and measured** (name the machine and the model):
+**What changed:** (1) Row 14: the message row in the left panel is always 2 lines high (longer text ends in "…", whole in the tooltip of the button beside it); the "… hidden, in use" row under Workspace is always drawn. (2) Row 19: the Client view's button reads "Back to start"; a stale `fr_lead_rebuild` is dropped when the animation is built again (`lead_motions.set_aside` / `took_off`). (3) "In use by …" on the message row in every workspace (reads `project_lock.warning()`, 0419 had not merged); a message saved with the file is not shown as current (`ui_left._LOADED`, a load_post handler). (4) Row 25: `BUILT_OFF` in plain words. (5) V3: `house_import.has_house` reads the scene mark `fr_house_root` (set at import, cleared by `remove`; a project without it is walked once per session) – listed as derived in `fields.json`. Guide: message row paragraph + the BUILT_OFF quote.
 
-**Open points / follow-up tasks:**
+**Tested and measured:** `test_lead_motions.py` (3 new), `test_house_blender.py` (1 new), `test_left_folds.py`, allow-list test locally; GitHub full run 46437517340 green. Runs needed: 3 – the first red on the allow-list limit (154: my new `fresing.left_message` info button; I did not raise the limit – it stays off the allow-list, a greyed button still shows its tooltip), the second red because 0416a's `fields.json` needed `fr_house_root` (found after merging main), the third green. No before/after timing of `has_house` (no stress model on this machine; 0415 measured 15–19 ms per redraw).
+
+**Open points / follow-up tasks:** the left-panel guide picture was not regenerated; no tour stop / PC-check line / `changed=` stamp added. **Owner's check:** in the Client view, move a lead motion on a built animation: the button where Play stood must read "Back to start" whole (not cut off); with a long message the panel below it must not move.

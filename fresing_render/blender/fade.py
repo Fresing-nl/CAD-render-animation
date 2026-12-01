@@ -158,15 +158,18 @@ def materials_of(ob) -> list:
     return out
 
 
-def decals_of(ob) -> list:
-    """The decals and welds (task 0319) that ride on ``ob``: they fade and take the X-ray look with it."""
-    from . import decals
-    return [c for c in ob.children if c.get("fr_kind") in (decals.KIND, "weld", "weld_heat")]
+def decals_of(ob, maps=None) -> list:
+    """The decals and welds (task 0319) that ride on ``ob``: they fade and take the X-ray look with it. ``maps``: the
+    operation's ``tree_maps.Maps``; else the one of a ``tree_maps.operation()`` under way, else ``ob.children``
+    (task 0431: asked per part, ``ob.children`` grows with the square of the part count)."""
+    from . import decals, tree_maps
+    kids = maps.children(ob) if maps is not None else tree_maps.children(ob)
+    return [c for c in kids if c.get("fr_kind") in (decals.KIND, "weld", "weld_heat")]
 
 
-def prepare(ob) -> list:
+def prepare(ob, maps=None) -> list:
     """Wrap the materials of ``ob`` and its decals; give them the fade property (0). Returns [ob, decals...]."""
-    out = [ob] + decals_of(ob)
+    out = [ob] + decals_of(ob, maps)
     for o in out:
         for mat in materials_of(o):
             wrap(mat)
@@ -222,12 +225,14 @@ def apply_look(scene, obs, color=None, strength=None) -> int:
     s = scene.fresing
     color = tuple(s.xray_color) if color is None else color
     strength = float(s.xray_strength) if strength is None else strength
+    from . import tree_maps
+    maps = tree_maps.Maps()
     n = 0
     for ob in obs:
         if ob.type != "MESH":
             continue
         _XRAY_GEN[0] += 1
-        for o in prepare(ob):
+        for o in prepare(ob, maps):
             o[LOOK] = 1
             o[FADE] = 1.0
             set_xray(o, True, color, strength)
@@ -237,11 +242,13 @@ def apply_look(scene, obs, color=None, strength=None) -> int:
 
 
 def remove_look(scene, obs) -> int:
+    from . import tree_maps
+    maps = tree_maps.Maps()
     n = 0
     for ob in obs:
         if not ob.get(LOOK):
             continue
-        for o in [ob] + decals_of(ob):
+        for o in [ob] + decals_of(ob, maps):
             _plain(o)
         n += 1
     return n

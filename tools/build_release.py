@@ -11,7 +11,12 @@ Produces in dist/:
     FresingRender-<version>-windows.zip          the same folder zipped, to hand out
     update-repo/                                 update listing: index.json (Blender's standard listing),
                                                  changelog.json and the extension zip. GitHub publishes
-                                                 these with every release (docs/UPDATES.md)
+                                                 these with every release (docs/UPDATES.md); with a pin also
+                                                 assets.json (task 0358: the Fresing assets pack this version
+                                                 was tested with)
+
+The pin installer/assets_pin.json (task 0358; written once a real pack is released, task 0365) goes into the
+installer folder as assets_pin.json – Install.bat fetches that pack – and becomes update-repo/assets.json.
 
 --base-url   full address of the folder the zip will be downloaded from (the release's download
              folder on GitHub); without it index.json names the zip relative to itself.
@@ -132,6 +137,35 @@ def add_licence_files(source: str, target: str) -> None:
     shutil.copytree(os.path.join(source, "third-party"), os.path.join(target, "licenses", "third-party"))
 
 
+PIN = os.path.join(ROOT, "installer", "assets_pin.json")
+
+
+def read_pin(path: str = "") -> dict | None:
+    """The pin of the Fresing assets pack (task 0358), checked like the precheck does; None when there is none.
+    A pin that does not pass stops the build (an installer must never name a pack it cannot check)."""
+    path = path or PIN
+    if not os.path.isfile(path):
+        return None
+    import assets_check
+    pin, problems = assets_check.read_pin(path)
+    if problems:
+        sys.exit("installer/assets_pin.json: " + "; ".join(problems))
+    return pin
+
+
+def write_assets_listing(repo: str, pin: dict | None) -> str:
+    """update-repo/assets.json from the pin ('' and no file without a pin)."""
+    target = os.path.join(repo, "assets.json")
+    if pin is None:
+        if os.path.exists(target):
+            os.remove(target)
+        return ""
+    from fresing_render.core import assets_install
+    with open(target, "w", encoding="utf-8") as fh:
+        json.dump(assets_install.listing_from_pin(pin), fh, indent=1)
+    return target
+
+
 def write_update_repo(repo: str, ext_zip: str, ext_tool, base_url: str = "") -> None:
     """index.json (+ index.html) by Blender's own tool, changelog.json next to it.
 
@@ -197,6 +231,9 @@ def main() -> None:
     shutil.copy2(ext_zip, rel)
     for f in ("Install.bat", "Install-FresingRender.ps1", "Uninstall.bat", "Uninstall-FresingRender.ps1"):
         shutil.copy2(os.path.join(ROOT, "installer", f), rel)
+    pin = read_pin()
+    if pin is not None:                                                 # task 0358: Install.bat fetches this pack
+        shutil.copy2(PIN, os.path.join(rel, "assets_pin.json"))
     shutil.copytree(os.path.join(stage, TEMPLATE_FILES_DIR), os.path.join(rel, "app_template", "fresing_render"),
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(os.path.join(ROOT, "docs", "README-install.txt"), os.path.join(rel, "README.txt"))
@@ -215,6 +252,7 @@ def main() -> None:
     # update listing (GitHub publishes it with the release)
     repo = os.path.join(DIST, "update-repo")
     write_update_repo(repo, ext_zip, ext_tool, args.base_url)
+    write_assets_listing(repo, pin)                                     # task 0358
 
     shutil.rmtree(os.path.join(DIST, "stage"), ignore_errors=True)
     print()
@@ -222,6 +260,7 @@ def main() -> None:
     print("extension :", ext_zip, f"({os.path.getsize(ext_zip) / 1e6:.1f} MB)")
     print("installer :", rel_zip, f"({os.path.getsize(rel_zip) / 1e6:.1f} MB)")
     print("update repo:", repo)
+    print("assets pack:", f"{pin['version']} ({pin['bytes'] / 1e6:.0f} MB, pinned)" if pin else "none pinned yet")
 
 
 if __name__ == "__main__":

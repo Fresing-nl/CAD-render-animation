@@ -529,7 +529,7 @@ def _music(path: str) -> str:
 
 # ----- the crane (the hub: the project the owner opens) -----
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.294")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.307")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1666,7 +1666,7 @@ def _check_measure(scene):
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm, each within 0.01 mm"
 
 
-@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.263")
+@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.303")
 def build_mill(b: Build):
     """The mill lesson's steps (``lessons/mill.py``, task 0230): View, Show me and Build it yourself make the same
     project; the stops show what it made."""
@@ -3751,7 +3751,7 @@ def _check_atc(scene):
     return "4 changes, every tool to its own pocket"
 
 
-@tour_set("doublearm", "Double-arm tool changer", "test_atc.step", added="0.2.51", changed="0.2.276")
+@tour_set("doublearm", "Double-arm tool changer", "test_atc.step", added="0.2.51", changed="0.2.303")
 def build_doublearm(b: Build):
     from mathutils import Vector
 
@@ -3783,7 +3783,7 @@ def _check_doublearm(scene):
     return f"3 changes, random pots; arm {t['back'][1] - t['grip'][0]:.1f} s per change"
 
 
-@tour_set("rotary4", "4th axis - rotary table", "test_4axis.step", added="0.2.52", changed="0.2.276")
+@tour_set("rotary4", "4th axis - rotary table", "test_4axis.step", added="0.2.52", changed="0.2.303")
 def build_rotary4(b: Build):
     from mathutils import Vector
 
@@ -3799,7 +3799,7 @@ def build_rotary4(b: Build):
     a.start_shot = _shot(b, "Tour: 4th axis").name
 
 
-@tour_set("rotary5", "5th axis - trunnion", "test_5axis.step", added="0.2.52", changed="0.2.276")
+@tour_set("rotary5", "5th axis - trunnion", "test_5axis.step", added="0.2.52", changed="0.2.303")
 def build_rotary5(b: Build):
     from mathutils import Vector
 
@@ -3815,7 +3815,7 @@ def build_rotary5(b: Build):
     a.start_shot = _shot(b, "Tour: 5th axis").name
 
 
-@tour_set("toolpath", "The app makes the toolpath", "test_toolpath.step", added="0.2.55", changed="0.2.276")
+@tour_set("toolpath", "The app makes the toolpath", "test_toolpath.step", added="0.2.55", changed="0.2.303")
 def build_toolpath(b: Build):
     from mathutils import Vector
 
@@ -3912,7 +3912,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.263")
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.303")
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector
@@ -4022,7 +4022,7 @@ M30
 """
 
 
-@tour_set("marks", "Tool marks", "test_mill.step", added="0.2.73", changed="0.2.263")
+@tour_set("marks", "Tool marks", "test_mill.step", added="0.2.73", changed="0.2.303")
 def build_marks(b: Build):
     from mathutils import Vector
 
@@ -4128,7 +4128,7 @@ M30
 """
 
 
-@tour_set("air", "Air blast", "test_mill.step", added="0.2.47", changed="0.2.263")
+@tour_set("air", "Air blast", "test_mill.step", added="0.2.47", changed="0.2.303")
 def build_air(b: Build):
     import bpy
     from mathutils import Vector
@@ -4156,7 +4156,7 @@ def build_air(b: Build):
 COOLANT_TOUR = AIR_TOUR.replace("M7", "M8").replace("S9000", "S15000")    # task 0257: a fast tool (7.9 m/s)
 
 
-@tour_set("coolant", "Coolant", "test_mill.step", added="0.2.48", changed="0.2.263")
+@tour_set("coolant", "Coolant", "test_mill.step", added="0.2.48", changed="0.2.303")
 def build_coolant(b: Build):
     from mathutils import Vector
 
@@ -4180,7 +4180,7 @@ def build_coolant(b: Build):
     a.start_shot = _shot(b, "Tour: coolant").name
 
 
-@tour_set("liquid4", "Coolant liquid - 4th axis", "test_4axis.step", added="0.2.276", changed="0.2.276")
+@tour_set("liquid4", "Coolant liquid - 4th axis", "test_4axis.step", added="0.2.276", changed="0.2.303")
 def build_liquid4(b: Build):
     """Task 0347: the coolant on the turning bar – pools in the pocket, runs round the bar onto the table, drips off
     when the bar turns."""
@@ -4197,7 +4197,7 @@ def build_liquid4(b: Build):
     a.start_shot = _shot(b, "Tour: coolant liquid on the 4th axis").name
 
 
-@tour_set("liquid5", "Coolant liquid - trunnion", "test_5axis.step", added="0.2.276", changed="0.2.276")
+@tour_set("liquid5", "Coolant liquid - trunnion", "test_5axis.step", added="0.2.276", changed="0.2.303")
 def build_liquid5(b: Build):
     """Task 0347: the coolant on the trunnion – the tilted pockets fill, the cradle tilts and the pools spill to its
     low side, over the C table onto the cradle and the table."""
@@ -4256,7 +4256,7 @@ def _check_liquid5(scene):
             f"{vols[2] / 1000:.2f} l at frame {f}")
 
 
-@tour_set("liquid", "Coolant liquid", "test_mill.step", added="0.2.263", changed="0.2.263")
+@tour_set("liquid", "Coolant liquid", "test_mill.step", added="0.2.263", changed="0.2.303")
 def build_liquid(b: Build):
     """Task 0346: the coolant collects on the VMC – fills the pocket, runs over the table into the tray."""
     from mathutils import Vector
@@ -4487,7 +4487,7 @@ PEOPLE_ANIM = "Two people meet"
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.276")
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.303")
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
     from T1 to T2 done by the operator, who walks up, opens the sliding doors, swaps the tools over the trolley, closes the door and walks
@@ -4716,26 +4716,20 @@ def _check_storm(scene):
 HOUSE_MOMENT = "summer-evening"
 
 
-@tour_set("house", "House from House Planner", "sample-house.hpscene", added="0.2.92", changed="0.2.270")
+@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.308")
 def build_house(b: Build):
-    """The made-up sample house: imported, one moment baked small (the package next to the tour), the evening
-    shown in the view from the recipe's garden camera."""
+    """The made-up example house (task 0413: three storeys, 5.9 MB; before it the brick box): imported and shown on the summer evening in the view
+    from the recipe's camera. Not baked here (task 0413: baking the 5.9 MB house made the stop ~80 s longer; the bake
+    is tested by the PC check's house lines and tests/test_house_blender.py)."""
     import shutil
 
     import bpy
 
     from . import house_bake, house_import
     sc = b.scene
-    src = b.file("sample-house.hpscene")
-    shutil.copyfile(os.path.join(DATA, "sample-house.hpscene"), src)
+    src = b.file("example-house.hpscene")
+    shutil.copyfile(os.path.join(DATA, "example-house.hpscene"), src)
     house = house_import.import_scene(sc, src)["house"]
-    path = b.file("sample-house.hpbake")
-    out = house_bake.HouseBake(sc, path, moments=[house.recipe.moments[0].id], photos=False, videos=False,
-                               samples=4).run()
-    h = house_import.settings(sc)
-    h.last_bake, h.last_seconds = out["path"], float(out["seconds"])
-    h.last_problems = "\n".join(out["problems"])
-    h.last_text = f"1 moment baked in {out['seconds'] / 60:.1f} min (tour: 4 samples)"
     cam = house.recipe.cameras.get("garden-view") or next(iter(house.recipe.cameras.values()))
     data = bpy.data.cameras.new("Tour garden")
     data.sensor_fit = "VERTICAL"
@@ -4760,10 +4754,8 @@ def _check_house(scene):
     el, az = hs.sun_angles(m.direction)
     got = house_import._angle(el, az, _channel(scene, "sun_el"), _channel(scene, "sun_az"))
     _check(got < 0.5, f"the sky's sun is {got:.1f}° from House Planner's evening sun")
-    _check(bool(h.last_bake) and os.path.exists(h.last_bake), "the bake package next to the tour is missing")
-    bad = hs.structure_problems(h.last_bake, house)
-    _check(not bad, "the bake package is not right: " + "; ".join(bad[:2]))
-    return f"evening sun {el:.1f}° high; package {os.path.getsize(h.last_bake) / 1024:.0f} KB"
+    _check(len(house.recipe.moments) == 6, f"the example house has {len(house.recipe.moments)} moments, not 6")
+    return f"evening sun {el:.1f}° high; {len(house.recipe.moments)} moments"
 
 
 # ----- a mesh model (task 0117) -----
@@ -4852,6 +4844,36 @@ def build_import(b: Build):
     _surround(b, "FACTORY")
     _camera(b, "ISO", "Tour view")
     _shot(b, "@import_again")
+
+
+@tour_set("painted", "Painted, bare and partly painted", "test_painted.step", added="0.2.305", changed="0.2.305")
+def build_painted(b: Build):
+    """Task 0340: the invented model written the way Inventor writes paint, imported with the import settings'
+    defaults (Keep CAD paint): painted parts come in painted, bare ones as their material, partly painted ones with
+    exactly their painted faces painted."""
+    _look("PRODUCT")
+    _surround(b, "ASSEMBLY")
+    _camera(b, "ISO", "Tour view")
+    _shot(b, "@painted")
+
+
+def _check_painted(scene):
+    from . import build, import_settings
+    groups: dict = {}
+    for o in build.iter_parts(scene):
+        groups.setdefault(o.get(build.PROP_NAME), []).append(o.get(build.PROP_GROUP))
+    _check(groups.get("BRACKET WHOLE") == ["Colour #DD7100"], f"painted as a whole: {groups.get('BRACKET WHOLE')}")
+    _check(groups.get("BRACKET HALF") == ["S355J2"], f"partly painted: {groups.get('BRACKET HALF')}")
+    _check(sorted(groups.get("BRACKET BARE", [])) == ["Colour #2E5B8A", "S355J2"],
+           f"bare, and its copy painted in the assembly: {groups.get('BRACKET BARE')}")
+    _check(groups.get("COVER GREY") == ["Colour #CBD0CC"], f"the grey paint: {groups.get('COVER GREY')}")
+    root = build.model_roots(scene)[0]
+    st = import_settings.settings(root)
+    _check(st is not None, "the model has no import settings")
+    paint = sum(1 for r in st.rows if r.choice == "PAINT")
+    bare = sum(1 for r in st.rows if r.choice == "MATERIAL")
+    painted_parts = sum(1 for gs in groups.values() for g in gs if g.startswith("Colour #"))
+    return f"{len(st.rows)} colours ({paint} paint, {bare} material), {painted_parts} painted parts"
 
 
 IMPORT_ASIDE = 5.0                   # m: the second copy stands this far along +X
@@ -4963,7 +4985,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan – crane, load, hook and rigging", "test_loads.step", added="0.2.156",
-          changed="0.2.275")
+          changed="0.2.309")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -5009,6 +5031,7 @@ def build_lifting(b: Build):
     _camera(b, "TOP", "Tour lifting zones", lens=35.0,
             points=np.vstack([_lifting_points(sc, LIFT_LOAD), _path_points(sc, pr), _zone_points(sc)]))
     _shot(b, "@lifting_zones")
+    _shot(b, "@lifting_plan")                  # task 0412: the same lift from above, the outlines on the ground
     animation.clear_keys(sc)
     _lift_rest(sc)
     sc.fresing.lifting.load_index = 0
@@ -5113,6 +5136,15 @@ def _lift_zones(scene):
     return pr
 
 
+def _lift_plan(scene):
+    """Task 0412: the lift of ``_lift_zones``, the crane's and the obstacles' outlines from above on the ground too."""
+    from . import lifting, lifting_plan
+    lifting.plan(scene).show_outlines = True
+    pr = _lift_zones(scene)
+    lifting_plan.forget()
+    return pr
+
+
 def _path_points(scene, pr) -> list:
     """The hook's places along the proposed lift (the camera sees the whole path), from the steps' joint values."""
     import numpy as np
@@ -5135,7 +5167,7 @@ def _lift_spreader(scene) -> None:
 
 
 @tour_set("crane_setup", "Set up a crane – the KB-20 from its bare STEP", "lifting/KB-20/KB-20.step",
-          added="0.2.161", changed="0.2.275")
+          added="0.2.161", changed="0.2.301")
 def build_crane_setup(b: Build):
     """Task 0203: the built-in KB-20's bare STEP rigged through Set up a crane's own buttons, by names (the steps of
     a knuckle-boom crane), checked; the Set-up window would open on its Check step."""
@@ -5178,7 +5210,7 @@ def _check_crane_setup(scene):
     _check(not red, "Check: " + "; ".join(red[:2]))
     return f"{len(js)} joints with {len(roles)} roles, hook point set, Check: nothing wrong"
 @tour_set("lifting_make", "Lifting plan – a crane made from numbers", "test_loads.step", added="0.2.159",
-          changed="0.2.217")
+          changed="0.2.301")
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
     to the tour, placed on mats beside the yard's container and set up; its boom stands out, slewed over the yard (pose 'Working' + slew 90°) and
@@ -5374,6 +5406,28 @@ def _check_lifting_zones(scene):
             f"{v['reach']['full']:g} m, heaviest mat {worst['name']} {core.force_t(worst['force']):.1f} t; " + seen)
 
 
+def _check_lifting_plan(scene):
+    import os
+    import tempfile
+
+    from ..core import dxf
+    from . import lifting_path, lifting_plan
+    seen = _cog_in_view(scene, with_hook=True, load=_lift_loads(scene)["Pump skid"])
+    _check(lifting_path.result(scene) is not None and not lifting_path.stale(scene), "the lift path was not checked")
+    out = tempfile.mkdtemp(prefix="fr_tour_plan_")
+    got = lifting_plan.write_pdf(scene, os.path.join(out, "plan.pdf"))
+    _check(got["steps"] >= 4 and got["pages"] == 1 + got["steps"],
+           f"{got['pages']} pages for {got['steps']} steps (the pick, hoist, slew, luff, lower expected)")
+    dx = lifting_plan.write_dxf(scene, os.path.join(out, "drawings"))
+    _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
+    ents = dxf.read(open(dx["files"][0], encoding="ascii").read())
+    layers = {e.get("layer") for e in ents}
+    _check({"CRANE", "LOAD", "PADS", "ZONE", "DIMENSIONS"} <= layers, f"the plan view's DXF has the layers {layers}")
+    live = lifting_plan.live_outlines(scene)
+    _check(live is not None and len(live["crane"]) >= 5 and live["load"], "no outlines from above")
+    return f"{got['pages']} pages, {len(dx['files'])} DXF files, {len(live['crane'])} crane outlines; " + seen
+
+
 def _check_lifting_spreader(scene):
     from . import lifting, lifting_rig
     L = lifting.plan(scene)
@@ -5553,6 +5607,14 @@ stop("import_again", LOOK, "import", "Import again and Up axis",
      "lies on its side, as a model drawn Y up in its CAD would stand. Imported models lists the crane with its parts, "
      "date and size; Z up / Y up on each model's line turns it back.",
      where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", check=_check_import)
+stop("painted", LOOK, "painted", "Painted, bare, partly painted",
+     "An invented model written the way Inventor writes paint. Orange: a bracket painted as a whole, one painted on "
+     "every face, and one with only its flat faces painted – its round boss stays bare steel; the orange bracket at "
+     "the back has a bare machined bore. The blue bracket is the bare one's copy painted in the assembly, the flat "
+     "cover is a light grey paint (RAL 7035) and the pin is bare stainless. Import STEP… shows these colours as rows "
+     "in Import settings, each Paint or Material, before the file is read.",
+     where="1 Import: Import STEP… → Import settings; 3 Looks: the Colour groups", since="0.2.305",
+     check=_check_painted)
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom.",
@@ -5773,6 +5835,14 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "> Clearance & zones shows the clearance now (3.05 m needed) and the table of Lift path & checks has its row "
      "'Clearance'. Plan sheet… opens the plan view, the range diagram and the checks to print.",
      where="8 Lifting plan > Clearance & zones", since="0.2.275", check=_check_lifting_zones, setup=_lift_zones)
+stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
+     "The same lift from above, now with the outlines of the crane (carrier, outriggers, superstructure, "
+     "counterweight, boom, hook block) and of the skid on the ground, as the printed plan draws them. 8 Lifting plan > "
+     "Plan and drawings: Plan sheet (PDF)… opens the lift plan – page 1 with every check and the steps, then a page "
+     "per step (the pick, hoist clear, slew, luff / telescope, lower) with a plan and a side view to scale, the "
+     "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block to "
+     "sign; Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
+     where="8 Lifting plan > Plan and drawings", since="0.2.309", check=_check_lifting_plan, setup=_lift_plan)
 stop("crane_setup", MOTION, "crane_setup", "Set up a crane: KB-20 rigged",
      "The built-in KB-20's bare STEP made a lifting-plan crane through Set up a crane (8 Lifting plan > Equipment > Set "
      "up a crane… > Knuckle-boom crane): its slew, main boom, knuckle, five extensions, hoist with two hook swings and "
@@ -6406,12 +6476,11 @@ def _check_toolbox(scene):
 
 
 stop("house", OUT, "house", "House from House Planner",
-     "The made-up sample house from House Planner on a summer evening: a low sun from the north-west, long warm "
-     "shadows across the plot, the terrace in front. 5 Scene & Render > House from House Planner lists the seasons "
-     "and moments (Preview shows each one) and the bake of the summer morning this tour made (Show in folder: "
-     "sample-house.hpbake next to the tour, for House Planner).",
+     "The made-up example house from House Planner (three storeys, a gable roof, a terrace and a planted garden) on a "
+     "summer evening: a low sun, long warm shadows across the plot. 5 Scene & Render > House from House Planner lists the seasons "
+     "and moments (Preview shows each one). The tour does not bake this house: that takes minutes.",
      where="File > Import House Planner scene (Full access: File > Import > …); 5 Scene & Render > House from House Planner", since="0.2.92",
-     check=_check_house, changed="0.2.152")
+     check=_check_house, changed="0.2.308")
 stop("house_toolbox", OUT, "house", "A house arrives by itself",
      "A house sent from House Planner waits at the top of 5 Scene & Render > House from House Planner: \"From House "
      "Planner: Sample house – test tour\" with Bake now and Not now. Press Bake now: a scene \"House – Sample house – "
@@ -6728,6 +6797,31 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
 
+def _check_assets_update(scene):
+    """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
+    the tab draws, the buttons are there, and what the lines say on this PC."""
+    import bpy
+
+    from . import assets_install, ui_settings
+    _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+    _check(hasattr(bpy.ops.fresing, "assets_download") and hasattr(bpy.ops.fresing, "assets_update_check"),
+           "the buttons Download / Look for a pack update are missing")
+    have = assets_install.installed()
+    st = assets_install.STATE["check"]
+    why = assets_install.blocked()
+    return (f"pack {have or 'not installed'}; " + (why or st.get("line") or "not looked for yet"))[:120]
+
+
+stop("assets_update", OUT, HUB_SET, "Settings: a newer assets pack",
+     "Fresing > Settings… > the tab Updates has a box \"Fresing assets pack – installed 1.0.0\" (or \"not "
+     "installed\"). When a newer pack is out, it says so with its size and a Download button; Download shows its "
+     "progress, checks every file and then says it is put in place when you start Fresing Render again – nothing "
+     "changes before that, and your projects keep their looks. Look for a pack update asks again. On a company PC whose "
+     "set-up brings the pack, the box says so instead. Help > About names the pack in use.",
+     where="Fresing menu > Settings… > Updates", since="0.2.304",
+     shot="Tour view", check=_check_assets_update, auto=lambda ctx, scene, st: "")
+
+
 def _check_assets_tab(scene):
     """Task 0357: Settings > Assets – reads only (the user's pack, switch and projects are never changed by the tour):
     the tab draws, the check button and the switch are there, the page says whether a pack is on this PC, and what the
@@ -6760,6 +6854,33 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      where="Fresing menu > Settings… > Assets", since="0.2.294",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
 
+
+def _check_use_new_looks(scene):
+    """Task 0359: Use the new Fresing looks – reads only (the tour never changes the user's project): the button is
+    there, the window's list and its one line why not are worked out, and nothing in the project changed doing so."""
+    import bpy
+
+    from ..core import assets_use as use
+    from . import assets, ops_assets
+    _check(hasattr(bpy.ops.fresing, "assets_use_new"), "the button Use the new Fresing looks is missing")
+    before = (assets.source(scene), assets.version(scene), len(bpy.data.materials), len(bpy.data.node_groups))
+    why = ops_assets.why_not(bpy.context)
+    rows = use.rows(ops_assets.changes(scene)) if not why else []
+    after = (assets.source(scene), assets.version(scene), len(bpy.data.materials), len(bpy.data.node_groups))
+    _check(before == after, f"asking what changes changed the project: {before} -> {after}")
+    if why:
+        return f"not offered here: {why}"
+    return "; ".join(r.text for r in rows) or "nothing to change in this project"
+
+
+stop("assets_use_new", OUT, HUB_SET, "Use the new Fresing looks",
+     "Fresing > Use the new Fresing looks… opens a window with two small pictures from the camera – Now and With the "
+     "new looks – and the list of what changes (groups, world, environment, props, or \"3 looks have a newer "
+     "version\"). Cancel: nothing in the project changed. OK: a backup is saved first, then the project takes the "
+     "pack's looks; every group keeps its own colour, wear and rust. Ctrl+Z brings the old looks back. With no pack on "
+     "this PC the button is greyed and says why; in the Client view it is not offered.",
+     where="Fresing menu > Use the new Fresing looks…; Fresing Settings > Assets; 3 Looks (a one-line hint)",
+     since="0.2.307", shot="Tour view", check=_check_use_new_looks, auto=lambda ctx, scene, st: "")
 
 def _check_locations(scene):
     """Task 0272: Locations and Exports in Fresing Settings – what the tour reads only (the user's own folders and

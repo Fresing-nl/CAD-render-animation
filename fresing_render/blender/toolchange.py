@@ -894,15 +894,3 @@ def after_model_update(scene, new) -> list[str]:
     except Exception:
         pass
     return notes
-
-
-def upgrade(scene) -> None:
-    """Projects from before 0.2.45: a step with a tool-changer animation means the machine has a tool changer, so it
-    plays as before (0.2.45 asks for the machine's kind)."""
-    c = settings(scene)
-    if c.get("changer") is not None:
-        return
-    if any(b.kind == "GCODE" and b.gcode_atc for a in scene.fresing.animations for b in a.blocks):
-        c["_busy"] = True
-        c.changer = "ATC"
-        del c["_busy"]

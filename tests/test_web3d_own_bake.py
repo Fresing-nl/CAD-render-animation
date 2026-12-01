@@ -308,6 +308,132 @@ def test_marine_estimate_reads_each_mesh_once(monkeypatch):
     assert len(reads) == 4 and second != first
 
 
+def _marine_scene(n=4):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    obs = [_plate(sc, f"m{k}", nz=6) for k in range(n)]
+    mat = materials.ensure_material("G growth", "paint_marine_growth", "RAL 1023", 0.0)
+    for k, ob in enumerate(obs):
+        materials.assign(ob, mat)
+        ob.location.z = 2.0 * k                              # each its own height: its own bake
+    plain = _plate(sc, "plain", nz=4)
+    obs[0].keyframe_insert("location", frame=1)              # something moves along the frames
+    obs[0].location.x += 3.0
+    obs[0].keyframe_insert("location", frame=20)
+    w = web3d.settings(sc)
+    w.light = "SOFT"
+    bpy.context.view_layer.update()
+    return sc, obs, plain
+
+
+def test_a_click_does_not_work_the_estimates_out_again(monkeypatch):
+    """Task 0430 (0414 point 1): every click, selection or frame change worked both estimates out again – ~80 ms on
+    the small demo with the Web 3D panel or Make > 3D page open. A selection is no change; hiding a part (H, Show only)
+    is seen by the shown objects alone; a frame change reads no material's nodes again."""
+    sc, obs, plain = _marine_scene()
+    walks, nodes = [], []
+    real_objects, real_attrs = web3d.objects, web3d._object_attrs
+    monkeypatch.setattr(web3d, "objects", lambda scene: walks.append(1) or real_objects(scene))
+    monkeypatch.setattr(web3d, "_object_attrs", lambda *a: nodes.append(1) or real_attrs(*a))
+
+    def draw():
+        return web3d.marine_estimate(sc), web3d.light_estimate(sc)
+
+    first = draw()
+    assert first[0]["NORMAL"]["bakes"] == 4 and len(walks) == 1      # both estimates share one walk of the parts
+    for k, ob in enumerate(obs + [plain]):                   # clicks: select, deselect, make active
+        ob.select_set(k % 2 == 0)
+        bpy.context.view_layer.objects.active = ob
+        bpy.context.view_layer.update()
+        assert draw() == first
+    bpy.ops.object.select_all(action="SELECT")               # an operator's selection too
+    bpy.ops.object.select_all(action="DESELECT")
+    assert draw() == first and len(walks) == 1               # no part walked again
+    obs[1].hide_set(True)                                    # H: the same kind of update, but a part less is shown
+    bpy.context.view_layer.update()
+    hidden = draw()
+    assert hidden[0]["NORMAL"]["bakes"] == 3 and len(walks) == 2
+    obs[1].hide_set(False)
+    bpy.context.view_layer.update()
+    assert draw() == first
+    n = len(nodes)
+    sc.frame_set(10)                                         # a frame: the parts again, the materials' nodes not
+    moved = draw()
+    assert len(walks) == 4 and len(nodes) == n and moved[0]["NORMAL"]["bakes"] == 4
+    other = bpy.data.materials.new("plain grey")             # a real change: another look on a part
+    obs[2].material_slots[0].material = other
+    bpy.context.view_layer.update()
+    assert draw()[0]["NORMAL"]["bakes"] == 3
+
+
+def test_only_a_selection_update_is_no_change():
+    """Task 0430: what ``_changed`` takes for a selection – the scene and objects without a flag. A move, a new look,
+    a changed mesh (also an update with no entries, as Blender as a module gives for a Python change) are changes."""
+    sc, obs, plain = _marine_scene(2)
+
+    def counts(change):
+        c, s = web3d._CHANGES[0], web3d._SELECTS[0]
+        change()
+        bpy.context.view_layer.update()
+        return web3d._CHANGES[0] - c, web3d._SELECTS[0] - s
+
+    assert counts(lambda: obs[0].select_set(True)) == (0, 1)
+    assert counts(lambda: obs[1].hide_set(True)) == (0, 1)
+    assert counts(lambda: setattr(obs[0], "location", (5.0, 0.0, 0.0)))[0] == 1
+    assert counts(lambda: setattr(obs[1], "hide_viewport", True))[0] == 1
+    assert counts(lambda: setattr(obs[0].data.vertices[0], "co", (0.1, 0.2, 0.3)))[0] == 1
+    assert counts(lambda: setattr(plain, "active_material", obs[0].active_material))[0] == 1
+
+
+def test_the_estimates_stand_still_while_the_animation_plays(monkeypatch):
+    """Task 0430: while the animation plays, a new frame keeps the last estimate (~10 ms a frame on the small demo);
+    once it stops, the frame shown is worked out."""
+    sc, obs, plain = _marine_scene(3)
+    walks = []
+    real_objects = web3d.objects
+    monkeypatch.setattr(web3d, "objects", lambda scene: walks.append(1) or real_objects(scene))
+    first = web3d.marine_estimate(sc), web3d.light_estimate(sc)
+    monkeypatch.setattr(web3d, "_playing", lambda: True)
+    for f in range(2, 8):
+        sc.frame_set(f)
+        assert (web3d.marine_estimate(sc), web3d.light_estimate(sc)) == first
+    assert len(walks) == 1
+    obs[1].location.z += 0.5                                 # a change while it plays still counts
+    bpy.context.view_layer.update()
+    web3d.marine_estimate(sc)
+    assert len(walks) == 2
+    monkeypatch.setattr(web3d, "_playing", lambda: False)
+    web3d.marine_estimate(sc)
+    assert len(walks) == 2                                    # the frame was worked out with the change
+    sc.frame_set(9)
+    web3d.marine_estimate(sc)
+    assert len(walks) == 3
+
+
+def test_quick_estimate_keeps_mesh_areas(monkeypatch):
+    """Task 0430: the light estimate's areas (``foreach_get``, once per mesh while nothing changes) – the same numbers
+    as before, and a mesh whose counts change is read again."""
+    from fresing_render.blender import lightbake
+    sc, obs, plain = _marine_scene(2)
+    areas: dict = {}
+    a = lightbake.quick_estimate(obs + [plain], "SOFT", areas=areas)
+    assert a == lightbake.quick_estimate(obs + [plain], "SOFT")
+    assert len(areas) == 3                                   # one per mesh
+    want = sum(p.area for ob in obs + [plain] for p in ob.data.polygons)
+    assert sum(areas.values()) == pytest.approx(want, rel=1e-6)
+    assert lightbake._scale(obs[0].matrix_world) == pytest.approx(1.0, abs=1e-6)
+    obs[0].scale = (1.0, 2.0, 3.0)
+    bpy.context.view_layer.update()
+    assert lightbake._scale(obs[0].matrix_world) == pytest.approx(3.0, abs=1e-6)
+    obs[0].scale = (-2.0, 1.0, 1.0)                          # a mirrored copy: its size, not -2
+    bpy.context.view_layer.update()
+    assert lightbake._scale(obs[0].matrix_world) == pytest.approx(2.0, abs=1e-6)
+    obs[0].scale = (-1.0, -1.0, -0.5)
+    bpy.context.view_layer.update()
+    assert lightbake._scale(obs[0].matrix_world) == pytest.approx(1.0, abs=1e-6)
+
+
 def test_the_bake_scene_does_not_pull_in_the_project():
     """Task 0189 (0183 row 9): the bake scene is a copy of the project's scene. It kept the compositor's tree (whose
     Render Layers node reads the project's scene) and the project's settings (labels pointing at parts …), so every bake

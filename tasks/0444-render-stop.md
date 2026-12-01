@@ -98,14 +98,96 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Merged by 0464 in 0.2.306 (batch 3).**
+
+**Chat / date:** worker, Claude Code on the web, 30 Nov 2026.
 
 **What changed:**
+- **Row 1 (B1 F1, B2 row 1) – fixed.** Render image, Render this view and Make > Picture no longer wait with a modal
+  operator: they start Blender's render and hand over to a timer (`ops_main._poll`) plus Blender's render handlers
+  (complete / cancel / stats). Nothing of the app sits on the render window any more (before: `FRESING_OT_render` /
+  `FRESING_OT_render_view` in front of `RENDER_OT_render` – measured with `Window.modal_operators`, as B1's code read
+  said). **What the measurements showed (Linux, real X events, xdotool):** on today's `main` a real Esc *did* stop the
+  app's render, and a real click on ✕ stopped it too – but the ✕ ends a render with `render_complete` (its last stats
+  line says "Cancelled"), so the app then **saved the 1-second-old half picture as "Saved …1920x1080.png"**. Now
+  both say **"Stopped – nothing saved"**, write no file and the picture window no longer names the earlier file as
+  saved. **Method finding:** Blender started with `--enable-event-simulate` (B1's driver, every real-app test) ignores
+  real key presses and clicks completely – measured: Blender's own render does not stop with a real Esc then. B1's
+  "real xdotool Esc did nothing" was taken with that switch on; its plain-Blender control ran without it. Simulated
+  Esc / ✕ stop no render, Blender's own included (B3 method note 2, measured again). Whether Esc failed on Windows for
+  another reason only the owner's PC can tell (Owner's check).
+- **Row 2 – fixed.** While a still renders, the status line under Render image says "Rendering on CPU – about 6 min
+  left (sample 3 of 512). Esc or ✕ stops it" (from Blender's own "Remaining" in its stats line), and the status bar
+  shows "About 6 min left – Esc or ✕ stops it" next to Blender's "Rendering… n % ✕". Make > Picture's window starts
+  with "Final, 1920 × 1080 – about N min (from your last picture)" (the speed of this PC's last finished still, kept
+  in `<config>/fresing_render_speed.json`; before the first picture: "the time left shows once it starts") and a
+  **Draft first look (960 × 540)** button.
+- **Row 12 – fixed.** An unsaved project's picture: "Saved to Pictures\Fresing Render (the project is not saved yet):
+  <name>"; Open / Show in folder as before.
+- **B2 row 13 – fixed.** Size line at Draft: "1920 × 1080 px – Draft saves half: 960 × 540" (`render.size_line`; one
+  line in `ui.py`'s Image size panel – the only spot that draws it; 0359's `ui.py` change is at line ~841, no overlap).
+- **B3 row 19 – fixed.** Import STEP… / Import mesh with a folder and no file picked: "Pick a file first: click it in
+  the list, then press the button again" as a warning (status bar, no red box over Import); a missing file keeps "File
+  not found". Decal picture folder: "Pick a picture file first: click it in the file list, then Accept". (The import
+  lines are in `ops_import.py` – 0340's file, not started yet: two lines, `files.missing_words`.)
+- **Pilot row 2 – fixed.** Open / Show in folder with no program for it (no `xdg-open`, no Windows association): a
+  plain warning with the path instead of a traceback (`files.py` returns the line; `ops_motion.py`'s two operators show
+  it – their lines 1575/1591, 0399's change there is at 1314–1390).
+- **Pilot row 3 – left (no window manager here):** under xvfb the render window opens centred and its top (the header
+  with Saved / Open / Close) lies above the screen (y = −123 on a 1600 × 1000 screen). Only the owner's PC shows whether
+  Windows does that.
+- **Pilot row 7 – left, cause found:** "White, endless" renders with a transparent film and the white is put under it
+  only in the saved file, so the picture window shows a checker. Showing the saved file there needs the picture
+  window's header (`quiet.py` `_image_header`, 0449's file) to accept it – a follow-up.
+- **"Seen once" in my files:** H3's empty checker picture window after reopening a project saved during a render – not
+  repeated; the new load guard ends the app's waiting at a load. Others are not in this task's files.
+- Function list: `scene.still` and `scene.render_view` `changed=`, `scene.still` names the new PC-check line. Guide:
+  Image size & render (size line, time left, "Stop a picture", Make > Picture). PC-check line **render.stop**
+  (`MIN_LINES_FULL` 174). No tour stop: a stop shows no picture of its own; `tour.py`'s still stop is unchanged.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane `test_crane_a.step`, Blender 5.2.3 Linux, xvfb):
+- New real-app test `tools/ui_test_render_stop.py` (group machines, ~1.6 min): **27/27 on the branch, 12/27 on `main`**
+  (fails on main: the Fresing modal on the render window, "Saved …" after ✕ with a new file, no time left, no
+  "Pictures" words, no plan line). Stop times on the branch, from the last event to the end of the render job: control
+  Esc 1.9 s, control ✕ 1.4 s, Render image Esc 1.6 s, Render image ✕ 1.0 s, Render this view Esc 1.6 s (limit 3 s).
+  The ✕ needs a second click under xvfb (the first only focuses the window – CLAUDE.md section 8); the render window is
+  moved off the status bar with xdotool (no window manager). On GitHub the test installs xdotool with `sudo apt-get`.
+- `tests/test_render_stop.py` (25 tests: stats line, time words, size line, speed, plan, "saved to", pick a file first,
+  open without a program; the timer's stop / save paths in bpy) – fails on `main` (no `core/render_time.py`, modal
+  operator present). Locally green also: `test_render_view.py`, `test_form_window.py`, `test_decals.py`,
+  `test_import_again.py`, `test_functions.py`, `test_user_guide.py`, `test_ci_tools.py`, `test_pccheck.py`; PC-check line
+  `render.stop` OK (3 s); precheck OK.
+- Make > Picture's estimate after a 320 × 180 Draft: "Final, 1920 × 1080 – about 1 h 15 min" when the whole render
+  time was counted; now only the sampling time scales with the size (the set-up is added once) – an expectation, it
+  says "about" and "from your last picture".
 
-**Runs:**
+**Runs:** 1. `[full run]` 46399936509 – red in one test: `test_learning.py` assumed no function of 0.1.0 is ever
+listed in What's new; `new_since` lists improved functions too, and Render a picture (since 0.1.0) got `changed=`
+(the test now allows a 0.1.0 function with a later `changed=`). Every other job green, the new real-app test 27/27 on
+GitHub (xdotool installed by the test in < 1 min; real Esc stopped the app's render in 1.3 s, ✕ in 0.6 s). 2. `[full
+run]` 46432022757 on `f87324d4` – **green** (4 h: about 2 jobs at a time while other tasks merged). 3. Not merged
+yet: from 21:00 to 22:10 the claim went 0432 → 0464 batch 1 → 0464 batch 2 back to back; the merge train's brief
+(0464) lists 0444 for batch 3. **Ready to merge** as it is: branch `task/0444-render-stop` @ `f87324d4` (its green
+full run); no conflict with `main` at 30 Nov 22:10 is expected outside `CHANGELOG.md` and the version lines.
 
-**Owner's check:**
+**For the merge (train or own claim):** version stamps to set to the merged version – `core/functions.py`
+`scene.still` and `scene.render_view` `changed="0.2.297"`, `pccheck/checks.py` line `render.stop` `"0.2.297"`.
+`tests/data/compat/fields.json`: nothing new saved (the speed is a file in the config folder, not in the project).
+**CHANGELOG draft:** *A picture can be stopped.* Esc over the picture, or the ✕ beside "Rendering…" at the bottom,
+stops Render image, Render this view and Make > Picture; the line then says "Stopped – nothing saved" (before, the ✕
+saved the half-finished picture as if it were done). While a picture renders, the line and the bottom bar say about
+how long it still takes. Make > Picture names quality, size and the expected time before it starts and offers a Draft
+first look. At Draft the size line names the size that is saved ("Draft saves half: 960 × 540"); a project not saved
+yet says "Saved to Pictures\Fresing Render"; Import with only a folder says "Pick a file first"; Open / Show in folder
+say where the file is when no program opens it.
 
-**Open points:**
+**Owner's check:** open the crane, 5 Scene & Render > Quality **Final** > **Render image**, wait 10 s, press **Esc**
+with the mouse over the picture – it stops within a few seconds and the line under Render image says "Stopped –
+nothing saved". Start it again and click the **✕** beside "Rendering…" at the bottom – the same. While it runs the
+line (and the bottom bar) says "about N min left". Make > Picture: the first line names Final, the size and (after one
+picture) the time; **Draft first look** makes a half-size picture. Also look whether the picture window's top line
+(Saved … Open / Show in folder / Close) is on screen with a Final 1920 × 1080 picture (pilot row 3).
+
+**Open points:** pilot row 7 (checker for "White, endless" in the picture window – needs `quiet.py`); pilot row 3 on
+Windows; the header's Make list (`ui_top.py`, 0423) still starts Render image without the plan line – its window
+(Make > Picture) has it.

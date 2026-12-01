@@ -45,7 +45,6 @@ class FRESING_OT_waycover_remove(_Op, bpy.types.Operator):
     bl_label = "Remove section"
 
     def execute(self, context):
-        waycover.migrate(context.scene)
         c = waycover.settings(context.scene)
         if not c.sections:
             return {"CANCELLED"}
@@ -63,7 +62,6 @@ class FRESING_OT_waycover_move(_Op, bpy.types.Operator):
     direction: IntProperty(default=1)
 
     def execute(self, context):
-        waycover.migrate(context.scene)
         c = waycover.settings(context.scene)
         reason = waycover.move_section(context.scene, c.sections_index, self.direction)
         if reason:
@@ -106,7 +104,6 @@ class FRESING_OT_waycover_read_total(_Op, bpy.types.Operator):
     bl_label = "Read from the axis"
 
     def execute(self, context):
-        waycover.migrate(context.scene)
         reason = waycover.read_total(context.scene)
         if reason:
             self.report({"WARNING"}, reason)
@@ -121,7 +118,6 @@ class FRESING_OT_waycover_read_drawn(_Op, bpy.types.Operator):
     bl_label = "Read from the axis"
 
     def execute(self, context):
-        waycover.migrate(context.scene)
         reason = waycover.read_drawn(context.scene)
         if reason:
             self.report({"WARNING"}, reason)
@@ -138,7 +134,6 @@ class FRESING_OT_waycover_make(_Op, bpy.types.Operator):
     bl_label = "Make it"
 
     def execute(self, context):
-        waycover.migrate(context.scene)
         try:
             built, problems = waycover.make(context.scene)
         except RuntimeError as exc:
@@ -159,7 +154,6 @@ class FRESING_OT_waycover_remove_all(_Op, bpy.types.Operator):
     bl_label = "Remove this cover"
 
     def execute(self, context):
-        waycover.migrate(context.scene)
         if not len(context.scene.fresing.waycovers):
             return {"CANCELLED"}
         name = waycover.settings(context.scene).name

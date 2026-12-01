@@ -1831,6 +1831,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRClash.model_every": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRClash.model_overlaps": {
    "default": false,
    "file": "blender/props.py",
@@ -1943,6 +1949,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRClashRow.pairs": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRClashRow.part_a": {
    "default": "",
@@ -2438,6 +2450,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRCnc.spindle_runup": {
+   "default": 3.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRCnc.station": {
    "default": 1,
@@ -4566,6 +4584,68 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRImportColour.choice": {
+   "default": "PAINT",
+   "file": "blender/props.py",
+   "items": {
+    "MATERIAL": 1,
+    "PAINT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRImportColour.look": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportColour.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportSettings.finish": {
+   "default": "PAINT",
+   "file": "blender/props.py",
+   "items": {
+    "MATERIAL": 1,
+    "PAINT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRImportSettings.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportSettings.paint_look": {
+   "default": "paint_satin",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRImportSettings.rows": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRImportColour",
+   "type": "COLLECTION"
+  },
+  "FRImportSettings.stored": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRImportSettings.welds": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRJoint.base": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -5257,7 +5337,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLifting.sheet_paper": {
+   "default": "A4",
+   "file": "blender/props.py",
+   "items": {
+    "A3": 1,
+    "A4": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRLifting.show_footprint": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLifting.show_outlines": {
    "default": true,
    "file": "blender/props.py",
    "kind": "choice",
@@ -7920,12 +8016,6 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRSceneSettings.waycover": {
-   "file": "blender/props.py",
-   "kind": "choice",
-   "of": "FRWayCover",
-   "type": "POINTER"
-  },
   "FRSceneSettings.waycovers": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -10201,12 +10291,6 @@
    ],
    "kind": "derived"
   },
-  "fr_accel_v": {
-   "files": [
-    "blender/gcode.py"
-   ],
-   "kind": "derived"
-  },
   "fr_adjust": {
    "files": [
     "blender/look_adjust.py",
@@ -10300,6 +10384,7 @@
   "fr_anim_hide": {
    "files": [
     "blender/animation.py",
+    "blender/logic.py",
     "blender/states.py"
    ],
    "kind": "derived"
@@ -10662,8 +10747,15 @@
   "fr_cache": {
    "files": [
     "blender/build.py",
+    "blender/import_settings.py",
     "blender/ops_import.py",
     "pccheck/stress.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cad_base": {
+   "files": [
+    "blender/import_settings.py"
    ],
    "kind": "derived"
   },
@@ -11245,7 +11337,8 @@
   },
   "fr_fade": {
    "files": [
-    "blender/fade.py"
+    "blender/fade.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -11701,6 +11794,12 @@
    ],
    "kind": "derived"
   },
+  "fr_house_root": {
+   "files": [
+    "blender/house_import.py"
+   ],
+   "kind": "derived"
+  },
   "fr_house_snow": {
    "files": [
     "blender/house_bake.py"
@@ -11816,6 +11915,12 @@
    "kind": "name"
   },
   "fr_how_lifting_path": {
+   "files": [
+    "blender/ui_lifting.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_lifting_plan": {
    "files": [
     "blender/ui_lifting.py"
    ],
@@ -12025,6 +12130,7 @@
    "files": [
     "blender/build.py",
     "blender/fade.py",
+    "blender/lock.py",
     "blender/place.py",
     "blender/surroundings.py",
     "blender/tour.py",
@@ -12068,10 +12174,15 @@
   },
   "fr_lead_rebuild": {
    "files": [
-    "blender/lead_motions.py",
-    "blender/ui_left.py"
+    "blender/lead_motions.py"
    ],
    "kind": "derived"
+  },
+  "fr_learn_more": {
+   "files": [
+    "blender/ops_learning.py"
+   ],
+   "kind": "name"
   },
   "fr_len": {
    "files": [
@@ -12467,6 +12578,7 @@
    "files": [
     "blender/build.py",
     "blender/cameras.py",
+    "blender/kinds.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
     "blender/ui_lifting.py",
@@ -12726,6 +12838,7 @@
   },
   "fr_quality": {
    "files": [
+    "blender/import_settings.py",
     "blender/lifting.py",
     "blender/ops_import.py",
     "pccheck/checks.py"
@@ -12900,6 +13013,12 @@
    ],
    "kind": "derived"
   },
+  "fr_runup_v": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rust": {
    "files": [
     "blender/materials.py",
@@ -13065,6 +13184,13 @@
   "fr_shift": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sht": {
+   "files": [
+    "blender/finishes.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
@@ -13334,6 +13460,12 @@
    "kind": "derived"
   },
   "fr_tour_export_": {
+   "files": [
+    "blender/tour.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_plan_": {
    "files": [
     "blender/tour.py"
    ],
@@ -13799,6 +13931,13 @@
    ],
    "kind": "derived"
   },
+  "fr_weld_off": {
+   "files": [
+    "blender/import_settings.py",
+    "blender/logic.py"
+   ],
+   "kind": "derived"
+  },
   "fr_weld_seams": {
    "files": [
     "blender/ui_welds.py"
@@ -13899,13 +14038,6 @@
   "fr_wx_cover": {
    "files": [
     "blender/weather_look.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_wx_v": {
-   "files": [
-    "blender/props.py",
-    "blender/weather.py"
    ],
    "kind": "derived"
   },

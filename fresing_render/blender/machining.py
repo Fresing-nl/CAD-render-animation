@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector
 
 from ..core import machining as core
 from ..core import toolmarks
-from . import build
+from . import build, logic
 from .idprops import store_array
 
 CUT_TAG = "fr_milled"                 # on the workpiece's own mesh
@@ -739,6 +739,8 @@ def movers_above(wp) -> list:
         p = ob.parent
     return out
 
+
+@logic.reads_hidden          # task 0381a: a hidden spindle head still moves and cuts
 def sample(scene, progress=None) -> int:
     """Read every bit's tip and axis relative to the workpiece at each frame (and between frames where
     a cutting move is curved). Stores the path on the bits. Returns the number of samples."""
@@ -1771,10 +1773,7 @@ def _on_load(_dummy=None):
     if bpy.app.background:
         return
     try:
-        active = [sc for sc in bpy.data.scenes if hasattr(sc, "fresing") and is_active(sc)]
-        for sc in active:                        # projects milled before 0.2.43
-            lock_interface(sc)
-        if active:
+        if any(hasattr(sc, "fresing") and is_active(sc) for sc in bpy.data.scenes):
             _schedule(0.5)
     except Exception:
         pass

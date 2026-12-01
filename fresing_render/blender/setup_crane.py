@@ -1582,7 +1582,8 @@ def clash_problems(scene, data) -> list:
     so its rows are left out: where it hangs is the poses' business. A cylinder's own barrel and rod (its stages) slide
     in each other by design and the cylinder keeps them in line: their rows are left out too (task 0349: CC-750's
     pendant rod deep in its 7 m bar read as a 4.9 mm clash in 'Steep' – the clash check's inside test in a long thin
-    bore, Clash lane 0378)."""
+    bore, Clash lane 0378). Task 0399 tried dropping this exception (0378 holds sliding parts itself): with it off CC-750,
+    CC-100 and KB-200 stay clean, but CC-1600's right pendant bar × rod still reads 13.2 mm in 'Steep' – it stays."""
     from ..core import lifting_setup as LS
     from . import animation, clash, states
     s = scene.fresing

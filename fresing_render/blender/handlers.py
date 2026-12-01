@@ -75,6 +75,7 @@ def _on_change():
 
 @persistent
 def _on_depsgraph(scene, _depsgraph=None):
+    logic.drop_driven()                      # parents / drivers may have changed (Hide's map of decals, task 0415 V2)
     if not logic.tree_kept():
         pass                                 # nothing to drop: the updates are not looked at (a joint drag, task 0326)
     elif _depsgraph is not None:
@@ -149,10 +150,6 @@ def _upgrade_steps():
     def faces_off(sc):
         sc.fresing.face_painting = False         # 'Paint faces' does not survive a reload
 
-    def drivers(sc):
-        from . import joints
-        joints.upgrade_drivers(sc)               # before 0.2.30: joints snapped to 0 within 0.1 mm
-
     def looks(sc):
         from . import logic
         logic.upgrade_looks(sc)                  # before 0.2.39: materials get the new looks (0046)
@@ -163,21 +160,18 @@ def _upgrade_steps():
             sc.fresing.last_message = ("The sorting rules are now the new defaults (part types, "
                                        "CAD materials): press 'Sort parts into groups' to use them")
 
-    def changer(sc):
-        from . import toolchange
-        toolchange.upgrade(sc)           # a tool-changer animation (before 0.2.45): the machine has a changer
-
-    def accel(sc):
+    def runup(sc):
         from . import gcode
-        gcode.upgrade_accel(sc)          # older projects: a CNC machine keeps its timing without acceleration (0103)
+        gcode.upgrade_runup(sc)          # older projects: a CNC machine keeps a spindle run-up of 0 s (0433)
 
-    return (("acceleration", accel), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids), ("paint faces", faces_off),
-            ("joint drivers", drivers), ("looks", looks), ("rule set", rules), ("tool changer", changer))
+    return (("spindle run-up", runup), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids),
+            ("paint faces", faces_off), ("looks", looks), ("rule set", rules))
 
 
 @persistent
 def _on_load(_dummy=None):
     logic.drop_tree_cache()
+    logic.drop_driven()
     _IGNORE.clear()
     _subscribe()
     for sc in bpy.data.scenes:               # projects from before 0.2: store the CAD matrices once
@@ -187,13 +181,12 @@ def _on_load(_dummy=None):
                     fn(sc)
                 except Exception as exc:
                     print(f"Fresing Render: upgrade step '{step}' failed for scene '{sc.name}': {exc}")
-    try:                                     # task 0155: props of older projects get the detailed look
-        from . import props_scale
+    try:                                     # task 0381a: parts the app hid are disabled in viewports (faster)
         for sc in bpy.data.scenes:
-            if hasattr(sc, "fresing"):
-                props_scale.upgrade(sc)
+            if hasattr(sc, "fresing") and sc.fresing.model_count:
+                logic.sync_disabled(sc)
     except Exception as exc:
-        print(f"Fresing Render: props kept their old look: {exc}")
+        print(f"Fresing Render: hidden parts kept as they were: {exc}")
     try:                                     # task 0193: the 3D views see the whole scene (old projects too)
         from . import surroundings
         for sc in bpy.data.scenes:
@@ -232,6 +225,7 @@ def _on_load(_dummy=None):
 @persistent
 def _after_undo(_dummy=None):
     logic.drop_tree_cache()
+    logic.drop_driven()
     try:
         from . import queue
         if queue.belongs_here(bpy.context.scene):
@@ -264,6 +258,11 @@ def _before_save(_dummy=None):
     try:
         from . import queue
         queue.warn_busy_save(bpy.context.scene)   # Ctrl+S during a House bake / web 3D export / clash check (0118)
+    except Exception:
+        pass
+    try:
+        from . import gcode
+        gcode.stamp_runup()                      # a new project saves its spindle run-up as known (task 0433)
     except Exception:
         pass
     try:

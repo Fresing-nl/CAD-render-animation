@@ -83,10 +83,68 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Merged by 0464 in 0.2.303 (batch 1).**
 
-**What changed:**
+**Chat / date:** worker session (Claude Code on the web), 30 Nov 2026. One independent reviewer subagent (Windows code,
+read only); no writer subagents.
 
-**Tested and measured** (name the machine and the model):
+**What changed** (0418's 9 points):
+1. `tests/data/toolbox/tbf-v0.2/` = tag `v0.2`, commit `7aa705c` (37 files, `PINNED.md` with SHA-256; `tbf-v0.1.1/` removed);
+   `core/tbf/names.py`, `detect.py`, `types.json` copied (detect.py: the one marked line). A 0.1 job ends `bad-job`
+   "written by an older tool (toolbox format 0.1) … Update the tool that sent it" (test).
+2. `ensure_folder` → `ok / made / moved / newer`; `install()` raises `NewerFolder` on "newer" (nothing written). The inbox
+   then watches nothing, asks again once a minute; the line "The other Toolbox tools are newer than this Fresing Render –
+   update Fresing Render to take houses from House Planner again." in the status bar (once), the House panel (even with
+   no job; header "update") and the installer.
+3. `read_tool` / `all_types` / `send` / `take` / `detect` pass `OSError` on (try again). A held `.hpscene` is no longer
+   `wrong-type`. A held manifest at reply time: the `.hpbake` is copied to `Documents\Fresing Render\House bakes\Waiting
+   to be sent\<job>` before the temp folder goes, the job stays `working` "Sending the bake back to House Planner …",
+   every look sends again (once), the panel's last line follows. Only a `ValueError` keeps it in Documents – and a reply
+   still held after 30 min (`REPLY_GIVE_UP`, my addition so a job never stays `working` for ever).
+4. `_adopt` / `_others` / `_watch_others` gone: `unfinished()` + `take_up()` (the reference's `.taking-up` lock, re-read,
+   stale lock after 60 s) at the first look and once a minute; a left `working` ends `failed` "closed while it worked"
+   (`cancelled` with a cancel.json), a left `waiting` is asked again. `mine` = not in the Client view; `look(busy,
+   hold=lock.ON[0])` (lock.py only read): no claim, no take-up; the House panel says "Leave the Client view to bake the
+   house waiting", the status bar once per job.
+5. Held jobs (waiting, working, sending) rewritten every 2 min; every status write reads the status first and never
+   writes over a final one (`_put`, also for the kept writes of W3); `one_line` cleans control characters and lone
+   surrogates as the reference does.
+6. P20 `bad-job` at once (`SHORT_WAIT`, `NotReady` gone); P21 `cancel.json` before taking → `cancelled`; NFC + "same in
+   capitals" in `take` and `send`; the bake's file name avoids device names (`toolbox_inbox.bake_name`, so
+   `house_import.py` – 0423's – is not touched).
+7. `job_age` (P25: never the folder's date); `delete_job` = job.json first, nothing else when it cannot go – in
+   `Inbox.clean`, `uninstall()` and both `Uninstall-FresingRender.ps1` (each inbox job's job.json, then the folder).
+8. `remove_alive` and the `atexit` hook gone; the tests that expected the delete replaced by "alive.json stays".
+9. New `tests/test_toolbox_v02.py` (35 tests, one per point); `test_toolbox.py`, `test_toolbox_independent.py`,
+   `test_toolbox_pinned.py`, `test_toolbox_blender.py` moved to 0.2 (only what 0.2 changes on purpose; the checker
+   filter for a final job's deleted files dropped – P30); `tools/ci_toolbox_windows.py` (short file = bad-job at once),
+   `tools/ui_test_toolbox.py` (cancel.json 0.2), `tools/ci_windows_install.ps1` (uninstall with a job in the inbox).
+   Guide "A house from House Planner by itself": sending later, update both on the same day, the Client view, two
+   windows. THIRD-PARTY-NOTICES (both copies) name v0.2.
 
-**Open points / follow-up tasks:**
+**Tested and measured** (4-core web machine, Linux, Blender 5.2.3 as a Python module): the five toolbox test files
+202 passed (~45 s); PC check line `house.toolbox` OK (sent back, 470 KB, 27 s); `tests/test_tour.py -k house` 2 passed
+(5 min); `test_installed_apps`, `test_uninstall_shortcut`, `test_about`, `test_user_guide`, `test_functions` green.
+Not run here: Windows (the uninstaller and `ci_toolbox_windows.py` run on GitHub's Windows job).
+
+**Independent review (Windows code):** no blocker. Fixed from it: `uninstall()` gave up the order when the inbox could not
+be listed (now: nothing removed, False); `delete_job` unlinks job.json without a `stat` first; one test assert proved
+nothing; the Windows CI uninstalled an empty inbox. Left as notes: a `job.json` held during the Windows uninstall is not
+tested on the runner; `_remove_tree` is recursive (a folder nested hundreds deep stops one clean-up, no crash); a
+`.taking-up` that is a folder is never stale (as the reference).
+
+**Open points / follow-up tasks:** the 0.1 wish "comes back in N min" after a restart (a job waits up to 5 min before a
+new start takes it up) – for 0.3, as 0418 said.
+
+**Runs:** a lane run (cancelled by the next push while still queued), one `[full run]` green (run 46336225744, 30 jobs, 6.1 h
+wall time in a busy queue). Merge pending: the version claim is held by 0416a (since 08:39; its catch-up run was cancelled
+at 10:21 and its branch has not moved since). `main` merges into this branch without conflicts (checked 30 Nov 09:0x).
+**Shared with 0413 / 0358:** neither had merged by then. Mine touches only 0413's two test lines that name the house
+sample's folder (`tests/test_toolbox.py`, `test_toolbox_blender.py`: `hsf-v1.0.1`), and none of 0358's lines in the
+installer and uninstaller. Whoever merges second keeps both.
+
+**Owner's check:** update House Planner and Fresing Render **on the same day**. Then in House Planner send one house to
+Fresing Render; in Fresing Render 5 Scene & Render > House from House Planner shows it with Bake now; press it; when
+the panel says "Sent back to House Planner", House Planner shows the baked light. (If only Fresing Render is updated,
+House Planner's house is refused "written by an older tool"; if only House Planner, the panel says to update Fresing
+Render.)

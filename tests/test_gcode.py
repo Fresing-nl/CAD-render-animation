@@ -99,6 +99,7 @@ def set_up(sc):
     click(ob(sc, STOCK))
     assert bpy.ops.fresing.cnc_use_workpiece() == {"FINISHED"}
     assert gcode.problem(sc) == ""
+    sc.fresing.cnc.spindle_runup = 0.0                          # task 0433: these tests time the moves alone
 
 
 def program(tmp_path, text=PROGRAM, name="part.ngc"):
@@ -651,21 +652,6 @@ def test_a_joint_close_to_its_cad_position_is_not_snapped_to_it(scene):
         assert j.motion.matrix_world.translation.x - j.frame.matrix_world.translation.x == pytest.approx(v, abs=2e-7)
 
 
-def test_old_joint_drivers_are_upgraded(scene):
-    j = scene.fresing.joints["X"]
-    fc = j.motion.animation_data.drivers.find("location", index=2)
-    fc.driver.variables.remove(fc.driver.variables["b"])        # as made before 0.2.30
-    for m in list(fc.modifiers):
-        fc.modifiers.remove(m)
-    assert not joints.driver_biased(j)
-    joints.set_value(j, 0.05 * MM)
-    bpy.context.view_layer.update()
-    assert j.motion.location.z == 0.0                            # Blender's small-number problem
-    assert joints.upgrade_drivers(scene) == 1 and joints.driver_biased(j)
-    bpy.context.view_layer.update()
-    assert j.motion.location.z == pytest.approx(0.05 * MM, abs=2e-7)        # float32 driver: 0.0002 mm
-
-
 def test_step_summaries_follow_their_own_program(scene, tmp_path):
     """Bug hunt 0045 row 16: summaries were kept by the step's memory address; after removing step 1 the other
     step showed step 1's lines. Now they are kept by program + settings, and dropped when a file is opened."""
@@ -728,41 +714,16 @@ def test_acceleration_keys_follow_the_speed_profile(scene, tmp_path):
     assert len(keys) <= 4 * len([m for m in prog.moves if m.moving]) + 10
 
 
-def test_an_old_project_keeps_its_timing(scene, tmp_path):
-    """A project from before the switch with a CNC machine opens with it off: same length, same straight keys."""
+def test_the_acceleration_switch_is_kept_through_saving(scene, tmp_path):
+    """Off or on, "Speed up and slow down" opens as it was saved (task 0350a: no load-time change any more)."""
     set_up(scene)
-    a, b = step(scene, program(tmp_path))
-    c = scene.fresing.cnc
-    c.use_accel = False
-    plain_keys = None
-    r = animation.bake(scene, a)
-    plain_keys = [(k.co[0], k.co[1], k.interpolation) for k in _fcurve_keys(scene.fresing.joints["X"])]
-    plain_len = b.duration
-    animation.clear_keys(scene)
-    c.use_accel = True
-    assert b.duration > plain_len
-    del c[gcode.ACCEL_MARK]                                 # as saved by an older version
-    path = str(tmp_path / "old.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    sc = bpy.context.scene
-    gcode._CACHE.clear()
-    gcode._INFO.clear()
-    c = sc.fresing.cnc
-    assert not c.use_accel and gcode.ACCEL_MARK in c
-    a = sc.fresing.animations["Program"]
-    b = a.blocks[0]
-    gcode.step_changed(sc, b)
-    assert b.duration == pytest.approx(plain_len, abs=1e-6)
-    r = animation.bake(sc, a)
-    assert not r["warnings"]
-    keys = [(k.co[0], k.co[1], k.interpolation) for k in _fcurve_keys(sc.fresing.joints["X"])]
-    assert keys == plain_keys
-    # ticked, it is kept on through saving and opening again
-    c.use_accel = True
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    assert bpy.context.scene.fresing.cnc.use_accel
+    step(scene, program(tmp_path))
+    path = str(tmp_path / "accel.blend")
+    for on in (False, True):
+        bpy.context.scene.fresing.cnc.use_accel = on
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        bpy.ops.wm.open_mainfile(filepath=path)
+        assert bpy.context.scene.fresing.cnc.use_accel is on
 
 
 def test_read_from_linuxcnc_ini(scene, tmp_path):
@@ -780,3 +741,26 @@ def test_read_from_linuxcnc_ini(scene, tmp_path):
     empty = tmp_path / "empty.ini"
     empty.write_text("[EMC]\nVERSION = 1.1\n")
     assert bpy.ops.fresing.cnc_read_ini(filepath=str(empty)) == {"CANCELLED"}
+
+
+def test_spindle_runup_is_in_the_cycle_time_and_an_old_project_keeps_zero(scene, tmp_path):
+    """Task 0433: a new project waits 3 s at every spindle start / change; one saved before the setting keeps 0 s."""
+    set_up(scene)
+    c = scene.fresing.cnc
+    a, b = step(scene, program(tmp_path, "S600 M3\nG1 X10 F600\nS900\nG1 X20\nM5\nM30\n"))
+    c.spindle_runup = 0.0
+    plain = b.duration
+    c.spindle_runup = 3.0
+    assert b.duration == pytest.approx(plain + 6.0, abs=0.05)             # (axes stop for it) the start and the speed change
+    path = str(tmp_path / "new.blend")                                   # a project saved by this version keeps 3 s
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    gcode._CACHE.clear()
+    sc = bpy.context.scene
+    assert sc.fresing.cnc.spindle_runup == 3.0 and gcode.RUNUP_MARK in sc.fresing.cnc
+    del sc.fresing.cnc[gcode.RUNUP_MARK]                                 # a file saved before the setting came
+    assert gcode.upgrade_runup(sc)                                      # (what the load handler does)
+    assert sc.fresing.cnc.spindle_runup == 0.0 and gcode.RUNUP_MARK in sc.fresing.cnc
+    a = sc.fresing.animations["Program"]
+    gcode.step_changed(sc, a.blocks[0])
+    assert a.blocks[0].duration == pytest.approx(plain, abs=1e-6)

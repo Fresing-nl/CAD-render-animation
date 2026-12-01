@@ -1289,10 +1289,12 @@ def bake(scene, anim) -> dict:
         interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
         xray = (bool(b.fade_xray), tuple(b.fade_color), float(b.fade_strength))
         gone = not b.fade_xray and max(v0, v1) >= 1.0 - 1e-9
+        from . import tree_maps
+        maps = tree_maps.Maps()                 # task 0431: one children map per Fade block, not one walk per part
         for t in [ob] + tree.descendants(ob):
             if t.get(build.PROP_EXCLUDED) or t.type != "MESH":
                 continue
-            for o in fade.prepare(t):
+            for o in fade.prepare(t, maps):
                 if o.name in fxray and fxray[o.name][0] != xray[0]:
                     warnings.append(f"'{block_label(b)}': '{o.get(build.PROP_NAME, o.name)}' fades to X-ray in one "
                                     "step and to nothing in another: the last one counts")

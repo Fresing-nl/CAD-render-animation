@@ -152,6 +152,7 @@ class FRESING_PT_cnc(_Panel, bpy.types.Panel):
             col.prop(cnc, "rapid_y", text="Y rapid")
             col.prop(cnc, "rapid_z", text="Z rapid")
             body.prop(cnc, "use_accel")
+            body.prop(cnc, "spindle_runup")
             if cnc.use_accel:
                 wrap(body, context, "Maximum acceleration, mm per second²:", icon="DRIVER_DISTANCE", inset=12)
                 col = split_props(body)

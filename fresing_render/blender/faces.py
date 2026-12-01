@@ -270,14 +270,15 @@ def cad_sets(me, starts, tri_colours, palette, names, part_colour) -> int:
 
 
 def plan(parts, rules: list, aliases: dict, part_group=None, rule_counts: list | None = None,
-         by_rules: set | None = None) -> tuple[dict[str, list[str]], dict[str, int]]:
+         by_rules: set | None = None, choose=None) -> tuple[dict[str, list[str]], dict[str, int]]:
     """The group of every face set on every copy, without changing anything.
 
     Faces painted in CAD go through the rules like parts (see ``rules.face_facts``); a group
     chosen by hand wins, for all copies or for one. ``part_group(ob)`` gives the part's own group
     (default: the one it has now). Adds the rule hits to ``rule_counts``, the groups the rules gave
     to ``by_rules``, and returns ({object name: [group per face set]}, {group: number of face
-    sets in it}) – sets that look like their part are not counted."""
+    sets in it}) – sets that look like their part are not counted. ``choose(ob, set)``: a group for a CAD set before the
+    rules (task 0340, ``import_settings.face_chooser``), or None."""
     per_group: dict[str, int] = {}
     per_object: dict[str, list[str]] = {}
     by_look: dict[tuple, tuple] = {}
@@ -290,6 +291,8 @@ def plan(parts, rules: list, aliases: dict, part_group=None, rule_counts: list |
         out = []
         for st in sets:
             g = copy.get(st["key"]) or st.get("group") or ""
+            if not g and st.get("kind") == "cad" and choose is not None:
+                g = choose(ob, st) or ""             # task 0340: the import settings' row of the face's colour
             if not g and st.get("kind") == "cad":
                 look = (st.get("color", ""), st.get("look", ""))
                 if look not in by_look:

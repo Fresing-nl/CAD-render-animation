@@ -103,14 +103,43 @@ def look_numbers(mat) -> tuple:
     return tuple(mat.diffuse_color), float(mat.metallic), float(mat.roughness)
 
 
+MARK = "\u2063"          # invisible separator: a temporary name MARK-ends so it never meets a project name (".001")
+
+
+def clean_names(path: str) -> None:
+    """Take MARK out of a written OBJ / MTL (text) or GLB (JSON chunk) file: the CAD names, as they were."""
+    ext = os.path.splitext(path)[1].lower()
+    files = [path]
+    if ext == ".obj":
+        mtl = os.path.splitext(path)[0] + ".mtl"
+        if os.path.isfile(mtl):
+            files.append(mtl)
+    for f in files:
+        with open(f, "rb") as fh:
+            data = fh.read()
+        if ext == ".glb" and data[:4] == b"glTF":
+            n = int.from_bytes(data[12:16], "little")
+            js = data[20:20 + n].decode("utf-8")
+            js = js.replace(MARK, "").replace("\\u2063", "")
+            raw = js.encode("utf-8")
+            raw += b" " * (-len(raw) % 4)
+            rest = data[20 + n:]
+            total = 12 + 8 + len(raw) + len(rest)
+            data = (data[:8] + total.to_bytes(4, "little") + len(raw).to_bytes(4, "little") + data[16:20] + raw + rest)
+        else:
+            data = data.replace(MARK.encode("utf-8"), b"")
+        with open(f, "wb") as fh:
+            fh.write(data)
+
+
 def plain_material(mat, made: dict):
     """A plain Principled material with the look's colour, metal and roughness, made once per look (``made``)."""
-    key = mat.name if mat is not None else ""
-    if key in made:
-        return made[key]
     colour, metal, rough = look_numbers(mat)
     name = (mat.get("fr_material") or mat.name) if mat is not None else "Default"
-    m = bpy.data.materials.new(f"{name}")
+    key = (name, tuple(round(c, 5) for c in colour), round(metal, 5), round(rough, 5))   # the same look = one material
+    if key in made:
+        return made[key]
+    m = bpy.data.materials.new(f"{name}{MARK}")
     m.use_nodes = True
     m.diffuse_color = colour
     m.metallic, m.roughness = metal, rough
@@ -169,7 +198,7 @@ class Job:
         else:
             me = ob.data
             own = False
-        new = bpy.data.objects.new(name, me)
+        new = bpy.data.objects.new(name + MARK, me)
         self._made.append(new)
         self._col.objects.link(new)
         new.matrix_world = S @ obe.matrix_world
@@ -284,9 +313,9 @@ class Job:
         return list(groups.items())
 
     def _new_object(self, name: str):
-        me = bpy.data.meshes.new(name)
+        me = bpy.data.meshes.new(name + MARK)
         self._meshes.append(me)
-        ob = bpy.data.objects.new(name, me)
+        ob = bpy.data.objects.new(name + MARK, me)
         self._made.append(ob)
         self._col.objects.link(ob)
         return ob
@@ -368,6 +397,8 @@ class Job:
                 raise RuntimeError(f"Blender's {core.TITLES[self.fmt]} exporter stopped")
         if not os.path.isfile(path):
             raise RuntimeError(f"Blender's {core.TITLES[self.fmt]} exporter wrote nothing")
+        if self.fmt != "STL":
+            clean_names(path)
 
     def _write_glb(self, path: str) -> None:
         """Blender's glTF exporter sets the window's scene to the one it exports (and back): a temporary scene there

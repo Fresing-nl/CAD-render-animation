@@ -5,12 +5,12 @@ from __future__ import annotations
 import os
 
 import bpy
-from bpy.props import CollectionProperty, EnumProperty, StringProperty
+from bpy.props import BoolProperty, CollectionProperty, EnumProperty, StringProperty
 from bpy_extras.io_utils import ImportHelper
 
 from ..importer.runner import ImportJob
 from ..core.words import plural
-from . import build, cameras, logic, prefs, render, world
+from . import build, cameras, files, logic, prefs, render, world
 
 _ACTIVE_JOB: ImportJob | None = None
 
@@ -42,6 +42,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     scene = context.scene
     s = scene.fresing
     root = build.build(cache_dir)
+    from . import import_settings
+    picks = import_settings.on_import(scene, root, cache_dir)     # task 0340: before the first sorting
     logic.set_up_axis(root, up_axis)
     logic.lock_all(scene)
     template = prefs.default_template_path()
@@ -53,8 +55,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
         except (OSError, ValueError) as exc:
             print("Fresing Render: default template not loaded:", exc)
     logic.apply_rules(scene)
-    from . import weld_cad
-    weld_cad.after_import(scene, root)             # task 0323: solid weld beads in the file become welds
+    import_settings.apply_picks(scene, root, picks)
+    import_settings.after_import(scene, root)       # task 0323: weld beads become welds (task 0340: or left out)
     logic.rebuild_tree(scene)
     logic.update_bounds(scene)
     scene.unit_settings.system = "METRIC"
@@ -187,8 +189,8 @@ AGAIN_TIP = ("Import this model again into this project. An unchanged file comes
 
 
 class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
-    """Import a STEP assembly: pick the file, it is read in the background (the app stays usable).
-    Choose the detail and up axis above first"""
+    """Import a STEP assembly: pick the file, then its import settings (paint or material per colour, detail, up
+    axis) and Continue. It is read in the background (the app stays usable)"""
 
     bl_idname = "fresing.import_step"
     bl_label = "Import STEP"
@@ -209,6 +211,9 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
     update_root: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     # task 0289: Import again – the folder name of a stored import (the Imported models fold)
     again: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    # task 0340: set by a button, a drop, Import again or Update – the import settings window comes first; a scripted
+    # call (EXEC: tests, the test tour, the PC check, demo kits, the queue) never sets it and imports with the defaults
+    ask: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
@@ -228,7 +233,10 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         s = context.scene.fresing
         self.quality = s.import_quality
         self.up_axis = s.import_up_axis
+        self.ask = _can_ask(context)                                # task 0340: the import settings window first
         if self.again:                                              # task 0289: the Imported models fold
+            if self.ask:
+                return _ask(self, context, again=self.again)
             return self.execute(context)
         if self.directory and self.files and self.files[0].name:   # drag & drop: as the button (task 0289)
             return _dropped(self, context)
@@ -257,6 +265,10 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
     def execute(self, context):
         if self.update_root and _locked(self):
             return {"CANCELLED"}
+        if self.ask and not self.again:              # task 0340: the file is picked – its settings before the import
+            path = self._path()
+            if os.path.isfile(path):
+                return _ask(self, context, path=path)
         global _ACTIVE_JOB
         self._note = ""
         if self.again:
@@ -277,7 +289,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
         if not os.path.isfile(path):
-            self.report({"ERROR"}, f"File not found: {path}")
+            # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
+            self.report({"WARNING"} if os.path.isdir(path) or not path else {"ERROR"}, files.missing_words(path))
             return {"CANCELLED"}
         if _ACTIVE_JOB is not None and not _ACTIVE_JOB.done:
             try:
@@ -325,6 +338,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if event.type == "ESC" and event.value == "PRESS":
             self._job.cancel()
             self._cleanup(context)
+            _forget_choices(getattr(self._job, "step_path", ""))
             self.report({"WARNING"}, "Import cancelled")
             return {"CANCELLED"}
         if event.type != "TIMER":
@@ -350,6 +364,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if job.error:
             self.report({"ERROR"}, f"Import failed: {job.error}")
             s.last_message = f"Import failed: {job.error}"
+            _forget_choices(getattr(job, "step_path", ""))
             _redraw_panel()
             return {"CANCELLED"}
         old_root = bpy.data.objects.get(self.update_root) if self.update_root else None
@@ -358,6 +373,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             try:
                 res = reimport.update_model(context, old_root, job.cache_dir)
             except reimport.UpdateFailed as exc:          # the project is as it was (task 0052)
+                _forget_choices(getattr(job, "step_path", ""))
                 s.last_message = f"Model update failed: {exc}"
                 self.report({"ERROR"}, s.last_message)
                 return {"CANCELLED"}
@@ -396,8 +412,48 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
 
     def draw(self, context):
         layout = self.layout
+        if self.ask:                                 # task 0340: they moved to the import settings window
+            col = layout.column(align=True)
+            col.label(text="Settings come after you pick the file:", icon="INFO")
+            col.label(text="paint or material per colour,")
+            col.label(text="welds, detail and up axis.")
+            return
         layout.prop(self, "quality")
         layout.prop(self, "up_axis")
+
+
+def _can_ask(context) -> bool:
+    """Task 0340: the import settings window can show (a window, not a background run)."""
+    return not bpy.app.background and getattr(context, "window", None) is not None
+
+
+def _ask(op, context, path: str = "", again: str = "") -> set:
+    """Task 0340: open the import settings window for a picked or dropped file, Import again or a model update; its
+    Continue starts the import."""
+    if _busy(op):                                   # an import is being read: say so before any window opens
+        return {"CANCELLED"}
+    try:
+        bpy.ops.fresing.import_settings("INVOKE_DEFAULT", filepath=path, update_root=op.update_root, again=again)
+    except RuntimeError as exc:                     # refused (another window is opening …): say why
+        op.report({"WARNING"}, str(exc).split("Error: ", 1)[-1].strip())
+    return {"CANCELLED"}                            # nothing imported yet: no undo step (Continue makes the import's)
+
+
+def running() -> bool:
+    """An import is being read right now (task 0340: the import settings window waits for it)."""
+    if _ACTIVE_JOB is not None and not _ACTIVE_JOB.done:
+        try:
+            _ACTIVE_JOB.poll()
+        except Exception:
+            _ACTIVE_JOB.done = True
+    return _ACTIVE_JOB is not None and not _ACTIVE_JOB.done
+
+
+def _forget_choices(path: str) -> None:
+    """An import that failed or was cancelled leaves no import settings behind for a later import of that file."""
+    from . import import_settings
+    if path:
+        import_settings.PENDING.pop(import_settings.path_key(path), None)
 
 
 def _busy(op) -> bool:
@@ -418,7 +474,11 @@ def _dropped(op, context):
     same undo step. Several files at once: the first one is imported, and the panel says so."""
     show_import_panel(context)
     names = [f.name for f in op.files if f.name]
-    res = op.execute(context)
+    if getattr(op, "ask", False):                  # task 0340: a dropped STEP file shows its import settings first
+        path = os.path.join(op.directory, names[0]) if names else op.filepath
+        res = _ask(op, context, path=path)
+    else:
+        res = op.execute(context)
     if len(names) > 1:
         note = (f"{plural(len(names), 'file')} dropped: {names[0]} is imported – drop the others one at a time, "
                 "after this one is in")
@@ -557,7 +617,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
             self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
         if not os.path.isfile(path):
-            self.report({"ERROR"}, f"File not found: {path}")
+            # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
+            self.report({"WARNING"} if os.path.isdir(path) or not path else {"ERROR"}, files.missing_words(path))
             return {"CANCELLED"}
         from ..importer.runner import is_mesh
         if not is_mesh(path):
@@ -646,7 +707,9 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         layout = self.layout
         layout.prop(self, "units")
         layout.prop(self, "up_axis")
-        layout.prop(self, "split")
+        col = layout.column(align=True)               # task 0340 (0441 row 16): its label on a line of its own,
+        col.label(text="Split by loose parts:")       # not cut off beside the choice in the narrow side panel
+        col.prop(self, "split", text="")
 
 
 class FRESING_FH_mesh(bpy.types.FileHandler):

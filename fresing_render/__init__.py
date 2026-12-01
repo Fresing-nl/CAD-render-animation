@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.299"
+__version__ = "0.2.310"
 
 _modules = []
 
@@ -19,6 +19,7 @@ def _classes():
                           ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, ui_machining, ui_motion, ui_tour, ui_video,
                           ui_section, ui_waycover, updates)
     from .blender import ops_section                # task 0086: 3 Looks > Slice
+    from .blender import import_settings            # task 0340: the import settings window
     from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
     from .blender import ops_vessel_motion, ui_vessel_motion   # task 0085: 5 Scene & Render > Vessel motion
     from .blender import ops_vessel_work                # task 0154: 5 Scene & Render > Vessel at work
@@ -49,6 +50,7 @@ def _classes():
     from .blender import ops_render_view          # task 0308: Render this view
     from .blender import ops_settings, ui_settings  # task 0271: the Fresing Settings window
     from .blender import ops_assets                 # task 0357: Settings > Assets (Check the pack)
+    from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -93,8 +95,9 @@ def _classes():
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
-            + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES
+            + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
+            + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES)
@@ -160,6 +163,8 @@ def register():
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
     from .blender import vessel_motion
     props.register()
+    from .blender import import_settings
+    import_settings.register()               # task 0340: the import settings window's rows
     decals.register()
     from .blender import welds
     welds.register()                         # task 0319: the welds' settings (before the panels that draw them)
@@ -185,12 +190,13 @@ def register():
     from .blender import locations
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
     handlers.register()
-    from .blender import lock, ui_top, workspaces
+    from .blender import lock, ui_left, ui_top, workspaces
     from .blender import highlight
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
+    ui_left.register()                       # task 0423: a message saved with the file is not shown as current
     workspaces.register()                    # the project's workspace after a load; the open sections at a save
     ui_top.register_header()                 # "Make" in the 3D view's header
     from .blender import ops_tour
@@ -244,8 +250,6 @@ def register():
     hover.register()
     from .blender import joint_show
     joint_show.register()                    # task 0290: a clicked joint shows its arrow and what it moves
-    from .blender import waycover
-    waycover.register()                      # task 0035: one-cover projects open with it in the list
     from .blender import copy as copy_paste
     copy_paste.register()                    # task 0293: a new or opened project forgets what was copied
     vessel_motion.register()
@@ -289,6 +293,8 @@ def register():
         print("Fresing Render (Toolbox):", exc)
     from .blender import ops_import
     ops_import.register_menu()               # task 0117: File > Import > Mesh model (glTF, OBJ, FBX)
+    from .blender import assets_install
+    assets_install.register()                # task 0358: before the pack is read – the company's folder, a downloaded pack
     from .blender import assets
     assets.register()                        # task 0355: a new project's looks source at its first save; the pack read once
     from .blender import compat
@@ -300,10 +306,14 @@ def unregister():
 
     from . import pccheck
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
+    # task 0399 (0394): first, so a step below that fails can never leave the project's ".inuse" file behind
+    project_lock.unregister()
     from .blender import compat
     compat.unregister()                      # task 0352
     from .blender import assets
     assets.unregister()                      # task 0355
+    from .blender import assets_install
+    assets_install.unregister()              # task 0358
     from .blender import ops_house, toolbox_inbox
     toolbox_inbox.unregister()
     from .blender import make_icons
@@ -349,8 +359,6 @@ def unregister():
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
-    from .blender import waycover
-    waycover.unregister()
     from .blender import copy as copy_paste
     copy_paste.unregister()
     linkages.unregister()
@@ -364,7 +372,6 @@ def unregister():
     project_name.unregister()
     from .blender import ops_backups
     ops_backups.unregister()
-    project_lock.unregister()
     handlers.unregister()
     from .blender import ops_tour
     ops_tour.unregister_handlers()
@@ -400,9 +407,10 @@ def unregister():
         ui_weather.free_thumbs()             # task 0299: the presets' pictures
     except Exception:  # noqa: BLE001
         pass
-    from .blender import lock, panels, ui_top, workspaces
+    from .blender import lock, panels, ui_left, ui_top, workspaces
     ui_top.unregister_header()
     workspaces.unregister()
+    ui_left.unregister()
     lock.unregister()
     from .blender import lesson
     lesson.unregister()
@@ -419,4 +427,6 @@ def unregister():
     from .blender import measure
     measure.unregister()
     decals.unregister()
+    from .blender import import_settings
+    import_settings.unregister()
     props.unregister()

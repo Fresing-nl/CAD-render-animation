@@ -84,7 +84,8 @@ def test_reviewer_and_animator_and_quick_render():
     ani = W.shown_functions(W.builtin("animator"))
     assert {"joints.rotate", "machines.cylinder", "machines.mechanism", "poses.pose", "animation.camera_path",
             "animation.labels", "queue.video", "animation.finishing"} <= ani
-    assert "milling.cut" not in ani and "web.export" not in ani
+    assert "milling.cut" not in ani
+    assert {"web.export", "web.film", "animation.vessel_step"} <= ani       # task 0429 (owner 30 Nov, hunt 10 row 23)
     q = W.shown_functions(W.builtin("quick"))
     assert {"import.step", "looks.materials", "scene.surroundings", "scene.still", "scene.turntable"} <= q
     assert "joints.rotate" not in q and "animation.add" not in q

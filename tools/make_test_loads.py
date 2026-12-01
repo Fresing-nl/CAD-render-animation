@@ -104,7 +104,8 @@ def ibc_assembly():
     cage = part("IBC CAGE", ibc_cage(), CAGE_STEEL)
     cap = part("IBC CAP", g.fuse(g.cyl(70.0, 25.0, (0.0, 0.0, 1115.0))), BOX_ORANGE)
     eye = part("LIFTING EYE", _eye(60.0, 10.0, 50.0, 10.0, 30.0), EYE_YELLOW)
-    eyes = [(eye, (sx * 570.0, sy * 480.0, 1100.0)) for sx in (-1, 1) for sy in (-1, 1)]
+    # against the corner posts' inner side, x ±580 (task 0425: they stood 5–10 mm in the posts and the top rail)
+    eyes = [(eye, (sx * 550.0, sy * 480.0, 1100.0)) for sx in (-1, 1) for sy in (-1, 1)]
     return asm("IBC ON PALLET.ASM", pal, tank, cage, cap, *eyes)
 
 
@@ -151,7 +152,10 @@ L, W, H = 6058.0, 2438.0, 2591.0
 def shell():
     outer = g.box(-L / 2, -W / 2, 0, L, W, H)
     inner = g.box(-L / 2 + 25, -W / 2 + 25, 25, L - 50, W - 50, H - 50)
-    parts = [g.cut(outer, inner)]
+    # the corner castings sit in notches of the shell's corners (task 0425: they stood 25 mm in its walls)
+    notches = [g.box(sx * (L / 2 - 89) - 89, sy * (W / 2 - 81) - 81, z, 178, 162, 118)
+               for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, H - 118)]
+    parts = [g.cut(outer, inner, *notches)]
     for sy in (-1, 1):                                   # corrugation: 15 ribs on each long side
         for k in range(15):
             x = -L / 2 + 370 + k * 350

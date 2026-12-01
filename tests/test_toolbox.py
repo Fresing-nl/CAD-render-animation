@@ -1,10 +1,11 @@
 """The Toolbox folder without Blender (task 0217, core/toolbox.py): the manifest, reading a job of the inbox, every kind
-of bad job refused with its code, the clear sentence for version 0.2, jobs left by an earlier run, two copies and one
+of bad job refused with its code, the clear sentence for another version, jobs left by an earlier run, two copies and one
 job, a busy app, Not now, cancel.json, the reply (and the result kept when House Planner cannot take it), a write that
 Windows refuses tried again, cleaning up without following a link – and everything written passes the pinned checker
-of toolbox-format v0.1."""
+of toolbox-format v0.2."""
 
 import json
+from datetime import datetime, timedelta
 import os
 import shutil
 import subprocess
@@ -17,10 +18,10 @@ import pytest
 from fresing_render.core import toolbox as tb
 
 HERE = Path(__file__).parent
-PIN = HERE / "data" / "toolbox" / "tbf-v0.1.1"
+PIN = HERE / "data" / "toolbox" / "tbf-v0.2"
 SAMPLES = PIN / "samples"
 HP = "nl.fresing.house-planner"
-HOUSE = HERE / "data" / "house" / "hsf-v1.0.1" / "samples" / "sample-house.hpscene"
+HOUSE = HERE / "data" / "house" / "hsf-v1.0.2" / "samples" / "sample-house.hpscene"
 
 
 def checker():
@@ -39,19 +40,9 @@ def checker():
 
 
 def errors(root: Path) -> list[str]:
-    """The checker's errors, without the one the format allows: the files of a final job deleted (FORMAT.md 7.4 says
-    a tool MAY; the v0.1 checker still asks for them – reported to the toolbox lead)."""
-    rep = checker()(root)
-    out = []
-    for e in rep.errors:
-        if "is missing" in e and "/inbox/" in e:
-            job = e.split("/inbox/")[1].split(":")[0]
-            tool = e.split("tools/")[1].split("/")[0]
-            st = json.loads((root / "tools" / tool / "inbox" / job / "status.json").read_text("utf-8"))
-            if st["state"] in tb.FINAL:
-                continue
-        out.append(e)
-    return out
+    """The checker's errors – none filtered since 0.2 (P30: a final job's files may be deleted at once; the v0.1
+    checker asked for them, task 0437 dropped the filter)."""
+    return list(checker()(root).errors)
 
 
 class Clock:
@@ -96,7 +87,7 @@ def make_job(root, jid="20261118-120000-abcdef", files=(("sample-house.hpscene",
     for name, src in files:
         shutil.copyfile(src, d / name)
         listed.append({"name": name, "type": "hpscene", "size": os.path.getsize(src)})
-    doc = {"format": "toolbox-job", "version": "0.1", "job": jid, "created": "2026-11-18T12:00:00+01:00", "from": HP,
+    doc = {"format": "toolbox-job", "version": tb.VERSION, "job": jid, "created": "2026-11-18T12:00:00+01:00", "from": HP,
            "to": tb.ME, "action": "bake-house", "files": listed, "return": "import-bake", "title": "A house"}
     doc.update(over)
     (d / "job.json").write_text(json.dumps({k: v for k, v in doc.items() if v is not None}), "utf-8")
@@ -109,7 +100,7 @@ def test_samples_read_and_the_manifest_passes_the_checker(root, tmp_path):
     for p, kind in ((SAMPLES / "Toolbox" / "tools" / tb.ME / "toolbox.json", "tool"),
                     (SAMPLES / "Toolbox" / "tools" / tb.ME / "alive.json", "alive"),
                     (SAMPLES / "Toolbox" / "toolbox-folder.json", "folder")):
-        assert tb.read_doc(p, kind)["version"] == "0.1"
+        assert tb.read_doc(p, kind)["version"] == "0.2"
     ours = tb.manifest("0.2.271", "C:/Users/a b/AppData/Local/FresingRender/Fresing Render.exe")
     sample = json.loads((SAMPLES / "Toolbox" / "tools" / tb.ME / "toolbox.json").read_text("utf-8"))
     assert ours["actions"] == sample["actions"] and ours["id"] == sample["id"]
@@ -259,49 +250,65 @@ def test_a_key_written_twice_the_last_counts(root, tmp_path):
 
 
 def test_a_newer_version_is_refused_with_the_clear_sentence(root, tmp_path):
-    make_job(root, version="0.2")
+    make_job(root, version="0.3")
     ib = inbox(root, tmp_path)
     ib.look()
     st = status(root, "20261118-120000-abcdef")
     assert st["state"] == "failed" and st["code"] == "bad-job"
-    assert st["text"] == ("This job was written by a newer tool (toolbox format 0.2). Update Fresing Render to read "
+    assert st["text"] == ("This job was written by a newer tool (toolbox format 0.3). Update Fresing Render to read "
                           "it.")
 
 
-def test_a_file_still_short_is_not_read_early(root, tmp_path):
-    clock = Clock()
+def test_a_01_job_left_in_the_inbox_ends_bad_job_another_version(root, tmp_path):
+    """Task 0437: a 0.2 tool reads no 0.1 file (FORMAT.md 3.5) – House Planner and Fresing Render move together."""
+    make_job(root, version="0.1")
+    ib = inbox(root, tmp_path)
+    ib.look()
+    st = status(root, "20261118-120000-abcdef")
+    assert st["state"] == "failed" and st["code"] == "bad-job"
+    assert "older tool (toolbox format 0.1)" in st["text"] and "Update the tool that sent it" in st["text"]
+
+def test_a_short_or_missing_file_is_bad_job_at_once(root, tmp_path):
+    """0.2 P20: job.json is written last, so a file that is short or missing never comes – no minute's wait."""
     d = make_job(root)
     data = (d / "sample-house.hpscene").read_bytes()
     (d / "sample-house.hpscene").write_bytes(data[:100])
-    ib = inbox(root, tmp_path, clock)
-    ib.look()
-    assert not (d / "status.json").exists()                     # waits
-    clock.t += 30
-    ib.look()
-    assert not (d / "status.json").exists()
-    (d / "sample-house.hpscene").write_bytes(data)              # now whole
-    ib.look()
-    assert status(root, d.name)["state"] == "waiting"
     d2 = make_job(root, jid="20261118-120000-bbbbbb")
-    (d2 / "sample-house.hpscene").write_bytes(data[:100])
+    (d2 / "sample-house.hpscene").unlink()
+    ib = inbox(root, tmp_path)
     ib.look()
-    clock.t += 61
-    ib.look()
+    st = status(root, d.name)
+    assert st["state"] == "failed" and st["code"] == "bad-job" and "job.json says" in st["text"]
     st = status(root, d2.name)
-    assert st["state"] == "failed" and st["code"] == "bad-job" and "minute" in st["text"]
+    assert st["state"] == "failed" and st["code"] == "bad-job" and "missing" in st["text"]
+    assert not hasattr(tb, "SHORT_WAIT") and not hasattr(tb, "NotReady")
+
+def old_status(d, state, minutes=6.0, **kw):
+    """A status written ``minutes`` ago: one that nobody holds once it is more than 5 minutes old (FORMAT.md 6.3)."""
+    doc = tb.status_doc(d.name, state, **kw)
+    at = datetime.now().astimezone() - timedelta(minutes=minutes)
+    doc["updated"] = at.isoformat(timespec="seconds")
+    tb.write_json(d / "status.json", doc)
+    return doc
 
 
 def test_jobs_left_by_an_earlier_run(root, tmp_path):
     a = make_job(root, jid="20261118-120000-aaaaaa")
     b = make_job(root, jid="20261118-120000-bbbbbb")
-    tb.write_json(a / "status.json", tb.status_doc(a.name, "waiting", text="Waiting for you"))
-    tb.write_json(b / "status.json", tb.status_doc(b.name, "working", fraction=0.5, text="Baking"))
+    c = make_job(root, jid="20261118-120000-cccccc")
+    d = make_job(root, jid="20261118-120000-dddddd")
+    old_status(a, "waiting", text="Waiting for you")
+    old_status(b, "working", fraction=0.5, text="Baking")
+    tb.write_json(c / "status.json", tb.status_doc(c.name, "waiting", text="Waiting for you"))   # fresh: held
+    old_status(d, "waiting", minutes=4.5, text="Waiting for you")                                # not 5 min yet
     ib = inbox(root, tmp_path)
     ib.look()
     assert list(ib.jobs) == [a.name]                            # asked again
+    assert status(root, a.name)["state"] == "waiting" and not (a / tb.TAKE_UP_LOCK).exists()
     st = status(root, b.name)
     assert st["state"] == "failed" and st["code"] == "error" and st["text"] == tb.CLOSED_TEXT
-
+    assert status(root, c.name)["state"] == "waiting" and status(root, d.name)["state"] == "waiting"
+    assert [f.name for f, _ in ib.unfinished()] == []           # (c and d are not left: another copy may hold them)
 
 def test_two_copies_one_job(root, tmp_path):
     one, two = inbox(root, tmp_path), inbox(root, tmp_path)
@@ -311,20 +318,60 @@ def test_two_copies_one_job(root, tmp_path):
     one.look()
     two.look()
     assert jid in one.jobs and jid not in two.jobs
-    # a copy started while another one watches leaves that copy's jobs alone (the independent tester, 0217)
-    one.write_alive()
+    # a copy started while another one holds the job leaves it alone: its status is fresh (FORMAT.md 6.3)
     three = inbox(root, tmp_path)
     three.look()
     assert jid not in three.jobs
     assert one.begin(jid, "Importing") == ""
     assert three.begin(jid, "Importing") == "This job is no longer there"
-    # once no other copy has been heard of for a while, a later copy takes up what was left (FORMAT.md 6.3)
-    four = inbox(root, tmp_path, start=False)
-    four.clock.t = 1000.0
-    (root / "tools" / tb.ME / "alive.json").unlink()          # the other copies were closed
+    # once its status is 5 minutes old (the copy was closed), a later copy takes up what was left
+    st = status(root, jid)
+    old_status(root / "tools" / tb.ME / "inbox" / jid, st["state"], fraction=st.get("fraction"), text=st["text"])
+    four = inbox(root, tmp_path)
     four.look()
     assert status(root, jid)["state"] == "failed" and status(root, jid)["code"] == "error"
 
+
+def test_take_up_lets_only_one_copy_win(root, tmp_path, monkeypatch):
+    """The worst order of steps (0.2, Things learned): two copies read the same left status; the one that makes
+    .taking-up first writes; the other finds the lock, or a status that changed, and writes nothing."""
+    d = make_job(root)
+    old_status(d, "waiting", text="Waiting for you")
+    a, b = inbox(root, tmp_path), inbox(root, tmp_path)
+    (d / tb.TAKE_UP_LOCK).write_bytes(b"")                     # b is in the middle of its take-up
+    assert not a.take_up(d.name, "waiting", text="a")
+    assert status(root, d.name).get("text") == "Waiting for you"
+    (d / tb.TAKE_UP_LOCK).unlink()
+    seen = (d / "status.json").read_bytes()
+    real = tb.write_json
+
+    def other_copy_first(path, doc):                           # b writes between a's two reads
+        if path.name == "status.json" and path.read_bytes() == seen:
+            real(path, tb.status_doc(d.name, "waiting", text="b"))
+            raise OSError("too late")
+        return real(path, doc)
+    monkeypatch.setattr(tb, "write_json", other_copy_first)
+    orig_read = Path.read_bytes
+    calls = {"n": 0}
+
+    def read_twice(self):                                      # a's second read sees b's status
+        data = orig_read(self)
+        if self.name == "status.json" and self.parent == d:
+            calls["n"] += 1
+            if calls["n"] == 2:
+                real(self, tb.status_doc(d.name, "waiting", text="b"))
+                return orig_read(self)
+        return data
+    monkeypatch.setattr(Path, "read_bytes", read_twice)
+    assert not a.take_up(d.name, "waiting", text="a")
+    monkeypatch.undo()
+    assert status(root, d.name)["text"] == "b" and not (d / tb.TAKE_UP_LOCK).exists()
+    # a lock left by a crash (older than a minute) goes; the next look takes the job up
+    old_status(d, "waiting", text="Waiting for you")
+    (d / tb.TAKE_UP_LOCK).write_bytes(b"")
+    os.utime(d / tb.TAKE_UP_LOCK, (1, 1))
+    assert not a.take_up(d.name, "waiting", text="a") and not (d / tb.TAKE_UP_LOCK).exists()
+    assert a.take_up(d.name, "waiting", text="a") and status(root, d.name)["text"] == "a"
 
 def test_a_busy_app_keeps_the_job_waiting(root, tmp_path):
     ib = inbox(root, tmp_path)
@@ -344,12 +391,12 @@ def test_not_now_and_cancel(root, tmp_path):
     assert status(root, a) | {"updated": 0} == status(root, a) | {"updated": 0}
     assert status(root, a)["state"] == "cancelled" and status(root, a)["text"] == "You said not now in Fresing Render"
     tb.write_json(root / "tools" / tb.ME / "inbox" / b / "cancel.json",
-                  {"format": "toolbox-cancel", "version": "0.1", "job": b, "asked": tb.now()})
+                  {"format": "toolbox-cancel", "version": tb.VERSION, "job": b, "asked": tb.now()})
     ib.look()
     assert status(root, b)["state"] == "cancelled" and b not in ib.jobs           # while waiting
     ib.begin(c, "Baking")
     tb.write_json(root / "tools" / tb.ME / "inbox" / c / "cancel.json",
-                  {"format": "toolbox-cancel", "version": "0.1", "job": c, "asked": tb.now()})
+                  {"format": "toolbox-cancel", "version": tb.VERSION, "job": c, "asked": tb.now()})
     ib.look()
     assert ib.jobs[c].cancel_asked and status(root, c)["state"] == "working"      # the app stops the bake
     ib.finish(c, "cancelled", "Cancelled by House Planner; nothing was sent")
@@ -399,18 +446,15 @@ def test_clean_up_after_a_day_never_through_a_link(root, tmp_path):
     assert os.path.getmtime(outside) == old
 
 
-def test_alive_is_removed_only_by_the_copy_that_wrote_it(root, tmp_path):
+def test_alive_json_is_never_deleted(root, tmp_path):
+    """0.2 P22 / 6.4: a tool that may run as several copies leaves alive.json when it closes (task 0437 point 8)."""
     one, two = inbox(root, tmp_path), inbox(root, tmp_path)
-    one.start()
-    two.start()
     one.write_alive()
-    import time
-    time.sleep(1.1)
     two.write_alive()
-    assert not one.remove_alive()
-    assert (root / "tools" / tb.ME / "alive.json").exists()
-    assert two.remove_alive() and not (root / "tools" / tb.ME / "alive.json").exists()
-
+    assert tb.read_doc(root / "tools" / tb.ME / "alive.json", "alive")["version"] == "0.2"
+    assert not hasattr(one, "remove_alive")
+    src = (Path(tb.__file__).parent.parent / "blender" / "toolbox_inbox.py").read_text("utf-8")
+    assert "remove_alive" not in src and "atexit" not in src
 
 def test_install_and_uninstall_touch_only_our_folder(root, tmp_path):
     tb.install(root, "0.2.271", "C:/x/Fresing Render.exe")

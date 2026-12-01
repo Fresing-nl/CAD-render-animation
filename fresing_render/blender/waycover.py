@@ -9,81 +9,38 @@ keeps only the list of sections (their names, their joint) and the travel / dire
 Nothing here changes the joint code: it calls ``joints.create`` / ``set_follows`` / ``remove``.
 
 Task 0035: a project holds a list of covers (``scene.fresing.waycovers``): one each side of the table, covers on
-several axes, each with its own axis, sections and travel. Projects saved with one cover (``scene.fresing.waycover``,
-0.2.28 …) open with it as the first item of the list (``migrate``, at load); until then that one counts as the only
-cover. The last section may be the carriage itself (parts the axis joint moves): it takes share 1, counts in N and
-gets no joint of its own.
+several axes, each with its own axis, sections and travel. (Task 0350a: the single cover of 0.2.28 … 0.2.60,
+``scene.fresing.waycover``, and its move into the list at load are gone – before the baseline such a project keeps its
+joints, and the cover is made again in the panel.) The last section may be the carriage itself (parts the axis joint
+moves): it takes share 1, counts in N and gets no joint of its own.
 """
 
 from __future__ import annotations
 
 import bpy
-from bpy.app.handlers import persistent
 
 from ..core import waycover as core
 from . import build, joints
 
 _BUSY = {"on": False}
 
-def _has_content(c) -> bool:
-    return bool(c.axis or len(c.sections))
-
-
-def _legacy(scene):
-    """The one cover of a project saved before task 0035 (still in use while the list is empty)."""
-    return scene.fresing.waycover
-
-
 def covers(scene) -> list:
     """Every way cover of the project."""
-    s = scene.fresing
-    if len(s.waycovers):
-        return list(s.waycovers)
-    return [s.waycover] if _has_content(s.waycover) else []
+    return list(scene.fresing.waycovers)
 
 
 def settings(scene):
-    """The chosen way cover (the one the panel shows). With no list yet: the project's single cover."""
+    """The chosen way cover (the one the panel shows); with none yet, the first one is made (not while drawing:
+    the panel asks only when there is one)."""
     s = scene.fresing
-    if len(s.waycovers):
-        i = max(0, min(s.waycovers_index, len(s.waycovers) - 1))
-        return s.waycovers[i]
-    return s.waycover
-
-
-def _copy(src, dst) -> None:
-    dst["axis"] = src.axis                          # (item access: no update callbacks while copying)
-    dst["total"] = src.total
-    dst["flip"] = src.flip
-    dst["housing_counts"] = src.housing_counts
-    dst["drawn_at"] = src.drawn_at
-    for sec in src.sections:
-        d = dst.sections.add()
-        d.name, d.joint, d.carriage, d.uids = sec.name, sec.joint, sec.carriage, sec.uids
-        for p in sec.parts:
-            d.parts.add().obj = p.obj
-    dst.sections_index = src.sections_index
-
-
-def migrate(scene) -> bool:
-    """A project saved with one way cover: that cover becomes the first item of the list (joints untouched).
-    True when something moved."""
-    s = scene.fresing
-    old = s.waycover
-    if len(s.waycovers) or not _has_content(old):
-        return False
-    c = s.waycovers.add()
-    c.name = "Way cover"
-    _copy(old, c)
-    old.sections.clear()
-    old["axis"] = ""
-    s.waycovers_index = 0
-    return True
+    if not len(s.waycovers):
+        return add_cover(scene)
+    i = max(0, min(s.waycovers_index, len(s.waycovers) - 1))
+    return s.waycovers[i]
 
 
 def add_cover(scene, name: str = ""):
     """A new, empty way cover at the end of the list; it becomes the chosen one."""
-    migrate(scene)
     s = scene.fresing
     names = {c.name for c in s.waycovers}
     base = name or "Way cover"
@@ -100,7 +57,6 @@ def add_cover(scene, name: str = ""):
 
 def ensure_cover(scene):
     """The chosen cover, making the first one when the project has none (buttons call this)."""
-    migrate(scene)
     s = scene.fresing
     if not len(s.waycovers):
         return add_cover(scene)
@@ -110,7 +66,6 @@ def ensure_cover(scene):
 def remove_cover(scene, index: int | None = None) -> int:
     """Take a whole way cover out: the joints it made go, its parts return to their CAD place. The axis joint and
     the carriage stay as they are. Returns the sections removed."""
-    migrate(scene)
     s = scene.fresing
     if index is None:
         index = s.waycovers_index
@@ -687,24 +642,3 @@ def set_up_test_mill(scene, axis: str = "Y") -> list:
             raise RuntimeError("; ".join(problems))
         out.append(c.name)
     return out
-
-
-@persistent
-def _on_load(_dummy=None):
-    """Projects saved with one way cover open with it as the first item of the list."""
-    try:
-        for sc in bpy.data.scenes:
-            if hasattr(sc, "fresing"):
-                migrate(sc)
-    except Exception:  # noqa: BLE001
-        pass
-
-
-def register():
-    if _on_load not in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.append(_on_load)
-
-
-def unregister():
-    while _on_load in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.remove(_on_load)

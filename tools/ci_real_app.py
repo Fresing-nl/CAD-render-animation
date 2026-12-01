@@ -71,14 +71,14 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 29,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 132, "tour2": 2, "tourui": 31, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 136, "tour2": 2, "tourui": 31, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
-              "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 19, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 19,
-              "clientkeys": 12, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29,
-              "move": 27, "importagain": 18, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
+              "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 19,
+              "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 23, "forms": 29, "uselooks": 21,
+              "move": 27, "importagain": 23, "importsettings": 16, "place": 22, "jointfold": 11, "workspaces2": 19, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 43,
-              "leadmotions": 27, "materials": 28, "projectlock": 19}
+              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -107,13 +107,19 @@ GROUPS = {
            "panel", "setup", "firstsetup"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
-    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions"],   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks"],   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
-                 "callouts", "importagain", "place", "copy", "names", "materials", "measure", "menus"],
+                 "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
+                 "renderstop"],   # renderstop: task 0444 (~2 min: a second app with real X events)
 }
 
 TESTS = {
+    "renderstop": ("Real app: a picture can be stopped – no Fresing modal operator on the render window; with REAL X "
+                   "events (xdotool, a child app without event simulation) Esc over the picture and a click on ✕ stop "
+                   "Blender's own render (the control), Render image and Render this view within 3 s; the line says "
+                   "\"Stopped – nothing saved\", no file; a Draft picture shows the time left and \"Saved to "
+                   "Pictures…\" (ui_test_render_stop.py)", "ui_test_render_stop.py", True),
     "projectlock": ("Real app: the project's in-use file goes at File > Quit – also with an unsaved change and during a "
                     "render, a colleague's file stays, after a crash the file stays and the 15-minute rule frees it "
                     "(ui_test_projectlock.py)", "ui_test_projectlock.py", True),
@@ -134,6 +140,9 @@ TESTS = {
     "importagain": ("Real app: a dropped STEP file comes in as with Import STEP…, Import again from the cache, a "
                     "model's Up axis + Undo, Remove from cache (ui_test_import_again.py)", "ui_test_import_again.py",
                     True),
+    "importsettings": ("Real app: the import settings window (task 0340) – a picked STEP file shows its colours with "
+                       "their defaults, Esc imports nothing, Return imports with a switched row and a picked look, "
+                       "Update to new revision… keeps the choices and names the new colour (ui_test_import_settings.py)", "ui_test_import_settings.py", True),
     "ui1": ("Real app: import, looks, joints, animation, queue (ui_test_app.py)", "ui_test_app.py", True),
     "ui2": ("Real app: remaining buttons, undo/redo (ui_test_app2.py)", "ui_test_app2.py", True),
     "faces": ("Real app: painted faces (ui_test_faces.py)", "ui_test_faces.py", True),
@@ -233,6 +242,10 @@ TESTS = {
                  "with the app template, a damaged settings file gives the defaults and a note; Keys: a key changed by pressing "
                  "it works, a clash is refused, kept over the restart (ui_test_settings.py)",
                  "ui_test_settings.py", True),
+    "uselooks": ("Real app: Use the new Fresing looks (task 0359) – a project made with the built-in looks, the test pack put "
+                 "beside it: the window's list and its two Draft pictures from a background Blender on a copy, Esc = "
+                 "Cancel changes nothing, Return = OK makes a backup and changes the group and the world, Ctrl+Z gives "
+                 "the old looks back, not in the Client view (ui_test_use_new_looks.py)", "ui_test_use_new_looks.py", True),
     "forms": ("Real app: function windows – Make a crane… opens a window with only its form, stays open after a click in "
               "the main window, no second window, what was typed stays; a second function window beside it; Esc over "
               "one closes it; its size kept in the settings file and used again; Return saves a pose (undo step); a "

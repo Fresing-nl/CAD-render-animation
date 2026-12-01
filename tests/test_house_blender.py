@@ -1,5 +1,5 @@
 """A house from House Planner in Blender (task 0114): File > Import > House Planner scene (the made-up sample of
-house-scene-format v1.0.1), Preview a moment (0109's sun where House Planner's stands), Bake and export at 4 samples,
+house-scene-format v1.0.2), Preview a moment (0109's sun where House Planner's stands), Bake and export at 4 samples,
 and the pinned checker (`check.py <bake> --scene <hpscene>`) on the package: no ERROR. Then what the light must look
 like: the table darkens the floor under the ceiling lamp, open storeys hold only their own surfaces, snow only on the
 roof and the plot, sun_light by day and not at night; and the project is as it was after the bake."""
@@ -24,7 +24,7 @@ from fresing_render.core import house_scene as hs  # noqa: E402
 from fresing_render.core import weather as wcore  # noqa: E402
 
 HERE = os.path.dirname(__file__)
-PIN = os.path.join(HERE, "data", "house", "hsf-v1.0.1")
+PIN = os.path.join(HERE, "data", "house", "hsf-v1.0.2")
 SAMPLE = os.path.join(PIN, "samples", "sample-house.hpscene")
 SAMPLES = 4
 
@@ -272,3 +272,17 @@ def test_pages_have_no_colour_chunks_and_are_8_bit_rgb(baked):
             i += 12 + n
         assert not set(kinds) & {b"gAMA", b"iCCP", b"sRGB", b"cHRM", b"cICP"}
         assert max(p["size"]) <= 1024
+
+
+def test_has_house_reads_a_mark_not_the_objects(tmp_path):
+    """Task 0423 (0415 V3): set at the import, gone with the house; no walk over the scene's objects per redraw."""
+    scene, src = _fresh(tmp_path)
+    assert not house_import.has_house(scene) and scene.get(house_import.MARK) is None
+    house_import.import_scene(scene, src)
+    assert scene[house_import.MARK] == house_import.root(scene).name
+    assert house_import.has_house(scene)
+    del scene[house_import.MARK]                          # a project saved before the mark: found once by a walk
+    house_import._WALKED.clear()
+    assert house_import.has_house(scene)
+    house_import.remove(scene)
+    assert not house_import.has_house(scene) and scene.get(house_import.MARK) is None

@@ -1,6 +1,6 @@
 # 0421 – Client view lock round 3: Shift+H, stray Blender keys, Measure size, Space
 
-**Who:** worker · **Status:** running · **Branch:** `claude/keen-hawking-t8l2ls`
+**Who:** worker · **Status:** done (0.2.300) · **Branch:** `claude/keen-hawking-t8l2ls`
 **Started by:** lead, 30 Nov 2026 (hunt 10 F3) · **Model:** Opus · effort Medium
 **Area:** Client view lock – `blender/lock.py` (`BLENDER_KEYS` ~500, `_guard` ~349, `_hold` ~280), `blender/context_menu.py` (`ctx_show_all`), `blender/measure.py` (`selection_size` ~1291) **only after 0381a has merged** (update your branch to `main` first), their tests, the guide's Client view section.
 **Not:** `ui_left.py`, `lead_motions.py` (0423), `quiet.py` (0429).
@@ -70,10 +70,48 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, branch `claude/keen-hawking-t8l2ls`, 30 Nov 2026
 
-**What changed:**
+**What changed** (all five points done):
+- **Row 3 – H keys.** In the Client view H / Shift+H / Alt+H are the app's (`fresing.cv_hide_key`, `lock.CLIENT_APP_KEYS`):
+  H hides the part under the mouse, Shift+H shows only it, Alt+H shows all – in the view only, as the right-click menu.
+  Outside the Client view the keys pass on to Blender. **Show all** in the Client view (menu and Alt+H) also brings back
+  parts that Blender's own hide left hidden (`context_menu.stray_hidden`: a model part hidden in the view but not in the
+  render), so a project saved empty that way gets its parts back; helper empties (not model parts) are never shown.
+- **Row 13 – picked: swallow, not the guard.** Shift+F1 … F12 except Shift+F5 are in `BLENDER_KEYS` (outside Full
+  access); T, N and Ctrl+Space in the lock's `_KEYS` (Client view only). Why: nothing flickers or loses its state (the
+  guard would turn a Properties editor back only after it was drawn, and a maximised area or a hidden left panel would
+  need their own undo), the same keys are also harmless in Sales / All functions, and Settings > Keys lists them under
+  "do nothing outside Full access". Shift+F9 (Outliner) is swallowed too now, before the guard's Info swap.
+- **Row 20.** Ctrl+G, Ctrl+L, Shift+S, F9 in `BLENDER_KEYS`. **F11** is not swallowed: it is the quiet Render menu's
+  View Last Render – before any render in the session it gives "No picture yet in this session: F12 renders one"
+  (`fresing.key_last_render`, a `render_complete` handler), after a render Blender's F11 shows the picture.
+- **Row 19's Space.** While a lead motion has set the Build aside in the Client view, Space = Back to start (the Build
+  comes back) + play (`fresing.space_key`, "Frames" keymap, head). Otherwise Blender's Space.
+- **Row 8 – Measure size works in the Client view** (promise kept, no CHANGELOG retraction): the lock remembers what a
+  click picked before it takes the selection back (`lock.LAST_PICK`, also the right-click's part), and
+  `measure.size_parts` sizes that part (subassembly in that pick mode), else the whole shown model. Done before 0381a
+  merged: 0381a changes two lines of `measure.py` (~36, ~265), mine are at `size_parts` / `selection_size` (~1240–1300) –
+  no shared hunk.
+- Settings > Keys texts (`blender/keys.py` KEPT), guide (Client view section, Keys section, Measure size), tooltips.
+- Tests: new `tests/test_client_view_lock3.py` (8); `tools/ui_test_client_keys.py` +6 checks (the stray keys, Shift+H /
+  Alt+H / H, Alt+H after all parts hidden by Blender's hide; `MIN_CHECKS` 18); `tools/ui_test_lock.py` makes its
+  full-size area with Blender's operator now that Ctrl+Space is swallowed (+1 check, 20);
+  `test_keys_right_click.py` means plain F12 / Ctrl+F12.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane): the area's pytest files 183 passed; real app `clientkeys`
+18/18 (0.6 min), `lock` 20/20 (0.5 min). No PC-check line: these are keys pressed in a window, which the background PC
+check cannot press (the real-app tests do on every run). No tour stop: no new function to show.
 
-**Open points / follow-up tasks:**
+**Runs:** 5 – lane run 1 red (the lock test still expected Ctrl+Space to maximise – fixed); `[full run]` 1 red (the
+Client view's allow-list cap in `test_workspaces_independent.py` – fixed); `[full run]` 2 green; the merge + version
+run was a full run, not a catch-up (the `changed=` stamps in `core/functions.py` count as code for the catch-up
+check – only `since=` is a stamp there; tools lane point) – green, 86 min; then two merges of the lead's task files
+only. Released as **0.2.300**.
+
+**Open points:** a click on empty space in the Client view does not reset Measure's size to the whole model (Blender
+sends no change); a click on another part does.
+
+**Owner's check:** Client view on the test crane: Shift+F7, Shift+F4, T, N, Ctrl+Space, Ctrl+G do nothing; mouse on the
+boom, Shift+H → only the boom, Alt+H → all back; click the boom, Measure ▾ → "Size: 7 750 × 900 × 875 mm"; after a lead
+motion over a built animation, Space plays it from the start.

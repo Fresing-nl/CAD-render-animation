@@ -29,6 +29,7 @@ CRANE_A = os.path.join(DATA, "test_crane_a.step")
 LOADS = os.path.join(DATA, "test_loads.step")          # task 0231: the invented loads (pump skid, container)
 CRANE_B = os.path.join(DATA, "test_crane_b.step")
 FACES = os.path.join(DATA, "test_faces_a.step")
+PAINTED = os.path.join(DATA, "test_painted.step")     # task 0340: painted, bare and partly painted as Inventor writes them
 MILL = os.path.join(DATA, "test_mill.step")
 MILL_CABINET = os.path.join(DATA, "test_mill_cabinet.step")
 TOOLPATH = os.path.join(DATA, "test_toolpath.step")
@@ -93,6 +94,26 @@ def _update():
 def _check(cond: bool, message: str) -> None:
     if not cond:
         raise RuntimeError(message)
+
+
+def _web_page(path: str, browser: str, query: str, seconds: float = 90.0) -> dict:
+    """Task 0430 (0414 point 22a, 0062's follow-up): a web 3D page opened in this PC's Edge or Chrome without a window
+    (``web3d_env.read_page``, which itself opens a page still loading once more with a longer clock). Strict: a browser
+    that gives no answer, a page without WebGL, a page with an error or still loading fails the line with a plain
+    reason – they were "not counted" and the line passed. Only a PC without Edge or Chrome skips the page (the
+    caller says so)."""
+    from ..core import web3d_env as env
+    name = os.path.basename(browser)
+    try:
+        got = env.read_page(path, browser, query, seconds=seconds)
+    except RuntimeError as exc:
+        raise RuntimeError(f"{name} without a window gave no answer: {exc}") from None
+    state = got["state"]
+    _check(not (state.startswith("error") and re.search(r"webgl|context|swiftshader", state, re.I)),
+           f"{name} without a window has no WebGL for the page ({state[:80]}): the page could not be checked")
+    _check(not state.startswith("error"), f"the page reports an error: {state}")
+    _check(state != "loading", "the page was still loading after a second, longer opening")
+    return got
 
 
 def _boom_joint(scene):
@@ -339,6 +360,67 @@ def import_again(ctx):
     res = bpy.ops.fresing.cache_remove("EXEC_DEFAULT", entry=e.id)
     _check(res == {"FINISHED"} and not os.path.exists(e.folder), "Remove from cache left the folder")
     return f"{import_cache.size_text(e.size)} stored, again in {time.time() - t0:.1f} s"
+
+
+@line("import.settings", "Import settings: painted, bare and partly painted parts", "0.2.305",
+      what="The invented test model written the way Inventor writes paint (a part painted as a whole, every face "
+           "painted, some faces painted, a bare bore in a painted part, a copy painted in the assembly, a grey paint, "
+           "bare steel and stainless): the import window's quick scan gives its colours and defaults; imported with "
+           "Keep CAD paint every part and face lands in the right group; one colour switched to Material in the "
+           "window takes it off the paint; a small render (processor, draft): judge orange paint, the blue copy, the "
+           "light grey cover, bare steel and stainless")
+def import_settings(ctx):
+    import bpy
+
+    from ..blender import build, import_settings as settings, render, cameras
+    from ..core import import_options as IO
+    from ..importer import step_meta
+    t0 = time.time()
+    rows = {r.hex: r.default for r in IO.rows_from_scan(step_meta.scan(PAINTED))}
+    t_scan = time.time() - t0
+    ctx.metric("scan", t_scan, "s")
+    from ..importer.scan_job import ScanJob
+    job = ScanJob(PAINTED, inline=False)          # a big file's way: a helper process with Blender's own Python, no
+    t1 = time.time()                              # console window on Windows
+    while not job.done and time.time() - t1 < 60:
+        time.sleep(0.05)
+    helper = {r.hex: r.default for r in IO.rows_from_scan(job.result)} if job.done and job.result else None
+    _check(helper == rows, f"the helper process's scan says {helper or job.error or 'nothing in 60 s'}")
+    _check(rows.get("#DD7100") == IO.PAINT and rows.get("#DFE0DB") == IO.MATERIAL and
+           rows.get("#2E5B8A") == IO.PAINT and rows.get("#CBD0CC") == IO.PAINT and rows.get("#CBCBCB") == IO.MATERIAL,
+           f"the window's rows would say {rows}")
+    scene = ctx.fresh(PAINTED)
+
+    def groups():
+        out = {}
+        for o in build.iter_parts(scene):
+            out.setdefault(o[build.PROP_NAME], []).append(o.get(build.PROP_GROUP))
+        return out
+
+    g = groups()
+    _check(g.get("BRACKET WHOLE") == ["Colour #DD7100"], f"the part painted as a whole is in {g.get('BRACKET WHOLE')}")
+    _check(g.get("BRACKET PAINTED") == ["Colour #DD7100"], f"the part painted on every face: {g.get('BRACKET PAINTED')}")
+    _check(sorted(g.get("BRACKET BARE", [])) == ["Colour #2E5B8A", "S355J2"],
+           f"the bare part and its copy painted in the assembly: {g.get('BRACKET BARE')}")
+    _check(g.get("COVER GREY") == ["Colour #CBD0CC"], f"the grey paint: {g.get('COVER GREY')}")
+    _check(g.get("BRACKET HALF") == ["S355J2"], f"the partly painted part: {g.get('BRACKET HALF')}")
+    _check(scene.fresing.groups["Colour #DD7100"].faces >= 1, "the painted faces are not in the paint's group")
+    root = build.model_roots(scene)[0]
+    _check(settings.settings(root) is not None, "the import settings were not stored with the model")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check painted")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    path = os.path.join(ctx.work, "painted.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "import_settings", "Painted (orange, blue copy, light grey cover), partly painted and bare steel "
+                                         "(processor, draft)", model_check=False)
+    settings.PENDING[settings.path_key(PAINTED)] = {"finish": "PAINT", "paint_look": "paint_satin", "welds": True,
+                                                  "rows": {"#DD7100": ("MATERIAL", "")}}
+    scene = ctx.fresh(PAINTED)
+    g = groups()
+    _check(g.get("BRACKET WHOLE") == ["S355J2"], f"orange switched to Material still paints: {g.get('BRACKET WHOLE')}")
+    return (f"{len(rows)} colours read in {t_scan:.2f} s (helper process {job.seconds:.1f} s), every case in its group; "
+            f"render {info['seconds']} s")
 
 
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",
@@ -730,6 +812,67 @@ def lifting_zones(ctx):
             f"heaviest mat {worst['name']} {core.force_t(worst['force']):.1f} t")
 
 
+@line("lifting.plan", "Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)", "0.2.309",
+      what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
+           "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
+           "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
+           "step as the crane's own readout gives it")
+def lifting_plan(ctx):
+    import bpy
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_rig, logic
+    from ..core import dxf
+    from ..core import lifting_drawing as LD
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    L = lifting.plan(scene)
+    L.allowable_kpa, L.mat_size = 250.0, (1.2, 1.2)
+    hook = lifting.hook_world(scene, c)
+    _check(LP.propose(scene, point=(hook[0] + 3.0, hook[1] - 4.0, 0.0)).ok, "Propose did not work")
+    LP.check(scene)
+    out = os.path.join(ctx.work, "lift plan")
+    os.makedirs(out, exist_ok=True)
+    got = PL.write_pdf(scene, os.path.join(out, "plan.pdf"))
+    ctx.metric("plan sheet (PDF)", round(got["seconds"] * 1000.0), "ms")
+    data = open(got["path"], "rb").read()
+    _check(data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF"), "the plan sheet is not a PDF")
+    _check(got["steps"] >= 4, f"only {got['steps']} steps drawn (the pick + hoist, slew, luff, lower expected)")
+    _check(got["pages"] == 1 + got["steps"], f"{got['pages']} pages for {got['steps']} steps")
+    import re
+    import zlib
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    from ..core import lifting as core
+    _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
+    _check(text.count("Checked by") == got["pages"], "a page without its title block")
+    dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
+    ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
+    _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
+    at, _keys, _f = LP.reader(scene, c)
+    rig = lifting.rig_of(c)
+    st, _w = PL.steps(scene)
+    worst = 0.0
+    for i, s in enumerate(st):
+        r, _z = rig.radius_height(at(s.frame))
+        side = [f for f in dx["files"] if os.path.basename(f).startswith(f"{i + 1:02d} ") and "side view" in f][0]
+        ents = dxf.read(open(side, encoding="ascii").read())
+        words = [e[1] for e in ents if e["type"] == "TEXT" and e.get("layer") == "DIMENSIONS"]
+        want = dxf.ascii_text("radius " + LD.length_text(r, PL.units(scene)))
+        _check(want in words, f"step {i + 1}: the DXF says {words}, the crane's readout '{want}'")
+        worst = max(worst, abs(LD.measures(s)["radius"] - r))
+    _check(worst < 1e-3, f"a step's radius is {worst * 1000:.1f} mm off the readout")
+    return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
+
+
 @line("lifting.make", "Lifting plan: make a crane from numbers", "0.2.159",
       what="Make a crane…: the AT-100's numbers with 5 boom sections and a 50 m boom made in the background into a "
            "library folder (model, equipment file with a SAMPLE chart, picture), placed beside the test crane, every "
@@ -1037,7 +1180,8 @@ def looks_marine(ctx):
 
 @line("looks.finishes", "Finishes: knurls, spun, plates, blasted, grains", "0.2.229",
       what="The finishes test model (23 sample parts and a headphone-like set) with every finish: a knurled knob gets "
-           "its face data (its round face, a whole number of teeth, its end faces), the far-away fade follows the "
+           "its face data (its round face, a whole number of teeth, its end faces), the grille disc has holes on its "
+           "faces and none on its round side, the far-away fade follows the "
            "camera; a close-up of the headset's right-hand cup rendered small (processor, draft): judge the knurled "
            "knob, the spun cap, the blue cross-hatch cup and the leather cushion")
 def looks_finishes(ctx):
@@ -1061,6 +1205,12 @@ def looks_finishes(ctx):
     _check((k == 1).any() and (k == 2).any(), "the knob's round face or its end faces were not found")
     radius = float(np.median(r[k == 1]))
     _check(abs(radius - 0.010) < 0.0003, f"the knob's round face has radius {radius * 1000:.2f} mm, not 10 mm")
+    grille = parts["DISC GRILLE"].data                     # task 0432: holes on its 1 mm faces, none on its round side
+    _check(finishes.has_faces(grille), "the grille disc has no face data")
+    t = np.empty(len(grille.polygons), np.float32)
+    grille.attributes["fr_sht"].data.foreach_get("value", t)
+    _check((t == -1).any() and (np.abs(t - 0.001) < 3e-5).any(),
+           "the grille disc's 1 mm faces and its round side were not told apart (holes on its side)")
     cam = tour.marine_camera(scene, 0.0, name="Finishes close-up")
     from mathutils import Vector
     knob_ob = next(ob for ob in build.iter_parts(scene) if ob.get(build.PROP_NAME) == "HEADSET KNOB")
@@ -4090,16 +4240,8 @@ def web3d_small(ctx):
     if not browser:
         return f"{out['text']}; {pics}; no Edge or Chrome on this PC: the page was not opened"
     t = 0.9
-    try:
-        got = env.read_page(out["html"], browser, f"auto=0&frames=2&t={t}&places=1", seconds=90)
-    except RuntimeError as exc:
-        return f"{out['text']}; {pics}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return f"{out['text']}; {pics}; no WebGL in the browser without a window; not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
+    got = _web_page(out["html"], browser, f"auto=0&frames=2&t={t}&places=1")
     places = got.get("places") or {}
-    _check(got["state"] != "loading", "the page gave no places of its parts: still loading after a second, longer "
-                                      "opening")
     _check(places, f"the page gave no places of its parts ({got['state'][:60]})")
     n = node[slide.name]
     here = np.array(places[str(n)], np.float64)
@@ -4161,14 +4303,7 @@ def web3d_film(ctx):
         return f"{text}; no Edge or Chrome on this PC: the page was not opened"
     for frame, want in ((13, 13), (k - 0.5, k - 1)):
         query = f"auto=0&frames=2&film=1&paused=1&time={frame / dec['fps']:.6f}"
-        try:
-            got = env.read_page(out["html"], browser, query, seconds=90)
-        except RuntimeError as exc:
-            return f"{text}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return f"{text}; no WebGL in the browser without a window; not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+        got = _web_page(out["html"], browser, query)
         fs = (got.get("player") or {}).get("film")
         _check(fs and fs.get("on"), f"the page did not open in the Film ({got['state'][:60]})")
         off = float(np.linalg.norm(np.array(fs["camPos"]) - pos[want]))
@@ -4245,14 +4380,7 @@ def web3d_lead_motions(ctx):
     browser = env.find_browser()
     if not browser:
         return f"{text}; no Edge or Chrome on this PC: the page was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50", seconds=90)
-    except RuntimeError as exc:
-        return f"{text}; {os.path.basename(browser)} gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return f"{text}; no WebGL in the browser without a window; not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+    got = _web_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50")
     ls = (got.get("player") or {}).get("lead") or {}
     _check(ls.get("on") and (got.get("player") or {}).get("paused"), "the slider did not pause the animation")
     want_v = lead.joint_values(block["motions"], [50.0, 0.0, 0.0], [1, 0, 0])
@@ -4295,20 +4423,9 @@ def _player_check(page_path: str, ctx) -> str:
         fh.write(env.page_html("Player check", g.glb(), st, animated=True))
     found = []
     for path in (page_path, moving):
-        got = None
-        for _try in range(2):                   # a busy PC: the browser may stop before the page is ready
-            try:
-                got = env.read_page(path, browser, "selftest=1", seconds=90)
-            except RuntimeError as exc:
-                return f"{os.path.basename(browser)} gave no answer ({exc}); not counted"
-            if got.get("selftest") or got["state"].startswith("error"):
-                break
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return f"no WebGL in the browser without a window ({got['state'][:80]}); not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        if not got.get("selftest"):
-            return (f"the player gave no answer in {os.path.basename(browser)} without a window (page: "
-                    f"{got['state'][:40]}); not counted")
+        got = _web_page(path, browser, "selftest=1")      # task 0430: once, and strict (it tried twice)
+        _check(got.get("selftest"), f"the player gave no answer in {os.path.basename(browser)} without a window "
+                                    f"(page: {got['state'][:40]})")
         r = dict(got["selftest"], tools=got.get("tools"))
         _check(r.get("menu"), "the page's settings menu did not open")
         _check(r.get("help") and r.get("link"), "the page's keys help or its link to the view does not work")
@@ -4384,16 +4501,10 @@ def web3d_moving(ctx):
     note = f"{out['text']}; 4 cables and ropes move with their looks, at most {worst * 1000:.1f} mm from the app"
     browser = env.find_browser()
     if browser and out.get("html"):
-        try:
-            got = env.read_page(out["html"], browser, "auto=0&frames=2&t=4&tubes=1", seconds=120)
-        except RuntimeError as exc:
-            return note + f"; the page gave no answer ({exc}); not counted"
-        if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-            return note + "; no WebGL in the browser without a window: not counted"
-        _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-        if got.get("tubes") is not None:
-            _check(len(got["tubes"]) == 4, f"the page draws {len(got['tubes'])} cables (4 in the file)")
-            note += "; the page draws all 4"
+        got = _web_page(out["html"], browser, "auto=0&frames=2&t=4&tubes=1", seconds=120)
+        _check(got.get("tubes") is not None, "the page gave no cables back (tubes=1)")
+        _check(len(got["tubes"]) == 4, f"the page draws {len(got['tubes'])} cables (4 in the file)")
+        note += "; the page draws all 4" + env.tries_note(got)
     return note
 
 
@@ -4440,16 +4551,9 @@ def web3d_under(ctx):
     browser = env.find_browser()
     if not browser:
         return note + "; no Edge or Chrome on this PC: the page itself was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=3&t=4", seconds=120)
-    except RuntimeError as exc:
-        return note + f"; the page gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return note + "; no WebGL in the browser without a window: not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
+    got = _web_page(out["html"], browser, "auto=0&frames=3&t=4", seconds=120)
     pl = got.get("player") or {}
     under = pl.get("under") or {}
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
     _check(under.get("under") and under.get("cut") and under.get("ground") and under.get("dive"),
            f"the page does not show the seabed, the box, the soil or the camera under water: {under}")
     _check("under" in (pl.get("items") or []) and "dive" in (pl.get("items") or []),
@@ -4491,14 +4595,7 @@ def web3d_welds(ctx):
     browser = env.find_browser()
     if not browser:
         return note + "; no Edge or Chrome on this PC: the page itself was not opened"
-    try:
-        got = env.read_page(out["html"], browser, "auto=0&frames=3", seconds=120)
-    except RuntimeError as exc:
-        return note + f"; the page gave no answer ({exc}); not counted"
-    if got["state"].startswith("error") and re.search(r"webgl|context|swiftshader", got["state"], re.I):
-        return note + "; no WebGL in the browser without a window: not counted"
-    _check(not got["state"].startswith("error"), f"the page reports an error: {got['state']}")
-    _check(got["state"] != "loading", "the page was still loading after a second, longer opening")
+    got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=120)
     pl = got.get("player") or {}
     wp = pl.get("welds") or {}
     _check(wp.get("beads", 0) >= len(beads) and wp.get("heat", 0) >= len(tinted),
@@ -4615,18 +4712,11 @@ def web3d_surroundings(ctx):
     browser = env.find_browser()
     if browser:
         t0 = time.perf_counter()
-        try:
-            state = env.open_headless(out["html"], browser, seconds=45)
-        except RuntimeError as exc:
-            state = f"no answer ({exc})"
-        if state.startswith("error") and re.search(r"webgl|context|swiftshader", state, re.I):
-            state = f"no WebGL in the browser without a window ({state[:80]})"      # the browser's, not the page's
-        _check(not state.startswith("error"), f"the page reports an error in {os.path.basename(browser)}: {state}")
-        if state.startswith("ready"):
-            ctx.metric("browser", time.perf_counter() - t0, "s")
-            note = f"opened without a window in {os.path.basename(browser)}: {state}"
-        else:
-            note = f"{os.path.basename(browser)} gave no answer in time ({state}); not counted"
+        got = _web_page(out["html"], browser, "auto=0&frames=5", seconds=45)       # task 0430: strict
+        state = got["state"]
+        _check(state.startswith("ready"), f"the page did not get ready in {os.path.basename(browser)}: {state[:80]}")
+        ctx.metric("browser", time.perf_counter() - t0, "s")
+        note = f"opened without a window in {os.path.basename(browser)}: {state}" + env.tries_note(got)
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
@@ -5889,6 +5979,69 @@ def render_cpu(ctx):
     ctx.metric("render", info["seconds"], "s")
     ctx.picture(path, "cpu_preview", "Cycles on the processor, 540p, Draft")
     return f"{info['size'][0]}×{info['size'][1]} in {info['seconds']} s"
+
+
+@line("render.stop", "A picture can be stopped; time left; where it was saved", "0.2.306",
+      what="The app's picture waits for Blender's render with a timer – no modal operator in front of Esc and the ✕. "
+           "Esc (render_cancel) and the ✕ (render_complete with a 'Cancelled' line) both save nothing; a finished "
+           "picture is saved, the time left is read from Blender's line, the Draft size line names the size saved, "
+           "an unsaved project says 'Saved to Pictures…'")
+def render_stop(ctx):
+    import bpy
+
+    from ..blender import ops_main, ops_render_view, render
+    _check(not hasattr(ops_main.FRESING_OT_render, "modal") and not hasattr(ops_render_view.FRESING_OT_render_view,
+                                                                              "modal"),
+           "the app's render still has a modal operator (it sat in front of Blender's Esc and ✕)")
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    s.out_folder = os.path.join(ctx.work, "render_stop")
+    _small_output(s, 64, 36)
+    bpy.ops.fresing.camera_add()
+    keep = render._speed_path
+    render._speed_path = lambda: os.path.join(ctx.work, render.SPEED_FILE)      # the PC's own speed file untouched
+    try:
+        def hand_over():
+            final, target, device = render.prepare_still(scene, s, "draft")
+            ops_main._RENDER_STATE.clear()
+            ops_main._JOB.clear()
+            ops_main._JOB.update(scene=scene.name, final=final, target=target, device=device, t0=time.time(),
+                                 size=(32, 18))
+            return final
+        for how in ("Esc", "✕"):
+            final = hand_over()
+            if how == "Esc":
+                ops_main._on_render_cancel(scene)
+            else:
+                ops_main._on_render_stats("Remaining: 01:56:44.03 | Mem: 366M | Cancelled", None)
+                ops_main._on_render_complete(scene)
+            ops_main._poll_step()
+            _check(scene.get("fr_render_note") == "Stopped – nothing saved" and not os.path.exists(final),
+                   f"after {how} the line says '{scene.get('fr_render_note')}'")
+        render.render_still(scene, s, "draft", filepath=os.path.join(ctx.work, "render_stop_result.png"))
+        final = hand_over()
+        ops_main._on_render_stats("Remaining: 00:00:01.00 | Mem: 10M | Sample 1/48", None)
+        _check(ops_main._RENDER_STATE.get("first"), "Blender's render line was not read")
+        ops_main._RENDER_STATE["first"] = (time.time() - 2.0, 1)
+        ops_main._on_render_stats("Mem: 10M | Sample 48/48", None)
+        ops_main._on_render_stats("Mem: 10M | Finished", None)
+        ops_main._on_render_complete(scene)
+        ops_main._poll_step()
+        _check(os.path.isfile(final) and s.last_render == final, f"a finished picture was not saved: {final}")
+        plan = render.plan_line(s, "final")
+        _check("(from your last picture)" in plan, f"Make > Picture says: {plan}")
+    finally:
+        render._speed_path = keep
+        ops_main._JOB.clear()
+    s.out_format, s.out_resolution, s.quality = "presentation", "hd", "draft"
+    size = render.size_line(s)
+    _check(size == "1920 × 1080 px – Draft saves half: 960 × 540", f"the Draft size line says: {size}")
+    pics = render.pictures_dir()
+    saved = render.saved_note(os.path.join(pics, "Fresing Render", "x.png")) if not bpy.data.filepath else ""
+    _check(not saved or saved.startswith("Saved to Pictures" + os.sep + "Fresing Render (the project is not saved"),
+           f"an unsaved project's picture says: {saved}")
+    return f"Esc and ✕ save nothing; saved; '{plan}'"
 
 
 @line("render.eevee", "EEVEE: time per frame at HD", "0.2.4", requires=("import.crane",),
@@ -7158,6 +7311,84 @@ def assets_pack(ctx):
     return f"{rows['Version']}, {rows['Size']}; checked in {took:.1f} s; a changed file found; the switch and no pack work"
 
 
+@line("assets.update", "Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the "
+      "next start", "0.2.304",
+      what="A made-up pack 1.0.0 is put into a test install folder and a made-up 1.1.0 into a test update folder (as an "
+           "IT department's approved one): Updates offers 1.1.0 with its size, Download fetches it and checks every "
+           "file, nothing changes until the next start, then it is put in place with a file of your own kept; a "
+           "damaged download is refused and changes nothing (the pack of your own PC is never touched)")
+def assets_update(ctx):
+    import json
+    import os
+    import time
+    import zipfile
+
+    import bpy
+
+    from ..blender import assets, assets_install as bai, ui_settings
+    from ..core import assets_install as ai
+    from ..core import assets_pack as ap
+    from . import assets_test_pack as tp
+    _check(hasattr(bpy.ops.fresing, "assets_download"), "the button Download is missing")
+    base = os.path.join(ctx.work, "assets update é")
+    inst = os.path.join(base, "FresingRender")
+    approved = os.path.join(base, "approved folder")
+    os.makedirs(inst, exist_ok=True)
+    os.makedirs(approved, exist_ok=True)
+    zips = {}
+    for v in ("1.0.0", "1.1.0"):
+        src = os.path.join(base, "made " + v, ap.FOLDER)
+        tp.make(src, v)
+        zips[v] = ai.write_zip(src, os.path.join(approved if v == "1.1.0" else base, f"FresingAssets-{v}.zip"))
+    with zipfile.ZipFile(zips["1.0.0"]) as zf:
+        zf.extractall(inst)                                  # what Install.bat leaves
+    with open(os.path.join(inst, ap.FOLDER, "my notes.txt"), "w", encoding="utf-8") as fh:
+        fh.write("mine")
+    with open(os.path.join(approved, ai.LISTING), "w", encoding="utf-8") as fh:
+        json.dump(ai.listing_from_pin(ai.pin_for(zips["1.1.0"], "1.1.0")), fh)
+    index = os.path.join(approved, "index.json")
+    with open(index, "w", encoding="utf-8") as fh:
+        fh.write('{"version": "v1", "data": []}')
+    saved = {k: os.environ.get(k) for k in (ap.ENV,)}
+    keep = (dict(bai.STATE), dict(bai.DL), bai.TEST["install_dir"], bai.download_dir)
+    try:
+        os.environ.pop(ap.ENV, None)
+        bai.TEST["install_dir"] = inst
+        bai.STATE.update(company={"folder": "", "update": True, "badge": ""}, swap={}, check={"state": "idle"})
+        bai.download_dir = lambda: os.path.join(base, "download")
+        offer = bai.check(index)
+        _check(offer["state"] == "available" and offer["version"] == "1.1.0", f"no pack update offered: {offer}")
+        bai.STATE["check"] = offer
+        _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+        bad = dict(offer, listing=dict(offer["listing"], sha256="0" * 64))
+        bai.STATE["check"] = bad
+        bai.start_download(blocking=True)
+        _check("checksum" in (bai.DL.get("error") or "") and not ai.staged(inst),
+               f"a damaged download was not refused: {bai.DL.get('error')}")
+        bai.STATE["check"] = offer
+        t0 = time.time()
+        bai.start_download(blocking=True)
+        took = time.time() - t0
+        _check(not bai.DL.get("error") and ai.staged(inst) == "1.1.0", f"Download: {bai.DL.get('error')}")
+        _check(bai.installed() == "1.0.0", "the pack changed before the next start")
+        res = bai.swap_at_start()
+        _check(res.get("state") == "swapped" and bai.installed() == "1.1.0", f"the swap at the start: {res}")
+        _check(os.path.isfile(os.path.join(inst, ap.FOLDER, "my notes.txt")), "a file of your own was not kept")
+        _check(bai.check(index)["state"] == "none", "the same pack is offered again")
+    finally:
+        bai.STATE.clear()
+        bai.STATE.update(keep[0])
+        bai.DL.clear()
+        bai.DL.update(keep[1])
+        bai.TEST["install_dir"] = keep[2]
+        bai.download_dir = keep[3]
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+        assets.forget()
+    return f"1.1.0 offered, downloaded and checked in {took:.2f} s, put in place at the start; a damaged one refused"
+
+
 @line("app.windows", "Function windows: Make a crane and the other forms in a window of their own", "0.2.217",
       what="Every function that opens a form (Make a crane, Save as my own workspace, Restore a backup, the PC check, "
            "Learn … 23 of them) has its values as the window's own, draws its form there, and its Make runs the "
@@ -7600,6 +7831,91 @@ def assets_small(ctx):
         assets_looks.forget()
         shutil.rmtree(base, ignore_errors=True)
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
+
+
+@line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.307",
+      what="On the test crane made with the built-in looks and the made-up test pack put beside it: the list names the "
+           "group with the marine look and the world's light picture, a background Blender makes the two small Draft "
+           "pictures (now / with the new looks) from a copy without changing the project, and OK saves a backup and "
+           "gives the group and the world the pack's looks while the group keeps its colour and wear")
+def assets_use_new(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, materials, ops_assets, world
+    from ..core import assets_pack as ap
+    from ..core import assets_use as use
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fresing_use_looks_")
+    old = os.environ.get(ap.ENV)
+    try:
+        os.environ[ap.ENV] = os.path.join(base, "none")                 # the project is made without a pack
+        os.makedirs(os.environ[ap.ENV])
+        assets.forget()
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        _check(len(s.groups) > 0, "the crane has no material groups")
+        g = s.groups[0]
+        g.material = "paint_marine_growth"
+        materials.group_material(g)
+        from ..blender import logic
+        logic.refresh_group_materials(scene)
+        s.lighting = "PRODUCT"
+        world.apply(scene, s)
+        if scene.camera is None:
+            cam = bpy.data.objects.new("PC camera", bpy.data.cameras.new("PC camera"))
+            cam.location = (6.0, -9.0, 5.0)
+            cam.rotation_euler = (1.1, 0.0, 0.58)
+            scene.collection.objects.link(cam)
+            scene.camera = cam
+        assets._set_source("code")
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(base, "pc check looks.blend"))
+        colour, wear = g.color, round(g.wear, 4)
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        why = ops_assets.why_not(bpy.context)
+        _check(not why, f"not offered: {why}")
+        rows = [r.text for r in use.rows(ops_assets.changes(scene))]
+        _check(any(r.startswith("Groups") and g.name in r for r in rows) and any(r.startswith("World") for r in rows),
+               f"the list is {rows}")
+        mat = bpy.data.materials[materials.material_name(g.name)]
+        nodes_before = len(mat.node_tree.nodes)
+        t0 = time.time()
+        st = ops_assets.pictures_start(scene, wait=True)
+        pics = time.time() - t0
+        res = ops_assets.PICTURES.get("result") or {}
+        _check(st == "done", f"the pictures were not made: {ops_assets.PICTURES.get('text')}")
+        if st == "done":
+            ctx.picture(res["after"], "assets_use_new", "With the new looks (Draft)")
+        ops_assets.pictures_clear()
+        _check(len(mat.node_tree.nodes) == nodes_before and assets.source(scene) == "code",
+               "making the pictures changed the project")
+        ctx.metric("pictures", pics, "s")
+        t1 = time.time()
+        r = bpy.ops.fresing.assets_use_new("EXEC_DEFAULT")
+        change = time.time() - t1
+        _check(r == {"FINISHED"} and ops_assets.LAST.get("backup"), f"OK did not finish: {ops_assets.LAST}")
+        _check(os.path.isfile(ops_assets.LAST["backup"]), "no backup was saved first")
+        mat = bpy.data.materials[materials.material_name(g.name)]
+        _check(any(getattr(getattr(n, "node_tree", None), "name", "") == "FRP paint_marine_growth"
+                   for n in mat.node_tree.nodes), "the group did not get the pack's look")
+        g = scene.fresing.groups[0]
+        _check((g.color, round(g.wear, 4)) == (colour, wear), "the group's colour or wear changed")
+        _check(assets.source(scene) == "pack", "the project does not use the pack after OK")
+        ctx.metric("change", change, "s")
+    finally:
+        ops_assets.pictures_clear()
+        if old is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = old
+        assets.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    return f"{'; '.join(rows)}; pictures {pics:.1f} s, the change {change:.2f} s with a backup first"
 
 
 @line("panel.two", "Two panels: the work on the right, the rest on the left; Make's windows; the Learning hub switch",

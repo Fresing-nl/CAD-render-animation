@@ -5,6 +5,166 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.310 – 1 Dec 2026 – Old test-version projects: five load-time upgrades taken out (task 0350a)
+
+- **Old test-version projects: five load-time upgrades taken out** (there are no real user projects yet; full
+  compatibility starts with the baseline version). A project made with an early test version still opens without an
+  error; what it gets now:
+  - **CNC machine acceleration** (before 0.2.83): the project now uses acceleration like a new one, so its moves take
+    a little longer. Untick **Speed up and slow down (acceleration)** in 4 Motion > CNC machine for the old timing.
+  - **Tool changer** (before 0.2.45): a "Tool changer" animation no longer turns the machine into a carousel changer
+    by itself. Pick **Carousel / umbrella** in 4 Motion > CNC machine > Tool changes.
+  - **Milling's interface lock** (before 0.2.43) is no longer put on at open; it comes on with the next Build.
+  - **Joint drivers** (before 0.2.30): a joint within 0.1 mm of its CAD place may sit on it. Re-import the model.
+  - **Props for scale** (before 0.2.124) keep their old plain look. Delete them and add them again for the detailed
+    look.
+  - **Weather steps** (before 0.2.228): a Weather & time step of such a project uses its own drop size, lightning, mist, hail
+    and heat (none, normal drops) instead of the weather before it. Set them in the step.
+  - **Workspace** (before 0.2.152; test tour and demo before 0.2.164): such a project opens in your default workspace
+    like any other. Make the test tour or demo project again for the unlocked one.
+  - **Way covers** (before 0.2.61): a project with the old single way cover opens without it. Set the cover up again in
+    4 Motion > Way covers.
+
+## 0.2.309 – 1 Dec 2026 – Lifting plan as a PDF with 2D drawings and a DXF (merge train 0464, batch 6)
+
+- **Lifting plan: a printed plan and 2D drawings (task 0412).** 8 Lifting plan > Plan and drawings has **Plan sheet
+  (PDF)…**: a PDF in A4 or A3 with the lift's data, the 3D picture, every check, the steps, and then one page per step
+  with a plan view and a side view to scale – radius, tip and hook height, tail swing, outrigger pads – and a title block
+  with a "Checked by" box. The same drawings can be saved as a DXF for CAD. The crane's, the load's and the obstacles'
+  outlines now also show in the 3D plan view.
+
+## 0.2.308 – 1 Dec 2026 – A real example house, house format v1.0.2 (merge train 0464, batch 5)
+
+- **A real example house (task 0413).** The House part of the test tour now opens an example house with three storeys
+  and six moments of the day, and previews it on a summer evening (instead of the small brick box). The app reads the
+  house format at version 1.0.2; the format is open (MIT, © Fresing), as the third-party notices now say.
+- **Looks keep working with newer Blender (task 0442).** Six places in the looks (weather, marine growth, materials,
+  tool marks, finishes) now pick a node's input by its name instead of its number, so a later Blender that adds inputs
+  cannot mix them up. Nothing you see changes.
+
+## 0.2.307 – 1 Dec 2026 – Use the new Fresing looks (merge train 0464, batch 4)
+
+- **Use the new Fresing looks (task 0359).** A project keeps the looks it was made with; **Use the new Fresing looks…**
+  changes them when you choose. It is in the Fresing menu, on Fresing Settings > Assets and as a one-line hint at the
+  bottom of 3 Looks when a project made with the built-in looks is open and the Fresing assets pack is on this PC (or a
+  newer pack version is there). The window shows two small pictures from the project's camera – now and with the new
+  looks – and the list of what changes. Cancel changes nothing; OK first saves a backup, then changes the project, and
+  Ctrl+Z brings the old looks back in one step. Without a pack the button is greyed and says why.
+
+## 0.2.306 – 1 Dec 2026 – A picture can be stopped, a steadier left panel, workspace small points (merge train 0464, batch 3)
+
+- **A picture can be stopped (task 0444).** Esc over the picture or a click on ✕ beside "Rendering… n %" now stops Render
+  image and Render this view at once; a stopped picture saves nothing and the line says "Stopped – nothing saved". While
+  it renders, the line says how much time is left; afterwards it says where the picture went (Pictures, when the project
+  is not saved yet), and Make > Picture names the size and the time it will take.
+- **The left panel stays still (task 0423).** Its message row is always two lines high (a longer text ends in "…", whole
+  in the tooltip), the "… hidden, in use" row is always there, and "In use by …" shows in every workspace. In the Client
+  view the button reads "Back to start". Projects with a house no longer walk the whole scene at every redraw.
+- **Workspaces, small points (task 0429).** Animator and Video producer now also show Vessel at work, the 3D page and its
+  Film, and the weather extras (night, lightning, sea mist, hail, heat). After picking Full access in the Workspace list,
+  Fresing > Back to the Fresing window returns to the workspace you left. A look-only project no longer offers "Switch to
+  theirs", and a finished render's Frame / Time / Mem text is tidied away.
+
+## 0.2.305 – 30 Nov 2026 – Painted, bare and partly painted parts come in right; Import settings (task 0340)
+
+- **Painted parts come in painted.** A steel part painted as a whole in Inventor, or painted in an assembly (a
+  weldment painted in its welding assembly too), came in as bare steel: it now comes in painted in its CAD colour. Bare
+  parts still come in as their material, and a part with some faces painted comes in with exactly those faces painted
+  and the rest bare – a machined bore left bare on a painted part stays bare. A painted weldment comes in in one
+  look: its short post tube is paint like the rest, not a ground shaft. A colour whose parts are all cast iron looks
+  like painted cast iron.
+- **Import settings**: after you pick or drop a STEP file a small window shows how it will come in, before it is read.
+  **Keep CAD paint** (the default) or **CAD material only**; the **Paint look** (satin unless you pick gloss, matte,
+  powder coat or painted cast iron); every colour of the file as a row – in words, with how many parts and faces have
+  it – set to **Paint** or **Material**, and a look of its own for any colour if you like (a paint, or any material of
+  the library, your own included); **Weld beads** on or off; **Detail** and **Up axis**. **Continue** imports,
+  **Cancel** or **Esc** imports nothing. A big file's colours come a moment later ("Reading the file…"); Continue
+  already works.
+- **Update to new revision…** and **Import again** open the window with the model's own choices. A colour the new
+  revision brings gets its default and is named in the update report.
+- A light-grey paint (RAL 7035) and bare steel are told apart by the exact colour Inventor writes for the bare
+  material, never by "light grey". Fusion names its appearances: there the name decides ("Steel - Satin" is steel).
+- **Models imported before keep their looks.** To give one the CAD file's paint: **Update to new revision…** (the same
+  file is fine), choose **Keep CAD paint** (the window says **As before** first), **Continue**.
+- The mesh import's "Split by loose parts" is no longer cut off in the file browser.
+
+## 0.2.304 – 30 Nov 2026 – Faster on big models, coolant restarts on a change, installer ready for the assets pack (merge train 0464, batch 2)
+
+- **Installer ready for the Fresing assets pack (task 0358).** Once a version names a pack, Install.bat fetches it like
+  Blender (checked by size and SHA-256; a zip next to Install.bat is used offline; an interrupted download resumes). With
+  no pack reachable the app installs anyway and says so in one line. No version names a pack yet, so nothing changes
+  for you today.
+- **Hidden parts are "disabled in viewports" (task 0381a).** Hide, Show only, left-out and excluded parts now also leave
+  Blender's viewport updates, so a big model with many hidden parts stays quick; joints, copies, the model update and
+  the other functions still read a hidden part's place correctly.
+- **Coolant: a change while it is worked out starts again (task 0427).** Changing Flow or Detail while the liquid is being
+  worked out stops that work and starts again with the new setting, without a warning. The undo note for the liquid now
+  says "press Cancel first".
+- **Faster on big models (task 0431).** Mechanisms, section cuts, fades, assembly sequences, Remove, joint display, the
+  House bake, the double-arm tool changer and coolant no longer search the whole file once per part.
+- **3D page: no slow clicks (task 0430).** With the Web 3D model panel open, a click in the view no longer works out the
+  page estimates again (about 80 ms → under 5 ms on the small demo); on a phone the page pans at the finger's speed, and
+  the PC check opens every web page more strictly.
+
+## 0.2.303 – 30 Nov 2026 – Spindle run-up, smoother cable into the sea, whole material names, Toolbox 0.2 and small fixes (merge train 0464, batch 1)
+
+- **Spindle run-up in the cycle time (task 0433).** New setting *Spindle run-up (s)* in 4 Motion > CNC machine >
+  Machine (3 s for a new project): every M3 / M4 / speed change now takes that long in the cycle time and in the video,
+  the axes standing still meanwhile. Projects made before keep 0 s, so their timing does not change by itself.
+- **Cable into the sea without jumps (task 0408).** Where the cable leaves the vessel, its hanging start no longer jumps
+  when the free bend switches on or off; noisy or coarse CAD cables (Draft too) are read cleanly, and the corner on the
+  seabed and the piled hang are rounded.
+- **Material picker: whole names (task 0410).** In More materials… and the 3 Looks short list no two labels are alike: a
+  name that fits stays whole, a longer one goes on two lines, a very long one keeps its end. A narrow panel shows fewer,
+  wider cells instead of cut names; the tooltip always has the full name.
+- **Learn: Open a copy makes a new project (task 0420).** Open a copy now writes a new numbered file in
+  Documents\Fresing Render\Learning projects, so the lesson project is never changed. In the Learn window the Fresing
+  projects come right under the lessons; the long list of sample projects is folded.
+- **Small points (task 0426).** Export mesh keeps the CAD names ("BASE", not "BASE.001"); a hydraulic hose read from CAD
+  says how to get its ID band; a drag chain's standard size reads width x height; a pure-black cable band stays black;
+  and a few smaller fixes (splash, Make it after Cancel).
+- **Small follow-ups (task 0399).** Render animation renders only its own job; the test mill's spindle and servo motors
+  no longer sit inside other parts; the crane check keeps its cylinder exception; a shared project's "in use" mark is
+  always taken away when the app closes.
+- **Toolbox format 0.2 (task 0437).** Fresing Render now talks with House Planner through Toolbox format 0.2. When the
+  other Toolbox tools are newer, the status bar, the House panel and the installer say "update Fresing Render" instead
+  of failing; a busy or locked file is tried again later.
+
+## 0.2.302 – 30 Nov 2026 – Grille and perforated looks on thick parts (task 0432)
+
+- **A thick grille or perforated plate no longer shows a moiré of its front and back holes, and its sides are solid.**
+  The holes are now drawn only on a part's two large faces; the narrow sides (the plate's thickness, a disc's rim) stay
+  solid metal. On a thick part (thicker than about 1.5 holes) you look straight through each hole, so the back face's
+  holes no longer shine through beside the front ones. A thin sheet (1 mm) looks as before, and renders take no longer
+  (measured on the 4-core test machine: 3.7 s before, 3.5–3.9 s after). Grille, perforated plate and expanded metal
+  all get this. A project made earlier gets it when its material is built again (Looks > the group's material).
+
+## 0.2.301 – 30 Nov 2026 – Built-in cranes without overlaps; model overlaps grouped (task 0425)
+
+- **The app's own cranes and test loads are drawn clean.** "Overlaps in the model itself" (6 Animation > Clash check)
+  found 17 overlaps in the built-in AT-40 (the cab 380 mm in the chassis, the hook in its block …), hundreds in the
+  crawler cranes (lacing in the chords) and 12 in the test loads (container corner castings, IBC eyes). All 12 built-in
+  cranes and the test loads now have none. The cranes look the same; a few parts sit a little differently (the cab and
+  bonnet on the chassis, the hook block's neck shorter).
+- **Overlaps in the model itself are grouped by part names**: "PL15 GUSSET × HANDRAIL SECTION: 4 pairs", the group with
+  the deepest pair first (copy numbers, frame-member lengths and item codes do not count). Click a row to see its
+  deepest pair; tick **Every pair** to list each pair. The stress test model's 394 rows are now 68.
+- **The check with "Overlaps in the model itself" is quicker**: on the stress test model 55–65 s → 35 s (only the 40
+  deepest pairs are measured closely).
+
+## 0.2.300 – 30 Nov 2026 – Client view lock round 3 (task 0421)
+
+- **H, Shift+H and Alt+H in the Client view** hide the part under the mouse, show only that part, and show everything
+  again – in the view only, like the right-click menu. Renders and the saved project stay as they were, and the joint
+  and cylinder helpers never show.
+- **Show all brings every part back**, also parts hidden with Blender's own hide keys before (a project saved empty
+  that way gets its parts back).
+- **Stray Blender keys do nothing** outside Full access: Shift+F1 … Shift+F12 (other editors – Shift+F5 still brings
+  back the 3D view), Ctrl+G, Ctrl+L, Shift+S and F9. In the Client view also T, N and Ctrl+Space.
+- **F11** says "No picture yet in this session: F12 renders one" instead of opening an empty window.
+- **Space after a lead motion** in the Client view goes back to the start, puts the animation back and plays it.
+- **Measure > Size works in the Client view:** the size of the part you clicked last, or of the whole model.
+
 ## 0.2.299 – 30 Nov 2026 – Never save over a colleague's open project (task 0419)
 
 - **A project a colleague has open is never saved over.** When someone else has the project open (on a shared

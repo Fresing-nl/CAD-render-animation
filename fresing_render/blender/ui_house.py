@@ -45,7 +45,9 @@ class FRESING_PT_house(_Panel, bpy.types.Panel):
     def draw_header_preset(self, context):
         rt = ops_house.runtime(context.scene)
         n = len(toolbox_inbox.waiting())
-        if n and not rt.get("running"):
+        if toolbox_inbox.newer():
+            header_status(self.layout, "update")
+        elif n and not rt.get("running"):
             header_status(self.layout, f"{n} waiting")
         elif toolbox_inbox.running() is not None and not rt.get("running"):
             header_status(self.layout, "baking")
@@ -133,8 +135,17 @@ class FRESING_PT_house(_Panel, bpy.types.Panel):
 
 def draw_toolbox(layout, context) -> bool:
     """Task 0217: what arrived from House Planner (one line + Bake now, Not now), the job running, the last result.
-    Nothing when nothing is there. True when something was drawn."""
+    Nothing when nothing is there. True when something was drawn. Task 0437: a Toolbox folder of newer tools (one
+    line, even with no job) and a house the Client view keeps waiting."""
     drawn = False
+    line = toolbox_inbox.newer()
+    if line:
+        wrap(layout, context, line, icon="ERROR", alert=True)
+        drawn = True
+    line = toolbox_inbox.held_back()
+    if line:
+        wrap(layout, context, line, icon="LOCKED")
+        drawn = True
     for j in toolbox_inbox.waiting():
         box = layout.box()
         wrap(box, context, j.headline(), icon="IMPORT")

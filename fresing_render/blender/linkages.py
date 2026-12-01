@@ -164,9 +164,13 @@ def _update() -> None:
 # geometry read from the parts
 # ---------------------------------------------------------------------------
 
-def _parts(ob, skip=()) -> list:
+def _parts(ob, skip=(), maps=None) -> list:
     """Mesh parts that move with ``ob`` as one piece: ``ob`` and its children, not through the empties of
-    joints, cylinders or mechanisms (what hangs on those moves by itself), not into ``skip``."""
+    joints, cylinders or mechanisms (what hangs on those moves by itself), not into ``skip``. ``maps``: the
+    operation's ``tree_maps.Maps`` (task 0431: ``o.children`` per node made a mechanism on a big model grow with the
+    square of the part count)."""
+    from . import tree_maps
+    maps = maps or tree_maps.Maps()
     out = []
     todo = [ob]
     skip_names = {o.name for o in skip}
@@ -176,7 +180,7 @@ def _parts(ob, skip=()) -> list:
             continue
         if o.type == "MESH" and o.get(build.PROP_KIND) == "part":
             out.append(o)
-        for ch in o.children:
+        for ch in maps.children(o):
             if ch.get(build.PROP_KIND) in build.JOINT_KINDS:
                 continue
             todo.append(ch)
@@ -388,9 +392,11 @@ def _geometry(scene, links, base, flip: bool = False):
     """Everything the set-up needs, read in the CAD pose. Returns a dict. ``flip``: the plane seen from the
     other side (the input's positive direction the other way round)."""
     tol = _model_tol(scene)
+    from . import tree_maps
     flat = [o for ln in links for o in ln]
-    base_parts = _parts(base, skip=flat) if base is not None else []
-    link_parts = [[p for o in ln for p in _parts(o)] for ln in links]
+    maps = tree_maps.Maps()
+    base_parts = _parts(base, skip=flat, maps=maps) if base is not None else []
+    link_parts = [[p for o in ln for p in _parts(o, maps=maps)] for ln in links]
     axes = [_axes(base_parts)] + [_axes(ps) for ps in link_parts]
     flat_axes = [a for ax in axes[1:] for a in ax]
     if not flat_axes:

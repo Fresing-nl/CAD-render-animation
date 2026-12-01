@@ -77,11 +77,14 @@ def root():
 
 def _in_scene(scene, ob) -> bool:
     """``ob.name in scene.objects`` walks every object of the scene (0.7 ms next to a big machine): the coolant's
-    objects are in a collection right under the scene's own."""
+    objects are in a collection right under the scene's own. Task 0431: ``ob.users_collection`` searches every
+    collection of the file too (0.7 ms a call on 11,000 objects, every frame): ask the coolant's own collection."""
     top = scene.collection
-    for col in ob.users_collection:
-        if col == top or top.children.get(col.name) == col:
-            return True
+    col = bpy.data.collections.get(COLLECTION)
+    if col is not None and top.children.get(col.name) == col and col.objects.get(ob.name) == ob:
+        return True
+    if top.objects.get(ob.name) == ob:
+        return True
     return ob.name in scene.objects
 
 

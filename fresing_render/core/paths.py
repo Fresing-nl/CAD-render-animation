@@ -1855,8 +1855,79 @@ def _refine(wheels, joined, pts, drawn) -> bool:
     return moved
 
 
+SMOOTH_HALVES = (4, 8, 12)      # task 0408: a noisy centreline is read again smoothed over 2 x this + 1 points …
+SMOOTH_NOISE = 1.2e-5            # … when it is rougher than this (``_rough``, m) and the plain reading fails or lies off
+SMOOTH_GOOD = 1e-3              # … and a plain reading of a noisy one this near the points is kept as it is
+SMOOTH_ORDER = 3                # (a cubic fitted along the points: no shrink on an arc, unlike an average)
+DRAFT_HINT = (" If the cable's part was imported at Draft quality, its mesh may be too coarse to read: import it at "
+              "Normal (or Fine) and read it again.")
+
+
 def read_cable(points, radius: float, rounds: list[Round], touch_tol: float | None = None,
                fit_tol: float | None = None, max_deviation: float | None = None) -> Reading:
+    """Read a cable drawn in CAD (``_read_cable`` says how). Task 0408 (0374's open point 2): a centreline with some
+    noise – a spline exported with a little roughness, the centreline of a faceted tube – is read again from smoothed
+    copies of its points (a cubic fitted along ``SMOOTH_HALVES`` points either side); the reading nearest the points
+    *as given* is taken (its ``deviation`` is measured against them). A clean centreline (noise under ``SMOOTH_NOISE``)
+    is read as it is, read or refused: nothing changes for it. A refusal of a path beside the cable says, in plain words,
+    to import a Draft cable at Normal."""
+    first = _read_cable(points, radius, rounds, touch_tol, fit_tol, max_deviation)
+    try:
+        pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    except (TypeError, ValueError):
+        return first
+    if len(pts) < 8 or not np.isfinite(pts).all() or not (radius > 0.0 and math.isfinite(radius)):
+        return first
+    pts = pts[np.r_[True, np.linalg.norm(np.diff(pts, axis=0), axis=1) > 1e-9]]
+    # (a clean centreline is read as it is, read or refused; a noisy one that reads near its points too – the CAD
+    # cable drawn off its parts counts as near: the path lies on the parts)
+    drawn_off = max([abs(c.gap) for c in first.contacts if c.kind == "WRAP"], default=0.0)
+    if _rough(pts) <= SMOOTH_NOISE or (first.ok and first.deviation - drawn_off <= SMOOTH_GOOD):
+        return first
+    best = first
+    for half in SMOOTH_HALVES:
+        if len(pts) < 2 * half + 4:
+            break
+        got = _read_cable(_smoothed(pts, half), radius, rounds, touch_tol, fit_tol, max_deviation, ref=pts)
+        if (got.ok and not best.ok) or (got.ok == best.ok and got.ok and got.deviation < best.deviation):
+            best = got
+        if best.ok and best.deviation <= 0.5 * max(MAX_DEVIATION[0], MAX_DEVIATION[1] * float(radius)):
+            break
+    if not best.ok and "beside the cable" in best.problem and DRAFT_HINT not in best.problem:
+        best.problem += DRAFT_HINT
+    return best
+
+
+def _rough(pts) -> float:
+    """How rough the points are (m): the median distance of a point from a cubic fitted along the 7 around it. Unlike
+    ``_noise`` (third differences) this is next to nothing on an arc too, however tight."""
+    if len(pts) < 12:
+        return 0.0
+    return float(np.median(np.linalg.norm((pts - _smoothed(pts, 3))[3:-3], axis=1)))
+
+
+def _smoothed(pts, half: int, order: int = SMOOTH_ORDER):
+    """The points with a cubic (``order``) fitted along each run of 2 x ``half`` + 1 of them (Savitzky–Golay by
+    index – the points are about evenly spaced); the ends from the fit of the first / last run. The ends stay where they
+    are (a cable's ends are where it is fixed)."""
+    n = len(pts)
+    w = 2 * half + 1
+    x = np.arange(-half, half + 1, dtype=float)
+    coef = np.linalg.pinv(np.vander(x, order + 1, increasing=True))[0]
+    out = pts.copy()
+    for k in range(3):
+        out[half:n - half, k] = np.convolve(pts[:, k], coef[::-1], mode="valid")
+    for lo in (0, n - w):
+        idx = np.arange(lo, lo + w)
+        c = np.linalg.lstsq(np.vander((idx - lo).astype(float), order + 1, increasing=True), pts[idx], rcond=None)[0]
+        sel = np.arange(lo, lo + half) if lo == 0 else np.arange(n - half, n)
+        out[sel] = np.vander((sel - lo).astype(float), order + 1, increasing=True) @ c
+    out[0], out[-1] = pts[0], pts[-1]
+    return out
+
+
+def _read_cable(points, radius: float, rounds: list[Round], touch_tol: float | None = None,
+                fit_tol: float | None = None, max_deviation: float | None = None, ref=None) -> Reading:
     """Read a cable drawn in CAD: its contacts and the path over them.
 
     ``points`` (n, 3): the CAD centreline, about equally spaced (``centreline(...).points``: a point every cable
@@ -1893,7 +1964,10 @@ def read_cable(points, radius: float, rounds: list[Round], touch_tol: float | No
 
     Never raises on a centreline that cannot be read: ``ok`` False and ``problem`` in plain words (a stretch that
     is neither straight nor an arc, a path that cannot be solved – its contacts numbered as in ``contacts`` –, a
-    path beside the cable)."""
+    path beside the cable).
+
+    ``ref`` (task 0408): the points as given when ``points`` is a smoothed copy – the deviation is measured against
+    them."""
     radius = float(radius)
     try:
         pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
@@ -1978,6 +2052,10 @@ def read_cable(points, radius: float, rounds: list[Round], touch_tol: float | No
         if what == 1:
             c.s = float(np.interp(c.s, along, s_on))
     contacts.sort(key=lambda c: c.s)
+    if ref is not None:                                  # (read from a smoothed copy: measured against the points)
+        ref = np.asarray(ref, dtype=np.float64)
+        vec = shape.nearest(ref)[0]
+        along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(ref, axis=0), axis=1))])
     off = np.linalg.norm(vec, axis=1)
     worst = int(np.argmax(off))
     if off[worst] > limit + _drawn_off(wheels):

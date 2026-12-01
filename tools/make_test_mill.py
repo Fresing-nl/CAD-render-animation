@@ -222,7 +222,9 @@ def housing(ball_bracket: bool):
         parts += [g.polygon_prism(chamfered_rect(60, -12, bx - 60 + 12, 24, 5), 16.0, g.T(0, 0, 176)),
                   g.cyl(8.0, 192.0 - 112.0, (bx, 0, 112.0))]
     shape = g.fuse(*parts)
-    cuts = [g.cyl(50.0, 230.0, (0, 0, 162))]
+    # the bore Ø100 from z 162, and the cartridge's 2 mm floor (z 160..162) opened to Ø85 – the spindle's Ø80 shaft
+    # passes through it with 2.5 mm to spare instead of sinking into it (task 0399)
+    cuts = [g.cyl(50.0, 230.0, (0, 0, 162)), g.cyl(42.5, 12.0, (0, 0, 155))]
     if ball_bracket:
         cuts.append(g.cyl(3.0, 40.0, (BALL_TIP[0], 0, 100.0)))
     return g.cut(shape, *cuts)
@@ -331,9 +333,9 @@ def machine(name: str, stock_part, finished, stock, tools, ball_bracket: bool = 
     rail_yp = part("LINEAR RAIL Y", rail_along(880.0, (0.0, -300.0, BED_TOP), (0, 1, 0), (0, 0, 1)), RAIL_STEEL)
     rail_zp = part("LINEAR RAIL Z", rail_along(1500.0, (0.0, COL_FRONT, -200.0), (0, 0, 1), (0, -1, 0)), RAIL_STEEL)
     rail_xp = part("LINEAR RAIL X", rail_along(1200.0, (-600.0, 0.0, TABLE[4]), (1, 0, 0), (0, 0, -1)), RAIL_STEEL)
-    motor_y = part("SERVO MOTOR Y", servo_motor(80.0, 140.0), DARK)
-    motor_z = part("SERVO MOTOR Z", servo_motor(80.0, 140.0), DARK)
-    motor_x = part("SERVO MOTOR X", servo_motor(60.0, 95.0), DARK)
+    motor_y = part("SERVO MOTOR Y", servo_motor(80.0, 140.0, pilot=False), DARK)
+    motor_z = part("SERVO MOTOR Z", servo_motor(80.0, 140.0, pilot=False), DARK)
+    motor_x = part("SERVO MOTOR X", servo_motor(60.0, 95.0, pilot=False), DARK)
     table_p = part("TABLE", table(stock), GREY)
     use_clamps = clamps
     clamp = part("EDGE CLAMP", edge_clamp(stock), DARK) if use_clamps else None

@@ -885,23 +885,28 @@ class FRESING_OT_lifting_path_go(bpy.types.Operator):
 
 
 class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
-    """Writes the lift's plan sheet and opens it in your browser to print: the plan view (exclusion zone, reach
-    rings, the ground footprint coloured by pressure, the load's path), the range diagram and every check with its
-    worst moment. It goes to the project's outputs folder"""
+    """Writes the printed lift plan as a PDF and opens it: page 1 with the lift's data, every check with its worst
+    moment and the steps in a table; then one page per step with the plan view and the side view to scale, measured
+    (radius, hook and tip height, tail swing, outrigger pads, clearance), and a title block to sign. It goes to the
+    project's outputs folder"""
     bl_idname = "fresing.lifting_plan_sheet"
-    bl_label = "Plan sheet…"
+    bl_label = "Plan sheet (PDF)…"
     bl_options = {"REGISTER"}
 
     show: BoolProperty(default=True, options={"SKIP_SAVE"})
 
     def execute(self, context):
-        from . import files, lifting_zones
+        from . import files, lifting_plan
+        from .ops_lifting_plan import LAST
         try:
-            path = lifting_zones.plan_sheet(context.scene)
+            got = lifting_plan.write_pdf(context.scene)            # task 0412: the PDF (was an HTML page)
         except (ValueError, OSError, lifting.LR.ReachError) as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
-        lifting.plan(context.scene).message = f"Plan sheet: {path}"
+        path = got["path"]
+        LAST["pdf"] = path
+        lifting.plan(context.scene).message = (f"Plan sheet: {got['pages']} pages ({got['steps']} "
+                                               f"step{'s' if got['steps'] != 1 else ''}) – {path}")
         if self.show and not bpy.app.background:
             files.open_path(path)
         self.report({"INFO"}, f"Plan sheet written: {os.path.basename(path)}")
@@ -916,3 +921,5 @@ CLASSES = (FRESING_OT_lifting_understand, FRESING_OT_lifting_library, FRESING_OT
            FRESING_OT_lifting_hook_above, FRESING_OT_lifting_set_down_point, FRESING_OT_lifting_path_propose,
            FRESING_OT_lifting_path_use, FRESING_OT_lifting_path_check, FRESING_OT_lifting_path_go,
            FRESING_OT_lifting_plan_sheet)
+from .ops_lifting_plan import CLASSES as _PLAN_CLASSES  # noqa: E402 - task 0412: registered with this module's
+CLASSES = CLASSES + _PLAN_CLASSES

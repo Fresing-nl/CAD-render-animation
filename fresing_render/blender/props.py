@@ -385,6 +385,48 @@ class FRPersonAction(bpy.types.PropertyGroup):
                                        "done first")
 
 
+# ---------------------------------------------------------------------------
+# task 0340: a model's import settings – Paint or Material for every colour of its STEP file (on the model root;
+# 0342 and 0341 add their choices here)
+# ---------------------------------------------------------------------------
+
+IMPORT_CHOICE_ITEMS = [
+    ("PAINT", "Paint", "The parts and faces in this colour are painted in it: the CAD colour on a paint look", 0),
+    ("MATERIAL", "Material", "The parts in this colour show their CAD material (steel, stainless, aluminium …); the "
+                             "colour is not used. Faces in it look like their part's material", 1),
+]
+
+
+class FRImportColour(bpy.types.PropertyGroup):
+    """One colour of a model's STEP file and what it means (``name`` = the colour, "#RRGGBB")."""
+    choice: EnumProperty(name="Paint or Material", items=IMPORT_CHOICE_ITEMS, default="PAINT",
+                         description="Paint: the parts and faces in this colour are painted in it. Material: they show "
+                                     "their CAD material and the colour is not used")
+    look: StringProperty(name="Look",
+                         description="The look picked for this colour when the model was imported (empty: the Paint "
+                                     "look of the import, or each part's own material)")
+
+
+class FRImportSettings(bpy.types.PropertyGroup):
+    """How this model was imported (task 0340). ``stored`` is False for a model imported before: it is sorted as
+    before until its import settings are set (Update to new revision…, then Continue)."""
+    stored: BoolProperty(default=False)
+    finish: EnumProperty(
+        name="Finish", default="PAINT",
+        items=[("PAINT", "Keep CAD paint", "Parts and faces painted in the CAD file come in painted in their colour; "
+                                           "bare parts as their material", 0),
+               ("MATERIAL", "CAD material only", "Every part comes in as its CAD material, the CAD paint is not used "
+                                                 "(parts without a material keep their CAD colour)", 1)],
+        description="Keep CAD paint: painted parts and faces come in painted, bare parts as their material. CAD "
+                    "material only: every part as its material")
+    paint_look: StringProperty(name="Paint look", default="paint_satin",
+                               description="The look of the colours that come in as Paint (a library material id)")
+    welds: BoolProperty(name="Welds", default=True,
+                        description="On: weld beads in the file become welds. Off: they are left out, as welds and as "
+                                    "parts")
+    rows: CollectionProperty(type=FRImportColour)
+
+
 class FRPersonSettings(bpy.types.PropertyGroup):
     """A person prop's pose, height and clothes (task 0155; on the prop's object, Object.fresing_person)."""
     pose: EnumProperty(name="Pose", default="STANDING", update=_person_changed,
@@ -1075,15 +1117,6 @@ WEATHER_CHANGE_ITEMS = [(k, weather_core.PRESETS[k][0], weather_core.PRESETS[k][
                         for k in weather_core.PRESET_ORDER]
 
 
-def _wx_new_field(self, context):
-    """A value of task 0299 changed on a Weather & time step made before it (task 0299): the step's other new values
-    start from the weather before it, then it counts all of them."""
-    if self.get("fr_wx_v", 1) >= 2 or context is None or context.scene is None:
-        return
-    from . import weather
-    weather.upgrade_step(context.scene, self)
-
-
 def _wx_step_preset(self, context):
     """A Weather & time step's 'To' preset: its values follow (task 0109)."""
     if self.wx_preset == "CUSTOM" or context is None or context.scene is None:
@@ -1707,21 +1740,21 @@ class FRAnimBlock(bpy.types.PropertyGroup):
     wx_wind_from: FloatProperty(name="Wind from", default=225.0, min=-360.0, max=360.0, precision=0,
                                 description="Where the wind comes from at the end of the step (as in Weather & time)")
     # task 0299
-    wx_drop_size: FloatProperty(name="Drop size", default=2.0, min=0.5, max=6.0, precision=1, update=_wx_new_field,
+    wx_drop_size: FloatProperty(name="Drop size", default=2.0, min=0.5, max=6.0, precision=1,
                                 description="Size of the rain drops (mm) at the end of the step")
-    wx_lightning: FloatProperty(name="Lightning", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_lightning: FloatProperty(name="Lightning", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                                 description="How often lightning flashes at the end of the step (0 = none). Flashes "
                                             "come at random while it is above 0, more often the higher it is")
     wx_flash_at: StringProperty(
         name="Flash at", default="",
         description="Lightning flashes at these moments, in seconds from the step's start (e.g. 1.5, 3). Added to the "
                     "random flashes; leave empty for random flashes only")
-    wx_mist: FloatProperty(name="Sea mist", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_mist: FloatProperty(name="Sea mist", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                            description="Mist lying low on the water or the ground at the end of the step (it rolls "
                                        "in or lifts over the step)")
-    wx_hail: FloatProperty(name="Hail", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_hail: FloatProperty(name="Hail", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                            description="Falling hail at the end of the step: the stones bounce on the deck")
-    wx_heat: FloatProperty(name="Heat", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_wx_new_field,
+    wx_heat: FloatProperty(name="Heat", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
                            description="Hot air at the end of the step: a bright haze and heat shimmer in the distance")
 
     # ---- Lead motion step (task 0309) ----
@@ -2381,6 +2414,11 @@ class FRCnc(bpy.types.PropertyGroup):
                     "maximum acceleration, slows at corners (G64) or stops at them (G61), so short moves take "
                     "longer, as on the machine. Off: every move runs at full speed from start to end (projects "
                     "made before this setting came keep it off until you tick it)")
+    spindle_runup: FloatProperty(
+        name="Spindle run-up (s)", default=3.0, min=0.0, soft_max=15.0, precision=1, step=10, update=_cnc_changed,
+        description="Seconds the machine waits each time the spindle starts or changes speed (M3, M4, S) before it "
+                    "cuts on, so the cycle time matches the machine's. Real spindles take about 1 to 5 s. 0: no "
+                    "wait (projects made before this setting came keep 0 until you set it)")
     accel_x: FloatProperty(
         name="X accel. (mm/s²)", default=1000.0, min=1.0, soft_max=20000.0, precision=0, step=10000,
         update=_cnc_changed,
@@ -3597,6 +3635,8 @@ class FRClashRow(bpy.types.PropertyGroup):
     frame_to: IntProperty()
     deep: FloatProperty()                # the moment of the deepest overlap (a frame, maybe between two)
     depth: FloatProperty()               # m inside each other (a near miss: the gap)
+    pairs: IntProperty(default=1)        # task 0425: MODEL rows grouped by name pair – the group's size on its deepest
+                                         # row, 0 on the group's other rows
 
 
 class FRClash(bpy.types.PropertyGroup):
@@ -3626,6 +3666,10 @@ class FRClash(bpy.types.PropertyGroup):
                     "that turns in place (a roller) is always compared with what it sits on. Touching faces and bolts "
                     "or screws in their holes are not listed. Then press Check for clashes again")
     in_model: IntProperty(default=0)     # overlaps in the model itself found (task 0378)
+    model_every: BoolProperty(
+        name="Every pair", default=False,
+        description="List every pair of parts drawn into each other on its own. Off: one row per two part names "
+                    "(\"HEB 300 × DECK PLATE: 28 pairs\"), the deepest pair first – click it to see that pair")
     rows: CollectionProperty(type=FRClashRow)
     rows_index: IntProperty(
         default=-1, update=_clash_row_picked,
@@ -4575,6 +4619,17 @@ class FRLifting(bpy.types.PropertyGroup):
         name="Ground footprint", default=True, update=_lift_zones_changed,
         description="Colours the outrigger mats or the crawler tracks by the ground pressure under them at the "
                     "frame shown: green, amber, red against the allowable pressure entered (grey: none entered)")
+    # ---- the printed plan and the 2D drawings (task 0412) ----
+    show_outlines: BoolProperty(
+        name="Outlines from above", default=True, update=_lift_zones_changed,
+        description="Draws on the ground the crane's outline seen from above (carrier, superstructure, counterweight, "
+                    "boom, hook block) and the outlines of the obstacles near the lift – what the plan view of Plan "
+                    "and drawings shows. In the 3D view only, never in a render")
+    sheet_paper: EnumProperty(
+        name="Paper", default="A4",
+        items=[("A4", "A4", "A4 landscape: 297 x 210 mm"), ("A3", "A3", "A3 landscape: 420 x 297 mm – larger views")],
+        description="The paper the printed lift plan is laid out for (landscape). The views pick their scale (1:N) "
+                    "to fit it, and the DXF drawings' texts are sized for it")
 
 
 # ---- Set up a crane (task 0203) ----
@@ -4791,14 +4846,15 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
         name="Quality", default="normal",
-        description="How finely round shapes are made into triangles. Choose it before pressing Import STEP",
+        description="How finely round shapes are made into triangles: the starting value of Detail in the import "
+                    "settings window that opens after you pick or drop a STEP file",
         items=[("draft", "Draft", "Fast, coarse curves"),
                ("normal", "Normal", "Good for most renders"),
                ("fine", "Fine", "Smooth curves for close-ups (slower, more memory)")])
     import_up_axis: EnumProperty(
         name="Up axis", default="Z",
-        description="Which axis points up in the CAD file. Choose it before pressing Import STEP or dropping a "
-                    "file; a model's own Up axis can still be changed on its line after the import",
+        description="Which axis points up in the CAD file: the starting value of Up axis in the import settings "
+                    "window; a model's own Up axis can still be changed on its line after the import",
         items=[("Z", "Z up", "Most STEP files"), ("Y", "Y up", "Inventor parts drawn with Y up")])
     import_cache_search: StringProperty(
         name="Search", default="", options={"SKIP_SAVE"},
@@ -5307,7 +5363,6 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     coolant: PointerProperty(type=FRCoolant)
 
     # ---- way covers (task 0034) ----
-    waycover: PointerProperty(type=FRWayCover)           # one cover per project (0.2.28 …): moved into the list on load
     waycovers: CollectionProperty(type=FRWayCover)       # task 0035: several covers (one each side, several axes)
     waycovers_index: IntProperty(default=0)
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place
@@ -5407,7 +5462,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
-           FRHouse, FRPersonAction, FRPersonSettings,
+           FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRPlaceSettings, FRSceneSettings)
@@ -5418,9 +5473,11 @@ def register():
         bpy.utils.register_class(c)
     bpy.types.Scene.fresing = PointerProperty(type=FRSceneSettings)
     bpy.types.Object.fresing_person = PointerProperty(type=FRPersonSettings)     # task 0155
+    bpy.types.Object.fresing_import = PointerProperty(type=FRImportSettings)     # task 0340
 
 
 def unregister():
+    del bpy.types.Object.fresing_import
     del bpy.types.Object.fresing_person
     del bpy.types.Scene.fresing
     for c in reversed(CLASSES):

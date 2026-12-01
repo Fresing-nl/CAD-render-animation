@@ -1,5 +1,5 @@
 """core/house_scene.py (task 0114): reading a House Planner scene and writing the bake package, checked against the
-pinned house-scene-format v1.0.1 (its checker, schemas and samples in tests/data/house/hsf-v1.0.1). Pure Python."""
+pinned house-scene-format v1.0.2 (its checker, schemas and samples in tests/data/house/hsf-v1.0.2). Pure Python."""
 
 import io
 import json
@@ -19,7 +19,7 @@ from fresing_render.core import house_hash, weather, web3d
 from fresing_render.core import house_scene as hs
 
 HERE = os.path.dirname(__file__)
-PIN = os.path.join(HERE, "data", "house", "hsf-v1.0.1")
+PIN = os.path.join(HERE, "data", "house", "hsf-v1.0.2")
 SCENE = os.path.join(PIN, "samples", "sample-house.hpscene")
 BAKE = os.path.join(PIN, "samples", "sample-house.hpbake")
 sys.path.insert(0, PIN)

@@ -524,34 +524,44 @@ def spindle_is_motor(scene) -> bool:
     return True
 
 
-ACCEL_MARK = "fr_accel_v"           # task 0103: the set-up knows the acceleration switch (old projects: off)
+RUNUP_MARK = "fr_runup_v"           # task 0433: the set-up knows the spindle run-up (old projects with a machine: 0 s)
 
 
-def mark_accel(scene) -> None:
-    """The project knows "Speed up and slow down": from now on its switch is kept as it is."""
-    try:
-        c = settings(scene)
-        if ACCEL_MARK not in c:
-            c[ACCEL_MARK] = 1
-    except Exception:                       # (while drawing a panel nothing may be written)
-        pass
-
-
-def upgrade_accel(scene) -> bool:
-    """At load (task 0103): a project from before the acceleration switch that has a CNC machine keeps its timing –
-    the switch goes off (it is on for new machines). Returns True when it was switched off."""
+def upgrade_runup(scene) -> bool:
+    """At load (task 0433): a project made before the spindle run-up that has a CNC machine keeps its timing – the
+    run-up is 0 s (it is 3 s for new projects). Returns True when it was set to 0."""
     c = settings(scene)
-    if ACCEL_MARK in c:
+    if RUNUP_MARK in c:
         return False
     had = bool(c.x_joint or c.y_joint or c.z_joint)
     if had:
         c["_busy"] = True
         try:
-            c.use_accel = False
+            c.spindle_runup = 0.0
         finally:
             del c["_busy"]
-    c[ACCEL_MARK] = 1
+    c[RUNUP_MARK] = 1
     return had
+
+
+def stamp_runup() -> None:
+    """Before a save (task 0433): every scene of this project knows its spindle run-up from now on, so a project made
+    with this version keeps its 3 s at the next open (only a file saved before it came gets 0 s)."""
+    for sc in bpy.data.scenes:
+        try:
+            c = settings(sc)
+            if RUNUP_MARK not in c:
+                c[RUNUP_MARK] = 1
+        except Exception:
+            pass
+
+
+def runup_of(scene) -> float:
+    """Seconds the machine waits at every spindle start / speed change."""
+    try:
+        return max(0.0, float(settings(scene).spindle_runup))
+    except Exception:
+        return 0.0
 
 
 def accel_of(scene):
@@ -585,7 +595,6 @@ def read_ini(scene, path: str) -> dict:
 
 def setup_changed(scene) -> None:
     """Something in the set-up changed: move the zero marker, and the steps' lengths follow (rapid speeds)."""
-    mark_accel(scene)
     try:
         zero_marker(scene)
     except Exception:
@@ -716,8 +725,8 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
         rot = start_rot(mach)
     tt = tool_table(scene)
     accel, rot_accel = accel_of(scene)
-    mark_accel(scene)
-    key = ("prog", _sig(text), tuple(round(x, 6) for x in g54), tuple(rapid), accel, rot_accel,
+    runup = runup_of(scene)
+    key = ("prog", _sig(text), runup, tuple(round(x, 6) for x in g54), tuple(rapid), accel, rot_accel,
            tuple(round(x, 6) for x in start) if start is not None else None,
            tuple(sorted((n, t.diameter, t.length) for n, t in tt.items())), os.path.dirname(path),
            rot_rapid, wrapped, tuple(round(x, 6) for x in rot) if rot is not None else None)
@@ -725,7 +734,7 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
     if prog is None:
         prog = core.read(text, g54=g54, rapid=rapid, home=(0.0, 0.0, 0.0), tools=tt, base_dir=os.path.dirname(path),
                          start=start, rot_rapid=rot_rapid, wrapped=wrapped, start_rot=rot, accel=accel,
-                         rot_accel=rot_accel)
+                         rot_accel=rot_accel, runup=runup)
         if len(_CACHE) > 24:
             _CACHE.clear()
         _CACHE[key] = prog

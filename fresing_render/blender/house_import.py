@@ -43,8 +43,23 @@ def settings(scene):
     return scene.fresing.house
 
 
+MARK = "fr_house_root"          # on the scene: the house's root object (task 0423: has_house at every redraw)
+_WALKED: dict = {}               # scene name -> bool, for a project that came without the mark (one walk, then kept)
+
+
 def has_house(scene) -> bool:
-    return scene is not None and root(scene) is not None
+    """Is there a house in this scene? Read from a mark set at the import and cleared when the house goes – no walk
+    over every object at each redraw (task 0423: 15-19 ms on the stress model). A project saved before the mark is
+    walked once per session."""
+    if scene is None:
+        return False
+    name = scene.get(MARK)
+    if name:
+        ob = bpy.data.objects.get(str(name))
+        return ob is not None and ob.get(TAG) == "root" and ob.name in scene.objects
+    if scene.name not in _WALKED:
+        _WALKED[scene.name] = root(scene) is not None
+    return _WALKED[scene.name]
 
 
 def root(scene):
@@ -102,6 +117,8 @@ def remove(scene) -> int:
     #                                                         hold a house of its own)
     datas = [ob.data for ob in obs if ob.data is not None]
     n = len(obs)
+    scene.pop(MARK, None)
+    _WALKED.pop(scene.name, None)
     if obs:
         bpy.data.batch_remove(obs)
     orphans = [d for d in datas if d.users == 0]
@@ -158,6 +175,8 @@ def import_scene(scene, path: str, folder: str | None = None) -> dict:
         r[build.PROP_NAME] = house_.title or "House"
         r[TAG] = "root"
         col.objects.link(r)
+        scene[MARK] = r.name
+        _WALKED.pop(scene.name, None)
         for ob in top:
             mw = ob.matrix_world.copy()
             ob.parent = r

@@ -95,6 +95,8 @@ def mode_of(run: dict) -> str:
         return "lane"
     if "catch-up" in verdict:
         return "catchup"
+    if "helper run" in verdict:                      # task 0466: groups held back in another run of the same commit
+        return "helper"
     pre = next((j for n, j in names.items() if n.startswith("Precheck")), None)
     tests = [n for n in ran if is_test_job(n)]
     if pre and pre["conclusion"] == "failure":

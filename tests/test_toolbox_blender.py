@@ -1,5 +1,5 @@
 """A house from House Planner by itself, in Blender (task 0217): a job made the way House Planner makes it (the real
-sample package of house-scene-format v1.0.1) lands in a Toolbox folder in a path with a space and an accent; the
+sample package of house-scene-format v1.0.2) lands in a Toolbox folder in a path with a space and an accent; the
 inbox's look says `waiting`; Bake now imports it into a scene of its own, bakes (first moment, 4 samples) and sends
 the .hpbake back as a reply job; the status is `done`; the house scene is gone and the owner's project – a model, the
 app's world with its own sky – is exactly as it was. Then Cancel (cancel.json while it works), a busy app, Not now and
@@ -22,8 +22,8 @@ from fresing_render.core import house_scene as hs  # noqa: E402
 from fresing_render.core import toolbox as tb  # noqa: E402
 
 HERE = Path(__file__).parent
-PIN = HERE / "data" / "toolbox" / "tbf-v0.1.1"
-HOUSE = HERE / "data" / "house" / "hsf-v1.0.1" / "samples" / "sample-house.hpscene"
+PIN = HERE / "data" / "toolbox" / "tbf-v0.2"
+HOUSE = HERE / "data" / "house" / "hsf-v1.0.2" / "samples" / "sample-house.hpscene"
 HP = "nl.fresing.house-planner"
 
 
@@ -149,7 +149,7 @@ def test_cancel_json_while_it_bakes_stops_it(tmp_path, monkeypatch):
         rt = ops_house.runtime(job.scene)
         rt["running"] = True
         tb.write_json(root / "tools" / tb.ME / "inbox" / jid / "cancel.json",
-                      {"format": "toolbox-cancel", "version": "0.1", "job": jid, "asked": tb.now()})
+                      {"format": "toolbox-cancel", "version": tb.VERSION, "job": jid, "asked": tb.now()})
         ti.look()                            # the timer: sees cancel.json, asks the bake to stop
         seen["cancel"] = rt.get("cancel")
         rt["running"] = False

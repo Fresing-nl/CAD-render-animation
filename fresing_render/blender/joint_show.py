@@ -39,12 +39,16 @@ _S: dict = {"kind": "", "name": "", "main": [], "riders": [], "sel": None, "hand
 # what a joint / mechanism moves (no drawing: tests call these)
 # ---------------------------------------------------------------------------
 
-def _meshes(objs) -> list:
+def _meshes(objs, maps=None) -> list:
+    """The model's mesh parts of ``objs`` and below them. ``maps``: the operation's ``tree_maps.Maps`` (task 0431:
+    ``children_recursive`` per member cost ~2.5 ms each on a big model, at every redraw of the joint's panel)."""
+    from . import tree_maps
+    maps = maps or tree_maps.Maps()
     out = []
     for ob in objs:
         if ob is None:
             continue
-        for d in [ob, *ob.children_recursive]:
+        for d in [ob, *maps.children_recursive(ob)]:
             if d.type == "MESH" and d.get(build.PROP_KIND) in build.MODEL_KINDS:
                 out.append(d)
     return list(dict.fromkeys(out))
@@ -53,25 +57,27 @@ def _meshes(objs) -> list:
 def joint_parts(scene, j) -> tuple[list, list]:
     """(the parts ``j`` moves only by itself, the parts that also have a joint of their own: those of the joints
     riding on it – a stack – and those inside its subassembly that another joint moves): mesh objects, each once."""
-    from . import joints
+    from . import joints, tree_maps
+    maps = tree_maps.Maps()
     above = []
     for r in joints.all_riders(scene, j):
         above += joints.members(r)
     for other in scene.fresing.joints:
         if other.name != j.name:
             above += joints.members(other)
-    own = _meshes(joints.members(j))
-    others = {o.name for o in _meshes(above)}
-    riders_of = {o.name for r in joints.all_riders(scene, j) for o in _meshes(joints.members(r))}
+    own = _meshes(joints.members(j), maps)
+    above_meshes = _meshes(above, maps)
+    others = {o.name for o in above_meshes}
+    riders_of = {o.name for r in joints.all_riders(scene, j) for o in _meshes(joints.members(r), maps)}
     main = [o for o in own if o.name not in others]
-    riders = [o for o in own if o.name in others] + [o for o in _meshes(above) if o.name in riders_of]
+    riders = [o for o in own if o.name in others] + [o for o in above_meshes if o.name in riders_of]
     return main, list(dict.fromkeys(riders))
 
 
 def mechanism_parts(scene, m) -> tuple[list, list]:
     """(the parts of the mechanism's moving links, [])."""
     from . import linkages
-    return _meshes(linkages.all_link_objs(m)), []
+    return _meshes(linkages.all_link_objs(m)), []    # one map for all its links
 
 
 def hidden_count(scene, j) -> int:

@@ -432,9 +432,9 @@ def test_atc_with_changer_animation(scene, tmp_path):
     assert parts[0][0] < sch.changes[1].drop and parts[1][0] >= sch.changes[1].swap - 1e-9
 
 
-def test_old_project_with_changer_animation_plays_as_before(scene, tmp_path):
-    """A project of 0.2.43 with a tool-changer animation: opened, the machine is an ATC; no pockets: the animation
-    plays at every M6 for its own length, the swap where it was, the head does not move."""
+def test_changer_animation_without_pockets_plays_at_every_m6(scene, tmp_path):
+    """An ATC with a tool-changer animation and no pockets: the animation plays at every M6 for its own length, the
+    swap where it was, the head does not move (task 0350a: no more load-time ``toolchange.upgrade``)."""
     set_up(scene)
     s = scene.fresing
     seq = s.animations.add()
@@ -444,17 +444,11 @@ def test_old_project_with_changer_animation_plays_as_before(scene, tmp_path):
     a, b = step(scene, program(tmp_path, "G0 X10\nT2 M6\nG0 X20\nT3 M6\nG0 X30\nM30\n"))
     b.gcode_atc = "ATC"
     b.gcode_atc_swap = 1.5
-    s.cnc.pop("changer", None)
-    toolchange.upgrade(scene)
-    assert s.cnc.changer == "ATC"
+    s.cnc.changer = "ATC"
     sch = schedule(scene, a, b)
     assert [c.length for c in sch.changes] == [pytest.approx(3.0)] * 2
     assert [c.swap - c.start for c in sch.changes] == [pytest.approx(1.5)] * 2
     assert not any(c.moves for c in sch.changes)
-    # a project that chose Manual is left alone
-    s.cnc.changer = "MANUAL"
-    toolchange.upgrade(scene)
-    assert s.cnc.changer == "MANUAL"
 
 
 def test_rack_head_goes_to_each_pocket(scene, tmp_path):

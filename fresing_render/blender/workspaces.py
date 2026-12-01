@@ -501,15 +501,13 @@ def apply(scene) -> None:
 
 
 def ensure(scene) -> bool:
-    """A project from before workspaces (or a new one) gets the user's default workspace, with every family it
-    uses shown. True when it was set now."""
+    """A project without a workspace (a new one) gets the user's default workspace, with every family it uses shown.
+    True when it was set now. (Task 0350a: tour / demo projects older than 0.2.164 no longer get "all" here – the
+    app's own projects set it when made, ``use_all``.)"""
     s = _settings(scene)
     if s is None or s.ws_name:
         return False
-    if app_made(scene):                      # task 0213: an older tour / demo project (made before use_all)
-        ws = W.builtin("all")
-    else:
-        ws = W.find(default_name(), library()) or W.builtin("all")
+    ws = W.find(default_name(), library()) or W.builtin("all")
     s.ws_name = ws.name
     s.ws_data = ws.to_json() if ws.own else ""
     s.ws_ticks = ""
@@ -522,8 +520,7 @@ TAGS_APP_MADE = ("fr_tour", "fr_demo")    # tour.TAG, demo.TAG: projects the app
 
 
 def app_made(scene) -> bool:
-    """A test-tour or demo project: it opens with every function and unlocked, whatever the user's default
-    workspace (task 0213, an older one has no workspace yet)."""
+    """A test-tour or demo project (task 0213): the app made it, so it is not someone else's to take in."""
     return any(scene.get(tag) for tag in TAGS_APP_MADE)
 
 

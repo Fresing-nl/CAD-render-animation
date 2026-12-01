@@ -35,7 +35,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from ..core import toolchange as TC
-from . import build, gcode, joints
+from . import build, gcode, joints, tree_maps
 
 MM = 0.001
 ARM_TAG = "fr_atc"                       # on the motion empties of the joints this module makes
@@ -308,9 +308,11 @@ def remove_arm(scene) -> None:
 # set-up: the pots
 # ---------------------------------------------------------------------------
 
-def _pot_root(ob, carousel) -> object:
+def _pot_root(ob, carousel, maps=None) -> object:
     """The pot: ``ob`` or its subassembly when that holds no other part of ``ob``'s shape (one pot), below the
-    carousel's moving parts."""
+    carousel's moving parts. ``maps``: the operation's ``tree_maps.Maps`` (task 0431)."""
+    from . import tree_maps
+    maps = maps or tree_maps.Maps()
     best = ob
     p = ob.parent
     while p is not None and p.get(build.PROP_KIND) in build.MODEL_KINDS:
@@ -318,7 +320,7 @@ def _pot_root(ob, carousel) -> object:
             break
         if build.logical_parent(p) is None:
             break
-        same = [x for x in p.children_recursive if x is not ob and x.type == "MESH" and x.data is ob.data]
+        same = [x for x in maps.children_recursive(p) if x is not ob and x.type == "MESH" and x.data is ob.data]
         if same:
             break
         best = p
@@ -376,7 +378,8 @@ def make_pots(scene, pot, origin: Vector, direction: Vector) -> str:
             best = (dist, sign, pt, (r @ up).normalized())
     _dist, sign, g0, d0 = best
     data = pot.data
-    root = _pot_root(pot, car)
+    maps = tree_maps.Maps()
+    root = _pot_root(pot, car, maps)
     n = max(2, int(c.pocket_count))
     way = -1.0 if c.pockets_reverse else 1.0
     a_o, a_d = joints.axis_world(car)
@@ -409,7 +412,7 @@ def make_pots(scene, pot, origin: Vector, direction: Vector) -> str:
         p.loc = inv @ (a_o + r @ (g0 - a_o))
         p.dir = (inv.to_3x3() @ (r @ d0)).normalized()
         del p["_busy"]
-        made.append((p.number, _pot_root(part, car) if part is not pot else root, a_o + r @ (hinge_o - a_o),
+        made.append((p.number, _pot_root(part, car, maps) if part is not pot else root, a_o + r @ (hinge_o - a_o),
                      r @ hinge_d, part))
     names = {}
     try:

@@ -63,6 +63,9 @@ def draw_assets(layout, context) -> None:
         elif st["text"]:
             ui.wrap(box, context, st["text"], icon="CHECKMARK" if st["ok"] else "ERROR", alert=not st["ok"])
 
+    from . import assets_install
+    assets_install.draw(layout, context)             # task 0358: a newer pack, Download (as in the tab Updates)
+
     box = layout.box()
     box.label(text="New projects", icon="FILE_NEW")
     p = prefs.get()
@@ -82,3 +85,13 @@ def draw_assets(layout, context) -> None:
         pass
     ui.hint(box, context, view.switch_note(found.pack is not None, bool(p.assets_use) if p else True, src))
     ui.hint(box, context, view.OPENED_KEEP)
+
+    box = layout.box()                               # task 0359: this project's looks
+    box.label(text="This project", icon="MATERIAL")
+    from . import ops_assets
+    from ..core import assets_use as use
+    row = box.row()
+    row.enabled = not locked
+    row.operator("fresing.assets_use_new", text=use.TITLE + "…", icon="MATERIAL")
+    line = ops_assets.offered(scene) if not locked else ""
+    ui.hint(box, context, line or use.SETTINGS_NOTE)

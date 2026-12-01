@@ -1,0 +1,768 @@
+"""2D drawings of a lift, step by step (task 0412, Lifting lane L7) – plain Python with NumPy, no Blender.
+
+For one moment of the lift (``Step``: the crane's parts, the load, the obstacles near it, the pads, the zone – as
+world points in metres, z up) this module draws two views to scale and measures them like a CAD drawing:
+
+* **Plan view** (``plan_view``, seen from above, north = world +y up, the slew axis at 0, 0): the crane's outline at
+  that step (carrier, outriggers, superstructure, counterweight, boom / jib, hook block – one outline per joint, the
+  outline of its parts seen from above), the outrigger pads coloured by the ground check with their loads, the obstacles'
+  outlines, the exclusion zone, the reach rings, the hook's path, the load's footprint, the tail swing circle, a north
+  arrow. Measured: the working radius, the tail swing radius, the outrigger spread (or the track gauge and length),
+  every pad's size, reaction and pressure, the clearance to the nearest obstacle.
+* **Side view** (``side_view``, in the boom's plane seen from the side: across = along the boom's heading from the slew
+  axis, up = height above the crane's ground): the crane, the load and its rigging, the hoist rope, the ground line, the
+  slew axis, the nearest obstacle. Measured: the working radius, the hook height, the tip height, the clearance.
+
+Both are ``Drawing``s: entities (lines, closed outlines, circles, arcs, text, filled arrow heads) on layers CRANE, LOAD,
+OBSTACLES, ZONE, PADS, DIMENSIONS (+ PATH for the hook's path and the reach rings, NOTES for labels, the ground line
+and the north arrow), and dimensions (``Dim``: the two points measured, where the line runs, the value in m). A drawing
+picks its scale (1:N, ``SCALES``) for a box on paper; texts and arrows are sized for that paper.
+
+``to_dxf`` writes a drawing as DXF (``core/dxf``: R12, mm, dimensions as lines + text), ``draw_pdf`` puts it on a
+page of ``core/pdf``. ``measures`` = the numbers on their own (the sheet's table, the tests). Units: m and kg inside;
+texts in m or mm (``units``) as the project's.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import dxf as D
+from . import lifting
+
+LAYERS = ("CRANE", "LOAD", "OBSTACLES", "ZONE", "PADS", "PATH", "DIMENSIONS", "NOTES")
+ACI = {"CRANE": 5, "LOAD": 30, "OBSTACLES": 8, "ZONE": 1, "PADS": 3, "PATH": 4, "DIMENSIONS": 7, "NOTES": 7}
+RGB = {"CRANE": (0.13, 0.25, 0.45), "LOAD": (0.85, 0.42, 0.0), "OBSTACLES": (0.42, 0.47, 0.5), "ZONE": (0.78, 0.16, 0.16),
+       "PADS": (0.2, 0.2, 0.2), "PATH": (0.08, 0.4, 0.75), "DIMENSIONS": (0.0, 0.0, 0.0), "NOTES": (0.2, 0.2, 0.2)}
+STATUS_RGB = {lifting.OK: (0.30, 0.69, 0.31), lifting.AMBER: (0.98, 0.66, 0.15), lifting.RED: (0.90, 0.22, 0.21),
+              lifting.NOT_CHECKED: (0.62, 0.62, 0.62)}
+STATUS_ACI = {lifting.OK: 3, lifting.AMBER: 2, lifting.RED: 1, lifting.NOT_CHECKED: 8}
+SCALES = (1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000)
+
+CRANE_KINDS = ("carrier", "outrigger", "superstructure", "counterweight", "boom", "jib", "hook")
+LOAD_KINDS = ("load", "rigging")
+TAIL_KINDS = ("superstructure", "counterweight")
+TIP_KINDS = ("boom", "jib")
+
+# on paper, mm
+TEXT = 2.0           # labels
+DIM_TEXT = 2.5       # dimension values
+TITLE = 3.5
+ARROW = 2.5          # arrow head length
+ARROW_W = 0.9        # … half width
+ROW = 7.0            # dimension lines this far apart / from what they measure
+EXT_GAP = 1.0        # an extension line starts this far from the point it measures
+EXT_OVER = 1.5       # … and runs this far past the dimension line
+MARGIN = 6.0         # round a drawing in its box
+DIRECTIONS = 1440    # outlines: the furthest point in this many directions (every 0.25°)
+LABELS = 8           # obstacles named in the plan view at most (the nearest one always)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# input
+
+@dataclass
+class Group:
+    """Points of one outline (world m, z up): a crane joint's parts, the load, its rigging, an obstacle."""
+
+    name: str
+    kind: str                          # CRANE_KINDS, LOAD_KINDS or "obstacle"
+    points: np.ndarray
+
+
+@dataclass
+class Step:
+    """One moment of the lift, everything in world metres (z up)."""
+
+    title: str = "Now"
+    frame: float | None = None
+    slew: tuple = (0.0, 0.0)           # the slew axis (x, y)
+    ground: float = 0.0                # the crane's ground (z)
+    hook: tuple = (0.0, 0.0, 0.0)
+    sheave: tuple | None = None        # where the hoist rope leaves the boom head
+    heading: tuple | None = None       # the boom's heading on the ground (unit x, y); None: from the hook / the boom
+    groups: list = field(default_factory=list)
+    obstacles: list = field(default_factory=list)
+    nearest: dict | None = None        # {"distance", "a" (moving part's point), "b" (obstacle's point), "body", "obstacle"}
+    required: float | None = None      # the clearance needed, m
+    pads: list = field(default_factory=list)       # core.lifting_zones.Patch dicts, corners world x-y
+    zone: list = field(default_factory=list)       # [(x, y)]
+    rings: list = field(default_factory=list)      # [(radius, status)]
+    path: list = field(default_factory=list)       # [(x, y, z)] the hook's path
+    readout: dict = field(default_factory=dict)    # radius, height, use, status, capacity, gross, boom, boom_angle
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# output
+
+@dataclass
+class Ent:
+    """One thing drawn, in the drawing's own coordinates (m)."""
+
+    kind: str                          # line | poly | circle | arc | text | solid
+    layer: str
+    pts: tuple = ()
+    r: float = 0.0
+    a0: float = 0.0
+    a1: float = 360.0
+    text: str = ""
+    h: float = 0.0                     # text height, m in the drawing (paper mm x scale / 1000)
+    align: str = "left"
+    angle: float = 0.0
+    status: str | None = None          # a pad's / ring's status: its colour
+    fill: bool = False                 # an outline filled (light) on paper
+    ltype: str = ""                    # "" = solid, "DASHED", "CENTER"
+    name: str = ""                     # what it shows ("boom", "pad front left" …): tests, the PC check
+
+
+@dataclass
+class Dim:
+    """A dimension: the distance between ``p1`` and ``p2`` measured along ``along`` (unit; None: straight from p1 to
+    p2), its line through ``at``; ``text`` its words, ``value`` the number in m."""
+
+    name: str
+    p1: tuple
+    p2: tuple
+    at: tuple
+    value: float
+    text: str
+    along: tuple | None = None
+    arrows: int = 2                    # 1: a radius (an arrow at p2 only)
+
+    def entities(self, scale: float) -> list:
+        """The dimension as lines, arrow heads and its text, sized for paper at 1:``scale``."""
+        k = scale / 1000.0                                   # paper mm -> drawing m
+        p1, p2, at = (np.asarray(x, float) for x in (self.p1, self.p2, self.at))
+        u = np.asarray(self.along, float) if self.along is not None else p2 - p1
+        n = float(np.linalg.norm(u))
+        if n < 1e-12:
+            return []
+        u = u / n
+        nrm = np.array([-u[1], u[0]])
+        off1 = float((at - p1) @ nrm)
+        off2 = float((at - p2) @ nrm)
+        q1 = p1 + off1 * nrm                                 # the dimension line's ends
+        q2 = p2 + off2 * nrm
+        out = []
+        for p, off, q in ((p1, off1, q1), (p2, off2, q2)):
+            if abs(off) > EXT_GAP * k * 1.5:
+                s = 1.0 if off > 0 else -1.0
+                out.append(Ent("line", "DIMENSIONS", (tuple(p + s * EXT_GAP * k * nrm), tuple(q + s * EXT_OVER * k * nrm)),
+                               name=self.name))
+        out.append(Ent("line", "DIMENSIONS", (tuple(q1), tuple(q2)), name=self.name))
+        d = q2 - q1
+        L = float(np.linalg.norm(d))
+        if L > 1e-12:
+            e = d / L
+            ends = ((q2, e),) if self.arrows == 1 else ((q1, -e), (q2, e))
+            for q, dirn in ends:
+                if L < 2.2 * ARROW * k and self.arrows == 2:
+                    dirn = -dirn                             # short: arrows from outside
+                base = q - dirn * ARROW * k
+                side = np.array([-dirn[1], dirn[0]]) * ARROW_W * k
+                out.append(Ent("solid", "DIMENSIONS", (tuple(q), tuple(base + side), tuple(base - side)),
+                               name=self.name))
+        if self.arrows == 1:                                 # a radius: the words beyond its arrow, along it
+            ang = math.degrees(math.atan2(u[1], u[0]))
+            far = q2 + u * 1.2 * k
+            al = "left"
+            if ang > 90.0 + 1e-6 or ang <= -90.0 + 1e-6:
+                ang, al = ang + 180.0, "right"
+            ang = (ang + 180.0) % 360.0 - 180.0
+            a = math.radians(ang)
+            far = far - np.array([-math.sin(a), math.cos(a)]) * 0.35 * DIM_TEXT * k
+            out.append(Ent("text", "DIMENSIONS", (tuple(far),), text=self.text, h=DIM_TEXT * k, align=al, angle=ang,
+                           name=self.name))
+            return out
+        ang = math.degrees(math.atan2(u[1], u[0]))
+        if ang > 90.0 + 1e-6 or ang <= -90.0 + 1e-6:          # always readable: from below or from the right
+            ang += 180.0
+        ang = (ang + 180.0) % 360.0 - 180.0
+        mid = (q1 + q2) / 2.0
+        a = math.radians(ang)
+        up = np.array([-math.sin(a), math.cos(a)])
+        tp = mid + up * 0.8 * k
+        out.append(Ent("text", "DIMENSIONS", (tuple(tp),), text=self.text, h=DIM_TEXT * k, align="center", angle=ang,
+                       name=self.name))
+        return out
+
+
+@dataclass
+class Drawing:
+    view: str                          # "plan" | "side"
+    title: str
+    ents: list = field(default_factory=list)
+    dims: list = field(default_factory=list)
+    scale: int = 100                   # 1:scale on paper
+    box: tuple = (200.0, 150.0)        # the paper box (mm) the scale was picked for
+    origin: tuple = (0.0, 0.0)         # world x-y of the drawing's 0, 0 (plan: the slew axis)
+    measures: dict = field(default_factory=dict)
+
+    def entities(self) -> list:
+        """Every entity, the dimensions as lines and text."""
+        out = list(self.ents)
+        for d in self.dims:
+            out += d.entities(self.scale)
+        return out
+
+    def bounds(self, texts: bool = True):
+        pts = []
+        for e in self.entities():
+            if e.kind in ("circle", "arc"):
+                c = e.pts[0]
+                pts += [(c[0] - e.r, c[1] - e.r), (c[0] + e.r, c[1] + e.r)]
+            elif e.kind == "text":
+                if texts:
+                    w = 0.55 * e.h * len(e.text)
+                    x0 = {"left": 0.0, "center": -w / 2.0, "right": -w}.get(e.align, 0.0)
+                    a = math.radians(e.angle)
+                    u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+                    c = np.asarray(e.pts[0], float)
+                    pts += [tuple(c + u * x + v * y) for x in (x0, x0 + w) for y in (-0.3 * e.h, 1.1 * e.h)]
+            else:
+                pts += list(e.pts)
+        if not pts:
+            return np.zeros(2), np.ones(2)
+        a = np.asarray(pts, float)
+        return a.min(axis=0), a.max(axis=0)
+
+    def find(self, name: str) -> list:
+        return [e for e in self.ents if e.name == name]
+
+    def dim(self, name: str):
+        return next((d for d in self.dims if d.name == name), None)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# helpers
+
+def length_text(m: float | None, units: str = "m") -> str:
+    """A length as the project shows it: "12.35 m" or "12 350 mm"."""
+    if m is None or not math.isfinite(m):
+        return "–"
+    if units == "mm":
+        v = int(round(m * 1000.0))
+        s = f"{abs(v):,}".replace(",", " ")
+        return f"{'-' if v < 0 else ''}{s} mm"
+    return f"{m:.2f} m"
+
+
+def outline(points2d) -> list:
+    """The convex outline of 2-D points, counter-clockwise: the furthest point in ``DIRECTIONS`` directions, then their
+    hull (exact for an outline whose corners turn by 0.25° or more; else a fraction of a mm inside it on a 60 m boom).
+    Points that are not numbers are left out."""
+    p = np.asarray(points2d, float).reshape(-1, 2)
+    p = p[np.isfinite(p).all(axis=1)]
+    if len(p) == 0:
+        return []
+    if len(p) > DIRECTIONS:
+        a = np.linspace(0.0, 2.0 * math.pi, DIRECTIONS, endpoint=False)
+        d = np.stack([np.cos(a), np.sin(a)])
+        p = p[np.unique(np.argmax(p @ d, axis=0))]
+    pts = sorted({(float(x), float(y)) for x, y in p})
+    if len(pts) <= 2:
+        return pts
+
+    def cross(o, a_, b):
+        return (a_[0] - o[0]) * (b[1] - o[1]) - (a_[1] - o[1]) * (b[0] - o[0])
+    lower, upper = [], []
+    for q in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], q) <= 0:
+            lower.pop()
+        lower.append(q)
+    for q in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], q) <= 0:
+            upper.pop()
+        upper.append(q)
+    return lower[:-1] + upper[:-1]
+
+
+def _centre(corners) -> np.ndarray:
+    return np.mean(np.asarray(corners, float), axis=0)
+
+
+def _sizes(corners) -> tuple:
+    c = np.asarray(corners, float)
+    a = float(np.linalg.norm(c[1] - c[0]))
+    b = float(np.linalg.norm(c[2] - c[1])) if len(c) > 2 else 0.0
+    return a, b
+
+
+def heading_of(step: Step) -> np.ndarray:
+    """The boom's heading on the ground (unit x, y): given, else slew axis -> hook, else the boom's furthest point."""
+    if step.heading is not None:
+        h = np.asarray(step.heading, float)[:2]
+        if np.linalg.norm(h) > 1e-9:
+            return h / np.linalg.norm(h)
+    s = np.asarray(step.slew, float)[:2]
+    d = np.asarray(step.hook, float)[:2] - s
+    if np.linalg.norm(d) > 1e-6:
+        return d / np.linalg.norm(d)
+    for g in step.groups:
+        if g.kind in TIP_KINDS and len(g.points):
+            q = np.asarray(g.points, float)[:, :2] - s
+            far = q[np.argmax(np.linalg.norm(q, axis=1))]
+            if np.linalg.norm(far) > 1e-6:
+                return far / np.linalg.norm(far)
+    return np.array([1.0, 0.0])
+
+
+def _pts(g) -> np.ndarray:
+    p = np.asarray(g.points, float).reshape(-1, 3)
+    return p[np.isfinite(p).all(axis=1)]                # a broken point (NaN) is left out
+
+
+def _layer(kind: str) -> str:
+    if kind in LOAD_KINDS:
+        return "LOAD"
+    if kind == "obstacle":
+        return "OBSTACLES"
+    return "CRANE"
+
+
+SHORT = {"front left": "FL", "front right": "FR", "rear left": "RL", "rear right": "RR"}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# what is measured
+
+def measures(step: Step) -> dict:
+    """Every number the views measure (m, kN, kPa): radius, hook / tip height, tail swing, outrigger spread or track
+    gauge / length, the pads, crane use, the clearance to the nearest obstacle."""
+    s = np.asarray(step.slew, float)[:2]
+    hook = np.asarray(step.hook, float)
+    out: dict = {"title": step.title, "frame": step.frame}
+    out["radius"] = float(np.linalg.norm(hook[:2] - s))
+    out["hook_height"] = float(hook[2] - step.ground)
+    tip = [_pts(g) for g in step.groups if g.kind in TIP_KINDS and len(g.points)]
+    if not tip:
+        tip = [_pts(g) for g in step.groups if g.kind in CRANE_KINDS and len(g.points)]
+    if tip:
+        allp = np.vstack(tip)
+        k = int(np.argmax(allp[:, 2]))
+        out["tip_height"] = float(allp[k, 2] - step.ground)
+        out["tip_point"] = tuple(map(float, allp[k]))
+    else:
+        out["tip_height"], out["tip_point"] = None, None
+    tail = [_pts(g) for g in step.groups if g.kind in TAIL_KINDS and len(g.points)]
+    if tail:
+        q = np.vstack(tail)[:, :2] - s
+        r = np.linalg.norm(q, axis=1)
+        k = int(np.argmax(r))
+        out["tail_swing"] = float(r[k])
+        out["tail_point"] = tuple(map(float, q[k] + s))
+    else:
+        out["tail_swing"], out["tail_point"] = None, None
+    pads = []
+    for p in step.pads:
+        a, b = _sizes(p["corners"])
+        f, pr = p.get("force"), p.get("pressure")
+        pads.append({"name": p["name"], "kind": p.get("kind", "pad"), "centre": tuple(map(float, _centre(p["corners"]))),
+                     "size": (round(a, 4), round(b, 4)), "force_kN": None if f is None else f / 1000.0,
+                     "pressure_kPa": None if pr is None else pr / 1000.0, "use": p.get("use"),
+                     "status": p.get("status", lifting.NOT_CHECKED), "lifted": bool(p.get("lifted"))})
+    out["pads"] = pads
+    by = {p["name"]: p for p in pads}
+    out["spread_long"] = out["spread_trans"] = out["track_gauge"] = out["track_length"] = None
+    out["spread_long_right"] = out["spread_trans_rear"] = None
+    if all(n in by for n in ("front left", "front right", "rear left")):
+        fl, fr, rl = (np.asarray(by[n]["centre"]) for n in ("front left", "front right", "rear left"))
+        out["spread_long"] = float(np.linalg.norm(fl - rl))
+        out["spread_trans"] = float(np.linalg.norm(fl - fr))
+        if "rear right" in by:                          # outriggers not all out alike: the other two sides too
+            rr = np.asarray(by["rear right"]["centre"])
+            out["spread_long_right"] = float(np.linalg.norm(fr - rr))
+            out["spread_trans_rear"] = float(np.linalg.norm(rl - rr))
+    tracks = [p for p in pads if p["kind"] == "track"]
+    if tracks:
+        left = [p for p in tracks if p["name"].startswith("left")]
+        right = [p for p in tracks if p["name"].startswith("right")]
+        if left and right:
+            cl = np.mean([p["centre"] for p in left], axis=0)
+            cr = np.mean([p["centre"] for p in right], axis=0)
+            out["track_gauge"] = float(np.linalg.norm(cl - cr))
+            ends = np.asarray([c for p in left for c in step.pads[pads.index(p)]["corners"]], float)
+            ax = cl - cr
+            ax = np.array([-ax[1], ax[0]]) / max(np.linalg.norm(ax), 1e-12)
+            t = ends @ ax
+            out["track_length"] = float(t.max() - t.min())
+    ro = step.readout or {}
+    out["use"] = ro.get("use")
+    out["status"] = ro.get("status", lifting.NOT_CHECKED)
+    out["capacity_t"] = None if ro.get("capacity") is None else lifting.tonnes(ro["capacity"])
+    out["gross_t"] = None if ro.get("gross") is None else lifting.tonnes(ro["gross"])
+    out["boom"] = ro.get("boom")
+    out["boom_angle"] = ro.get("boom_angle")
+    n = step.nearest
+    if n and n.get("distance") is not None and math.isfinite(n["distance"]) and n["distance"] < 1e8:
+        out["clearance"] = float(n["distance"])
+        out["nearest"] = n.get("obstacle", "")
+    else:
+        out["clearance"], out["nearest"] = None, ""
+    out["required"] = step.required
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the views
+
+def _fit_scale(extent: np.ndarray, box) -> int:
+    room = np.maximum(np.asarray(box, float) - 2 * MARGIN, 1.0)
+    need = float(np.max(np.asarray(extent, float) * 1000.0 / room))
+    return next((s for s in SCALES if s >= need * (1 - 1e-9)), SCALES[-1])
+
+
+def _settle(make, box, units: str) -> Drawing:
+    """Build a drawing at a guessed scale, then again at the scale its extent needs on ``box`` – the texts and the
+    dimension rows are sized by the scale, so twice more at most."""
+    scale = 100
+    dr = None
+    for _ in range(4):
+        dr = make(scale)
+        lo, hi = dr.bounds()
+        s = _fit_scale(hi - lo, box)
+        if s == scale:
+            break
+        scale = s
+    dr.box = tuple(box)
+    return dr
+
+
+def plan_view(step: Step, box=(200.0, 150.0), units: str = "m") -> Drawing:
+    """The plan view of ``step``, its scale picked for a paper box ``box`` (mm)."""
+    return _settle(lambda sc: _plan(step, sc, units), box, units)
+
+
+def side_view(step: Step, box=(200.0, 150.0), units: str = "m") -> Drawing:
+    """The side view of ``step`` in the boom's plane, its scale picked for a paper box ``box`` (mm)."""
+    return _settle(lambda sc: _side(step, sc, units), box, units)
+
+
+def _plan(step: Step, scale: int, units: str) -> Drawing:
+    k = scale / 1000.0
+    s = np.asarray(step.slew, float)[:2]
+    m = measures(step)
+    dr = Drawing("plan", f"{step.title} – plan view", scale=scale, origin=tuple(map(float, s)), measures=m)
+    E = dr.ents
+
+    def xy(p):
+        return tuple(map(float, np.asarray(p, float)[:2] - s))
+
+    near_name = (step.nearest or {}).get("obstacle")
+    labelled = set()
+    for g in step.obstacles:
+        o = outline(_pts(g)[:, :2] - s)
+        if len(o) >= 3:
+            E.append(Ent("poly", "OBSTACLES", tuple(o), fill=True, name=f"obstacle {g.name}"))
+            span = np.ptp(np.asarray(o), axis=0)
+            big = min(span) > 3 * TEXT * k and max(span) > 0.5 * TEXT * k * len(g.name)
+            if g.name in labelled or not (g.name == near_name or big) or len(labelled) >= LABELS:
+                continue                                 # small parts unnamed: their names would cover each other
+            labelled.add(g.name)
+            c = np.mean(np.asarray(o), axis=0)
+            E.append(Ent("text", "OBSTACLES", (tuple(c),), text=g.name, h=TEXT * k, align="center",
+                         name=f"obstacle {g.name}"))
+    if len(step.zone) >= 3:
+        z = [xy(p) for p in step.zone]
+        E.append(Ent("poly", "ZONE", tuple(z), ltype="DASHED", name="exclusion zone"))
+        top = max(z, key=lambda p: p[1])
+        E.append(Ent("text", "ZONE", ((top[0], top[1] + 1.2 * k),), text="Exclusion zone", h=TEXT * k, align="center",
+                     name="exclusion zone"))
+    for r, st in step.rings:
+        E.append(Ent("circle", "PATH", ((0.0, 0.0),), r=float(r), status=st, name=f"reach {st}"))
+        E.append(Ent("text", "PATH", ((float(r) * 0.7071 + 1.0 * k, float(r) * 0.7071 + 1.0 * k),),
+                     text=f"reach {length_text(float(r), units)}", h=TEXT * k, status=st, name=f"reach {st}"))
+    for p in step.pads:
+        c = [xy(q) for q in p["corners"]]
+        E.append(Ent("poly", "PADS", tuple(c), status=p.get("status", lifting.NOT_CHECKED), fill=True,
+                     name=f"pad {p['name']}"))
+    order = {kd: i for i, kd in enumerate(CRANE_KINDS + LOAD_KINDS)}
+    for g in sorted(step.groups, key=lambda g: order.get(g.kind, 99)):
+        o = outline(_pts(g)[:, :2] - s)
+        if len(o) >= 3:
+            E.append(Ent("poly", _layer(g.kind), tuple(o), name=g.kind if g.kind in TIP_KINDS + LOAD_KINDS
+                         else f"{g.kind} {g.name}"))
+    if len(step.path) >= 2:
+        E.append(Ent("line", "PATH", tuple(xy(p) for p in step.path), name="hook path"))
+        for p, lab in ((step.path[0], "pick"), (step.path[-1], "set-down")):
+            q = xy(p)
+            E.append(Ent("circle", "PATH", (q,), r=0.8 * k, name=lab))
+            E.append(Ent("text", "PATH", ((q[0] + 1.5 * k, q[1] - 0.7 * k),), text=lab, h=TEXT * k, name=lab))
+    hk = xy(step.hook)
+    E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name="hook"))
+    E.append(Ent("line", "NOTES", ((-3 * k, 0.0), (3 * k, 0.0)), name="slew axis"))
+    E.append(Ent("line", "NOTES", ((0.0, -3 * k), (0.0, 3 * k)), name="slew axis"))
+    if m["tail_swing"]:
+        E.append(Ent("circle", "CRANE", ((0.0, 0.0),), r=m["tail_swing"], ltype="DASHED", name="tail swing"))
+
+    # dimensions
+    h = heading_of(step)
+    nrm = np.array([-h[1], h[0]])
+    if m["radius"] > 1e-3:
+        at = np.asarray(hk) / 2.0 + nrm * ROW * k
+        dr.dims.append(Dim("radius", (0.0, 0.0), hk, tuple(at), m["radius"],
+                           f"radius {length_text(m['radius'], units)}"))
+    if m["tail_swing"]:
+        tp = np.asarray(m["tail_point"]) - s
+        dr.dims.append(Dim("tail swing", (0.0, 0.0), tuple(tp), (0.0, 0.0), m["tail_swing"],
+                           f"tail swing R {length_text(m['tail_swing'], units)}", arrows=1))
+    pads = {p["name"]: p for p in m["pads"]}
+    if m["spread_long"] is not None:
+        mid = np.mean([np.asarray(p["centre"]) - s for p in m["pads"]], axis=0)
+        fl, rl, fr = (np.asarray(pads[n]["centre"]) - s for n in ("front left", "rear left", "front right"))
+        half = max(max(pads[n]["size"]) for n in ("front left", "rear left", "front right")) / 2.0
+        out_l = (fl - fr) / max(np.linalg.norm(fl - fr), 1e-12)          # towards the left side
+        out_f = (fl - rl) / max(np.linalg.norm(fl - rl), 1e-12)          # towards the front
+        rr = (np.asarray(pads["rear right"]["centre"]) - s) if "rear right" in pads else rl + fr - fl
+        long_pair, across_pair = (fl, rl), (fl, fr)
+        if float(out_l @ h) > 1e-9 and "rear right" in pads:          # the boom points left: measure on the right
+            out_l, long_pair = -out_l, (fr, rr)
+        if float(out_f @ h) > 1e-9 and "rear right" in pads:          # the boom points forward: measure at the rear
+            out_f, across_pair = -out_f, (rl, rr)
+        for dname, (a_, b_), out in (("outrigger spread long", long_pair, out_l),
+                                     ("outrigger spread across", across_pair, out_f)):
+            v = float(np.linalg.norm(b_ - a_))
+            dr.dims.append(Dim(dname, tuple(a_), tuple(b_), tuple((a_ + b_) / 2 + out * (half + ROW * k)), v,
+                               f"spread {length_text(v, units)}"))
+        for p in m["pads"]:
+            c = np.asarray(p["centre"]) - s
+            d = c - mid
+            d = d / max(np.linalg.norm(d), 1e-12)
+            q = c + d * (max(p["size"]) / 2.0 + 1.5 * k)
+            al = "left" if d[0] >= 0 else "right"
+            q = q + np.array([0.0, (0.2 if d[1] >= 0 else -1.0) * TEXT * k])
+            E.append(Ent("text", "PADS", (tuple(map(float, q)),), text=pad_label(p), h=TEXT * k, align=al,
+                         name=f"pad {p['name']}"))
+    elif m["track_gauge"] is not None:
+        left = [p for p in m["pads"] if p["name"].startswith("left")]
+        right = [p for p in m["pads"] if p["name"].startswith("right")]
+        cl = np.mean([p["centre"] for p in left], axis=0) - s
+        cr = np.mean([p["centre"] for p in right], axis=0) - s
+        across = (cl - cr) / max(np.linalg.norm(cl - cr), 1e-12)
+        along = np.array([-across[1], across[0]])
+        w = min(left[0]["size"])
+        t = np.asarray([np.asarray(p["centre"]) - s for p in left]) @ along
+        front = along * (t.max() + w / 2.0 + ROW * k)
+        dr.dims.append(Dim("track gauge", tuple(cl), tuple(cr), tuple((cl + cr) / 2 + front), m["track_gauge"],
+                           f"gauge {length_text(m['track_gauge'], units)}", along=tuple(across)))
+        tc = np.asarray([np.asarray(q) - s for p in step.pads if p["name"].startswith("left")
+                         for q in p["corners"]]) @ along
+        a0, a1 = cl + along * (tc.min() - float(cl @ along)), cl + along * (tc.max() - float(cl @ along))
+        dr.dims.append(Dim("track length", tuple(a0), tuple(a1), tuple(cl + across * (w / 2 + ROW * k)),
+                           m["track_length"], f"track {length_text(m['track_length'], units)}", along=tuple(along)))
+        worst = max(m["pads"], key=lambda p: p["pressure_kPa"] or 0.0)
+        c = np.asarray(worst["centre"]) - s
+        for i, line in enumerate(_pad_words(worst, units, track=True)):
+            E.append(Ent("text", "PADS", ((float(c[0] + across[0] * (w / 2 + 2 * k)),
+                                           float(c[1] + across[1] * (w / 2 + 2 * k) - i * TEXT * 1.4 * k)),),
+                         text=line, h=TEXT * k, name=f"pad {worst['name']}"))
+    n = step.nearest
+    if m["clearance"] is not None and n.get("a") is not None:
+        a = np.asarray(xy(n["a"]))
+        b = np.asarray(xy(n["b"])) if n.get("b") is not None else a
+        if np.linalg.norm(b - a) > 1e-6:
+            dr.dims.append(Dim("clearance", tuple(a), tuple(b), tuple((a + b) / 2), m["clearance"],
+                               _clear_text(m["clearance"], float(np.linalg.norm(b - a)), units)))
+        else:
+            E.append(Ent("circle", "DIMENSIONS", (tuple(a),), r=max(m["clearance"], 1.0 * k), ltype="DASHED",
+                         name="clearance"))
+            E.append(Ent("text", "DIMENSIONS", ((a[0] + 1.5 * k, a[1] + 1.5 * k),),
+                         text=f"clear {length_text(m['clearance'], units)}", h=DIM_TEXT * k, name="clearance"))
+    _north(dr, k)
+    return dr
+
+
+def _clear_text(d: float, seen: float, units: str) -> str:
+    """The clearance's words: "(3D)" when the view shows the gap shorter than it is (it runs partly towards you)."""
+    t = f"clear {length_text(d, units)}"
+    return t + " (3D)" if abs(seen - d) > 0.02 * max(d, 1e-9) + 1e-4 else t
+
+
+def pad_label(p: dict) -> str:
+    """A pad's short label on the drawing: "FL 220 kN" (its size and pressure are in the sheet's table)."""
+    name = SHORT.get(p["name"], p["name"])
+    if p["lifted"] and not p["force_kN"]:
+        return f"{name} lifted off"
+    return f"{name} {p['force_kN']:.0f} kN" if p["force_kN"] is not None else name
+
+
+def _pad_words(p: dict, units: str, track: bool = False) -> list:
+    a, b = p["size"]
+    name = SHORT.get(p["name"], p["name"])
+    head = (f"{name} {length_text(a, units)} x {length_text(b, units)}" if not track
+            else f"{p['name']} (most loaded)")
+    if p["lifted"] and p["force_kN"] in (None, 0.0):
+        return [head, "lifted off"]
+    tail = []
+    if p["force_kN"] is not None:
+        tail.append(f"{p['force_kN']:.0f} kN")
+    if p["pressure_kPa"] is not None:
+        tail.append(f"{p['pressure_kPa']:.0f} kPa")
+    if p["use"] is not None:
+        tail.append(f"{p['use'] * 100:.0f} %")
+    return [head, " · ".join(tail)] if tail else [head]
+
+
+def _north(dr: Drawing, k: float) -> None:
+    lo, hi = dr.bounds()
+    x, y = float(hi[0]) + 6 * k, float(hi[1]) - 12 * k
+    dr.ents += [Ent("line", "NOTES", ((x, y), (x, y + 9 * k)), name="north"),
+                Ent("solid", "NOTES", ((x, y + 10 * k), (x - 1.5 * k, y + 6 * k), (x + 1.5 * k, y + 6 * k)), name="north"),
+                Ent("text", "NOTES", ((x, y + 11 * k),), text="N", h=TITLE * k, align="center", name="north")]
+
+
+def _side(step: Step, scale: int, units: str) -> Drawing:
+    k = scale / 1000.0
+    s = np.asarray(step.slew, float)[:2]
+    h = heading_of(step)
+    g0 = float(step.ground)
+    m = measures(step)
+    dr = Drawing("side", f"{step.title} – side view", scale=scale, origin=tuple(map(float, s)), measures=m)
+    E = dr.ents
+
+    def sz(p):
+        p = np.asarray(p, float).reshape(-1, 3)
+        return np.stack([(p[:, :2] - s) @ h, p[:, 2] - g0], axis=1)
+
+    allx = [0.0]
+    near_name = (step.nearest or {}).get("obstacle")
+    for g in step.obstacles:
+        if g.name != near_name:
+            continue
+        o = outline(sz(_pts(g)))
+        if len(o) >= 3:
+            E.append(Ent("poly", "OBSTACLES", tuple(o), fill=True, name=f"obstacle {g.name}"))
+            c = np.mean(np.asarray(o), axis=0)
+            E.append(Ent("text", "OBSTACLES", (tuple(c),), text=g.name, h=TEXT * k, align="center",
+                         name=f"obstacle {g.name}"))
+            allx += [p[0] for p in o]
+    order = {kd: i for i, kd in enumerate(CRANE_KINDS + LOAD_KINDS)}
+    for g in sorted(step.groups, key=lambda g: order.get(g.kind, 99)):
+        o = outline(sz(_pts(g)))
+        if len(o) >= 3:
+            E.append(Ent("poly", _layer(g.kind), tuple(o), name=g.kind if g.kind in TIP_KINDS + LOAD_KINDS
+                         else f"{g.kind} {g.name}"))
+            allx += [p[0] for p in o]
+    hk = tuple(map(float, sz(step.hook)[0]))
+    if step.sheave is not None:
+        E.append(Ent("line", "LOAD", (tuple(map(float, sz(step.sheave)[0])), hk), name="hoist rope"))
+    E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name="hook"))
+    lo_x, hi_x = min(allx) - 8 * k, max(allx) + 8 * k
+    E.append(Ent("line", "NOTES", ((lo_x, 0.0), (hi_x, 0.0)), name="ground"))
+    for i in range(int((hi_x - lo_x) / (4 * k))):            # hatch under the ground line
+        x = lo_x + (i + 0.5) * 4 * k
+        E.append(Ent("line", "NOTES", ((x, 0.0), (x - 2 * k, -2 * k)), name="ground"))
+    top = max([m["tip_height"] or 0.0, hk[1]]) + 6 * k
+    E.append(Ent("line", "NOTES", ((0.0, -4 * k), (0.0, top)), ltype="CENTER", name="slew axis"))
+
+    # dimensions
+    if abs(hk[0]) > 1e-3:
+        dr.dims.append(Dim("radius", (0.0, 0.0), (hk[0], 0.0), (0.0, -ROW * k - 2 * k), m["radius"],
+                           f"radius {length_text(m['radius'], units)}", along=(1.0, 0.0)))
+    tipx = float(sz(m["tip_point"])[0][0]) if m["tip_point"] is not None else hk[0]
+    right = 1.0 if (hk[0] >= 0) else -1.0
+    edge = (max(allx) if right > 0 else min(allx))
+    dr.dims.append(Dim("hook height", (hk[0], 0.0), hk, (edge + right * ROW * k, 0.0), m["hook_height"],
+                       f"hook {length_text(m['hook_height'], units)}", along=(0.0, 1.0)))
+    if m["tip_height"] is not None:
+        dr.dims.append(Dim("tip height", (tipx, 0.0), (tipx, m["tip_height"]), (edge + right * 2 * ROW * k, 0.0),
+                           m["tip_height"], f"tip {length_text(m['tip_height'], units)}", along=(0.0, 1.0)))
+    n = step.nearest
+    if m["clearance"] is not None and n.get("a") is not None:
+        a = sz(n["a"])[0]
+        b = sz(n["b"])[0] if n.get("b") is not None else a
+        if np.linalg.norm(b - a) > 1e-6:
+            dr.dims.append(Dim("clearance", tuple(map(float, a)), tuple(map(float, b)), tuple(map(float, (a + b) / 2)),
+                               m["clearance"], _clear_text(m["clearance"], float(np.linalg.norm(b - a)), units)))
+    return dr
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# DXF
+
+def to_dxf(drawing: Drawing, title: str = "") -> str:
+    """The drawing as a DXF file (R12, mm, the drawing's 0, 0 at the DXF's origin): one layer per kind."""
+    f = 1000.0                                     # m -> mm
+    w = D.Writer({ly: (ACI[ly], "CONTINUOUS") for ly in LAYERS}, ltscale=drawing.scale)
+    for e in drawing.entities():
+        col = STATUS_ACI.get(e.status) if e.status else None
+        lt = e.ltype or None
+        pts = [(x * f, y * f) for x, y in e.pts]
+        if e.kind == "line":
+            if len(pts) == 2:
+                w.line(pts[0], pts[1], e.layer, col, lt)
+            else:
+                w.polyline(pts, False, e.layer, col, lt)
+        elif e.kind == "poly":
+            w.polyline(pts, True, e.layer, col, lt)
+        elif e.kind == "circle":
+            w.circle(pts[0], e.r * f, e.layer, col, lt)
+        elif e.kind == "arc":
+            w.arc(pts[0], e.r * f, e.a0, e.a1, e.layer, col, lt)
+        elif e.kind == "text":
+            w.text(pts[0], e.text, e.h * f, e.layer, e.align, e.angle, col)
+        elif e.kind == "solid":
+            w.solid(pts, e.layer, col)
+    lo, hi = drawing.bounds()
+    k = drawing.scale / 1000.0
+    for i, line in enumerate(t for t in (title or drawing.title, f"1:{drawing.scale} on paper, lengths in mm") if t):
+        w.text((lo[0] * f, (hi[1] + (2.6 - i * 1.6) * TITLE * k) * f), line, TITLE * k * f, "NOTES")
+    return w.text_file()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# on a PDF page
+
+def _light(rgb, t: float = 0.55) -> tuple:
+    return tuple(1.0 - (1.0 - c) * (1.0 - t) for c in rgb)
+
+
+def draw_pdf(page, drawing: Drawing, box, scale_bar: bool = True) -> tuple:
+    """Draw ``drawing`` at its scale, centred in ``box`` (x, y, w, h mm) of a ``core.pdf.Page``; a scale bar and
+    "1:N" under it. Returns the function that puts a drawing point on the page."""
+    x0, y0, bw, bh = box
+    lo, hi = drawing.bounds()
+    f = 1000.0 / drawing.scale                     # drawing m -> paper mm
+    cx = x0 + bw / 2.0 - (lo[0] + hi[0]) / 2.0 * f
+    cy = y0 + bh / 2.0 - (lo[1] + hi[1]) / 2.0 * f
+
+    def to(p):
+        return (cx + float(p[0]) * f, cy + float(p[1]) * f)
+
+    dash = {"DASHED": (2.5, 1.2), "CENTER": (6.0, 1.0, 1.0, 1.0)}
+    ents = drawing.entities()
+    for e in ents:                                 # fills first, so every line stays on top
+        if e.kind == "poly" and e.fill:
+            base = STATUS_RGB.get(e.status) if e.status else RGB[e.layer]
+            page.path([to(p) for p in e.pts], closed=True, stroke=None, fill=_light(base, 0.55 if e.status else 0.8))
+    for e in ents:
+        col = STATUS_RGB.get(e.status) if e.status and e.kind != "poly" else RGB[e.layer]
+        width = 0.35 if e.layer in ("CRANE", "LOAD", "ZONE") else (0.18 if e.layer in ("DIMENSIONS", "NOTES") else 0.25)
+        if e.kind in ("line", "poly"):
+            page.path([to(p) for p in e.pts], closed=e.kind == "poly", stroke=col, width=width,
+                      dash=dash.get(e.ltype))
+        elif e.kind == "circle":
+            page.circle(to(e.pts[0]), e.r * f, stroke=col, width=width, dash=dash.get(e.ltype))
+        elif e.kind == "arc":
+            page.arc(to(e.pts[0]), e.r * f, e.a0, e.a1, stroke=col, width=width, dash=dash.get(e.ltype))
+        elif e.kind == "solid":
+            page.path([to(p) for p in e.pts], closed=True, stroke=None, fill=col)
+        elif e.kind == "text":
+            from . import pdf
+            x, y = to(e.pts[0])
+            page.text(x, y, e.text, e.h * f * pdf.MM, align=e.align, angle=e.angle, colour=col)
+    if scale_bar:
+        from . import lifting_zones as Z
+        bar = Z.nice(bw * 0.3 / f)                # m, about a third of the box wide
+        bx, by = x0 + 2.0, y0 + 2.5
+        n = 4
+        for i in range(n):
+            page.rect(bx + i * bar * f / n, by, bar * f / n, 1.2, stroke=(0, 0, 0), width=0.15,
+                      fill=(0, 0, 0) if i % 2 == 0 else (1, 1, 1))
+        page.text(bx, by + 2.2, "0", 6.0)
+        page.text(bx + bar * f, by + 2.2, length_text(bar, "m").replace(".00", ""), 6.0, align="center")
+        page.text(bx + bar * f + 6.0, by + 0.1, f"1:{drawing.scale}", 7.0, bold=True)
+    return to

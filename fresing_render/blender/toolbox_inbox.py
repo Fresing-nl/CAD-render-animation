@@ -5,8 +5,11 @@
 
 * a timer (``bpy.app.timers``, persistent across file loads) looks at the inbox every 2 seconds – every second while a
   job of it runs –, only in a copy of the app with a window (not in the render queue's, the PC check's or any other
-  background Blender). ``alive.json`` at least every 10 s while Blender is free; deleted on closing (``atexit``) when
-  this copy wrote the newest one. Nothing of it ever raises out of the timer.
+  background Blender). ``alive.json`` at least every 10 s while Blender is free; never deleted (toolbox format 0.2,
+  6.4: several copies of the app may run; it is old after 30 s anyway). Nothing of it ever raises out of the timer.
+* task 0437 (format 0.2): a Toolbox folder marked by newer tools is left alone and one line says to update; while the
+  Client view is on (``lock.ON``) no new job is taken (its Bake now would be refused) and the House panel says so; a
+  bake that cannot be sent back right now (a manifest held) waits and goes at a later look.
 * ``bake-house`` (owner's answer A, 18 Nov 2026): Bake now makes **a scene of its own** in the open project ("House –
   <title>"), shows it in the window, imports the house there (``house_import.import_scene`` into a temp folder) and
   starts the existing ``fresing.house_bake`` (its progress and Cancel in the House panel). When the bake ends
@@ -19,7 +22,6 @@
 
 from __future__ import annotations
 
-import atexit
 import os
 import shutil
 import tempfile
@@ -32,7 +34,7 @@ from ..core import toolbox as tb
 
 TICK = 2.0                       # s between two looks (FORMAT.md 6.3)
 TICK_RUNNING = 1.0               # s while a job runs: progress and cancel.json
-_S: dict = {"inbox": None, "timer": False, "atexit": False, "bake": None, "import": None, "options": {}}
+_S: dict = {"inbox": None, "timer": False, "bake": None, "import": None, "options": {}}
 
 
 # ---------------------------------------------------------------------------
@@ -81,9 +83,6 @@ def use_folder(root, keep: Path | None = None, *, timer: bool | None = None, hom
     """Watch the Toolbox folder ``root`` from now on (the app at start: ``tb.home()``; the test tour and tests a
     folder of their own). ``options``: kwargs of the bake (``samples``, ``photo_samples``, ``quick``: tests bake
     small). ``home_after``: once its jobs are over, the app watches the real Toolbox folder again (the test tour)."""
-    old = _S["inbox"]
-    if old is not None and Path(old.root) != Path(root):
-        old.remove_alive()
     ib = tb.Inbox(Path(root), app_version(), program(), ["--app-template", "fresing_render"],
                   keep_dir=keep or keep_dir())
     _S["inbox"] = ib
@@ -111,9 +110,6 @@ def register() -> None:
         use_folder(tb.home())
     except Exception as exc:  # noqa: BLE001 - never stop the app from starting
         print("Fresing Render (Toolbox):", exc)
-    if not _S["atexit"]:
-        atexit.register(closing)
-        _S["atexit"] = True
 
 
 def unregister() -> None:
@@ -122,19 +118,9 @@ def unregister() -> None:
         ops_house.ENDED.remove(_bake_ended)
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
-    closing()
     _S["inbox"] = None
-
-
-def closing() -> None:
-    """Blender closes: alive.json goes when this copy wrote the newest one; a job waiting stays waiting (the next
-    start asks again), a running one is ended by the next start (FORMAT.md 6.3)."""
-    ib = _S["inbox"]
-    if ib is not None:
-        try:
-            ib.remove_alive()
-        except Exception:  # noqa: BLE001
-            pass
+    # (Blender closes: alive.json stays – 0.2, 6.4; a job waiting or running is taken up by the next start once its
+    # status is 5 minutes old, FORMAT.md 6.3)
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +166,10 @@ def look() -> list[str]:
     ib = _S["inbox"]
     if ib is None:
         return []
-    events = ib.look(busy())
+    events = ib.look(busy(), hold=client_view())
+    while ib.sent_late:                             # a bake that waited to be sent back went at this look
+        _jid, text = ib.sent_late.pop(0)
+        _S["last"] = (_last_line(text), time.time())
     _follow_bake()
     _follow_import()
     _maybe_home()
@@ -198,6 +187,29 @@ def _maybe_home() -> None:
             use_folder(tb.home())
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render (Toolbox):", exc)
+
+
+def client_view() -> bool:
+    """The Client view's lock is on: this copy takes no job (Bake now is refused there). Only read – lock.py says."""
+    try:
+        from . import lock
+        return bool(lock.ON[0])
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def newer() -> str:
+    """The line to show when the Toolbox folder is marked by newer tools ('' else)."""
+    ib = _S["inbox"]
+    return ib.problem if ib is not None and ib.newer else ""
+
+
+def held_back() -> str:
+    """The line to show while the Client view keeps a house waiting ('' else)."""
+    ib = _S["inbox"]
+    if ib is None or not client_view() or not (ib.unclaimed or waiting()):
+        return ""
+    return "Leave the Client view to bake the house waiting"
 
 
 def report(text: str) -> None:
@@ -235,8 +247,9 @@ LAST_SHOWN = 600.0               # s the panel shows how the last job ended
 
 
 def to_show() -> bool:
-    """Something of the Toolbox for the House panel: a job waiting or running, or one that just ended."""
-    return bool(waiting() or running() is not None or last_result())
+    """Something of the Toolbox for the House panel: a job waiting or running, one that just ended, a newer Toolbox
+    folder (task 0437: shown even with no job) or a house the Client view keeps waiting."""
+    return bool(waiting() or running() is not None or last_result() or newer() or held_back())
 
 
 def fraction() -> float:
@@ -323,11 +336,12 @@ def _start_bake(context, ib: tb.Inbox, j: tb.Job) -> str:
     win = _window(context)
     title = j.title
     name = tb.one_line(f"House – {title}", 60)
+    file_name = bake_name(house_import.safe_name(title))
     scene = bpy.data.scenes.new(name)
     temp = tempfile.mkdtemp(prefix="fr_toolbox_")
     run = {"job": j.id, "scene": scene.name, "orig": orig.name, "orig_world": orig.world.name if orig.world else "",
            "orig_objects": {ob.name for ob in orig.objects},
-           "temp": temp, "window": win, "path": os.path.join(temp, house_import.safe_name(title) + ".hpbake"),
+           "temp": temp, "window": win, "path": os.path.join(temp, file_name),
            "started": time.time()}
     _S["bake"] = run
     try:
@@ -369,6 +383,22 @@ def _start_bake(context, ib: tb.Inbox, j: tb.Job) -> str:
     if run.get("finished") and win is None:       # without a window the bake ran at once: tidy outside its context
         tidy_bake(run)
     return ""
+
+
+def bake_name(stem: str) -> str:
+    """The bake package's file name: one the toolbox format takes (0.2, 3.3) – never a name Windows keeps for a
+    device ("CON", "COM¹", "CLOCK$" …), never too long – or the reply would be refused and the bake kept here."""
+    from ..core.tbf import names
+    name = f"{stem}.hpbake"
+    if names.name_problem(name):
+        name = f"House {stem}.hpbake"
+    if names.name_problem(name):
+        name = "House.hpbake"
+    return name
+
+
+def _last_line(text: str) -> str:
+    return "Sent back to House Planner" if (text or "").endswith("House Planner") else (text or "The house job ended")
 
 
 def _follow_bake() -> None:
@@ -449,8 +479,7 @@ def tidy_bake(run: dict | None = None):
             put_back_world(orig, run.get("orig_world", ""))
             take_out_helpers(orig, run.get("orig_objects", set()))
         shutil.rmtree(run["temp"], ignore_errors=True)
-        line = ("Sent back to House Planner" if (run.get("text") or "").endswith("House Planner")
-                else (run.get("text") or "The house job ended"))
+        line = _last_line(run.get("text") or "")
         _S["last"] = (line, time.time())
         report(line)
     finally:
@@ -587,4 +616,5 @@ def _follow_import() -> None:
         ib.finish(run["job"], "done", f"Imported {os.path.basename(run['path'])}")
 
 
-__all__ = ["register", "unregister", "use_folder", "inbox", "look", "start", "not_now", "waiting", "running"]
+__all__ = ["register", "unregister", "use_folder", "inbox", "look", "start", "not_now", "waiting", "running",
+           "newer", "held_back", "client_view"]

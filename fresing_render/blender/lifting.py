@@ -890,7 +890,7 @@ def compute(scene, load) -> dict:
     items, vol, open_parts = [], 0.0, []
     dens = {d.name: d.density for d in load.densities}
     for ob in parts:
-        M = np.array(ob.matrix_world)
+        M = np.array(logic.world(ob))          # task 0381a: also a hidden (disabled) part's place
         det = abs(float(np.linalg.det(M[:3, :3])))
         if load.kind == "BOX":
             sol = _solid_of(ob)
@@ -1003,7 +1003,7 @@ def load_top(load) -> float | None:
     """The highest point of the load (world z, m)."""
     tops = []
     for ob in load_parts(load):
-        M = ob.matrix_world
+        M = logic.world(ob)
         tops += [(M @ Vector(c)).z for c in ob.bound_box]
     return max(tops) if tops else None
 
@@ -1262,7 +1262,7 @@ def check_cog(scene) -> str:
         raise ValueError("the load has no CoG marker")
     pts = []
     for ob in load_parts(ld):
-        M = ob.matrix_world
+        M = logic.world(ob)
         pts += [list(M @ Vector(v)) for v in ob.bound_box]
     pts = np.array(pts)
     if not (np.all(c >= pts.min(axis=0) - 1e-6) and np.all(c <= pts.max(axis=0) + 1e-6)):

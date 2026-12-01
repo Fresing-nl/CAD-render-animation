@@ -41,10 +41,10 @@ cleaner.
 
 ## Done when
 
-- [ ] Every row done or a report line saying why; the list of removed functions / tests in the report
-- [ ] `old_project_0_2_195.blend` and 0352's compat test projects open without an error; full suite green (also on
+- [x] Every row done or a report line saying why; the list of removed functions / tests in the report
+- [x] `old_project_0_2_195.blend` and 0352's compat test projects open without an error; full suite green (also on
       GitHub, incl. the Windows install and the tour)
-- [ ] Report filled in (the rows left for 0350b …), merged with the version claim, released
+- [x] Report filled in (the rows left for 0350b …), merged with the version claim, released
 
 **Running beside it (29 Nov 22:3x – check `git branch -r` and `tasks/MERGING.md` first; a task below that has merged
 frees its files):** **0357** assets P3 (`ui_settings.py`, `prefs.py`, `assets.py`, `ops_assets.py`, `ui_assets.py`,
@@ -72,12 +72,60 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 29–30 Nov 2026, branch `claude/amazing-cannon-9n70kp` (the session's own
+branch name; the brief named `task/0350a-old-cleanup-a`).
 
-**What changed:**
+**What changed** (every row of the brief done):
+- **Machining:** `gcode.upgrade_accel`, `mark_accel`, `ACCEL_MARK` (`fr_accel_v`) and their calls; `toolchange.upgrade`;
+  the load-time `lock_interface` loop in `machining._on_load` (`lock_interface` itself stays: set-up and Build use it).
+- **Motion:** `joints.upgrade_drivers` (`driver_biased` stays: `_write_one` uses it).
+- **Scene & Render:** `props_scale.upgrade` and its block in `handlers._on_load`; the weather steps' `fr_wx_v`
+  (`weather.upgrade_step`, `NEW_STEP_FIELDS`, `STEP_VERSION`, `props._wx_new_field` on five step fields).
+- **Start & learn:** `workspaces.ensure`'s branch for tour / demo projects of before 0.2.164 (a project with no
+  workspace now always gets the user's default, as a new one does; that general branch stays – new projects need it).
+- **Way covers:** `waycover.migrate`, `_legacy`, `_copy`, `_has_content`, its load handler and register calls, the
+  six `migrate` calls in `ops_waycover.py`, the leftover `FRSceneSettings.waycover` pointer (`FRWayCover` stays for
+  the list).
+- `handlers._upgrade_steps`: "acceleration", "joint drivers", "tool changer" taken out (rows of other lanes stay).
+- `tests/data/compat/fields.json` re-recorded (`fr_accel_v`, `fr_wx_v`, `FRSceneSettings.waycover` gone); CLAUDE.md's
+  three mentions; the guide's two "projects from before 0.2.45 / 0.2.124" notes. CHANGELOG lines for the merge train:
+  `tasks/0350a-changelog-draft.md` (one line per removed row, no heading – the version is the train's).
+- **Tests removed / changed:** `test_old_joint_drivers_are_upgraded` (removed), `test_an_old_project_keeps_its_timing`
+  → `test_the_acceleration_switch_is_kept_through_saving`, the tool-changer upgrade test → plays at every M6 with ATC
+  set directly, `test_old_projects_get_the_new_look_in_place` → `test_old_project_props_open_as_they_were`,
+  `test_a_step_from_before_keeps_the_weather_before_it_for_the_new_values` (removed), the parametrized
+  `test_an_older_tour_or_demo_project_opens_unlocked_whatever_the_default` (removed),
+  `test_old_one_cover_project_opens_as_the_first_cover` → `test_the_first_cover_goes_straight_into_the_list`.
+  **New:** `tests/test_old_cleanup_a.py` – the 0.2.195 project opens with no failing load step, one check per lane.
+- Old projects (before the baseline) open without an error; what they lose is in the CHANGELOG draft in plain words.
+  No new load-time message was added (none is needed: nothing fails, they just look like a new project would).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy as a module):
+- Locally 161 tests of the touched areas green (`test_old_cleanup_a`, `test_gcode`, `test_machining`,
+  `test_toolchange`, `test_props_scale`, `test_waycover`, `test_looks_fixes`, `test_same_step_twice`); earlier the
+  weather / workspace files (193 with the first batch); `test_compat_fields` + `test_functions` green; precheck OK.
+- **Load time** (`_on_load` of every Fresing load handler, cProfile, best of 3, on `main` 0.2.304 with 0381a vs this
+  branch): demo "Vessel in a wind park" 128 → 122 ms; stress model (11,542 objects, made by `pccheck/stress`'s scene)
+  183 → 178 ms, `handlers._on_load` 139 → 136 ms. **Small – about 3–6 ms, near the run-to-run spread (122–149 ms);**
+  most of the open time is `paths._on_load` on the demo and 0381a's `logic.sync_disabled` on the stress model.
+  (Before 0381a's merge `handlers._on_load` on the stress model was 83 ms.)
+- GitHub: **one `[full run]`, green** – run 46529657671 on `6f1181e` (full, 30 jobs incl. Windows A + B, the PC
+  check and the tour; 80 min start to end while other tasks ran). No red runs, no re-push. No subagents ran (the change is removal of small, separate functions; no
+  Windows code).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks (rows for 0350b …):**
+- Not in this task's scope, still in `_upgrade_steps` / load handlers: the Looks (`logic.upgrade_looks`, rule sets),
+  Import (`build.ensure_bases`, `repair_uids`), Sea, Lifting and Flex rows of 0352's list (i).
+- **New since the brief:** task 0433 added `gcode.upgrade_runup` ("spindle run-up", `fr_runup_v`) as a load-time step –
+  a new upgrade before the baseline, against CLAUDE.md section 6; kept here (not this task's), for 0350b or the lead.
+- `props_scale.VER_KEY` / `VERSION` (`fr_prop_ver`) are still written by `surroundings.py` and `person_rig.py` but no
+  longer read at load – take them out with the Scene & Render lane's next task.
+- `workspaces.app_made` stays (`take_in` uses it).
+- The branch is `claude/amazing-cannon-9n70kp` (the session's), not `task/0350a-old-cleanup-a`.
+
+**Merge:** the merge train (0464) did not take the branch; merged by hand on 1 Dec – main (0.2.309) merged, a second
+`[full run]` (run 46611977005, green, 32 min; main had brought code), claim 0.2.310, version + CHANGELOG (docs run
+46617387074, green), fast-forward, reuse run 46617993294: released **0.2.310**, offered to the apps; claim freed.
+**Runs:** 2 full (one per merge of main), 1 docs, 1 reuse; none red.
 
 **Owner's check:**

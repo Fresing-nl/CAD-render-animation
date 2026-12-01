@@ -74,6 +74,8 @@ def settings_problem(d) -> str:
         if not path:
             return "Pick a picture file first (or a logo from the library)"
         if not os.path.isfile(path):
+            if os.path.isdir(path) or path.endswith(("/", "\\")):     # task 0444: a folder, no file picked
+                return "Pick a picture file first: click it in the file list, then Accept"
             return f"The picture file was not found: {path}"
     if d.kind == "TEXT" and not d.text.strip():
         return "Type the text first"

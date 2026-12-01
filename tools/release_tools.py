@@ -3,7 +3,8 @@
     python tools/release_tools.py plan --ref refs/heads/main --run 123
         -> prints version=…, tag=…, prerelease=…, publish=true|false (for $GITHUB_OUTPUT)
     python tools/release_tools.py prepare --repo-dir <update-repo> --out <dir> --tag v0.2.16 --repository owner/name
-        -> <dir>/index.json (full download addresses), changelog.json, notes.md (release text)
+        -> <dir>/index.json (full download addresses), changelog.json, notes.md (release text), and assets.json when
+           the build wrote one (task 0358: the Fresing assets pack this version was tested with)
     python tools/release_tools.py verify-run --run 123 --tree <git tree hash>
         -> exit 1 unless run 123 is green (all required jobs) and was made from this exact git tree
            (mode "reuse", task 0036: the release uses the installer files of that run)
@@ -90,10 +91,14 @@ def prepare(repo_dir: str, out: str, tag: str, repository: str) -> list[str]:
     with open(os.path.join(out, "index.json"), "w", encoding="utf-8") as fh:
         json.dump(index, fh, indent=2)
     shutil.copy2(os.path.join(repo_dir, "changelog.json"), os.path.join(out, "changelog.json"))
+    extra = []
+    if os.path.isfile(os.path.join(repo_dir, "assets.json")):          # task 0358: the pack this version names
+        shutil.copy2(os.path.join(repo_dir, "assets.json"), os.path.join(out, "assets.json"))
+        extra.append("assets.json")
     version = tag[1:].split("-rehearsal", 1)[0]
     with open(os.path.join(out, "notes.md"), "w", encoding="utf-8") as fh:
         fh.write(notes(version, repository, tag))
-    return files + ["index.json", "changelog.json"]
+    return files + ["index.json", "changelog.json"] + extra
 
 
 def verify_run(run_id: str, tree: str, api=None) -> tuple[bool, str]:

@@ -198,7 +198,9 @@ CRANE = lesson(Lesson(
     [
         Step("import.step", "Import the model",
              "Import STEP… read the test crane. It stands still, every part in its CAD place.",
-             more="Draft is quick for trying things; Normal for pictures. A model update later keeps all your work.",
+             more="After you pick the file its import settings show – each colour as paint or material; Continue "
+                  "reads it. Draft is quick for trying things; Normal for pictures. A model update later keeps all "
+                  "your work.",
              do=import_model("crane"), done=lambda sc: sc.fresing.model_count > 0),
         Step("looks.light_look", "Pick a light look",
              "Product studio sets the background, the light and the floor in one click.",

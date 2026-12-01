@@ -43,17 +43,20 @@ def build(c: C.Mobile):
                                        380.0), p["out_x"], bw, bh, p["beam_z"], W)
     below = g.box(rear - 10.0, -W, deck - 1000.0, front - rear + 20.0, 2 * W, 1000.0 - 25.0)
     deck_plate = g.cut(g.box(rear, -W / 2, deck - 140.0, front - rear - 2300.0, W, 140.0),
-                       *[g.common(h, below) for h in K.box_shapes(p["out_x"], bw, bh, p["beam_z"], W)[1]])
+                       *[g.common(h, below) for h in sum(K.box_shapes(p["out_x"], bw, bh, p["beam_z"], W), [])])
     K.put(car, Part("CHASSIS FRAME", chassis, K.CARRIER_GREY))
     K.put(car, Part("CARRIER DECK", deck_plate, K.CARRIER_GREY))
     cab_x0 = front - 2300.0
-    cab = g.fuse(g.box(cab_x0, W / 2 - 1350.0, deck - 520.0, 2150.0, 1350.0, p["cab_top"] - deck + 520.0 - 150.0),
+    # the cab and the bonnet stand on the chassis frame (its top: deck - 140), clear of the tyres (task 0425: they
+    # went 380 mm into the frame and 367 mm into the tyres)
+    cab_z0 = deck - 140.0
+    cab = g.fuse(g.box(cab_x0, W / 2 - 1350.0, cab_z0, 2150.0, 1350.0, p["cab_top"] - cab_z0 - 150.0),
                  g.box(cab_x0 + 150.0, W / 2 - 1300.0, p["cab_top"] - 150.0, 1700.0, 1250.0, 150.0))
     glass = g.box(front - 160.0, W / 2 - 1250.0, deck + 300.0, 20.0, 1150.0, p["cab_top"] - deck - 600.0)
     K.put(car, Part("CARRIER CAB", g.cut(cab, g.box(front - 170.0, W / 2 - 1255, deck + 295, 40, 1160,
                                                      p["cab_top"] - deck - 590)), K.CAB_WHITE))
     K.put(car, Part("CARRIER CAB WINDOW", glass, K.GLASS))
-    bonnet = g.box(cab_x0, -W / 2, deck - 520.0, 2150.0, W - 1400.0, 820.0)
+    bonnet = g.box(cab_x0, -W / 2, cab_z0, 2150.0, W - 1400.0, deck + 300.0 - cab_z0)
     K.put(car, Part("ENGINE BONNET", bonnet, K.CARRIER_GREY))
     bumper = g.box(front - 150.0, -W / 2, 380.0, 150.0, W, 420.0)
     K.put(car, Part("FRONT BUMPER", bumper, K.CARRIER_GREY))
@@ -83,14 +86,14 @@ def build(c: C.Mobile):
     pin_r = 0.09 * c.boom_h
     for sy in (-1, 1):
         y0 = lug_y if sy > 0 else -lug_y - lug_t
-        lug = g.fuse(g.box(xp - 1.4 * pin_r - 200.0, y0, frame_top - 1.0, 2.8 * pin_r + 400.0, lug_t, zp - frame_top),
+        lug = g.fuse(g.box(xp - 1.4 * pin_r - 200.0, y0, frame_top, 2.8 * pin_r + 400.0, lug_t, zp - frame_top),
                      g.cyl(2.2 * pin_r, lug_t, (xp, y0, zp), (0, 1, 0)))
         K.put(sup, Part("BOOM PIVOT LUG", g.cut(lug, g.cyl(pin_r + 1.0, lug_t + 2, (xp, y0 - 1, zp), (0, 1, 0))),
                         K.BOOM_YELLOW))
     K.put(sup, Part("LUFF PIN", K.pin_across((xp, 0, zp), pin_r, lug_y + lug_t + 40.0), K.STEEL))
     # barrel lugs for the luff cylinder
     ew = 1.6 * cyl["fit"]["rod_r"]
-    for shp in K.lug_pair(bpin, (0, 0, -1), ew + 10.0, 40.0, 1.3 * cyl["fit"]["rod_r"], bpin[2] - frame_top + 1.0,
+    for shp in K.lug_pair(bpin, (0, 0, -1), ew + 10.0, 40.0, 1.3 * cyl["fit"]["rod_r"], bpin[2] - frame_top,
                           0.45 * cyl["fit"]["rod_r"] + 1.0):
         K.put(sup, Part("LUFF CYLINDER LUG", shp, K.BOOM_YELLOW))
     # operator's cab on the right (-y), clear of the boom and lugs
@@ -107,9 +110,10 @@ def build(c: C.Mobile):
     wx, _wz, wr = p["winch"]                           # between the counterweight and the boom's foot, low
     K.put(sup, Part("HOIST WINCH DRUM", g.cyl(wr, 2 * lug_y - 60, (wx, -lug_y + 30, frame_top + wr + 60.0),
                                              (0, 1, 0)), K.STEEL))
+    sx1 = min(wx + wr + 80.0, xp - 1.4 * pin_r - 200.0)  # task 0425: the stands stop where the boom pivot lugs begin
     for sy in (-1, 1):
         y0 = lug_y - 20 if sy > 0 else -lug_y - 40
-        K.put(sup, Part("WINCH STAND", g.box(wx - wr - 80, y0, frame_top - 1, 2 * wr + 160, 60.0, wr + 140.0),
+        K.put(sup, Part("WINCH STAND", g.box(wx - wr - 80, y0, frame_top, sx1 - (wx - wr - 80), 60.0, wr + 140.0),
                         K.BOOM_YELLOW))
     # counterweight
     cwa = Asm("COUNTERWEIGHT.ASM")
@@ -139,7 +143,6 @@ def build(c: C.Mobile):
                               zp - c.boom_h / 2 - rpin[2] + c.wall, 0.45 * cyl["fit"]["rod_r"] + 1.0)
             foot = g.box(xp + sct["a0"], -sct["w"] / 2, zp - sct["h"] / 2, -sct["a0"] + 2.6 * pin_r, sct["w"], sct["h"])
             shape = g.cut(g.fuse(shape, foot, *lugs), K.pin_across(pv, pin_r + 2.0, lug_y))
-        K.put(a, Part("BOOM BASE SECTION" if k == 1 else f"BOOM SECTION {k}", shape, K.BOOM_YELLOW))
         if last:
             tip_asm = a
             sh = np.array(p["sheave"])
@@ -148,13 +151,20 @@ def build(c: C.Mobile):
             plates = []
             for sy in (-1, 1):
                 y0 = hw * 0.5 + 10 if sy > 0 else -hw * 0.5 - 10 - 40.0
-                plates.append(g.fuse(g.box(xp + sct["a1"] - 1.0, y0, sh[2] - 0.7 * sct["h"] / 2, head_len, 40.0,
+                plates.append(g.fuse(g.box(xp + sct["a1"], y0, sh[2] - 0.7 * sct["h"] / 2, head_len, 40.0,
                                            0.7 * sct["h"]),
                                      g.cyl(0.85 * rs, 40.0, (sh[0], y0, sh[2]), (0, 1, 0))))
-            bridge = g.box(xp + sct["a1"] - 1.0, -hw * 0.5 - 50.0, sh[2] + 0.7 * sct["h"] / 2 - 40.0, head_len - 1.6 * rs,
+            bridge = g.box(xp + sct["a1"], -hw * 0.5 - 50.0, sh[2] + 0.7 * sct["h"] / 2 - 40.0, head_len - 1.6 * rs,
                            hw + 100.0, 40.0)
-            K.put(a, Part("BOOM HEAD", g.fuse(*plates, bridge), K.BOOM_YELLOW))
-            K.put(a, K.sheave_part("HEAD SHEAVE", sh, rs, hw * 0.5))
+            head = g.fuse(*plates, bridge)
+            sheave = K.sheave_part("HEAD SHEAVE", sh, rs, hw * 0.5)
+            # the head's plates and the sheave reach back into the last section: it is cut round them, 5 mm clear of
+            # the round parts (task 0425: 11–26 mm into it)
+            shape = g.cut(shape, head, g.cyl(rs + 5.0, hw + 120.0, (sh[0], -hw * 0.5 - 60.0, sh[2]), (0, 1, 0)))
+        K.put(a, Part("BOOM BASE SECTION" if k == 1 else f"BOOM SECTION {k}", shape, K.BOOM_YELLOW))
+        if last:
+            K.put(a, Part("BOOM HEAD", head, K.BOOM_YELLOW))
+            K.put(a, sheave)
         parent = a
     # ---- hook ---------------------------------------------------------------------------------------------------
     rope_r = max(7.0, 0.035 * rs)

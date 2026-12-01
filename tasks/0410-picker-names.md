@@ -51,12 +51,30 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Merged by 0464 in 0.2.303 (batch 1).**
 
-**What changed:**
+**Chat / date:** Claude Code on the web, worker, 29 Nov 2026
 
-**Tested and measured** (name the machine and the model):
+**What changed:** New pure module `core/material_labels.py`: a name that fits stays whole, a longer one goes on **two
+lines** (broken at a space; both lines are buttons of the same material, stacked without a gap, so a click on either
+works and both show "pressed"); a name too long for two lines keeps its **end** ("…light grey"); equal whole names are
+numbered; `unique()` judges a whole view at once so no two labels are equal. Lines are never narrower than 14
+characters: a narrow panel gets **fewer, wider cells** instead of shorter names (the 3 Looks short list in a 300 px panel:
+2 cells of ~18 characters instead of 4 of 9). `ui_material_picker.py` uses it in More materials… and the short list; the
+tooltips already carried the full name and description (`mat_pick`, `mat_use`). "Use for <group>" still shortens the
+*group's* name at 22 characters; its tooltip names the group in full. Guide picture `docs/img/material_picker.png`
+re-made (real app, `ui_test_material_picker.py` with `GUIDE_OUT`) and a guide sentence added.
+Chosen over a pure shortening ("316 brushed"): a shortening cannot tell "Paint RAL 7035 light grey" from "… 7016
+anthracite" in 9 characters; two lines can.
 
-**Open points / follow-up tasks:**
+**Tested and measured** (4-core web machine, no graphics card): `tests/test_material_labels.py` – every registry name
+(102 built-in entries) plus the test pack's material names, at three widths (300 px panel, 900 px, 2200 px) – no two
+labels equal, every line ≤ the width; `test_material_picker*.py` 285 pass; real app `materials` 28/28 (it draws the
+window, 55 s). Only the guide picture (window drawn at 900 px) was looked at; I made no separate picture of the narrow
+side panel – the Owner's check covers it.
 
-**Owner's check:**
+**Open points / follow-up tasks:** the colour names of sorted groups (0328 row 18 → 0287) and the pack badge (0360) are
+untouched, as the brief says. The 'Use for …' button uses a 22-character group name.
+
+**Owner's check:** open More materials… on the 2560 px screen: the names should read whole, long ones on two lines; then
+look at 3 Looks' short list in the narrow panel (2 cells per row, no "Stainless…" twice).

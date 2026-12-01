@@ -2440,6 +2440,9 @@
     if (f.t || f.l || f.w !== w || f.h !== h) camera.setViewOffset(f.w, f.h, -f.l, -f.t, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    // task 0430 (0179, 0414 point 5): OrbitControls pans by the canvas height, but the camera's frame is the free
+    // area's height: a drag moved the model less than the finger (~1.3x slow on a phone held upright). Scale it back.
+    if (controls) controls.panSpeed = h / Math.max(f.h, 1);
     page.info.pixels = gl.drawingBufferWidth * gl.drawingBufferHeight;
     page.info.pixelRatio = ratio;
     wake();

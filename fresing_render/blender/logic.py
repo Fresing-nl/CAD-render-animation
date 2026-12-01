@@ -119,6 +119,8 @@ def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
     shapes: dict = {}
     facts = [facts_for_object(ob, shapes) for ob in parts]
     groups, counts, unmatched = R.classify(facts, rules)
+    from . import import_settings            # task 0340: the CAD paint of models imported with import settings
+    groups, material_of, looks = import_settings.adjust(parts, facts, groups, rules)
     out: list[str] = []
     per_group: dict[str, int] = {}
     by_rules: set[str] = set()
@@ -127,15 +129,20 @@ def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
         manual = ob.get("fr_group_manual")
         if manual:
             g = manual
+            material_of[ob.name] = manual
         else:
             by_rules.add(g)
+            material_of[ob.name] = aliases.get(material_of[ob.name], material_of[ob.name])
         out.append(g)
         per_group[g] = per_group.get(g, 0) + 1
     new_group = {ob.name: g for ob, g in zip(parts, out)}
+    looks = {aliases.get(k, k): v for k, v in looks.items()}
     face_groups, per_face_group = faces.plan(parts, rules, aliases, part_group=lambda ob: new_group[ob.name],
-                                             rule_counts=counts, by_rules=by_rules)
-    return {"parts": parts, "groups": out, "counts": counts, "unmatched": len(unmatched), "per_group": per_group,
-            "face_groups": face_groups, "per_face_group": per_face_group, "by_rules": by_rules}
+                                             rule_counts=counts, by_rules=by_rules,
+                                             choose=import_settings.face_chooser(material_of, looks, aliases))
+    unsorted = sum(1 for i in unmatched if groups[i] == R.FALLBACK_GROUP)
+    return {"parts": parts, "groups": out, "counts": counts, "unmatched": unsorted, "per_group": per_group,
+            "face_groups": face_groups, "per_face_group": per_face_group, "by_rules": by_rules, "looks": looks}
 
 
 def apply_rules(scene) -> dict:
@@ -153,9 +160,18 @@ def apply_rules(scene) -> dict:
     for i, c in enumerate(counts):
         s.rules[i].count = c
     from .props import held_looks
+    from . import import_settings
+    looks = plan["looks"]
+    from . import rule_sets
+    kept = rule_sets.saved_looks(s) if looks else {}
     with held_looks():                       # task 0366: new groups' looks reach the parts in one walk, not one each
         for name in list(per_group) + list(per_face_group):
-            ensure_group(s, name)
+            new = s.groups.get(name) is None
+            g = ensure_group(s, name)
+            # task 0340: a new group of the CAD paint takes its import's look – a look picked in the window always,
+            # the Paint look only where the project's rule set has no look of its own for that group
+            if new and name in looks and (looks[name][2] or name not in kept):
+                import_settings.give_look(g, looks[name])
     for g in s.groups:
         g.count = per_group.get(g.name, 0)
         g.faces = per_face_group.get(g.name, 0)
@@ -407,7 +423,12 @@ def lock_all(scene) -> None:
 
 
 def set_visible_flags(ob, hidden: bool) -> None:
-    """Hide/show in the view and the render. ``hide_set`` is slow on big scenes: only call it on a change."""
+    """Hide/show in the view and the render. ``hide_set`` is slow on big scenes: only call it on a change.
+
+    Task 0381a: a part the app hides is also "disabled in viewports" (``hide_viewport``) – Blender then leaves it out of
+    every scene update (11,500 objects with half hidden: 19.4 ms per update with the eye, 8.4 ms disabled). The eye is
+    kept in step for the Outliner. A disabled object's ``matrix_world`` is NOT updated when what carries it moves: read
+    hidden parts' places with ``world(ob)`` or inside ``awake(scene)``."""
     try:
         if ob.hide_get() != hidden:
             ob.hide_set(hidden)
@@ -415,6 +436,146 @@ def set_visible_flags(ob, hidden: bool) -> None:
         pass
     if ob.hide_render != hidden:
         ob.hide_render = hidden
+    if ob.hide_viewport != hidden and not _anim_keyed(ob):
+        ob.hide_viewport = hidden
+        for c in _driven_children(ob):     # decals hide with their part by drivers that read it: a part that leaves
+            c.update_tag()                 # the scene update no longer runs them by itself
+
+
+_driven = None                             # {parent name: [names of its children with drivers]}
+
+
+def _driven_children(ob) -> list:
+    """The children of ``ob`` that have drivers (decals), from one map of the file kept until the next scene update,
+    undo or load (``drop_driven``). ``ob.children`` searches every object of
+    the file (~2.5 ms a call on 11,000 objects): asked for every hidden part, hiding the stress model's 4,876 bolts
+    took ~16 s (task 0415 V2). The map is ~10 ms once per Hide; names are checked against the parent again. Code that
+    gives a child a driver calls ``drop_driven`` (``decals._add_hide_driver``): counting the objects to notice a new
+    one costs 0.4 ms a call by itself."""
+    global _driven
+    objs = bpy.data.objects
+    if _driven is None:
+        m = {}
+        for o in objs:
+            p = o.parent
+            if p is not None:
+                ad = o.animation_data
+                if ad is not None and len(ad.drivers):
+                    m.setdefault(p.name, []).append(o.name)
+        _driven = m
+    out = []
+    for name in _driven.get(ob.name, ()):
+        c = objs.get(name)
+        if c is not None and c.parent == ob:
+            out.append(c)
+    return out
+
+
+def drop_driven() -> None:
+    """Forget the map of ``_driven_children`` (a scene update, undo or load may have changed parents or drivers)."""
+    global _driven
+    _driven = None
+
+
+def _anim_keyed(ob) -> bool:
+    """True while a built animation keys this object's visibility (its keys own ``hide_viewport`` then)."""
+    return bool(ob.get("fr_anim_hide"))
+
+
+def app_disabled(ob) -> bool:
+    """True for an object the app disabled in viewports (its Hide, "left out", excluded): disabled, not rendered
+    either. A part the user hid by hand in Blender has only its eye closed."""
+    return bool(ob.hide_viewport and ob.hide_render and ob.get(build.PROP_KIND) in build.MODEL_KINDS
+                and not _anim_keyed(ob))
+
+
+def world(ob) -> Matrix:
+    """``ob``'s world matrix as Blender would work it out now, also for a part disabled in viewports (whose
+    ``matrix_world`` is stale once what carries it moved): from the nearest evaluated parent down. Constraints on a
+    disabled object are not applied (the app puts none on parts; a model root rides the vessel by its own)."""
+    chain = []
+    x = ob
+    while x is not None and x.hide_viewport and not _anim_keyed(x):
+        chain.append(x)
+        x = x.parent
+    if not chain:
+        return ob.matrix_world.copy()
+    M = x.matrix_world.copy() if x is not None else Matrix.Identity(4)
+    for y in reversed(chain):
+        M = M @ y.matrix_parent_inverse @ y.matrix_basis
+    return M
+
+
+class awake:
+    """``with logic.awake(scene):`` – every object the app disabled in viewports takes part in scene updates for a
+    moment (its eye stays shut, nothing is drawn differently), so reads of ``matrix_world`` / evaluated meshes over
+    many objects or frames are right (clash check, model update, web 3D, welds, lifting …). Put back on the way out;
+    nested uses wake them once."""
+    _depth: dict = {}
+
+    def __init__(self, scene=None, objs=None):
+        self.scene = scene if scene is not None else bpy.context.scene
+        self.objs = objs
+        self.woken = []
+
+    def __enter__(self):
+        key = self.scene.name
+        depth = awake._depth.get(key, 0)
+        awake._depth[key] = depth + 1
+        if depth:
+            return self
+        pool = self.objs if self.objs is not None else self.scene.objects
+        self.woken = [ob for ob in pool if app_disabled(ob)]
+        for ob in self.woken:
+            ob.hide_viewport = False
+        if self.woken:
+            bpy.context.view_layer.update()
+        return self
+
+    def __exit__(self, *exc):
+        key = self.scene.name
+        awake._depth[key] = max(0, awake._depth.get(key, 1) - 1)
+        if awake._depth[key]:
+            return False
+        for ob in self.woken:
+            try:
+                if ob.hide_render and not ob.hide_viewport:      # still hidden by the app (not shown meanwhile)
+                    ob.hide_viewport = True
+            except ReferenceError:                               # deleted inside the block
+                pass
+        self.woken = []
+        return False
+
+
+def reads_hidden(fn):
+    """A function that reads places of parts that may be hidden (welds, the sea's model box …) runs inside
+    ``awake`` (task 0381a)."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        scene = args[0] if args and isinstance(args[0], bpy.types.Scene) else None
+        with awake(scene):
+            return fn(*args, **kw)
+    return run
+
+
+def sync_disabled(scene) -> int:
+    """Projects saved before task 0381a hid parts with the eye only: every part the app hid (eye shut and not
+    rendered) is disabled in viewports too. Returns how many changed."""
+    n = 0
+    for ob in scene.objects:
+        if ob.get(build.PROP_KIND) not in build.MODEL_KINDS or ob.hide_viewport or not ob.hide_render \
+                or _anim_keyed(ob):
+            continue
+        try:
+            if not ob.hide_get():
+                continue
+        except RuntimeError:
+            continue
+        ob.hide_viewport = True
+        n += 1
+    return n
 
 
 def set_hidden(ob, hidden: bool, tree: Tree | None = None) -> None:
@@ -448,7 +609,8 @@ def exclude(objs, excluded: bool = True) -> int:
 
 def restore_excluded(scene) -> int:
     # (a CAD part whose beads became welds stays out: 3 Looks > Welds > Back to the CAD part shows it, task 0323)
-    objs = [ob for ob in scene.objects if ob.get(build.PROP_EXCLUDED) and not ob.get("fr_weld_source")]
+    objs = [ob for ob in scene.objects if ob.get(build.PROP_EXCLUDED) and not ob.get("fr_weld_source")
+            and not ob.get("fr_weld_off")]   # task 0340: weld bodies of a model imported with Welds off stay out
     for ob in objs:
         ob[build.PROP_EXCLUDED] = False
         ob.hide_select = False
