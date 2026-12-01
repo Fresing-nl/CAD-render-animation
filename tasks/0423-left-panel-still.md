@@ -69,6 +69,8 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.306 (batch 3).**
+
 **Chat / date:** Claude Code web, Sonnet, 30 Nov 2026
 
 **What changed:** (1) Row 14: the message row in the left panel is always 2 lines high (longer text ends in "…", whole in the tooltip of the button beside it); the "… hidden, in use" row under Workspace is always drawn. (2) Row 19: the Client view's button reads "Back to start"; a stale `fr_lead_rebuild` is dropped when the animation is built again (`lead_motions.set_aside` / `took_off`). (3) "In use by …" on the message row in every workspace (reads `project_lock.warning()`, 0419 had not merged); a message saved with the file is not shown as current (`ui_left._LOADED`, a load_post handler). (4) Row 25: `BUILT_OFF` in plain words. (5) V3: `house_import.has_house` reads the scene mark `fr_house_root` (set at import, cleared by `remove`; a project without it is walked once per session) – listed as derived in `fields.json`. Guide: message row paragraph + the BUILT_OFF quote.

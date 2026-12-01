@@ -65,8 +65,9 @@ redirect (never make one); Actions secrets, settings and workflow ids – what m
 `fresing-render-vessel`** – the lead post and House Planner (`house-planner`, `house-planner-dev`) stay on `smholte`.
 The two formats are pinned by other projects (House Planner, ToolBox): list for each where this repository pins them
 (`tests/data/` copies keep their old address – they are history) and what the move means for those projects; the
-Fresing lead coordinates the other leads · custom domain for the page: **the owner decides with the Fresing lead**
-(lead post, 30 Nov) – the branch must work for either · transfer day: open (when the claim queue is short).
+Fresing lead coordinates the other leads · landing page: **`https://fresing-nl.github.io/CAD-render-animation/` for now (owner 1 Dec 00:12)** – no custom
+domain on transfer day, dry run C2 is skipped; `render.fresing.nl` stays possible later (`PAGES_URL` in
+`core/repo.py` + one CNAME) · transfer day: open (when the claim queue is short).
 
 ## Done when
 
