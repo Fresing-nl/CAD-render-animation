@@ -978,6 +978,8 @@ def _switch() -> bool:
 
 def register() -> None:
     SWITCH["read"] = _switch
+    from . import assets_looks
+    assets_looks.register()                             # task 0359: what a code project's looks would change
     if _before_save not in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.append(_before_save)
     warm()
@@ -986,6 +988,9 @@ def register() -> None:
 def unregister() -> None:
     if SWITCH.get("read") is _switch:
         SWITCH["read"] = None
+    from . import assets_looks, ops_assets
+    assets_looks.unregister()
+    ops_assets.unregister_previews()                    # task 0359: the window's two pictures
     if _before_save in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.remove(_before_save)
     _INDEX.clear()

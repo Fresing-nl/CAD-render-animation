@@ -451,10 +451,16 @@ def first_place_of(new, main) -> tuple | None:
     sp = area.spaces.active
     side = regions["UI"].width if "UI" in regions and sp.show_region_ui else 0
     left = regions["TOOLS"].width if "TOOLS" in regions and sp.show_region_toolbar else 0
+    view = (main.x + area.x, main.y + area.y, area.width, area.height)
+    try:
+        form = new.screen.get("fr_form", "")
+    except (AttributeError, ReferenceError):
+        form = ""
+    if form in window_place.CENTRED:                 # task 0340: a question before the action – in the middle
+        return window_place.centred(view, (new.width, new.height))
     others = [w for w in bpy.context.window_manager.windows if w != new and w != main and tab_of(w)]
     scale = bpy.context.preferences.system.ui_scale or 1.0
-    return window_place.first_place((main.x + area.x, main.y + area.y, area.width, area.height),
-                                    (new.width, new.height), side, left, len(others), scale)
+    return window_place.first_place(view, (new.width, new.height), side, left, len(others), scale)
 
 
 def first_place(new, main):

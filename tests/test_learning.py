@@ -107,7 +107,11 @@ def test_done_by_hand_and_remove():
 def test_new_since_lists_only_teachable_functions_that_came_after():
     ids = L.new_since("0.2.100")
     assert ids and all(L.teachable(i) for i in ids)
-    assert all(F.FUNCTIONS[i].since != "0.1.0" for i in ids)
+    # came after it, or was improved after it (task 0340: Import STEP, there since 0.1.0, got its settings window)
+    v = lambda s: tuple(int(x) for x in s.split("."))
+    assert all(v(F.FUNCTIONS[i].changed or F.FUNCTIONS[i].since) > v("0.2.100") for i in ids)
+    # a function of the first version is listed only when it was improved later (task 0444: Render a picture)
+    assert all(F.FUNCTIONS[i].since != "0.1.0" or F.FUNCTIONS[i].changed for i in ids)
     assert L.new_since("99.0.0") == []
 
 

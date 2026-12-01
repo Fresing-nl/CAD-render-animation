@@ -403,3 +403,70 @@ def test_left_panel_messages_show_last_message_and_look_only_once(scene):
         assert ("ERROR", "From a newer app: look only") in ui_left.messages(Ctx)
     finally:
         compat.STATE["newer"] = None
+
+
+# ---- task 0423 (hunt 10 rows 14, 19, 25; in use) ----
+
+def test_a_saved_message_is_not_current_and_the_message_row_keeps_its_height(scene, monkeypatch):
+    from fresing_render.blender import project_lock, ui_left
+    sc = scene
+
+    class Ctx:
+        scene = sc
+    sc.fresing.report_title = ""
+    sc.fresing.last_message = "Saved with the file"
+    ui_left._LOADED.clear()
+    ui_left._on_load()                                    # what a load does
+    assert ui_left.messages(Ctx) == []                    # not current
+    sc.fresing.last_message = "A new one"
+    assert ui_left.messages(Ctx) == [("INFO", "A new one")]
+    monkeypatch.setitem(project_lock._STATE, "other", {"user": "Kim", "computer": "PC9", "since": 0})
+    msgs = ui_left.messages(Ctx)
+    assert msgs[0][0] == "ERROR" and msgs[0][1].startswith("In use by Kim on PC9")
+
+
+def test_the_message_row_is_two_lines_whatever_the_message(scene, monkeypatch):
+    from fresing_render.blender import ui_left
+
+    class Lay:
+        def __init__(self, log):
+            self.log = log
+
+        def row(self, **k):
+            return self
+
+        def column(self, **k):
+            return self
+
+        def label(self, text="", icon="NONE"):
+            self.log.append(text)
+
+        def operator(self, *a, **k):
+            return self
+
+        ui_units_x = 0
+        enabled = True
+        alert = False
+
+    sc = scene
+
+    class Ctx:
+        scene = sc
+    monkeypatch.setattr(ui_left.ui, "_chars_per_line", lambda *a, **k: 40)
+    for text in ("", "Short", "A very long message " * 30):
+        scene.fresing.report_title = ""
+        scene.fresing.last_message = text
+        ui_left._LOADED.clear()
+        log = []
+        ui_left.draw_messages(Lay(log), Ctx)
+        assert len(log) == ui_left.LINES
+    assert log[-1].endswith("…")
+
+
+def test_a_stale_set_aside_flag_goes_when_the_animation_is_built_again(scene):
+    sc = scene
+    lm = _built(sc)
+    sc[lead_motions.REBUILD] = 1                          # left over in the file
+    assert animation.has_keys(sc) and not lead_motions.set_aside(sc)
+    lead_motions.took_off(sc, False)
+    assert sc.get(lead_motions.REBUILD) is None

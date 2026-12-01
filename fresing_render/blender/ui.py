@@ -841,6 +841,11 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
                 wrap(col, context, f"CAD material: {ob[build.PROP_CAD_MATERIAL]}", inset=12)
             box.operator_menu_enum("fresing.part_move_group", "group", text="Move selected to group…",
                                    icon="FORWARD")
+        from . import lock, ops_assets          # task 0359: one line, last in the panel (nothing moves under it)
+        line = "" if lock.scene_locked(context) else ops_assets.offered(context.scene)
+        if line:
+            gap(layout)
+            layout.operator("fresing.assets_use_new", text=line + " …", icon="MATERIAL", emboss=False)
 
 
 class FRESING_PT_faces(_Panel, bpy.types.Panel):
@@ -1394,7 +1399,8 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
         size = presets.compute(s.out_format, s.out_resolution, s.out_orientation, int(s.out_dpi),
                                s.out_bleed_mm if s.out_use_bleed else 0.0, s.out_custom_w, s.out_custom_h)
         col.prop(s, "quality", text="Quality")
-        layout.label(text=f"{size.width} × {size.height} px  ({size.megapixels:.1f} MP)", icon="IMAGE_DATA")
+        from . import render                           # task 0444: the line names the size that is saved
+        layout.label(text=render.size_line(s, size), icon="IMAGE_DATA")
 
         gap(layout)                         # task 0278: Live preview is on the left panel only (top left)
         primary(layout, "fresing.render", "Render image", "RENDER_STILL")

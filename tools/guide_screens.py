@@ -75,7 +75,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   lifting_panel   8 Lifting plan (task 0201): the section with Equipment, Load, Hook & capacity (panel_8_lifting*; as
       "panels", the AT-40 beside the test crane, the boom as the load, the hook above it); task 0232: Rigging with the
       boom on a 2-leg sling, hung (panel_8_lifting_rigging); task 0348: the boom lifted 4 m aside, the path checked
-      (panel_8_lifting_path); task 0349: Clearance & zones of that lift (panel_8_lifting_zones).
+      (panel_8_lifting_path); task 0349: Clearance & zones of that lift (panel_8_lifting_zones); task 0412: Plan and
+      drawings with the PDF and the DXF written (panel_8_lifting_plan; the files go to $GUIDE_PLAN_OUT).
   people   the example built and rendered at the handshake (people_meet.jpg; Cycles on the processor, as "render").
   operator   the test mill in its enclosure: the operator takes the tool out of the spindle (toolchange_person.jpg) and
       lays it on the trolley (toolchange_person_trolley.jpg), task 0156; Cycles on the processor, as "render".
@@ -2051,6 +2052,27 @@ elif MODE == "lifting_panel":
     step(_zones_setup)
     step(lambda: (shoot_sidebar("panel_8_lifting_zones"), 0.5)[1])
 
+    def _plan_setup():
+        # task 0412: Plan and drawings of the same lift – the PDF and the DXF written (into GUIDE_PLAN_OUT, default a
+        # temporary folder: the step page and the DXF are pictured from there, outside Blender)
+        import tempfile
+        PL = mod("blender.lifting_plan")
+        sc = bpy.context.scene
+        out = os.environ.get("GUIDE_PLAN_OUT") or tempfile.mkdtemp(prefix="fr_guide_plan_")
+        os.makedirs(out, exist_ok=True)
+        bpy.ops.fresing.lifting_plan_sheet("EXEC_DEFAULT", show=False)
+        import shutil
+        LAST = mod("blender.ops_lifting_plan").LAST
+        shutil.copy(LAST["pdf"], os.path.join(out, "lift plan.pdf"))
+        PL.write_dxf(sc, os.path.join(out, "dxf"))
+        bpy.ops.fresing.lifting_plan_dxf("EXEC_DEFAULT", show=False)
+        print("GUIDE_PLAN_OUT", out)
+        show_only([("FRESING_PT_lifting_plan", False, True)])
+        wiggle()
+        return 2.5
+    step(_plan_setup)
+    step(lambda: (shoot_sidebar("panel_8_lifting_plan"), 0.5)[1])
+
 elif MODE == "house_panel":
     # task 0114: 5 Scene & Render > House from House Planner with the made-up sample house imported and one moment
     # baked (4 samples). Same command as "panels" (xvfb 1500x7000), with GUIDE_SHOTS=house_panel.
@@ -2061,12 +2083,12 @@ elif MODE == "house_panel":
         import tempfile
         sc = bpy.context.scene
         d = tempfile.mkdtemp(prefix="guide_house_")
-        src = os.path.join(d, "sample-house.hpscene")
-        shutil.copyfile(os.path.join(DATA, "house", "hsf-v1.0.1", "samples", "sample-house.hpscene"), src)
+        src = os.path.join(d, "example-house.hpscene")       # task 0413: the example house (three storeys)
+        shutil.copyfile(os.path.join(HERE, "..", "fresing_render", "data", "example-house.hpscene"), src)
         hi = mod("blender.house_import")
         with override():
             house = hi.import_scene(sc, src)["house"]
-            out = mod("blender.house_bake").HouseBake(sc, os.path.join(d, "Made-up sample house.hpbake"),
+            out = mod("blender.house_bake").HouseBake(sc, os.path.join(d, "Made-up example house.hpbake"),
                                                       moments=[house.recipe.moments[0].id], photos=False,
                                                       videos=False, samples=4).run()
         h = hi.settings(sc)

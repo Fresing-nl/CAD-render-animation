@@ -12,6 +12,7 @@ import bpy
 import numpy as np
 
 from ..core import gpu_choice, presets
+from ..core import render_time
 
 QUALITY = {
     # samples, resolution %, adaptive threshold
@@ -188,6 +189,87 @@ def apply_motion_settings(scene) -> None:
     for key, value in MOTION.items():
         _set(c, key, value)
     _set(c, "adaptive_threshold", round(min(0.1, c.adaptive_threshold * MOTION_THRESHOLD_FACTOR), 4))
+
+
+QUALITY_NAMES = {"draft": "Draft", "preview": "Preview", "final": "Final", "best": "Best"}
+SPEED_FILE = "fresing_render_speed.json"      # task 0444: how fast this PC rendered its last picture
+
+
+def size_line(s, size=None, quality: str | None = None) -> str:
+    """The Picture's size line (task 0444, B2 row 13): names the size that is SAVED – "960 × 540 px – Draft saves
+    half: 480 × 270" at Draft, "1920 × 1080 px  (2.1 MP)" at the other qualities."""
+    if size is None:
+        size = picture_size(s)
+    q = quality or getattr(s, "quality", "final")
+    pct = QUALITY.get(q, QUALITY["final"])[1]
+    return render_time.size_words(size.width, size.height, pct, QUALITY_NAMES.get(q, q.title()))
+
+
+def picture_size(s) -> presets.OutputSize:
+    return presets.compute(s.out_format, s.out_resolution, s.out_orientation, int(s.out_dpi),
+                           s.out_bleed_mm if s.out_use_bleed else 0.0, s.out_custom_w, s.out_custom_h)
+
+
+def saved_size(s, quality: str) -> tuple[int, int]:
+    size = picture_size(s)
+    pct = QUALITY.get(quality, QUALITY["final"])[1]
+    return size.width * pct // 100, size.height * pct // 100
+
+
+def _speed_path() -> str:
+    return os.path.join(bpy.utils.user_resource("CONFIG"), SPEED_FILE)
+
+
+def speed_kind(device: str) -> str:
+    return "gpu" if str(device).startswith("GPU") else "cpu"
+
+
+def remember_speed(device: str, speed: dict | None) -> None:
+    """Keep how fast this PC rendered its last picture (``render_time.speed_of``), for the next picture's estimate."""
+    if not speed:
+        return
+    import json
+    path = _speed_path()
+    try:
+        data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+        if not isinstance(data, dict):
+            data = {}
+        data[speed_kind(device)] = {"rate": float(speed["rate"]), "setup": float(speed.get("setup", 0.0))}
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+    except (OSError, ValueError, TypeError, KeyError) as exc:      # an estimate must never fail a render
+        print("Fresing Render: the render speed was not kept:", exc)
+
+
+def known_speed(use_gpu: bool) -> dict | None:
+    """The kept speed for the graphics card (use_gpu) or the processor; None before the first picture."""
+    import json
+    path = _speed_path()
+    try:
+        data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+        v = data.get("gpu" if use_gpu else "cpu") if isinstance(data, dict) else None
+        if isinstance(v, dict) and float(v.get("rate", 0)) > 0:
+            return {"rate": float(v["rate"]), "setup": float(v.get("setup", 0.0))}
+    except (OSError, ValueError, TypeError):
+        pass
+    return None
+
+
+def plan_line(s, quality: str | None = None) -> str:
+    """Make > Picture's line before it starts (task 0444 row 2): "Final, 1920 × 1080 – about 6 min (from your last
+    picture)"."""
+    q = quality or s.quality
+    w, h = saved_size(s, q)
+    samples = QUALITY.get(q, QUALITY["final"])[0]
+    secs = render_time.expected_seconds(known_speed(bool(s.use_gpu)), samples, w, h)
+    return render_time.plan_words(QUALITY_NAMES.get(q, q.title()), w, h, secs)
+
+
+def saved_note(path: str) -> str:
+    """The status line after a picture was saved (task 0444 row 12): an unsaved project's picture goes to Pictures, and
+    the line says so."""
+    return render_time.saved_words(path, pictures_dir(), bool(bpy.data.filepath), os.sep)
 
 
 def default_output_dir(scene=None) -> str:

@@ -601,6 +601,24 @@ class FRESING_OT_make_fold(bpy.types.Operator):
 # the window's panel
 # ---------------------------------------------------------------------------
 
+def draw_still_plan(layout, context) -> None:
+    """Make > Picture (task 0444, 0439 row 2): what the picture will be before it starts – its quality, size and the
+    time it should take – and a Draft first look; while it renders, the time left and how to stop it."""
+    from . import ops_main, render
+    s = context.scene.fresing
+    box = layout.box()
+    if ops_main.running():
+        box.label(text=ops_main.time_left_words().capitalize() or "Rendering", icon="TIME")
+        box.label(text="Esc over the picture, or ✕ beside \"Rendering…\", stops it")
+        return
+    box.label(text=render.plan_line(s), icon="TIME")
+    if s.quality != "draft":
+        w, h = render.saved_size(s, "draft")
+        box.operator("fresing.render", text=f"Draft first look ({w} × {h})", icon="RENDER_STILL").quality = "draft"
+    else:                                                # two rows in every state: the panel stays still
+        box.label(text="Draft: a quick look at half size")
+
+
 def draw_output(self, context, key: str) -> None:
     """The output's own settings, exactly as the side panel draws them (wrapped at this window's width)."""
     from . import ui_motion
@@ -614,6 +632,8 @@ def draw_output(self, context, key: str) -> None:
     units = max(12, int((getattr(region, "width", 300) or 300) / scale / 20))
     with ui.popover_width(units):
         target = getattr(pop, "target", "")
+        if key == "still":
+            draw_still_plan(self.layout, context)
         if target:
             cls = getattr(bpy.types, target, None)
             if cls is None:

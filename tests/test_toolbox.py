@@ -21,7 +21,7 @@ HERE = Path(__file__).parent
 PIN = HERE / "data" / "toolbox" / "tbf-v0.2"
 SAMPLES = PIN / "samples"
 HP = "nl.fresing.house-planner"
-HOUSE = HERE / "data" / "house" / "hsf-v1.0.1" / "samples" / "sample-house.hpscene"
+HOUSE = HERE / "data" / "house" / "hsf-v1.0.2" / "samples" / "sample-house.hpscene"
 
 
 def checker():

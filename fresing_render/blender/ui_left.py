@@ -322,21 +322,29 @@ def preview_on(context) -> bool:
     return bool(shading is not None and shading.type == "RENDERED")
 
 
+def _set_aside(scene) -> bool:
+    try:
+        from . import lead_motions
+        return lead_motions.set_aside(scene)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def client_play(context) -> bool:
     """Task 0333: the Client view cannot build, but a finished project that is built can be played: its Play button
     stands where Build & play is."""
     try:
         from . import animation, workspaces
         sc = context.scene
-        return bool(workspaces.locked(sc) and (sc.get(animation.PRINT) is not None or sc.get("fr_lead_rebuild")))
+        return bool(workspaces.locked(sc) and (sc.get(animation.PRINT) is not None or _set_aside(sc)))
     except Exception:  # noqa: BLE001
         return False
 
 
 def play_button(layout, context, strip_form: bool) -> None:
     """The Client view's Play ⇄ Pause (task 0389); while a lead motion has set the Build aside, Back to start."""
-    if context.scene.get("fr_lead_rebuild"):
-        layout.operator("fresing.lead_back_to_start", text="" if strip_form else "Back to start to play",
+    if _set_aside(context.scene):
+        layout.operator("fresing.lead_back_to_start", text="" if strip_form else "Back to start",    # whole words (0423)
                         icon="LOOP_BACK")
         return
     playing = bool(getattr(context.screen, "is_animation_playing", False))
@@ -344,10 +352,53 @@ def play_button(layout, context, strip_form: bool) -> None:
                     icon="PAUSE" if playing else "PLAY")
 
 
+_LOADED: dict = {}          # scene name -> the last message the file came with (task 0423: not current)
+LINES = 2                    # the message row's height: always this many lines, the rest in its tooltip
+
+
+def _on_load(_dummy=None):
+    _LOADED.clear()
+    try:
+        for sc in bpy.data.scenes:
+            s = getattr(sc, "fresing", None)
+            if s is not None and s.last_message:
+                _LOADED[sc.name] = s.last_message
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def register():
+    from bpy.app.handlers import persistent
+    global _ON_LOAD
+    _ON_LOAD = persistent(_on_load)
+    if _ON_LOAD not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_ON_LOAD)
+
+
+def unregister():
+    h = globals().get("_ON_LOAD")
+    if h in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(h)
+
+
+def in_use_text(context) -> str:
+    """Task 0423: "In use by <who>" while a colleague has this project open (read from the kept state, never a file)."""
+    try:
+        from . import project_lock
+        who = project_lock.warning()
+        return f"In use by {who}" if who else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def messages(context) -> list:
-    """Task 0389 (hunt 9 row 8): what a user must see whatever workspace is on – the look-only note and the scene's
-    last message (not twice: skipped when the import report already says it)."""
+    """Task 0389 (hunt 9 row 8): what a user must see whatever workspace is on – who has the project open, the
+    look-only note and the scene's last message (not twice: skipped when the import report already says it; one
+    that was saved with the file is not shown as current, task 0423)."""
     out = []
+    use = in_use_text(context)
+    if use:
+        out.append(("ERROR", use))
     try:
         from . import compat
         note = compat.blocked(context.scene)
@@ -357,9 +408,58 @@ def messages(context) -> list:
         pass
     s = getattr(context.scene, "fresing", None)
     msg = getattr(s, "last_message", "") if s is not None else ""
+    if msg and _LOADED.get(context.scene.name) == msg:
+        msg = ""                                   # from the file, not from this session
+    elif _LOADED.get(context.scene.name) is not None:
+        _LOADED.pop(context.scene.name, None)      # a new message: the same text again later counts
     if msg and msg != getattr(s, "report_title", "") and msg not in [t for _i, t in out]:
         out.append(("INFO", msg))
     return out
+
+
+def draw_messages(layout, context) -> None:
+    """The message row (task 0423): always ``LINES`` lines high, so Workspace and the Learning hub never move when a
+    message comes or goes; a longer text ends in "…" and is whole in the tooltip of the button beside it."""
+    import textwrap
+    msgs = messages(context)
+    text = "  ".join(t for _i, t in msgs)
+    icon = "ERROR" if any(i == "ERROR" for i, _t in msgs) else "INFO"
+    width = max(12, ui._chars_per_line(context, 22))
+    lines = textwrap.wrap(text, width) if text else []
+    if len(lines) > LINES:
+        lines = lines[:LINES]
+        lines[-1] = lines[-1][:max(1, width - 1)].rstrip() + "…"
+    lines += [""] * (LINES - len(lines))
+    FULL[0] = text
+    row = layout.row(align=True)
+    col = row.column(align=True)
+    col.alert = icon == "ERROR" and bool(text)
+    for k, line in enumerate(lines):
+        col.label(text=line, icon=icon if (k == 0 and text) else "BLANK1")
+    sub = row.row(align=True)
+    sub.ui_units_x = 1.2
+    sub.enabled = bool(text)
+    sub.operator("fresing.left_message", text="", icon="INFO" if text else "BLANK1", emboss=False)
+
+
+FULL = [""]                  # the whole text of the message row, for its tooltip
+
+
+class FRESING_OT_left_message(bpy.types.Operator):
+    """The whole message"""
+
+    bl_idname = "fresing.left_message"
+    bl_label = "Message"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def description(cls, context, props):
+        return FULL[0] or "No message"
+
+    def execute(self, context):
+        if FULL[0]:
+            self.report({"INFO"}, FULL[0])
+        return {"FINISHED"}
 
 
 def has_animation(context) -> bool:
@@ -409,8 +509,7 @@ class FRESING_PT_left_quick(LeftPanel, bpy.types.Panel):
             sub.operator("fresing.anim_build", text="Build & play", icon="PLAY").play = True
         row.operator("fresing.settings", text="", icon="PREFERENCES")         # task 0271: Fresing Settings
         row.operator("fresing.left_fold", text="", icon="TRIA_LEFT")
-        for icon, text in messages(context):             # task 0389: seen in every workspace
-            ui.wrap(layout, context, text, icon=icon)
+        draw_messages(layout, context)                   # task 0389: seen in every workspace; 0423: a fixed height
 
 
 class FRESING_OT_left_fold(bpy.types.Operator):
@@ -615,6 +714,6 @@ class FRESING_OT_next_fold(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_left_fold, FRESING_OT_hub_mode, FRESING_OT_next_fold)
+CLASSES = (FRESING_OT_left_message, FRESING_OT_left_fold, FRESING_OT_hub_mode, FRESING_OT_next_fold)
 TOP = (FRESING_PT_left_quick,)               # first on the left panel
 HUB = (FRESING_PT_hub,)                      # after the workspace switcher; then the stops and the Lesson

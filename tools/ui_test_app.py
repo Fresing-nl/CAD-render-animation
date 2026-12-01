@@ -464,9 +464,9 @@ def s_render_wait():
     if QUICK:
         return 0.1
     note = bpy.context.scene.get("fr_render_note", "")
-    if not note.startswith(("Saved", "Render cancelled", "Could not")) and time.time() - globals()["_rt0"] < 900:
+    if not note.startswith(("Saved", "Stopped", "Could not")) and time.time() - globals()["_rt0"] < 900:
         return "wait"
-    path = note.replace("Saved ", "").split(" (and a copy")[0]
+    path = bpy.context.scene.fresing.last_render      # task 0444: an unsaved project's line names Pictures, not the path
     check("Render image saves the picture", note.startswith("Saved") and os.path.isfile(path), note)
     shot("07b_render_window")
     return 0.5

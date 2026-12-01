@@ -126,7 +126,10 @@ Everything that is not a step of the work sits on the left of the view, top to b
 - **Live preview** and **Build & play** – always there, outside every fold. Live preview shows the real render in
   the view ("Live preview: on" while it is on); Build & play builds the selected animation and plays it (greyed until
   there is an animation: make one in 6 Animation). They are only here: 5 Scene & Render and 6 Animation do not
-  repeat them.
+  repeat them. Under them a **message row** of two lines always stands (so nothing below it moves): it shows
+  "In use by …" while a colleague has this project open, the note of a project from a newer app, and the last message
+  of this session – a longer text ends in "…" and is whole in the tooltip of the ⓘ beside it. In the Client view,
+  after a lead motion has set the Build aside, the Play button reads **Back to start**.
 - **Update available** – only after an update is found ([Updates](#updates)).
 - **Workspace** – which functions this project shows ([below](#workspaces)).
 - **Learning hub** – View, Show me or Build it yourself in one click ([Learning hub](#learning-hub)); in a sample
@@ -184,7 +187,7 @@ the Fresing tab picks what the side panel shows:
 | **Lifting plans** | 8 Lifting plan, import, structure, looks, scene, animation, render queue | CNC, milling, cables, sea, joints by hand |
 | **Sales** | saved scenes, looks and paint schemes, logos, surroundings and weather, pictures, turntable, product video, video finishing, 3D page, render queue; **moving the joints** (sliders, poses, back to CAD) to show the machine working | import, structure, adding and setting up joints (the project is **not** locked: unlike the Client view you can still move joints and change looks, scenes and outputs) |
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
-| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, labels, video finishing, render queue and every paint scheme (the same tools as Video producer) | CNC, milling, cables, sea, web 3D model |
+| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, the weather extras (night lights, lightning, mist, hail, heat), the Vessel at work step, labels, video finishing, render queue and every paint scheme, the 3D page and its Film (the same tools as Video producer) | CNC, milling, cables, sea |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
 | **Welding** | import, structure, the parts' looks, Welds, surroundings, light, camera, picture, Render this view | motion, animation, video, queue |
 | **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, video finishing, 3D page |
@@ -219,7 +222,7 @@ with its own icon in the list:
 | --- | --- | --- |
 | **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
 | **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, video finishing, render queue, 3D page |
-| **Video producer** | Saved scenes, poses, surroundings, light, camera; every animation step, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
+| **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 
 The weld symbols and the weld list show in Welding too; 2D drawings come later.
@@ -626,6 +629,27 @@ Your projects keep their looks – they hold their own copies. **Use the new Fre
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
 set-up brings the pack (a shared folder, or "no downloads"), the box says so and offers nothing. **Help > About** names
 the pack in use.
+<a id="use-new-looks"></a>
+### Use the new Fresing looks
+
+A project keeps the looks it was made with: installing, updating or removing the pack, opening the project or a model
+update never changes them. **Use the new Fresing looks…** changes them when *you* choose. It is in the **Fresing** menu,
+on **Fresing Settings > Assets** (under *This project*) and, as a one-line hint at the bottom of **3 Looks**, whenever a
+project made with the built-in looks is open and a pack is on this PC (or a newer pack version is there).
+
+<img class="panel" src="img/use_new_looks.png" alt="Use the new Fresing looks: the two pictures and the list">
+
+The window shows two small pictures from the project's camera – **Now** and **With the new looks** – and the list of
+what changes: the **groups** whose look the pack has, the **world**'s light picture, the **environment** and **props**,
+or for a project that already uses the pack "**3 looks have a newer version**". The pictures take a few seconds; they
+are made from a copy of the project, so the project itself does not change while you look.
+
+- **Cancel** changes nothing.
+- **OK** first saves a backup of the project (as **Fresing > Restore a backup…** shows), then changes it. Every group
+  keeps its own colour, wear, rust, Adjust and finish settings. **Ctrl+Z** brings the old looks back in one step.
+- New groups follow the project from then on: they get the pack's looks.
+- With no pack on this PC, or with the switch on the Assets page unticked, the button is greyed and its tooltip says
+  why. In the **Client view** it is not offered.
 
 <a id="blender-editors"></a>
 ### Blender's Outliner and Properties (hidden)
@@ -1349,19 +1373,75 @@ your work.
 2. **Up axis**: **Z up** for most files. **Y up** when the model comes in lying on its back. You can still
    change it after the import, per model (below).
 3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
-4. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
+4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
+   (the choices above are its starting values). Check them and click **Continue** (see
+   [Import settings](#import-settings) below).
+5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
 The box under the button then shows the model: its parts (placed, and how many different), its
 triangles and how long the import took. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
 
+<a id="import-settings"></a>
+### Import settings – painted, bare and partly painted parts
+
+<img class="panel" src="img/window_import_settings.png" alt="Import settings: the colours of a file, each Paint or Material">
+
+After you pick (or drop) a STEP file, a small window shows how it will come in, **before** the file is read. Nothing
+is imported until you click **Continue**; **Cancel** (or <kbd>Esc</kbd> with the mouse over the window) imports
+nothing. <kbd>Enter</kbd> over the window is **Continue**. **Update to new revision…** and **Import again** open it
+too, filled with that model's own choices.
+
+- **Finish**: **Keep CAD paint** (the default) brings parts and faces that are painted in the CAD file in painted in
+  their colour, and bare parts as their material. **CAD material only** brings every part in as its CAD material and
+  leaves the CAD paint out (parts without a material in the file keep their colour: they have nothing else).
+- **Paint look**: the look the painted colours get, in their CAD colour – **Paint, satin** unless you pick gloss,
+  matte, powder coat or painted cast iron.
+- **Colours in this file**: one row per colour, the most used first, with its colour in words (a close RAL colour by
+  its name; hold the mouse over it for the CAD file's colour code) and **Paint** or **Material**. Click a row to see how many parts
+  and faces have it and why it got its default; **Look of this colour** picks a look for every part and face of that
+  colour – one of the paints (it keeps the CAD colour) or any material of the library, your own materials included.
+  More than 8 colours: the list scrolls. While a big file is still being read the window says **Reading the file…**;
+  **Continue** works already – every colour then gets its default.
+- **Welds**: on, weld beads in the file become welds you can paint and list (3 Looks > Welds); off, they are left out
+  – as welds and as parts. The line under it says how many parts are named as welds; beads without such a name are
+  found by their shape while importing.
+- **Detail** and **Up axis**: as described above; they stay the starting values for the next import.
+
+**How the colours get their default.** Inventor writes no appearance names, only colours: a bare part carries the
+colour its material has in Inventor (S355J2: a light grey, #DFE0DB), a painted part its paint's colour, and a part
+with painted faces keeps its material's colour on the rest. So, for every colour:
+
+| The colour is on … | Default |
+|---|---|
+| single faces, different from the rest of the part | **Paint** – exactly those faces |
+| a whole part, and it is not its material's own colour | **Paint** (a part painted as a whole) |
+| a part in an assembly, set there (a component's appearance) | **Paint** |
+| a part, and it is its material's own colour (bare steel, stainless, aluminium, cast iron, brass, copper) | **Material** |
+| a part named with a paint appearance (Fusion: "Paint - Enamel Glossy …") | **Paint** |
+| a part named with a metal, plastic or rubber appearance (Fusion: "Steel - Satin") | **Material** – the name wins |
+| a plastic or rubber part | **Material** – its own look in its colour |
+| a part without a material in the file (most supplier files) | as before: its name decides first (a cylinder's rod stays chrome), else its colour |
+
+A light-grey paint (RAL 7035) and bare steel are told apart by the exact colour, never by "light grey". A face that is
+a material's own colour on a painted part – a machined bore – comes in bare. Each paint colour has **one group** in
+3 Looks (**Colour #…**), however its parts got it; switch it to another look there as usual. Fastener rules and your
+own rules still come first. For a part with a material the CAD paint goes before the part types – a painted tube of a
+weldment is paint like the rest, not a shaft; a part without a material is sorted by its name first, as before. A
+colour whose parts are all cast iron gets **Cast iron, painted** while the Paint look is left at **Paint, satin**.
+
+**A model imported before this version** keeps its looks: it has no import settings. To give it the CAD file's paint:
+**Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**
+first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
+is named in the update report.
+
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
 3D view or the Outliner does exactly what **Import STEP…** does: the side panel opens on **1 Import** (also when
-another section's tab was chosen or the side panel was hidden), the **Detail** and **Up axis** chosen there are used,
-the progress bar with <kbd>Esc</kbd> to cancel shows, then the model's box and the same message; one
-<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
+another section's tab was chosen or the side panel was hidden), a STEP file's **Import settings** come first
+(starting with the **Detail** and **Up axis** chosen there), then the progress bar with <kbd>Esc</kbd> to cancel,
+the model's box and the same message; one <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
 the panel says so – drop the others one at a time once it is in.
 
 <a id="up-axis-after-import"></a>
@@ -3552,7 +3632,7 @@ Good to know:
 - Joints that follow another joint (couplings, tables, cylinders, mechanisms) move with it and are never a row.
 - A joint may be in several lead motions: the last one moved wins (above).
 - On a **built** animation a slider would be put back by the animation's keys at the next frame: moving one (also ▶
-  and Back to start) takes the Build off first and says so ("Moving a lead motion took the built animation off").
+  and Back to start) takes the Build off first and says so ("The animation was taken off because a lead motion moved the model").
   Build & play again to play the animation.
 - Saved with the project, in backups and Save as. A **model update** keeps them; a renamed joint is followed, a joint
   that is gone leaves its row marked **missing** in red (the rest still works).
@@ -4836,8 +4916,9 @@ photos it wants. Fresing Render bakes the light of every moment with Cycles – 
 lamps that are on, the snow of that season – and saves it all in one **bake package**. House Planner opens that
 package and shows the baked light at once, also on a phone, and switching between the moments is instant.
 
-The example below is the made-up sample house that comes with the app (`sample-house.hpscene` in the app's data
-folder): two storeys, a stair, a window, a table under a ceiling lamp, a terrace, four moments in summer and winter.
+The example below is the made-up example house that comes with the app (`example-house.hpscene` in the app's data
+folder): three storeys, a gable roof with windows and doors, furnished rooms, a terrace and a planted garden, six
+moments in summer and winter. (The small brick-box `sample-house.hpscene` is kept for the tests.)
 
 1. In House Planner: **Export to Fresing Render**. It saves a `.hpscene` file.
 2. In Fresing Render: **File > Import House Planner scene…** (in Full access: File > Import > House Planner scene
@@ -4981,13 +5062,22 @@ warnings ("Build put back from the start scene 'Overview': Vessel speed 6 kn →
    1:1, Social story 9:16, Web banner 3:1), for print (Brochure A4, Flyer A5, Poster A3 and A2, US
    Letter) or **Custom size**.
 2. **Size** for screen formats; **Resolution** (150 or 300 dpi) and **Bleed** for print; and
-   **Orientation**. The line under it shows the size in pixels.
+   **Orientation**. The line under it shows the size in pixels – the size that is saved: at **Draft** it says
+   "1920 × 1080 px – Draft saves half: 960 × 540".
 3. **Quality**: **Draft** (quick check, half size), **Preview**, **Final** (clean) or **Best** (very
    clean, slow).
 4. **Live preview** (top left, on the [left panel](#left-panel)) shows real materials and light in the view; click
    again to switch it off. Use it to judge light and colours before you render.
-5. **Render image**. A render window shows the picture building up; it is saved by itself. **Open**
-   and **Show in folder** appear under the button.
+5. **Render image**. A render window shows the picture building up; it is saved by itself. The line under the button
+   – and the right end of the bar at the bottom of the window – says how long it still takes ("about 6 min left")
+   once the first samples are done. **Open** and **Show in folder** appear under the button. When a project is not
+   saved yet the line says "Saved to Pictures\Fresing Render (the project is not saved yet)".
+
+**Stop a picture:** press **Esc** with the mouse over the picture, or click the **✕** beside
+"Rendering… n %" at the bottom of the window. The line then says "Stopped – nothing saved": a stopped picture is never
+saved as if it were done. The app takes clicks again at once. **Make > Picture** says before you start what you get
+and how long it should take ("Final, 1920 × 1080 – about 6 min (from your last picture)"; the time shows once this PC
+has rendered a picture), with **Draft first look** for a quick half-size picture first.
 
 **Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
 files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the
@@ -6417,12 +6507,51 @@ against the real crane or ground: the lift must be checked and approved by a com
 The rings, the zone and the footprint are drawn in the 3D view only – never in a render; untick any of them. They
 show where the Lifting plan's load shows.
 
-**Plan sheet…** writes one page to the project's outputs folder and opens it in your browser to print (A4
-landscape): the **plan view** to scale – the exclusion zone, the reach rings, the footprint coloured at the ground
-check's worst moment, the load's path from the pick to the set-down –, the **range diagram** – the hook's highest
-point over the radius as the boom luffs, the chart's capacity at each row, the reach lines and the path –, and the
-**table of every check** with its worst value, limit and frame. After **Check along the path** it shows the whole
-path; before, the pose shown. Its notes say that it is a planning aid and where the default numbers come from.
+The rings, the zone and the footprint – and, with **Outlines from above** ticked, the crane's outline seen from
+above (carrier, outriggers, superstructure, counterweight, boom, hook block) and the outlines of the obstacles near the
+lift, as the plan view of the printed plan draws them – are on the ground of the 3D view.
+
+The plan to print and the drawings for CAD are in **Plan and drawings**, the next panel.
+
+<a id="lifting-plan"></a>
+### Plan and drawings: the printed lift plan (PDF) and the 2D drawings (DXF)
+
+<img class="panel" src="img/panel_8_lifting_plan.png" alt="Plan and drawings: the steps, A4 or A3, Plan sheet (PDF), Drawings (DXF)">
+
+8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
+
+- **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
+  lift's data (crane, chart, load, rigging, clearance needed, ground), the **3D picture** – the project's last
+  **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
+  frame, the **steps** in one table (radius, hook and tip height, tail swing, crane use, clearance, the most loaded
+  pad) and the notes. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
+  plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
+  the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
+  spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
+  "(3D)" where the view shows the gap at a slant), the exclusion zone, the reach rings and the hook's path; under the
+  views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
+  lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and a free **Checked by**
+  box to sign. A SAMPLE chart prints its mark on every page.
+- **Paper: A4 / A3** – landscape; each view picks the largest standard scale (1:100, 1:200, 1:250, 1:500 …) that
+  fits.
+- **Drawings (DXF)…** writes the same views as DXF files (AutoCAD R12, the oldest DXF every CAD program reads – it
+  opens in Autodesk Inventor, AutoCAD, DWG TrueView and LibreCAD) into a folder "<project> – lift drawings": a plan
+  view and a side view per step, **in mm**, the plan's 0, 0 on the slew axis, the side view's on the slew axis at the
+  ground. Layers: **CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS**, **PATH** (the hook's path, the reach rings) and
+  **NOTES** (labels, the ground line, the north arrow). The dimensions are lines and text, so they look the same in
+  every program. A new export replaces the earlier export's drawings in that folder and nothing else.
+
+**The steps.** After **Check along the path** (Lift path & checks) the plan has one page per step: the **pick**, then
+the end of every step of the path's animation – the proposed steps (hoist clear, slew, luff / telescope, lower; the
+pieces of one luff count as one step), or the steps of your own animation. Before the check, or when the path changed
+since, it draws the **pose shown** only, and page 1 says so.
+
+The drawings are made from the model each time – nothing of them is kept in the project. The outlines are the parts as
+seen from above and from the side, one per joint (a boom section, the counterweight …).
+
+<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid, measured, with the title block">
+
+<img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
 <a id="lifting-own-crane"></a>
 ### Set up your own crane

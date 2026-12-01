@@ -98,6 +98,8 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
+**Merged by 0464 in 0.2.306 (batch 3).**
+
 **Chat / date:** worker, Claude Code on the web, 30 Nov 2026.
 
 **What changed:**

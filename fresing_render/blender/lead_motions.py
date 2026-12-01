@@ -166,14 +166,16 @@ def apply(scene, lm, pct: float | None = None, refresh: bool | None = None) -> i
     return n
 
 
-BUILT_OFF = ("Moving a lead motion took the built animation off (its keys would put the joints back at the next "
-             "frame): Build again to play it")
+BUILT_OFF = "The animation was taken off because a lead motion moved the model. Press Build & play to play it again."
 BUILT_OFF_LOCKED = ("A lead motion is moving the model: the animation was set aside and comes back at Back to start")
 REBUILD = "fr_lead_rebuild"            # on the scene: the Client view set a Build aside for a lead motion (task 0389)
 
 
 def set_aside(scene) -> bool:
     """Task 0389 (hunt 9 row 5): a Build set aside by a lead motion in the Client view, to come back at Back to start."""
+    from . import animation
+    if scene.get(REBUILD) and animation.has_keys(scene):
+        return False                       # built again since (task 0423): the flag is old
     return bool(scene.get(REBUILD))
 
 
@@ -182,6 +184,8 @@ def took_off(scene, moves: bool) -> bool:
     does (bug hunt 0328 row 8: the boom moved, then snapped back at the next frame while the slider still said
     100 %). Says so in the scene's last message. Returns True when it took the Build off."""
     from . import animation
+    if scene.get(REBUILD) and animation.has_keys(scene):
+        del scene[REBUILD]                 # task 0423: built again since – never keep a stale flag in the file
     if not moves or not animation.has_keys(scene):
         return False
     animation.clear_keys(scene)

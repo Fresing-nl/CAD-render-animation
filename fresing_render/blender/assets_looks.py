@@ -9,12 +9,24 @@ changes a stamp, ``LOOK_VERSION`` or a load handler: a project keeps its looks u
 * ``group(full_id)`` – the pack's node group for ``full_id`` or None.
 * ``through(b, grp, color, x, y)`` – put a material-style group into the material that is being built: ``Colour`` in
   (what the code look worked out), ``(Colour, Metallic, Roughness, Normal)`` sockets out.
+
+**"Use the new Fresing looks" in a code project (task 0359).** ``register()`` gives 0355's update engine
+(``assets.changes`` / ``assets.apply``) what a project made with the code looks would change, and how:
+
+* kind ``effect`` – **groups** whose look asks the pack for an id the pack has (today the marine looks; 0360 adds its
+  ids to ``GROUP_IDS``): one ``Change`` per group, its text the group's name. ``apply`` builds the group's material
+  again from the group's own settings (material, colour, wear, finish, rust, Adjust) – nothing of the group changes.
+* kind ``light`` – the **world**'s light picture (``light:<kind>``, task 0361) when the pack has it: the world is made
+  again from the scene's settings (``world.apply``), so it takes the pack's picture under the same name.
+
+Both make the project's source ``pack`` first (the looks then ask the pack); ``apply`` writes it again at its end.
 """
 
 from __future__ import annotations
 
 import bpy
 
+from ..core import assets_keep as K
 from ..core import assets_small as core
 from . import assets
 
@@ -76,3 +88,131 @@ def through(b, grp, color, x: float = 0.0, y: float = 0.0, name: str = ""):
 
 def forget() -> None:
     _ONCE.clear()
+
+
+# ---------------------------------------------------------------------------
+# "Use the new Fresing looks" in a code project (task 0359)
+# ---------------------------------------------------------------------------
+
+def _marine_ids(g) -> list:
+    from ..core import materials_lib
+    try:
+        spec = materials_lib.get(g.material)
+    except Exception:  # noqa: BLE001 - an unknown material id: nothing of the pack
+        return []
+    m = spec.get("marine") if isinstance(spec, dict) else None
+    if not m:
+        return []
+    code = core.MARINE.get(str(m.get("kind", "GROWTH")).upper())
+    return [f"material:{code}"] if code else []
+
+
+#: functions group -> [pack ids its look asks for]; 0360 adds its own (``material:<id>``, ``finish:<id>``)
+GROUP_IDS: list = [_marine_ids]
+
+
+def group_ids(g) -> list:
+    out = []
+    for f in GROUP_IDS:
+        try:
+            out += [x for x in f(g) if x not in out]
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render (assets): group ids –", exc)
+    return out
+
+
+def _uses_pack(mat, ids) -> bool:
+    nt = getattr(mat, "node_tree", None)
+    if nt is None:
+        return False
+    for n in nt.nodes:
+        tree = getattr(n, "node_tree", None)
+        if tree is not None and assets.stamp_of(tree).get("id") in ids:
+            return True
+    return False
+
+
+def _groups(scene, reg) -> list:
+    """(group, its pack ids the pack has) of every group whose material does not show the pack's look yet."""
+    from . import materials
+    s = getattr(scene, "fresing", None)
+    out = []
+    for g in (s.groups if s is not None else ()):
+        if g.material == "blender_material":
+            continue
+        ids = [x for x in group_ids(g) if reg.has(x)]
+        mat = bpy.data.materials.get(materials.material_name(g.name))
+        if ids and mat is not None and mat.users and not _uses_pack(mat, ids):     # (a group with no parts: nothing shows it)
+            out.append((g, ids))
+    return out
+
+
+def _group_changes(scene, reg) -> list:
+    return [K.Change(ids[0], "effect", "code", "", reg.version, g.name) for g, ids in _groups(scene, reg)]
+
+
+def _to_pack(scene, reg) -> None:
+    """The project's source ``pack`` before the looks are made again (they ask the pack then)."""
+    assets._set_source(K.PACK, reg.version)
+
+
+def _group_apply(scene, reg) -> list:
+    from . import look_adjust, materials
+    todo = _groups(scene, reg)
+    if not todo:
+        return []
+    _to_pack(scene, reg)
+    done = []
+    for g, ids in todo:
+        mat = bpy.data.materials.get(materials.material_name(g.name))
+        materials.build_nodes(mat, g.material, g.color, g.wear, finish=materials.group_finish(g), rust=g.rust,
+                              adjust=look_adjust.group_key(g))
+        if _uses_pack(mat, ids):
+            done += ids
+    return done
+
+
+def _light_images(scene) -> list:
+    """(image, light kind) of the world's code light pictures (task 0017's names) that the world uses now."""
+    from . import world
+    names = {v[0]: k for k, v in world.LOOK_IMAGES.items()}
+    names[world.STUDIO_IMAGE] = "STUDIO"
+    w = getattr(scene, "world", None)
+    nt = getattr(w, "node_tree", None)
+    out = []
+    for n in (nt.nodes if nt is not None else ()):
+        img = getattr(n, "image", None)
+        if img is not None and img.name in names and not assets.stamp_of(img) and (img, names[img.name]) not in out:
+            out.append((img, names[img.name]))
+    return out
+
+
+def _light_changes(scene, reg) -> list:
+    return [K.Change("light:" + kind, "light", "code", "", reg.version,
+                     img.name[3:] if img.name.startswith("FR ") else img.name)
+            for img, kind in _light_images(scene) if reg.has("light:" + kind)]
+
+
+def _light_apply(scene, reg) -> list:
+    from . import world
+    todo = _light_changes(scene, reg)
+    if not todo:
+        return []
+    _to_pack(scene, reg)
+    world.apply(scene, scene.fresing)
+    nt = scene.world.node_tree if scene.world is not None else None
+    have = {assets.stamp_of(getattr(n, "image", None)).get("id") for n in (nt.nodes if nt is not None else ())
+            if getattr(n, "image", None) is not None}
+    return [c.id for c in todo if c.id in have]
+
+
+def register() -> None:
+    assets.register_kind("effect", code_changes=_group_changes, code_apply=_group_apply)
+    assets.register_kind("light", code_changes=_light_changes, code_apply=_light_apply)
+
+
+def unregister() -> None:
+    for kind in ("effect", "light"):
+        h = assets.HOOKS.get(kind)
+        if h is not None and h.code_changes in (_group_changes, _light_changes):
+            assets.unregister_kind(kind)

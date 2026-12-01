@@ -79,24 +79,41 @@ report).
 
 **Chat / date:** Claude Code on the web (worker), 30 Nov 2026. No subagents.
 
-**Batches so far**
+**Done – all 6 batches merged, one release each.** **Batches** (0413 and 0442 came back green after their paste lines and went in batch 5; 0412 is batch 6)
 
 | Batch | Tasks | Full run | Catch-up | Release | Minutes (push → main) |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0433, 0408, 0410, 0420, 0426, 0399, 0437 | 46437363390 green (204 min at 2–4 jobs at once; 1 re-run of the known flake) | 46505775710 green (full: main brought 0425's `props.py`; 32 min) | 0.2.303, docs run 46511559139 | ~6 h (most of it waiting: runners, then 0425's and 0432's own claims) |
 | 2 | 0358, 0381a, 0427, 0431, 0430 | 46481893248 green | 46511800890 green (full, see 3.; 30 min) | 0.2.304, docs run 46517649279 | ~2.5 h (full run while batch 1 waited for the claim) |
+| 3 | 0423, 0429, 0444 | 46517597209 green (1 re-run of the flake) | 46534153810 green (full: main brought 0340; 28 min) | 0.2.306 | ~3 h (0340 took 0.2.305 between) |
+| 4 | 0359 | 46535874364 green (223 min at work-in-progress width) | 46566057821 green (catch-up, 17 jobs, 33 min) | 0.2.307, reuse run 46570218379 | ~4.5 h |
+| 5 | 0413, 0442 (back from their sessions) | 46557684517 green (39 min) | 46570410709 green (catch-up, 16 jobs, 29 min) | 0.2.308 | ~3 h (full run while batch 4 ran) |
+| 6 | 0412 (back from its session) | 46571924019 green (32 min) | 46575996110 green (catch-up, 16 jobs, 24 min) | 0.2.309 | ~2.5 h (full run while batch 5 ran) |
 
 **What I settled** (counts and marks only, no code of a task): `tests/data/compat/fields.json` – FRCnc.spindle_runup
 (choice), fr_runup_v (derived), fr_learn_more (name), fr_sht (derived) – 0433 / 0420 / 0432 branched before 0416a's
 list; `MIN_LINES_FULL` 175 (batch 2) and 176 (batch 3); `MIN_CHECKS` keeps main's `projectlock` 19 and 0444's new
 `renderstop` 27; the test tour sets on the test mill's new STEP (0399) `changed="0.2.303"`, `crane` `changed="0.2.304"`.
 `tools/ci_precheck.py` in batch 2 keeps both sides: 0358's `check_pin` and the fix below (lead's note).
+Batch 3's merge of main (0340): `tools/ci_real_app.py` GROUPS keeps 0340's `importsettings` and 0444's `renderstop`;
+**`tests/test_learning.py` `test_new_since_lists_only_teachable_functions_that_came_after`: both tasks had replaced the
+same assertion for the same reason (a first-version function improved later) – I kept both sides' assertions** (strictly
+an edited line on both sides; both hold, 23 passed). Stamps: 0444's function `changed=` and PC-check line → 0.2.306;
+**0358's three `since="0.2.295"` (function, PC-check line, tour stop) → 0.2.304** (its report's note: the train had not
+raised them, so What's new missed the pack update for 0.2.295–0.2.303 users). 0444's report is empty (What changed);
+the CHANGELOG paragraph is from its commits and brief.
 
 **1. One fix outside the brief (CI tool, flagged for the lead):** the first batch push's precheck ran past its 10-min
 limit (run 46434454320): `full_run_warnings` → `catchup_decision` → `stamps_only` compared the merged tasks' big changed
 files (the test STEP files) with `difflib`, which is quadratic. `stamps_only` now pairs the lines by their place (a
 stamp adds or takes no line: same answer, linear); `tests/test_ci_precheck_0464.py`. Batch precheck: hang → 0.8 min.
 Without it every batch push would hang.
+
+Batch 4: 0359's merge on main (0340, 0444) – both sides added: `form_window.py` WINDOWS (0340's `import_settings`, 0359's
+`assets_use_new`), the guide (0358's pack sections, 0359's "Use the new Fresing looks"), counts (178 / 135 / tour 135,
+`uselooks` 21); 0359's three `since="0.2.299"` → 0.2.307. Batch 5: 0413's `house` set and stop `changed=` → 0.2.308.
+Batches 4 and 5 were built on the previous batch's `[full run]` commit while `main` brought no code: their catch-ups
+were real catch-ups (16–17 jobs), unlike batch 2's.
 
 **2. Left the train / not taken:**
 - **0425, 0432, 0438** merged by their own sessions (they took the claim themselves; 0438 with no version).
@@ -119,4 +136,14 @@ Without it every batch push would hang.
 catch-up check took the older one, counted batch N's shared files as "main brought" and ran a full catch-up (batch 2).
 Batch 3 is built on batch 2's catch-up commit instead. `test_update_reuse[weldment]` (decal 4 vs 2) failed twice today on
 GitHub (batch 1, 0432's catch-up) and passes locally (7/7) – the flake named in 0295 / 0357 / 0426: worth its own task.
+Batch 6: 0412's counts settled (179 / 136 / tour 136); its stamps (two function entries, `lifting.plan`, the tour stop,
+the `lifting` set) → 0.2.309 (its report's open point 7); a TASKS.md-only conflict with main kept main's rows.
+
+**Done-when check:** every task green at the start (0433, 0358, 0425, 0437, 0408, 0431, 0426, 0432, 0410, 0413, 0427,
+0420, 0381a, 0399, 0412) is on main – 0425 and 0432 by their own sessions, the rest by the train; of the later ones
+0444, 0430, 0423, 0429, 0359, 0442 by the train, 0438 by its own session. Runs: 6 `[full run]`s + 6 catch-ups (2 of them
+full), 3 re-runs of the flake; 1 precheck hang (the fix above).
+
+**For the owner:** the integration branches `train/0464-batch-1` … `-6` can be deleted on github.com (Code → branches);
+everything on them is on main.
 

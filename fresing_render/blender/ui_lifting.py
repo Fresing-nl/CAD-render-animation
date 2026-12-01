@@ -667,7 +667,8 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
                                 "else in the project – checked now and along the path",
                                 "On the ground: the reach rings, the exclusion zone and the outrigger mats or tracks "
                                 "coloured by the ground pressure",
-                                "Plan sheet: the plan view, the range diagram and the checks on one page to print"],
+                                "Outlines: the crane and the obstacles near it seen from above, as the plan view draws "
+                                "them"],
               key="fr_how_lifting_zones", used=bool(L.path_result))
         gap(layout)
         col = split_props(layout)
@@ -683,6 +684,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         col.prop(L, "show_reach")
         col.prop(L, "show_zone")
         col.prop(L, "show_footprint")
+        col.prop(L, "show_outlines")
         col = split_props(layout)
         col.prop(L, "zone_margin", text="Zone margin")
         d = LZ.live_view(scene)
@@ -697,9 +699,73 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
                                                if worst.get("use") is not None else " – enter the allowable pressure "
                                                "under Lift path & checks"),
                      icon=STATUS_ICON[worst["status"]], alert=worst["status"] == core.RED)
+        hint(layout, context, "The plan to print and the DXF drawings: Plan and drawings, below.")
+
+
+class FRESING_PT_lifting_plan(_Panel, bpy.types.Panel):
+    """Task 0412: the printed lift plan (PDF) and the 2D drawings (DXF)."""
+    bl_label = "Plan and drawings"
+    bl_parent_id = "FRESING_PT_lifting"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    @classmethod
+    def poll(cls, context):
+        return _ok(context)
+
+    def draw_header(self, context):
+        self.layout.label(icon="DOCUMENTS")
+
+    def draw_header_preset(self, context):
+        from .ops_lifting_plan import LAST
+        if lifting.active_crane(context.scene) is None:
+            header_status(self.layout, "no crane")
+        elif LAST["pdf"] or LAST["dxf"]:
+            header_status(self.layout, " + ".join(x for x, k in (("PDF", "pdf"), ("DXF", "dxf")) if LAST[k]),
+                          icon="CHECKMARK")
+        else:
+            header_status(self.layout, "not written")
+
+    def draw(self, context):
+        from . import lifting_path as LP
+        from .ops_lifting_plan import LAST
+        layout = self.layout
+        scene = context.scene
+        L = scene.fresing.lifting
+        crane = lifting.active_crane(scene)
+        if crane is None:
+            missing(layout, context, "No crane yet: place one under Equipment.")
+            return
+        steps(layout, context, ["Check along the path first (Lift path & checks): then every step gets its own page "
+                                "and drawings – else the pose shown",
+                                "Plan sheet (PDF): the lift's data, the checks, the steps, and for each step a plan "
+                                "view and a side view to scale, measured, with a title block to sign",
+                                "Drawings (DXF): the same views as DXF files for Inventor, AutoCAD or LibreCAD, in mm",
+                                "Render image (Make) first to put a 3D picture on the plan's first page"],
+              key="fr_how_lifting_plan", used=bool(LAST["pdf"] or LAST["dxf"]))
         gap(layout)
-        big(layout, "fresing.lifting_plan_sheet", "Plan sheet…", icon="DOCUMENTS")
-        hint(layout, context, "Checked along the path: the sheet shows the whole path; else the pose shown.")
+        r = LP.result(scene)
+        a = LP.path_anim(scene)
+        if r is not None and not LP.stale(scene) and a is not None and scene.fresing.anim_baked == a.name:
+            wrap(layout, context, f"Steps: the pick and each step of '{a.name}', one page each.", icon="INFO")
+        else:
+            wrap(layout, context, "Steps: the pose shown only – Check along the path for one page per step.",
+                 icon="INFO")
+        row = layout.row(align=True)
+        row.prop(L, "sheet_paper", expand=True)
+        gap(layout)
+        big(layout, "fresing.lifting_plan_sheet", "Plan sheet (PDF)…", icon="DOCUMENTS")
+        big(layout, "fresing.lifting_plan_dxf", "Drawings (DXF)…", icon="FILE_BLANK")
+        s = scene.fresing
+        pic = getattr(s, "last_render", "")
+        hint(layout, context, f"3D picture: {os.path.basename(pic)} (the last Render image)." if pic and
+             os.path.exists(pic) else "3D picture: none yet – Render image (Make) puts one on page 1.")
+        if LAST["pdf"] and os.path.exists(LAST["pdf"]):
+            row = layout.row(align=True)
+            row.operator("fresing.open_file", text="Open the PDF", icon="FILE").path = LAST["pdf"]
+            row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = LAST["pdf"]
+        if LAST["dxf"] and os.path.isdir(LAST["dxf"]):
+            layout.operator("fresing.show_in_folder", text="Show the DXF folder",
+                            icon="FILE_FOLDER").path = LAST["dxf"]
 
 
 P_RANK = {core.OK: 0, core.NOT_CHECKED: 1, core.AMBER: 2, core.RED: 3}
@@ -736,7 +802,7 @@ def _draw_rows(layout, context, rows, go: bool, stale: bool = False):
 
 
 CLASSES = (FRESING_PT_lifting, FRESING_PT_lifting_equipment, FRESING_PT_lifting_load, FRESING_PT_lifting_rigging,
-           FRESING_PT_lifting_hook, FRESING_PT_lifting_path, FRESING_PT_lifting_zones)
+           FRESING_PT_lifting_hook, FRESING_PT_lifting_path, FRESING_PT_lifting_zones, FRESING_PT_lifting_plan)
 
 
 def unregister_previews():

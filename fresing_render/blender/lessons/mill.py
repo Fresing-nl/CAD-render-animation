@@ -171,7 +171,8 @@ MILL = lesson(Lesson(
     [
         Step("import.step", "Import the model",
              "Import STEP… read the test mill: a table, a head, an end mill and a steel block, all standing still.",
-             more="Draft is quick for trying things; Normal for pictures.",
+             more="After you pick the file its import settings show – each colour as paint or material; Continue "
+                  "reads it. Draft is quick for trying things; Normal for pictures.",
              do=import_model("mill"), done=lambda sc: sc.fresing.model_count > 0),
         Step("looks.light_look", "Pick a light look",
              "Product studio sets the background, the light and the floor in one click.",

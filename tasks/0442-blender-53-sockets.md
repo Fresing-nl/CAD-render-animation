@@ -37,3 +37,14 @@ on 5.2.3: same pictures, no saved-data change.
 `materials.py`'s line 209, but update your branch to `main` before the claim if 0340 has merged.
 
 ## Report (filled in by the chat that did the task)
+
+**Merged by 0464 in 0.2.308 (batch 5).**
+
+**Changed:** the six Vector Transform places pick `inputs["Vector"]`: `weather_look.py`, `marine_looks.py` (2),
+`materials.py`, `toolmarks.py`, `finishes.py` (after 0432, 0.2.302). New `tests/test_node_sockets.py` (constant
+`MOVED_NODES`, source 0417): fails on a number-picked input of Vector Transform, Principled BSDF (from no. 20) or Glass
+(from no. 2); it checks that its scan flags a bad line. Nothing visible changes.
+**Tested (5.2.3):** `test_node_sockets`, `test_finishes`, `test_weather`, `test_marine_looks`, `test_materials_look`,
+`test_toolmarks` – all pass. **Not done:** the second venv with `bpy 5.3.0` was not made – the 5.2.3 run is the release
+check. **Runs:** one lane run red (the test found the finishes.py place, held for 0432 – by design), then one full run
+(46529933182) green, 107.8 min. No version claim by this task (the merge train, 0464, takes it).

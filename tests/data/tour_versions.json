@@ -43,8 +43,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.304",
-   "fp": "32dc13cbd2796f80"
+   "changed": "0.2.307",
+   "fp": "c131618665331f35"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -103,8 +103,8 @@
   },
   "house": {
    "added": "0.2.92",
-   "changed": "0.2.270",
-   "fp": "6b10dc8633f4dcfe"
+   "changed": "0.2.308",
+   "fp": "c95e9eefd5fc3559"
   },
   "import": {
    "added": "0.2.218",
@@ -113,8 +113,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.301",
-   "fp": "4e8faba89fc39fc6"
+   "changed": "0.2.309",
+   "fp": "e2026b92df4f71e0"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -185,6 +185,11 @@
    "added": "0.2.132",
    "changed": "0.2.303",
    "fp": "4a852a1354ade0c0"
+  },
+  "painted": {
+   "added": "0.2.305",
+   "changed": "0.2.305",
+   "fp": "6cbb20d35eeb93b0"
   },
   "people": {
    "added": "0.2.128",

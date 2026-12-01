@@ -104,7 +104,9 @@ def test_the_project_made_now_opens_the_same(made, tmp_path):
     assert sorted(made["files"]) == sorted(maker.COMPAT_SETS)
     for path in made["files"].values():
         size = os.path.getsize(path)
-        assert size < 1.2e6, f"{os.path.basename(path)} is {size // 1024} KB: keep a test project small"
+        # task 0413: the house set holds the 5.9 MB example house (3.1 MB compressed) – the one allowed big project
+        limit = 4e6 if os.path.basename(path) == "house.blend" else 1.2e6
+        assert size < limit, f"{os.path.basename(path)} is {size // 1024} KB: keep a test project small"
         assert os.path.isfile(path[:-len(".blend")] + ".png")
     with open(os.path.join(folder, "summary.json"), encoding="utf-8") as fh:
         kept = json.load(fh)
