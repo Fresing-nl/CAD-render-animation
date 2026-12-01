@@ -5732,7 +5732,7 @@ stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "of the one below and rides up over it where they cross: the outer layers show a gentle ripple, no wire sinks "
      "into another; the wire eases off the drum towards its sheave without a kink.",
      where="4 Motion > Drums and carousels", animation=SPOOL_ANIM, play=True, since="0.2.85", check=_check_spool,
-     auto="clip", changed="0.2.NN")
+     auto="clip", changed="0.2.230")
 stop("tracks", MOTION, "tracks", "Tensioner tracks and a belt",
      "Front, the tensioner: the cable runs through at 15 m/min and the pads of both tracks run round their sprockets "
      "with it – the pads that hold the cable move exactly as fast as the cable. The top track lifts 150 mm (its pads "
