@@ -38,14 +38,22 @@ def building() -> dict:
     return data
 
 
+# task 0447 (B3 row 8): the test tour's words (OK / Problem, marks, Note…, Copy results) show only when the hub was
+# opened from Help > test tour; a learner who opens it from the Fresing menu or the Learn window sees View / Next.
+TEST = {"on": False}
+
+
+def test_mode() -> bool:
+    return bool(TEST["on"])
+
+
 def progress_text() -> str:
+    """The one line of progress – the card, the status bar, the Fresing menu and the set-up all show it."""
     data = building()
     if not data or not data.get("running"):
         return ""
-    total = data.get("total") or len(tour.SETS)
-    done = min(int(data.get("done", 0)) + 1, total)
-    step = data.get("step", "")
-    return f"Making the Learning hub: project {done} of {total}" + (f" ({step})" if step else "") + " …"
+    from . import hub_progress
+    return hub_progress.line(data)
 
 
 # ---------------------------------------------------------------------------
@@ -215,6 +223,7 @@ class FRESING_OT_tour_open(bpy.types.Operator):
     bl_label = "Open the Learning hub"
 
     filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+    test: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)      # task 0447: opened from Help > test tour
 
     def invoke(self, context, event):
         if bpy.data.is_dirty and not tour.is_tour(context.scene):
@@ -228,6 +237,7 @@ class FRESING_OT_tour_open(bpy.types.Operator):
         if not path or not os.path.isfile(path):
             self.report({"ERROR"}, "No Learning hub for this version: Help > Make the Learning hub… first")
             return {"CANCELLED"}
+        TEST["on"] = bool(self.test)
         bpy.ops.wm.open_mainfile(filepath=path)
         return {"FINISHED"}
 
@@ -493,7 +503,7 @@ def draw_help(layout) -> None:
     else:
         layout.operator(FRESING_OT_tour_make.bl_idname, icon="VIEW_CAMERA")
     if tour.ready_path(tour.default_folder(), _version()):
-        layout.operator(FRESING_OT_tour_open.bl_idname, icon="FILE_BLEND")
+        layout.operator(FRESING_OT_tour_open.bl_idname, icon="FILE_BLEND").test = True
 
 
 class FRESING_OT_tour_take(bpy.types.Operator):

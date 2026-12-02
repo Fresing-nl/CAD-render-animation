@@ -58,6 +58,9 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
         self.layout.label(icon="VIEW_CAMERA")
 
     def draw_header_preset(self, context):
+        from . import ops_tour
+        if not ops_tour.test_mode():              # a learner has no marks to count (task 0447)
+            return
         folder, version = tour.tour_of_file(context.scene)
         rows = tour.load_results(folder, version)["stops"] if folder else {}
         done = sum(1 for s in tour.STOPS if rows.get(s.id, {}).get("state"))
@@ -73,7 +76,13 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
         data = tour.load_results(folder, version)
         rows = data["stops"]
         current = tour.find(data.get("current", "")) or tour.STOPS[0]
-        ui.wrap(layout, context, f"Learning hub {version}: pick a stop, press Go, look, then OK or Problem.")
+        from . import ops_tour
+        testing = ops_tour.test_mode()            # task 0447: the test tour's words only in a test tour
+        if testing:
+            ui.wrap(layout, context, f"Learning hub {version}: pick a stop, press Go, look, then OK or Problem.")
+        else:
+            ui.wrap(layout, context, "Learning hub: pick a stop and press Go to see it on a sample model, then Next "
+                                     "for the one after it.")
         since = _since()
         made = tour.made_sets(folder, version)
         if len(made) < len(tour.SETS):            # task 0199: a tour of only the new and changed test models
@@ -87,6 +96,8 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
             if sets:
                 ui.wrap(layout, context, f"New or changed since {since}: " + ", ".join(ts.title for ts in sets) + ".",
                         icon="ADD")
+        # task 0447 (B5 row 11): Go sits above the long list, for the stop that is picked
+        ui.primary(layout, "fresing.tour_go", f"Go: {current.number}. {current.title}", "PLAY").stop = current.id
         start_group = current.group
         if not data.get("current"):           # task 0276: nothing picked yet – the chapter of the user's work first
             from . import first_setup
@@ -127,20 +138,22 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
         ui.wrap(box, context, st.see, inset=12)
         if st.where:
             ui.wrap(box, context, f"Where: {st.where}", inset=12)
-        ui.primary(box, "fresing.tour_go", "Go", "PLAY").stop = st.id
-        row = box.row(align=True)
-        op = row.operator("fresing.tour_mark", text="OK", icon="CHECKMARK", depress=state == tour.OK_STATE)
-        op.stop, op.state = st.id, tour.OK_STATE
-        op = row.operator("fresing.tour_mark", text="Problem", icon="ERROR", depress=state == tour.PROBLEM)
-        op.stop, op.state = st.id, tour.PROBLEM
-        row = box.row()
-        row.operator("fresing.tour_note", text="Note…" if not note else "Change note…", icon="TEXT").stop = st.id
-        if note:
-            ui.wrap(box, context, f"Note: {note}", inset=12)
+        if testing:
+            row = box.row(align=True)
+            op = row.operator("fresing.tour_mark", text="OK", icon="CHECKMARK", depress=state == tour.OK_STATE)
+            op.stop, op.state = st.id, tour.OK_STATE
+            op = row.operator("fresing.tour_mark", text="Problem", icon="ERROR", depress=state == tour.PROBLEM)
+            op.stop, op.state = st.id, tour.PROBLEM
+            row = box.row()
+            row.operator("fresing.tour_note", text="Note…" if not note else "Change note…", icon="TEXT").stop = st.id
+            if note:
+                ui.wrap(box, context, f"Note: {note}", inset=12)
         nxt = next((s for s in tour.STOPS if s.number == st.number + 1), None)
         if nxt is not None:
             box.operator("fresing.tour_go", text=f"Next: {nxt.number}. {nxt.title}", icon="FORWARD").stop = nxt.id
 
+        if not testing:
+            return
         done = sum(1 for s in tour.STOPS if rows.get(s.id, {}).get("state"))
         layout.separator()
         ui.wrap(layout, context, f"{plural(done, 'stop')} of {len(tour.STOPS)} marked.")

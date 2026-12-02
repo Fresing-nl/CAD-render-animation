@@ -6724,7 +6724,10 @@ shows what this version can do.
 3. Click **Go**. The app opens the stop's project if needed, sets up its saved scene, builds and plays its
    animation, selects the part and looks through the camera. It also opens the side-panel section that holds
    the function, so you see its settings straight away.
-4. Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
+4. (Task 0447: **OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened
+   from **Help > Open the Learning hub project**, the way a tester does. If you open it from the **Fresing** menu or the
+   Learn window you see **Go** at the top of the list and **Next**.)
+   Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
 5. **Next** goes to the next stop.
 
