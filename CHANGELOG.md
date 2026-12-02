@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.312 – 2 Dec 2026 – The moving sea's cost on big models, measured (task 0397)
+
+- **PC check (stress):** a new line "Sea: moving sea on a big model, ms a frame" plays the 11,000-part stress model
+  with no sea, the Simple sea and the Detailed sea, and gives each one's time a frame and the sea's own share. It also
+  checks that a moving sea never makes the model's own parts update at every frame.
+- **What was found:** the hull foam costs well under 1 ms a frame. Most of the time a frame on a model this big is
+  Blender's own: as soon as anything moves, it goes over all 11,000 objects (about 15–20 ms on a 4-core machine).
+  The Simple sea adds almost nothing to that; the Detailed sea adds about 6–10 ms (its waves – a later task).
+- Nothing changes in how the sea looks; projects open as before.
+
 ## 0.2.311 – 1 Dec 2026 – Fresing Render now lives at Fresing-nl on GitHub (task 0384)
 
 - **New home on GitHub:** the app's repository moved from the owner's own account to the organization **Fresing-nl**
