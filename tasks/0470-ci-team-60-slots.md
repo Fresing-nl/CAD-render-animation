@@ -56,3 +56,10 @@ fixture); new `test_widths_with_the_organizations_60_slots`; `test_ci_tools.py` 
 Runs: one `[full run]` (46773751500): red once on `test_update_reuse.py[weldment]` (decal count 4 != 2; passes locally, code untouched
 by this task – looks flaky, to watch), the failed job re-run green. Point 5 (two later "Width:" lines) is open: the lead can read them
 from the next runs' prechecks.
+
+**Merged (2 Dec 2026 ~17:50).** No version raised. Fast-forwarded `main` to 83bb2868 after merging `main` (110 commits; none touched
+this task's files) – the last merges only brought task files, so no catch-up run started; `main`'s own full run (46934849778) tests it.
+The claim took ~14 h to get (0424, 0461, 0469, 0397 went first). Point 5 (Width lines under 60 slots): not measurable yet – a branch
+run reads the precheck of ITS checkout, so only runs of branches that merged `main` after 83bb2868 show the new width. Seen before the
+change (run 46933766621, 17:33): "work in progress: 4 jobs at once ... 18 of 40 slots free". The lead can read the first two lines
+with "60" from `python3 tools/ci_status.py --run <id> --log precheck | grep -i width`.
