@@ -16,6 +16,13 @@
   (``ops_house.ENDED``) the package goes back as a reply job, the status becomes ``done``, the window shows the
   owner's scene again and the house scene is removed – the world and floor rebuilt from the owner's own settings (they
   are shared by name between scenes). The owner's project is as it was.
+* task 0472 – **the job comes forward**: someone who just sent a file waits for it. Once per job, when a look first
+  sees it waiting in this copy (and the job was made less than ``FRESH`` ago – not one found at the start, not in the
+  Client view, not while this copy is busy: then the box waits as before), the main window is brought forward on
+  Windows (``winplace.raise_window``; when Windows refuses, its taskbar button flashes – ``winplace.flash``) and the
+  job's box opens as a small popup in the middle of the window (``fresing.toolbox_arrived``, the side panel's own
+  rows). The popup waits until the window is in front (Windows) and no modal tool runs in it; if it cannot open,
+  the side panel opens on the Fresing tab at the House panel instead.
 * ``import-step``: Import now runs the same STEP import as File > Import, of a copy of the file kept in
   ``Documents/Fresing Render/From the Toolbox`` (the job's own file is deleted once the job is final).
 """
@@ -34,7 +41,9 @@ from ..core import toolbox as tb
 
 TICK = 2.0                       # s between two looks (FORMAT.md 6.3)
 TICK_RUNNING = 1.0               # s while a job runs: progress and cancel.json
-_S: dict = {"inbox": None, "timer": False, "bake": None, "import": None, "options": {}}
+_S: dict = {"inbox": None, "timer": False, "bake": None, "import": None, "options": {}, "forward": {}}
+FRESH = 120.0                    # s: a job made less than this long ago has someone waiting for it (task 0472)
+POPUP_WIDTH = 360                # px at UI scale 1: the popup of a job that just arrived
 
 
 # ---------------------------------------------------------------------------
@@ -166,14 +175,149 @@ def look() -> list[str]:
     ib = _S["inbox"]
     if ib is None:
         return []
-    events = ib.look(busy(), hold=client_view())
+    b = busy()
+    events = ib.look(b, hold=client_view())
     while ib.sent_late:                             # a bake that waited to be sent back went at this look
         _jid, text = ib.sent_late.pop(0)
         _S["last"] = (_last_line(text), time.time())
     _follow_bake()
     _follow_import()
+    try:
+        come_forward(b)
+    except Exception as exc:  # noqa: BLE001 - bringing the window forward never stops the inbox
+        print("Fresing Render (Toolbox):", exc)
     _maybe_home()
     return events
+
+
+# ---------------------------------------------------------------------------
+# task 0472: a job that just arrived comes forward
+# ---------------------------------------------------------------------------
+
+def age(j: tb.Job, at: float | None = None) -> float:
+    """Seconds since the sender made the job (its job.json's ``created``; format 0.2 has no "a person waits" field).
+    A time that cannot be read counts as old."""
+    try:
+        return tb._seconds(time.time() if at is None else at, j.doc["created"])
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return float("inf")
+
+
+def main_window():
+    """The app's main window (not an output, settings or function window)."""
+    wm = bpy.context.window_manager
+    wins = list(wm.windows) if wm is not None else []
+    try:
+        from . import quiet
+        wins = quiet.main_windows() or wins
+    except Exception:  # noqa: BLE001
+        pass
+    return wins[0] if wins else None
+
+
+def bring_forward() -> str:
+    """Windows: the main window restored and in front ("raised"), else its taskbar button flashes ("flashed"); ''
+    when there is nothing to raise (not Windows, the window not found)."""
+    from .. import winplace
+    win = main_window()
+    if win is None or not winplace.available():
+        return ""
+    if winplace.raise_window(win, winplace.MAIN):
+        return "raised"
+    return "flashed" if winplace.flash(win, winplace.MAIN) else ""
+
+
+def keep_main_handle() -> None:
+    """Windows: find the main window's handle while it is on screen, so a minimised window can be raised later."""
+    from .. import winplace
+    win = main_window()
+    if win is not None and winplace.available():
+        winplace.handle(win, winplace.MAIN)
+
+
+def modal_tools(win) -> list[str]:
+    """The modal operators running in a window (a grab, a box select, an app job …): a popup now would take their
+    keys."""
+    try:
+        return [op.bl_idname for op in win.modal_operators]
+    except (AttributeError, ReferenceError):
+        return []
+
+
+def _headless() -> bool:
+    return bool(bpy.app.background)
+
+
+def box_can_open() -> bool:
+    """The popup may open now: the main window is in front (Windows; elsewhere there is no way to know) and no modal
+    tool runs in it."""
+    from .. import winplace
+    win = main_window()
+    if win is None or _headless():
+        return False
+    if winplace.available() and not winplace.is_front(win, winplace.MAIN):
+        return False
+    return not modal_tools(win)
+
+
+def come_forward(b: str = "") -> list[str]:
+    """Once per job: bring the window forward and open the job's box. Returns the ids called forward at this look
+    (tests). ``b``: what keeps this copy busy now ('' = free)."""
+    ib = _S["inbox"]
+    seen = _S["forward"]
+    if ib is None:
+        return []
+    for jid in [k for k in seen if k not in ib.jobs]:
+        seen.pop(jid, None)
+    if not _headless():
+        keep_main_handle()
+    called = []
+    for j in waiting():
+        st = seen.get(j.id)
+        if st is None:
+            if age(j) > FRESH:
+                seen[j.id] = {"how": "old", "box": True}            # found at the start / waited long: as before
+                continue
+            if client_view() or b or _S["bake"] or _S["import"]:
+                continue                                            # the box waits in the side panel as before
+            st = seen[j.id] = {"how": bring_forward(), "box": False, "at": time.time()}
+            called.append(j.id)
+        if not st["box"] and box_can_open():
+            st["box"] = True
+            st["opened"] = open_box(j.id)
+    return called
+
+
+def open_box(jid: str) -> str:
+    """The job's box as a popup in the middle of the main window ("popup"); when no popup can open, the side panel on
+    the Fresing tab at the House panel ("panel"); '' when neither."""
+    win = main_window()
+    if win is None or _headless():
+        return ""
+    area = next((a for a in win.screen.areas if a.type == "VIEW_3D"), None)
+    region = next((r for r in area.regions if r.type == "WINDOW"), None) if area else None
+    try:
+        scale = float(bpy.context.preferences.system.ui_scale or 1.0)
+        # a popup opens with its top left corner at the mouse: put the mouse where the box lands in the middle
+        win.cursor_warp(max(0, win.width // 2 - int(POPUP_WIDTH * scale / 2)), win.height // 2 + int(40 * scale))
+        over = {"window": win, "screen": win.screen}
+        if region is not None:
+            over.update(area=area, region=region)
+        with bpy.context.temp_override(**over):
+            res = bpy.ops.fresing.toolbox_arrived("INVOKE_DEFAULT", job=jid)
+        if res & {"RUNNING_MODAL", "FINISHED"}:
+            return "popup"
+    except Exception as exc:  # noqa: BLE001 - no popup: the side panel instead
+        print("Fresing Render (Toolbox): no popup:", exc)
+    try:
+        from . import panels, ui_header
+        if area is not None:
+            ui_header.show_panel(area)
+        panels.open_to("FRESING_PT_house")
+        return "panel"
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render (Toolbox):", exc)
+        return ""
 
 
 def _maybe_home() -> None:

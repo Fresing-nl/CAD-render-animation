@@ -5066,8 +5066,11 @@ your PC.
 
 1. In House Planner: send the house to Fresing Render. Fresing Render may be open or closed; a closed one picks the
    house up when it starts.
-2. Within a few seconds the top of **5 Scene & Render > House from House Planner** shows **From House Planner:
-   <house> – <version>**, with **Bake now** and **Not now**. (The panel shows even when your project has no house.)
+2. Within a few seconds **the Fresing Render window comes forward** – restored if it was minimised – with a small box
+   in its middle: **From House Planner: <house> – <version>**, with **Bake now** and **Not now**. If Windows does
+   not let a program come forward by itself, **its taskbar button flashes** instead: click it and the box is there.
+   The same box stays at the top of **5 Scene & Render > House from House Planner** (the panel shows even when your
+   project has no house); click elsewhere to close the small box and use the panel's later.
 3. Click **Bake now** when the PC can work for a while. Your project stays as it is: the house goes into **a scene of
    its own** ("House – <house>"), which the window shows while it bakes, with the progress and **Cancel** in the
    panel. House Planner shows the same progress.
@@ -5077,6 +5080,13 @@ your PC.
 **Good to know**
 
 - **Not now** tells House Planner "You said not now in Fresing Render"; send the house again later.
+- **A STEP file from Fresing ToolBox** arrives the same way: the window comes forward (or its taskbar button flashes)
+  with **From Fresing ToolBox: <file>**, **Import now** and **Not now**. Import now imports it as File > Import does;
+  a copy of the file is kept in `Documents\Fresing Render\From the Toolbox`.
+- The window comes forward **once per file, only right after it was sent**: not for a file that was already waiting
+  when Fresing Render started (it shows only in the panel), not in the Client view, and not while Fresing Render is
+  busy with a render, bake or import (the box waits in the panel, and comes up if that ends within two minutes). The
+  small box waits until you have finished a drag or another tool in the 3D view.
 - While Fresing Render is busy with another long job (a house bake, a Web 3D export, a clash check, the render queue,
   a STEP import) the house waits and the panel says so; press Bake now when it is done.
 - Cancel in House Planner stops the bake as Cancel here does; nothing is sent back.

@@ -147,15 +147,7 @@ def draw_toolbox(layout, context) -> bool:
         wrap(layout, context, line, icon="LOCKED")
         drawn = True
     for j in toolbox_inbox.waiting():
-        box = layout.box()
-        wrap(box, context, j.headline(), icon="IMPORT")
-        if j.note:
-            hint(box, context, j.note)
-        row = box.row(align=True)
-        row.scale_y = BIG
-        word = "Import now" if j.action == "import-step" else "Bake now"
-        primary(row, "fresing.toolbox_start", word, "RENDER_STILL", scale=1.0).job = j.id   # the panel's one blue
-        row.operator("fresing.toolbox_not_now", text="Not now").job = j.id
+        draw_job(layout, context, j)
         drawn = True
     run = toolbox_inbox.running()
     if run is not None:
@@ -174,6 +166,20 @@ def draw_toolbox(layout, context) -> bool:
     if drawn and house_import.has_house(context.scene):
         gap(layout)
     return drawn
+
+
+def draw_job(layout, context, j) -> None:
+    """One job waiting: what came and from whom, a note (busy …), Import now / Bake now and Not now. Task 0472: the
+    side panel's box and the popup that comes up when the job arrives (``ops_toolbox``) both draw it from here."""
+    box = layout.box()
+    wrap(box, context, j.headline(), icon="IMPORT")
+    if j.note:
+        hint(box, context, j.note)
+    row = box.row(align=True)
+    row.scale_y = BIG
+    word = "Import now" if j.action == "import-step" else "Bake now"
+    primary(row, "fresing.toolbox_start", word, "RENDER_STILL", scale=1.0).job = j.id   # the panel's one blue
+    row.operator("fresing.toolbox_not_now", text="Not now").job = j.id
 
 
 CLASSES = (FRESING_PT_house,)
