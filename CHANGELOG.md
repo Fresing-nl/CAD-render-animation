@@ -24,7 +24,7 @@ installer of that version was built from.
 - **Plain words in the clearance line.** It now says which part comes close to which, for example "Clearance 0.42 m:
   the boom to Wall – amber.", without percentages.
 - **Lift path steps name the motion.** When a step is split, its pieces are called "… 2/6 luff" or "… 3/6 telescope",
-  so you can see what each piece does.
+  so you can see what each piece does on the timeline.
 
 ## 0.2.324 – 2 Dec 2026 – Clicking a joint on a very big model answers at once (task 0469)
 
