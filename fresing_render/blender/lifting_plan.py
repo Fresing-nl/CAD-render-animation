@@ -44,7 +44,7 @@ ROLE_KIND = {"slew": "superstructure", "luff": "boom", "telescope": "boom", "ext
 GROUP_KIND = {"carrier": "carrier", "superstructure": "superstructure", "upper": "superstructure",
               "counterweight": "counterweight", "boom": "boom", "jib": "jib", "hook_block": "hook", "hook": "hook"}
 _CW = re.compile(r"counter\s*weight|ballast|\bcw\b", re.I)
-PIECE = re.compile(r"\s+\d+\s*/\s*\d+$")             # the pieces of one proposed movement
+PIECE = re.compile(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$")  # the pieces of one proposed movement (+ its joint's word)
 
 
 def units(scene) -> str:
