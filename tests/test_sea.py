@@ -415,6 +415,35 @@ def test_hull_foam_on_the_water_and_with_the_vessel(scene):
     assert not _env("hull_foam")
 
 
+@pytest.mark.parametrize("detail", ["SIMPLE", "DETAILED"])
+def test_a_moving_sea_updates_only_its_own_objects_each_frame(scene, detail):
+    """Task 0397: the moving sea and its hull foam pull nothing of the model into a frame change. (Study 0396 blamed
+    the hull foam for ~21 ms a frame on the stress model; measured in 0397 it is Blender's own cost of ANY update on
+    11,000 objects – one empty with a driver costs the same, also in plain Blender – and the foam adds ~0.5 ms.)"""
+    s = scene.fresing
+    s.env_detail = detail
+    s.sea_state = "ROUGH"
+    _apply(scene)
+    assert _env("hull_foam") and _env("sea")
+    seen = []
+
+    def watch(_sc, dg):
+        seen.extend((type(u.id).__name__, u.id.name, u.is_updated_geometry) for u in dg.updates)
+
+    scene.frame_set(1)
+    bpy.app.handlers.frame_change_post.append(watch)
+    try:
+        for f in (2, 3, 4):
+            scene.frame_set(f)
+    finally:
+        bpy.app.handlers.frame_change_post.remove(watch)
+    objects = {name for kind, name, _g in seen if kind == "Object"}
+    ours = {o.name for o in bpy.data.objects if o.get(surroundings.TAG)}
+    assert objects and objects <= ours, objects - ours                    # never the hull, its root or a camera
+    foam = _env("hull_foam")[0].name
+    assert sum(1 for kind, name, g in seen if kind == "Object" and name == foam and g) == 3   # rides the waves
+
+
 def test_wake_and_spray_only_when_asked(scene):
     s = scene.fresing
     s.sea_state = "ROUGH"

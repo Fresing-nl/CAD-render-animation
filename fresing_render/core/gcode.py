@@ -25,7 +25,8 @@ Supported (what CAM post-processors and hand-written LinuxCNC programs commonly 
     G28 G28.1 G30 G30.1 home positions, G53 machine coordinates
     G80 G81 G82 G83 G73 G85 G86 G89 drilling and boring cycles (expanded into moves; G98 / G99, L repeats)
     G40 G43 G43.1 G49 G61 G61.1 G64 G97 (read; the tool tip is put at the programmed point, except after an M6
-    without a G43 for the new tool: the old tool's length offset stays, as on the machine - task 0096)
+    without a G43 for the new tool: the old tool's length offset stays, as on the machine - task 0096; a G43 Hn
+    later than the M6 counts from its own line on, task 0461)
     F S T, M0 M1 M2 M3 M4 M5 M6 M7 M8 M9 M30 M60 M61 M48 M49 M50-M53 M62-M68 M19
     #1 … #5400, #<named> and #<_global> parameters, [ ] expressions with + - * / MOD ** EQ NE GT GE LT LE
     AND OR XOR and ABS ACOS ASIN ATAN COS EXP FIX FUP ROUND LN SIN SQRT TAN EXISTS (angles in degrees)
@@ -96,6 +97,8 @@ class Move:
     rb: tuple = ()              # … and at the end; they change evenly along the move (also along an arc)
     h: int = 0                  # task 0096: the tool whose length offset (G43 Hn) is in force when that is not the
                                 # tool in the spindle (an M6 without a new G43); 0: the tool in the spindle's own
+    hl: int = 0                 # task 0461: the line of the G43 / G49 in force (0: none yet) - a G43 Hn after the M6
+                                # (Fusion: ``T2 M6`` / ``G0 X Y`` / ``G43 Z H2``) counts from its own line on
     blend: float = 0.0          # task 0103: path control at this move's end: -1 exact stop (G61 / G61.1), 0 blending
                                 # without a tolerance (G64), > 0 the tolerance of G64 P (mm)
     dur0: float = -1.0          # task 0103: the time without acceleration (s); -1: not planned (``dur`` is that time)
@@ -658,8 +661,8 @@ _NOTED_G = {
     611: "Exact stop (G61.1): corners are shown sharp; with acceleration on, the machine stops at every corner",
     640: "Path blending (G64): corners are shown sharp, the real machine rounds them a little (with acceleration "
          "on it slows down at corners as the machine does)",
-    430: "Tool length offsets (G43): the tool lengths come from the tool list (an M6 without a G43 for the new "
-         "tool keeps the old tool's offset, as on the machine)",
+    430: "Tool length offsets (G43): the tool lengths come from the tool list; after an M6 the old tool's offset "
+         "stays until the program's G43 for the new tool, as on the machine",
     431: "Tool length offsets (G43.1): the app puts the tool's tip at the programmed point",
     432: "Tool length offsets (G43.2): the app puts the tool's tip at the programmed point",
 }
@@ -724,6 +727,7 @@ class Reader:
         self.tool = 0
         self.next_tool = 0
         self.h = None                                                # G43 Hn in force (task 0096); None: G49 / none
+        self.h_line = 0                                              # its line (task 0461)
         self.motion = 10                                             # G1 until told otherwise
         self.blend = 0.0                                             # G64 (task 0103): -1 G61, > 0 G64 P
         self.retract_r = False                                       # G99: back to R (else G98: old Z)
@@ -822,6 +826,7 @@ class Reader:
         if mv.kind != "TOOL":
             mv.tool = self.tool
         mv.h = self.h if self.h and self.h != mv.tool else 0
+        mv.hl = self.h_line
         self.t += mv.dur
         self.prog.moves.append(mv)
         return mv
@@ -1056,8 +1061,10 @@ class Reader:
         # G43.1 / G43.2 / G49: the app's own rule (every tool by its own length)
         if 430 in g_set:
             self.h = int(round(words["h"])) if "h" in words else self.tool
+            self.h_line = self.line_no
         if 431 in g_set or 432 in g_set or 490 in g_set:
             self.h = None
+            self.h_line = self.line_no
         # 3 spindle, coolant, overrides
         if 3 in ms:
             self.spin = 1
