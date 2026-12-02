@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.328 – 2 Dec 2026 – The Learning hub for learners: View asks first, one progress count (task 0447)
+
+- **View asks before it drops your work:** in the Learn window, View now asks like Show me and Build it yourself when
+  the open project has unsaved changes. Inside a sample project it asks nothing for a mere selection.
+- **One progress count:** the card, the status bar, the Fresing menu and the set-up all say the same "project N of M";
+  it never goes back and the time left only goes down. The Fresing menu's Learning hub entry stays where it is while the
+  hub is made (greyed, "Still making it").
+- **Learner words:** OK, Problem, Note…, the marks count and Copy results show only when the hub is opened from the Help
+  menu. Go now sits above the list of stops.
+- **Open it now** opens the Learning hub from a timer once the card's click is done.
+
 ## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
 
 - **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
