@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
+
+- **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
+  saves once – no second file window, no leftover `.blend1`.
+- A learning set, lesson or sample project is no longer proposed inside the app's own folder with the name
+  `TEST.CRANE`: it proposes your **Documents > Fresing Render** folder and a plain name such as "Test crane".
+
 ## 0.2.326 – 2 Dec 2026 – A file from Fresing ToolBox brings the app forward (task 0472)
 
 - **A file you send from Fresing ToolBox (or a house from House Planner) now brings Fresing Render forward**, restored
