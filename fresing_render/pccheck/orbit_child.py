@@ -52,7 +52,14 @@ def write(answer: dict) -> None:
     tmp = OUT + ".part"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(answer, fh, indent=1)
-    os.replace(tmp, OUT)                # the PC check sees the whole file or none
+    for k in range(40):                 # the PC check sees the whole file or none
+        try:
+            os.replace(tmp, OUT)
+            return
+        except OSError:                 # Windows: a virus scan can hold a file it has just seen written
+            if k == 39:
+                raise
+            time.sleep(0.1)
 
 
 def main_view():
@@ -170,12 +177,16 @@ def measure() -> dict:
 
 def finish(answer: dict) -> None:
     answer["seconds_in_child"] = round(time.perf_counter() - T_START, 1)
-    write(answer)
     try:
-        bpy.types.SpaceView3D.draw_handler_remove(HANDLE, "WINDOW")
-    except Exception:  # noqa: BLE001
-        pass
-    bpy.app.timers.register(quit_soon, first_interval=0.2)
+        write(answer)
+    except Exception:  # noqa: BLE001 - no answer: the PC check says the child stopped without one
+        traceback.print_exc()
+    finally:                            # the window never stays open because the answer could not be written
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(HANDLE, "WINDOW")
+        except Exception:  # noqa: BLE001
+            pass
+        bpy.app.timers.register(quit_soon, first_interval=0.2)
 
 
 def quit_soon():

@@ -698,6 +698,7 @@ def orbit_metrics(ans: dict, has_gpu: bool) -> list[tuple]:
            ("first picture", ans.get("first_picture_s", 0.0), "s"),
            ("start to answer", ans.get("seconds", 0.0), "s"),
            ("pictures", turn.get("n", 0), ""),
+           ("view", "x".join(str(v) for v in ans.get("view", [])), ""),
            ("objects", ans.get("objects", 0), ""),
            ("triangles", round(ans.get("triangles", 0) / 1e6, 2), "M"),
            ("renderer", str(ans.get("renderer", ""))[:60], ""),
