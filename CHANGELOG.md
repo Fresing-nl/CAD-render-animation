@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.330 – 3 Dec 2026 – Pictures keep the model in view (task 0452)
+
+- **A new picture shape keeps the model in the picture:** pick Social story 9:16 (or another format, orientation or
+  custom size) and the camera moves back along its view until the whole machine fits – the crane is no longer cut off.
+  A camera that showed only part of the machine on purpose stays where it is.
+- **Sea mist says when it hides the model:** when the camera is further away than the air lets you see, the
+  Visibility line in Weather & time turns into a warning with **Clear the air** (its tooltip says how far: "the air
+  hides what is further than 1.5 km: camera 'Park overview' is 2.1–4.8 km from the model"). One click thins the air
+  and the mist just enough. Distances read "15 km", never "1.5e+04".
+- **Saved scenes say what Use sets:** the box under the list now also shows "Picture: Presentation 16:9, HD (1080p),
+  Final" and "Background, weather: Open sea · Sea mist, 09:00".
+- **Build keeps your background and light look, or says so:** like the sea, Build & play names a background or light
+  look it puts back from the start scene, and **Save into start scene** under Background and under the Light look
+  buttons keeps yours.
+- **Weather presets:** one name each everywhere (Grey sea, Sea mist, Thunderstorm, Snow, Hot and calm); the big
+  picture of the weather in use is a button – click it to pick from all the pictures; weather changes in a video that
+  overlap are named; "1 weather change".
+
 ## 0.2.329 – 3 Dec 2026 – Sales small points: 3D page, Park at night, Demo project (task 0454)
 
 - **3D page window:** the grey Film line now says what to do (pick an animation whose camera moves in 6 Animation, then
