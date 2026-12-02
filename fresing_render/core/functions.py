@@ -288,10 +288,10 @@ fn(id="panel.own_workspaces", title="Your own workspaces, shared as files", fami
    since="0.2.152", changed="0.2.197")
 fn(id="panel.client_view", headline=True, title="Client view: the project locked against changes", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="client-view", tour=("workspace",), pccheck=("panel.workspaces",),
-   since="0.2.152", changed="0.2.313")   # task 0449: Unlock…, File menu, no hub
+   since="0.2.152", changed="0.2.311")   # task 0449: Unlock…, File menu, no hub
 fn(id="panel.client_unlock", title="Unlock…: the one way out of the Client view, after \"Leave the customer view?\"",
    family="panel", panel="TOPBAR_MT_fresing", button="fresing.client_unlock", guide="client-unlock",
-   pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.313")   # task 0449 (owner's pick P1); since= set at the claim
+   pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.311")   # task 0449 (owner's pick P1); since= set at the claim
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
 fn(id="panel.essentials", headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),

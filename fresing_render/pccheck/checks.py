@@ -1482,7 +1482,7 @@ def panel_workspaces(ctx):
 
 
 @line("panel.client_unlock", "Client view: the customer stays in the project – no Learning hub, File menu with only "
-      "Save, Unlock… the one way out", "0.2.313",
+      "Save, Unlock… the one way out", "0.2.311",
       what="In the Client view the Learning hub, lessons, test tour and demo are off; the Workspace list offers no "
            "workspace without the lock; File has only Save (and Unlock…); Unlock… leaves to Full access")
 def panel_client_unlock(ctx):
