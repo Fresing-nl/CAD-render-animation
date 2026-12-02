@@ -7071,7 +7071,8 @@ when a version changes import, the side panel, joints or saving, or when you wan
 goes. It makes a made-up offshore substation topside of about 11,000 parts (2,000 unique, 44 % bolts, nuts and
 washers, long cables, a crane, a davit and doors with joints; deleted afterwards) and times every heavy action
 on it: making it, import at Draft and at Normal, sorting, the Structure list and search, select all and the
-hover highlight, the Solid view's first picture and turning, the Live preview's first picture, the joints and
+hover highlight, the Solid view as F12 renders, turning the 3D view (how many pictures a second while you turn the
+model with the mouse), the Live preview's first picture, the joints and
 Build, dragging a joint, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
 and a model update where about 1 % of the parts changed.
 1. Close other programs; the check uses the whole PC and the graphics card.
@@ -7079,7 +7080,9 @@ and a model update where about 1 % of the parts changed.
    double-click **PC check (stress)** in the app's Tools folder (**Fresing > Tools and checks > Open the app
    folder**). The black window says first how long it will take.
 3. Leave the PC alone until "Fresing Render PC check.html" opens in your web browser. Next to it on the Desktop is
-   **Fresing Render stress table.csv** (it opens in Excel).
+   **Fresing Render stress table.csv** (it opens in Excel). After the import, a second Fresing Render window opens with
+   the made-up model, turns its 3D view round by itself for a few seconds and closes again: that is the step
+   **Stress model: turning the 3D view** – leave it alone and do not move the mouse over it.
 4. Copy the text block at the bottom of the report (**For the lead chat > Copy**) into the lead chat: the table is
    in it too.
 
@@ -7093,6 +7096,9 @@ on this PC) and
 step's own measurements (for example triangles, frames, file size, and for a step with helper programs how much of the
 memory peak was theirs and how many ran at once). The first Stress run has nothing to compare
 with yet. A *slow* or *failed* step is where the app needs work; the lead turns it into a task.
+**Turning the 3D view** is the one step judged by speed instead of time: *slow* below about 15 pictures a second
+(**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
+renders (**F12 pictures/s**), which are much slower than turning the view – do not read it as the view's speed.
 
 **With your own model (optional).** Drag a STEP file onto **PC check (quick)** in the app's Tools folder,
 or in **Fresing > Tools and checks > PC check…** tick **Also test my own STEP file** and pick it (the
