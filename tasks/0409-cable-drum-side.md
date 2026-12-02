@@ -181,6 +181,9 @@ Version 0.2.VV.
   (were 7 … 8.5); the tests of the old constant-radius model run with `ride=False` (`test_spool_core`,
   `test_spool_independent` part 1 – named there), the app tests against an independent riding reference
   (`test_spool_independent.RideRef`).
+- The lifting drum table (`core/lifting_reeve.drum_table`, test `test_lifting_hang_independent`
+  `test_drum_table_winds_falls_times_hoist`): its `outside` is now where the top layer rides highest (r1 + k d), so the
+  step check's lower bound is the nested valley (r1 + k d cos 30°) instead of `outside − d/2`.
 - No two turns closer than d (touching): before 0.866 d (the old model let them sink in), now ≥ 0.995 d on the
   default drums (spiral and Lebus, 90° climb).
 
@@ -221,6 +224,9 @@ points 1–3); the two table-error tests settled at 3e-4 rad.
    **Grooves** there and back once (that draws it again the new way), then play: the layers lie on each other and the
    wire eases onto its first sheave. Tell me if a frame plays slower than before.
 
-**GitHub runs:** (filled in at the end)
+**GitHub runs:** 1. `[full run]` 46763047928 red: group 1 (0159's grid test compared a drawing piece by piece –
+riding drums draw a layer as stretches: it now compares plain helix drums) and group 6 (`tour_versions.json` not
+recorded). 2. `[full run]` 46785441078 red: group 10 only (the lifting drum table's step bound, above). 3. `main` merged
+(0384's move), `[full run]` 46816798610 RUN3.
 
 **Subagents:** one independent tester (above). Its faults were fixed by the worker, the tests renamed / held as said.
