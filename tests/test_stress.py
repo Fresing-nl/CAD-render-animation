@@ -7,6 +7,7 @@ stress.yml, tools/ci_stress.py) and on the owner's PC.
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -175,7 +176,7 @@ def test_the_stress_lines_are_registered_complete_and_only_in_stress():
     ids = [ln.id for ln in lines]
     assert len(ids) >= 15 and ids[0] == "stress.model" and ids[-1] == "stress.update"    # the update changes the model
     for need in ("stress.import_draft", "stress.import_normal", "stress.lists", "stress.select", "stress.solid",
-                 "stress.live", "stress.build", "stress.sea", "stress.drag", "stress.drag_hidden", "stress.clash", "stress.save", "stress.backup",
+                 "stress.orbit", "stress.live", "stress.build", "stress.sea", "stress.drag", "stress.drag_hidden", "stress.clash", "stress.save", "stress.backup",
                  "stress.undo", "stress.render", "stress.web3d"):
         assert need in ids, need
     for ln in lines:
@@ -270,3 +271,129 @@ def test_a_line_without_helpers_reports_only_its_own_peak():
     w = stress.MemoryWatch()
     w.helpers_seen, w.peak, w.peak_total = False, 800.0, 800.0
     assert w.metrics() == [("peak memory", 800, "MB")]
+
+
+# ---------------------------------------------------------------------------
+# stress.orbit: the 3D view turned in a Blender with a window (task 0435, study 0415 V1)
+# ---------------------------------------------------------------------------
+
+def test_the_orbit_line_follows_the_solid_line_and_the_solid_line_says_it_times_renders():
+    lines = [ln for ln in _checks().LINES if "stress" in ln.modes]
+    ids = [ln.id for ln in lines]
+    assert ids.index("stress.orbit") == ids.index("stress.solid") + 1
+    orbit = lines[ids.index("stress.orbit")]
+    assert orbit.requires == ("stress.import_normal",) and orbit.title == "Stress model: turning the 3D view"
+    assert "60 times by 3°" in orbit.what and "15 pictures a second" in orbit.shows and "F12" in orbit.not_shown
+    solid = lines[ids.index("stress.solid")]
+    assert "F12" in solid.title and "renders" in solid.what and "not the 3D view" in solid.what
+    src = open(os.path.join(ROOT, "fresing_render", "pccheck", "stress.py"), encoding="utf-8").read()
+    assert '"F12 pictures/s (Workbench render)"' in src and 'ctx.metric("turning", fps' not in src
+
+
+def test_the_orbit_child_is_started_with_a_window_and_quietly():
+    from fresing_render.pccheck import stress
+    cmd = stress.orbit_command("/x/blender", "/w/p é.blend", "/w/a.json", 60)
+    assert cmd[:6] == ["/x/blender", "-p", "0", "0", "1920", "1080"]
+    assert "--background" not in cmd and cmd[cmd.index("--app-template") + 1] == "fresing_render"
+    assert cmd[cmd.index("--python") + 1].endswith(os.path.join("pccheck", "orbit_child.py"))
+    assert os.path.isfile(cmd[cmd.index("--python") + 1])
+    assert cmd.index("/w/p é.blend") < cmd.index("--python") and cmd[-3:] == ["--", "/w/a.json", "60"]
+    env = stress.orbit_env({"PATH": "p", "PYTHONPATH": "x", "BLENDER_USER_RESOURCES": "u"})
+    assert env["FRESING_NO_WELCOME"] == "1" and env["FRESING_NO_USAGE"] == "1"
+    assert "PYTHONPATH" not in env and env["BLENDER_USER_RESOURCES"] == "u"    # the same settings folder
+    src = open(os.path.join(ROOT, "fresing_render", "pccheck", "orbit_child.py"), encoding="utf-8").read()
+    assert '"DRAW"' in src and "DRAW_SWAP\"" not in src.replace("never DRAW_SWAP", "")     # never waits for the screen
+    assert "read_color" in src and "POST_PIXEL" in src
+
+
+def _fake_child(tmp_path, body: str) -> list:
+    script = tmp_path / "child.py"
+    script.write_text("import json, os, sys, time\nout = sys.argv[1]\n" + body, encoding="utf-8")
+    return [sys.executable, str(script)]
+
+
+def test_the_orbit_child_answers(tmp_path):
+    from fresing_render.pccheck import stress
+    ans = str(tmp_path / "a é.json")
+    cmd = _fake_child(tmp_path, "json.dump({'turning': {'n': 60, 'pictures_per_s': 31.5, 'median_ms': 31.7}}, "
+                                "open(out + '.part', 'w'))\nos.replace(out + '.part', out)\ntime.sleep(0.5)\n") + [ans]
+    got = stress.run_orbit_child(cmd, ans, str(tmp_path / "log.txt"), timeout=60, env=dict(os.environ))
+    assert got["turning"]["pictures_per_s"] == 31.5 and 0 < got["seconds"] < 30
+
+
+def test_a_hung_orbit_child_is_closed(tmp_path):
+    from fresing_render.pccheck import stress
+    ans = str(tmp_path / "a.json")
+    pid_file = tmp_path / "pid"
+    cmd = _fake_child(tmp_path, f"open({str(pid_file)!r}, 'w').write(str(os.getpid()))\n"
+                                "print('still drawing', flush=True)\ntime.sleep(120)\n") + [ans]
+    t0 = time.time()
+    with pytest.raises(RuntimeError, match="no answer in .* and was closed: still drawing"):
+        stress.run_orbit_child(cmd, ans, str(tmp_path / "log.txt"), timeout=3, env=dict(os.environ))
+    assert time.time() - t0 < 30
+    pid = int(pid_file.read_text())
+    time.sleep(0.3)
+    if sys.platform != "win32":
+        with pytest.raises(OSError):
+            os.kill(pid, 0)                     # gone
+
+
+def test_an_orbit_child_that_stops_without_an_answer_says_so(tmp_path):
+    from fresing_render.pccheck import stress
+    ans = str(tmp_path / "a.json")
+    cmd = _fake_child(tmp_path, "print('Error: no window', flush=True)\nsys.exit(3)\n") + [ans]
+    with pytest.raises(RuntimeError, match="exit code 3.*Error: no window"):
+        stress.run_orbit_child(cmd, ans, str(tmp_path / "log.txt"), timeout=60, env=dict(os.environ))
+
+
+def test_the_orbit_numbers_and_their_mark():
+    from fresing_render.pccheck import stress
+    ans = {"turning": {"n": 60, "pictures_per_s": 9.5, "median_ms": 105.3, "slowest10_ms": 140.0},
+           "overlays_off": {"n": 20, "pictures_per_s": 10.0}, "still_ms": 90.0, "first_picture_s": 4.2,
+           "seconds": 25.0, "objects": 11229, "triangles": 4_140_000, "renderer": "NVIDIA GeForce RTX 3090/PCIe/SSE2",
+           "backend": "OPENGL"}
+    with_gpu = {n: (v, u) for n, v, u in stress.orbit_metrics(ans, True)}
+    without = {n: (v, u) for n, v, u in stress.orbit_metrics(ans, False)}
+    assert with_gpu["turning"] == (9.5, "pictures/s") and with_gpu["triangles"] == (4.14, "M")
+    assert with_gpu["slow below"] == (stress.ORBIT_SLOW_BELOW, "pictures/s") and "slow below" not in without
+    slow = _res("stress.orbit", limit=120, metrics=with_gpu)
+    fine = _res("stress.orbit", limit=120, metrics=dict(with_gpu, turning=(31.0, "pictures/s")))
+    no_card = _res("stress.orbit", limit=120, metrics=without)
+    run = _run([slow, fine, no_card])
+    core.compare(run, _history())
+    assert [core.mark_of(r) for r in run.results] == ["slow", "pass", "pass"]
+    text = core.text_block(run)
+    assert "turning 9.50 pictures/s" in text and "renderer NVIDIA GeForce RTX 3090/PCIe/SSE2" in text
+    assert "backend OPENGL" in text and "over limit" in text
+
+
+def test_rate_too_low_only_with_a_floor_of_the_same_unit():
+    assert not core.rate_too_low({"turning": (3.0, "pictures/s")})
+    assert core.rate_too_low({"turning": (3.0, "pictures/s"), "slow below": (15.0, "pictures/s")})
+    assert not core.rate_too_low({"turning": (15.0, "pictures/s"), "slow below": (15.0, "pictures/s")})
+    assert not core.rate_too_low({"per picture": (300.0, "ms"), "slow below": (15.0, "pictures/s")})
+    assert core.metric_text({"a": (1.5, "s"), "renderer": ("x, y | z", ""), "empty": ("", "")}) == \
+        "a 1.50 s, renderer x  y / z"
+
+
+BLENDER = os.path.expanduser("~/blender-5.2.3/blender-5.2.3-linux-x64/blender")
+
+
+@pytest.mark.skipif(not (sys.platform.startswith("linux") and os.path.isfile(BLENDER) and shutil.which("xvfb-run")),
+                    reason="needs the real Blender 5.2.3 and xvfb (a web session)")
+def test_the_orbit_child_turns_a_real_3d_view(tmp_path):
+    """The child in the real Blender with a window (xvfb, software drawing): 10 turned pictures, read back."""
+    from fresing_render.pccheck import stress
+    blend = str(tmp_path / "orbit é.blend")
+    subprocess.run([BLENDER, "--background", "--factory-startup", "--python-expr",
+                    "import bpy\n[bpy.ops.mesh.primitive_cube_add(location=(i % 10, i // 10, 0), size=0.5) "
+                    f"for i in range(60)]\nbpy.ops.wm.save_as_mainfile(filepath={blend!r})"],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    ans_path = str(tmp_path / "answer.json")
+    cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24"] + stress.orbit_command(BLENDER, blend, ans_path, 10)
+    ans = stress.run_orbit_child(cmd, ans_path, str(tmp_path / "log.txt"), timeout=170,
+                                 env=stress.orbit_env(dict(os.environ, BLENDER_USER_RESOURCES=str(tmp_path / "u"))))
+    assert not ans.get("error"), ans
+    assert ans["turning"]["n"] == 10 and ans["turning"]["pictures_per_s"] > 0 and ans["overlays_off"]["n"] == 10
+    assert ans["objects"] >= 60 and ans["triangles"] >= 60 * 12 and ans["read_back"]
+    assert ans["backend"] and ans["renderer"] and ans["first_picture_s"] > 0
