@@ -847,12 +847,12 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - **The first save of a new project** (**Ctrl+S**, **File > Save** or **File > Save As…**) opens the file browser with
   the name already filled in: the name of the **first model you imported**, without an Inventor version such as " v8"
   and without its file ending (characters Windows does not allow in a file name become "_"). It opens in the folder
-  of that model's STEP file (no model file there: your Documents). Nothing imported yet: **Untitled project**. Change
+  of that model's STEP file (no model file there: your Documents). A model that comes with the app (a learning set, a lesson, a sample) is named after the set ("Test crane") and proposed in your **Documents > Fresing Render** folder, never inside the app's own folder. Nothing imported yet: **Untitled project**. Change
   the name or the folder if you like, then **Save As**.
 - **Save As… on a saved project** (**Ctrl+Shift+S** or **File > Save As…**) opens a small box with the name and **(1)**
   – the next number free in the project's folder: (2), (3) …; a project called "Crane (1)" proposes "Crane (2)". The
-  name is already selected: type a new one over it, or keep it, and press **Save** (or Return twice). **Other
-  folder…** opens Blender's file browser with that name. A name that is there already is never overwritten: the file
+  name is already selected: type a new one over it, or keep it, and press **Save** (or Return twice). The **folder** field under the name
+  shows where it is saved; its folder button picks another folder, and **Save** then saves there – once. A name that is there already is never overwritten: the file
   browser opens so you choose. The project then goes on under its new name; the old file stays as it was.
 - **A saved project keeps its name:** Ctrl+S saves it where it is. The app never renames it.
 - **Setting:** Fresing > Settings… > **General** > **Name of a new project**: **First model's name** (standard) or
@@ -5066,8 +5066,11 @@ your PC.
 
 1. In House Planner: send the house to Fresing Render. Fresing Render may be open or closed; a closed one picks the
    house up when it starts.
-2. Within a few seconds the top of **5 Scene & Render > House from House Planner** shows **From House Planner:
-   <house> – <version>**, with **Bake now** and **Not now**. (The panel shows even when your project has no house.)
+2. Within a few seconds **the Fresing Render window comes forward** – restored if it was minimised – with a small box
+   in its middle: **From House Planner: <house> – <version>**, with **Bake now** and **Not now**. If Windows does
+   not let a program come forward by itself, **its taskbar button flashes** instead: click it and the box is there.
+   The same box stays at the top of **5 Scene & Render > House from House Planner** (the panel shows even when your
+   project has no house); click elsewhere to close the small box and use the panel's later.
 3. Click **Bake now** when the PC can work for a while. Your project stays as it is: the house goes into **a scene of
    its own** ("House – <house>"), which the window shows while it bakes, with the progress and **Cancel** in the
    panel. House Planner shows the same progress.
@@ -5077,6 +5080,13 @@ your PC.
 **Good to know**
 
 - **Not now** tells House Planner "You said not now in Fresing Render"; send the house again later.
+- **A STEP file from Fresing ToolBox** arrives the same way: the window comes forward (or its taskbar button flashes)
+  with **From Fresing ToolBox: <file>**, **Import now** and **Not now**. Import now imports it as File > Import does;
+  a copy of the file is kept in `Documents\Fresing Render\From the Toolbox`.
+- The window comes forward **once per file, only right after it was sent**: not for a file that was already waiting
+  when Fresing Render started (it shows only in the panel), not in the Client view, and not while Fresing Render is
+  busy with a render, bake or import (the box waits in the panel, and comes up if that ends within two minutes). The
+  small box waits until you have finished a drag or another tool in the 3D view.
 - While Fresing Render is busy with another long job (a house bake, a Web 3D export, a clash check, the render queue,
   a STEP import) the house waits and the panel says so; press Bake now when it is done.
 - Cancel in House Planner stops the bake as Cancel here does; nothing is sent back.
@@ -6558,7 +6568,9 @@ drum's layers.
    looked through). The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
    it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
-   animation "Lift <load>" in 6 Animation: change a duration, a value or the order there, or drag their keys in the
+   animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
+   luff", "… 2/6 telescope", "… 2/6 hoist" for the joints of one piece): change a duration, a value or the order
+   there, or drag their keys in the
    timeline (Build keeps your own keys). **Propose again** works it out once more after a change of the clearance,
    the crane's pose or the load.
 4. Or **Use an animation**: any animation of your own – Go to pose steps, joint steps, lead motions – is the path.
@@ -6611,13 +6623,16 @@ against the real crane or ground: the lift must be checked and approved by a com
 8 Lifting plan > **Clearance & zones** adds four things to the lift:
 
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
-  other models, a second crane as it stands, props, a hall's walls (not the ground, a floor or the sea). Type the
+  other models, a second crane as it stands, props, a hall's walls, a mast. Not counted: the crane's own parts, its
+  rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
+  (what lies below the crane's base, under its carrier and outriggers). Type the
   **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
   – set what your site, the line's owner or the lift plan's author asks for. The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
-  gets a row **Clearance** with its worst moment along the whole path: green, amber from your 75 % limit (the
-  clearance needed is 75 % of the distance), red under the clearance needed – for example *"Clearance 0.82 m: the
-  load (SKID FRAME) to CONTAINER SHELL, 3.05 m needed – red."* What the load stands on where the lift starts and
+  gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
+  amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
+  *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
+  2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* What the load stands on where the lift starts and
   ends does not count for it. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
   exact faces: the true gap, or up to about 3 cm more.
 - **Reach rings.** Two rings on the ground round the slew axis: **red** – how far out the crane's chart (for its
@@ -7202,7 +7217,7 @@ washers, long cables, a crane, a davit and doors with joints; deleted afterwards
 on it: making it, import at Draft and at Normal, sorting, the Structure list and search, select all and the
 hover highlight, the Solid view as F12 renders, turning the 3D view (how many pictures a second while you turn the
 model with the mouse), the Live preview's first picture, the joints and
-Build, dragging a joint, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
+Build, dragging a joint, what a clicked joint moves, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
 and a model update where about 1 % of the parts changed.
 1. Close other programs; the check uses the whole PC and the graphics card.
 2. In the app: **Fresing > Tools and checks > PC check…**, pick **Stress (10 to 20 minutes)**, then **Start**. Or

@@ -1,6 +1,6 @@
 # 0472 – A job from Fresing ToolBox brings the app forward, with its box in view
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0472-toolbox-job-forward`
+**Who:** worker · **Status:** done (0.2.326) · **Branch:** `task/0472-toolbox-job-forward`
 **Started by:** lead, 2 Dec 2026 morning (ToolBox lead's post 1 Dec night: the owner dropped a STEP of his own on
 ToolBox 0.4.0, chose Fresing Render, the job arrived – but **the app stayed behind his other windows**; only the
 sidebar box changed, low down under other panels; he thought nothing had happened: "it only makes a small popup,
@@ -49,11 +49,58 @@ taskbar button is the allowed way to say "look here".
 
 ## Done when
 
-- [ ] Points 1–5 done, or a report line saying why not
-- [ ] Tests of your area locally; one `[full run]` green; version claim; merged; report filled in
+- [x] Points 1–5 done, or a report line saying why not
+- [x] Tests of your area locally; one `[full run]` green; version claim; merged; report filled in
 
 **Owner's check:** Fresing Render open but behind a browser (then once minimised); drop a STEP on Fresing ToolBox and
 choose Fresing Render → the window comes forward (or its taskbar button flashes) with the box in the middle; Import
 now imports it. Until ToolBox's router hands on the right, expect the flash rather than the jump.
 
 ## Report (filled in by the chat that did the task)
+
+**Done in 0.2.326.**
+
+What changed:
+- `toolbox_inbox.come_forward` (run at every look of the inbox's timer): once per job that waits in this copy and was
+  made less than `FRESH` = 120 s ago (job.json's `created`), not in the Client view, not while this copy is busy
+  (`busy()`, a Toolbox bake or import): `bring_forward()` – Windows: `winplace.raise_window(main, MAIN)` (restores a
+  minimised window), when `SetForegroundWindow` says no `winplace.flash(main, MAIN)` (new: `FlashWindowEx`,
+  `FLASHW_TRAY | FLASHW_TIMERNOFG`). Older jobs (found at the start, or still waiting after 2 min) only show as before.
+  A job that arrives while the app is busy comes forward if the work ends within the 2 minutes.
+- The box: `fresing.toolbox_arrived` (`invoke_popup`, 360 px) draws `ui_house.draw_job` – the same function the side
+  panel's box uses now. It opens once, only when the main window is in front (Windows: `winplace.is_front`) and no modal
+  operator runs in it (`Window.modal_operators`: a grab, a box select … – the popup waits so it takes no keys). The mouse
+  is put where the popup's middle lands on the window's middle (a popup opens at the mouse; on Windows the mouse is
+  moved only when the window is in front). If no popup opens, the side panel opens on the Fresing tab at the House
+  panel (`ui_header.show_panel`, `panels.open_to`). Its buttons are the side panel's own operators (same tooltips).
+  Listed in `form_window.POPUPS`.
+- `winplace`: `MAIN` key, `handle()` (also the process's only window when the main window is minimised and its client
+  area matches nothing), `flash()`, `is_front()`; the handle is kept from every look while the window is on screen.
+- Independent review of the Windows code (a helper agent that did not write it): ctypes types, FLASHWINFO, flags, HWND
+  compare all right; two gaps fixed – a raise Windows says yes to but the window stays behind flashes once after 3 s,
+  and a main window Windows never finds gets its box after 30 s without moving the mouse.
+
+Tested: `tests/test_toolbox_forward.py` (12, winplace stubbed: raised once per job with the main window's key, flashed
+when refused, the box waits for the window in front and for a modal tool to end, not for an old job, not in the Client
+view, not while a bake runs, Linux = no raise but the box, the two review cases, the popup and the side panel draw the
+same rows, Import now from the popup's button imports the STEP file – status done, objects in). Real app
+(`ui_test_toolbox.py`, 21/21 locally on 4 cores): the popup opened once, in the middle of the window (looked at the
+picture), with no modal operator running in the app (so the wait for one is not always on). The real `SetForegroundWindow`
+/ flash on Windows is the owner's check (no Windows desktop here).
+
+Measured: nothing slower – a look with no job does one list of waiting jobs; on Windows one `IsWindow` per look once the
+handle is known.
+
+Format 0.3 (asked by the lead): instead of the 2-minute guess I would read a job field such as `"attended": true` (set
+by ToolBox when a person sent it by hand and waits; false for a batch / scheduled send), maybe with `"sent_by_click":
+<ISO time>` so a copy started later can still tell a just-clicked job; and ToolBox's router calling
+`AllowSetForegroundWindow` right after the click: with ASFW_ANY (-1) today, or with our process id if 0.3 adds a `pid`
+field to `alive.json` (0.2's alive.json has none).
+
+Runs: 4. A `[full run]` cancelled by my own fix push after the review (~5 min in); the second `[full run]` green; the
+catch-up after the merge ran full and one real-app check of task 0444 (Blender's own render stops on Esc within 3 s:
+3.48 s, the job took 30 min instead of 11 on a busy runner – no Toolbox job in that test) failed; the failed job was
+re-run.
+
+Open: the owner's check on Windows. Until ToolBox's router hands on the foreground right, expect the flash.
+
