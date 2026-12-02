@@ -3890,6 +3890,78 @@ def scene_sea(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.325",
+      what="Task 0401: the crane on the open sea (Detailed, moving) drawn from the sea's one description – the North "
+           "Sea of study 0396 (64 waves with their own periods, 35 m deep, a 0.6 m/s current, an old swell, sharp "
+           "crests): its Hs and Tp measured back from the drawn water as wave buoys would, the drawn waves compared "
+           "with the numbers, and the time a frame takes next to today's Calm sea")
+def scene_sea_spec(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import surroundings, world
+    from ..core import sea as sea_core
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.sea_moving = "SEA", "DETAILED", "CALM", True
+
+    def ms_a_frame(frames=40):
+        best = 1e9
+        for _ in range(2):
+            t0 = _time.perf_counter()
+            for f in range(1, frames + 1):
+                scene.frame_set(f)
+            best = min(best, (_time.perf_counter() - t0) / frames * 1000.0)
+        return best
+
+    world.apply(scene, s)
+    _update()
+    calm = ms_a_frame()
+    spec = sea_core.study_sea("NORTH_SEA")
+    drawn = sea_core.drawn(spec)
+    try:
+        with surroundings.spec_sea(spec):
+            world.apply(scene, s)
+        _update()
+        sea_ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(sea_ob is not None and sea_ob.modifiers, "the 64-wave sea was not built")
+        geo = sea_core.Drawn(tuple(sea_core.geometry_rows(drawn.rows)), drawn.lam)
+        worst = 0.0
+        for frame in (1, 25):
+            scene.frame_set(frame)
+            dg = bpy.context.evaluated_depsgraph_get()
+            ev = sea_ob.evaluated_get(dg)
+            me = ev.to_mesh()
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            ev.to_mesh_clear()
+            co = co.reshape(-1, 3)
+            near = np.hypot(co[:, 0], co[:, 1]) < 5.0
+            _check(near.sum() > 100, "the sea has too few points near the model")
+            t = frame / (scene.render.fps / scene.render.fps_base)
+            worst = max(worst, float(np.abs(co[near, 2] - geo.height(co[near, 0], co[near, 1], t)).max()))
+        _check(worst < 0.005, f"the drawn waves are {worst * 1000:.1f} mm away from the sea's numbers")
+        spec_ms = ms_a_frame()
+    finally:
+        world.apply(scene, s)                  # today's Calm again (nothing of the 64-wave sea is kept)
+        _update()
+        scene.frame_set(1)
+    m = sea_core.measure(drawn)
+    hs, tp = sea_core.hs_total(spec), spec.tp
+    tp_read = sea_core.measure(sea_core.as_drawn(sea_core.rows_by_system(spec)[0], current=drawn.current))["tp"]
+    tp_want = sea_core.expected_tp(spec, 0)
+    ctx.metric("64-wave sea: Hs measured back", round(m["hs"], 2), "m")
+    ctx.metric("64-wave sea: Tp measured back", round(tp_read, 2), "s")
+    ctx.metric("64-wave sea, Detailed, moving", round(spec_ms, 1), "ms/frame")
+    ctx.metric("today's Calm sea, Detailed, moving", round(calm, 1), "ms/frame")
+    _check(abs(m["hs"] / hs - 1.0) < 0.05, f"Hs measured back {m['hs']:.2f} m, typed {hs:.2f} m")
+    _check(abs(tp_read / tp_want - 1.0) < 0.05, f"Tp measured back {tp_read:.2f} s, typed {tp:.2f} s")
+    return (f"North Sea, 64 waves: Hs {m['hs']:.2f} m (typed {hs:.2f}), Tp {tp_read:.1f} s (typed {tp:.1f}); drawn "
+            f"within {worst * 1000:.2f} mm of its numbers; {spec_ms:.1f} ms a frame (Calm {calm:.1f})")
+
+
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
       what="The crane on the open sea with a bright red pile that goes 30 m into the ground; the cut-away box round the "
            "pile also cuts the seabed: the soil section shows (layers) and the pile is seen down into it, rendered "

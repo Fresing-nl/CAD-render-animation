@@ -301,6 +301,11 @@ fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
                            surroundings.py (layouts of the sea, deck, quay, halls; props for scale),
                            studio.py (light looks, light in words, blur and turntable numbers),
+                           sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
+                           = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
+                           current, swells), the crest push (``chop_limit``), ``Drawn`` = height / slope / water speed
+                           at a world point as drawn, Beaufort ↔ WMO sea state ↔ Hs + Tp, ``measure``; Calm / Rough /
+                           From the wind stay the 28 rows of ``components``; the drawn sea: ``surroundings.spec_sea``),
                            machining.py (milling: bit shapes, straight segments, Manifold booleans, tiles),
                            decal_geometry.py (where a decal lies: flat or wrapped round a cylinder),
                            decal_art.py (text, CE mark, warning signs, arrows, type plate drawn as masks),
@@ -1870,6 +1875,16 @@ the release → Delete); the next run on `main` publishes it again.
   stood in columns of 3–4 cm. The cap now takes the sliding gravity where that is larger, and the bar's charts drip
   off when steeper than 60° (`Chart.drip_below`). Cells whose middle lies on a part's end face read that face seen
   edge on (a 13 mm step): a chart over a part's length keeps only whole cells. Drops are 64 % of a bake on disk.
+- A sum of sines is a spectrum of lines (task 0401): its Tp read from a periodogram's highest peak wanders ±10 % round
+  a broad peak (gamma ~1), and a current's Doppler shifts each row by its own random direction (±8 % at 0.6 m/s). Read Tp
+  from the periodogram smoothed over 6 % of the frequency, by buoys drifting with the current, against the typed
+  spectrum read the same way (`core/sea.measure`, `expected_tp`); give each row its band's whole energy and put it in
+  the band's middle – then 64 rows measure back within 3 %. Swells need their own narrow bands (0.7–2.5 x their peak).
+- A crest push limit from samples is not a bound: 300,000 other points went 33 % past the largest of 20,000 (Lake),
+  and the surface came within 0.04 of folding. `core/sea.chop_limit` takes the larger of the sample's largest and its
+  mean + 6.5 standard deviations.
+- Blender's `nodes.new` slows as a tree grows (6 ms a node at ~2,000 nodes): the hull foam's three steps to its rest
+  point written out took 36–43 s to build. One node group called four times (`surroundings._surface_group`) took 10.
 - `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
   (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
