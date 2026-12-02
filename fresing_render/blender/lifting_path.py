@@ -267,6 +267,16 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     return pr
 
 
+ROLE_WORDS = {"luff": "luff", "tele": "telescope", "second": "fold", "hoist": "hoist", "slew": "slew",
+              "travel": "travel"}
+
+
+def block_word(role: str | None, joint: str) -> str:
+    """The word that tells a step's joints apart in its blocks' names: "Lift · Luff / telescope 2/6 luff" and "… 2/6
+    telescope" (hunt 10 row 22: both had the same name)."""
+    return ROLE_WORDS.get(role or "", joint.lower())
+
+
 def _write(scene, crane, load, pr):
     """The steps as "Move joint" steps of the path's animation (made, or its own steps replaced)."""
     s = scene.fresing
@@ -279,15 +289,15 @@ def _write(scene, crane, load, pr):
         a.quality, a.out_resolution, a.out_format = "preview", "hd", "presentation"
     a.blocks.clear()
     p = lifting.prefix(crane)
+    role = {n: r for r, n in lifting.rig_of(crane).role.items()}
     t = 0.0
     for st in pr.steps:
-        for name, v in st.values.items():
-            j = joints.find(scene, p + name)
-            if j is None:
-                continue
+        found = [(name, v, joints.find(scene, p + name)) for name, v in st.values.items()]
+        found = [(name, v, j) for name, v, j in found if j is not None]
+        for name, v, j in found:
             b = a.blocks.add()
             b.kind = "JOINT"
-            b.name = PREFIX + st.label
+            b.name = PREFIX + st.label + (f" {block_word(role.get(name), name)}" if len(found) > 1 else "")
             b.joint = j.name
             b.start, b.duration = round(t, 2), st.seconds
             b.easing = st.easing

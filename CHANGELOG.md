@@ -5,6 +5,42 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
+
+- **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
+  saves once – no second file window, no leftover `.blend1`.
+- A learning set, lesson or sample project is no longer proposed inside the app's own folder with the name
+  `TEST.CRANE`: it proposes your **Documents > Fresing Render** folder and a plain name such as "Test crane".
+
+## 0.2.326 – 2 Dec 2026 – A file from Fresing ToolBox brings the app forward (task 0472)
+
+- **A file you send from Fresing ToolBox (or a house from House Planner) now brings Fresing Render forward**, restored
+  if it was minimised, with a small box in the middle of the window: **Import now** (or **Bake now**) and **Not now**.
+  Before, only a box in the side panel changed and the window stayed behind your other windows.
+- If Windows does not let the app come forward by itself, **its taskbar button flashes** instead: click it and the box
+  is there.
+- Only once per file and only right after it was sent: not for a file that was already waiting when the app started,
+  not in the Client view, not while the app is busy with a render, bake or import. The same box stays in
+  5 Scene & Render > House from House Planner.
+
+## 0.2.325 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
+
+- **Clearance no longer warns about the crane's own load.** The sling, hook block and load hanging from the crane are
+  no longer counted as obstacles to the boom, and the quay or mats the crane stands on are no longer counted as
+  obstacles to the crane.
+- **Plain words in the clearance line.** It now says which part comes close to which, for example "Clearance 0.42 m:
+  the boom to Wall – amber.", without percentages.
+- **Lift path steps name the motion.** When a step is split, its pieces are called "… 2/6 luff" or "… 3/6 telescope",
+  so you can see what each piece does on the timeline.
+
+## 0.2.324 – 2 Dec 2026 – Clicking a joint on a very big model answers at once (task 0469)
+
+- **"What this joint moves" is fast on big models:** on a ship of 100,000 parts, clicking a joint that moves a big
+  sub-assembly used to freeze the window for minutes (it searched the whole file for every moved part, at every redraw of
+  the view). Now it answers in a moment and the view keeps turning smoothly (measured: 36,000 moved parts, a redraw 58 ms). The look is the same: moved parts in green,
+  riders lighter, the yellow arrow. A part you hide or show while it is on is picked up when the joint's box redraws.
+- **PC check (Stress):** a new line "Stress model: what a joint moves" times the click and a redraw.
+
 ## 0.2.323 – 2 Dec 2026 – Client view: the customer stays in the customer's view (task 0449)
 
 - **One way out:** the Client view is now left only through **Fresing > Unlock…**, which first asks "Leave the customer
