@@ -1512,9 +1512,8 @@ def _height_sum(b: _NB, x, y, t, rows, near: float):
 
 
 def _surface_group(rows, chop: float, near: float) -> bpy.types.NodeTree:
-    """A node group "(X, Y, T) -> (Height, Push X, Push Y)" of a sea drawn with the crest push (``_surface_sum``):
-    made once and called by the waves (once) and the hull foam (four times: three steps to its rest point and its
-    height) – one group of ~330 nodes instead of ~1,300 written out (task 0401)."""
+    """A node group "(X, Y, T) -> (Height, Push X, Push Y)" of a sea drawn with the crest push (``_surface_sum``),
+    made once and called by the sea's and the cut-away water's waves (task 0401)."""
     rows = [tuple(float(v) for v in r) for r in rows]
     name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f}"
     ng = bpy.data.node_groups.get(name)
@@ -1551,20 +1550,6 @@ def _surface_call(b: _NB, x, y, t, rows, near: float, chop: float):
     for i, v in enumerate((x, y, t)):
         b.put(g.inputs[i], v)
     return g.outputs[0], g.outputs[1], g.outputs[2]
-
-
-def _height_at(b: _NB, x, y, t, rows, near: float, chop: float, steps: int = 3):
-    """Height of the sea drawn with the crest push at the WORLD point (x, y): the rest point found by ``steps``
-    fixed-point steps x0 = x - D(x0) (``core.sea.rest_point`` does it exactly by Newton), then its height. Three
-    steps: within 4 cm on the Storm sea at full push (the hull foam lies 4 cm above the water); fewer waves for the
-    push do not do – a sea's height is spread over many (the 16 highest of 64 carry 40 % of the push)."""
-    if not chop:
-        return _height_sum(b, x, y, t, rows, near)
-    x0, y0 = x, y
-    for _ in range(steps):
-        _h, px, py = _surface_call(b, x0, y0, t, rows, near, chop)
-        x0, y0 = b.math("SUBTRACT", x, px), b.math("SUBTRACT", y, py)
-    return _surface_call(b, x0, y0, t, rows, near, chop)[0]
 
 
 def _scene_seconds(b: _NB, moving: bool):
@@ -2056,6 +2041,9 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     return mat
 
 
+RAY_FROM = 500.0                   # m above the still water a hull foam point looks down at a pushed sea from
+
+
 def _hull_foam_group(name: str, sea_ob, rows, moving: bool, near: float, chop: float = 0.0) -> bpy.types.NodeTree:
     """Geometry nodes of the hull foam: each point of the strip goes onto the water (the sea's own waves), wherever
     vessel motion has carried the strip; z in the sea's frame = the waves' height + HULL_FOAM_LIFT."""
@@ -2092,14 +2080,27 @@ def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float, chop: float = 
     b.put(p_sea.inputs["Vector"], b.new("GeometryNodeInputPosition").outputs[0])
     b.put(p_sea.inputs["Transform"], to_sea.outputs[0])
     xyz = b.sep(p_sea.outputs[0])
-    h = _height_at(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near, chop)
+    foam = gin.outputs[0]
+    if chop:
+        # task 0401: with the crest push the water under a foam point is read from the sea's own drawn mesh, by a ray
+        # straight down – exactly what is drawn there. Writing the waves out per foam point (three steps to its rest
+        # point and its height) cost 0.23 s a frame on the demo's 119,000 foam points (round the ship and every
+        # turbine), the ray 0.1 s; two steps still missed by 17 cm in a storm, a box grid cannot cover a wind park.
+        ray = b.new("GeometryNodeRaycast")
+        b.put(ray.inputs["Target Geometry"], sea_info.outputs["Geometry"])
+        b.put(ray.inputs["Source Position"], b.comb(xyz["X"], xyz["Y"], RAY_FROM))
+        b.put(ray.inputs["Ray Direction"], (0.0, 0.0, -1.0))
+        b.put(ray.inputs["Ray Length"], 2.0 * RAY_FROM)
+        h = b.math("MULTIPLY", b.sep(ray.outputs["Hit Position"])["Z"], ray.outputs["Is Hit"])
+    else:
+        h = _height_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
     on_water = b.comb(xyz["X"], xyz["Y"], b.math("ADD", h, HULL_FOAM_LIFT) if not isinstance(h, float)
                       else HULL_FOAM_LIFT)
     p_own = b.new("FunctionNodeTransformPoint")
     b.put(p_own.inputs["Vector"], on_water)
     b.put(p_own.inputs["Transform"], back.outputs[0])
     setp = b.new("GeometryNodeSetPosition")
-    b.put(setp.inputs["Geometry"], gin.outputs[0])
+    b.put(setp.inputs["Geometry"], foam)
     b.put(setp.inputs["Position"], p_own.outputs[0])
     b.put(gout.inputs[0], setp.outputs[0])
 
