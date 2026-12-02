@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.324 – 2 Dec 2026 – Clicking a joint on a very big model answers at once (task 0469)
+
+- **"What this joint moves" is fast on big models:** on a ship of 100,000 parts, clicking a joint that moves a big
+  sub-assembly used to freeze the window for minutes (it searched the whole file for every moved part, at every redraw of
+  the view). Now it answers in a moment and the view keeps turning smoothly. The look is the same: moved parts in green,
+  riders lighter, the yellow arrow. A part you hide or show while it is on is picked up when the joint's box redraws.
+- **PC check (Stress):** a new line "Stress model: what a joint moves" times the click and a redraw.
+
 ## 0.2.323 – 2 Dec 2026 – Client view: the customer stays in the customer's view (task 0449)
 
 - **One way out:** the Client view is now left only through **Fresing > Unlock…**, which first asks "Leave the customer
