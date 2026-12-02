@@ -75,19 +75,20 @@ def _write(cache_dir: str, info: dict) -> None:
 
 
 def visible(bvh, points: np.ndarray, width: float, seed: int, directions: int = DIRECTIONS) -> bool:
-    """Does a view reach any of ``points`` (fat rays, see the module's text)?"""
-    from mathutils import Vector
+    """Does a view reach any of ``points`` (fat rays, see the module's text)? The rays are worked out in NumPy and
+    handed to the tree as plain tuples (a ``Vector`` per ray cost more than the ray)."""
     rng = np.random.default_rng(seed)
     base = _directions(directions)
+    cast = bvh.ray_cast
     for p in points:
         dirs = base @ _turn(rng).T
-        sides = _sides(dirs) * width
-        for d, (u, v) in zip(dirs, sides):
-            dv = Vector(d)
-            o = Vector(p + d * 2e-4)
-            if bvh.ray_cast(o, dv)[0] is not None:
+        origins = (p + dirs * 2e-4).tolist()
+        dl = dirs.tolist()
+        for o, d in zip(origins, dl):
+            if cast(o, d)[0] is not None:
                 continue
-            if all(bvh.ray_cast(o + Vector(e), dv)[0] is None for e in (u, -u, v, -v)):
+            u, v = _sides(np.array([d]))[0] * width
+            if all(cast((o[0] + e[0], o[1] + e[1], o[2] + e[2]), d)[0] is None for e in (u, -u, v, -v)):
                 return True
     return False
 

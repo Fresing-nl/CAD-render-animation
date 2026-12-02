@@ -2,7 +2,8 @@
 
 The test, in short
 ------------------
-1. The model's box is cut into cubes ("cells", ``CELLS`` along its longest side, never smaller than ``MIN_CELL``).
+1. The model's box is cut into cubes ("cells", ``CELLS`` along its longest side, at most ``MAX_CELLS`` in all, never
+   smaller than ``MIN_CELL``).
 2. Every part's surface is sampled (its points, and points across each triangle no further than half a cell apart);
    each cell a sample falls in is *solid*. Nothing else is: a sample is always on a part's surface, so a gap between
    parts is closed only where it is narrower than a cell.
@@ -34,6 +35,7 @@ size.
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 
@@ -41,6 +43,7 @@ import numpy as np
 
 CELLS = 320                   # cells along the model's longest side
 MIN_CELL = 0.0005             # m: never finer than half a millimetre (a small model)
+MAX_CELLS = 12e6              # cells in all at most (a cube-shaped model gets fewer than ``CELLS`` per side)
 PAD = 2                       # empty cells all round: the outside air starts there
 MAX_POINTS = 2_000_000       # samples worked out at once
 
@@ -116,21 +119,27 @@ def _merged(pts: np.ndarray, step: float) -> np.ndarray:
     return pts[np.sort(first)]
 
 
-def _sweep(empty: np.ndarray, reach: np.ndarray, axis: int) -> np.ndarray:
-    """Outside air along one axis: a line of empty cells between two solid ones is outside air as a whole when any cell
-    of it is."""
-    e = np.ascontiguousarray(np.moveaxis(empty, axis, -1))
-    r = np.ascontiguousarray(np.moveaxis(reach, axis, -1))
-    n = e.shape[-1]
-    fe = e.reshape(-1)
-    fr = r.reshape(-1)
-    start = ~fe
-    start[::n] = True                                   # every line starts a new run
-    run = np.cumsum(start, dtype=np.int64)
-    hit = np.zeros(int(run[-1]) + 1, dtype=bool)
-    hit[run[fr & fe]] = True
-    out = (fe & hit[run]).reshape(e.shape)
-    return np.ascontiguousarray(np.moveaxis(out, -1, axis))
+class _Lines:
+    """The runs of empty cells along one axis, worked out once (they depend only on what is solid)."""
+
+    def __init__(self, empty: np.ndarray, axis: int):
+        self.axis = axis
+        e = np.ascontiguousarray(np.moveaxis(empty, axis, -1))
+        self.shape = e.shape
+        n = e.shape[-1]
+        self.fe = e.reshape(-1)
+        start = ~self.fe
+        start[::n] = True                               # every line starts a new run
+        self.run = np.cumsum(start, dtype=np.int32)
+        self.n_runs = int(self.run[-1]) + 1
+
+    def sweep(self, reach: np.ndarray) -> np.ndarray:
+        """Outside air along this axis: a run of empty cells is outside air as a whole when any cell of it is."""
+        fr = np.ascontiguousarray(np.moveaxis(reach, self.axis, -1)).reshape(-1)
+        hit = np.zeros(self.n_runs, dtype=bool)
+        hit[self.run[fr & self.fe]] = True
+        out = (self.fe & hit[self.run]).reshape(self.shape)
+        return np.ascontiguousarray(np.moveaxis(out, -1, self.axis))
 
 
 def flood(empty: np.ndarray, max_rounds: int = 200) -> tuple:
@@ -139,16 +148,19 @@ def flood(empty: np.ndarray, max_rounds: int = 200) -> tuple:
     for sl in ((0, slice(None), slice(None)), (-1, slice(None), slice(None)), (slice(None), 0, slice(None)),
                (slice(None), -1, slice(None)), (slice(None), slice(None), 0), (slice(None), slice(None), -1)):
         reach[sl] = empty[sl]
+    lines = [_Lines(empty, axis) for axis in (0, 1, 2)]
     count = int(reach.sum())
     rounds = 0
+    still = 0                                           # axes in a row that added nothing
     while rounds < max_rounds:
         rounds += 1
-        for axis in (0, 1, 2):
-            reach = _sweep(empty, reach, axis)
-        new = int(reach.sum())
-        if new == count:
-            break
-        count = new
+        for ln in lines:
+            reach = ln.sweep(reach)
+            new = int(reach.sum())
+            still = still + 1 if new == count else 0
+            count = new
+            if still >= 3:
+                return reach, rounds
     return reach, rounds
 
 
@@ -167,7 +179,7 @@ def _near(air: np.ndarray, reach: int = 1) -> np.ndarray:
 
 
 def hidden_parts(meshes: dict, placements: list, cells: int = CELLS, min_cell: float = MIN_CELL,
-                 reach: int = 2) -> Result:
+                 reach: int = 2, threads: int = 0, max_cells: float = MAX_CELLS) -> Result:
     """The placed parts no outside air reaches.
 
     ``meshes``: {mesh id: (points (n, 3), triangles (m, 3))} in the part's own coordinates (m); ``placements``: [(mesh
@@ -175,6 +187,8 @@ def hidden_parts(meshes: dict, placements: list, cells: int = CELLS, min_cell: f
     indices into ``placements``."""
     t0 = time.perf_counter()
     res = Result()
+    if threads <= 0:
+        threads = max(1, min(8, (os.cpu_count() or 2) - 1))
     if not placements:
         return res
     by_mesh: dict = {}
@@ -204,7 +218,8 @@ def hidden_parts(meshes: dict, placements: list, cells: int = CELLS, min_cell: f
     if not np.all(np.isfinite(lo)):
         return res
     size = float(np.max(hi - lo))
-    cell = max(size / max(1, cells), min_cell)
+    vol = float(np.prod(np.maximum(hi - lo, size / max(1, cells))))
+    cell = max(size / max(1, cells), (vol / max_cells) ** (1.0 / 3.0), min_cell)   # a cube-shaped model: fewer per side
     dims = tuple(int(np.ceil((hi[k] - lo[k]) / cell)) + 1 + 2 * PAD for k in range(3))
     origin = lo - PAD * cell
     res.cell, res.grid = cell, dims
@@ -217,11 +232,21 @@ def hidden_parts(meshes: dict, placements: list, cells: int = CELLS, min_cell: f
     part_ids: list = []
     stride = np.array([dims[1] * dims[2], dims[2], 1], dtype=np.int64)
     top = np.array(dims, dtype=np.int64) - 1
-    for mid, idx in by_mesh.items():
-        if mid not in boxes:
-            continue
+    todo = [mid for mid in by_mesh if mid in boxes]
+
+    def sample(mid):
         pos, tri = meshes[mid]
-        local = _mesh_samples(pos, tri if tri is not None else np.zeros((0, 3), np.int64), cell * 0.5)
+        return _mesh_samples(pos, tri if tri is not None else np.zeros((0, 3), np.int64), cell * 0.5)
+    if threads > 1 and len(todo) > 8:              # NumPy lets go of the lock in its big steps: a few threads help
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(threads) as pool:
+            samples = dict(zip(todo, pool.map(sample, todo)))
+    else:
+        samples = {mid: sample(mid) for mid in todo}
+    res.times["mesh samples"] = time.perf_counter() - t1
+    for mid in todo:
+        idx = by_mesh[mid]
+        local = samples.pop(mid)
         mats = np.array([np.asarray(placements[i][1], dtype=np.float64).reshape(4, 4) for i in idx])
         ids = np.asarray(idx, dtype=np.int64)
         per = max(1, MAX_POINTS // max(1, len(local)))

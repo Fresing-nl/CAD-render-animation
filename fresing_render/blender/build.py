@@ -320,6 +320,7 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
 
     t_meshes = time.perf_counter()
     merged_meshes: dict = {}
+    read = _Arrays(arrays)                             # a merged mesh reads each part's arrays once (npz reads per call)
     # ---- objects ----------------------------------------------------------------
     objects: list = []
     root_obj = None
@@ -328,7 +329,7 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
             objects.append(None)                       # inside a merged sub-assembly: no object of its own
             continue
         if plan is not None and i in plan.members:
-            ob = _merged_object(n, plan, i, nodes, meshes_meta, arrays, merged_meshes, scope)
+            ob = _merged_object(n, plan, i, nodes, meshes_meta, read, merged_meshes, scope)
         elif n["kind"] == "part":
             data = mesh_blocks.get(n["mesh"])
             ob = bpy.data.objects.new(n["name"], data)
@@ -430,6 +431,24 @@ def without_hidden(nodes: list, info: dict) -> list:
 # ---- task 0341: one object per sub-assembly ------------------------------------------------------------------------
 
 PROP_MERGE = "fr_merge"         # on a model root: the level its sub-assemblies were merged at (none: not merged)
+
+
+class _Arrays:
+    """The cache's arrays, each read from the file once (``np.load`` of an .npz reads at every lookup)."""
+
+    def __init__(self, arrays):
+        self.arrays = arrays
+        self.names = set(arrays.files) if hasattr(arrays, "files") else set(arrays)
+        self.got: dict = {}
+
+    def __contains__(self, key) -> bool:
+        return key in self.names
+
+    def __getitem__(self, key):
+        got = self.got.get(key)
+        if got is None:
+            got = self.got[key] = self.arrays[key]
+        return got
 
 
 class MergePlan:
