@@ -1,6 +1,6 @@
 # 0287 – Plain steel plate look; one look per steel weldment; group names people read
 
-**Who:** worker · **Status:** open – can start (lead 2 Dec 17:xx: 0340 has merged, brief updated from its report) · **Branch:** `task/0287-plain-steel-plate`
+**Who:** worker · **Status:** running · **Branch:** `claude/pensive-hypatia-k56umk` (the web session's branch)
 **Started by:** lead, 25 Nov 2026 (hunt 0328 F8), brief 2 Dec 2026 · **Model:** Opus · effort Medium
 **Area:** `core/cad_materials.py`, `core/part_types_data.py`, `core/rules.py`, `core/colour_words.py`,
 `core/materials_lib.py`, `core/toolmarks.py`, `blender/materials.py`, `blender/material_pictures.py`, their tests, the
