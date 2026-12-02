@@ -830,12 +830,12 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - **The first save of a new project** (**Ctrl+S**, **File > Save** or **File > Save As…**) opens the file browser with
   the name already filled in: the name of the **first model you imported**, without an Inventor version such as " v8"
   and without its file ending (characters Windows does not allow in a file name become "_"). It opens in the folder
-  of that model's STEP file (no model file there: your Documents). Nothing imported yet: **Untitled project**. Change
+  of that model's STEP file (no model file there: your Documents). A model that comes with the app (a learning set, a lesson, a sample) is named after the set ("Test crane") and proposed in your **Documents > Fresing Render** folder, never inside the app's own folder. Nothing imported yet: **Untitled project**. Change
   the name or the folder if you like, then **Save As**.
 - **Save As… on a saved project** (**Ctrl+Shift+S** or **File > Save As…**) opens a small box with the name and **(1)**
   – the next number free in the project's folder: (2), (3) …; a project called "Crane (1)" proposes "Crane (2)". The
-  name is already selected: type a new one over it, or keep it, and press **Save** (or Return twice). **Other
-  folder…** opens Blender's file browser with that name. A name that is there already is never overwritten: the file
+  name is already selected: type a new one over it, or keep it, and press **Save** (or Return twice). The **folder** field under the name
+  shows where it is saved; its folder button picks another folder, and **Save** then saves there – once. A name that is there already is never overwritten: the file
   browser opens so you choose. The project then goes on under its new name; the old file stays as it was.
 - **A saved project keeps its name:** Ctrl+S saves it where it is. The app never renames it.
 - **Setting:** Fresing > Settings… > **General** > **Name of a new project**: **First model's name** (standard) or
