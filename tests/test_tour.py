@@ -291,7 +291,7 @@ def test_lesson_buttons_come_before_the_step_text():
 
 def test_the_crane_opens_clean_for_a_customer(built):
     bpy, folder, _out = built
-    tour.open_set(folder, "9.9.9", tour.HUB_SET)
+    bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, "9.9.9", tour.HUB_SET))   # as saved, not as an earlier Go left it
     s = bpy.context.scene.fresing
     assert len(s.queue) == 0, "row 6: the queue holds jobs before anyone asked"            # was 2 jobs
     assert s.brand_contact == "", "row 17: a placeholder address on the end card"           # was www.example.com
@@ -302,7 +302,7 @@ def test_the_crane_opens_clean_for_a_customer(built):
 
 def test_the_queue_stop_adds_its_jobs_at_go(built):
     bpy, folder, _out = built
-    tour.open_set(folder, "9.9.9", tour.HUB_SET)
+    bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, "9.9.9", tour.HUB_SET))
     sc = bpy.context.scene
     assert len(sc.fresing.queue) == 0
     st = tour.find("queue")
