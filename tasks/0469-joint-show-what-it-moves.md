@@ -1,6 +1,6 @@
 # 0469 – "What this joint moves" without whole-file searches (0468 T1)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0469-joint-show-what-it-moves`
+**Who:** worker · **Status:** done 2 Dec (0.2.324) · **Branch:** `task/0469-joint-show-what-it-moves`
 **Started by:** lead, 1 Dec 2026 (0468 study, fix A; owner 1 Dec 00:26: "an action works only on the parts it affects or
 nearby") · **Model:** Sonnet · effort Medium
 **Area:** `blender/joint_show.py` (`_objects` ~196, `_draw` ~258, `_arrow` ~221, `_fill` ~242, `hidden_count` ~83,
