@@ -162,6 +162,9 @@ def register():
 
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
     from .blender import vessel_motion
+    from .blender import quiet as _quiet
+    _quiet.plain_indexes(props.CLASSES)      # task 0449: a list's active row is no animation (its right-click menu)
+    _quiet.plain_indexes(_all_classes())
     props.register()
     from .blender import import_settings
     import_settings.register()               # task 0340: the import settings window's rows
