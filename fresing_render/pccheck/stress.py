@@ -874,6 +874,77 @@ def stress_build(ctx):
     return f"{n} joints, {frames} frames, {ms:.1f} ms per frame"
 
 
+def _playback_ms(scene, frames: int) -> float:
+    """Best of two passes over ``frames`` frames, ms a frame (a 4-core machine's single passes differ by up to 2 x)."""
+    best = float("inf")
+    for _ in range(2):
+        scene.frame_set(1)
+        t0 = time.perf_counter()
+        for f in range(2, frames + 2):
+            scene.frame_set(f)
+        best = min(best, (time.perf_counter() - t0) * 1000.0 / frames)
+    return best
+
+
+def _objects_updated(scene) -> set:
+    """The names of the objects Blender updates in three frame changes (task 0397)."""
+    import bpy
+    seen = set()
+
+    def watch(_sc, dg):
+        seen.update(u.id.name for u in dg.updates if isinstance(u.id, bpy.types.Object))
+
+    scene.frame_set(1)
+    bpy.app.handlers.frame_change_post.append(watch)
+    try:
+        for f in (2, 3, 4):
+            scene.frame_set(f)
+    finally:
+        bpy.app.handlers.frame_change_post.remove(watch)
+    return seen
+
+
+@stress_line("stress.sea", "Sea: moving sea on a big model, ms a frame", 15, 45, requires=("stress.build",),
+             what="The Build animation played again with a moving sea round the model (Rough, Simple and then "
+                  "Detailed, with the foam along the hull), and once without; the background put back afterwards",
+             shows="What a moving sea adds to each frame of a big model's playback, next to what any frame costs "
+                   "there by itself",
+             not_shown="Drawing the view and rendering (the sea's look is the same)")
+def stress_sea(ctx):
+    # Task 0397: study 0396 blamed the hull foam for ~21 ms a frame here. It is Blender's own cost of a frame in which
+    # anything moves on ~11,000 objects (one empty with a driver costs the same); the sea adds little on top of it.
+    from ..blender import surroundings, world
+    scene = ctx.scene_of("stress.import_normal")
+    s = scene.fresing
+    frames = 20 if small() else 60
+    was = (s.background, s.env_detail, s.sea_state, s.sea_moving)
+    out = {}
+    try:
+        plain = _playback_ms(scene, frames)
+        ctx.metric("playback, no sea", plain, "ms/frame")
+        before = _objects_updated(scene)
+        for detail in ("SIMPLE", "DETAILED"):
+            s.background, s.env_detail, s.sea_state, s.sea_moving = "SEA", detail, "ROUGH", True
+            world.apply(scene, s)
+            _update()
+            ms = _playback_ms(scene, frames)
+            out[detail] = ms
+            more = {n for n in _objects_updated(scene) - before
+                    if n in scene.objects and not scene.objects[n].get(surroundings.TAG)}
+            _check(not more, "the moving sea updates parts of the model at every frame: "
+                   + ", ".join(sorted(more))[:200])          # (task 0397: only the sea's own objects)
+            ctx.metric(f"playback with a moving sea, {detail.title()}", ms, "ms/frame")
+            ctx.metric(f"the sea's own share, {detail.title()}", max(ms - plain, 0.0), "ms/frame")
+    finally:
+        s.background, s.env_detail, s.sea_state, s.sea_moving = was
+        world.apply(scene, s)
+        _update()
+        scene.frame_set(1)
+    _check(out["SIMPLE"] < plain + 15.0, f"the Simple moving sea adds {out['SIMPLE'] - plain:.1f} ms a frame")
+    return (f"{plain:.1f} ms a frame without a sea; with a moving sea {out['SIMPLE']:.1f} (Simple), "
+            f"{out['DETAILED']:.1f} (Detailed)")
+
+
 @stress_line("stress.drag", "Stress model: dragging a joint", 4, 15, requires=("stress.build",),
              what="The crane's slew joint set to 40 values one after the other, the scene updated after each – what "
                   "dragging its value in 4 Motion > Joints does at every mouse move",

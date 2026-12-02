@@ -57,17 +57,106 @@ def _anim(scene):
     return s.animations.get(ANIM) or (s.animations[0] if len(s.animations) else None)
 
 
+def _mesh_centre(scene, part: str):
+    """The world centre of a part's meshes (a subassembly: every mesh under it)."""
+    from .. import lesson
+    b = lesson.bounds(lesson._part_objects(lesson.part_names(scene, [part])))
+    return None if b is None else b[0]
+
+
+def lift(scene, j) -> float:
+    """How fast the boom's middle goes up per radian of the joint's plus angle (m): > 0 = a plus angle lifts the boom
+    (task 0446, B3 row 2 / pilot 1: a joint whose arrow pointed the other way swung the boom down through the base).
+    The right-hand rule about the joint's arrow (checked against ``joints.set_value`` in tests/test_lessons.py)."""
+    from mathutils import Matrix
+
+    from .. import joints
+    c = _mesh_centre(scene, "BOOM")
+    if c is None or j is None:
+        return 0.0
+    o, d = joints.axis_world(j)
+    if j.kind == "ROTATE":                              # judged in the CAD pose: the boom turned up past upright
+        c = o + Matrix.Rotation(-joints.get_value(j), 3, d) @ (c - o)     # would turn the answer round
+    return d.cross(c - o).z
+
+
+def boom_up(scene) -> bool:
+    """The boom's rotate joint is there and a plus angle lifts the boom."""
+    return lift(scene, joint_on(scene, "BOOM.ASM", "ROTATE")) > 1e-3
+
+
+def _boom_why(scene) -> str:
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    if j is not None and lift(scene, j) <= 1e-3:
+        return (f"'{j.name}' turns the boom down with a plus angle: click Flip (4 Motion > Joints) to turn its arrow "
+                "round – or Do it for me")
+    return ""
+
+
 def _boom(scene):
-    return _tour()._boom_joint(scene)
+    """Do it for me: the joint through the boom's pin (as a click on it), or a joint the user made that turns the boom
+    down flipped."""
+    from .. import joints
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    if j is None:
+        return _tour()._boom_joint(scene)
+    if lift(scene, j) <= 1e-3:
+        joints.flip(scene, j)
+    return j
+
+
+def boom_direction(scene):
+    """The boom's long direction in the world, from its pin out to its tip (the BOOM mesh's longest side)."""
+    from mathutils import Vector
+    boom = _tour()._ob(scene, "BOOM")
+    dims = boom.dimensions
+    k = max(range(3), key=lambda i: dims[i])
+    d = (boom.matrix_world.to_3x3() @ Vector([1.0 if i == k else 0.0 for i in range(3)])).normalized()
+    pin = _mesh_centre(scene, "BOOM.PIN")
+    c = _mesh_centre(scene, "BOOM")
+    if pin is not None and c is not None and d.dot(c - pin) < 0:
+        d = -d
+    return d
+
+
+def along_boom(scene, j) -> float:
+    """cos of the angle between the trolley's slide and the boom (pin to tip): 1 = straight out along it."""
+    from .. import joints
+    if j is None:
+        return 0.0
+    return joints.axis_world(j)[1].dot(boom_direction(scene))
+
+
+def trolley_out(scene) -> bool:
+    """The trolley's slide joint is there and runs along the boom, out to its tip (pilot row 1: a joint made on the
+    boom's top face pointed up and lifted the trolley off the boom)."""
+    return along_boom(scene, joint_on(scene, "TROLLEY.ASM", "SLIDE")) > 0.98
+
+
+def _trolley_why(scene) -> str:
+    j = joint_on(scene, "TROLLEY.ASM", "SLIDE")
+    if j is None:
+        return ""
+    a = along_boom(scene, j)
+    if a < -0.98:
+        return f"'{j.name}' runs in towards the pin: click Flip (4 Motion > Joints) – or Do it for me"
+    if a <= 0.98:
+        return (f"'{j.name}' does not run along the boom: click the boom's flat end, at its tip (Set axis in "
+                "4 Motion > Joints) – or Do it for me")
+    return ""
 
 
 def _trolley(scene):
-    from mathutils import Vector
-
+    """Do it for me: the trolley's slide along the boom; a slide the user made in another direction gets this one."""
     from .. import joints
     t = _tour()
     trolley = t._ob(scene, "TROLLEY.ASM")
-    return joints.create(scene, "SLIDE", [trolley], trolley.matrix_world.translation.copy(), Vector((1, 0, 0)),
+    j = joint_on(scene, "TROLLEY.ASM", "SLIDE")
+    if j is not None:
+        if along_boom(scene, j) <= 0.98:
+            joints.set_axis(scene, j, joints.axis_world(j)[0], boom_direction(scene))
+        return j
+    return joints.create(scene, "SLIDE", [trolley], trolley.matrix_world.translation.copy(), boom_direction(scene),
                          base=t._ob(scene, "BOOM.ASM"), name="Trolley")
 
 
@@ -106,13 +195,31 @@ def _step(scene):
     if res != {"FINISHED"}:
         raise RuntimeError(f"Add step returned {res}")
     b = a.blocks[len(a.blocks) - 1]
-    b.start, b.duration, b.easing, b.use_from, b.to_angle = 0.0, 2.0, "SMOOTH", True, BOOM_UP
+    up = 1.0 if lift(scene, j) > 0 else -1.0           # the angle follows the joint's arrow: the boom goes UP
+    b.start, b.duration, b.easing, b.use_from, b.to_angle = 0.0, 2.0, "SMOOTH", True, up * BOOM_UP
     b.name = "Boom goes up"
 
 
 def _has_joint_step(scene) -> bool:
-    names = {j.name for j in scene.fresing.joints}
-    return any(b.kind == "JOINT" and b.joint in names for a in scene.fresing.animations for b in a.blocks)
+    """A Move joint step on the boom's joint that lifts it (pilot row 1: a step on the trolley's joint counted)."""
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    if j is None:
+        return False
+    up = lift(scene, j)
+    return any(b.kind == "JOINT" and b.joint == j.name and b.to_angle * up > 1e-4
+               for a in scene.fresing.animations for b in a.blocks)
+
+
+def _step_why(scene) -> str:
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    if j is None:
+        return ""
+    blocks = [b for a in scene.fresing.animations for b in a.blocks if b.kind == "JOINT"]
+    if blocks and not any(b.joint == j.name for b in blocks):
+        return f"the step moves another joint: pick '{j.name}' (the boom's) in the step"
+    if any(b.joint == j.name for b in blocks):
+        return "the step turns the boom down: give it a plus 35° (the boom's arrow decides which way is plus)"
+    return ""
 
 
 def _build(scene):
@@ -137,6 +244,24 @@ def _explode(scene):
     bpy.context.view_layer.update()
     states.save_shot(scene, EXPLODED)                 # (the Save scene button, with this name)
     states.reset_pose(scene)                          # (Reset pose: back to CAD)
+
+
+def _show_explode(scene, t):
+    """Show me (pilot row 5: the explode was never seen – Explode, save and Reset pose ran in one go): the saved
+    exploded places while the short move runs, then back to the CAD pose."""
+    from .. import states
+    shot = scene.fresing.shots.get(EXPLODED)
+    if shot is None:
+        return
+    if t >= 1.0:
+        if _SHOWN.pop("explode", False):
+            states.reset_pose(scene)
+    elif not _SHOWN.get("explode"):
+        states.apply_pose_data(scene, shot.own_pose)
+        _SHOWN["explode"] = True
+
+
+_SHOWN: dict = {}
 
 
 def _exploded_scene(scene) -> bool:
@@ -210,17 +335,17 @@ CRANE = lesson(Lesson(
         Step("joints.rotate", "The boom turns: a rotate joint",
              "The boom is selected. Add rotate joint, then click the boom's pin: the boom turns about it.",
              more="A click on a hole or a shaft gives the axis through its centre. The boom must go up with a plus "
-                  "angle: Flip turns the arrow round if it goes down. The luffing cylinder under the boom follows it.",
-             parts=("BOOM.ASM", "BOOM.PIN"), select=("BOOM.ASM",), do=_boom,
-             done=lambda sc: joint_on(sc, "BOOM.ASM", "ROTATE") is not None,
+                  "angle: Flip turns the arrow round if it goes down – the lesson goes on only when it goes up. The "
+                  "luffing cylinder under the boom follows it.",
+             parts=("BOOM.ASM", "BOOM.PIN"), select=("BOOM.ASM",), do=_boom, done=boom_up, why=_boom_why,
              show=_wiggle("BOOM.ASM", "ROTATE", math.radians(25))),
         Step("joints.stack", "The trolley runs along the boom",
-             "The trolley is selected. Add slide joint, then click along the boom: the trolley rides on the boom's "
-             "joint, the two moves add up.",
-             more="A joint added to a part that already moves with another joint sits on top of it (a stack). The "
+             "The trolley is selected. Add slide joint, then click the boom's flat end at its tip: a flat face "
+             "gives the direction straight out of it – along the boom. The trolley rides on the boom's joint.",
+             more="A click on the boom's top or side gives an axis across the boom: the trolley would leave it. A "
+                  "joint added to a part that already moves with another joint sits on top of it (a stack); the "
                   "panel says so above the buttons before you click.",
-             parts=("TROLLEY.ASM",), select=("TROLLEY.ASM",), do=_trolley,
-             done=lambda sc: joint_on(sc, "TROLLEY.ASM", "SLIDE") is not None,
+             parts=("TROLLEY.ASM", "BOOM"), select=("TROLLEY.ASM",), do=_trolley, done=trolley_out, why=_trolley_why,
              show=_wiggle("TROLLEY.ASM", "SLIDE", 1.75)),
         Step("scene.camera", "A camera view of your own",
              "The import made a first camera. Add one more: 3/4 hero, high.",
@@ -238,16 +363,16 @@ CRANE = lesson(Lesson(
         Step("animation.joint_step", "A step: the boom goes up",
              "Add a step to the animation: Move joint, the boom from 0° to 35° in 2 seconds.",
              more="Steps that overlap in time play together: add a Trolley step at 0 s and both move at once.",
-             parts=("BOOM.ASM",), do=_step, done=_has_joint_step),
+             parts=("BOOM.ASM",), do=_step, done=_has_joint_step, why=_step_why),
         Step("animation.build", "Build and play",
              "Build & play (top left) turns the steps into the time line and plays them: the boom goes up.",
              more="Build again after a change to the steps. Space plays and stops the animation in the view.",
-             do=_build, done=lambda sc: bool(sc.fresing.anim_baked)),
+             do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
         Step("poses.explode", "An exploded view",
              "Explode moves the crane's subassemblies apart. Save it as a scene, then Reset pose puts it back.",
              more="Distance sets how far the pieces go; Pieces picks the subassemblies or every part. The saved scene "
                   "keeps the exploded places for a picture.",
-             select=_root, do=_explode, done=_exploded_scene),
+             select=_root, do=_explode, done=_exploded_scene, show=_show_explode),
         Step("queue.still", "Render it",
              f"Add a picture of the saved scene '{SCENE}' to the render queue; Start queue renders it.",
              more="The queue renders in the background: you can go on working. Start later renders tonight.",

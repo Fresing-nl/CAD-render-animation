@@ -1153,9 +1153,11 @@ def _carry_over(context, st) -> dict:
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, new_root, picks)
+    welds_left = 0
     if import_settings.settings(new_root) is not None and not import_settings.welds_on(new_root):
-        import_settings.leave_out_welds(scene, new_root, include=[o.name for o in weld_bodies])   # (renamed since:
-    elif not (getattr(st, "import_old", None) or {}).get("welds", True):     # no ".001") – task 0340: Welds on again
+        welds_left = import_settings.leave_out_welds(scene, new_root,          # (renamed since: no ".001")
+                                                     include=[o.name for o in weld_bodies])
+    elif not (getattr(st, "import_old", None) or {}).get("welds", True):     # task 0340: Welds on again
         import_settings.welds_back(scene, new_root, [o.name for o in weld_bodies])
     lap("sort")
     logic.rebuild_tree(scene)
@@ -1171,6 +1173,15 @@ def _carry_over(context, st) -> dict:
     s.report_new.clear()
     s.report_missing.clear()
     s.report_notes.clear()
+    # task 0342: parts the import settings leave out are listed as left out, not missing
+    left_total = import_settings.report_left_out(scene, getattr(st, "cache_dir", ""), "", welds_left)
+    try:
+        from ..core import import_options
+        gone = import_options.left_out_uids(import_settings.tree_of(getattr(st, "cache_dir", "")))
+    except (OSError, ValueError):
+        gone = set()
+    if gone:
+        missing = [(name, uid) for name, uid in missing if build.unscoped(uid) not in gone]
     for ob in new_parts:
         line = s.report_new.add()
         line.text, line.uid = ob.get(build.PROP_NAME, ob.name), ob.get(build.PROP_UID, "")
@@ -1195,6 +1206,7 @@ def _carry_over(context, st) -> dict:
         line.text = changed_line([name for name, _uid in changed])
         line.uid = CHANGED + "\n".join(uid for _name, uid in changed)
     kept = sum(1 for o, _n in pairs if o["kind"] == "part")
-    s.report_title = f"Model updated: {plural(kept, 'part')} kept, {len(new_parts)} new, {len(missing)} missing"
-    return {"kept": kept, "new": len(new_parts), "missing": len(missing), "changed": len(changed), "notes": notes,
+    s.report_title = f"Model updated: {plural(kept, 'part')} kept, {len(new_parts)} new, {len(missing)} missing" + (
+        f", {left_total} left out by the import settings" if left_total else "")
+    return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing), "changed": len(changed), "notes": notes,
             "root": new_root}

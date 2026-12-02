@@ -43,6 +43,11 @@ OPEN: set = set()            # what is open now
 _TAB = {"v": "ALL"}          # the section tab: "ALL" or "1" … "8" (a copy of the window manager's, read at every poll)
 _PLAIN = set()               # panels that keep their own (header-less) drawing: the workspace row, the tabs
 LEFT: set = set()            # task 0260: the panels of the left panel (the 3D view's toolbar region, ``ui_left.py``)
+ORDER: dict = {}             # task 0448: side-panel class name -> its place in the registration order
+_DRAWN: dict = {}            # task 0448: region -> {panel class name: its Blender panel} drawn in the current draw
+_HANDLE = [None]
+_BLINK = {"name": "", "region": 0}  # task 0448: a panel left out for one draw, so Blender lays the panel out again
+ORDERED = [0]                # task 0448: how often Blender's order was put right (tests, the PC check)
 QUICK = "FRESING_PT_left_quick"     # … the one that shows also in the folded strip
 SIDE_MARKS = ("fr_setup", "fr_output", "fr_settings", "fr_form",    # Set-up, output windows (task 0260),
               "fr_first_setup",                                 # + the first-start set-up (task 0276)
@@ -398,6 +403,11 @@ def _make_draw(cls, body):
             pass
         if not C_PANEL["tried"]:                       # task 0367: Blender's C panels of the side panel
             _note_panel(self, cls)
+        if cls.__name__ in ORDER:                      # task 0448: Blender's order of a panel shown late
+            try:
+                _DRAWN.setdefault(context.region.as_pointer(), {})[cls.__name__] = self.as_pointer()
+            except (AttributeError, ReferenceError):
+                pass
         if draw_title(self, context, cls):
             scene = getattr(context, "scene", None)
             if scene is not None:
@@ -417,6 +427,12 @@ def _make_poll(cls, own):
     def poll(c, context):
         if not visible(name, context):
             return False
+        if _BLINK["name"] == name:                       # task 0448: left out for one draw of that region
+            try:
+                if context.region.as_pointer() == _BLINK["region"]:
+                    return False
+            except (AttributeError, ReferenceError):
+                pass
         return own(context) if own is not None else True
     return classmethod(poll)
 
@@ -431,6 +447,95 @@ def _make_op_poll(cls, own):
             return False
         return own(context) if own is not None else True
     return classmethod(poll)
+
+
+P_NAME, P_OFSY, P_SORT = 32, 108, 140   # Blender 5.2's Panel (DNA_screen_types.h): panelname[64], ofsy, sortorder
+SHOWN: list = []             # task 0448: the top sections of the last side-panel draw, top to bottom (tests)
+
+
+def fix_order(drawn: dict) -> bool:
+    """Task 0448 (0455 row 22): Blender places a panel drawn for the first time in a region BELOW every panel it has
+    there already – a section the workspace hid at first (Sales hides 1 and 2) came under 8 once Full access showed
+    it, and Blender keeps that place. ``drawn`` = {class name: Blender's panel} of ONE draw of one region (all alive
+    now): where siblings (same parent) stand out of the app's order, their sort numbers are handed out again in the
+    app's order (the same numbers, so other tabs' panels keep their places). Each panel is checked by its name first;
+    only on Blender 5.2. True when something changed."""
+    if bpy.app.version[:2] != (5, 2) or len(drawn) < 2:
+        return False
+    import ctypes
+    groups: dict = {}
+    for name, addr in drawn.items():
+        if not addr or addr % 8 or name not in ORDER:
+            continue
+        if ctypes.string_at(addr + P_NAME, 64).split(b"\0")[0] != name.encode():
+            return False                                  # not the layout this reads: leave Blender's order alone
+        groups.setdefault(PARENT.get(name, ""), []).append((ORDER[name], addr))
+    changed = False
+    for rows in groups.values():
+        if len(rows) < 2:
+            continue
+        rows.sort()
+        slots = [ctypes.c_int.from_address(addr + P_SORT) for _i, addr in rows]
+        now = [v.value for v in slots]
+        if all(a < b for a, b in zip(now, now[1:])):
+            continue
+        for slot, value in zip(slots, sorted(now)):
+            slot.value = value
+        changed = True
+    if changed:
+        ORDERED[0] += 1
+    return changed
+
+
+def shown_order(drawn: dict) -> list:
+    """The top-level sections of one draw as Blender placed them, top to bottom ([] when not readable)."""
+    if bpy.app.version[:2] != (5, 2):
+        return []
+    import ctypes
+    rows = []
+    for name, addr in drawn.items():
+        if name not in ORDER or PARENT.get(name, "") or not addr or addr % 8:
+            continue
+        if ctypes.string_at(addr + P_NAME, 64).split(b"\0")[0] != name.encode():
+            return []
+        rows.append((-ctypes.c_int.from_address(addr + P_OFSY).value, name))
+    return [n for _y, n in sorted(rows)]
+
+
+def _last_top(drawn: dict) -> str:
+    """The top-level panel drawn last in the app's order (the one left out for a draw: the least seen)."""
+    top = [n for n in drawn if n in ORDER and not PARENT.get(n, "") and n not in _PLAIN]
+    return max(top, key=ORDER.get) if top else ""
+
+
+def _after_draw():
+    """After every draw of a 3D view's side panel: put the sections' order right (``fix_order``) – its panels were
+    laid out in this same draw, so all of them are alive."""
+    region = getattr(bpy.context, "region", None)
+    if region is None:
+        return
+    try:
+        drawn = _DRAWN.pop(region.as_pointer(), None)
+    except ReferenceError:
+        return
+    key = region.as_pointer()
+    if _BLINK["name"] and _BLINK["region"] == key:
+        if _BLINK["name"] not in (drawn or {}):          # it was left out: show it again – Blender lays out once more
+            _BLINK.update(name="", region=0)
+            region.tag_redraw()
+        return
+    if not drawn:
+        return
+    try:
+        top = shown_order(drawn)
+        if top:
+            SHOWN[:] = top
+        if fix_order(drawn):
+            # Blender lays its panels out again only when one comes or goes: one panel is left out for one draw
+            _BLINK.update(name=_last_top(drawn), region=key)
+            region.tag_redraw()
+    except Exception as exc:  # noqa: BLE001 - never break drawing
+        print("Fresing Render: the side panel's order not put right:", exc)
 
 
 def body_of(cls):
@@ -558,6 +663,8 @@ def install(classes) -> None:
                          or getattr(cls, "bl_category", "") != CATEGORY):
             continue
         name = cls.__name__
+        if not left and name not in ORDER:
+            ORDER[name] = len(ORDER)
         if left:
             LEFT.add(name)
         PARENT[name] = getattr(cls, "bl_parent_id", "") or ""
@@ -695,9 +802,18 @@ def register() -> None:
     _ONLY.clear()
     OPEN.clear()
     OPEN.update(DEFAULT_OPEN)
+    if _HANDLE[0] is None and not bpy.app.background:      # task 0448: the sections' order after every draw
+        _HANDLE[0] = bpy.types.SpaceView3D.draw_handler_add(_after_draw, (), "UI", "POST_PIXEL")
 
 
 def unregister() -> None:
+    if _HANDLE[0] is not None:
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(_HANDLE[0], "UI")
+        except (ValueError, RuntimeError):
+            pass
+        _HANDLE[0] = None
+    _DRAWN.clear()
     if C_PANEL["hidden"]:
         hide_c_panels(False)                 # task 0367: Blender's own poll back before the extension goes
     C_PANEL.update(tried=False, want=None)

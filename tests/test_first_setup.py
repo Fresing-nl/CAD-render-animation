@@ -296,3 +296,34 @@ def test_opening_the_set_up_keeps_a_workspace_the_user_chose(addon, monkeypatch,
     finally:
         v.work_sales = False
         p.default_workspace = was
+
+
+def test_the_open_empty_project_follows_the_ticks_a_project_with_a_model_does_not(addon):
+    """Task 0448 (0439 row 6, 0441 row 6): the set-up said "New projects start in: All functions" and the open start
+    project stayed in Essentials. The untouched start project switches with the ticks; a project with a model in it
+    keeps its own, and the set-up says so on a line that is always there."""
+    import bpy
+    from fresing_render.blender import build, first_setup, prefs, workspaces
+    bpy.ops.wm.read_homefile(app_template="")
+    v, p, scene = first_setup.values(), prefs.get(), bpy.context.scene
+    was = p.default_workspace
+    try:
+        workspaces.ensure(scene)
+        assert first_setup.untouched(scene)
+        v.work_cnc = True
+        assert workspaces.name_of(scene) == CNC
+        assert "uses it already" in first_setup.open_project_text(scene)
+        v.work_animator = True
+        assert workspaces.name_of(scene) == "All functions"
+        v.work_cnc = v.work_animator = False
+        assert workspaces.name_of(scene) == workspaces.default_name()       # no tick: Essentials again
+        root = bpy.data.objects.new("MODEL", None)                          # a model in the project
+        scene.collection.objects.link(root)
+        root[build.PROP_ROOT] = True
+        assert not first_setup.untouched(scene)
+        v.work_cnc = True
+        assert p.default_workspace == CNC and workspaces.name_of(scene) != CNC
+        assert "next new project" in first_setup.open_project_text(scene)
+    finally:
+        v.work_cnc = v.work_animator = False
+        p.default_workspace = was

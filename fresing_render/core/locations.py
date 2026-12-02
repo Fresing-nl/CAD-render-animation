@@ -620,11 +620,18 @@ def _has_files(folder: str) -> bool:
         return False
 
 
-def _add_mine(state, key, path, on=True, ready=False) -> bool:
+def _add_mine(state, key, path, on=True, ready=False, first=False) -> bool:
+    """A folder of the user's own into the list of a kind. ``first`` (a folder the user adds, task 0448 – 0441 row 4):
+    it goes above the ready-made folders that are still empty, so it is the first choice (Import STEP… opens there);
+    a ready-made folder the user has filled, and every other folder, stay above it."""
     lst = state["mine"].setdefault(key, [])
     if any(same_path(f["path"], path) for f in lst):
         return False
-    lst.append({"path": path, "on": on, "ready": ready})
+    at = len(lst)
+    if first:
+        while at > 0 and lst[at - 1].get("ready") and not _has_files(lst[at - 1]["path"]):
+            at -= 1
+    lst.insert(at, {"path": path, "on": on, "ready": ready})
     return True
 
 

@@ -289,7 +289,7 @@ def test_a_finished_lesson_stays_finished(les, lesson_id):
     Build off would send the lesson back)."""
     lesson = les
     sc = lesson.new_project(lesson_id)
-    lesson.run(sc, lesson_id)
+    lesson.run(sc, lesson_id, all_steps=True)            # (View leaves the mill's queued picture out: task 0446)
     L = lesson.LESSONS[lesson_id]
     bad = [f"{i + 1} {st.title}" for i, st in enumerate(L.steps) if not lesson.is_done(sc, st)]
     assert bad == [], bad

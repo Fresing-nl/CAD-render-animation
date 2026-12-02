@@ -38,8 +38,24 @@ def draw_general(layout, context) -> None:
         return _no_prefs(layout)
     prefs.draw_general(layout, p)
     layout.separator()
+    draw_import(layout, context, p)                 # task 0342: ask for import settings, the saved ones
+    layout.separator()
     from . import gpu_choice
     gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
+
+
+def draw_import(layout, context, p) -> None:
+    """Task 0342: "Ask for import settings at each import" and, when they are saved, what they are."""
+    col = layout.column()
+    col.label(text="Import", icon="IMPORT")
+    col.prop(p, "import_ask")
+    from . import import_settings
+    line = import_settings.saved_line()
+    if line:
+        ui.hint(col, context, line)
+        col.operator("fresing.import_saved_clear", icon="X")
+    elif not p.import_ask:
+        ui.hint(col, context, "Nothing saved yet: files come in with the default settings")
 
 
 def draw_locations(layout, context) -> None:

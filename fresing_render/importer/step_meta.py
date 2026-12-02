@@ -456,6 +456,7 @@ def scan_text(text: str) -> dict:
     rgb_name: dict[int, str] = {}
     rgb_hex: dict[int, str] = {}
     nauo: dict[int, tuple] = {}               # occurrence -> (relating PD, related PD)
+    nauo_name: dict[int, str] = {}            # occurrence -> its own name (task 0342: a part without a product name)
     shell_faces: dict[int, list] = {}
     solid_shells: dict[int, list] = {}
 
@@ -520,6 +521,7 @@ def scan_text(text: str) -> dict:
                     rgb_hex[eid] = hexv
             elif etype == "NEXT_ASSEMBLY_USAGE_OCCURRENCE":
                 nauo[eid] = (a[3], a[4])
+                nauo_name[eid] = _text_of(a[1]) or _text_of(a[0])
             elif etype in ("CLOSED_SHELL", "OPEN_SHELL"):
                 shell_faces[eid] = _refs(a[1])
             elif etype == "MANIFOLD_SOLID_BREP":
@@ -741,8 +743,76 @@ def scan_text(text: str) -> dict:
                       "colour": colour, "material": materials.get(pd, ""), "appearance": app,
                       "faces": faces.get(pd, {}), "face_names": face_names.get(pd, {})})
     return {"parts": parts, "occurrences": occurrences, "occurrence_materials": occ_materials,
+            "tree": assembly_tree(pdef, nauo, nauo_name, name_of_pd),
             "system": originating_system(text[:20000]),
             "schema": (_SCHEMA.search(text[:20000]) or [None, ""])[1]}
+
+
+TREE_ROWS = 50_000          # rows of the sub-assembly tree at most (a model with more is shown in part)
+
+
+def assembly_tree(pdef: dict, nauo: dict, nauo_name: dict, name_of_pd, limit: int = TREE_ROWS) -> list:
+    """The sub-assemblies of the file as the STEP reader places them (task 0342): one row per placed sub-assembly,
+    depth first in the file's order – [uid, name, depth, placed parts inside, row of its parent (-1: a top row)].
+
+    The uid is the reader's (``step_reader.add_node``): the path of names from the top, each with its number among
+    siblings of that name ("TOPSIDE#1/DECK 1#1/STAIRS#2"), so a sub-assembly unticked in the import settings is found
+    again while the file is read. A single top assembly is not a row (unticking it would leave nothing); its
+    children are the top rows. Leaf parts are counted, never listed."""
+    kids: dict[int, list] = {}
+    related = set()
+    for occ in sorted(nauo):                  # the file's order of the occurrences
+        par, ch = nauo[occ]
+        kids.setdefault(par, []).append((occ, ch))
+        related.add(ch)
+    parts_in: dict[int, int] = {}
+
+    def count(pd: int) -> int:                # placed leaf parts under a product definition (shared ones once each)
+        stack = [(pd, False)]
+        while stack:
+            node, done = stack.pop()
+            if node in parts_in:
+                continue
+            if node not in kids:
+                parts_in[node] = 1
+                continue
+            if done:
+                parts_in[node] = sum(parts_in.get(ch, 0) for _o, ch in kids[node])
+                continue
+            stack.append((node, True))
+            stack.extend((ch, False) for _o, ch in kids[node] if ch not in parts_in and ch != node)
+        return parts_in.get(pd, 0)
+
+    tops = [pd for pd in pdef if pd not in related]
+    rows: list = []
+    top_counts: dict = {}
+    order = []
+    for pd in tops:                           # numbers among siblings follow the file's order, not the stack's
+        name = name_of_pd(pd) or "Unnamed"
+        top_counts[name] = top_counts.get(name, 0) + 1
+        order.append(f"{name}#{top_counts[name]}")
+    single = len(tops) == 1 and tops[0] in kids
+    walk = [(pd, uid, 0, -1) for pd, uid in zip(tops, order)][::-1]
+    steps = 0
+    while walk and len(rows) < limit and steps < 5_000_000:
+        pd, uid, depth, parent_row = walk.pop()
+        steps += 1
+        if pd not in kids:
+            continue
+        row = parent_row
+        if not (single and depth == 0):
+            row = len(rows)
+            rows.append([uid, uid.rsplit("/", 1)[-1].rsplit("#", 1)[0], depth - (1 if single else 0), count(pd),
+                         parent_row])
+        counts: dict = {}
+        children = []
+        for occ, ch in kids[pd]:
+            name = name_of_pd(ch) or nauo_name.get(occ, "") or "Unnamed"
+            counts[name] = counts.get(name, 0) + 1
+            children.append((ch, f"{uid}/{name}#{counts[name]}", depth + 1, row))
+        if depth < 64:
+            walk.extend(reversed(children))
+    return rows
 
 
 def originating_system(head: str) -> str:
