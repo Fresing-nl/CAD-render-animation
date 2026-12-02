@@ -480,7 +480,7 @@ def import_leave_out(ctx):
             f"triangles instead of {full}; on the floor")
 
 
-@line("import.speed", "Import speed options: one object per sub-assembly, parts hidden inside left out", "0.2.325",
+@line("import.speed", "Import speed options: one object per sub-assembly, parts hidden inside left out", "0.2.324",
       what="The test crane imported with One object per sub-assembly (level 1): its three sub-assemblies are one object "
            "each, every part still counted in its group and shown in its look, a joint moves a whole one; a model update "
            "with the switch off gives the parts back, none missing. The sequence model (two bearings and a spacer in a "
