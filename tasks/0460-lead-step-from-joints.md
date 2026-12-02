@@ -1,6 +1,6 @@
 # 0460 – A lead-motion step starts where the joints are
 
-**Who:** worker · **Status:** waits – after 0423 (`lead_motions.py`) and 0422 (`ui_motion.py`) have merged · **Branch:** `task/0460-lead-step-from-joints`
+**Who:** worker · **Status:** open – can start (lead 2 Dec 15:xx: 0423 and 0422 have merged) · **Branch:** `task/0460-lead-step-from-joints`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 2: B4 rows 3, 24) · **Model:** Opus · effort Medium
 **Area:** `blender/lead_motions.py` (~505–535, `took_off`), `blender/ui_motion.py` (the step row of a lead-motion step, the editor's Test line), their tests.
 **Not:** `props.py` beyond one additive field; `animation.py` / `ops_motion.py` (0422 – the build's message there is 0422's point 6).

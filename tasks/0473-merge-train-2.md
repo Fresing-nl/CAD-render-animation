@@ -1,6 +1,6 @@
 # 0473 – Merge train 2: the green wave tasks merge in batches
 
-**Who:** worker · **Status:** open – can start (builds batch 1 now; claims after 0470 has merged) · **Branch:** one
+**Who:** worker · **Status:** done – nothing to merge: batch 1's tasks merged through their own sessions (2 Dec, see the report) · **Branch:** one
 integration branch per batch, `train/0473-batch-1`, `-2` …
 **Started by:** lead, 2 Dec 2026 morning (status check: ~9 tasks of the 1 Dec wave green or nearly, each waiting for
 the one-at-a-time claim; owner picked a train after 0470) · **Model:** Opus · effort High

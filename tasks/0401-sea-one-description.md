@@ -1,7 +1,6 @@
 # 0401 – Sea S1: the sea's one description (core) – Spec, 64 waves, depth, current, swells, sharp crests
 
-**Who:** worker · **Status:** waits – **after 0381a and 0397 have merged** (both change `blender/surroundings.py`; 0397
-may touch `core/sea.py`) · **Branch:** `task/0401-sea-one-description`
+**Who:** worker · **Status:** open – can start (lead 2 Dec 15:xx: 0381a and 0397 have merged) · **Branch:** `task/0401-sea-one-description`
 **Started by:** lead, 29 Nov 2026 (study 0396, build task S1 – owner's picks 29 Nov 22:07, see the top of
 `tasks/0396-study-sea-round-2.md`) · **Model:** Opus · effort High
 **Area:** Sea – `core/sea.py` (the one description), `blender/surroundings.py` (the water's Geometry Nodes and shader:
