@@ -289,7 +289,7 @@ For showing a finished project, or handing the PC to someone who should only loo
   (<kbd>Ctrl</kbd>+<kbd>Page Up</kbd>) or an area made full-size with <kbd>Ctrl</kbd>+<kbd>Space</kbd> all
   show the Info area instead, within a tenth of a second;
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> never frees a part or the camera, also right after an import, and never takes the project
-  out of the Client view (undo of earlier work still happens; only the Workspace switcher leaves the Client view);
+  out of the Client view (undo of earlier work still happens; only **Fresing > Unlock…** leaves the Client view);
 - a **Lead motion** (top bar) can move the machine over a built animation: the animation is set aside while you
   move it, and **Back to start** (the button where Play stood) puts it back; while an animation plays the button
   says **Pause**;
@@ -307,7 +307,16 @@ For showing a finished project, or handing the PC to someone who should only loo
   nothing and give the lock's message;
 - <kbd>Space</kbd> while a lead motion has set the animation aside does **Back to start** and plays it (before, the
   playhead ran with nothing moving); otherwise it plays and pauses as always;
-- File > Save As, Import and Export are off;
+- the **File** menu has only **Save** (and **Unlock…**): New, Open, Open Recent, Revert, Save As, Import, Export and
+  Quit are not there, and <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>
+  and <kbd>Ctrl</kbd>+<kbd>Q</kbd> give the lock's message – the customer stays in this project. **Save** (also
+  <kbd>Ctrl</kbd>+<kbd>S</kbd>) says "Saved – it opens in the Client view, with this pose": the project keeps the
+  Client view and the pose the sliders left;
+- the left panel has no **Learning hub** and no lesson, and the Fresing and Help menus' Learning hub, Learn…, test
+  tour and demo project are greyed: each would open another project in place of the customer's;
+- right-click on a row of the parts tree (2 Structure) offers **Zoom to**, **Hide**, **Show only** and **Show all** for
+  the row picked in the tree (in the view only, as in the 3D view). Blender adds its own lines below them (Reset to
+  Default Value, Copy Data Path …) – they change nothing in the model;
 - nothing can be renamed and Blender's Preferences do not open: <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd> (Batch
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
   or Preferences entries (the app's own settings are under **Fresing Settings**).
@@ -315,8 +324,14 @@ For showing a finished project, or handing the PC to someone who should only loo
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is
 locked like the rest. What still gets through on purpose: the settings of a Properties editor you opened yourself
-in another area, and Blender's Python console. **Workspace > Full access** (or any other workspace) undoes the lock completely. There is
-no password: it stops accidents, not people.
+in another area, and Blender's Python console.
+
+<a id="client-unlock"></a>
+**Leaving the Client view:** only **Fresing > Unlock…** (also at the bottom of the Workspace list and the File menu).
+It asks **"Leave the customer view?"**; **Leave it** switches the project to **Full access**, which undoes the lock
+completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
+own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
+There is no password: it stops accidents, not people.
 
 <a id="whats-next"></a>
 ### The What's next card

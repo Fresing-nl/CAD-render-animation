@@ -1538,6 +1538,44 @@ def panel_workspaces(ctx):
         shutil.rmtree(os.path.dirname(os.path.dirname(folder)), ignore_errors=True)
 
 
+@line("panel.client_unlock", "Client view: the customer stays in the project – no Learning hub, File menu with only "
+      "Save, Unlock… the one way out", "0.2.311",
+      what="In the Client view the Learning hub, lessons, test tour and demo are off; the Workspace list offers no "
+           "workspace without the lock; File has only Save (and Unlock…); Unlock… leaves to Full access")
+def panel_client_unlock(ctx):
+    import bpy
+
+    from ..blender import lock, ops_workspace, quiet, workspaces
+    scene = ctx.fresh(MACHINE)
+    try:
+        _check(not bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["tree_index"].is_animatable,
+               "the parts tree's row setting can still be keyed (Insert Keyframe in its right-click menu)")
+        workspaces.switch(scene, "Client view")
+        _check(lock.ON[0], "the Client view did not lock the project")
+        _check(workspaces.panel_hidden(scene, "FRESING_PT_hub"), "the Learning hub still shows in the Client view")
+        open_ops = ("learn_lessons", "hub_mode", "tour_take", "tour_make", "demo_make")
+        still = [o for o in open_ops if getattr(bpy.ops.fresing, o).poll()]
+        _check(not still, f"these still open another project in the Client view: {', '.join(still)}")
+        top, rest = ops_workspace.menu_rows(scene)
+        names = [r[0] for r in top + rest]
+        _check(names and "Full access" not in names and all(not ops_workspace.leaves_lock(scene, n) for n in names),
+               f"the Workspace list in the Client view offers a way out: {', '.join(names)}")
+        seen = quiet.lines(lock._file_menu_locked)
+        _check("fresing.save" in seen and not set(seen) & set(lock.FILE_LEFT_OUT),
+               f"the Client view's File menu is not Save only: {', '.join(seen)}")
+        _check(bpy.ops.fresing.client_unlock.poll(), "Fresing > Unlock… cannot be pressed in the Client view")
+        _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT") == {"FINISHED"}, "Unlock… did not leave the Client view")
+        _check(not lock.ON[0] and workspaces.name_of(scene) == "Full access",
+               "after Unlock… the project is not in Full access")
+        _check(not bpy.ops.fresing.client_unlock.poll(), "Unlock… can still be pressed outside the Client view")
+        return f"{len(open_ops)} ways to another project off, {len(names)} workspace(s) in the list, Unlock… left"
+    finally:
+        try:
+            workspaces.switch(scene, "All functions")
+        except Exception:  # noqa: BLE001 - the other lines must find the app as it was
+            lock.apply(scene, False)
+
+
 @line("workspace.essentials", "Workspaces round 2: Essentials as the start, Sales, Quick render, Animator, Reviewer, "
       "favourites on top", "0.2.226",
       what="A user who has not chosen starts new projects in Essentials; each task workspace shows exactly its "

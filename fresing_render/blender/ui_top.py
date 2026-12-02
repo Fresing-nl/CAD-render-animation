@@ -66,7 +66,8 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
             else:
                 sub.label(text=" ")
         if ws.lock:
-            wrap(layout, context, "The project is locked against changes. Full access unlocks it.", icon="LOCKED")
+            wrap(layout, context, "The project is locked against changes. Fresing > Unlock… leaves the customer "
+                                 "view.", icon="LOCKED")     # task 0449
         if not opened:
             return
         if ws.note:

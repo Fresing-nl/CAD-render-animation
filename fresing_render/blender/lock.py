@@ -15,9 +15,11 @@ project's workspace has ``lock`` (the built-in Client view, or an own workspace 
 * task 0227: whatever frees a part while the lock is on (a click on a part someone made clickable again, an undo, a
   script) is caught at the next scene update and by the guard: an object that can be clicked is locked again, the
   selection and the active object are cleared (``hold``). And Ctrl+Z / Ctrl+Shift+Z never take the project out of
-  the Client view (``workspaces._before_undo``): only Workspace > Full access unlocks it;
+  the Client view (``workspaces._before_undo``). Task 0449 (owner's pick P1): only Fresing > Unlock… leaves it, after
+  the question "Leave the customer view?"; the Workspace list there offers no workspace without the lock;
 * the Outliner areas show the Info editor instead (remembered on the screen, put back), and the File menu loses
-  Save As, Save Copy, Link, Append, Import and Export. Task 0213: an Outliner opened any other way while the lock is
+  Save As, Save Copy, Link, Append, Import and Export – task 0449 (owner's pick P2): also New, Open, Revert and Quit
+  (and their keys Ctrl+N, Ctrl+O, Ctrl+Shift+O, Ctrl+Q); Save stays and says it opens in the Client view. Task 0213: an Outliner opened any other way while the lock is
   on – the editor-type menu of an area, Shift+F9, a new window, another of Blender's workspaces (Ctrl+Page Up), an
   area maximised with Ctrl+Space – is turned back into Info by a guard that looks every ``GUARD_EVERY`` s (and at
   once when an area's editor type is picked from its menu). The Outliner is the one editor that selects parts the
@@ -52,7 +54,9 @@ ON = [False]                 # the lock is on (asked by every fresing operator's
 MARK = "fr_cv"               # per object: what the lock changed (bit 0: was clickable; bits 1-9: was not locked)
 NEW = 1 << 10                # … and bit 10: made while the lock was on (the app may set its own locks after us)
 SCREEN_MARK = "fr_cv_areas"  # per screen: the areas (by index) whose Outliner was replaced
-MESSAGE = "Client view: the project is locked against changes. Workspace > Full access unlocks it"
+UNLOCK = "Fresing > Unlock…"  # task 0449 (owner's pick P1): the one way out of the Client view, with a question
+MESSAGE = f"Client view: the project is locked against changes. {UNLOCK} leaves the customer view"
+SAVED = "Saved – it opens in the Client view, with this pose"   # task 0449 (owner's pick P2)
 
 # fresing operators that still work in the Client view: looking, importing, rendering – nothing that edits the model
 ALLOWED = {
@@ -68,20 +72,18 @@ ALLOWED = {
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop",
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
-    "fresing.demo_make", "fresing.demo_open", "fresing.demo_cancel",
-    "fresing.tour_make", "fresing.hub_show", "fresing.tour_open", "fresing.tour_go", "fresing.tour_pick", "fresing.tour_chapter", "fresing.tour_mark",
-    "fresing.tour_note", "fresing.tour_copy", "fresing.tour_folder", "fresing.tour_run",
-    "fresing.tour_take", "fresing.tour_cancel",                  # task 0199: the Fresing menu – they only open or
-    "fresing.welcome", "fresing.welcome_answer", "fresing.whats_new", "fresing.whats_new_guide",   # show something
+    # task 0449 (B2 row 3): no demo, test tour or Learning hub – each opens another project and the customer's session
+    # was lost after one question; the Client view stays in the customer's project
+    "fresing.welcome", "fresing.welcome_answer", "fresing.whats_new", "fresing.whats_new_guide",   # task 0199: they only
     "fresing.release_notes", "fresing.about", "fresing.about_open",   # task 0206: only opens a window / a file
     "fresing.gpu_notice", "fresing.gpu_how", "fresing.gpu_windows_page", "fresing.gpu_use_card",   # task 0296
     "fresing.self_test", "fresing.open_app_folder",              # task 0212: a check in its own window, a folder
-    "fresing.client_locked",
+    "fresing.client_locked", "fresing.client_unlock",   # task 0449: Fresing > Unlock… asks, then leaves the lock
     "fresing.blender_editors",                   # task 0221: its own poll greys it in the Client view, with the reason
     "fresing.rebake", "fresing.rebake_cancel",          # cables follow a sea change the Client view may make
     "fresing.toolbox_report", "fresing.toolbox_not_now",     # task 0217: a status-bar line; turning a job down
     "fresing.lesson_stop", "fresing.lesson_more", "fresing.lesson_mode",   # task 0230: a lesson can always be stopped
-    "fresing.left_fold", "fresing.hub_mode",     # task 0260: the left panel folds; the Learning hub only opens projects
+    "fresing.left_fold",                         # task 0260: the left panel folds (0449: the Learning hub not here)
     "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
@@ -91,7 +93,7 @@ ALLOWED = {
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
-                    "fresing.make_", "fresing.usage_", "fresing.learn_",
+                    "fresing.make_", "fresing.usage_",
                     "fresing.settings", "fresing.presence",     # task 0271: Fresing Settings, the presence mark
                     "fresing.keys", "fresing.key_change", "fresing.key_reset", "fresing.key_sheet",   # task 0295: Keys
                     "fresing.form_",                            # task 0282 (below)
@@ -421,18 +423,18 @@ def _stop_guard() -> None:
 def _file_menu_locked(self, context):
     """Blender's File menu without the entries that change or copy the project (Client view)."""
     layout = self.layout
+    FILE_DRAWN[0] += 1
     layout.operator_context = "INVOKE_AREA"
-    layout.menu("TOPBAR_MT_file_new", text="New", icon="FILE_NEW")
-    layout.operator("wm.open_mainfile", text="Open...", icon="FILE_FOLDER")
-    layout.menu("TOPBAR_MT_file_open_recent")
-    layout.operator("wm.revert_mainfile")
-    layout.separator()
-    layout.operator_context = "INVOKE_AREA"
+    # task 0449 (owner's pick P2): no New, Open, Revert or Quit – the customer stays in this project
     layout.operator("fresing.save", text="Save", icon="FILE_TICK")      # task 0291: a new project's name proposed
     layout.separator()
-    layout.label(text="Client view: Save As, Import and Export are off", icon="LOCKED")
-    layout.separator()
-    layout.operator("wm.quit_blender", text="Quit", icon="QUIT")
+    layout.label(text="Client view: only Save – it keeps the pose", icon="LOCKED")
+    layout.operator("fresing.client_unlock", text="Unlock…", icon="UNLOCKED")
+
+
+FILE_DRAWN = [0]             # task 0449: the Client view's File menu drawn (tests)
+FILE_LEFT_OUT = ("TOPBAR_MT_file_new", "wm.open_mainfile", "TOPBAR_MT_file_open_recent", "wm.revert_mainfile",
+                 "wm.quit_blender", "TOPBAR_MT_file_recover")
 
 
 _ORIG: dict = {}
@@ -491,7 +493,10 @@ _KEYS = (("Object Mode", "EMPTY", "DEL", {"any": True}), ("Object Mode", "EMPTY"
          # task 0421 (hunt 10 row 13): T and N hide the left panel (Play) and show the side panel, Ctrl+Space fills the
          # window with one area (the timeline gone) – the Client view's window stays as the app laid it out
          ("3D View Generic", "VIEW_3D", "T", {}), ("3D View Generic", "VIEW_3D", "N", {}),
-         ("Screen", "EMPTY", "SPACE", {"ctrl": True}))
+         ("Screen", "EMPTY", "SPACE", {"ctrl": True}),
+         # task 0449 (B2 row 14, owner's pick P2): New, Open, Open Recent and Quit – the customer stays in the project
+         ("Window", "EMPTY", "N", {"ctrl": True}), ("Window", "EMPTY", "O", {"ctrl": True}),
+         ("Window", "EMPTY", "O", {"ctrl": True, "shift": True}), ("Window", "EMPTY", "Q", {"ctrl": True}))
 
 
 # ---------------------------------------------------------------------------
@@ -597,8 +602,8 @@ def key_label(key: str, mods: dict) -> str:
 
 
 class FRESING_OT_client_locked(bpy.types.Operator):
-    """The project is locked against changes in the Client view: this key does nothing here. Pick Workspace >
-    Full access at the top of the Fresing tab to unlock it"""
+    """The project is locked against changes in the Client view: this key does nothing here. Fresing > Unlock…
+    leaves the customer view (it asks first)"""
 
     bl_idname = "fresing.client_locked"
     bl_label = "Locked in the Client view"
@@ -611,6 +616,39 @@ class FRESING_OT_client_locked(bpy.types.Operator):
         SWALLOWED[0] += 1
         self.report({"WARNING"}, MESSAGE)
         return {"FINISHED"}
+
+
+LEFT = [0]                   # task 0449: times Unlock… left the Client view (tests)
+
+
+class FRESING_OT_client_unlock(bpy.types.Operator):
+    """Leaves the customer view: asks first, then switches this project to Workspace Full access – every function,
+    and the model can be changed again. Workspace > Client view locks it again"""
+
+    bl_idname = "fresing.client_unlock"
+    bl_label = "Unlock…"
+
+    @classmethod
+    def poll(cls, context):
+        scene = getattr(context, "scene", None)
+        if not (ON[0] and scene is not None and scene_locked(context)):
+            cls.poll_message_set("Only in the Client view")
+            return False
+        return True
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(
+            self, event, title="Leave the customer view?", confirm_text="Leave it",
+            message="The project switches to Full access: every function shows and the model can be changed. "
+                    "Workspace > Client view locks it again.", icon="WARNING")
+
+    def execute(self, context):
+        from ..core import workspaces as W
+        from . import ops_workspace
+        res = ops_workspace.pick(self, context, W.NAMES["full"], leave=True)
+        if "FINISHED" in res:
+            LEFT[0] += 1
+        return res
 
 
 class FRESING_OT_blender_key(bpy.types.Operator):
@@ -977,7 +1015,7 @@ def blender_ui(on: bool, toolbar: bool = False) -> None:
             print("Fresing Render: keys / right-click menu not switched:", exc)
 
 
-CLASSES = (FRESING_OT_client_locked, FRESING_OT_blender_key, FRESING_OT_key_render, FRESING_OT_space_key,
+CLASSES = (FRESING_OT_client_locked, FRESING_OT_client_unlock, FRESING_OT_blender_key, FRESING_OT_key_render, FRESING_OT_space_key,
            FRESING_OT_key_last_render)
 
 
