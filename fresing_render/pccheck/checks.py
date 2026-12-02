@@ -5252,7 +5252,7 @@ def scene_views(ctx):
     return f"{len(cameras.STANDARD_VIEWS)} views"
 
 
-@line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.325",
+@line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.323",
       what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
            "a saved scene's Use says its picture size and weather")
 def scene_format_fit(ctx):

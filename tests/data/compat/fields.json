@@ -10388,6 +10388,7 @@
    "files": [
     "blender/animation.py",
     "blender/camera_path.py",
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_motion.py",
     "blender/ops_scene.py",
@@ -11455,6 +11456,12 @@
    "files": [
     "blender/ops_setup.py",
     "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fitted_at": {
+   "files": [
+    "blender/cameras.py"
    ],
    "kind": "derived"
   },
@@ -13476,7 +13483,8 @@
     "blender/gcode.py",
     "blender/machining.py",
     "blender/toolchange.py",
-    "blender/trails.py"
+    "blender/trails.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
@@ -13901,6 +13909,7 @@
   },
   "fr_weather_presets": {
    "files": [
+    "blender/lessons/weather.py",
     "blender/ui_weather.py",
     "core/functions.py"
    ],

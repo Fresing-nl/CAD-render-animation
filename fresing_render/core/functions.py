@@ -681,17 +681,17 @@ fn(id="scene.weather", title="Weather & time", family="scene", panel="FRESING_PT
 fn(id="scene.weather_presets", short="Weather presets", title="Weather presets with pictures", family="scene",
    panel="FRESING_PT_weather", fold="fr_weather_presets", button="fresing.weather_preset", guide="weather-presets",
    tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:3", since="0.2.228",
-   changed="0.2.325", workspaces=("offshore", "education"))     # task 0452: one name each, the picture clicks
+   changed="0.2.323", workspaces=("offshore", "education"))     # task 0452: one name each, the picture clicks
 fn(id="animation.weather_change", short="Change weather", title="Change the weather at the playhead",
    family="animation", panel="FRESING_PT_weather", button="fresing.weather_change", guide="weather-change",
    tour=("wx_thunder",), pccheck=("weather.thunderstorm",), lesson="weather:4", since="0.2.228",
-   changed="0.2.325", workspaces=("offshore", "education"))     # task 0452: overlapping changes are named
+   changed="0.2.323", workspaces=("offshore", "education"))     # task 0452: overlapping changes are named
 fn(id="scene.lightning", title="Thunderstorm and lightning", family="scene", panel="FRESING_PT_weather",
    prop="lightning", guide="weather-lightning", tour=("wx_thunder",), pccheck=("weather.thunderstorm",), since="0.2.228",
    workspaces=("offshore", "education"))
 fn(id="scene.sea_mist", title="Fog and sea mist", family="scene", panel="FRESING_PT_weather", prop="mist",
    guide="weather-mist", tour=("wx_mist",), pccheck=("weather.mist",), since="0.2.228",
-   changed="0.2.325", workspaces=("offshore", "education"))     # task 0452: says when the air hides the model
+   changed="0.2.323", workspaces=("offshore", "education"))     # task 0452: says when the air hides the model
 fn(id="scene.hail", title="Hail and sleet", family="scene", panel="FRESING_PT_weather", prop="hail",
    guide="weather-hail", tour=("wx_hail",), pccheck=("weather.hail",), since="0.2.228",
    workspaces=("offshore", "education"))
@@ -700,7 +700,7 @@ fn(id="scene.heat", title="Hot and calm: heat haze", family="scene", panel="FRES
    workspaces=("offshore", "education"))
 fn(id="scene.start_scene_save", short="Save start scene", title="Save into start scene", family="scene", panel="FRESING_PT_weather",
    button="fresing.save_into_start_scene", guide="start-scene", tour=("start_scene",), since="0.2.125",
-   changed="0.2.325",                                  # task 0452: the background and the light look too
+   changed="0.2.323",                                  # task 0452: the background and the light look too
    workspaces=("offshore", "education"))
 fn(id="scene.night", short="Night shift", title="Night shift and work lights", family="scene", panel="FRESING_PT_weather",
    button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
@@ -720,10 +720,10 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
    since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="scene.shapes", title="Upright 9:16 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
-   changed="0.2.325")                                  # task 0452: a new shape keeps the model in the picture
+   changed="0.2.323")                                  # task 0452: a new shape keeps the model in the picture
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
-   changed="0.2.325")                                  # task 0452: the box says the picture and weather Use sets
+   changed="0.2.323")                                  # task 0452: the box says the picture and weather Use sets
 
 # ----- House, web 3D -----
 # ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
