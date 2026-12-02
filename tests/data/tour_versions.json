@@ -228,8 +228,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.213",
-   "fp": "e9d31ed0f156ac58"
+   "changed": "0.2.314",
+   "fp": "b3ab067a924d6f35"
   },
   "sequenceframe": {
    "added": "0.2.102",
@@ -293,13 +293,13 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.228",
-   "fp": "e86fe33ff8324fbd"
+   "changed": "0.2.314",
+   "fp": "3a65b7a5be808359"
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.268",
-   "fp": "0e1c8a35e2c27a35"
+   "changed": "0.2.314",
+   "fp": "55e8cadcfa936714"
   }
  }
 }

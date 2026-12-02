@@ -174,3 +174,12 @@ def test_the_installer_writes_the_same_key_the_app_does():
 def test_the_start_up_refresh_and_the_self_test_know_the_entry():
     assert "ensure_installed_apps" in open(os.path.join(ROOT, "fresing_render", "appicon.py"), encoding="utf-8").read()
     assert "Windows: in Installed apps" in open(os.path.join(ROOT, "fresing_render", "selftest.py"), encoding="utf-8").read()
+
+
+def test_installer_addresses_follow_core_repo():
+    """Task 0384: the installer runs before the app exists, so it holds the addresses as text – they must be
+    core/repo.py's (a later rename of the organization changes repo.py and these lines together)."""
+    from fresing_render.core import repo
+    t = _text("installer", "Install-FresingRender.ps1")
+    assert f'URLInfoAbout = "{repo.REPO_URL}"' in t and f'HelpLink = "{repo.PAGES_URL}"' in t
+    assert f"github.com/{repo.REPO}" in t

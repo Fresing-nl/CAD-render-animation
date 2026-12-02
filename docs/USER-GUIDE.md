@@ -74,7 +74,7 @@ thousands of parts – without any 3D modelling. It is built on Blender, but you
 *All pictures in this guide show the small test crane that comes with the app's tests.*
 
 *Using the app in a company (what it sends over the network, holding one approved version, the licence in plain words):
-[Using Fresing Render in a company](https://github.com/smholte/CAD-render-animation/blob/main/docs/COMPANY-USE.md).*
+[Using Fresing Render in a company](https://github.com/Fresing-nl/CAD-render-animation/blob/main/docs/COMPANY-USE.md).*
 
 <a id="layout"></a>
 ## How the app is laid out
@@ -4323,11 +4323,20 @@ or the presetter) into the row: it wins over stick-out + holder. Projects from b
 one kind of holder move the spindle as before.
 
 **M6 without G43 for the new tool**: when the program has used G43 and a tool change has no `G43 H` for the new tool
-(on the M6 line or before the next move), the old tool's offset stays, as on the machine: the new tool's tip runs
-the difference below (or above) the program. The Build says so, for example "T2 (M6 on line 9) is 27.7 mm longer
-than T1 and has no G43 H2: T1's length offset stays, so its tip runs 27.7 mm below the programmed points, as on the
-machine - add G43 H2 after the M6"; the step's **Details** too, and 6 Animation > **Clash check** lists it as a
-clash between the tool and the workpiece. A program without any G43 keeps every tool's own length.
+before the next tool change, the old tool's offset stays, as on the machine: the new tool's tip runs the difference
+below (or above) the program. The Build says so, for example "T2 (M6 on line 9) is 27.7 mm longer than T1 and has
+no G43 H2: T1's length offset stays, so its tip runs 27.7 mm below the programmed points, as on the machine - add
+G43 H2 after the M6"; the step's **Details** too, and 6 Animation > **Clash check** lists it as a clash between the
+tool and the workpiece. A program without any G43 keeps every tool's own length.
+
+**G43 a few lines after the M6** (Fusion's posts write `T2 M6`, the spindle, `G0 X.. Y..`, then `G43 Z15. H2`): the
+G43 counts from its own line on, as on LinuxCNC. The rapids before it only move sideways (or up), so nothing is said:
+on the machine the head is still high up at its change position there. The app brings the head back to where the M6
+was, so in those rapids the new tool's tip is never drawn below the program's point; a shorter new tool runs above it
+until its G43. The move with the G43 takes the spindle in a straight line to the new tool's length. Only a cut or a
+rapid down **before** the G43 really runs at the old tool's length – then the Build names that line, for example
+"line 31 runs at T1's length - G43 H2 comes on line 32: T2 (M6 on line 29) is 12.0 mm longer, so its tip runs 12.0 mm
+below the programmed points until then, as on the machine - put G43 H2 before line 31", and the clash check shows it.
 
 Sizes that look wrong (a tool wider than 250 mm, longer than 300 mm, flutes longer than the stick-out) give a
 warning above the row – nothing is refused.

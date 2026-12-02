@@ -439,8 +439,8 @@ def notes(scene, sch) -> list[str]:
     try:                                       # an M6 without a G43 for the new tool (task 0096)
         mach = gcode.Machine(scene)
         offsets = gcode._offsets(scene, mach, sch)
-        for tool_n, h, diff, line, _t0, _t1 in gcode.length_mismatches(sch, offsets):
-            out.append(gcode.length_text(tool_n, h, diff, line))
+        for r in gcode.length_mismatches(sch, offsets):
+            out.append(gcode.length_text(r))
     except gcode.SetupError:
         pass
     if sch.change_scale < 1.0 - 1e-6:
