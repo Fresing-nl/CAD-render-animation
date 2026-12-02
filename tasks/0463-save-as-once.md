@@ -110,14 +110,22 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 2 Dec 2026
 
-**What changed:**
+**What changed:** Row 25 / B6 row 5: fixed – the Save as box has a **Folder** field; its folder button only picks the
+folder (chosen over closing the box, because a button inside a popup cannot close it), Save then saves once: no second
+file window, no `.blend1`. `fresing.save_as_browse` stays (inventory) but is not in the box. B4 row 6 / B6 row 14: fixed –
+a model whose STEP lies inside the app's folder proposes Documents/Fresing Render (else Documents) and a plain name
+("Test crane"). Guide "Saving a project" updated.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (this 4-core web machine, bpy module): `tests/test_project_name_blender.py` + `test_project_name.py`
+50 passed. New tests: `test_save_as_box_saves_once_into_the_picked_folder` (fails on main: no `folder` property),
+`test_a_model_inside_the_app_proposes_the_users_folder_and_a_plain_name` (fails on main: proposes TEST.CRANE in data/).
 
-**Runs:**
+**Runs:** lane runs while building; one `[full run]` (see below).
 
-**Owner's check:**
+**Owner's check:** File > Save As… on a saved project: the box shows a Folder field; click its folder icon, pick a folder,
+press Save – the project is saved there, no second window. Then open a learning set, File > Save: the browser opens in
+Documents/Fresing Render with "Test crane" (not TEST.CRANE inside the app).
 
-**Open points:**
+**Open points:** no function-list stamp / tour / PC-check change (existing `help.project_names` covers it).

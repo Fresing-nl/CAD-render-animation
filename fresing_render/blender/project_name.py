@@ -64,6 +64,20 @@ def model_name(scene=None) -> str:
     return ""
 
 
+def model_title(scene=None) -> str:
+    """The first model's name as the first save proposes it (a model inside the app: named after its file, task 0463);
+    "" when there is no model."""
+    name = model_name(scene)
+    root = first_model(scene)
+    if name and root is not None:
+        from . import build
+        src = str(root.get(build.PROP_SOURCE, ""))
+        if src and _inside_app(os.path.dirname(src)):
+            base = os.path.splitext(os.path.basename(src))[0].replace("_", " ").replace(".", " ").strip()
+            return core.clean(base[:1].upper() + base[1:].lower()) or name
+    return name
+
+
 def mode() -> str:
     from . import prefs
     try:
@@ -76,14 +90,7 @@ def mode() -> str:
 def proposal(scene=None) -> str:
     """The file name (without .blend) the first save proposes. A model whose STEP lies inside the app (learning set,
     lesson, sample; task 0463) is named after its file in plain words ("Test crane"), never TEST.CRANE."""
-    name = model_name(scene)
-    root = first_model(scene)
-    if root is not None:
-        from . import build
-        src = str(root.get(build.PROP_SOURCE, ""))
-        if src and _inside_app(os.path.dirname(src)):
-            base = os.path.splitext(os.path.basename(src))[0].replace("_", " ").replace(".", " ").strip()
-            name = core.clean(base[:1].upper() + base[1:].lower()) or name
+    name = model_title(scene)
     return core.proposal(name, mode())
 
 
