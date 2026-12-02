@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 
 import bpy
+import numpy as np
 from bpy.app.handlers import persistent
 from bpy.props import StringProperty
 from mathutils import Vector
@@ -32,7 +33,13 @@ MAIN_ALPHA = 0.45
 RIDER_ALPHA = 0.25
 ARROW = (1.0, 0.78, 0.1, 1.0)               # the arrow: a warm yellow, seen on grey and green parts
 
+MAX_TRIS = 2_500_000                        # the merged batch of one joint: above this the parts are drawn one by one
+NAME_SCANS = [0]                            # + 1 per pass over bpy.data.objects (the name map): the speed guard of the tests
+
+# "obs" = what is held while a joint is shown (task 0469): the part objects themselves (never looked up by name at a
+# redraw), their count in the file when taken, the arrow's size and the merged batch – each made once per show.
 _S: dict = {"kind": "", "name": "", "main": [], "riders": [], "sel": None, "handle": None, "obs": None}
+_NAMES: dict = {"n": -1, "map": {}}
 
 
 # ---------------------------------------------------------------------------
@@ -81,8 +88,16 @@ def mechanism_parts(scene, m) -> tuple[list, list]:
 
 
 def hidden_count(scene, j) -> int:
-    """How many of the parts ``j`` moves (riders too) are hidden in the view now."""
+    """How many of the parts ``j`` moves (riders too) are hidden in the view now. Task 0469: while ``j`` is shown it
+    counts from the lists the overlay holds – no search over every object of the file at a redraw of the panel."""
     try:
+        if _S["kind"] == "joint" and _S["name"] == j.name:
+            c = _held()
+            if c is not None:
+                n = sum(1 for o in c["main"] + c["riders"] if not o.visible_get())
+                if n != c["hidden"]:                    # a part was hidden or shown: the merged batch is made again
+                    c["hidden"], c["batch"], c["tried"] = n, None, False
+                return n
         main, riders = joint_parts(scene, j)
         return sum(1 for o in main + riders if not o.visible_get())
     except (ReferenceError, AttributeError):
@@ -104,6 +119,13 @@ def _sel_sig(context=None) -> tuple:
 
 def active() -> dict:
     """What is shown now: {"kind": "joint" / "mechanism" / "", "name", "main", "riders"} (object names)."""
+    c = _held() if _S["kind"] else None
+    if c is not None:
+        try:
+            return {"kind": _S["kind"], "name": _S["name"], "main": [o.name for o in c["main"]],
+                    "riders": [o.name for o in c["riders"]]}
+        except ReferenceError:
+            pass
     return {"kind": _S["kind"], "name": _S["name"], "main": list(_S["main"]), "riders": list(_S["riders"])}
 
 
@@ -120,7 +142,7 @@ def show(scene, kind: str, name: str) -> None:
         clear()
         return
     _S.update(kind=kind, name=name, main=[o.name for o in parts[0]], riders=[o.name for o in parts[1]],
-              sel=_sel_sig(), obs=None)
+              sel=_sel_sig(), obs=_hold(parts[0], parts[1]))
     if not bpy.app.background and _S["handle"] is None:
         _S["handle"] = bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_VIEW")
     _redraw()
@@ -193,9 +215,69 @@ def still_wanted(context=None) -> bool:
 # drawing
 # ---------------------------------------------------------------------------
 
+def _name_map() -> dict:
+    """Name -> object of the whole file, made in ONE pass and made again only when the number of objects changed
+    (``bpy.data.objects.get(name)`` searches the whole file at every call: ~0.4 ms on 80,000 objects, task 0469)."""
+    n = len(bpy.data.objects)
+    if _NAMES["n"] != n:
+        NAME_SCANS[0] += 1
+        _NAMES.update(n=n, map={o.name: o for o in bpy.data.objects})
+    return _NAMES["map"]
+
+
+def _lookup(name):
+    """The object called ``name`` or None; a stale entry (undo freed it, it was renamed) is noticed and the map made
+    again once."""
+    for fresh in (False, True):
+        ob = _name_map().get(name)
+        try:
+            if ob is not None and ob.name == name:
+                return ob
+        except ReferenceError:
+            pass
+        if fresh:
+            return None
+        _NAMES["n"] = -1
+
+
 def _objects(names) -> list:
-    get = bpy.data.objects.get
-    return [o for o in map(get, names) if o is not None and o.type == "MESH"]
+    out = []
+    for name in names:
+        o = _lookup(name)
+        if o is not None and o.type == "MESH":
+            out.append(o)
+    return out
+
+
+def _hold(main, riders) -> dict:
+    return {"main": list(main), "riders": list(riders), "n": len(bpy.data.objects), "size": None, "batch": None,
+            "tried": False, "hidden": sum(1 for o in [*main, *riders] if not o.visible_get())}
+
+
+def _valid(c) -> bool:
+    """Are the held objects still the file's (undo and a new file free them; objects were made or removed)?"""
+    try:
+        if c["n"] != len(bpy.data.objects):
+            return False
+        for lst in (c["main"], c["riders"]):
+            if lst:
+                for o in (lst[0], lst[len(lst) // 2], lst[-1]):
+                    o.name  # noqa: B018 - a freed object raises ReferenceError
+        return True
+    except ReferenceError:
+        return False
+
+
+def _held():
+    """What is held for the shown joint, taken again by name only when the file changed under it."""
+    c = _S["obs"]
+    if c is not None and _valid(c):
+        return c
+    if not _S["kind"]:
+        return None
+    c = _hold(_objects(_S["main"]), _objects(_S["riders"]))
+    _S["obs"] = c
+    return c
 
 
 def axis_lines(origin: Vector, direction: Vector, size: float, rotate: bool) -> list:
@@ -231,12 +313,22 @@ def _arrow():
     if j is None or j.frame is None:
         return None
     o, d = joints.axis_world(j)
-    obs = _objects(_S["main"])
-    size = 0.3
-    if obs:
-        mn, mx = build.world_bounds(obs)
-        size = max(0.05, 0.35 * (Vector(mx) - Vector(mn)).length)
-    return o, d, size, j.kind == "ROTATE"
+    return o, d, _arrow_size(), j.kind == "ROTATE"
+
+
+def _arrow_size() -> float:
+    """The arrow's size from the moved parts' bounds: worked out once per show (and again when the held parts are
+    taken again), not at every redraw (task 0469)."""
+    c = _held()
+    if c is None:
+        return 0.3
+    if c["size"] is None:
+        size = 0.3
+        if c["main"]:
+            mn, mx = build.world_bounds(c["main"])
+            size = max(0.05, 0.35 * (Vector(mx) - Vector(mn)).length)
+        c["size"] = size
+    return c["size"]
 
 
 def _fill(obs, rgba) -> None:
@@ -255,6 +347,65 @@ def _fill(obs, rgba) -> None:
         gpu.matrix.pop()
 
 
+def merged_points(motion, objs):
+    """All triangles of ``objs`` as one (n, 3) float32 array in the frame of ``motion`` (a joint's motion empty: the
+    parts it moves are rigid with it), or None when they are more than ``MAX_TRIS``. Parts that share a mesh read it
+    once (task 0469)."""
+    inv = motion.matrix_world.inverted()
+    meshes: dict = {}
+    parts, total = [], 0
+    for ob in objs:
+        me = ob.data
+        key = me.as_pointer()
+        pos = meshes.get(key)
+        if pos is None:
+            me.calc_loop_triangles()
+            co = np.empty(len(me.vertices) * 3, np.float32)
+            me.vertices.foreach_get("co", co)
+            tri = np.empty(len(me.loop_triangles) * 3, np.int32)
+            me.loop_triangles.foreach_get("vertices", tri)
+            pos = meshes[key] = co.reshape(-1, 3)[tri]
+        total += len(pos) // 3
+        if total > MAX_TRIS:
+            return None
+        m = np.array(inv @ ob.matrix_world, np.float64)
+        parts.append(pos @ m[:3, :3].T.astype(np.float32) + m[:3, 3].astype(np.float32))
+    if not parts:
+        return np.empty((0, 3), np.float32)
+    return np.concatenate(parts).astype(np.float32, copy=False)
+
+
+def _joint_motion():
+    """The shown joint's motion empty when the parts it moves are rigid with it (a joint, not a mechanism)."""
+    if _S["kind"] != "joint":
+        return None
+    j = bpy.context.scene.fresing.joints.get(_S["name"])
+    return j.motion if j is not None else None
+
+
+def _draw_main(c) -> None:
+    """The moved parts: one merged batch drawn with the joint's matrix; part by part when there is no batch."""
+    import gpu
+    motion = _joint_motion()
+    if c["batch"] is None and not c["tried"]:
+        c["tried"] = True
+        pos = None
+        if motion is not None:
+            pos = merged_points(motion, [o for o in c["main"] if o.visible_get()])
+        if pos is not None and len(pos):
+            from gpu_extras.batch import batch_for_shader
+            c["batch"] = batch_for_shader(gpu.shader.from_builtin("UNIFORM_COLOR"), "TRIS", {"pos": pos})
+    if c["batch"] is None or motion is None:
+        _fill([o for o in c["main"] if o.visible_get()], (*GREEN, MAIN_ALPHA))
+        return
+    sh = gpu.shader.from_builtin("UNIFORM_COLOR")
+    gpu.matrix.push()
+    gpu.matrix.multiply_matrix(motion.matrix_world)
+    sh.uniform_float("color", (*GREEN, MAIN_ALPHA))
+    c["batch"].draw(sh)
+    gpu.matrix.pop()
+
+
 def _draw() -> None:
     try:
         context = bpy.context
@@ -269,10 +420,11 @@ def _draw() -> None:
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_test_set("LESS_EQUAL")
         gpu.state.depth_mask_set(False)
-        main = [o for o in _objects(_S["main"]) if o.visible_get()]
-        riders = [o for o in _objects(_S["riders"]) if o.visible_get()]
-        _fill(riders, (*LIGHT, RIDER_ALPHA))
-        _fill(main, (*GREEN, MAIN_ALPHA))
+        c = _held()
+        if c is None:
+            return
+        _fill([o for o in c["riders"] if o.visible_get()], (*LIGHT, RIDER_ALPHA))
+        _draw_main(c)
         arrow = _arrow()
         if arrow is not None:
             gpu.state.depth_test_set("NONE")
