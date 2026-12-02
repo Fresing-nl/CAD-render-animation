@@ -83,7 +83,12 @@ def test_the_rope_starts_on_the_winch_drum(winch):
 def test_the_wire_on_it_and_its_layers(winch):
     """How much is on it: layers 1 and 2 full and layer 3 from the flange to the rope's middle at y = 0, at the pitch
     the app takes for a drum without a groove (1.06 d = 25.44 mm): 10.849 + 10.849 + 5.425 turns of a helix, plus the
-    app's climb of a quarter turn from layer to layer (radius from one layer's middle to the next)."""
+    app's climb of a quarter turn from layer to layer (radius from one layer's middle to the next).
+
+    Task 0409: the app's layers ride over the turns below them – each layer k lies on average k * 2.174 mm further out
+    than the valley radius the maker drew (two layers laid the opposite ways: the rope's distance x from the turn below
+    runs evenly over 0 … pitch/2, its height d sqrt(1 - (x/pitch)^2) averages 0.9566 d, not 0.866 d), so the rope up to
+    the maker's leave point is 39.699 -> 40.003 m long."""
     sc, _made = winch
     sp = spool.find(sc, paths.TEST_DRUM)
     est = W["wound_estimate"]
@@ -91,14 +96,18 @@ def test_the_wire_on_it_and_its_layers(winch):
     turns = [276.0 / pitch, 276.0 / pitch, 138.0 / pitch]
     want = [n * math.hypot(2 * math.pi * rk, pitch) for n, rk in zip(turns, r)]
     assert est["layers"] == pytest.approx(want, abs=1e-2) and est["total"] == pytest.approx(38968.0, abs=1.0)
-    climbs = sum(0.5 * math.pi * 0.5 * (r[k] + r[k + 1]) for k in range(2))          # 731 mm
-    assert float(sp.wound) == pytest.approx((est["total"] + climbs) * MM, abs=0.01)
+    mean = 2.0 * (0.25 * math.sqrt(0.75) + math.asin(0.5) / 2.0)                         # 0.9566: the mean height / d
+    ride = [rk + k * 24.0 * (mean - math.cos(math.radians(30))) for k, rk in enumerate(r)]
+    rides = [n * math.hypot(2 * math.pi * rk, pitch) for n, rk in zip(turns, ride)]
+    climbs = sum(0.5 * math.pi * 0.5 * (ride[k] + ride[k + 1]) for k in range(2))       # 738 mm
+    assert float(sp.wound) == pytest.approx((sum(rides) + climbs) * MM, abs=0.01)
     assert spool.status(sc, sp)[0].startswith(f"{float(sp.wound):.1f} m on it, layer 3 of 4")
 
 
 def test_paying_out_turns_the_drum_as_far_as_its_layer_gives(winch):
-    """1 m of rope off layer 3 (rope middle r 0.2536 m) turns the drum 1 / 0.2536 rad = 226°; built, the rope's start
-    stays on the drum's layer and the sheaves turn with the rope."""
+    """1 m of rope off layer 3 (rope middle r 0.2536 m in the valleys, 0.2579 m on average riding over the turns below:
+    task 0409) turns the drum 1 / 0.2579 rad = 222° (was 226°); built, the rope's start stays on the drum's layer and
+    the sheaves turn with the rope."""
     sc, made = winch
     a = sc.fresing.animations[made["animation"]]
     animation.bake(sc, a)
@@ -109,9 +118,11 @@ def test_paying_out_turns_the_drum_as_far_as_its_layer_gives(winch):
     sc.frame_set(sc.frame_end)
     turned, pay = abs(joints.get_value(drum) - d0), joints.get_value(cab) - p0
     assert pay == pytest.approx(1.0, abs=0.01)
-    assert math.degrees(turned) == pytest.approx(math.degrees(pay / 0.253569), abs=1.0)
+    assert math.degrees(turned) == pytest.approx(math.degrees(pay / (0.253569 + 2 * 0.0021741)), abs=1.0)
     shape = np.asarray(paths.shape_now(sc, it), float)
     centre = np.array(W["axis_point"]) * MM
     r = np.hypot(shape[0, 0] - centre[0], shape[0, 2] - centre[2])
-    assert r == pytest.approx(0.253569, abs=1 * MM)              # the rope leaves the drum from its 3rd layer
+    # the rope leaves the drum from its 3rd layer: on its valley radius or up to 2 x (1 - cos 30°) d higher where it
+    # rides over the turns of the two layers below (task 0409; was 0.2536 ± 1 mm)
+    assert 0.253569 - 1 * MM <= r <= 0.253569 + 2 * 24.0 * MM * (1.0 - math.cos(math.radians(30))) + 1 * MM
     animation.clear_keys(sc)

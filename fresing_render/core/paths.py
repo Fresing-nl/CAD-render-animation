@@ -744,35 +744,171 @@ class _Chain:
         arcs = np.hypot(self.r[None, :] * self.wrap, self.h_out - self.h_in)
         return runs, arcs
 
-    def polyline(self, counts):
-        """Points (F, n, 3), lengths along them (F, n) and each wheel's first index, ``counts[i]`` points on arc i."""
+    def polyline(self, counts, ease: int = 0, start_dir=None, start_radius=None):
+        """Points (F, n, 3), lengths along them (F, n) and each wheel's first index, ``counts[i]`` points on arc i.
+
+        ``ease`` (task 0409): points on each end of a straight that meets an arc (and on the start's end when
+        ``start_dir`` (F, 3) is given: the direction the cable comes from there – a spool's wound rope). There the
+        straight eases into the groove: over ``e`` = half the wheel's radius (``start_radius``: the wound rope's radius
+        at the start; longer for a wide fleet angle, ``ease_reach``; at most a third of the straight) it leaves the arc's own direction and bends onto the straight – no kink of the fleet
+        angle. The arcs, the touching points and the straight beyond ``e`` stay exactly as solved (see ``ease_curve``);
+        the lengths along are the eased curve's. 0: none (a straight is its two ends)."""
         F, W = self.F, self.W
         runs, arcs = self.lengths()
+        K = max(int(ease), 0)
         lead = 0 if (W and self.on0) else 1
         tail = 0 if (W and self.on1) else 1
-        first = lead + np.concatenate([[0], np.cumsum(counts)[:-1]]).astype(np.int64) if W else np.zeros(0, np.int64)
-        n = lead + int(np.sum(counts)) + tail
+        # the straights: k = 0 … W, from A (the start or arc k-1's end) to B (arc k's start or the end)
+        has = [not (k == 0 and W and self.on0) and not (k == W and W and self.on1) for k in range(W + 1)]
+        if W == 0:
+            has = [True]
+        easeA = [K > 0 and has[k] and (k >= 1 or start_dir is not None) and W > 0 for k in range(W + 1)]
+        easeB = [K > 0 and has[k] and k <= W - 1 for k in range(W + 1)]
+        nA = [K if e else 0 for e in easeA]
+        nB = [K if e else 0 for e in easeB]
+        first = np.zeros(W, dtype=np.int64)
+        at_i = lead
+        for i in range(W):
+            at_i += nA[i] + nB[i]
+            first[i] = at_i
+            at_i += int(counts[i])
+        n = at_i + nA[W] + nB[W] + tail
         pts = np.zeros((F, n, 3))
         s = np.zeros((F, n))
         at = np.zeros(F)
         if lead:
             pts[:, 0] = self.S
-        for i in range(W):
-            at = at + runs[:, i]
+        idx = lead
+        held = self.held[:, None] & ~self.lift if W else np.zeros((F, 0), dtype=bool)
+        tan_out = tan_in = None
+        if K and W:
+            tan_in = self._arc_tangent(self.t_in)
+            tan_out = self._arc_tangent(self.t_out)
+        for k in range(W + 1):
+            if not has[k]:
+                if k == W:
+                    break
+                A = None
+            else:
+                A = (self.S if k == 0 else self.p_out[:, k - 1]) if W else self.S
+                B = (self.E if k == W else self.p_in[:, k]) if W else self.E
+                run = runs[:, k]
+                if nA[k] or nB[k]:
+                    d = B - A
+                    ell = np.linalg.norm(d, axis=1)
+                    dh = d / np.where(ell > 0.0, ell, 1.0)[:, None]
+                    parts = []
+                    extra = np.zeros(F)
+                    if nA[k]:
+                        if k == 0:
+                            tA = _unit(np.asarray(start_dir, dtype=np.float64).reshape(F, 3))
+                            rad = np.broadcast_to(np.asarray(0.0 if start_radius is None else start_radius,
+                                                             dtype=np.float64), (F,))
+                            reach = ease_reach(rad, _tan_between(tA, dh))
+                            on = rad > 0.0
+                        else:
+                            tA = tan_out[:, k - 1]
+                            reach = ease_reach(float(self.r[k - 1]), _tan_between(tA, dh))
+                            on = held[:, k - 1]
+                        eA = np.minimum(reach, ell / 3.0)
+                        qa, la, xa = ease_curve(A, dh, tA, eA, K, on)
+                        extra += xa
+                        parts.append(("A", qa, la))
+                    if nB[k]:
+                        eB = np.minimum(ease_reach(float(self.r[k]), _tan_between(tan_in[:, k], dh)), ell / 3.0)
+                        qb, lb, xb = ease_curve(B, -dh, -tan_in[:, k], eB, K, held[:, k])
+                        extra += xb
+                        parts.append(("B", qb, lb))
+                    run = run + extra
+                    for which, q, ln in parts:
+                        if which == "A":
+                            pts[:, idx:idx + K] = q
+                            s[:, idx:idx + K] = at[:, None] + ln
+                        else:                           # (from where it leaves the straight to arc k's start)
+                            pts[:, idx:idx + K] = q[:, ::-1]
+                            s[:, idx:idx + K] = (at + run)[:, None] - ln[:, ::-1]
+                        idx += K
+                at = at + run
+            if k == W:
+                break
+            i = k
+            if idx != int(first[i]):
+                raise AssertionError("polyline: points out of step")
             tau = np.linspace(0.0, 1.0, int(counts[i]))[None, :]
             theta = self.t_in[:, i, None] + self.sg[i] * self.wrap[:, i, None] * tau
             h = self.h_in[:, i, None] + (self.h_out[:, i] - self.h_in[:, i])[:, None] * tau
-            k = slice(int(first[i]), int(first[i]) + int(counts[i]))
+            kk = slice(int(first[i]), int(first[i]) + int(counts[i]))
             round_ = np.cos(theta)[..., None] * self.u[:, i, None, :] + np.sin(theta)[..., None] * self.v[:, i, None, :]
-            pts[:, k] = self.C[:, i, None, :] + h[..., None] * self.N[:, i, None, :] + self.r[i] * round_
+            pts[:, kk] = self.C[:, i, None, :] + h[..., None] * self.N[:, i, None, :] + self.r[i] * round_
             if self.lift[:, i].any():
-                pts[:, k] = np.where(self.lift[:, i, None, None], self.p_in[:, i, None, :], pts[:, k])
-            s[:, k] = at[:, None] + arcs[:, i, None] * tau
+                pts[:, kk] = np.where(self.lift[:, i, None, None], self.p_in[:, i, None, :], pts[:, kk])
+            s[:, kk] = at[:, None] + arcs[:, i, None] * tau
             at = at + arcs[:, i]
+            idx = int(first[i]) + int(counts[i])
         if tail:
             pts[:, -1] = self.E
-            s[:, -1] = at + runs[:, W]
+            s[:, -1] = at
         return pts, s, first
+
+    def _arc_tangent(self, theta):
+        """(F, W, 3): the unit direction along each arc (the way the cable runs) at angle theta – in the wheel's
+        plane (a held arc)."""
+        c, s = np.cos(theta)[..., None], np.sin(theta)[..., None]
+        return self.sg[None, :, None] * (-s * self.u + c * self.v)
+
+
+def _tan_between(t, d):
+    """tan of the angle between unit vectors (..., 3); 0 beyond ``EASE_MOST`` (no ease there)."""
+    c = _dot(t, d)
+    s = np.linalg.norm(t - c[..., None] * d, axis=-1)
+    return np.where(c > math.cos(EASE_MOST), s / np.where(c > 0.0, c, 1.0), 0.0)
+
+
+_EASE_NODES = np.polynomial.legendre.leggauss(8)
+EASE_MOST = math.radians(45.0)      # a straight that leaves its arc's direction by more than this keeps its kink
+
+
+def ease_reach(radius, tan_beta):
+    """How far a straight eases into a wheel of this radius (task 0409): half the radius, longer where the fleet
+    angle is wide, so the ease never bends tighter than the wheel itself (its sharpest bend is about 3.94 tan(beta) /
+    e). The caller keeps it to a third of the straight."""
+    return np.maximum(0.5 * np.asarray(radius, dtype=np.float64), 3.95 * np.asarray(tan_beta, dtype=np.float64)
+                      * np.asarray(radius, dtype=np.float64))
+
+
+def ease_curve(A, d, t, e, K: int, on):
+    """The ease of a straight into the groove (task 0409), vectorised over F frames: the straight leaves the point A
+    (F, 3) along the unit d (F, 3); the arc (or the wound rope) meets it at A running along t (F, 3, unit, the way
+    away from the straight). With beta the angle between t and d (the fleet angle at a held arc) and x = sigma / e,
+    over the first ``e`` (F,) of the straight the cable is
+
+        P(sigma) = A + sigma d + e f(x) (t - (t.d) d) / (t.d),    f(x) = x - 6 x^3 + 8 x^4 - 3 x^5
+
+    – it leaves A along t (no kink) without bending at first (f'' = 0: the bend grows from nothing, as the arc's own
+    plane holds it), joins the straight at sigma = e along it, bending nothing there either, and lies between the
+    straight and t's line (towards the wheel's plane), at most 48/243 e tan(beta) off the straight, bending at most
+    about 3.94 tan(beta) / e. Where ``on`` is False, beta is 0 or more than ``EASE_MOST``, the curve is the straight
+    itself. Gives the K points at sigma = e j / K (j = 1 … K; the last one lies on the straight), their lengths along
+    the curve from A (F, K) and the curve's extra length over the straight's (F,)."""
+    A, d, t = (np.asarray(v, dtype=np.float64) for v in (A, d, t))
+    e = np.asarray(e, dtype=np.float64)
+    cb = _dot(t, d)
+    w = t - cb[..., None] * d
+    good = np.asarray(on, dtype=bool) & (cb > math.cos(EASE_MOST)) & (e > 0.0)
+    tb = np.where(good, np.linalg.norm(w, axis=-1) / np.where(good, cb, 1.0), 0.0)           # tan(beta)
+    w = np.where(good[..., None], w / np.where(good, cb, 1.0)[..., None], 0.0)              # tan(beta) along w
+    x = np.arange(1, K + 1, dtype=np.float64) / K
+    sig = e[..., None] * x
+    f = x - 6.0 * x ** 3 + 8.0 * x ** 4 - 3.0 * x ** 5
+    pts = A[..., None, :] + sig[..., None] * d[..., None, :] + (e[..., None] * f)[..., None] * w[..., None, :]
+    # length along: e * integral of sqrt(1 + (tan(beta) f'(u))^2) du from 0 to x (Gauss-Legendre per step)
+    g, wg = _EASE_NODES
+    lo = np.concatenate([[0.0], x[:-1]])
+    u = lo[:, None] + 0.5 * (x - lo)[:, None] * (g[None, :] + 1.0)                            # (K, 8)
+    slope = tb[..., None, None] * (1.0 - u) ** 2 * (1.0 + 2.0 * u - 15.0 * u * u)
+    step = 0.5 * (x - lo) * (np.sqrt(1.0 + slope * slope) * wg).sum(axis=-1)                # (..., K)
+    along = e[..., None] * np.cumsum(step, axis=-1)
+    return pts, along, along[..., -1] - e
 
 
 def point_counts(wrap_max, step: float = STEP, least: int = 2) -> list[int]:
@@ -825,17 +961,19 @@ def _refusal(W: int, problem: str, bad: int = -1) -> Path:
                 np.zeros(W, dtype=np.int64))
 
 
-def _path(ch: _Chain, counts, step, name=_number) -> Path:
+def _path(ch: _Chain, counts, step, name=_number, ease: int = 0, start_dir=None, start_radius=None) -> Path:
     W = ch.W
     if ch.code[0]:
         return _refusal(W, _sentence(int(ch.code[0]), int(ch.bad[0]), int(ch.other[0]), name), int(ch.bad[0]))
     cnt = _counts(counts, ch.wrap[0], step, W)
-    pts, s, first = ch.polyline(cnt)
+    pts, s, first = ch.polyline(cnt, ease, None if start_dir is None else np.asarray(start_dir, float).reshape(1, 3),
+                                start_radius)
     return Path(True, "", -1, pts[0], s[0], first, ch.wrap[0].copy(), float(s[0, -1]), cnt, np.flatnonzero(ch.lift[0]))
 
 
 def solve(start, wheels: list[Wheel], end, start_on_wheel: bool = False, end_on_wheel: bool = False,
-          counts: list[int] | None = None, step: float = STEP, held: bool | None = None, wraps0=None) -> Path:
+          counts: list[int] | None = None, step: float = STEP, held: bool | None = None, wraps0=None,
+          ease: int = 0, start_dir=None, start_radius: float | None = None) -> Path:
     """The cable from ``start`` over the wheels to ``end`` (see the module's text).
 
     ``start_on_wheel`` / ``end_on_wheel``: the point lies on the first / last wheel (it is put on its circle) and
@@ -852,16 +990,23 @@ def solve(start, wheels: list[Wheel], end, start_on_wheel: bool = False, end_on_
     to 350° is drawn (a wheel just beside the cable's line: nearly a whole turn – refused; one further off: a
     loop round it).
 
+    ``ease`` (task 0409): so many points on each end of a straight that meets an arc, where it eases into the
+    groove instead of meeting it with a kink of the fleet angle (``ease_curve``; 0: none – the arcs, touching points
+    and wraps are the same either way, the straights bend only within half a wheel's radius of their ends).
+    ``start_dir`` (3,) / ``start_radius``: the start's own direction (a spool's wound rope, the way it runs off) and
+    the radius it is wound at there: the first straight eases from that direction as from a wheel of that radius.
+
     Never raises on a path that cannot be: ``ok`` is False, ``problem`` says why, ``points`` is empty."""
     wrong = _asked(len(wheels), counts, step, wraps0)
     if wrong:
         return _refusal(len(wheels), wrong)
-    return _path(_one(start, wheels, end, start_on_wheel, end_on_wheel, held, wraps0), counts, step)
+    return _path(_one(start, wheels, end, start_on_wheel, end_on_wheel, held, wraps0), counts, step,
+                 ease=ease, start_dir=start_dir, start_radius=start_radius)
 
 
 def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool = False,
                  end_on_wheel: bool = False, counts=None, step: float = STEP, held: bool | None = None,
-                 wraps0=None) -> dict:
+                 wraps0=None, ease: int = 0, start_dir=None, start_radius=None) -> dict:
     """``solve`` for F frames at once: starts (F, 3), centres (F, W, 3), axes (F, W, 3), radii (W,), sides (W,),
     ends (F, 3). Returns {"points": (F, n, 3), "s": (F, n), "wrap": (F, W), "length": (F,), "first": (W,),
     "counts": (W,), "ok": (F,), "bad": (F,), "problems": {frame: text}, "held": (F,) which frames have their
@@ -879,7 +1024,9 @@ def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool
 
     Every frame has the same number of points: ``counts`` per arc, by default enough for the widest wrap any
     frame has. A frame without a path (``ok`` False) keeps the shape of the last frame before it that has one (the
-    first ones: of the first that has); with no good frame at all the points are 0."""
+    first ones: of the first that has); with no good frame at all the points are 0.
+
+    ``ease`` / ``start_dir`` (F, 3) / ``start_radius`` (F,): as ``solve`` (task 0409)."""
     starts = np.asarray(starts, dtype=np.float64).reshape(-1, 3)
     F = len(starts)
     radii = np.asarray(radii, dtype=np.float64).reshape(-1)
@@ -902,7 +1049,9 @@ def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool
     ok = ch.code == 0
     widest = ch.wrap[ok].max(axis=0) if ok.any() else np.zeros(W)
     cnt = _counts(counts, widest, step, W)
-    pts, s, first = ch.polyline(cnt)
+    if start_dir is not None:
+        start_dir = np.asarray(start_dir, dtype=np.float64).reshape(F, 3)
+    pts, s, first = ch.polyline(cnt, ease, start_dir, start_radius)
     wrap, lifted = ch.wrap.copy(), ch.lift.copy()
     if not ok.all():
         if ok.any():
