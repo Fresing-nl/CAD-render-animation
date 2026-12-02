@@ -1,5 +1,5 @@
 """Copied from the toolbox format's reference code (task 0217): ``names.py`` and ``detect.py`` of
-https://github.com/smholte/toolbox-format, tag v0.2 (commit 7aa705cd209b210e1e93bbb5467a758374f033f1; task 0437), and its
+https://github.com/Fresing-nl/toolbox-format, tag v0.2 (commit 7aa705cd209b210e1e93bbb5467a758374f033f1; task 0437), and its
 ``types.json`` – byte for byte, except one line of ``detect.py`` (where ``types.json`` lies, marked "Fresing Render").
 ``tests/test_toolbox_pinned.py`` checks that.
 

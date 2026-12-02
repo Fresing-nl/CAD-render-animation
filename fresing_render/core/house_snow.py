@@ -1,4 +1,4 @@
-"""Snow layers for a House Planner bake (task 0114; FORMAT.md section 8.6 of github.com/smholte/house-scene-format,
+"""Snow layers for a House Planner bake (task 0114; FORMAT.md section 8.6 of github.com/Fresing-nl/house-scene-format,
 tag v1.0.2). No Blender.
 
 House Planner cannot run 0109's snow (a material layer traced by Cycles), so a bake package brings the snow as new

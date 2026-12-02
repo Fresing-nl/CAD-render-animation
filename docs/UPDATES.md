@@ -28,7 +28,7 @@ merged into `main` is published by GitHub, and every installed app offers it at 
    itself, and checks the result (version, app template, update log, the project reopened). Only when
    that passes, **Offer the release to the apps** makes it the newest ("latest") release.
 4. On the PCs: a few seconds after the app starts, it reads
-   `https://github.com/smholte/CAD-render-animation/releases/latest/download/index.json` (GitHub sends
+   `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub sends
    that address to the newest release). Newer than the installed version → **Update available** at
    the top of the Fresing tab, with what's new from `changelog.json`.
 5. **Update now**: with unsaved changes the app first asks (task 0316): **Save and update** (a project never

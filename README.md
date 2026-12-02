@@ -1,6 +1,6 @@
 # Fresing Render
 
-[![Tests](https://github.com/smholte/CAD-render-animation/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/smholte/CAD-render-animation/actions/workflows/tests.yml)
+[![Tests](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml)
 
 Fresing Render turns your CAD model (large STEP assemblies, hundreds to thousands of parts) into
 renders and animations – fast enough for engineers to make them themselves, and a ready-made start for
@@ -13,7 +13,7 @@ animators. Built on Blender 5.2 LTS and its Cycles renderer. Owned by Fresing. F
 - **No limits for animators.** It stays a normal Blender scene: light, camera, effects and fine motion are yours to push further.
 - **Your real machine.** Every frame comes from your own CAD – true shape, true sizes, true motion. Nothing is guessed.
 
-**Website and download: https://smholte.github.io/CAD-render-animation/**
+**Website and download: https://fresing-nl.github.io/CAD-render-animation/**
 
 - **CLAUDE.md** – how the AI works on this project (read first)
 - **TASKS.md** – open and finished tasks; one file per larger task in `tasks/`

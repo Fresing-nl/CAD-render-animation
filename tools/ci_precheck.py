@@ -68,7 +68,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "smholte/cad-render-animation")
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 WORKFLOW = "tests.yml"
 INIT = "fresing_render/__init__.py"
 MANIFEST = "fresing_render/blender_manifest.toml"

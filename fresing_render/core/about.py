@@ -14,7 +14,8 @@ LICENCE = "LICENSE"
 NOTICES = "THIRD-PARTY-NOTICES.md"
 COMPANY = "COMPANY-USE.md"
 THIRD_PARTY = "third-party"
-COMPANY_URL = "https://github.com/smholte/CAD-render-animation/blob/main/docs/COMPANY-USE.md"
+from .repo import DOCS_URL  # noqa: E402  (task 0384)
+COMPANY_URL = f"{DOCS_URL}/COMPANY-USE.md"
 HOLDER = "Fresing"
 YEAR = "2026"
 

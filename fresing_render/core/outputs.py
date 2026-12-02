@@ -7,7 +7,7 @@ number and one plain line). No Blender here. The rules are written down for the 
   ``"fresing_format"`` = the same number. A page or model without a number is format 1 (everything written before
   this task). ``PAGE_READS`` = the highest number this app's page code and ``fr_page.js`` read.
 * **The House round trip:** both packages carry the House format's own ``version`` ("1.0", FORMAT.md section 2 of
-  github.com/smholte/house-scene-format) – the number of that format, not of this app; the bake also says which app
+  github.com/Fresing-nl/house-scene-format) – the number of that format, not of this app; the bake also says which app
   version made it (``generator``). ``core/house_scene.check_version`` applies it (another major version refused, a
   newer minor read with a note). Nothing new is written there; the words for a newer one are ``newer()`` below.
 * **The Toolbox inbox** hands a refusal of a house on in the job's status text unchanged (``toolbox_inbox``).

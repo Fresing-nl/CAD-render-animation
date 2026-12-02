@@ -23,6 +23,10 @@ import os
 
 import numpy as np
 
+import sys  # noqa: E402
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+
 from . import iea15_source as S
 from . import occ, stepout
 
@@ -453,7 +457,7 @@ def check_animation(poses: list, js: list[dict]) -> dict:
 NOTICE = ("Modified copy of the IEA-15-240-RWT v1.0 reference turbine (IEA Wind TCP Task 37, Apache-2.0, "
           "github.com/IEAWindSystems/IEA-15-240-RWT): moved to the turbine frame, tower cut into tower and monopile, "
           "parts invented and added by Fresing (nacelle cover, doors, platforms, monopile details); see site/CREDITS.md "
-          "of github.com/smholte/CAD-render-animation")
+          f"of github.com/{_repo.REPO}")
 
 
 def stamp(path: str, variant: str) -> None:

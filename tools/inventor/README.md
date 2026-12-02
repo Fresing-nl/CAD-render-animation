@@ -18,7 +18,7 @@ employer's model, and never the Fresing 400.
 
 ## Inventor 2027: run the rule
 
-1. On github.com/smholte/CAD-render-animation open `tools/inventor/FresingMotionExport.iLogicVb`, click **Download
+1. On github.com/Fresing-nl/CAD-render-animation open `tools/inventor/FresingMotionExport.iLogicVb`, click **Download
    raw file** (the arrow at the top right of the file) and save it in a folder of your own, for example
    `Documents\Fresing\iLogic`.
 2. In Inventor open your test assembly (`.iam`). Save it once if it is new.

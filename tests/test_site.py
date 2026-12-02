@@ -34,7 +34,7 @@ def built(tmp_path_factory):
 def test_page_has_version_date_and_download(built):
     out, version, page = built
     entry = build_site.changelog_entry(version)
-    url = f"https://github.com/smholte/CAD-render-animation/releases/download/v{version}/FresingRender-{version}-windows.zip"
+    url = f"https://github.com/{build_site.REPO}/releases/download/v{version}/FresingRender-{version}-windows.zip"
     assert f'href="{url}"' in page
     assert f"Version {version} · {entry['date']} · 52 MB" in page
     assert "{{" not in page

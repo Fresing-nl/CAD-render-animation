@@ -24,7 +24,9 @@ import zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SCENE = os.path.join(ROOT, "fresing_render", "pccheck", "stress_scene.py")
 READER = os.path.join(ROOT, "fresing_render", "importer", "step_reader.py")
-REPO = "smholte/CAD-render-animation"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 TAG = "stress-model"
 ASSET = "FresingStressModel.zip"
 STEP_NAME = "Fresing stress topside.step"
