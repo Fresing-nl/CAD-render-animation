@@ -130,6 +130,12 @@ Quayside: contents 1.15 m"; now worst **1.79 m: the rigging (FR shackle Pump ski
 773, while the skid is lowered onto its set-down point beside the IBC on its pallet (2.6–3.0 m from the IBC cage along
 the slew). That obstacle is real under the owner's rule.
 
+**Runs:** 4 on GitHub. (1) `[full run]` red: the independent drawing test still expected the old block names
+(fixed); pccheck-b also hit the 45-min job limit (a runner problem, not this change). (2) `[full run]` green, run
+46769420736. (3) Catch-up as 0.2.322, run 46852936380: one unrelated test (`test_update_reuse.py[decals]`) failed once,
+passed here and on GitHub's re-run, so green – but the push to `main` was refused by the session's safety check and the
+claim ran out (0471 took it). (4) Claim again as 0.2.324, catch-up run 46900325624. Subagents: none.
+
 **Open points / follow-up tasks:**
 - **Owner's choice:** the 3.05 m power-line distance now makes the tour lift red only because the skid is set down
   1.8 m from the IBC on the ground. Options: a set-down point further from the IBC in the tour set (0434's `tour.py`),
