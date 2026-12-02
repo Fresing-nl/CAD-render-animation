@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.328 – 2 Dec 2026 – A lead motion step starts where the joints are (task 0460)
+
+- **A Lead motion step with "From where it is" now starts from where the joints really are** at the step's start –
+  after earlier Move joint steps too. Before, it started from the slider and the boom jumped back at that moment, and
+  an earlier step's last place (the trolley's) was wiped. If the joints do not fit the slider exactly, the step starts
+  at the nearest % and eases the rest away over the step: no jump, the earlier keys stay.
+- The step's box says before you build where it will start, and which earlier step it takes over from when a joint
+  stands somewhere else ("'Boom' stands at 37° after 'Move joint 1' …").
+- **Test** in the lead-motion editor says "Test (takes the Build off)" when an animation is built, because testing
+  moves the model.
+- A Move joint step whose **To** is beyond the joint's limits says so in red on its Limits line ("To 400° is beyond
+  them: it stops at 38°").
+
 ## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
 
 - **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
