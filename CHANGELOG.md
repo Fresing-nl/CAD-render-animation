@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.315 – 2 Dec 2026 – Your own keys hold through more changes (task 0422)
+
+- **Your own keys stay after more changes.** A key you changed or added in the Graph Editor now stays when you
+  rename the joint, when a lead slider moved the joint before Build, and when you give a step another Start or Duration
+  (the key moves along with its step). A key you put after the last step makes the animation longer, and says so.
+- **Clearer messages when Build has to replace a key:** "Build replaced part of your own change …" with the reason
+  (the joint stood elsewhere, a step got another start or length, the steps changed), also in the message row.
+- **Forget** beside "Your own keys of … come back": throws away the kept keys of this animation only. The X's
+  tooltip now says other animations keep theirs.
+- **Edit keys in the Graph Editor** opens it full-screen with the keys shown at once (also for an animation with only a
+  camera); **Esc** goes back to the timeline.
+- **While an animation is built** a joint's value in 4 Motion is greyed ("· from the steps") and its tooltip says how
+  to move it. After you change a step's Start, Duration or Easing the Built line says "Built · changed – Build & play",
+  the clash check offers "Check as built before your change" and the time test asks to be run again.
+- **Steadier panels:** the Camera step's Ride along / Watch part pickers and Move / turn keep the same rows whether
+  something is picked or not. The Mechanisms how-to says Shift+click, like the rest.
+
 ## 0.2.314 – 2 Dec 2026 – Learning sets: better first picture, plainer titles (task 0434)
 
 - **Assembly sequence:** the set now starts on the assembled unit, filling the picture, and the camera pulls back as the parts go up.

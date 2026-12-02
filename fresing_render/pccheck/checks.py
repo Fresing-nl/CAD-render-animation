@@ -3335,7 +3335,7 @@ def user_keys(ctx):
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
-@line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.311",
+@line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",
       what="Task 0422: a key changed by hand stays after the joint is renamed; a key added by hand and a changed one "
            "stay after a lead slider moved the joint's start; a step's new duration carries the changed key along; a "
            "key moved past the end makes the animation longer")
