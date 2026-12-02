@@ -2805,13 +2805,13 @@ and closes the covers.
 2. Step **1 Axis**: pick the **slide joint** the cover follows (the machine axis,
    made in Joints above). A machine without a joint yet: click the carriage and press **Make one from the
    selection**, then click a hole or face for the direction. Two covers on one axis both pick the same joint.
-3. Step **2 Sections**: click the parts of one cover section – any number of parts or subassemblies – and press
-   **Add section**. Do the same for every section, starting at the **fixed end** and working towards the
+3. Step **2 Sections**: press **Add section**, click the parts of one cover section in the 3D view – any number of
+   parts or subassemblies – and press Enter (Esc cancels). Do the same for every section, starting at the **fixed end** and working towards the
    moving end (the carriage). The arrows next to the list change the order; **−** takes a section out; **Select
    the section's parts** shows which parts it holds. A part can be in one section (of one cover) only, and a
    part that already moves with a joint (or follows one) is refused, with the reason.
 4. **The biggest plate bolted to the carriage.** When the last section is fastened to the carriage – its parts
-   are already moved by the axis joint – click those parts and press **Add section** as the last one. The list
+   are already moved by the axis joint – press **Add section** and click those parts as the last one. The list
    shows it with a pin and "carriage": it counts as a section (with five sections over 500 mm the others
    slide 100, 200, 300 and 400 mm), but it needs no joint of its own, because the axis moves it. It must stay
    the last section: adding a section after it, or moving it up, is refused with the reason. Remove it first,

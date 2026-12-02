@@ -205,6 +205,18 @@ def wheel_axis(ob):
     return point, d, r
 
 
+def wheel_round(ob) -> bool:
+    """Task 0453 (row 13): is the part round all the way about its wheel axis (as cables use ``is_round``)? A click
+    through a pulley's hole lands on the plate behind it: it has a round face (the hole) but is no wheel."""
+    from ..core import paths as P
+    from . import flex
+    ax = wheel_axis(ob)
+    if ax is None:
+        return False
+    verts, tris = flex._mesh_arrays(ob.data)
+    return bool(P.is_round(verts, ax[0], ax[1], tris))
+
+
 def link_hinges(ob, normal=None):
     """A link's two hinge points in its own coordinates: on the two farthest-apart round axes parallel to each other
     (and to ``normal``, the wheels' axis in the link's coordinates, when given), level with the link's middle. None
