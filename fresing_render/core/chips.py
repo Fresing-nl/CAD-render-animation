@@ -103,7 +103,7 @@ _WORDS = (
 _MATERIAL_KEYS = {
     "aluminium_machined": "ALU", "aluminium_anodized": "ALU", "aluminium_anodized_color": "ALU",
     "aluminium_profile": "ALU", "aluminium_anodized_black": "ALU", "zinc_diecast": "ALU", "aluminium_sawn": "ALU",
-    "steel_machined": "STEEL", "steel_raw": "STEEL", "galvanized": "STEEL", "zinc_plated": "STEEL",
+    "steel_machined": "STEEL", "steel_plate": "STEEL", "steel_raw": "STEEL", "galvanized": "STEEL", "zinc_plated": "STEEL",
     "zinc_yellow": "STEEL", "zinc_flake": "STEEL", "black_oxide": "STEEL", "chrome": "STEEL",
     "steel_ground": "STEEL", "steel_turned": "STEEL", "chrome_rod": "STEEL",      # task 0046 looks (0051)
     "nickel_plated": "BRASS",

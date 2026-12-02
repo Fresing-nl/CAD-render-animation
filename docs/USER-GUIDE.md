@@ -1885,6 +1885,17 @@ into groups by itself, with the project's **rule set** (at the top of 3 Looks, s
 
 A part that fits nothing goes to **Unsorted**; the header then says "… unsorted" in red.
 
+**Plain steel** (S235, S355, C45, St37, 42CrMo4, "Steel", "Steel, Mild" in the CAD file, or in the part's name) comes
+in as **Steel plate, bare (rolled)**: satin bare plate with a soft, even grain and no tool marks – it looks right on a
+4 m boom as on a small bracket. Only parts the app can tell are machined keep **Steel, machined** with its milled
+marks: shafts, pins, spacers, collars and blocks, and every part whose CAD material says "machined" or "milled" (group
+**Machined steel parts**); turned, ground and polished steel keep their own looks. The plates, tubes, posts and gussets
+of a **weldment** (an assembly named "… weldment", "welded …", "Lasconstructie", "Schweißbaugruppe" …) come in alike:
+one group and one look for one colour or material, never a shaft's look for its post. A part without a CAD colour in a
+part type whose other parts are painted in their CAD colour gets a group of its own, **No CAD colour – …** (for example
+**No CAD colour – Welded frames & structures** beside **Welded frames & structures #F9A800**). Groups made before
+version 0.2.325 keep their looks.
+
 Faces painted in CAD come in painted: a face with its own colour or appearance in Inventor or Fusion
 keeps it, and the rest of the part gets the part's material (see [Paint faces](#faces)).
 
