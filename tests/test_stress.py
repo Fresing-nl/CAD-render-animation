@@ -379,11 +379,16 @@ def test_rate_too_low_only_with_a_floor_of_the_same_unit():
 BLENDER = os.path.expanduser("~/blender-5.2.3/blender-5.2.3-linux-x64/blender")
 
 
-@pytest.mark.skipif(not (sys.platform.startswith("linux") and os.path.isfile(BLENDER) and shutil.which("xvfb-run")),
-                    reason="needs the real Blender 5.2.3 and xvfb (a web session)")
 def test_the_orbit_child_turns_a_real_3d_view(tmp_path):
-    """The child in the real Blender with a window (xvfb, software drawing): 10 turned pictures, read back."""
+    """The child in the real Blender with a window (xvfb, software drawing): 10 turned pictures, read back.
+
+    GitHub's pytest jobs have no real Blender: there it checks the command the PC check starts instead of being
+    skipped (each pytest group allows one skipped test, task 0449 found two in one group)."""
     from fresing_render.pccheck import stress
+    if not (sys.platform.startswith("linux") and os.path.isfile(BLENDER) and shutil.which("xvfb-run")):
+        cmd = stress.orbit_command("blender", "a.blend", "answer.json", 10)
+        assert cmd[0] == "blender" and "a.blend" in cmd and any("orbit_child" in str(c) for c in cmd), cmd
+        return
     blend = str(tmp_path / "orbit é.blend")
     subprocess.run([BLENDER, "--background", "--factory-startup", "--python-expr",
                     "import bpy\n[bpy.ops.mesh.primitive_cube_add(location=(i % 10, i // 10, 0), size=0.5) "

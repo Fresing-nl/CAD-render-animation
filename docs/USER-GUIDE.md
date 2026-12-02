@@ -289,7 +289,7 @@ For showing a finished project, or handing the PC to someone who should only loo
   (<kbd>Ctrl</kbd>+<kbd>Page Up</kbd>) or an area made full-size with <kbd>Ctrl</kbd>+<kbd>Space</kbd> all
   show the Info area instead, within a tenth of a second;
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> never frees a part or the camera, also right after an import, and never takes the project
-  out of the Client view (undo of earlier work still happens; only the Workspace switcher leaves the Client view);
+  out of the Client view (undo of earlier work still happens; only **Fresing > Unlock…** leaves the Client view);
 - a **Lead motion** (top bar) can move the machine over a built animation: the animation is set aside while you
   move it, and **Back to start** (the button where Play stood) puts it back; while an animation plays the button
   says **Pause**;
@@ -307,7 +307,16 @@ For showing a finished project, or handing the PC to someone who should only loo
   nothing and give the lock's message;
 - <kbd>Space</kbd> while a lead motion has set the animation aside does **Back to start** and plays it (before, the
   playhead ran with nothing moving); otherwise it plays and pauses as always;
-- File > Save As, Import and Export are off;
+- the **File** menu has only **Save** (and **Unlock…**): New, Open, Open Recent, Revert, Save As, Import, Export and
+  Quit are not there, and <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>
+  and <kbd>Ctrl</kbd>+<kbd>Q</kbd> give the lock's message – the customer stays in this project. **Save** (also
+  <kbd>Ctrl</kbd>+<kbd>S</kbd>) says "Saved – it opens in the Client view, with this pose": the project keeps the
+  Client view and the pose the sliders left;
+- the left panel has no **Learning hub** and no lesson, and the Fresing and Help menus' Learning hub, Learn…, test
+  tour and demo project are greyed: each would open another project in place of the customer's;
+- right-click on a row of the parts tree (2 Structure) offers **Zoom to**, **Hide**, **Show only** and **Show all** for
+  the row picked in the tree (in the view only, as in the 3D view). Blender adds its own lines below them (Reset to
+  Default Value, Copy Data Path …) – they change nothing in the model;
 - nothing can be renamed and Blender's Preferences do not open: <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd> (Batch
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
   or Preferences entries (the app's own settings are under **Fresing Settings**).
@@ -315,8 +324,14 @@ For showing a finished project, or handing the PC to someone who should only loo
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is
 locked like the rest. What still gets through on purpose: the settings of a Properties editor you opened yourself
-in another area, and Blender's Python console. **Workspace > Full access** (or any other workspace) undoes the lock completely. There is
-no password: it stops accidents, not people.
+in another area, and Blender's Python console.
+
+<a id="client-unlock"></a>
+**Leaving the Client view:** only **Fresing > Unlock…** (also at the bottom of the Workspace list and the File menu).
+It asks **"Leave the customer view?"**; **Leave it** switches the project to **Full access**, which undoes the lock
+completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
+own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
+There is no password: it stops accidents, not people.
 
 <a id="whats-next"></a>
 ### The What's next card
@@ -6284,8 +6299,17 @@ or close the app and let it run overnight: the PC stays awake while it renders.
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
-  per saved scene.
-  Videos come from **Render animation** in 6.
+  per saved scene; a scene that is already waiting is left out (the message says how many).
+  **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.
+  **Render animation** in 6 (and in Make > Animation) starts its video at once.
+- Every click says where the job went, in the status bar of the window you clicked in: "Added to 7 Render queue – 2
+  jobs before it". A second click on a video, time test or saved scene that is still waiting or rendering adds no
+  copy: "Already in the queue (place 2)". A job added while the queue runs waits for the next **Start queue** (the
+  running queue renders the jobs it started with), and the message says so.
+- Each row shows its quality, its height in pixels and how far it is: "Draft 540p · 23 % · 6 min" while it renders
+  (6 minutes left), "Final 1080p · 2nd" while it waits (second in line). Click a job: the box under the list says the
+  whole size saved ("Draft · 960 × 540" – Draft saves half the size) and, for a waiting job, what it waits behind
+  ("Waiting behind 1 picture – the one rendering now has about 6 min left").
 - **Every paint scheme** (a fold under it): the same video or picture in every colour option, for a customer,
   rendered overnight in one go. Tick the paint schemes (saved in 3 Looks > Paint schemes; **All** / **None** tick
   them all or none), then click **Animation** (the animation selected in 6 Animation) or **Current view**. The
@@ -6293,8 +6317,9 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   end ("crane_Boom_up_Blue_1920x1080_final_….mp4", a picture "crane_Camera_1920x1080_Blue.png"). The scheme is only set inside the background render: your
   project keeps the colours it has. Then **Start queue**, or **Start later** for the night. A scheme deleted before
   its job renders makes that job **Failed** (never a video in the wrong colours).
-- **Start queue** starts rendering. While it runs: **Stop after this frame**, or **Stop now** (the
-  frame being rendered is lost). **Start queue** later continues a video where it stopped. If you changed
+- **Start queue** starts rendering. While it runs: **Stop after this frame** (the button then reads "Stopping after
+  this frame…" and the panel's title "stopping…"), or **Stop now** (the frame being rendered is lost). **Start
+  queue** while the queue already runs says "The queue is running – 3 jobs left". **Start queue** later continues a video where it stopped. If you changed
   the animation or its settings in between, the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so).
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
@@ -6309,12 +6334,14 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   queue waits for them, and **Start queue** says "… is running: start the queue when it is done". Save the project
   after such a job too: saving while it runs keeps its temporary state in the file (the app says so).
   While one of them runs, **Ctrl+Z** does nothing ("Undo is off while … runs"): press **Cancel** (or Esc) first.
-- **Render animation** and **Time test** while a delayed start waits render only that new job now; the jobs that
-  were waiting still start at the set time. **Start now** starts them all at once (and ends the wait).
+- **Render animation** and **Time test** while a delayed start waits ask first: **Render this video now** (only
+  that job starts now; the others still start at the set time) or **With the others at 22:00** (it joins the list and
+  starts with them). **Start now** starts them all at once and drops the set time – its tooltip and message say so.
   **Update now** is refused while a delayed start waits: cancel it, or update when the queue has finished.
 - Click a job to see its progress and messages; when it is done, **Open** plays or opens it and
   **Show in folder** opens Explorer with the file selected.
-- **−** removes the selected job, also a waiting one while the queue runs: the queue then leaves it out.
+- **−** removes the selected job, also a waiting one while the queue runs (the queue then leaves it out) and after
+  **Stop now** (it does not come back).
   The brush removes all finished jobs.
 - **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.

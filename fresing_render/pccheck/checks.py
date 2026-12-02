@@ -1538,6 +1538,44 @@ def panel_workspaces(ctx):
         shutil.rmtree(os.path.dirname(os.path.dirname(folder)), ignore_errors=True)
 
 
+@line("panel.client_unlock", "Client view: the customer stays in the project – no Learning hub, File menu with only "
+      "Save, Unlock… the one way out", "0.2.323",
+      what="In the Client view the Learning hub, lessons, test tour and demo are off; the Workspace list offers no "
+           "workspace without the lock; File has only Save (and Unlock…); Unlock… leaves to Full access")
+def panel_client_unlock(ctx):
+    import bpy
+
+    from ..blender import lock, ops_workspace, quiet, workspaces
+    scene = ctx.fresh(MACHINE)
+    try:
+        _check(not bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["tree_index"].is_animatable,
+               "the parts tree's row setting can still be keyed (Insert Keyframe in its right-click menu)")
+        workspaces.switch(scene, "Client view")
+        _check(lock.ON[0], "the Client view did not lock the project")
+        _check(workspaces.panel_hidden(scene, "FRESING_PT_hub"), "the Learning hub still shows in the Client view")
+        open_ops = ("learn_lessons", "hub_mode", "tour_take", "tour_make", "demo_make")
+        still = [o for o in open_ops if getattr(bpy.ops.fresing, o).poll()]
+        _check(not still, f"these still open another project in the Client view: {', '.join(still)}")
+        top, rest = ops_workspace.menu_rows(scene)
+        names = [r[0] for r in top + rest]
+        _check(names and "Full access" not in names and all(not ops_workspace.leaves_lock(scene, n) for n in names),
+               f"the Workspace list in the Client view offers a way out: {', '.join(names)}")
+        seen = quiet.lines(lock._file_menu_locked)
+        _check("fresing.save" in seen and not set(seen) & set(lock.FILE_LEFT_OUT),
+               f"the Client view's File menu is not Save only: {', '.join(seen)}")
+        _check(bpy.ops.fresing.client_unlock.poll(), "Fresing > Unlock… cannot be pressed in the Client view")
+        _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT") == {"FINISHED"}, "Unlock… did not leave the Client view")
+        _check(not lock.ON[0] and workspaces.name_of(scene) == "Full access",
+               "after Unlock… the project is not in Full access")
+        _check(not bpy.ops.fresing.client_unlock.poll(), "Unlock… can still be pressed outside the Client view")
+        return f"{len(open_ops)} ways to another project off, {len(names)} workspace(s) in the list, Unlock… left"
+    finally:
+        try:
+            workspaces.switch(scene, "All functions")
+        except Exception:  # noqa: BLE001 - the other lines must find the app as it was
+            lock.apply(scene, False)
+
+
 @line("workspace.essentials", "Workspaces round 2: Essentials as the start, Sales, Quick render, Animator, Reviewer, "
       "favourites on top", "0.2.226",
       what="A user who has not chosen starts new projects in Essentials; each task workspace shows exactly its "
@@ -6434,6 +6472,46 @@ def queue_time_test(ctx):
     _check("s per frame" in job.message, f"no time per frame: {job.message}")
     ctx.metric("per frame", _per_frame(job.message), "s/frame")
     return job.message
+
+
+@line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
+      what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
+           "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")
+def queue_words(ctx):
+    import bpy
+
+    from ..blender import queue, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    j = _boom_joint(scene)
+    a = _short_animation(scene, "PC check words", j.name, seconds=1.0, quality="draft")
+    s.queue.clear()
+    _check(bpy.ops.fresing.queue_add(kind="TEST", name=a.name, start=False) == {"FINISHED"}, "Time test was not added")
+    _check("Added to 7 Render queue" in s.last_message, f"no word where the job went: {s.last_message}")
+    bpy.ops.fresing.queue_add(kind="TEST", name=a.name, start=False)
+    _check(len(s.queue) == 1, f"a second click added a copy ({len(s.queue)} jobs)")
+    _check(s.last_message.startswith("Already in the queue (place 1)"), f"the second click said: {s.last_message}")
+    row = queue.row_words(scene, s.queue[0])
+    _check(row.endswith("p · next"), f"the row does not name its size and place: {row}")
+    _check(" × " in queue.job_facts(scene, s.queue[0]), "the box does not name the size")
+    for name in ("PC check A", "PC check B"):
+        states.save_shot(scene, name)
+    bpy.ops.fresing.queue_add(kind="ALL_SHOTS")
+    n = len(s.queue)
+    bpy.ops.fresing.queue_add(kind="ALL_SHOTS")
+    _check(len(s.queue) == n, "All scenes pressed twice added the scenes twice")
+    try:
+        _check(bpy.ops.fresing.queue_start_later(seconds=3600) == {"FINISHED"}, "Start later did not take")
+        bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name, start=True, when="LATER")
+        _check(not queue.is_running(scene) and queue.delay_pending(), "the video did not wait for the later start")
+        _check("starts with the others at" in s.last_message, f"no word about the later start: {s.last_message}")
+    finally:
+        queue.cancel_delay()
+    s.queue_index = len(s.queue) - 1
+    bpy.ops.fresing.queue_remove()
+    queue.sync(scene)
+    _check(len(s.queue) == n, "− did not take the job out")
+    return f"{len(s.queue)} jobs, row: {row}"
 
 
 @line("app.layout", "The Fresing panel always comes back (layout on open, Live preview kept, header button)", "0.2.150",

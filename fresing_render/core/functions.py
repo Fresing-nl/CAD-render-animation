@@ -193,7 +193,9 @@ TASK_WORKSPACES = {
     ),
 }
 # task 0333: functions that the Client view never shows although their family does (the model's structure stays)
-NO_CLIENT = ("import.",)
+# task 0449 (B2 row 3): no Learning hub, test tour or demo either – each opens another project; the customer stays in
+# the customer's project
+NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "help.windows")
 # Families the side panel always shows (no tick): without them there is nothing to work on.
 ALWAYS = ("import", "looks", "scene", "help", "panel")
 
@@ -286,7 +288,10 @@ fn(id="panel.own_workspaces", title="Your own workspaces, shared as files", fami
    since="0.2.152", changed="0.2.197")
 fn(id="panel.client_view", headline=True, title="Client view: the project locked against changes", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="client-view", tour=("workspace",), pccheck=("panel.workspaces",),
-   since="0.2.152", changed="0.2.197")
+   since="0.2.152", changed="0.2.323")   # task 0449: Unlock…, File menu, no hub
+fn(id="panel.client_unlock", title="Unlock…: the one way out of the Client view, after \"Leave the customer view?\"",
+   family="panel", panel="TOPBAR_MT_fresing", button="fresing.client_unlock", guide="client-unlock",
+   pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.323")   # task 0449 (owner's pick P1)
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
 fn(id="panel.essentials", headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),
@@ -755,14 +760,14 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="0.2.322", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.324", workspaces=_LIFT)
 fn(id="lifting.data_box", short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
 
 fn(id="lifting.clearance", short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
    "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
-   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.322",
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.324",
    workspaces=_LIFT)
 fn(id="lifting.zones", short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
@@ -914,14 +919,18 @@ fn(id="animation.product_video", short="Product video", title="One-click product
 
 # ----- 7 Render queue -----
 fn(id="queue.still", title="Render queue: a picture", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12")
+   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12",
+   changed="0.2.322")                                  # task 0445: says where it went, quality + size + time left per row
 fn(id="queue.video", title="Render queue: a video", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.video", "queue.eevee"),
-   since="0.2.0")
+   button="fresing.queue_add", guide="queue", tour=("queue",),
+   pccheck=("queue.video", "queue.eevee", "queue.words"), since="0.2.0",
+   changed="0.2.322")                                  # task 0445: no second copy, can wait for a later start
 fn(id="queue.time_test", title="Time test", family="queue", panel="FRESING_PT_queue", button="fresing.queue_add",
-   text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4")
+   text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4",
+   changed="0.2.322")                                  # task 0445: a second click adds no copy
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49")
+   button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
+   changed="0.2.322")                                  # task 0445: Start now says the plan goes; a video can join it
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))

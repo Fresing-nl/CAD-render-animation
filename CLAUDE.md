@@ -864,8 +864,8 @@ are blocked.
 
 **Claude Code on the web (task 0031).** The owner's environment **"CAD-render-animation"** (claude.ai/code, Network
 access Limited with `download.blender.org` allowed) runs `tools/web_setup.sh` as its setup script; the result is
-stored for later sessions (about 7 days, only if the script ends within 5 minutes – it takes about 2.5 minutes from
-nothing, 0 s when everything is there). What is there at the start of a session:
+stored for later sessions (about 7 days, only if the script ends within 5 minutes – since task 0471 it takes about
+0.5–1.5 minutes from nothing, 0 s when everything is there: Blender, apt and the venv run side by side). What is there at the start of a session:
 
 | What | Where |
 | --- | --- |
@@ -873,6 +873,13 @@ nothing, 0 s when everything is there). What is there at the start of a session:
 | Real Blender 5.2.3, Linux, sha256 checked | `~/blender-5.2.3/blender-5.2.3-linux-x64/blender` |
 | Linux OpenCascade + manifold wheels for the packaged test | `~/linux-wheels` |
 | xvfb, ImageMagick (`import`, `convert`) and Blender's system libraries | system |
+
+**Limits (task 0471):** a download that stalls (below 100 kB/s for 20 s) or does not connect (15 s) fails and is retried 3×,
+pip has `--timeout 30 --retries 5`, apt 20 s × 3, every part ends after 300 s as `[FAIL] <part> … timed out` – the
+script never hangs. **When the stored set-up is gone (the environment was changed, ~7 days passed, or
+`tools/web_setup.sh` changed on `main`), start one session first and let it reach "ready" before starting more –
+several sessions at once all download ~0.8 GB. More than 15 min in "Running setup script" = stuck: stop that session
+and start a new one.**
 
 Check with `ls ~/venv ~/blender-5.2.3 ~/linux-wheels`; when something is missing (stored set-up expired, or a session in
 another environment) run `bash tools/web_setup.sh` – it skips what is there and prints one line per part and

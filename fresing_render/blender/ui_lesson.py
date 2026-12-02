@@ -30,6 +30,9 @@ class FRESING_PT_lesson(LeftPanel, bpy.types.Panel):  # task 0260: on the left p
 
     @classmethod
     def poll(cls, context):
+        from . import workspaces
+        if workspaces.locked(context.scene):           # task 0449: no lesson in the Client view
+            return False
         return lesson.running() or context.scene.get(lesson.KEY, "") in lesson.LESSONS
 
     def draw_header(self, context):

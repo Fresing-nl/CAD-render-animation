@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.322 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
+## 0.2.324 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
 
 - **Clearance no longer warns about the crane's own load.** The sling, hook block and load hanging from the crane are
   no longer counted as obstacles to the boom, and the quay or mats the crane stands on are no longer counted as
@@ -14,6 +14,36 @@ installer of that version was built from.
   the boom to Wall – amber.", without percentages.
 - **Lift path steps name the motion.** When a step is split, its pieces are called "… 2/6 luff" or "… 3/6 telescope",
   so you can see what each piece does.
+
+## 0.2.323 – 2 Dec 2026 – Client view: the customer stays in the customer's view (task 0449)
+
+- **One way out:** the Client view is now left only through **Fresing > Unlock…**, which first asks "Leave the customer
+  view?". The Workspace list in the Client view no longer offers Full access or another workspace without the lock.
+- **File menu:** in the Client view it holds only **Save** (and Unlock…). New, Open, Revert and Quit are gone there, and
+  their keys give the Client view's message. Save says "Saved – it opens in the Client view, with this pose".
+- **No learning in the Client view:** the Learning hub, lessons, the test tour and the demo projects are hidden and
+  their buttons do nothing there.
+- **Right-click on a list row** outside Full access: no more Insert Keyframe / Add Driver lines; on the parts list the
+  app's own lines come first (Zoom to, Hide, Show only, Show all).
+
+## 0.2.322 – 2 Dec 2026 – The render queue says what it is doing (task 0445)
+
+- **Adding a job says where it went**, in the window you clicked in: "Added to 7 Render queue – 2 jobs before it".
+  The new row is selected at once, also in the Make window.
+- **A second click adds no copy:** Render animation, Time test or a saved scene clicked again while it still waits or
+  renders says "Already in the queue (place 2)". **All scenes** pressed twice leaves out the scenes already waiting.
+- **No "Error" for a running queue:** Start queue (also Make > Queue) while it runs says "The queue is running – 3
+  jobs left".
+- **Every row says what it renders and how far it is:** "Draft 540p · 23 % · 6 min", "Final 1080p · 2nd". Click a
+  job: its whole size ("Draft · 960 × 540") and, while it waits, "Waiting behind 1 picture – the one rendering now has
+  about 6 min left".
+- **A video can wait for the night:** with a later start set (e.g. 22:00), Render animation and Time test ask "Render
+  this video now" or "With the others at 22:00". 7 Render queue has a new **Animation '…'** button that adds the
+  animation without starting it.
+- **Start now** says that the set start time is dropped (tooltip and message). **Stop after this frame** shows
+  "Stopping after this frame…" until it has stopped.
+- **−** removes a waiting job also after **Stop now** (it came back before). The − button has its own tooltip.
+- The queue's progress now moves by itself in the Make window too (it waited for a mouse move).
 
 ## 0.2.321 – 2 Dec 2026 – Drums: layers ride over each other, wire eases into the groove (task 0409)
 
@@ -28,6 +58,7 @@ installer of that version was built from.
 - What you may notice: a drum holds a little more wire (the test drum 201.5 → 207.3 m; 49.6 → 50.0 m read from the
   CAD), and the drum turns a little less per metre on the upper layers (the wire lies a little further out).
   Your project's drums and cables are drawn again the next time you change them or press **Build & play**.
+- **Developer set-up (web sessions):** a download that stalls now fails and is tried again instead of hanging the session for hours; every part of the set-up has a time limit, and Blender, the system packages and the Python packages are fetched side by side (about 40 s from nothing instead of 1–1.5 min) (task 0471).
 
 ## 0.2.320 – 2 Dec 2026 – PC check Stress: how fast the 3D view turns (task 0435)
 

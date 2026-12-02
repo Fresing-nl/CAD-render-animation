@@ -9,6 +9,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 from mathutils import Vector
 
+from ..core import queue_words
 from ..core.words import plural
 from . import animation, build, files, hover, joints, logic, props, queue, states
 
@@ -1440,9 +1441,21 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                        default="STILL")
     name: StringProperty(options={"SKIP_SAVE"})
     start: BoolProperty(name="Start now", default=False, options={"SKIP_SAVE"})
+    # task 0445 (B4 row 4): with a delayed start set, Render animation asks first: now, or with the others at 22:00
+    when: EnumProperty(items=[("ASK", "Ask", ""), ("NOW", "Now", ""), ("LATER", "With the others", "")],
+                       default="ASK", options={"SKIP_SAVE", "HIDDEN"})
+    again: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
+        start, when = getattr(properties, "start", True), getattr(properties, "when", "ASK")
+        if properties.kind == "ANIMATION" and not start and when != "LATER":
+            return ("Adds the animation selected in 6 Animation to the list without starting it: Start queue renders "
+                    "it, or Start later with the others (for the night)")
+        if properties.kind in ("ANIMATION", "TEST") and start and when == "NOW":
+            return "Starts rendering this job now; the others keep waiting for their start time"
+        if properties.kind in ("ANIMATION", "TEST") and when == "LATER":
+            return "Adds this job to the list; it starts with the others at the time you set in 7 Render queue"
         return {
             "STILL": "Adds a picture of the model as the view shows it now, from the active camera, to the queue "
                      "(in a built animation: the frame you are on). Start queue renders it in the background",
@@ -1451,12 +1464,16 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             "ALL_SHOTS": "Adds a picture of every saved scene to 7 Render queue. Start queue there renders them in "
                          "the background",
             "ANIMATION": "Renders this animation in the background: only this job starts, other jobs waiting in "
-                         "7 Render queue stay waiting. Keep working, or close the app: it keeps going",
+                         "7 Render queue stay waiting. Keep working, or close the app: it keeps going. With a later "
+                         "start set in 7 Render queue, it asks first: now, or with the others",
             "TEST": "Renders 2 frames of this animation (only this job starts, other waiting jobs stay waiting), then "
                     "shows how long the whole video will take with these settings",
         }.get(properties.kind, "Adds a render to the queue")
 
     def invoke(self, context, event):
+        if _asks(self, context.scene):
+            _ask_now_or_later(self, context)
+            return {"CANCELLED"}
         if self.start:
             return _confirm_second_runner(self, context, event)
         return self.execute(context)
@@ -1465,11 +1482,18 @@ class FRESING_OT_queue_add(bpy.types.Operator):
         context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
         scene = context.scene
         s = scene.fresing
+        if self.when == "LATER":
+            self.start = False
         before = {j.job_id for j in s.queue}
+        note = ""
         if self.kind in ("ANIMATION", "TEST"):
             a = s.animations.get(self.name) if self.name else _active_anim(context)
             if a is None:
+                self.report({"WARNING"}, "Make an animation in 6 Animation first")
                 return {"CANCELLED"}
+            same = None if self.again else queue.find_same(scene, self.kind, animation=a.name)
+            if same is not None:                     # task 0445: a second click adds no second copy
+                return self._already(context, same)
             queue.add_job(scene, self.kind, animation=a.name)
             if self.kind == "ANIMATION":             # a one-line note, it stops nothing (task 0065)
                 from . import clash
@@ -1481,11 +1505,28 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             name = self.name or (s.shots[s.shots_index].name if 0 <= s.shots_index < len(s.shots) else "")
             if not name:
                 return {"CANCELLED"}
+            same = None if self.again else queue.find_same(scene, "STILL", shot=name)
+            if same is not None:
+                return self._already(context, same)
             queue.add_job(scene, "STILL", shot=name)
         elif self.kind == "ALL_SHOTS":
+            skipped = 0
             for shot in s.shots:
                 if not shot.get(queue.QUEUE_ONLY):     # not the hidden scenes of earlier "Add image" clicks
+                    if not self.again and queue.find_same(scene, "STILL", shot=shot.name) is not None:
+                        skipped += 1                 # B4 row 18: already waiting – no second copy
+                        continue
                     queue.add_job(scene, "STILL", shot=shot.name)
+            if skipped:
+                added = len(s.queue) - len(before)
+                msg = (f"Added {plural(added, 'saved scene')}; {plural(skipped, 'scene')} already waiting in the "
+                       f"queue {'was' if skipped == 1 else 'were'} left out")
+                if not added:
+                    msg = f"Every saved scene is already waiting in the queue ({plural(skipped, 'scene')})"
+                s.last_message = msg
+                self.report({"INFO"}, msg)
+                queue.redraw()
+                return {"FINISHED"}
         else:
             if scene.camera is None:
                 self.report({"WARNING"}, "Add a camera first")
@@ -1502,6 +1543,17 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 shot[queue.FLOOR_PIN] = floor_z
             s.shots_index = keep_index
             queue.add_job(scene, "STILL", shot=name)
+        queue.redraw()                               # task 0445: the row shows at once, in every window
+        new = [j for j in s.queue if j.job_id not in before]
+        running = queue.is_running(scene)
+        if new and (not self.start or running):
+            # task 0445: where the job is, said where the user clicked (the status bar of that window)
+            place = queue.place_of(scene, new[0])
+            # (a running queue took its jobs when it started: this one waits for the next Start)
+            msg = queue_words.added_words(place, place - 1, running, False,
+                                          queue.delay_clock() if queue.delay_pending() else "")
+            s.last_message = f"{note} · {msg}" if note else msg      # a clash note of this click stays in front
+            self.report({"INFO"}, msg)
         if self.start and not queue.is_running(scene):
             # task 0399 (owner 29 Nov, "only this job"): Render animation / Time test / Current view start only the job
             # they add, as F12 and Ctrl+F12 do (0388); the other waiting jobs stay waiting (a night's work, a delayed
@@ -1518,11 +1570,52 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 msg = (f"Queue started with this job only ({qdir}). The other jobs still start at "
                        f"{queue.delay_clock()}")
             elif others:
-                from ..core.words import plural
                 msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
             s.last_message = msg
             self.report({"INFO"}, msg)
         return {"FINISHED"}
+
+    def _already(self, context, job):
+        """task 0445: the job is still in the queue – say where, add no copy. Render animation on a job that only
+        waits (added before, not started) starts it."""
+        scene = context.scene
+        s = scene.fresing
+        s.queue_index = list(s.queue).index(job)
+        if self.start and job.status == "WAITING" and not queue.is_running(scene):
+            try:
+                qdir = queue.start(context, only={job.job_id})
+            except (RuntimeError, OSError) as exc:
+                self.report({"WARNING"}, str(exc))
+                return {"CANCELLED"}
+            msg = f"It was waiting in the queue: rendering it now ({qdir})"
+        else:
+            msg = queue_words.already_words(queue.place_of(scene, job), job.status, job.progress)
+        s.last_message = msg
+        self.report({"INFO"}, msg)
+        queue.redraw()
+        return {"FINISHED"}
+
+
+def _asks(op, scene) -> bool:
+    """Render animation / Time test while a delayed start waits: ask now or with the others (B4 row 4)."""
+    return (op.start and op.when == "ASK" and op.kind in ("ANIMATION", "TEST") and queue.delay_pending()
+            and not queue.is_running(scene))
+
+
+def _ask_now_or_later(op, context):
+    """task 0445 (B4 row 4): a delayed start waits – render this video now, or with the others at 22:00?"""
+    kind, name, clock = op.kind, op.name, queue.delay_clock()
+    what = "time test" if kind == "TEST" else "video"
+
+    def draw(menu, _context):
+        layout = menu.layout
+        layout.operator_context = "EXEC_DEFAULT"
+        o = layout.operator("fresing.queue_add", text=f"Render this {what} now", icon="PLAY")
+        o.kind, o.name, o.start, o.when = kind, name, True, "NOW"
+        o = layout.operator("fresing.queue_add", text=f"With the others at {clock}", icon="TIME")
+        o.kind, o.name, o.start, o.when = kind, name, False, "LATER"
+
+    context.window_manager.popup_menu(draw, title=f"The queue starts at {clock}", icon="TIME")
 
 
 def _confirm_second_runner(op, context, event):
@@ -1549,6 +1642,11 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         return _confirm_second_runner(self, context, event)
 
     def execute(self, context):
+        if queue.is_running(context.scene):          # task 0445: no "Error" for a queue that runs
+            msg = queue_words.running_words(queue.left_count(context.scene))
+            context.scene.fresing.last_message = msg
+            self.report({"INFO"}, msg)
+            return {"CANCELLED"}
         waited = queue.delay_pending()
         try:
             qdir = queue.start_delayed_now(context) if waited else queue.start(context)
@@ -1615,16 +1713,31 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
     bl_idname = "fresing.queue_start_now"
     bl_label = "Start now"
 
+    @classmethod
+    def description(cls, context, properties):
+        return (queue_words.start_now_words(queue.delay_clock()) + ": every waiting job renders now. To keep the "
+                "plan, leave it and render one video with Render animation instead")
+
     def invoke(self, context, event):
         return _confirm_second_runner(self, context, event)
 
     def execute(self, context):
+        if queue.is_running(context.scene):
+            msg = queue_words.running_words(queue.left_count(context.scene))
+            context.scene.fresing.last_message = msg
+            self.report({"INFO"}, msg)
+            return {"CANCELLED"}
+        clock = queue.delay_clock()
         try:
             qdir = queue.start_delayed_now(context)
         except (RuntimeError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        context.scene.fresing.last_message = f"Queue started ({qdir})"
+        msg = f"Queue started now ({qdir})"
+        if clock:                                    # B4 row 18: say that the plan goes
+            msg = f"Queue started now – the start at {clock} is dropped ({qdir})"
+        context.scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
         return {"FINISHED"}
 
 
@@ -1646,12 +1759,19 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
     def execute(self, context):
         if self.now:
             queue.kill(context.scene)
+            msg = "Queue stopped"
         else:
             queue.stop(context.scene)
+            msg = "Stopping after this frame…"           # B4 row 18: the panel says so until it has stopped
+        context.scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
+        queue.redraw()
         return {"FINISHED"}
 
 
 class FRESING_OT_queue_remove(bpy.types.Operator):
+    """Take the selected job out of the queue (its files stay)"""
+
     bl_idname = "fresing.queue_remove"
     bl_label = "Remove from queue"
     bl_options = {"REGISTER", "UNDO"}
@@ -1676,8 +1796,10 @@ class FRESING_OT_queue_remove(bpy.types.Operator):
                 self.report({"WARNING"}, "Stop the queue first")
                 return {"CANCELLED"}
             job = s.queue[s.queue_index]
-            if job.status == "WAITING" and queue.is_running(context.scene):
-                queue.skip(context.scene, job.job_id)     # the running queue leaves it out (bug hunt row 17a)
+            if job.status != "DONE":
+                # the running queue leaves it out (bug hunt row 17a); after Stop now the list must not take it back
+                # from the last queue's files either (B4 row 11) – so marked whether the queue runs or not
+                queue.skip(context.scene, job.job_id)
             s.queue.remove(s.queue_index)
         s.queue_index = min(s.queue_index, max(0, len(s.queue) - 1))
         queue.tidy_queue_only(context.scene)

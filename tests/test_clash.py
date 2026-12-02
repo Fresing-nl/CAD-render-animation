@@ -304,16 +304,16 @@ def test_the_render_queue_note(scene):
     sc = scene
     s = sc.fresing
     assert bpy.ops.fresing.queue_add(kind="ANIMATION", name="Arms meet", start=False) == {"FINISHED"}
-    assert s.last_message == "'Arms meet' was not checked for clashes (6 Animation > Clash check)"
+    assert s.last_message.startswith("'Arms meet' was not checked for clashes (6 Animation > Clash check) · Added")
     clash.check(sc)
     s.last_message = ""
-    bpy.ops.fresing.queue_add(kind="ANIMATION", name="Arms meet", start=False)
+    bpy.ops.fresing.queue_add(kind="ANIMATION", name="Arms meet", start=False, again=True)   # 0445: a copy on purpose
     assert s.last_message.startswith("'Arms meet' has 1 clash")
     clash.settings(sc).depth = 7 * MM
     clash.check(sc)
     s.last_message = ""
-    bpy.ops.fresing.queue_add(kind="ANIMATION", name="Arms meet", start=False)
-    assert s.last_message == ""                       # checked, no clashes: nothing to say
+    bpy.ops.fresing.queue_add(kind="ANIMATION", name="Arms meet", start=False, again=True)
+    assert "clash" not in s.last_message              # checked, no clashes: nothing to say about clashes
     assert len(s.queue) == 3                          # the note never stops a job going in
 
 

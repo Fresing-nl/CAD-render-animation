@@ -1,6 +1,6 @@
 # 0471 – Web set-up: a stalled download fails and retries instead of hanging; quicker from nothing
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0471-web-setup-no-hang`
+**Who:** worker · **Status:** done (merged after the version claim) · **Branch:** `task/0471-web-setup-no-hang`
 **Started by:** lead, 2 Dec 2026 morning (owner 00:53, after new sessions sat 4–7 min in "Running setup script" and
 the first 0469 session hung there 2.5 h) · **Model:** Sonnet · effort Medium
 **Area:** `tools/web_setup.sh`, `tests/test_web_setup.py`, CLAUDE.md **section 4 only** ("Setting up a fresh chat
@@ -70,3 +70,36 @@ in the environment "CAD-render-animation" first** and wait until it has passed "
 min); then start the others.
 
 ## Report (filled in by the chat that did the task)
+
+**What changed** (`tools/web_setup.sh`, `tests/test_web_setup.py`, CLAUDE.md section 4, CHANGELOG line):
+1. `fetch URL FILE`: `curl --connect-timeout 15 --speed-limit 100000 --speed-time 20 --retry 3 --retry-delay 1 --retry-all-errors -C -`
+   (stalled = below 100 kB/s for 20 s; retried and resumed; the sha256 check stays the judge). Env vars `FR_SETUP_CONNECT_S`,
+   `FR_SETUP_STALL_S`, `FR_SETUP_SPEED`, `FR_SETUP_PART_S` only so tests can shorten the limits.
+2. `pip install` / `pip download`: `--timeout 30 --retries 5 --progress-bar off`; apt: `Acquire::http(s)::Timeout=20`, `Acquire::Retries=3`.
+3. Every part runs under `timeout -k 5 300 bash -c <function>`; a hang prints `[FAIL] <part> (N s) - timed out after 300 s - see <log>` with
+   the log's last lines, exit code 1 as before (checked with `FR_SETUP_PART_S=3`: Blender part failed in 3 s, exit 1, no
+   half-unpacked folder). Blender is unpacked into `~/blender-5.2.3.partial.<pid>` and moved into place at the end; old partials
+   are removed at the next run. The venv still counts only when its pinned check passes.
+4. Parallel: Blender (download + check + unpack) | apt | venv | wheels (wheels use the system `python3 -m pip`; if there is none, they follow
+   the venv) all start at once; the lines print in the fixed order apt, venv, Blender, wheels, then "ready in N s".
+5. Tests (7 in all, 3 new + 1 for the aside-unpack, ~15 s): every curl / pip / apt / part carries its limits; a real local server
+   that sends 4 kB and stops -> `fetch` fails in < 30 s; a server that stalls once and then serves the rest of the file (honours `Range`)
+   -> `fetch` succeeds with the whole file after a retry.
+6. CLAUDE.md section 4: new time, limits in one line, the "start ONE session first" rule and the 15-minute "stuck" rule.
+
+**Measured** (4-core web machine, proxy, 2 Dec 2026 ~09:00–10:00 Amsterdam; apt packages were already installed here, so the apt part is 0 s in
+all rows, and pip's cache was warm from try 1 of each script, so venv / wheels are quicker in try 2 – a real fresh session also installs the
+apt packages (not measured here) and has no pip cache):
+
+| | from nothing, try 1 | try 2 | "already there" | stall test |
+|---|---|---|---|---|
+| old script | 93 s (venv 44, Blender 45, wheels 4) | 54 s (venv 15, Blender 39) | 0.2 s | – |
+| new script | 36 s (venv 15, Blender 36, wheels 2) | 41 s (venv 15, Blender 41, wheels 1) | 0.5 s | `fetch` fails after ~9 s with 2 s stall limit (test total 15 s for all 7) |
+
+The task text expected ~2.5 min -> ~1.5 min; here the old script needed 1–1.5 min (this proxy was fast), the new one 0.6–0.7 min: the saving is
+the venv running beside Blender (the sum of the parts' times minus the longest). On the owner's environment, with apt and a cold pip cache,
+expect the apt install to run beside Blender's download as well. Not measured: a real session with a really slow proxy.
+
+**Runs:** one `[full run]` (46846772165, green, 48.3 min wall, 382 job-minutes; long because many tasks shared the runners), no red runs.
+**Subagents:** none. **Open:** the stored set-up is made again from the new script once this is on `main` – the owner starts ONE new session first
+(see the task's "Owner's check").

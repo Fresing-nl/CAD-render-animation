@@ -1,6 +1,6 @@
 # 0473 – Merge train 2: the green wave tasks merge in batches
 
-**Who:** worker · **Status:** open – can start (builds batch 1 now; claims after 0470 has merged) · **Branch:** one
+**Who:** worker · **Status:** done – nothing to merge: batch 1's tasks merged through their own sessions (2 Dec, see the report) · **Branch:** one
 integration branch per batch, `train/0473-batch-1`, `-2` …
 **Started by:** lead, 2 Dec 2026 morning (status check: ~9 tasks of the 1 Dec wave green or nearly, each waiting for
 the one-at-a-time claim; owner picked a train after 0470) · **Model:** Opus · effort High
@@ -38,3 +38,33 @@ the one-at-a-time claim; owner picked a train after 0470) · **Model:** Opus · 
    checks) keep them – name them in your report.
 
 ## Report (filled in by the chat that did the task)
+
+**Chat / date:** Claude Code on the web (worker), 2 Dec 2026 09:55–13:30 Amsterdam. No subagents.
+
+**State: nothing merged by the train yet – every task of batch 1 merged (or is merging) through its own session.**
+
+| Task | How it reached / reaches `main` |
+| --- | --- |
+| 0448, 0435 | own sessions, before I started (0.2.319, 0.2.320) |
+| 0409 | own session (held the claim at my start), 0.2.321 |
+| 0424 | own session claimed 10:36 (0.2.322), lost it at 11:41 (taken over by 0471, no version); will claim again |
+| 0445 | own session, 12:10–13:23, 0.2.322 |
+| 0449 | own session claimed 0.2.323 at 13:24 |
+| 0470 | **not merged** – its session has not pushed since 03:53 (green run 46802984465 on 6b2f4351; head e6c18878 = a merge of `main` with no run); it never claimed |
+
+**Batch 1 as built** (`train/0473-batch-1`, 2ff035b3 = main f8c5f3f3 + 0449 eb848827 + 0424 efe9a866 + 0445 f83a13b7):
+the only conflict was `MIN_LINES_FULL` (main 181, each task +1 → 183). Local: precheck OK, 177 tests passed
+(client view 4, queue words, lifting zones app, functions, compat fields, PC check, workspaces, project name, tour
+versions). **Full run 46846465955 green: 33.3 min start to end, 30 jobs, 405 job-minutes** (all jobs at once – the
+60-slot account had room). I did not claim: the brief puts 0470 first, and while I waited for it 0424, 0445 and 0449
+claimed on their own. The branch is not needed any more (it can be deleted).
+
+**Batch 2 – not ready (sessions idle since the night, 13:30):**
+- 0469 `claude/intelligent-allen-dbezjd`: green 46778073359, **report empty**.
+- 0463 `claude/modest-galileo-scf3mk`: lane runs only (46775099126), **no `[full run]`, report empty**.
+- 0447 `claude/wizardly-clarke-x8hfag`: red 46776155107, work in progress.
+
+**Learned:** the train only helps when the waiting sessions are told not to claim (0464's "Running beside it"); this
+time the nudged sessions claimed one by one as soon as the claim was free, so the batch was never needed. A train
+waiting behind another task (here 0470) loses its batch to them.
+

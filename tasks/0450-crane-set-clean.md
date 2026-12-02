@@ -1,6 +1,6 @@
 # 0450 – The Learning hub's crane is a clean customer project
 
-**Who:** worker · **Status:** waits – after 0434 has merged (`tour.py` sets) · **Branch:** `task/0450-crane-set-clean`
+**Who:** worker · **Status:** open – can start (lead 2 Dec 15:xx: 0434 has merged) · **Branch:** `task/0450-crane-set-clean`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G2; + wave 2: B4 row 5; B6 row 1) · **Model:** Sonnet · effort Medium
 **Area:** `blender/tour.py` – the crane set (`_fresh` ~6981, `_camera` ~270 / ~543, the brand contact ~587, the queue ~606–612), the tour fingerprints / versions, their tests; `tour._fresh` and `tour_of_file` for every set.
 **Not:** every other set's content (0434 owns the sets' framing; this task changes only the crane set's queue, folder, camera names and contact), `queue.py` (0445), `web3d.py`.
