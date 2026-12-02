@@ -4621,7 +4621,8 @@ class FRLifting(bpy.types.PropertyGroup):
     clearance_m: FloatProperty(
         name="Clearance needed", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
         update=_lift_zones_changed,
-        description="How far the boom, the load and the rigging must stay from everything else in the project, m. "
+        description="How far the boom, the load and the rigging must stay from everything else in the project, m "
+                    "(not counted: the crane itself, its mats, the ground, the floor, the sea and the Quayside). "
                     "The default is OSHA 29 CFR 1926.1408 Table A: 10 ft (3.05 m) from power lines up to 50 kV – set "
                     "the distance your site, the line's owner or the lift plan's author asks for")
     zone_margin: FloatProperty(
