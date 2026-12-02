@@ -1,6 +1,6 @@
 # 0460 – A lead-motion step starts where the joints are
 
-**Who:** worker · **Status:** running (2 Dec) · **Branch:** `claude/busy-turing-ie4ora` (the web session's branch)
+**Who:** worker · **Status:** done (0.2.328, 2 Dec) · **Branch:** `claude/busy-turing-ie4ora` (the web session's branch)
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 2: B4 rows 3, 24) · **Model:** Opus · effort Medium
 **Area:** `blender/lead_motions.py` (~505–535, `took_off`), `blender/ui_motion.py` (the step row of a lead-motion step, the editor's Test line), their tests.
 **Not:** `props.py` beyond one additive field; `animation.py` / `ops_motion.py` (0422 – the build's message there is 0422's point 6).
@@ -103,7 +103,7 @@ pushing while you hold it.
 `main`). `test_lead_motions.py` + `_core.py` 44 passed; PC check `motion.lead_motion` OK (2.2 s). The step line costs
 ~3.5 ms per redraw (the fit, 3 rows, measured in plain Python).
 
-**Runs:** (filled in at the merge)
+**Runs:** 4 lane runs while building; ONE `[full run]` (46904958766): suite 2 hit the 40-min job limit with every test passed (slow runner) and suite 4 failed once on `test_lifting_drawing_independent` (zlib error, passes locally, unrelated) – both re-run, green. Claim 0.2.328 taken over after ~4 h of other tasks' claims; the merge of `main` ran full (main brought shared core files), green (46981517654); fast-forwarded to `main`.
 
 **Owner's check:** Crane: steps Boom 0–3 s to 37°, Trolley 2–4 s to 500 mm, Lead motion "Boom up and out" 4–8 s From
 where it is → the step's box shows a red line naming 'Boom'; Build & play, scrub over 4 s: the boom does not snap to 0
