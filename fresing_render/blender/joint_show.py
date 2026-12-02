@@ -12,6 +12,12 @@ selection in the view changes (a click elsewhere), when the list's panel is fold
 another project is opened; it never shows in renders, the web export or the PC check's timings (a draw handler of the
 3D view, which draws only while the overlays are on).
 
+Task 0469: a redraw never looks a part up by name – the parts are held as objects (taken again by one name map only when
+the file changed under them: undo, a new file, objects made or removed), the arrow's size is worked out once per show,
+the hidden count comes from the held lists, and the parts a joint moves by itself are drawn as ONE merged batch in the
+joint's own frame with the joint's matrix (part by part above ``MAX_TRIS`` triangles). A part hidden or shown after the
+show makes the batch again at the next redraw of the joint's panel.
+
 Nothing runs until a joint is clicked: the draw handler is added then and removed when the show ends.
 """
 
