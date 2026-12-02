@@ -63,11 +63,12 @@ def stub(monkeypatch):
     monkeypatch.setattr(winplace, "raise_window", raise_window)
     monkeypatch.setattr(winplace, "flash", flash)
     monkeypatch.setattr(winplace, "is_front", lambda w, key="": rec["front"])
-    monkeypatch.setattr(winplace, "handle", lambda w, key="": 4242)
+    monkeypatch.setattr(winplace, "handle", lambda w, key="": rec["handle"])
     monkeypatch.setattr(ti, "main_window", lambda: win)
     monkeypatch.setattr(ti, "_headless", lambda: False)
     monkeypatch.setattr(ti, "modal_tools", lambda w: list(rec["modal"]))
-    monkeypatch.setattr(ti, "open_box", lambda jid: rec["boxes"].append(jid) or "popup")
+    monkeypatch.setattr(ti, "open_box", lambda jid, warp=True: rec["boxes"].append((jid, warp)) and None or "popup")
+    rec["handle"] = 4242
     rec["win"] = win
     return rec
 
@@ -107,13 +108,13 @@ def test_a_new_job_raises_the_main_window_once_and_opens_its_box_once(tmp_path, 
     assert [j.id for j in ti.waiting()] == [jid]
     assert _calls(stub) == [("raise", winplace.MAIN)]
     assert stub["calls"][0][1] is stub["win"]                 # the main window, by its handle's key
-    assert stub["boxes"] == [jid]
+    assert stub["boxes"] == [(jid, True)]
     for _ in range(3):                                         # never again for the same job
         ti.look()
-    assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == [jid]
+    assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == [(jid, True)]
     jid2 = _send(root)                                         # a second job: once more
     ti.look()
-    assert _calls(stub) == [("raise", winplace.MAIN)] * 2 and stub["boxes"] == [jid, jid2]
+    assert _calls(stub) == [("raise", winplace.MAIN)] * 2 and stub["boxes"] == [(jid, True), (jid2, True)]
 
 
 def test_refused_flashes_and_the_box_waits_for_the_window_to_come_forward(tmp_path, stub):
@@ -126,7 +127,7 @@ def test_refused_flashes_and_the_box_waits_for_the_window_to_come_forward(tmp_pa
     assert stub["boxes"] == []                                 # not in front: no popup (no mouse moved)
     stub["front"] = True                                       # the owner clicked the flashing button
     ti.look()
-    assert stub["boxes"] == [jid]
+    assert stub["boxes"] == [(jid, True)]
     assert _calls(stub) == [("raise", winplace.MAIN), ("flash", winplace.MAIN)]
 
 
@@ -138,7 +139,29 @@ def test_the_box_waits_while_a_modal_tool_runs(tmp_path, stub):
     assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == []
     stub["modal"] = []
     ti.look()
-    assert stub["boxes"] == [jid]
+    assert stub["boxes"] == [(jid, True)]
+
+
+def test_raised_but_still_behind_flashes_once(tmp_path, stub):
+    root, ib = _inbox(tmp_path)
+    stub["modal"] = ["X"]                                       # keeps the box from opening
+    jid = _send(root)
+    ti.look()
+    ti._S["forward"][jid]["at"] -= ti.RAISE_CHECK + 1
+    ti.look()
+    ti.look()
+    assert _calls(stub) == [("raise", winplace.MAIN), ("flash", winplace.MAIN)]
+
+
+def test_a_main_window_windows_cannot_find_gets_its_box_after_a_while_without_moving_the_mouse(tmp_path, stub):
+    root, ib = _inbox(tmp_path)
+    stub["front"], stub["handle"] = False, 0
+    jid = _send(root)
+    ti.look()
+    assert stub["boxes"] == []
+    ti._S["forward"][jid]["at"] -= ti.NO_HANDLE + 1
+    ti.look()
+    assert stub["boxes"] == [(jid, False)]
 
 
 def test_an_old_job_found_at_the_start_shows_only_in_the_side_panel(tmp_path, stub):
@@ -163,7 +186,7 @@ def test_not_in_the_client_view(tmp_path, stub, monkeypatch):
     assert ti.waiting() and stub["calls"] == [] and stub["boxes"] == []    # … nothing while it is on
     monkeypatch.setattr(lock, "ON", [False])
     ti.look()                                                   # off again within the two minutes: it comes forward
-    assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == [jid]
+    assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == [(jid, True)]
 
 
 def test_not_while_a_job_of_this_copy_runs(tmp_path, stub):
@@ -179,7 +202,7 @@ def test_not_while_a_job_of_this_copy_runs(tmp_path, stub):
     finally:
         rt["running"] = False
     ti.look()                                                   # free again, the job still fresh
-    assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == [jid]
+    assert _calls(stub) == [("raise", winplace.MAIN)] and stub["boxes"] == [(jid, True)]
 
 
 def test_not_windows_nothing_to_raise_but_the_box_opens(tmp_path, stub, monkeypatch):
@@ -187,7 +210,7 @@ def test_not_windows_nothing_to_raise_but_the_box_opens(tmp_path, stub, monkeypa
     monkeypatch.setattr(winplace, "available", lambda: False)
     jid = _send(root)
     ti.look()
-    assert stub["calls"] == [] and stub["boxes"] == [jid]
+    assert stub["calls"] == [] and stub["boxes"] == [(jid, True)]
     assert ti._S["forward"][jid]["how"] == ""
 
 
@@ -232,7 +255,7 @@ def test_the_popup_and_the_side_panel_draw_the_same_rows_and_import_now_imports(
     root, ib = _inbox(tmp_path)
     jid = _send(root, "import-step", (STEP,))
     ti.look()
-    assert stub["boxes"] == [jid]
+    assert stub["boxes"] == [(jid, True)]
     j = ti.waiting()[0]
     side, popup = [], []
     ctx = bpy.context

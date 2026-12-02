@@ -282,13 +282,37 @@ def come_forward(b: str = "") -> list[str]:
                 continue                                            # the box waits in the side panel as before
             st = seen[j.id] = {"how": bring_forward(), "box": False, "at": time.time()}
             called.append(j.id)
-        if not st["box"] and box_can_open():
+        if st["box"]:
+            continue
+        if box_can_open():
             st["box"] = True
             st["opened"] = open_box(j.id)
+        else:
+            _not_in_front(j.id, st)
     return called
 
 
-def open_box(jid: str) -> str:
+RAISE_CHECK = 3.0                # s: a raise Windows said yes to but the window is still not in front – flash then
+NO_HANDLE = 30.0                 # s: Windows never found the main window – open the box anyway, without moving the mouse
+
+
+def _not_in_front(jid: str, st: dict) -> None:
+    """Independent review of task 0472: Windows may say yes to the raise and still leave the window behind (a
+    focus-steal block): flash once after ``RAISE_CHECK``. A main window Windows cannot find would never be "in front":
+    after ``NO_HANDLE`` the box opens anyway (no mouse moved; else the side panel)."""
+    from .. import winplace
+    win = main_window()
+    if win is None or _headless() or not winplace.available():
+        return
+    waited = time.time() - st.get("at", time.time())
+    if st.get("how") == "raised" and waited > RAISE_CHECK:
+        st["how"] = "flashed" if winplace.flash(win, winplace.MAIN) else "raised?"
+    elif waited > NO_HANDLE and not winplace.handle(win, winplace.MAIN) and not modal_tools(win):
+        st["box"] = True
+        st["opened"] = open_box(jid, warp=False)
+
+
+def open_box(jid: str, warp: bool = True) -> str:
     """The job's box as a popup in the middle of the main window ("popup"); when no popup can open, the side panel on
     the Fresing tab at the House panel ("panel"); '' when neither."""
     win = main_window()
@@ -299,7 +323,9 @@ def open_box(jid: str) -> str:
     try:
         scale = float(bpy.context.preferences.system.ui_scale or 1.0)
         # a popup opens with its top left corner at the mouse: put the mouse where the box lands in the middle
-        win.cursor_warp(max(0, win.width // 2 - int(POPUP_WIDTH * scale / 2)), win.height // 2 + int(40 * scale))
+        if warp:
+            win.cursor_warp(max(0, win.width // 2 - int(POPUP_WIDTH * scale / 2)),
+                            win.height // 2 + int(40 * scale))
         over = {"window": win, "screen": win.screen}
         if region is not None:
             over.update(area=area, region=region)
