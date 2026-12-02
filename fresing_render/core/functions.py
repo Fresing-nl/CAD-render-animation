@@ -347,10 +347,10 @@ fn(id="learn.fresing_projects", short="Fresing projects", title="Fresing project
    pccheck=("assets.small",), since="0.2.293")
 fn(id="learn.show_me", short="Show me", title="Show me: the app does each step of a lesson", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.learn_start", text="Show me", guide="learn-show-me", tour=("lessons",), pccheck=("app.lessons",),
-   since="0.2.189", changed="0.2.197")
+   since="0.2.189", changed="0.2.317")
 fn(id="learn.build", short="Build it", title="Build it yourself: a lesson that waits until you did each step", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.learn_start", text="Build it yourself", guide="learn-build",
-   tour=("lessons",), pccheck=("app.lessons",), since="0.2.189", changed="0.2.197")
+   tour=("lessons",), pccheck=("app.lessons",), since="0.2.189", changed="0.2.317")
 
 # ----- 1 Import, 2 Structure -----
 fn(id="import.step", short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",

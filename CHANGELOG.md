@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.317 – 2 Dec 2026 – Lessons: framed, they play and check what you built (task 0446)
+
+- **Lessons show the parts they talk about (task 0446).** Each step of Show me and Build it yourself turns the view to
+  the parts it is about and keeps its card beside them, not over them.
+- **Show me plays the animation** it has just built, and shows the exploded view at its explode step. The next step
+  stops the playback.
+- **Build it yourself checks what you built.** A crane boom joint that turns the boom down, a trolley joint that does
+  not run along the boom, a Move joint step that moves the wrong way, mill axes that point the wrong way, a cut that
+  does not reach the block: the card says "Not yet:" and why, and Do it for me puts it right.
+- **Build it yourself after Show me** says from which step it goes on, with a button **Start again yourself**.
+- **The mill lesson:** the way covers are set up, the finished part and the ball mill are hidden when you pick the
+  workpiece, Raw steel points at the block's group, the cut says it plays about 23 x faster than a real cut, and the
+  queued picture is a Draft, named on the card – made only when you do that step, not in View.
+- **The weather lesson** points at Grey sea.
+
 ## 0.2.316 – 2 Dec 2026 – Import settings: leave out small parts, bolts and sub-assemblies (task 0342)
 
 - **Import settings: leave out what a big model does not need (task 0342).** The import settings window (after you
