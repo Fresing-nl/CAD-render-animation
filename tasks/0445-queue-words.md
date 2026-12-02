@@ -39,11 +39,11 @@ Rows: `tasks/0439-ai-user-tests-b1.md` rows 7 (the queue half), 8 and the "−" 
 
 ## Done when
 
-- [ ] Every point done, or a report line saying why not (rows from the reports: say "row N: fixed / not a fault /
+- [x] Every point done, or a report line saying why not (rows from the reports: say "row N: fixed / not a fault /
       left, because …")
-- [ ] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
-- [ ] A test per fixed row that fails on today's `main` and passes on your branch (name it in the report)
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
+- [x] A test per fixed row that fails on today's `main` and passes on your branch (name it in the report)
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report filled in with an **"Owner's check"** line (what he looks at on his PC)
 
 **Running beside it now (1 Dec 22:xx – one owner per file; replaces the older block below, which stays for its file
@@ -158,7 +158,14 @@ description was there already, the report tool said "ok") · **B2 row 5**: fixed
 `test_phase2.py`, `test_functions.py`, `test_user_guide.py`, `test_form_window.py`, `test_usage.py` green; PC-check
 line `queue.words` OK (bpy module, no GPU). Guide picture made with `guide_screens.py` (GUIDE_ONLY=panel_7_queue).
 
-**Runs:** see below.
+**Runs:** 3 full runs + 1 re-run of 2 jobs. Run 1 (`[full run]`, 46776104119) red: the PC-check line's `since=`
+was the next version (0.2.312), newer than the app – the stamps now stay at the app's version until the claim. Run 2
+(`[full run]`, 46808817139) green. Claim 0.2.322 waited ~3 h behind 0435, 0409, 0424, 0471. Catch-up (46868901346) ran
+**full** (a conflict in `tools/ci_check_pccheck.py`, MIN_LINES_FULL 181 + 1 = 182, settled by hand): 2 failures outside
+this task, both green on a re-run of those jobs – the real-app render-stop control (task 0444: Blender's own render
+stopped after 3.75 s, limit 3 s, on a runner 3 x slower than usual) and `test_update_reuse.py[weldment]` (task 0324:
+decal objects 4 full vs 2 fast; passed locally alone and with its file). The second one may be a flaky test of 0324 –
+lead: worth a look. Released as 0.2.322.
 
 **Owner's check:** Update, open the Learning hub's crane, 7 Render queue: rows read "Final 1080p · Done" etc.; 6
 Animation > Time test twice → the status bar says "Already rendering … No second copy"; 7 Render queue > Start later
