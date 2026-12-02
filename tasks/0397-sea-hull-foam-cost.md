@@ -141,3 +141,7 @@ the floor grows with the objects, the sea's own share stays. `test_sea.py` (movi
   (0401, 0402: level of detail), not the foam.
 - **Owner's check:** after the update, run the PC check (stress) and send the line "Sea: moving sea on a big model":
   its "sea's own share" numbers on your 24 cores.
+
+**Runs:** 3 – a lane run (cancelled by my own next push, which added a check to the Stress line), the `[full run]`
+46749639280 (green, ~4 h mostly queued behind other tasks), the catch-up after the claim. No subagents: the work
+was measuring and one Stress line; no Windows code, so no independent review.
