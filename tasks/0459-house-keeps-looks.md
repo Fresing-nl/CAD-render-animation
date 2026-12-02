@@ -132,7 +132,7 @@ pushing while you hold it.
 - Locally also `test_blender`, `test_fixes_0120`, `test_material_picker`, `test_queue_schemes`, `test_house_scene`,
   `test_rule_sets`: 172 passed.
 
-**Runs:** RUNS_LINE
+**Runs:** 2 test runs: one `[full run]` (green, run 46773199468), one catch-up after the version claim that ran full because `main` brought core files (green, run 46827705874). No red run. The claim was held by 0397, 0470, 0342 and others for about 4 h before 0459 got 0.2.318.
 
 **Owner's check:** In a new project: File > Import House Planner scene… (the example house), then 1 Import > Import
 STEP… (any machine), then 3 Looks > Sort parts into groups. Switch the view to Rendered: the house keeps its plaster,
