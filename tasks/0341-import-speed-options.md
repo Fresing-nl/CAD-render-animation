@@ -118,10 +118,86 @@ and 0345 is in that module's docstring):
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 2 Dec 2026 (branch `claude/sweet-rubin-qb7s6d`).
 
 **What changed:**
+- Import settings > More options > **For very large models**: **One object per sub-assembly** + **Level** and **Leave
+  out parts hidden inside others**, both off by default, each with a line saying what it does / gives up (same length
+  on and off: the window does not jump). Stored on the model (`merge`, `merge_level`, `hidden` – `tools/compat_fields.py`
+  recorded, marked choice) and in "Use these next time without asking"; Update to new revision… and Import again open
+  with them. Tooltips on both and on Level.
+- One object per sub-assembly: see Design above and `blender/merged.py`. Groups, their counts, the 0340 paint layer,
+  painted faces, 3 Looks, rule-set preview work per part; one material slot per group; weldments stay parts; model
+  update pairs merged ↔ sub-assembly both ways (a joint on the object goes to the sub-assembly).
+- Hidden inside: grid in the reader (`core/hidden_inside.py`), rays in the app (`blender/hidden_check.py`), report
+  line "N parts hidden inside other parts", back with a model update with it off; a model too big for the ray tree
+  (> 25 M placed triangles) keeps every part and says so in the report.
+- PC check line `import.speed` (Full, MIN_LINES_FULL 184); function `import.leave_out` names it, `changed=`; guide
+  section "Import options" + its picture (from the real-app test, which now also checks the speed options' line).
 
-**Tested and measured** (name the machine and the model):
+**What an object now is (for 0468 T2 / T4 and 0345):** a merged object is ONE mesh object of kind "part" with the
+sub-assembly's uid / name / occurrence and `fr_merged` (part count); `fr_members` (JSON, per object) holds each part's
+uid, name, colour, material, occurrence, assembly; its mesh's face sets of kind "member" (key "m:k") give each part's
+CAD faces; polygon attribute `fr_set` = set + 1; slots are per group. Hover by part boxes (T4) can find the member
+under the mouse from `fr_set` of the hit polygon. 0345 (update keeps unchanged objects): a merged object is changed as
+a whole when any member changed (`changed_parts` compares the mesh); members are not objects to keep.
+
+**Tested and measured** (4-core web machine, no graphics card; Mesa llvmpipe software drawing for the view):
+- Stress model (11,228 placed / 1,995 unique parts, Normal, from the cache):
+
+  | | every part (today) | level 1 | level 2 |
+  |---|---|---|---|
+  | objects | 11,540 | 9 | 181 |
+  | build / sort | 2.0 s / 1.0 s | 2.4 s / 2.2 s | 2.7 s / 1.9 s |
+  | file (uncompressed) | 133 MB | 306 MB | 279 MB |
+  | `stress.orbit` turning (llvmpipe) | 1.20 /s (832 ms) | 1.19 /s | 1.21 /s |
+  | first picture of the view | 6.4 s | 1.5 s | 1.7 s |
+  | model update to revision B (103 parts changed) | 75.5 s | – | 5.5 s |
+
+  Turning is triangle-bound in software drawing (4.1 M triangles either way), so it shows no gain here; on a graphics
+  card the objects are the cost (0415: ~1.2–4.1 µs each) – the owner's PC check line `stress.orbit` gives the real
+  number. The file gets bigger: a merged mesh holds every placed bolt's triangles (4.1 M) instead of one shared mesh
+  per unique part (1.15 M).
+- Hidden inside, stress model: grid 7.1 s (in the reader, cells 157 mm) → 299 candidates; rays 15.9 s → **262 parts
+  left out** (bolts of the slewing ring, cabinet hinges and screws, glands, terminal blocks). Check: 8 flat renders
+  (one colour per object, 1600 x 1000, 6 sides + 2 corners) with and without them – **0 of 12.8 M pixels differ**
+  (`tasks/img/0341_stress_hidden_before_after.png`). **It does not pay for itself on this model:** ~23 s extra at the
+  import for 2.3 % fewer objects; on an open steel structure little is closed in. A closed machine gains more.
+- Hidden inside, test models: of the 40 STEP models in `fresing_render/data/` only `test_sequence` has candidates:
+  2 bearings and a spacer in a closed housing, confirmed, 0 pixels differ in 8 views
+  (`tasks/img/0341_sequence_hidden_before_after.png`); every test-tour model keeps all its parts. The public demo's
+  files (made by `demo_model/make.py`: vessel 106, park 764, quay 23 parts): no candidates, nothing left out.
+- Getting there: the grid alone (cells 14 cm) closed real gaps – thin rays reached 61 of 230 candidates (mostly 1 mm
+  clearances round bolt shanks), fat rays 10; the first ray version (corners only) still left out a header pipe seen
+  through a 4 cm slot (9 differing pixels) – the independent tester found the cause (below).
+- Tests: `tests/test_hidden_inside.py` (11), `tests/test_import_speed_options.py` (15), independent
+  `tests/test_import_speed_options_independent.py` (31); existing import / faces / model update / rule set tests
+  (309) pass; real app `importsettings` 26/26; PC check line `import.speed` OK (bpy module).
+- Subagents: one independent tester (did not write the code; 31 tests from the description) found 5 faults, all fixed
+  here and its tests kept: rays only from corners and triangle middles (a panel seen through a window was left out),
+  side rays hitting the candidate's own slanted face, mirrored placements' faces turned in, `merge_estimate` counting
+  unticked parts twice, a weldment merged into one object giving 9 welds instead of 6.
 
 **Open points / follow-up tasks:**
+- Not measured here: `stress.orbit` on a graphics card (owner's check), the 100k ship of 0465 (an import there took
+  33 min on this machine), the whole demo project built with merging.
+- File size grows with merging (above). A later step could share members' meshes by Geometry-Nodes instances.
+- The hidden test's ray part runs on Blender's main thread (BVH of all triangles; 16 s on the stress model here); its
+  grid part could use the reader's helper processes (threads did not help: 5.2 s vs 5.9 s).
+- A part inside a merged object cannot get its own joint (by design); a model update that switches merging on drops
+  such a joint with a note (seen by the tester; as documented).
+
+**Owner's check:** on your PC, after the update:
+1. **Fresing > Tools and checks > PC check… > Start**: the new line **import.speed** should say OK.
+2. **1 Import > Import STEP…**, pick one of your own big assemblies. In the window open **More options** and tick
+   **One object per sub-assembly** (Level 1 or 2; the line under it says how many objects that makes) and **Leave out
+   parts hidden inside others**, then **Continue**. You should see: the import report lists "… parts hidden inside
+   other parts"; the 3D view turns more smoothly than the same file without the ticks; 3 Looks shows every part in
+   its look as before; a part inside a merged sub-assembly cannot be moved on its own.
+3. **Update to new revision…** of that model with both ticks off: every part comes back, the report says "… came out
+   of the merged sub-assemblies" and lists the hidden ones as new.
+Send the lead the import times with and without the ticks, and how the view feels.
+
+**Version:** (at merge)
+
+**GitHub runs:** (at merge)
