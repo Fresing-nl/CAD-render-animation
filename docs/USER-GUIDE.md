@@ -4321,7 +4321,8 @@ turning part, and the toolpath is drawn on the part and turns with it.
 4. **Kinematics**:
    - **Plain** (most 4th-axis set-ups, LinuxCNC `trivkins`): A, B, C are just the joints' angles; your CAM post
      already worked out X, Y and Z for the turned part. The post needs the rotary axis' centre: **Check** says where
-     it is from the work zero.
+     it is from the work zero. **Check** (here and on the double-arm changer) plays each axis in the view; it takes the
+     built animation off while it plays and builds it again when it ends.
    - **Follows part (TCP)** (tool follows the part): the program is written for the part as it lies at A0 B0 C0, and
      the app moves X, Y and Z so the tool tip stays on that point while the table turns. Only for axes that turn the
      part (a rotary table, a trunnion); a turning head stays Plain.

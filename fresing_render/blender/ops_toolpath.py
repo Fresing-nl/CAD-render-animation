@@ -151,6 +151,8 @@ class FRESING_OT_toolpath_go_step(bpy.types.Operator):
             return {"CANCELLED"}
         s.animations_index = list(s.animations).index(a)
         a.blocks_index = list(a.blocks).index(b)
+        from . import panels
+        panels.open_to("FRESING_PT_animation")           # task 0462 row 13: 6 Animation opens at that step
         return {"FINISHED"}
 
 

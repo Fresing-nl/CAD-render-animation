@@ -227,7 +227,8 @@ def save_result(scene, res: core.Result, b) -> dict:
         feed += f
         rapid += r
     info = gcode.info(scene, b) if b is not None else {}
-    out = {"moves": res.moves(), "feed_m": feed / 1000.0, "rapid_m": rapid / 1000.0,
+    out = {"moves": int(info.get("moves") or res.moves()),   # (task 0462 row 13: the step's count, one number)
+           "feed_m": feed / 1000.0, "rapid_m": rapid / 1000.0,
            "machine_s": float(info.get("machine_s", 0.0)), "video_s": float(info.get("video_s", 0.0)),
            "seconds": res.seconds, "undercut": res.undercut.get("text", ""),
            "passes": [{"title": p.title, "tool": p.tool.number, "moves": len(p.moves), "rpm": p.cut.rpm,
