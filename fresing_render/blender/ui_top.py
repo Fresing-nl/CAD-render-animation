@@ -127,11 +127,24 @@ def next_step(scene) -> tuple:
     if s.model_count == 0:
         return ("Start here: open 1 Import and press Import STEP… – or try the app on a test model first "
                 "(Fresing > Open the Learning hub).", "FRESING_PT_import", "Open 1 Import")
+    if s.model_count <= 1 and _house_only(scene):    # task 0459: a house keeps House Planner's looks – no sorting
+        return ("Next: 5 Scene & Render > House from House Planner – pick a moment of the day and a camera view, "
+                "then Render image. To show a machine next to the house, open 1 Import and press Import STEP… – "
+                "the house keeps its own looks.", "FRESING_PT_house", "Open House from House Planner")
     if not len(s.groups) or s.unmatched:
         return ("Next: 3 Looks > Sort parts into groups gives every part its material. Hide what you do not "
                 "need in 2 Structure.", "FRESING_PT_looks", "Open 3 Looks")
     return ("Next: 5 Scene & Render – pick the surroundings and a camera view, then Render image. Make, at "
             "the top of the Fresing panel, has every kind of output.", "FRESING_PT_scene", "Open 5 Scene & Render")
+
+
+def _house_only(scene) -> bool:
+    """Task 0459: the project's one model is a House Planner house (read from the import's mark, no walk)."""
+    try:
+        from . import house_import
+        return house_import.has_house(scene)
+    except Exception:  # noqa: BLE001 - the card never breaks the panel
+        return False
 
 
 def _show_step(s) -> bool:

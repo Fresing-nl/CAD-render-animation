@@ -61,18 +61,22 @@ class FRESING_PT_lesson(LeftPanel, bpy.types.Panel):  # task 0260: on the left p
             return
         st = lesson.step()
         ui.wrap(layout, context, f"{les.title} – {lesson.MODES[lesson._S['mode']]}")
+        done = lesson._S["phase"] == "done"
+        # Back and Next / Do it for me stay in the same place in every state, the end too (task 0446, B1 row 9: the
+        # buttons moved under her clicks)
+        row = ui.big_row(layout, ui.MEDIUM)
+        row.operator("fresing.lesson_back", text="Back", icon="TRIA_LEFT")
+        sub = row.row(align=True)
+        sub.enabled = st is not None
+        if st is not None and lesson._S["mode"] == "BUILD" and not done:
+            sub.operator("fresing.lesson_do", text="Do it for me", icon="PLAY")
+        else:
+            sub.operator("fresing.lesson_next", text="Next", icon="TRIA_RIGHT")
         if st is None:
             ui.wrap(layout, context, "Lesson finished: everything you made stays in the project. Save it to keep it.",
                     icon="CHECKMARK")
             layout.operator("fresing.lesson_stop", text="Close the lesson", icon="X")
             return
-        done = lesson._S["phase"] == "done"
-        row = ui.big_row(layout, ui.MEDIUM)
-        row.operator("fresing.lesson_back", text="Back", icon="TRIA_LEFT")
-        if lesson._S["mode"] == "BUILD" and not done:
-            row.operator("fresing.lesson_do", text="Do it for me", icon="PLAY")
-        else:
-            row.operator("fresing.lesson_next", text="Next", icon="TRIA_RIGHT")
         if lesson._S["mode"] == "SHOW":
             try:
                 from . import prefs
@@ -92,13 +96,22 @@ class FRESING_PT_lesson(LeftPanel, bpy.types.Panel):  # task 0260: on the left p
                 ui.wrap(box, context, st.more)
         if lesson._S["failed"]:
             ui.wrap(box, context, "Did not work: " + lesson._S["failed"], icon="ERROR", alert=True)
+        if lesson._S["why"] and not done:
+            ui.wrap(box, context, "Not yet: " + lesson._S["why"], icon="ERROR")
+        if lesson._S["told"] and done:
+            ui.wrap(box, context, lesson._S["told"], icon="INFO")
         _guide(box, st.function)
         ui.gap(layout)
         col = layout.column(align=True)
         other = "BUILD" if lesson._S["mode"] == "SHOW" else "SHOW"
         col.operator("fresing.lesson_mode", text=f"Go on as {lesson.MODES[other]}",
                      icon="TOOL_SETTINGS" if other == "BUILD" else "PLAY").mode = other
+        if lesson._S["mode"] == "BUILD" and lesson._S["from_step"] is not None:
+            col.operator("fresing.lesson_restart", text="Start again yourself", icon="FILE_REFRESH")
         col.operator("fresing.lesson_stop", text="Stop the lesson", icon="X")
+        came = lesson.came_from()
+        if came:
+            ui.wrap(layout, context, came, icon="INFO")
 
 
 class FRESING_OT_lesson_next(bpy.types.Operator):
@@ -202,6 +215,28 @@ class FRESING_OT_lesson_resume(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_lesson_restart(bpy.types.Operator):
+    """Starts the lesson again in a new project with the plain import, so you do every step yourself. What Show me
+    made in this project is not kept (save it first to keep it)"""
+
+    bl_idname = "fresing.lesson_restart"
+    bl_label = "Start again yourself"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return lesson.running()
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(
+            self, event, title="Start the lesson again yourself?", confirm_text="Start again",
+            message="A new project with the plain import: you do every step. What Show me made here is not kept.")
+
+    def execute(self, context):
+        lesson.restart(context.scene)
+        return {"FINISHED"}
+
+
 class FRESING_OT_lesson_stop(bpy.types.Operator):
     """Ends the lesson. Everything you made stays in the project"""
 
@@ -215,4 +250,5 @@ class FRESING_OT_lesson_stop(bpy.types.Operator):
 
 
 CLASSES = (FRESING_PT_lesson, FRESING_OT_lesson_next, FRESING_OT_lesson_do, FRESING_OT_lesson_back,
-           FRESING_OT_lesson_more, FRESING_OT_lesson_mode, FRESING_OT_lesson_resume, FRESING_OT_lesson_stop)
+           FRESING_OT_lesson_more, FRESING_OT_lesson_mode, FRESING_OT_lesson_resume, FRESING_OT_lesson_restart,
+           FRESING_OT_lesson_stop)

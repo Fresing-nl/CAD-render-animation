@@ -53,13 +53,13 @@ The crane lesson is in the Learning hub's tour fingerprints: record them if your
 
 ## Done when
 
-- [ ] Every point done, or a report line saying why not (rows from the reports: say "row N: fixed / not a fault /
+- [x] Every point done, or a report line saying why not (rows from the reports: say "row N: fixed / not a fault /
       left, because …")
-- [ ] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
-- [ ] A test per fixed row that fails on today's `main` and passes on your branch (name it in the report)
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
+- [x] A test per fixed row that fails on today's `main` and passes on your branch (name it in the report)
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report filled in with an **"Owner's check"** line (what he looks at on his PC)
-- [ ] Owner's check names: Learn… > crane > Build it yourself, make the boom joint pointing down – the lesson flips it / refuses it
+- [x] Owner's check names: Learn… > crane > Build it yourself, make the boom joint pointing down – the lesson flips it / refuses it
 
 **Running beside it now (1 Dec 22:xx – one owner per file; replaces the older block below, which stays for its file
 history; check `git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
@@ -140,14 +140,53 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Opus, effort Medium), 2 Dec 2026. Branch `claude/clever-heisenberg-ucrtnz` (the
+session's branch, used instead of `task/0446-lessons-check`).
 
 **What changed:**
+- `lesson.py`: steps got `why` (a "Not yet: …" line on the card and in the Lesson panel), `nudge` (what the lesson adds to
+  the user's own work), `ready` (sets the side panel up for a step), `told` (a line once done), `play`, `view` (False = View
+  leaves the step out). The view frames the lesson's model at the start and each step's parts (subassemblies' meshes now
+  found – the card had no box for "TROLLEY.ASM") on the left of the free view (`frame_numbers`), the card beside them.
+  Show me's Build and play plays (`play`; else the card says "Press Build & play"); every step stops playback first.
+  Build it yourself after Show me: "Goes on from step 10 – An exploded view …" on the card and panel, **Start again
+  yourself** (`fresing.lesson_restart`, a new project with the plain import). Back / Next stay in place at the end.
+  After undo the world places are updated before the lesson re-reads the scene.
+- `lessons/crane.py`: the boom's joint counts only when a plus angle lifts the boom (`lift`, judged in the CAD pose);
+  the trolley's slide only along the boom, out to its tip (the step says "click the boom's flat end at its tip"); the
+  boom's Move joint step only on the boom's joint, upwards; the step's angle follows the joint's arrow. Do it for me puts
+  the user's joint right (Flip / Set axis) instead of making a second one. Show me shows the exploded view for a moment.
+- `lessons/mill.py`: axes must point as the lesson says; the Y way covers are set up on the user's own Y joint
+  (`waycover.set_up_test_mill`, called) in View, Show me and Build it yourself; the user's own Use as workpiece → the
+  lesson hides FINISHED PART / BALL MILL D6 (done = both); the block's group is picked for Raw steel (and a line if Raw
+  steel went to another group); the cut needs Z down + X along; the card says "about 23 x faster than a real cut" with
+  the real numbers in More; the queued picture is Draft, labelled "Image: the cut (lesson, Draft)", named on the card,
+  and only made in Show me / Build it yourself (View's project has an empty queue).
+- `lessons/weather.py`: "Click the picture Grey sea" points at Grey sea.
+- PC check `app.lessons`: + a boom joint pointing down is refused and Do it for me flips it. Guide: Show me / Build it
+  yourself sections.
 
-**Tested and measured** (name the machine and the model):
+Rows: B1 row 4 fixed · B1 row 5 fixed (crane + mill) · B1 row 7 (lesson half) fixed · B1 row 9 fixed · weather pointer
+fixed · B3 row 2 fixed · B3 row 5 fixed (face named, card off the parts) · pilot 1 fixed · pilot 4 fixed · pilot 5 fixed
+(Explode, save and Reset pose ran in one go in Show me, so nothing came apart on screen) · pilot 6 fixed · B6 row 3 fixed ·
+B6 row 7 fixed – "sped up" chosen: it keeps the 2.4 s video and the mill set's stop numbers (chips, cut faces), the card
+names the real passes / feed · B6 row 12 fixed (group picked) · B6 known row fixed · B5 row 5 fixed · B5 row 8 fixed.
 
-**Runs:**
+**Tested and measured** (4-core web machine, test crane / test mill): `tests/test_lessons_check.py` – 20 new tests, all
+20 fail on today's `main` and pass here; `test_lessons.py` + `test_lessons_independent.py` (34, adjusted: the "done
+another way" boom joint now points the lifting way; View vs Show me compare the queue apart; way covers in the
+fingerprint); `test_tour.py` 148 passed (10 min); `test_tour_clash.py` crane / mill / weather sets 0 clashes; PC check
+line `app.lessons` OK (4 s); real app `lesson` 45/45 (a new check: a trolley joint pointing up is refused) and
+`lessoni` 38/38; `test_lead_motions`, `test_client_view_lock3`, `test_copy`, `test_place_remove`, `test_hub_progress`,
+`test_learning_blender` pass. Tour fingerprints unchanged (`tools/tour_versions.py`: nothing).
 
-**Owner's check:**
+**Runs:** 3 – a lane run while building (1760525, superseded by the next push), one `[full run]` (46788143823, green, 30 min of jobs in a busy queue), then after the claim the merge of `main` + version 0.2.317: a full run (46823545006, green – `main` had brought importer files, so no catch-up), then a second merge of `main` (task files only) and the fast-forward; the run on `main` (46827577339) published **0.2.317**. No red run. Released: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.317. Subagents: none. The claim tool needed `GITHUB_REPOSITORY=Fresing-nl/CAD-render-animation` (its default still names the old address) and `--task 0446` (the branch is not named `task/0446-…`).
 
-**Open points:**
+**Owner's check:** Fresing > Learn… > Crane > Build it yourself. At step 3 click Add rotate joint and pick the boom's pin;
+if the boom goes down with a plus angle the card says "Not yet: … click Flip" and the lesson waits; Flip (or Do it for
+me) and it goes on. At step 4 click the boom's flat end at its tip. Each step: the crane fills the left of the view and
+the card stands beside it. Then Learn… > Milling a slot > Show me to the end: Build and play plays by itself, the last
+card says a Draft picture is in the queue.
+
+**Open points:** the framing needs a perspective view (an orthographic or camera view is left as it is). The card's size
+in the framing test is estimated (7.2 px per character), not measured with the real font.

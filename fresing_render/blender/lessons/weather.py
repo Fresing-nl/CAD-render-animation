@@ -12,6 +12,7 @@ import bpy
 from ..lesson import Lesson, Step, import_model, lesson
 
 PRESET = "GREY_NORTH_SEA"
+PRESET_TEXT = "Grey sea"               # its button's text under the picture (ui_weather.SHORT)
 CHANGE_TO = "THUNDERSTORM"
 CHANGE_SECONDS = 4.0
 ANIM = "Weather"                       # the animation Add at playhead makes (weather.CHANGE_ANIM)
@@ -62,7 +63,10 @@ WEATHER = lesson(Lesson(
              "Click the picture Grey sea: overcast, a strong breeze, drizzle; the crane gets wet.",
              more="A preset sets every value below it (clock, clouds, rain, wind …). Change any of them afterwards: "
                   "the preset then reads Own settings.",
-             do=_preset, done=lambda sc: sc.fresing.weather.enabled and sc.fresing.weather.preset != "CUSTOM"),
+             do=_preset, done=lambda sc: sc.fresing.weather.enabled and sc.fresing.weather.preset != "CUSTOM",
+             # task 0446 (B1 "seen once"): the glow sat on Clear day, the first picture of the function's button
+             point={"panel": "FRESING_PT_weather", "fold": "fr_weather_presets", "button": "fresing.weather_preset",
+                    "text": PRESET_TEXT}),
         Step("animation.weather_change", "A storm rolls in, in a video",
              f"With the playhead at the start: Change to Thunderstorm, over {CHANGE_SECONDS:g} s, then Add at "
              "playhead. Build & play shows the storm coming, lightning flashing.",

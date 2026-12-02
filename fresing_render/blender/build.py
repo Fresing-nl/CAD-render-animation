@@ -548,3 +548,23 @@ def world_bounds(objs) -> tuple:
     if not (np.isfinite(mins).all() and np.isfinite(maxs).all()):
         return np.zeros(3), np.ones(3)
     return mins, maxs
+
+
+def put_on_floor_centred(scene, root) -> tuple:
+    """Task 0342 (the import settings' "Put the model on the floor, centred"): the middle of the model's box over the
+    scene's centre, its lowest point on the floor (``place.put_on_floor``). The place becomes the model's own (its rest
+    basis): a pose, Build or "back to the file place" keep it. Returns the move (x, y, z) in metres."""
+    from . import place
+    bpy.context.view_layer.update()
+    memo: dict = {}
+    parts = [ob for ob in iter_parts(scene) if model_root_of(ob, memo) == root]
+    lo, hi = world_bounds(without_scenery(parts)) if parts else (None, None)
+    dx = dy = 0.0
+    if lo is not None and hi is not None:
+        dx, dy = -(lo[0] + hi[0]) / 2.0, -(lo[1] + hi[1]) / 2.0
+        root.matrix_basis = Matrix.Translation((float(dx), float(dy), 0.0)) @ root.matrix_basis
+        bpy.context.view_layer.update()
+    dz = place.put_on_floor(scene, [root])
+    set_mat(root, PROP_REST_BASIS, root.matrix_basis)
+    return float(dx), float(dy), dz
+

@@ -338,7 +338,8 @@ There is no password: it stops accidents, not people.
 
 In a new project a small card at the bottom of the left panel says what to do next (import, sort the parts into
 groups, then the surroundings and **Render image**) with a button that opens that section. It goes away after the
-first render; the **×** hides it for this project. The small arrow in its title row folds it to that row – it stays
+first render; the **×** hides it for this project. With only a house from House Planner in the project it points to
+5 Scene & Render > House from House Planner instead (a house keeps House Planner's looks – nothing to sort). The small arrow in its title row folds it to that row – it stays
 folded, also in other projects, until you open it again.
 
 <a id="make"></a>
@@ -410,7 +411,8 @@ while you click parts in the main window.
    green tick marks a step that is done.
 
 The step you are on is saved with the project: the window opens where you left off, and a project saved
-with the window open brings it back. Close the window like any other window. In the **Client view** the project is
+with the window open brings it back. **Close the Set-up window** (under Back / Next, on every step) closes it; on the
+last step **Done** closes it when every step is done, else it says which steps are still open and stays. In the **Client view** the project is
 locked against changes, so the window's buttons are grey: its last line says so (**Workspace > Full access** unlocks
 them).
 
@@ -887,7 +889,10 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC
   stopped before you saved), a small window asks: **Open the backup** or **Cancel** (keeps the saved project; the
   backup stays in Restore a backup…). At the start of the app, work that was never saved (from the last 24 hours) is
-  offered the same way. When the welcome or What's new shows, the question waits until it is closed.
+  offered the same way. **After a sudden stop** (the app killed, the PC switched off) the start also offers the project
+  that was open then, with its newer backup: **Work that was not saved** – one question with both choices when there
+  is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
+  once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
   (minutes)** 1–60, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
   project's backups take. A big project (the demo is about 226 MB) takes that much per backup.
@@ -915,8 +920,11 @@ in **Fresing > Settings…**.
 2. **Your work** – tick what you do (CNC & machining, Offshore & cable laying, Product design & R&D, Lifting plans,
    Education & training, Sales / presentations, Animation, Just pictures of my models, Looking at models others
    made, Welding and fabrication, Making machines move, Videos of machines, Houses from House Planner). It sets the **workspace new projects start in**: no tick – **Essentials**; one tick – that kind of work's
-   own workspace; two or more – **All functions**. The Learning hub then opens on the chapter of your work (CNC
-   opens Machining). Your ticks stay on this PC.
+   own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
+   empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
+   in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
+   chapter of your work (CNC opens Machining). Your ticks stay on this PC. **Back** and **Next** stay at the same
+   place on every step, also when you tick a box.
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
 
@@ -932,7 +940,8 @@ in **Fresing > Settings…**.
 4. **Your company and your folders** – a Fresing **set-up file** (`.frsetup`) from your company, department or a
    colleague: one your IT put next to the approved version is found by itself; else **Open set-up file…** or drop
    it on the window. With one, **Different from standard** lists what it sets. Then your **STEP models** folder
-   (**Add my STEP models folder…**) and **where renders go** (standard: next to the project, in a folder Renders).
+   (**Add my STEP models folder…**: it goes above the ready-made, empty Library folder, so **Import STEP…** opens
+   there) and **where renders go** (standard: next to the project, in a folder Renders).
 
    <img class="panel" src="img/first_setup_company.png" alt="Step 4 Your company and your folders: the set-up file in use and what it sets, your STEP models folder, where renders go">
 
@@ -1021,8 +1030,11 @@ way you are in shows pressed, also after the project is opened again.
 
 The app points at the button of each step – the button stands out in the side panel (the rest is dimmed, as set in
 **Fresing > Settings… > Lessons**), the parts it works on are shown in the 3D view and
-a card beside them says what happens. After a moment the app presses the button itself: a new joint swings out and back
-once so you see what it does. Then it waits for **Next** in the **Lesson** panel on the left panel.
+a card beside them says what happens. At the start, and at every step that works on parts, the 3D view turns to those
+parts (or the whole model) so they fill its left part and the card stands beside them, never on them. After a moment the
+app presses the button itself: a new joint swings out and back once so you see what it does, an exploded view comes
+apart for a moment, and **Build and play** plays the animation (if it cannot, the card says to press **Build & play**).
+Then it waits for **Next** in the **Lesson** panel on the left panel.
 
 <img class="panel" src="img/lesson_show_me.jpg" alt="Show me points at Add rotate joint: the button is clear in the dimmed side panel, the boom is shown, the card beside it says what happens">
 
@@ -1032,8 +1044,10 @@ once so you see what it does. Then it waits for **Next** in the **Lesson** panel
   next lessons.
 - **More …** shows a longer text about the step; **This in the user guide** opens its section here.
 - **Back** takes the last step back (the same as **Ctrl+Z**) and shows it again.
-- **Go on as Build it yourself** goes on in the other way from the step you are on; **Stop the lesson** ends it –
-  everything made so far stays in the project.
+- **Go on as Build it yourself** goes on in the other way from the step you are on – the card and the Lesson panel say
+  "Goes on from step 10 – Exploded view", and **Start again yourself** opens a new project with the plain model so you
+  do every step yourself (what Show me made is not kept). **Stop the lesson** ends it – everything made so far stays in
+  the project.
 
 <a id="learn-build"></a>
 ### Build it yourself
@@ -1042,6 +1056,20 @@ The app points the same way, but **you** press the button – or do the step you
 showing the step done counts (a joint made from the list's **+**, a camera from another view, a scene under your own
 name). The card turns to **Done** and the next step follows by itself. **Do it for me** does the step for you, as Show me
 would.
+
+The lesson checks that what you made does what the step asks. A joint that points the wrong way is not accepted: the
+card says **Not yet:** and why – for example "'Boom' turns the boom down with a plus angle: click Flip" or "'Trolley'
+does not run along the boom". A flat face gives the direction straight out of it, so for the trolley click the boom's
+flat **end**, at its tip; a click on its top or side gives an axis across it. **Do it for me** puts your joint right
+(flips it or gives it the lesson's direction) instead of making a second one. In the same way a Move joint step must
+move the right joint the right way (the boom up; in the mill the head down on Z and the table along X).
+
+What the lesson adds to your own work by itself: in the mill, once your three axes are right the two Y way covers follow
+Y, and once the block is the workpiece the finished part and the second bit are hidden (the bit would cut them too). The
+Raw steel step picks the block's group in the list first. The mill's cut is shown about 23 x faster than a real one; its
+card gives the real numbers (passes of about 5 mm at about 500 mm/min). Its last step puts a quick **Draft** picture in
+the render queue, and the card says so – only when you do that step in Show me or Build it yourself; View's finished
+sample has an empty queue.
 
 Where the lesson is, is read from the project: the first step it does not show done yet. So **Back** and **Ctrl+Z**
 move the lesson back too, and a project you saved half-way and open again shows the **Lesson** panel with **Show me** and
@@ -1389,8 +1417,9 @@ your work.
    change it after the import, per model (below).
 3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
 4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
-   (the choices above are its starting values). Check them and click **Continue** (see
-   [Import settings](#import-settings) below).
+   (the choices above are its starting values), and what to leave out of a big model (part size, bolts,
+   sub-assemblies). Check them and click **Continue** (see [Import settings](#import-settings) and
+   [Import options](#import-options) below).
 5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
@@ -1450,6 +1479,42 @@ colour whose parts are all cast iron gets **Cast iron, painted** while the Paint
 **Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**
 first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
 is named in the update report.
+
+<a id="import-options"></a>
+### Import options – leave out small parts, bolts or sub-assemblies
+
+<img class="panel" src="img/window_import_options.png" alt="Import settings: part size, bolts, nuts and washers, the sub-assemblies to include">
+
+Under the colours, the same window has the options that make a big model lighter. Each starts at "everything as it
+is", so a file comes in as before unless you change one.
+
+- **Part size**: **All parts** (the default), or leave out parts smaller than **5**, **10** or **25 mm**, or **Own**: a
+  number you type. A part's size is its largest side. When the file is in the import cache already (1 Import >
+  Imported models), the line under it says at once how many parts that leaves out ("Leaves out about 1,240 parts of
+  11,228"); otherwise they are counted while the file is read.
+- **Bolts, nuts, washers** (found by their names, as the sorting finds them): **Include** (the default), **Simple** – each
+  becomes a plain light shape: a hex or round head and a shank, a hex nut, a flat washer, about half the triangles or
+  less – or **Leave out**. The line under it says how many the file has.
+- **More options** (click to open):
+  - **Sub-assemblies to include**: **Choose…** shows every sub-assembly of the file with a tick box, all ticked.
+    Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
+    The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
+    **Untick all** under the list.
+  - **Put the model on the floor, centred**: its lowest point on the floor, its middle over the centre of the scene.
+    It is on for the first model of a project and off when the project already has a model – separate files of one
+    machine keep their places from the CAD file to each other. A model update never moves a model.
+- **Use these next time without asking** (bottom left): your choices become your defaults (not the colours – they
+  belong to each file) and the window is skipped from then on: a picked or dropped file comes in with them, and the
+  message says **Imported with your saved import settings – change them in Settings**. **Update to new revision…** and
+  **Import again** then use the model's own settings. To get the window back: **Fresing > Settings > General >
+  Ask for import settings at each import**, or **Forget them and ask again** under it.
+
+**What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
+makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
+nuts and washers, parts smaller than the size, weld bodies (Welds off) – with the most common names. A sub-assembly
+that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
+again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
+update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
 
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
@@ -2094,9 +2159,11 @@ and cannot be changed; make a copy to change it.
    **Save**. The project now uses the copy.
 2. Change what you want: group materials (above), [sorting rules](#rules), **Make it a rule** in
    [Find & sort parts](#find).
-3. A box appears: **Changed in this project: …** lists what differs from the saved rule set.
-   **Save changes** puts the changes into the rule set, so other projects can use them. **Save as
-   new…** makes another rule set of it. Changes you do not save stay in this project only.
+3. The row under **Rule set** turns red: **Changed in this project**, with **Save changes** next to it
+   (**Save as new…** for Standard). Save changes puts the changes into the rule set, so other projects
+   can use them; **Manage rule sets** lists what differs and has **Save as new…** to make another rule
+   set of it. Changes you do not save stay in this project only. (The row is always there – "No changes
+   in this project" – so the groups under it never move when you pick a material.)
 
 **Switch a project to another rule set**
 
@@ -2683,7 +2750,7 @@ exactly, without ever flipping over to the other way the links could be put toge
 2. Click the **base** – the frame or chassis it stands on, which does not move with it – and press
    **Base**. (Without a base, the rest of the subassembly the links are in is the base. Pick it whenever
    that subassembly also holds other moving parts, such as the lifting cylinder.)
-3. Select every moving link: each arm or link one subassembly (Ctrl+click in the view, or in
+3. Select every moving link: each arm or link one subassembly (Shift+click in the view, or in
    2 Structure). For a scissor lift: every arm and the platform. For a four-bar: the crank, the coupler
    and the rocker. For a slider-crank: the crank, the rod and the slider or piston. Click the link that
    drives **last** (for a scissor lift it does not matter: the arm on the fixed pin drives).
@@ -3444,10 +3511,18 @@ the drum turns, the rope comes off, and the free cable always starts where the r
 out** and the layers come off one by one down to the bare drum or core (the free cable then starts where it is fixed
 there); haul it **all in** and they go on again until the drum or carousel is full.
 
+**The layers lie as on a real drum** (since 0.2.321). Each layer lies in the grooves the layer below leaves – where it
+crosses over a wrap of the layer below it rides up over it (a whole cable diameter higher), between them it lies in
+the valley. On a spiral-groove drum the layers cross twice a turn, so the outer layers show a gentle ripple; on a
+**Lebus** drum each layer lies half a groove over the one below, steps over one wrap in each crossover zone and
+changes layer at the flange as a Lebus drum does – the crossovers build up into the low humps a full Lebus drum shows.
+Where the rope leaves the drum, and where it runs onto a sheave at a fleet angle, it eases out of the groove over half
+the drum's or sheave's radius instead of bending there at once.
+
 <img class="wide" src="img/view_spools_full.jpg" alt="The test model wound full and paid out: left the drum full to its flanges, every layer wire rope with its climbs at the flanges; right the carousel paid out down to its last layers, every layer cable">
 
 The line under the list says how much is on it now, on which layer the cable leaves and how much it holds:
-"49.6 m on it, layer 3 of 8; holds 201.5 m".
+"50.0 m on it, layer 3 of 8; holds 207.3 m".
 
 **The settings**
 
@@ -4330,11 +4405,20 @@ or the presetter) into the row: it wins over stick-out + holder. Projects from b
 one kind of holder move the spindle as before.
 
 **M6 without G43 for the new tool**: when the program has used G43 and a tool change has no `G43 H` for the new tool
-(on the M6 line or before the next move), the old tool's offset stays, as on the machine: the new tool's tip runs
-the difference below (or above) the program. The Build says so, for example "T2 (M6 on line 9) is 27.7 mm longer
-than T1 and has no G43 H2: T1's length offset stays, so its tip runs 27.7 mm below the programmed points, as on the
-machine - add G43 H2 after the M6"; the step's **Details** too, and 6 Animation > **Clash check** lists it as a
-clash between the tool and the workpiece. A program without any G43 keeps every tool's own length.
+before the next tool change, the old tool's offset stays, as on the machine: the new tool's tip runs the difference
+below (or above) the program. The Build says so, for example "T2 (M6 on line 9) is 27.7 mm longer than T1 and has
+no G43 H2: T1's length offset stays, so its tip runs 27.7 mm below the programmed points, as on the machine - add
+G43 H2 after the M6"; the step's **Details** too, and 6 Animation > **Clash check** lists it as a clash between the
+tool and the workpiece. A program without any G43 keeps every tool's own length.
+
+**G43 a few lines after the M6** (Fusion's posts write `T2 M6`, the spindle, `G0 X.. Y..`, then `G43 Z15. H2`): the
+G43 counts from its own line on, as on LinuxCNC. The rapids before it only move sideways (or up), so nothing is said:
+on the machine the head is still high up at its change position there. The app brings the head back to where the M6
+was, so in those rapids the new tool's tip is never drawn below the program's point; a shorter new tool runs above it
+until its G43. The move with the G43 takes the spindle in a straight line to the new tool's length. Only a cut or a
+rapid down **before** the G43 really runs at the old tool's length – then the Build names that line, for example
+"line 31 runs at T1's length - G43 H2 comes on line 32: T2 (M6 on line 29) is 12.0 mm longer, so its tip runs 12.0 mm
+below the programmed points until then, as on the machine - put G43 H2 before line 31", and the clash check shows it.
 
 Sizes that look wrong (a tool wider than 250 mm, longer than 300 mm, flutes longer than the stick-out) give a
 warning above the row – nothing is refused.
@@ -4959,6 +5043,9 @@ moments in summer and winter. (The small brick-box `sample-house.hpscene` is kep
 
 **Good to know**
 
+- **A machine next to the house:** import its STEP as usual. The house keeps the materials House Planner gave it –
+  sorting (after an import, **Sort parts into groups**, a rule set, a paint scheme) only gives the machine's parts
+  their looks.
 - The project does not change when you bake: the weather, the camera and what is shown are put back afterwards.
 - **Night** moments have no sun: the night sky with stars and the moon, and the lamps that are on. The package says
   how much brighter Fresing Render shows the night, so House Planner can show it the same way.
@@ -5692,9 +5779,14 @@ about 30 minutes on the machine, 45,349 frames at 25 fps) builds in 2–3 s, too
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
-   when it kept a key you changed), and the **X** beside it takes the animation off the model, so the joints can be
-   moved by hand again (before it is built: "Not built yet"). The X also lets go of keys you changed by hand: its
-   tooltip names them.
+   when it kept a key you changed, or right after you changed one), and the **X** beside it takes the animation off
+   the model, so the joints can be moved by hand again (before it is built: "Not built yet"). The X also lets go of
+   the keys you changed by hand in this animation (other animations keep theirs): its tooltip names them. Change a
+   step's **Start**, **Duration** or **Motion** while it is built and the line says **Built · changed – Build &
+   play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
+   as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
+   built, the joints' values in 4 Motion are greyed ("· from the steps"): the keys set them – Stop animation to move
+   a joint by hand.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
 <a id="own-keys"></a>
@@ -5705,9 +5797,15 @@ change to the keys of …", the message line under the panel's top says "your ow
 says **Built with your own keys**. A curve you add on a channel the steps do not key (the camera's f-stop, a new curve
 on a joint's helper) stays too. Everything that takes the animation off – a lead motion slider, Make turntable, Hide
 selected, Go to a saved scene, Fit camera, building another animation – keeps your changes for the next Build & play
-of this animation (here: "Your own keys of … come back at the next Build & play"). When you change the step that made
-such a key, Build & play makes it anew and says so. To go back to the steps' keys: the **X** (Stop animation – the one
-button that lets your changes go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
+of this animation (here: "Your own keys of … come back at the next Build & play", with **Forget** beside it to let
+them go without building). Renaming the joint keeps them too. The keys are matched by their frame: a key you added or
+deleted stays added or deleted, and when a lead slider, a saved scene or a hand move put the joint elsewhere before
+the Build, only the keys the steps now make differently (its start) are made anew – the warnings and the message line
+say "Build replaced (part of) your own change … the joint stood elsewhere when Build started". Change a step's start
+or **Duration** and the keys you changed inside it move along with it (a key 4/5 into the step stays 4/5 into it). A
+key you moved past the end of the steps makes the animation longer: "Your own key at frame 76 is past the end of the
+steps (frame 51): the animation now runs to frame 76". To go back to the steps' keys: the **X** (Stop animation – it
+lets your changes of this animation go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
 Render as you set them, even when the animation's start scene was saved with others (only Go to that scene puts
 them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
 on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
@@ -5716,9 +5814,10 @@ while built and the warnings name it.
 To change a key (Full access):
 
 1. Build & play the animation, then select the part whose motion you want to change (or nothing, for every joint).
-2. Press **Edit keys in the Graph Editor** (under Fit camera). The timeline at the bottom becomes Blender's Graph
-   Editor with the joint's curve in it: the keys sit on the joint's hidden helper ("Joint Boom (motion)"), which the
-   button shows and selects. The timeline comes back with the editor-type menu at the top left of that area.
+2. Press **Edit keys in the Graph Editor** (under Fit camera). Blender's Graph Editor fills the window with the keys
+   of the built animation in it; the joint's curve is selected – its keys sit on the joint's hidden helper ("Joint Boom
+   (motion)"), which the button shows and selects. An animation that only moves the camera opens with the camera's
+   keys. <kbd>Esc</kbd> (or **Back to Previous** at the top) puts the window back as it was, with the timeline.
 3. Click a key and drag it (<kbd>G</kbd>), or type its value in the Graph Editor's side panel (<kbd>N</kbd>) – a turn
    is in radians.
 4. <kbd>Space</kbd> plays the changed motion. The helper is hidden again when the animation comes off.
@@ -6200,8 +6299,17 @@ or close the app and let it run overnight: the PC stays awake while it renders.
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
-  per saved scene.
-  Videos come from **Render animation** in 6.
+  per saved scene; a scene that is already waiting is left out (the message says how many).
+  **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.
+  **Render animation** in 6 (and in Make > Animation) starts its video at once.
+- Every click says where the job went, in the status bar of the window you clicked in: "Added to 7 Render queue – 2
+  jobs before it". A second click on a video, time test or saved scene that is still waiting or rendering adds no
+  copy: "Already in the queue (place 2)". A job added while the queue runs waits for the next **Start queue** (the
+  running queue renders the jobs it started with), and the message says so.
+- Each row shows its quality, its height in pixels and how far it is: "Draft 540p · 23 % · 6 min" while it renders
+  (6 minutes left), "Final 1080p · 2nd" while it waits (second in line). Click a job: the box under the list says the
+  whole size saved ("Draft · 960 × 540" – Draft saves half the size) and, for a waiting job, what it waits behind
+  ("Waiting behind 1 picture – the one rendering now has about 6 min left").
 - **Every paint scheme** (a fold under it): the same video or picture in every colour option, for a customer,
   rendered overnight in one go. Tick the paint schemes (saved in 3 Looks > Paint schemes; **All** / **None** tick
   them all or none), then click **Animation** (the animation selected in 6 Animation) or **Current view**. The
@@ -6209,8 +6317,9 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   end ("crane_Boom_up_Blue_1920x1080_final_….mp4", a picture "crane_Camera_1920x1080_Blue.png"). The scheme is only set inside the background render: your
   project keeps the colours it has. Then **Start queue**, or **Start later** for the night. A scheme deleted before
   its job renders makes that job **Failed** (never a video in the wrong colours).
-- **Start queue** starts rendering. While it runs: **Stop after this frame**, or **Stop now** (the
-  frame being rendered is lost). **Start queue** later continues a video where it stopped. If you changed
+- **Start queue** starts rendering. While it runs: **Stop after this frame** (the button then reads "Stopping after
+  this frame…" and the panel's title "stopping…"), or **Stop now** (the frame being rendered is lost). **Start
+  queue** while the queue already runs says "The queue is running – 3 jobs left". **Start queue** later continues a video where it stopped. If you changed
   the animation or its settings in between, the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so).
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
@@ -6225,12 +6334,14 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   queue waits for them, and **Start queue** says "… is running: start the queue when it is done". Save the project
   after such a job too: saving while it runs keeps its temporary state in the file (the app says so).
   While one of them runs, **Ctrl+Z** does nothing ("Undo is off while … runs"): press **Cancel** (or Esc) first.
-- **Render animation** and **Time test** while a delayed start waits render only that new job now; the jobs that
-  were waiting still start at the set time. **Start now** starts them all at once (and ends the wait).
+- **Render animation** and **Time test** while a delayed start waits ask first: **Render this video now** (only
+  that job starts now; the others still start at the set time) or **With the others at 22:00** (it joins the list and
+  starts with them). **Start now** starts them all at once and drops the set time – its tooltip and message say so.
   **Update now** is refused while a delayed start waits: cancel it, or update when the queue has finished.
 - Click a job to see its progress and messages; when it is done, **Open** plays or opens it and
   **Show in folder** opens Explorer with the file selected.
-- **−** removes the selected job, also a waiting one while the queue runs: the queue then leaves it out.
+- **−** removes the selected job, also a waiting one while the queue runs (the queue then leaves it out) and after
+  **Stop now** (it does not come back).
   The brush removes all finished jobs.
 - **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.
@@ -7086,7 +7197,8 @@ when a version changes import, the side panel, joints or saving, or when you wan
 goes. It makes a made-up offshore substation topside of about 11,000 parts (2,000 unique, 44 % bolts, nuts and
 washers, long cables, a crane, a davit and doors with joints; deleted afterwards) and times every heavy action
 on it: making it, import at Draft and at Normal, sorting, the Structure list and search, select all and the
-hover highlight, the Solid view's first picture and turning, the Live preview's first picture, the joints and
+hover highlight, the Solid view as F12 renders, turning the 3D view (how many pictures a second while you turn the
+model with the mouse), the Live preview's first picture, the joints and
 Build, dragging a joint, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
 and a model update where about 1 % of the parts changed.
 1. Close other programs; the check uses the whole PC and the graphics card.
@@ -7094,7 +7206,9 @@ and a model update where about 1 % of the parts changed.
    double-click **PC check (stress)** in the app's Tools folder (**Fresing > Tools and checks > Open the app
    folder**). The black window says first how long it will take.
 3. Leave the PC alone until "Fresing Render PC check.html" opens in your web browser. Next to it on the Desktop is
-   **Fresing Render stress table.csv** (it opens in Excel).
+   **Fresing Render stress table.csv** (it opens in Excel). After the import, a second Fresing Render window opens with
+   the made-up model, turns its 3D view round by itself for a few seconds and closes again: that is the step
+   **Stress model: turning the 3D view** – leave it alone and do not move the mouse over it.
 4. Copy the text block at the bottom of the report (**For the lead chat > Copy**) into the lead chat: the table is
    in it too.
 
@@ -7108,6 +7222,9 @@ on this PC) and
 step's own measurements (for example triangles, frames, file size, and for a step with helper programs how much of the
 memory peak was theirs and how many ran at once). The first Stress run has nothing to compare
 with yet. A *slow* or *failed* step is where the app needs work; the lead turns it into a task.
+**Turning the 3D view** is the one step judged by speed instead of time: *slow* below about 15 pictures a second
+(**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
+renders (**F12 pictures/s**), which are much slower than turning the view – do not read it as the view's speed.
 
 **With your own model (optional).** Drag a STEP file onto **PC check (quick)** in the app's Tools folder,
 or in **Fresing > Tools and checks > PC check…** tick **Also test my own STEP file** and pick it (the

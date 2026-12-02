@@ -162,7 +162,9 @@ pushing while you hold it.
 Make demo project to work in the Client view (`ui_test_start.py`, `test_start.py`, `ui_test_demo_kits.py`) and the new
 function's `since=` was above the current version – updated. Run 46790200169 green (24 jobs, ~2 h in the queue).
 Locally: the real-app `lock`, `clientkeys`, `menus`, `quiet`, `start`, `demokits`, `left`, `lessoni` tests (one
-`lessoni` failure while pytest ran beside it; 38/38 alone, on `main` and on the branch).
+`lessoni` failure while pytest ran beside it; 38/38 alone, on `main` and on the branch). Claim 0.2.323 after
+~4 h of other tasks holding it; the merge of `main` had one conflict (`MIN_LINES_FULL`, 182 + this task's line = 183),
+so the run after the merge is full, not a catch-up.
 
 **Owner's check:** open a project, Workspace > Client view, save it. (1) The left panel has no Learning hub; Fresing >
 Learn… and Open the Learning hub are grey. (2) The Workspace list shows only Client view (and Unlock… at the bottom),
