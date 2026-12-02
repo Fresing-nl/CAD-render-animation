@@ -124,7 +124,7 @@ CAD coil's (a, r) against the valley radii, `stack`'s solid = the top full layer
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:** Claude Code on the web (worker session), 1–2 Dec 2026, branch `claude/affectionate-turing-nnsn4y`.
-Version 0.2.VV.
+Version 0.2.321.
 
 **What changed:**
 - **Point 1, fleet-angle ease** (`core/paths.py`: `ease_curve`, `ease_reach`, `_Chain.polyline(ease=, start_dir=,
@@ -216,7 +216,7 @@ points 1–3); the two table-error tests settled at 3e-4 rad.
 5. Old projects: a drum keeps its pre-0409 drawing until it is set up again; a typed or read wound length keeps its
    metres (Read it again gives the riding length).
 
-**Owner's check** (after Update now to 0.2.VV):
+**Owner's check** (after Update now to 0.2.321):
 1. Help > Make test tour project, stop **Drum and carousel spooling**: play it; when the drum is full, zoom onto it –
    the outer layers show a gentle ripple where they cross, no wire sinks into the one below; the wire leaves the drum
    towards its sheave in a smooth bend.

@@ -2202,7 +2202,7 @@ def _check_chains(scene):
 CABLE_ANIM = "Cable over sheaves"
 
 
-@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.230")
+@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.321")
 def build_cables(b: Build):
     from . import paths
     sc = b.scene
@@ -2698,7 +2698,7 @@ def check_drawn_replace(scene) -> str:
 SPOOL_ANIM = "Spooling"
 
 
-@tour_set("spool", "Drum and carousel spooling", "test_spool.step", added="0.2.85", changed="0.2.230")
+@tour_set("spool", "Drum and carousel spooling", "test_spool.step", added="0.2.85", changed="0.2.321")
 def build_spool(b: Build):
     from . import spool
     sc = b.scene
@@ -5802,7 +5802,7 @@ stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "of the one below and rides up over it where they cross: the outer layers show a gentle ripple, no wire sinks "
      "into another; the wire eases off the drum towards its sheave without a kink.",
      where="4 Motion > Drums and carousels", animation=SPOOL_ANIM, play=True, since="0.2.85", check=_check_spool,
-     auto="clip", changed="0.2.230")
+     auto="clip", changed="0.2.321")
 stop("tracks", MOTION, "tracks", "Tensioner tracks and a belt",
      "Front, the tensioner: the cable runs through at 15 m/min and the pads of both tracks run round their sprockets "
      "with it – the pads that hold the cable move exactly as fast as the cable. The top track lifts 150 mm (its pads "

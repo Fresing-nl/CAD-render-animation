@@ -13,7 +13,7 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.230",
+   "changed": "0.2.321",
    "fp": "154ee1fcb12d8ae0"
   },
   "chains": {
@@ -248,7 +248,7 @@
   },
   "spool": {
    "added": "0.2.85",
-   "changed": "0.2.230",
+   "changed": "0.2.321",
    "fp": "ae68f21a0786548d"
   },
   "swivel": {

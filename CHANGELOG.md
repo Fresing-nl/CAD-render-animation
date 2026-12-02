@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.321 – 2 Dec 2026 – Drums: layers ride over each other, wire eases into the groove (task 0409)
+
+- **Drum layers lie as on a real drum.** Each layer now lies in the grooves the layer below leaves and **rides up over
+  it where they cross** (a whole wire diameter higher there, in the valley between): before, every layer was drawn on
+  one radius and the wires sank into the layer below where they crossed. On a spiral-groove drum the outer layers show
+  a gentle ripple. A **Lebus** drum now nests each layer half a groove over the one below, steps over one wrap in each
+  crossover zone (the low humps a full Lebus drum shows) and changes layer at the flange as a Lebus drum does.
+- **No kink at a fleet angle.** Where a wire leaves its drum, and where it runs onto or off a sheave at an angle to the
+  sheave, it now eases out of the groove over about half the drum's or sheave's radius instead of bending there at
+  once.
+- What you may notice: a drum holds a little more wire (the test drum 201.5 → 207.3 m; 49.6 → 50.0 m read from the
+  CAD), and the drum turns a little less per metre on the upper layers (the wire lies a little further out).
+  Your project's drums and cables are drawn again the next time you change them or press **Build & play**.
+
 ## 0.2.320 – 2 Dec 2026 – PC check Stress: how fast the 3D view turns (task 0435)
 
 - **New line in the PC check Stress: "Stress model: turning the 3D view".** After the import, a second Fresing Render

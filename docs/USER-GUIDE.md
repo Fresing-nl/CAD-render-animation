@@ -3496,7 +3496,7 @@ the drum turns, the rope comes off, and the free cable always starts where the r
 out** and the layers come off one by one down to the bare drum or core (the free cable then starts where it is fixed
 there); haul it **all in** and they go on again until the drum or carousel is full.
 
-**The layers lie as on a real drum** (since 0.2.NN). Each layer lies in the grooves the layer below leaves – where it
+**The layers lie as on a real drum** (since 0.2.321). Each layer lies in the grooves the layer below leaves – where it
 crosses over a wrap of the layer below it rides up over it (a whole cable diameter higher), between them it lies in
 the valley. On a spiral-groove drum the layers cross twice a turn, so the outer layers show a gentle ripple; on a
 **Lebus** drum each layer lies half a groove over the one below, steps over one wrap in each crossover zone and
