@@ -1328,16 +1328,16 @@ class FRESING_UL_queue(bpy.types.UIList):
         row.label(text=item.label.split(": ", 1)[-1], icon=_JOB_ICON.get(item.kind, "DOT"))
         sub = row.row()
         sub.alignment = "RIGHT"
-        if item.status == "RUNNING":
-            sub.label(text=f"{item.progress:.0f}%")
-        else:
-            sub.label(text=item.bl_rna.properties["status"].enum_items[item.status].name)
+        # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
+        sub.label(text=queue.row_words(context.scene, item))
 
 
 def _queue_status(scene) -> tuple[str, str, bool]:
     s = scene.fresing
     run = [j for j in s.queue if j.status == "RUNNING"]
     if run:
+        if queue.stopping(scene):
+            return "stopping…", "NONE", False
         return f"{run[0].progress:.0f}% done", "NONE", False
     wait = sum(1 for j in s.queue if j.status in ("WAITING", "STOPPED"))
     failed = sum(1 for j in s.queue if j.status == "FAILED")
@@ -1409,7 +1409,14 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         op.kind = "STILL"
         op = row.operator("fresing.queue_add", text="All scenes", icon="DOCUMENTS")
         op.kind = "ALL_SHOTS"
-        wrap(layout, context, "Animations: Make (top right) > Render animation", icon="INFO")   # (also the Client view)
+        a = animation.active(scene)
+        row = layout.row(align=True)
+        row.enabled = a is not None
+        op = row.operator("fresing.queue_add", text=f"Animation '{a.name}'" if a is not None
+                          else "Animation (make one in 6 Animation)", icon="RENDER_ANIMATION")
+        op.kind, op.start = "ANIMATION", False       # task 0445 (B4 row 4): a video can wait for the night
+        if a is not None:
+            op.name = a.name
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
         _draw_every_scheme(layout, context, scene)
@@ -1426,9 +1433,14 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.alert = job.status == "FAILED"
             wrap(box, context, job.label, icon=_STATUS_ICON.get(job.status, "DOT"), alert=job.status == "FAILED",
                  inset=12)
+            wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
+                 else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
             if job.status == "RUNNING":
-                box.progress(factor=job.progress / 100.0, text=f"{job.progress:.0f}%")
-            if job.message:
+                left = queue.state_words(scene, job)
+                box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
+            if job.status == "WAITING":
+                wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
+            if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
                 wrap(box, context, job.message, inset=12)
             if job.output:
                 row = box.row(align=True)
@@ -1438,7 +1450,10 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         gap(layout)
         if running:
             row = big_row(layout, MEDIUM)
-            row.operator("fresing.queue_stop", text="Stop after this frame", icon="PAUSE")
+            if queue.stopping(scene):                # B4 row 18: the press shows
+                row.label(text="Stopping after this frame…", icon="PAUSE")
+            else:
+                row.operator("fresing.queue_stop", text="Stop after this frame", icon="PAUSE")
             sub = row.row(align=True)
             sub.alert = True
             sub.ui_units_x = 4.8                 # "Stop now" needs this much; the longer text gets the rest

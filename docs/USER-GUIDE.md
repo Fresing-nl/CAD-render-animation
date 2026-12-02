@@ -6291,8 +6291,17 @@ or close the app and let it run overnight: the PC stays awake while it renders.
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
-  per saved scene.
-  Videos come from **Render animation** in 6.
+  per saved scene; a scene that is already waiting is left out (the message says how many).
+  **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.
+  **Render animation** in 6 (and in Make > Animation) starts its video at once.
+- Every click says where the job went, in the status bar of the window you clicked in: "Added to 7 Render queue – 2
+  jobs before it". A second click on a video, time test or saved scene that is still waiting or rendering adds no
+  copy: "Already in the queue (place 2)". A job added while the queue runs waits for the next **Start queue** (the
+  running queue renders the jobs it started with), and the message says so.
+- Each row shows its quality, its height in pixels and how far it is: "Draft 540p · 23 % · 6 min" while it renders
+  (6 minutes left), "Final 1080p · 2nd" while it waits (second in line). Click a job: the box under the list says the
+  whole size saved ("Draft · 960 × 540" – Draft saves half the size) and, for a waiting job, what it waits behind
+  ("Waiting behind 1 picture – the one rendering now has about 6 min left").
 - **Every paint scheme** (a fold under it): the same video or picture in every colour option, for a customer,
   rendered overnight in one go. Tick the paint schemes (saved in 3 Looks > Paint schemes; **All** / **None** tick
   them all or none), then click **Animation** (the animation selected in 6 Animation) or **Current view**. The
@@ -6300,8 +6309,9 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   end ("crane_Boom_up_Blue_1920x1080_final_….mp4", a picture "crane_Camera_1920x1080_Blue.png"). The scheme is only set inside the background render: your
   project keeps the colours it has. Then **Start queue**, or **Start later** for the night. A scheme deleted before
   its job renders makes that job **Failed** (never a video in the wrong colours).
-- **Start queue** starts rendering. While it runs: **Stop after this frame**, or **Stop now** (the
-  frame being rendered is lost). **Start queue** later continues a video where it stopped. If you changed
+- **Start queue** starts rendering. While it runs: **Stop after this frame** (the button then reads "Stopping after
+  this frame…" and the panel's title "stopping…"), or **Stop now** (the frame being rendered is lost). **Start
+  queue** while the queue already runs says "The queue is running – 3 jobs left". **Start queue** later continues a video where it stopped. If you changed
   the animation or its settings in between, the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so).
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
@@ -6316,12 +6326,14 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   queue waits for them, and **Start queue** says "… is running: start the queue when it is done". Save the project
   after such a job too: saving while it runs keeps its temporary state in the file (the app says so).
   While one of them runs, **Ctrl+Z** does nothing ("Undo is off while … runs"): press **Cancel** (or Esc) first.
-- **Render animation** and **Time test** while a delayed start waits render only that new job now; the jobs that
-  were waiting still start at the set time. **Start now** starts them all at once (and ends the wait).
+- **Render animation** and **Time test** while a delayed start waits ask first: **Render this video now** (only
+  that job starts now; the others still start at the set time) or **With the others at 22:00** (it joins the list and
+  starts with them). **Start now** starts them all at once and drops the set time – its tooltip and message say so.
   **Update now** is refused while a delayed start waits: cancel it, or update when the queue has finished.
 - Click a job to see its progress and messages; when it is done, **Open** plays or opens it and
   **Show in folder** opens Explorer with the file selected.
-- **−** removes the selected job, also a waiting one while the queue runs: the queue then leaves it out.
+- **−** removes the selected job, also a waiting one while the queue runs (the queue then leaves it out) and after
+  **Stop now** (it does not come back).
   The brush removes all finished jobs.
 - **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.

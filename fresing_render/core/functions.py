@@ -918,14 +918,18 @@ fn(id="animation.product_video", short="Product video", title="One-click product
 
 # ----- 7 Render queue -----
 fn(id="queue.still", title="Render queue: a picture", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12")
+   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12",
+   changed="0.2.311")                                  # task 0445: says where it went, quality + size + time left per row
 fn(id="queue.video", title="Render queue: a video", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.video", "queue.eevee"),
-   since="0.2.0")
+   button="fresing.queue_add", guide="queue", tour=("queue",),
+   pccheck=("queue.video", "queue.eevee", "queue.words"), since="0.2.0",
+   changed="0.2.311")                                  # task 0445: no second copy, can wait for a later start
 fn(id="queue.time_test", title="Time test", family="queue", panel="FRESING_PT_queue", button="fresing.queue_add",
-   text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4")
+   text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4",
+   changed="0.2.311")                                  # task 0445: a second click adds no copy
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49")
+   button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
+   changed="0.2.311")                                  # task 0445: Start now says the plan goes; a video can join it
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))

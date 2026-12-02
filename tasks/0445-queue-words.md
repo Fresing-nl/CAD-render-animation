@@ -125,14 +125,49 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 1–2 Dec 2026, branch `claude/eloquent-johnson-gkfmfw` (the session's own branch,
+not `task/0445-queue-words`; `ci_status.py --task 0445` for the claim).
 
 **What changed:**
+- New `core/queue_words.py` (no Blender): every word the queue says – row state, short facts ("Draft 540p"), what a
+  waiting job waits behind, "Added to 7 Render queue – N jobs before it", "Already in the queue (place N)", "The queue
+  is running – N jobs left"; time left read from the runner's frame line, else from how fast the progress moves.
+- `blender/queue.py`: `find_same`, `place_of`, `in_run`, `stopping`, `time_left`, `job_size` / `job_facts`,
+  `row_words`, `state_words`, `waiting_words`, `left_count`; `_redraw` (and the poll) redraws every window's 3D views.
+- `blender/ops_motion.py` (queue operators only; 0422 holds the file's animation part – hunks kept apart):
+  `queue_add` says where the job went, no second copy (`again=True` asks for one), `when` = Ask / Now / With the others
+  (a popup menu when a later start waits – `_asks`), All scenes skips scenes already waiting; Start queue / Start now
+  while running: a plain line, no Error; Start now says the set time is dropped (tooltip + message); Stop after this
+  frame: "Stopping after this frame…"; − marks the job skipped whether the queue runs or not; − got a docstring.
+- `blender/ui_motion.py` 7 Render queue (the queue part only): rows "Final 1080p · 2nd" / "Draft 540p · 23 % · 6 min",
+  the box: whole size + what it waits behind + time left on the bar, "Stopping after this frame…", header "stopping…",
+  a row "Animation '<name>'" (adds without start) instead of the hint line.
+- PC check line `queue.words` (Full; MIN_LINES_FULL 179 → 180), function entries `queue.still / video / time_test /
+  start_later` `changed=`, guide chapter 7 + `panel_7_queue.png`, `tests/test_clash.py`'s queue note test (it added
+  one video three times on purpose: now with `again=True`).
 
-**Tested and measured** (name the machine and the model):
+Rows: **B1 row 7** (queue half): fixed – the waiting row says what it waits behind and the running one its time left
+(the lesson's own job naming is 0446's) · **B1 row 8**: fixed · **B1 "−" tooltip**: fixed (docstring; the
+description was there already, the report tool said "ok") · **B2 row 5**: fixed · **B4 row 4**: fixed (operator asks;
+`ui_motion.py` 6 Animation and `ui_top.py` need no change; Render animation's tooltip names the question) · **B4 row
+11**: fixed · **B4 row 15**: fixed · **B4 row 18**: fixed (all three) · **B5 row 7**: fixed.
 
-**Runs:**
+**Tested and measured** (web machine, 4 cores, Blender 5.2.3 as module + real app under xvfb, test crane):
+`tests/test_queue_words.py` 12 tests – the 8 Blender tests fail on main of 1 Dec (checked in a worktree of
+`origin/main` with only the new words module copied in), pass here; `test_queue_*.py`, `test_clash.py` queue note,
+`test_phase2.py`, `test_functions.py`, `test_user_guide.py`, `test_form_window.py`, `test_usage.py` green; PC-check
+line `queue.words` OK (bpy module, no GPU). Guide picture made with `guide_screens.py` (GUIDE_ONLY=panel_7_queue).
 
-**Owner's check:**
+**Runs:** see below.
+
+**Owner's check:** Update, open the Learning hub's crane, 7 Render queue: rows read "Final 1080p · Done" etc.; 6
+Animation > Time test twice → the status bar says "Already rendering … No second copy"; 7 Render queue > Start later
+at 22:00, then Make > Animation > Render animation → a small menu "Render this video now / With the others at 22:00";
+pick the second, the row waits; Start now → "the start at 22:00 is dropped"; Stop after this frame → "Stopping after
+this frame…"; Stop now, select a waiting job, − → it stays gone. PC check line "The render queue says what it is
+doing".
 
 **Open points:**
+- A job added while the queue runs waits for the next Start queue (the runner takes its jobs at its start); the
+  message says so. A queue that picks up later jobs by itself would be a runner change (its own task if wanted).
+- Waiting time of jobs not started yet is not estimated (only the one rendering now has a time left).
