@@ -5249,7 +5249,9 @@ the machine himself, or for your website.
    Edge, Firefox and Safari can); switch it off for a customer whose program refuses the file.
 5. **Animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
    first** button in its place): the parts move as in the animation and the page plays it in a loop. A built
-   animation whose camera does not move gets no Film button; the panel says so. Tools a tool change carries (spindle, changer arm, pots) and parts a Show/Hide step brings
+   animation whose camera does not move gets no Film button; the panel says so and what to do: pick an animation whose
+   camera moves (6 Animation), then **Build & play first**. That button builds in the main window, also when you press it
+   in the Make window, and says why when there is no animation to build. Tools a tool change carries (spindle, changer arm, pots) and parts a Show/Hide step brings
    in or takes out come and go as in the animation. Cables, wire ropes, hoses, the rope on drums and carousels, track
    links and drag-chain links move as in the app ([below](#web3d-moving)). It makes the export slower.
 6. Click **Export…** (the first button of the panel, right under its first lines – it stays in sight however long the
@@ -5419,7 +5421,7 @@ the help), the two button columns sit under it, and one stack at the bottom hold
 with" line, the play bar (full width) and the views control. Nothing lies on top of anything, and nothing goes under
 a notch, the Android gesture bar or the iPhone home bar. The model starts framed in the space between the title and
 that stack, also after turning the phone. On the first visit a bubble says "Drag to turn · pinch to zoom · two fingers
-to move" until the first touch (or 6 s); later visits go without it. Moving the model with two fingers keeps it under
+to move" until the first touch (or 6 s); later visits go without it. The **Motions** and **Saved views** sheets fill at most 40 % of the height, so the model stays in view above them. Moving the model with two fingers keeps it under
 your fingers, upright and sideways. A phone has no tooltips: a **long press on a
 button** shows its name (it does not press it), and the help lists every button. Upright the right column has at most
 five buttons; the rarer ones (Screenshot, Copy link, Clean look) are under **More tools** (⋯), with their names. When
@@ -6895,7 +6897,7 @@ general sizes.
    project …" until every program the build had started has ended (a few seconds); then **Make it** works again, as
    often as you like. If a model cannot be read, the message names its file, and the folder keeps "Make demo log.txt"
    with what happened, line by line.
-3. When it is ready a small window says so: click **Open demo project**. Later: **Help > Open demo project**. Save
+3. When it is ready a small window says so: click **Open demo project**. Later: **Help > Open demo project**, or **Demo project** on the start screen and in your favourites: it opens the demo of this version when it is made (the start screen has **Make again** beside it) and the Make window only when it is not. Save
    your own project first: changes that are not saved are lost when another project opens.
 
 It goes to **Documents\Fresing Render\Demo\<version>**: the project "Vessel in a wind park <version>.blend" and a
@@ -6940,7 +6942,7 @@ folder "model" with the STEP files the app drew. Making it again replaces the de
   30 m behind the stern (its size typed in) so you see the seabed, the cable and turbine WTG 05's foot; the Sun light
   look, Weather & time; saved cameras **Overview**, **Stern thrusters** (under water, looking at the azimuth
   thrusters), **Hull side** (along the starboard side from ahead of the bow), **At the seabed** (along the cable to
-  WTG 05's foot), **Deck crane**, **Beside turbine A**, **Park overview** and **Park at night**, and a second saved
+  WTG 05's foot), **Deck crane**, **Beside turbine A**, **Park overview** and **Park at night** (saved with the night weather: **Use** it and render, and you get the dark picture with the lights), and a second saved
   scene **At the quay** (the ship moored starboard side to). The brand kit "Demo".
 - **Vessel motion:** on the open sea the ship heaves, pitches and rolls gently with the swell (Calm).
 - **6 Animation > What it can do today** (about a minute, plus the title and end card): she sails in at 6 knots (a

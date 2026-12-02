@@ -605,8 +605,12 @@ def _splash(self, context):
     col1.separator()
     if _has("fresing.tour_take"):                    # the same operator as Fresing > Take the test tour
         col1.operator("fresing.tour_take", text="Open the Learning hub", icon="VIEW_CAMERA")
-    if _has(ops_demo.FRESING_OT_demo_make.bl_idname):    # the same operator as Help > Make demo project…
-        col1.operator(ops_demo.FRESING_OT_demo_make.bl_idname, text="Demo project", icon="MOD_OCEAN")
+    if _has(ops_demo.FRESING_OT_demo_make.bl_idname):    # task 0454: opens the demo when it is made, Make beside it
+        made = bool(ops_demo._made())
+        row = col1.row(align=True)
+        row.operator(ops_demo.FRESING_OT_demo_project.bl_idname, text="Demo project", icon="MOD_OCEAN")
+        if made:
+            row.operator(ops_demo.FRESING_OT_demo_make.bl_idname, text="Make again")
     if _has("fresing.user_guide"):
         col1.operator("fresing.user_guide", text="User guide", icon="HELP")
 

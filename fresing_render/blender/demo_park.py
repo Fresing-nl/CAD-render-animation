@@ -277,6 +277,24 @@ def shot_park(d: Demo):
     d.t += OVERVIEW_SECONDS
 
 
+def _save_at_night(d: Demo, cam) -> None:
+    """The saved scene "Park at night" holds the night weather (task 0454, B2 row 12: it rendered a daylight picture).
+    The animation's own weather stays as it was: the night step leads from it."""
+    from . import states, weather
+    sc = d.scene
+    w = weather.settings(sc)
+    before, preset = weather.state(sc), w.preset
+    weather.use_preset(sc, "NIGHT_SHIFT")
+    states.save_shot(sc, PARK_NIGHT, camera=cam)
+    weather.put_state(sc, before)
+    w["_busy"] = True
+    try:
+        w.preset = preset
+    finally:
+        del w["_busy"]
+    weather.changed(sc)
+
+
 @stage("shot_night", "Shot 7: the park at night – the lights flash together", after="shot_park")
 def shot_night(d: Demo):
     from mathutils import Vector
@@ -288,6 +306,7 @@ def shot_night(d: Demo):
     foot = world_of(d, (b["xy"][0], b["xy"][1], 20000.0))
     eye = foot + Vector((-70.0, -300.0, 35.0))         # 300 m to starboard of B, in front of its rotor
     cam = _cam(d, PARK_NIGHT, eye, foot.lerp(world_of(d, (0.0, 0.0, 0.0)), 0.3) + Vector((0, 0, 55.0)), 24.0)
+    _save_at_night(d, cam)
     sc.camera = sc.objects.get("Overview")
     d.camera_step("CUT", d.t, 0.0, "", camera=cam)
     blk = d.animation.blocks.add()
