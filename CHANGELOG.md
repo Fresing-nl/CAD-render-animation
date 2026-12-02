@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.329 – 3 Dec 2026 – Sales small points: 3D page, Park at night, Demo project (task 0454)
+
+- **3D page window:** the grey Film line now says what to do (pick an animation whose camera moves in 6 Animation, then
+  Build & play first), and **Build & play first** really builds, also when pressed in the Make window (or says why not).
+- **On a phone** the Motions and Saved views sheets fill at most 40 % of the height, so the model stays in view.
+- **Demo:** the saved scene **Park at night** now holds the night weather and renders dark, with the lights.
+- **Demo project** on the start screen and in your favourites opens the demo of this version when it is made (the start
+  screen has **Make again** beside it); the Make window only opens when there is none.
+- **My usage:** rendering a picture (and Render this view) now counts its time under "Render & export".
+
 ## 0.2.328 – 2 Dec 2026 – A lead motion step starts where the joints are (task 0460)
 
 - **A Lead motion step with "From where it is" now starts from where the joints really are** at the step's start –
