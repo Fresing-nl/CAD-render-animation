@@ -480,6 +480,79 @@ def import_leave_out(ctx):
             f"triangles instead of {full}; on the floor")
 
 
+@line("import.speed", "Import speed options: one object per sub-assembly, parts hidden inside left out", "0.2.325",
+      what="The test crane imported with One object per sub-assembly (level 1): its three sub-assemblies are one object "
+           "each, every part still counted in its group and shown in its look, a joint moves a whole one; a model update "
+           "with the switch off gives the parts back, none missing. The sequence model (two bearings and a spacer in a "
+           "closed housing) imported with Leave out parts hidden inside others: those three are left out and listed, "
+           "a model update with it off brings them back")
+def import_speed(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import build, faces, import_settings as settings, joints, merged
+
+    def window(path, **kw):
+        data = settings.defaults()
+        data.update(picked=[], paint_look_changed=False, **kw)
+        data["leave"] = settings.leave_of(data)
+        settings.PENDING[settings.path_key(path)] = data
+
+    def counts(scene):
+        return {g.name: g.count for g in scene.fresing.groups if g.count}
+
+    window(CRANE_A)
+    scene = ctx.fresh(CRANE_A)
+    n_plain, groups_plain = len(list(build.iter_parts(scene))), counts(scene)
+    window(CRANE_A, merge=True, merge_level=1)
+    t0 = time.time()
+    scene = ctx.fresh(CRANE_A)
+    ctx.metric("import, one object per sub-assembly", time.time() - t0, "s")
+    objs = list(build.iter_parts(scene))
+    big = [o for o in objs if merged.is_merged(o)]
+    _check(len(big) == 3, f"{len(big)} merged sub-assemblies (3 expected)")
+    _check(counts(scene) == groups_plain, f"the groups count other parts: {counts(scene)} against {groups_plain}")
+    for o in big:
+        _check(len(o.material_slots) == len(set(faces.groups_on(o))) and all(s.material for s in o.material_slots),
+               f"{o.name}: its parts' looks are not all on it")
+    ctx.metric("objects", f"{n_plain} -> {len(objs)}", "")
+    boom = next(o for o in big if o.get(build.PROP_NAME) == "BOOM.ASM")
+    bpy.context.view_layer.update()
+    before = boom.matrix_world.translation.copy()
+    j = joints.create(scene, "SLIDE", [boom], Vector((0, 0, 0)), Vector((1, 0, 0)), name="Speed check")
+    joints.set_value(j, 0.1)
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.update()
+    moved = (boom.matrix_world.translation - before).x
+    _check(abs(moved - 0.1) < 1e-4, f"the joint moved the merged boom {moved * 1000:.1f} mm (100 expected)")
+    window(CRANE_A)
+    root = build.model_roots(scene)[0]
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft", update_root=root.name)
+    _check(res == {"FINISHED"}, f"the model update returned {res}: {scene.fresing.last_message}")
+    s = scene.fresing
+    _check(len(list(build.iter_parts(scene))) == n_plain and not len(s.report_missing) and not len(s.report_new),
+           f"the update with the switch off: {len(list(build.iter_parts(scene)))} parts, {len(s.report_missing)} "
+           f"missing, {len(s.report_new)} new")
+    window(SEQUENCE)
+    scene = ctx.fresh(SEQUENCE)
+    n_seq = len(list(build.iter_parts(scene)))
+    window(SEQUENCE, hidden=True)
+    t0 = time.time()
+    scene = ctx.fresh(SEQUENCE, read_again=True)
+    ctx.metric("import, hidden parts left out", time.time() - t0, "s")
+    names = [o.get(build.PROP_NAME, "") for o in build.iter_parts(scene)]
+    _check(len(names) == n_seq - 3 and "SPACER" not in names, f"{n_seq - len(names)} parts left out (3 expected)")
+    lines = [ln.text for ln in scene.fresing.report_left]
+    _check(any("hidden inside other parts" in t for t in lines), f"the import report says {lines}")
+    window(SEQUENCE)
+    root = build.model_roots(scene)[0]
+    res = bpy.ops.fresing.import_step(filepath=SEQUENCE, quality="draft", update_root=root.name)
+    _check(res == {"FINISHED"} and len(list(build.iter_parts(scene))) == n_seq,
+           f"the update with the switch off: {res}, {len(list(build.iter_parts(scene)))} of {n_seq} parts")
+    return (f"crane: {n_plain} objects -> {len(objs)}, 3 sub-assemblies merged, looks and groups kept, joint moves "
+            "it; 3 hidden parts left out of the sequence model and brought back")
+
+
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",
       what="The crane turned to Y up and back after its import: a joint and a built animation give the same motion")
 def import_up_axis(ctx):

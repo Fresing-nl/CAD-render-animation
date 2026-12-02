@@ -79,6 +79,38 @@ with. Each shows a short hint about what you give up.
 - [ ] Tests added/updated; full suite passes; GitHub run green; real-app check
 - [ ] Report below filled in, merged, released
 
+## Design (worker, 2 Dec)
+
+**One object per sub-assembly** (`build.build(merge=N)`, `blender/merged.py` – what such an object IS for 0468 T2 / T4
+and 0345 is in that module's docstring):
+- built from the same import cache (the cache does not change; the choice is stored on the model root: `merge`,
+  `merge_level`, and with "Use these next time"); level 1 = the sub-assemblies right under the model;
+- ONE mesh object of kind "part" with the sub-assembly's uid, name and occurrence; its mesh = every member's
+  triangles in the sub-assembly's coordinates (copies of an identical sub-assembly share it), CAD faces, round faces
+  (joint picking) and face sets: one set of kind "member" per part, one "cad" set per painted colour of a part;
+  `fr_members` (per object) = each part's uid, name, colour, CAD material, occurrence, assembly;
+- the sorting replaces a merged object by stand-ins (`merged.Member`) and sorts every part as before (rules, the
+  0340 paint layer, groups and their counts); each member's group becomes its face set's group;
+- material slots: one per GROUP (`merged.assign_all`, a FACE attribute `fr_set` keeps each polygon's set) – a slot is
+  a draw call, one per part would cost what the objects did;
+- weld-named parts inside stay objects of their own (Welds off can still leave them out);
+- model update: a merged object pairs as one part; with the switch the other way it pairs with its sub-assembly
+  (`reimport._merged_pairs`), and the report says "N parts now inside M objects" / "came out" instead of listing
+  them missing / new.
+
+**Leave out parts hidden inside others** (a leave-out option of 0342: in the cache key):
+1. the reader (`step_reader._hidden_candidates`, `core/hidden_inside.py`, pure NumPy, after meshing): every part's
+   surface sampled into a grid (320 cells along the longest side, at most 12 M cells), the outside air flooded from
+   the border along whole lines of empty cells; a part none of whose cells lies within 2 cells of outside air is a
+   *candidate* (`tree.json` `hidden_candidates`);
+2. the app (`blender/hidden_check.py`, main thread, before the build): one BVH of every placed triangle; from up to 60
+   points on each candidate, 64 directions turned at random per point: a candidate one "fat ray" (5 parallel rays
+   2 mm or 1/4000 of the model apart) leaves the model through is kept. The result goes into `tree.json`
+   (`left_out` reason "hidden", `hidden_checked`), so Import again reuses it; `build.without_hidden` skips them.
+   Why two steps: the grid alone closes gaps narrower than its cells (on the stress model, cells of 15 cm: thin rays
+   reached 61 of 230 candidates, most through the 1 mm clearance round bolt shanks; fat rays 10 – M20 bolts and nuts
+   of a beam connection); rays alone on all 11,228 parts took 276 s.
+
 ---
 
 ## Report (filled in by the chat that did the task)

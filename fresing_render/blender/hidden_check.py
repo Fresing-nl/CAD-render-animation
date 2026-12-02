@@ -110,7 +110,10 @@ def confirm(cache_dir: str, progress=None) -> dict:
     hidden: list = []
     note = ""
     if cands:
-        hidden, note = _check(cache_dir, info, set(cands), progress)
+        try:
+            hidden, note = _check(cache_dir, info, set(cands), progress)
+        except (MemoryError, RuntimeError, ValueError, OSError) as exc:     # never stop an import over it: keep all
+            hidden, note = [], f"could not be checked ({exc or type(exc).__name__}): every part kept"
     rows = [{"uid": uid, "name": name, "reason": "hidden"} for uid, name in hidden]
     info["left_out"] = list(info.get("left_out") or []) + rows
     info[CHECKED] = True

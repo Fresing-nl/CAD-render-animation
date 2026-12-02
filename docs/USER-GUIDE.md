@@ -1481,9 +1481,9 @@ first) and click **Continue**. A new revision keeps the model's choices; a colou
 is named in the update report.
 
 <a id="import-options"></a>
-### Import options – leave out small parts, bolts or sub-assemblies
+### Import options – leave out small parts, bolts or sub-assemblies; very large models
 
-<img class="panel" src="img/window_import_options.png" alt="Import settings: part size, bolts, nuts and washers, the sub-assemblies to include">
+<img class="panel" src="img/window_import_options.png" alt="Import settings: part size, bolts, nuts and washers, More options with the sub-assemblies to include and the two switches for very large models">
 
 Under the colours, the same window has the options that make a big model lighter. Each starts at "everything as it
 is", so a file comes in as before unless you change one.
@@ -1500,6 +1500,23 @@ is", so a file comes in as before unless you change one.
     Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
     The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
     **Untick all** under the list.
+  - **For very large models** – two switches, both off unless you switch them on (or your saved settings have them):
+    - **One object per sub-assembly** and its **Level**: every sub-assembly at that level comes in as ONE object –
+      level 1 is the sub-assemblies right under the model, 2 the ones inside those, and so on; parts above that level
+      stay as they are. The line under it says how many objects that makes ("3 sub-assemblies with 8 parts become 3
+      objects: about 15 objects in all" for the test crane). Its parts keep their looks: every part is still sorted
+      into its group, counted there and shown in its look, and 3 Looks changes them as before. What you give up: **the parts inside
+      cannot move on their own** – no joint, pose, Take apart or move of one part inside it; the whole object can still
+      get a joint, be hidden, placed or copied. A model update matches it as one part; an update with the switch off
+      gives every part back as an object of its own (a joint on the object goes to its sub-assembly). The project file
+      gets bigger: the object holds every copy of every bolt in it.
+    - **Leave out parts hidden inside others**: after the file is read, parts that no view from outside the model
+      reaches are not imported – parts inside a closed housing, the rollers inside a bearing. It is careful: a part
+      counts as hidden only when it is closed in on every side, and a gap of about a centimetre that lets you look in
+      counts as a view (checked with rays from each part outwards in thousands of directions). A room behind a closed
+      door counts as closed, so its contents are left out too. It takes a few seconds more on a big model. The parts
+      are listed in the import report as **hidden inside other parts** and come back with a model update with the
+      switch off.
   - **Put the model on the floor, centred**: its lowest point on the floor, its middle over the centre of the scene.
     It is on for the first model of a project and off when the project already has a model – separate files of one
     machine keep their places from the CAD file to each other. A model update never moves a model.
@@ -1511,7 +1528,8 @@ is", so a file comes in as before unless you change one.
 
 **What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
 makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
-nuts and washers, parts smaller than the size, weld bodies (Welds off) – with the most common names. A sub-assembly
+nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off) – with the most
+common names. A sub-assembly
 that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
 again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
 update report, not as missing (and parts the new choices leave out are listed as left out, not missing).

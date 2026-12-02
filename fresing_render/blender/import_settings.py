@@ -358,6 +358,10 @@ def report_left_out(scene, cache_dir: str, title: str = "", welds: int = 0) -> i
         line = s.report_left.add()
         line.uid = reason
         line.text = IO.reason_text(reason, n, float(leave.get("min_mm") or 0.0)) + (f": {names}" if names else "")
+    if info.get("hidden_note"):                       # task 0341: the hidden-inside test could not run
+        line = s.report_left.add()
+        line.uid = "hidden_note"
+        line.text = f"Parts hidden inside others: {info['hidden_note']}"
     missing = info.get("skip_not_found") or []
     if missing:
         line = s.report_left.add()
@@ -1433,33 +1437,36 @@ def draw_leave(op, layout, context) -> None:
 
 
 def merge_line(op) -> str:
-    """The line under "One object per sub-assembly": how many objects that makes (about), or what it costs."""
+    """The line under "One object per sub-assembly": how many objects that makes (about), and what it gives up. On and
+    off it is about as long, so the rows under it never jump."""
     from ..core.words import plural
     rows = STATE.get("tree") or []
     if not op.merge:
-        return "Off: every part is an object of its own (it can move, get a joint, be taken apart)"
+        return "Off: every part is an object of its own – it can move, get a joint or be taken apart on its own"
     if STATE.get("reading") and not rows:
-        return "Reading the file…"
+        return "Reading the file… Its parts will keep their looks, but cannot move on their own"
     if not rows:
-        return "This file has no sub-assemblies: every part stays its own object"
+        return "This file has no sub-assemblies: every part stays an object of its own, as with this off"
     coll = _tree()
     ticked = [it.ticked and not it.off for it in coll] if coll is not None and len(coll) == len(rows) else None
     n, inside, objects = IO.merge_estimate(rows, STATE.get("parts", 0), op.merge_level, ticked)
     if not n:
-        return f"No sub-assembly at level {op.merge_level} (the file has {plural(IO.levels_of(rows), 'level')})"
+        return (f"No sub-assembly at level {op.merge_level}: the file has {plural(IO.levels_of(rows), 'level')} of "
+                "them. Pick a lower level")
     return (f"{plural(n, 'sub-assembly', 'sub-assemblies')} with {plural(inside, 'part')} become "
-            f"{plural(n, 'object')}: about {objects} objects in all")
+            f"{plural(n, 'object')} (about {objects} in all); their parts cannot move on their own")
 
 
 def hidden_line(op) -> str:
     if not op.hidden:
-        return "Off: every part comes in"
+        return "Off: every part comes in, also those closed in by others (inside a housing, a bearing's rollers)"
     return ("Parts no view from outside reaches are left out after the file is read (a few seconds more); a room "
             "behind a closed door counts as closed")
 
 
 def draw_speed(op, layout, context, stuck: bool = False) -> None:
-    """Task 0341: the two speed options in More options, each with what it gives up."""
+    """Task 0341: the two speed options in More options, each with what it gives up (one line under each, as long on
+    as off: the window never jumps)."""
     from .ui import hint
     layout.separator()
     col = layout.column()
@@ -1471,9 +1478,6 @@ def draw_speed(op, layout, context, stuck: bool = False) -> None:
     sub.active = op.merge
     sub.prop(op, "merge_level", text="Level")
     hint(col, context, merge_line(op))
-    if op.merge:
-        hint(col, context, "Its parts keep their looks, but cannot move on their own: no joints, poses or Take apart "
-                           "inside it")
     col.prop(op, "hidden")
     hint(col, context, hidden_line(op))
 
