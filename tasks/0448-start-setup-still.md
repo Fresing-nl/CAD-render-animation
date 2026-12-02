@@ -126,14 +126,79 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 2 Dec 2026 (one worker session, no subagents – medium-size changes in
+files of this task's area; the independent review was skipped: no Windows-only code, see Open points).
 
-**What changed:**
+**What changed** (row by row):
+- **0439 row 6 / 0441 row 6 / pilot 9 – fixed.** The ticks of step 2 also switch the open project when it is the
+  untouched start project (never saved, no model, not a tour / demo project, no family ticked by hand, not locked):
+  `first_setup.untouched` / `follow_open_project` call `workspaces.switch` (not edited). A line under "New projects
+  start in" always says what happens to the open project ("This project (still empty) uses it already" / "This
+  project keeps X; it is for your next new project").
+- **0440 row 19 / 0441 row 18 – fixed.** Every step's body is one fixed height (`BODY_UNITS` = 23 UI units, the
+  company step's "Different from standard" list cut to 4 rows so it fits): Back / Next stand at the same pixel on all
+  six steps and when a box is ticked (measured in the real app: (432, 16) on every step).
+- **0441 row 4 – fixed.** A folder the user adds (`locations.add_mine`, the set-up's and Settings' Add) goes above the
+  ready-made folders that are still empty (`core/locations._add_mine(first=True)`); a filled ready-made folder stays
+  first. The set-up says so under the list.
+- **0441 row 3 – fixed (the part that can be done here).** "Close the Set-up window" is drawn under Back / Next on
+  every step; Done closes the window when every step is done, else says what is open and that Close closes it all the
+  same. Its first place on Windows is already under the main view's top edge (task 0328 row 12, `first_place_of`):
+  whether File / Fresing menus open over it is the owner's check.
+- **0441 row 17 / pilot row 8 – fixed for the material choice.** Reproduced in the real app: a material that makes the
+  project differ from its rule set added a box of 3–4 lines ("Changed in this project … Save as new rule set …
+  Standard itself cannot be changed") above the groups – everything under it moved ~70 px. Now one row that is always
+  there ("No changes in this project" / red "Changed in this project" + Save changes / Save as new… / Save to
+  library…); the longer text is in Manage rule sets (`ui.draw_rule_set`, a small spot of the shared `ui.py`). Check
+  for clashes: no move seen on the test crane (its panel is in 6 Animation, folded); left as is.
+- **0455 row 22 – fixed.** Cause (reproduced): Blender renumbers only the panels it shows; a section hidden by the
+  workspace (Essentials → Sales hides 1, 2, 8) came back BELOW the others in Full access. `panels._after_draw` (a draw
+  handler of the side panel) reads Blender 5.2's panel order (name at byte 32, ofsy 108, sortorder 140 – each panel
+  checked by its name first, only panels laid out in that same draw, only on 5.2) and hands the sort numbers out again
+  in the app's order, then leaves the last section out for one draw so Blender lays the panel out again. Registering
+  the classes again does NOT help (Blender keeps its panels by name – tried).
+- **0440 row 25 (two backup questions) + 0455 row 2 (lost work after a kill) – fixed.** The backup state file
+  (`fresing_backups.json`) now holds the session: the project open last, the app's process and whether it ended
+  cleanly (Python's exit at Quit / X / an update). At the next start after a sudden stop, ONE question offers "the
+  project with its backup" and, when there is any, "the work that was never saved" (a choice); Open of the project
+  keeps its saved file as a backup first and opens it with the backup. A backup asked about once is not asked about
+  again in that session, and the one not chosen (or both after Cancel) is marked dealt with. Not offered while
+  another app window of the same session still runs (`project_lock._window_alive`) or someone else has it open.
 
-**Tested and measured** (name the machine and the model):
+**Tests that fail on today's `main` and pass here:** `tests/test_first_setup.py::test_the_open_empty_project_follows_
+the_ticks_a_project_with_a_model_does_not`; `tests/test_locations.py::test_a_folder_the_user_adds_goes_above_the_empty_
+ready_made_one`; `tests/test_setup_window.py::test_close_is_on_every_step_and_done_closes_only_when_all_is_done`;
+`tests/test_panel_order.py` (4 tests: the order put right on panel stand-ins, a wrong name left alone, sub-panels, the
+rule-set rows' count); `tests/test_backups_core.py::test_the_session_is_remembered_and_a_sudden_stop_offers_the_
+projects_backup`; `tests/test_backups_blender.py::test_after_a_sudden_stop_one_question_offers_the_project_with_its_
+backup`, `::test_a_backup_already_asked_about_is_not_asked_again`. Real app: `ui_test_first_setup.py` (+3: the open
+project follows, Next still after a tick, Next / Close at one place on every step), `ui_test_backups.py` (+4: a second
+app with the project open is **killed with SIGKILL**, the next app started asks about that project's backup),
+`ui_test_workspaces2.py` (+3: Essentials → Sales → import → Full access shows 1 … 8 – fails with the fix switched off,
+measured).
 
-**Runs:**
+**Tested and measured** (4-core web machine, Linux, test crane): locally `test_first_setup`, `test_setup_window`,
+`test_locations*`, `test_backups_*`, `test_panel_order`, `test_rule_sets*`, `test_workspaces`, `test_highlight`,
+`test_left_folds`, `test_panel_title_rows`, `test_user_guide`, `test_functions`, `test_material_picker` – all green;
+real app `firstsetup` 46/46, `setup` 48/48, `backups` 29/29, `workspaces2` 22/22, `rulesets` 19/19, `panel` 39/39.
+Guide pictures of the six set-up steps replaced (taller now: Back / Next sit at the bottom of the fixed page).
+
+**Runs:** (filled in at the merge)
 
 **Owner's check:**
+1. Fresing > Set up again… > step 2: tick two kinds – the open (empty) project shows All functions at once; Back /
+   Next do not move when you tick or go on.
+2. CNC mill: Set-up window… – "Close the Set-up window" under Back / Next closes it. On your PC: does the window open
+   under the main window's top bar, and do the File / Fresing menus open over it? Its own title-bar X closes it too.
+3. 3 Looks: pick a material for a group – the groups list does not move (the row under Rule set turns red instead).
+4. Workspace Sales with a model, then Full access: sections 1 … 8 in order.
+5. Open a saved project, change something, wait 5 min (a backup), end Blender in Task Manager, start again: one
+   question "Work that was not saved" offers the project with its backup.
 
 **Open points:**
+- 0441 row 17's "after Check for clashes" not seen on the test crane; if it still moves on your PC, a row of the clash
+  panel (`ui_clash.py`, not this task's file) appears or goes.
+- The panel order fix reads Blender's own panel memory (like task 0367's Transform panel): only on Blender 5.2, each
+  panel checked by name; a Blender update needs the three offsets checked (`panels.P_NAME / P_OFSY / P_SORT`,
+  `tests/test_panel_order.py`).
+- `fresing.setup_close` is not in the Client view's allowed list (`lock.py`, 0449's file): set-ups are locked there.
