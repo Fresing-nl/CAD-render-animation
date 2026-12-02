@@ -180,6 +180,7 @@ def fit(ob: bpy.types.Object, scene, direction=None, margin: float = 1.06, point
 # task 0452 (B2 row 8): a new picture shape keeps the model in the picture
 # ---------------------------------------------------------------------------
 
+PROP_FITTED = "fr_fitted_at"     # on a camera: where keep_in_view put it (moved since: the user's place, kept)
 _HOLD = [0]          # > 0: a saved scene puts back its own camera and size together – no fitting in between
 
 
@@ -248,10 +249,18 @@ def keep_in_view(scene, old_aspect: float) -> str:
         return ""
     bpy.context.view_layer.update()
     pts = _points(scene)
-    if reach(ob, old_aspect, pts) > 1.0 + 1e-3 or reach(ob, new_aspect, pts) <= 1.0 + 1e-3:
+    was = ob.get(PROP_FITTED)
+    ours = was is not None and len(was) == 3 and (Vector(was) - ob.location).length < 1e-5
+    if not ours and (reach(ob, old_aspect, pts) > 1.0 + 1e-3 or reach(ob, new_aspect, pts) <= 1.0 + 1e-3):
         return ""
+    # (a camera this did fit and nobody moved since: fitted again for every new shape, closer or further – typing
+    # a Custom width before its height made a picture 64 x 1080 for a moment)
+    before = ob.location.copy()
     fit(ob, scene, points=pts)
-    return f"Camera '{ob.name}' moved back so the whole model fits the new picture shape"
+    ob[PROP_FITTED] = list(ob.location)
+    if (ob.location - before).length < 1e-6:
+        return ""
+    return f"Camera '{ob.name}' moved so the whole model fits the new picture shape"
 
 
 def display_size(scene) -> float:

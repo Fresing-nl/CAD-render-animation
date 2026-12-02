@@ -72,9 +72,23 @@ def test_social_story_keeps_the_whole_crane_in_the_picture(crane):
     assert _reach(crane) > 0.85                           # … and still fills the picture
     after = (cam.matrix_world.to_quaternion() @ Vector((0.0, 0.0, 1.0)))
     assert (direction - after).length < 1e-4       # the same view, only further back
-    assert "moved back" in s.last_message
+    assert "moved so the whole model fits" in s.last_message
     s.out_orientation = "landscape"                       # and back: the wider picture still holds it
     assert _reach(crane) <= 1.0 + 1e-3
+
+
+def test_typing_a_custom_size_keeps_the_model_filling_the_picture(crane):
+    """Width first, then height: for a moment the picture is 64 x 1080 – the crane must not end up tiny."""
+    s = crane.fresing
+    assert bpy.ops.fresing.camera_add(view="ISO") == {"FINISHED"}
+    s.out_format = "custom"
+    s.out_custom_w = 64
+    s.out_custom_h = 36
+    assert 0.85 < _reach(crane) <= 1.0 + 1e-3
+    crane.camera.location.x += 1.0                        # moved by hand: from now on the user's place
+    where = crane.camera.location.copy()
+    s.out_custom_w = 72
+    assert (crane.camera.location - where).length < 1e-6
 
 
 def test_a_close_up_and_a_saved_scene_keep_their_camera(crane):
