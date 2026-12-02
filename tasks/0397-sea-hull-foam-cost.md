@@ -143,5 +143,6 @@ the floor grows with the objects, the sea's own share stays. `test_sea.py` (movi
   its "sea's own share" numbers on your 24 cores.
 
 **Runs:** 3 – a lane run (cancelled by my own next push, which added a check to the Stress line), the `[full run]`
-46749639280 (green, ~4 h mostly queued behind other tasks), the catch-up after the claim. No subagents: the work
+46749639280 (green, ~4 h mostly queued behind other tasks), the run after the claim (46795318970, mode full – `main` had brought core files; green in 33.8 min). Released as
+0.2.312 (fast-forward of `main` to ad4d0ec6). The claim was taken over from 0461 (held 2.5 h with no push). No subagents: the work
 was measuring and one Stress line; no Windows code, so no independent review.
