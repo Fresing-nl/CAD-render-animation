@@ -1025,6 +1025,42 @@ def stress_drag_hidden(ctx):
             f"({shown:.1f} ms all shown)")
 
 
+@stress_line("stress.joint_show", "Stress model: what a joint moves", 10, 20, requires=("stress.build",),
+             what="The crane's slew joint clicked, as in 4 Motion > Joints: the parts it moves tinted in the view. "
+                  "Timed: the click until the overlay is ready, then what one redraw of the view and of the joint's box "
+                  "works out (the arrow's size, the hidden count, the parts held) and the one-time merged picture",
+             shows="That clicking a joint on a big sub-assembly answers at once and the view keeps turning smoothly",
+             not_shown="The graphics card's own drawing time")
+def stress_joint_show(ctx):
+    from ..blender import joint_show
+    scene = ctx.scene_of("stress.import_normal")
+    j = _joint(scene, ": Slew")
+    try:
+        t0 = time.perf_counter()
+        joint_show.show(scene, "joint", j.name)
+        click = (time.perf_counter() - t0) * 1000.0
+        held = joint_show._held()
+        parts = len(held["main"]) + len(held["riders"])
+        times = []
+        for _ in range(5):
+            t0 = time.perf_counter()
+            joint_show._arrow()
+            joint_show.hidden_count(scene, j)
+            joint_show._held()
+            times.append((time.perf_counter() - t0) * 1000.0)
+        t0 = time.perf_counter()
+        joint_show.merged_points(j.motion, held["main"])
+        merge = (time.perf_counter() - t0) * 1000.0
+    finally:
+        joint_show.clear()
+    redraw = sum(times[1:]) / len(times[1:])
+    ctx.metric("parts it moves", parts, "")
+    ctx.metric("click to overlay", click, "ms")
+    ctx.metric("per redraw", redraw, "ms")
+    ctx.metric("merged picture, once", merge, "ms")
+    return f"{parts} parts: overlay ready in {click:.0f} ms, {redraw:.1f} ms per redraw (merged picture {merge:.0f} ms, once)"
+
+
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),
              what="Check for clashes on the 10 s animation: the crane slews over the roof, the hook goes down, the "
                   "doors open",
