@@ -5,6 +5,25 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.322 – 2 Dec 2026 – The render queue says what it is doing (task 0445)
+
+- **Adding a job says where it went**, in the window you clicked in: "Added to 7 Render queue – 2 jobs before it".
+  The new row is selected at once, also in the Make window.
+- **A second click adds no copy:** Render animation, Time test or a saved scene clicked again while it still waits or
+  renders says "Already in the queue (place 2)". **All scenes** pressed twice leaves out the scenes already waiting.
+- **No "Error" for a running queue:** Start queue (also Make > Queue) while it runs says "The queue is running – 3
+  jobs left".
+- **Every row says what it renders and how far it is:** "Draft 540p · 23 % · 6 min", "Final 1080p · 2nd". Click a
+  job: its whole size ("Draft · 960 × 540") and, while it waits, "Waiting behind 1 picture – the one rendering now has
+  about 6 min left".
+- **A video can wait for the night:** with a later start set (e.g. 22:00), Render animation and Time test ask "Render
+  this video now" or "With the others at 22:00". 7 Render queue has a new **Animation '…'** button that adds the
+  animation without starting it.
+- **Start now** says that the set start time is dropped (tooltip and message). **Stop after this frame** shows
+  "Stopping after this frame…" until it has stopped.
+- **−** removes a waiting job also after **Stop now** (it came back before). The − button has its own tooltip.
+- The queue's progress now moves by itself in the Make window too (it waited for a mouse move).
+
 ## 0.2.321 – 2 Dec 2026 – Drums: layers ride over each other, wire eases into the groove (task 0409)
 
 - **Drum layers lie as on a real drum.** Each layer now lies in the grooves the layer below leaves and **rides up over

@@ -6436,7 +6436,7 @@ def queue_time_test(ctx):
     return job.message
 
 
-@line("queue.words", "The render queue says what it is doing", "0.2.311", requires=("import.crane",),
+@line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
       what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
            "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")
 def queue_words(ctx):
