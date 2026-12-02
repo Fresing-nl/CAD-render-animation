@@ -119,14 +119,54 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 2 Dec 2026.
 
 **What changed:**
+- **B2 row 8 – fixed (automatic, not a button):** a new Format / Orientation / Custom size moves the active camera
+  along its own view until the whole model fits (`cameras.keep_in_view`, called from `props._output_changed`). Why
+  automatic: the tester only pressed Render after the format change; a button would be one more thing to find. Only
+  when the whole model was in the picture before (a close-up on purpose stays), never for the animation camera, a
+  camera with keys, a parent or a constraint, and never while a saved scene's Use puts back its own camera and size
+  (`cameras.hold_still`). A camera the app fitted and nobody moved since follows every later shape (typing a Custom
+  width before its height made a 64 x 1080 picture for a moment; found by `test_studio_cameras.py`).
+- **B2 row 10 – fixed (hint + one click):** when the active camera is further from the model than Visibility, the
+  visibility line in Weather & time turns into a warning with **Clear the air** (tooltip: "The air hides what is
+  further than 1.5 km: camera 'Park overview' is 2.1–4.8 km from the model, so all of it fades into grey"). The
+  button sets Visibility to 1.25 x the far side and thins the sea mist by the same share. The preset itself is not
+  changed (a mist that hides is sometimes wanted). Plain words: start-scene notes say "Visibility 15 km → 1.5 km",
+  never "1.5e+04" (`states.distance_words`).
+- **B2 row 11 – fixed (P10 not picked, Use still sets everything):** the box under Saved scenes adds "Picture:
+  Presentation 16:9, HD (1080p), Final" and "Background, weather: Quayside · Grey sea, 13:00"; the hint above the
+  list says Use sets all of it.
+- **B6 row 2 – fixed:** Build compares and names the start scene's background, light and sky too ("Background Vessel
+  deck → Quayside"); the box with **Save into start scene** shows under the Light look buttons and under Background;
+  saving keeps the whole look together (background colour, light, sky, turn, strength, sun height, exposure, floor).
+- **B4 row 19 – fixed:** one name per preset (Grey sea, Sea mist, Thunderstorm, Snow, Hot and calm – the same under
+  the buttons, in the lists, in a step's name); the big picture of the weather in use is a button (Blender's picture
+  view: click it, every preset as a picture, click one = the preset button's operator with its undo step); the
+  Change-in-a-video box names overlapping changes ("Thunderstorm 2–7 s and Hail / sleet 6–11 s – they blend while
+  both run"). Blender draws pictures in ordinary buttons at 16 px (CLAUDE.md), so the small grid of pictures became
+  one big clickable picture + name buttons.
+- **B6 row 15 (part) – fixed:** "1 weather change" (`plural`).
+- Guide (5 Scene & Render: image size, saved scenes, start scene, weather presets, visibility, change in a video) and
+  its three pictures; function list `changed=` on scene.shapes, scene.save, scene.weather_presets,
+  animation.weather_change, scene.sea_mist, scene.start_scene_save; PC-check line `scene.format_fit` (Full); tour
+  stops start_scene / wx_mist / wx_heat say the new names (weather set re-recorded).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane): `tests/test_scene_format_fit.py` – 13 tests, all failed on
+`main`'s code (12; the custom-size one came later) and pass here: social story, close-up / saved scene, custom size
+typed in two steps, mist far / near camera, plain visibility words, Use words, Build names background + light, Save
+into start scene keeps them, one name per preset, the picture is a button, overlaps, singular. Also green locally:
+test_weather*.py (round2 adjusted: no SHORT any more), test_sea_after_build, test_fixes_0120, test_vessel_work,
+test_studio_cameras, test_outputs_format, test_render_view, test_functions, test_user_guide, test_places,
+test_tour_versions (300+ tests).
 
-**Runs:**
+**Runs:** (filled in below)
 
-**Owner's check:**
+**Owner's check:** on your PC, demo project > 5 Scene & Render > Image size > Format = Social story 9:16: the whole
+ship stays in the view's camera frame. Weather & time > Sea mist with the camera "Park overview": the Visibility line
+says "Mist, 1.5 km" with a warning and **Clear the air**; click it and render Draft – the park shows through thin
+mist. Saved scenes: the box under the list says Picture and Background, weather.
 
-**Open points:**
+**Open points:** P10 (should Use set the picture at all) still the owner's pick. The tour has no stop for the format
+fit (the PC-check line covers it). The private vessel demo kit is not touched by this change.
