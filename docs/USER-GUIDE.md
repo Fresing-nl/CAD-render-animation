@@ -6277,6 +6277,11 @@ One button makes a first complete film from what your project already has. Open 
   before the take-apart. 0 shows none.
 - **Title card**, **End card** and **Captions** use the brand kit (6 Animation > Brand kit & logo). **Title** empty: the project's name.
 
+The new video takes the **music**, the **logo** (corner and size), the subtitle and the picture framing from the animation
+you were working on (the one selected in the animation list), so you do not set them again. The line under the button gives
+the whole length, cards included, for example "31 s with title and end card". Pressing the button again keeps the Product
+video's own choices.
+
 The video is a new animation called **Product video**: a turn round the machine, the motions, the subassembly taken
 apart and put together again (an Assembly sequence) and two close-ups. The close-ups come from your first two saved
 cameras that show part of the machine close (a view of the whole machine, such as the one the import makes, does not
