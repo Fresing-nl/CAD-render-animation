@@ -4897,8 +4897,8 @@ def _check_painted(scene):
     return f"{len(st.rows)} colours ({paint} paint, {bare} material), {painted_parts} painted parts"
 
 
-@tour_set("leave_out", "Import options, simple bolts", "test_crane_a.step", added="0.2.311",
-          changed="0.2.311")
+@tour_set("leave_out", "Import options, simple bolts", "test_crane_a.step", added="0.2.316",
+          changed="0.2.316")
 def build_leave_out(b: Build):
     """Task 0342: the crane updated with the import settings' options – Bolts, nuts, washers: Simple, and the hydraulic
     cylinder's sub-assembly unticked – as Update to new revision… with the window would."""
@@ -5684,7 +5684,7 @@ stop("leave_out", LOOK, "leave_out", "Import options: simple bolts",
      "under More options – it is not there. The update report in 1 Import lists it under Left out; another update with "
      "it ticked brings it back as new.",
      where="1 Import: Import STEP… / Update to new revision… → Import settings (Part size, Bolts, nuts, washers, More "
-           "options)", since="0.2.311", check=_check_leave_out)
+           "options)", since="0.2.316", check=_check_leave_out)
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom.",

@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.316 – 2 Dec 2026 – Import settings: leave out small parts, bolts and sub-assemblies (task 0342)
+
+- **Import settings: leave out what a big model does not need (task 0342).** The import settings window (after you
+  pick or drop a STEP file) has new rows, each starting at "everything as it is":
+  - **Part size**: All parts, or leave out parts smaller than 5, 10 or 25 mm, or a number of your own. When the file
+    is in the import cache already, the window says at once how many parts that leaves out.
+  - **Bolts, nuts, washers** (found by their names): **Include**, **Simple** – a plain head and shank, a hex nut, a flat
+    washer: on the 11,000-part Stress model their triangles went from 0.84 M to 0.26 M – or **Leave out**.
+  - **More options**: **Sub-assemblies to include** – **Choose…** shows every sub-assembly with a tick box; an
+    unticked one is not imported – and **Put the model on the floor, centred** (on for the first model of a project).
+  - **Use these next time without asking**: your choices become your defaults and the window is skipped; **Settings >
+    General > Ask for import settings at each import** brings it back.
+- What is left out is **not read or meshed** and is listed in the **import report** in 1 Import by reason. The choices
+  are stored with the model: **Update to new revision…** / **Import again** with other choices bring left-out parts back
+  as **new**, never as missing.
+
 ## 0.2.315 – 2 Dec 2026 – Your own keys hold through more changes (task 0422)
 
 - **Your own keys stay after more changes.** A key you changed or added in the Graph Editor now stays when you

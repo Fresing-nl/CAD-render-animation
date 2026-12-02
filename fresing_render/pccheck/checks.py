@@ -424,7 +424,7 @@ def import_settings(ctx):
 
 
 @line("import.leave_out", "Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor",
-      "0.2.311",
+      "0.2.316",
       what="The test crane: the import window's quick scan gives its sub-assemblies and bolts; imported with parts "
            "under 260 mm and the bolts left out, they are not in the project and the import report lists them; a model "
            "update with every part brings them back as new, none missing; imported again with Simple bolts and On the "
