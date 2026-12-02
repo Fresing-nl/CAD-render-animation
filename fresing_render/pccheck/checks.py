@@ -6259,6 +6259,46 @@ def queue_time_test(ctx):
     return job.message
 
 
+@line("queue.words", "The render queue says what it is doing", "0.2.312", requires=("import.crane",),
+      what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
+           "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")
+def queue_words(ctx):
+    import bpy
+
+    from ..blender import queue, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    j = _boom_joint(scene)
+    a = _short_animation(scene, "PC check words", j.name, seconds=1.0, quality="draft")
+    s.queue.clear()
+    _check(bpy.ops.fresing.queue_add(kind="TEST", name=a.name, start=False) == {"FINISHED"}, "Time test was not added")
+    _check("Added to 7 Render queue" in s.last_message, f"no word where the job went: {s.last_message}")
+    bpy.ops.fresing.queue_add(kind="TEST", name=a.name, start=False)
+    _check(len(s.queue) == 1, f"a second click added a copy ({len(s.queue)} jobs)")
+    _check(s.last_message.startswith("Already in the queue (place 1)"), f"the second click said: {s.last_message}")
+    row = queue.row_words(scene, s.queue[0])
+    _check(row.endswith("p · next"), f"the row does not name its size and place: {row}")
+    _check(" × " in queue.job_facts(scene, s.queue[0]), "the box does not name the size")
+    for name in ("PC check A", "PC check B"):
+        states.save_shot(scene, name)
+    bpy.ops.fresing.queue_add(kind="ALL_SHOTS")
+    n = len(s.queue)
+    bpy.ops.fresing.queue_add(kind="ALL_SHOTS")
+    _check(len(s.queue) == n, "All scenes pressed twice added the scenes twice")
+    try:
+        _check(bpy.ops.fresing.queue_start_later(seconds=3600) == {"FINISHED"}, "Start later did not take")
+        bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name, start=True, when="LATER")
+        _check(not queue.is_running(scene) and queue.delay_pending(), "the video did not wait for the later start")
+        _check("starts with the others at" in s.last_message, f"no word about the later start: {s.last_message}")
+    finally:
+        queue.cancel_delay()
+    s.queue_index = len(s.queue) - 1
+    bpy.ops.fresing.queue_remove()
+    queue.sync(scene)
+    _check(len(s.queue) == n, "− did not take the job out")
+    return f"{len(s.queue)} jobs, row: {row}"
+
+
 @line("app.layout", "The Fresing panel always comes back (layout on open, Live preview kept, header button)", "0.2.150",
       what="Checks the header button, the operator that shows the Fresing panel and the stored Live preview choice")
 def app_layout(ctx):
