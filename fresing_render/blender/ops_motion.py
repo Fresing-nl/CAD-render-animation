@@ -1155,8 +1155,10 @@ class FRESING_OT_anim_build(bpy.types.Operator):
         for w in info["warnings"]:
             self.report({"WARNING"}, w)
         kept = context.scene.get(animation.KEPT)
+        gone = [w for w in info["warnings"] if w.startswith(animation.LOST_LINE)]   # hunt 10 row 25: said here too
         context.scene.fresing.last_message = (f"'{a.name}': {info['seconds']:.1f} s, {info['frames']} frames"
-                                              + (f" · your own keys of {kept} kept" if kept else ""))
+                                              + (f" · your own keys of {kept} kept" if kept else "")
+                                              + "".join(f" · {w}" for w in gone))
         if self.play and context.screen is not None and not context.screen.is_animation_playing:
             bpy.ops.screen.animation_play()
         return {"FINISHED"}
@@ -1196,10 +1198,10 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
 
 
 class FRESING_OT_anim_graph(bpy.types.Operator):
-    """Shows the built keys in the Graph Editor to change them by hand: those of the joints that move the selected
-    parts (every built joint when none is selected). The keys sit on each joint's hidden helper, which this shows and
-    selects. The next Build of this animation keeps your change while its steps stay the same; Stop animation lets
-    it go"""
+    """Opens the Graph Editor over the whole window with the built keys, to change them by hand: those of the joints
+    that move the selected parts are selected (every built joint when none is selected; the camera's when the
+    animation moves no joint). Esc goes back. The next Build of this animation keeps your change, also when a step
+    gets another time; Stop animation lets it go"""
 
     bl_idname = "fresing.anim_graph"
     bl_label = "Edit keys in the Graph Editor"
@@ -1215,16 +1217,19 @@ class FRESING_OT_anim_graph(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         motions = animation.graph_targets(scene, context.selected_objects)
-        if not motions:
-            self.report({"WARNING"}, "This animation moves no joint: its keys are on the parts and the camera")
+        targets = motions or animation.graph_cameras(scene)      # 0455 row 14: a camera-only animation too
+        if not targets:
+            self.report({"WARNING"}, "This animation has no keys of its own to change: it only shows and hides parts")
             return {"CANCELLED"}
-        animation.show_for_graph(scene, motions)
+        animation.show_for_graph(scene, targets)
         area = _graph_area(context)
         if area is not None:
             for space in area.spaces:
                 if space.type == "GRAPH_EDITOR":
-                    space.dopesheet.show_only_selected = True
-                    space.dopesheet.show_hidden = True
+                    space.dopesheet.show_only_selected = False   # 0455 row 14: the keys show at once
+                    space.dopesheet.show_hidden = True           # (they sit on hidden helpers)
+            area = _maximise(context, area)                      # hunt 10 row 11: a size to work with
+        if area is not None:
             region = next((r for r in area.regions if r.type == "WINDOW"), None)
             if region is not None:
                 try:
@@ -1232,14 +1237,20 @@ class FRESING_OT_anim_graph(bpy.types.Operator):
                         bpy.ops.graph.view_all()
                 except RuntimeError:
                     pass
-        names = ", ".join(j.name for j in scene.fresing.joints if j.motion in motions)
-        where = "in the Graph Editor" if area is not None else "in a Graph Editor (any editor's type menu)"
+        names = ", ".join([j.name for j in scene.fresing.joints if j.motion in targets]
+                          + [ob.name for ob in targets if ob.type == "CAMERA"])
+        where = ("in the Graph Editor (Esc or Back to Previous at the top goes back)" if area is not None
+                 else "in a Graph Editor (any editor's type menu)")
         self.report({"INFO"}, f"The keys of {names} are {where}. Drag a key, then Space plays it")
         return {"FINISHED"}
 
 
+_TURNED = [False]                  # the timeline strip was turned into the Graph Editor: Esc turns it back
+
+
 def _graph_area(context):
-    """A Graph Editor of this window, else the timeline turned into one (it comes back with its editor-type menu)."""
+    """A Graph Editor of this window, else the timeline turned into one (it comes back with its editor-type menu, or
+    Esc in the maximised editor)."""
     screen = context.screen
     if screen is None:
         return None
@@ -1250,14 +1261,82 @@ def _graph_area(context):
     for a in areas:
         if a.type == "DOPESHEET_EDITOR":
             a.ui_type = "FCURVES"
+            _TURNED[0] = True
             return a
     return None
 
 
+def _maximise(context, area):
+    """The Graph Editor over the whole window (hunt 10 row 11: the timeline strip left ~25 px for the curves). Returns
+    the area that shows it (maximising makes a new one), or ``area`` when it cannot."""
+    screen = context.screen
+    if screen is None or screen.show_fullscreen or bpy.app.background:
+        return area
+    try:
+        with context.temp_override(area=area):
+            bpy.ops.screen.screen_full_area()
+    except RuntimeError as exc:
+        print("Fresing Render: Graph Editor not maximised:", exc)
+        return area
+    win = context.window
+    screen = win.screen if win is not None else None
+    return next((a for a in (screen.areas if screen is not None else ()) if a.type == "GRAPH_EDITOR"), area)
+
+
+class FRESING_OT_graph_back(bpy.types.Operator):
+    """Back to the window as it was: the maximised Graph Editor (Edit keys in the Graph Editor) goes back to its
+    place, the timeline strip it came from is a timeline again"""
+
+    bl_idname = "fresing.graph_back"
+    bl_label = "Back"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        sc = context.screen
+        return sc is not None and sc.show_fullscreen and context.area is not None and \
+            context.area.type == "GRAPH_EDITOR"
+
+    def execute(self, context):
+        try:
+            bpy.ops.screen.back_to_previous()
+        except RuntimeError:
+            return {"CANCELLED"}
+        win = context.window
+        if _TURNED[0] and win is not None:
+            _TURNED[0] = False
+            for a in win.screen.areas:
+                if a.type == "GRAPH_EDITOR" and a.height < 300:
+                    a.ui_type = "TIMELINE"
+        return {"FINISHED"}
+
+
+_KEYMAPS: list = []
+
+
+def register() -> None:
+    """Esc in the maximised Graph Editor goes back (hunt 10 row 11)."""
+    wm = bpy.context.window_manager
+    kc = wm.keyconfigs.addon if wm is not None else None
+    if kc is None:
+        return
+    km = kc.keymaps.new(name="Graph Editor", space_type="GRAPH_EDITOR")
+    _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_graph_back.bl_idname, "ESC", "PRESS")))
+
+
+def unregister() -> None:
+    for km, kmi in _KEYMAPS:
+        try:
+            km.keymap_items.remove(kmi)
+        except (RuntimeError, ReferenceError):
+            pass
+    _KEYMAPS.clear()
+
+
 class FRESING_OT_anim_clear(bpy.types.Operator):
     """Stops the built animation and clears it: the model goes back as it was before Build & play, and the joints
-    can be moved by hand again. Keys you changed by hand (Graph Editor, Dope Sheet) go too. Build & play (top left)
-    builds it again"""
+    can be moved by hand again. The keys you changed by hand in this animation (Graph Editor, Dope Sheet) go too;
+    other animations keep theirs. Build & play (top left) builds it again"""
 
     bl_idname = "fresing.anim_clear"
     bl_label = "Stop animation"
@@ -1282,6 +1361,63 @@ class FRESING_OT_anim_clear(bpy.types.Operator):
             bpy.ops.screen.animation_cancel(restore_frame=False)
         animation.clear_keys(context.scene, forget=True)      # the one action that lets your key changes go
         context.scene.frame_set(1)
+        return {"FINISHED"}
+
+
+class FRESING_OT_anim_forget(bpy.types.Operator):
+    """Lets go of the keys you changed by hand in this animation (Graph Editor, Dope Sheet): its next Build & play
+    makes every key from the steps again. Other animations keep theirs"""
+
+    bl_idname = "fresing.anim_forget"
+    bl_label = "Forget"
+    bl_options = {"REGISTER", "UNDO"}
+
+    name: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        text = " ".join(cls.__doc__.split())
+        try:
+            kept = animation.kept_edits(context.scene, properties.name)
+            if kept:
+                text = f"Lets go of your own keys of {', '.join(kept)} in '{properties.name}'" + text[text.index(
+                    " (Graph Editor"):]
+        except Exception:  # noqa: BLE001 - a tooltip never fails
+            pass
+        return text
+
+    def execute(self, context):
+        kept = animation.kept_edits(context.scene, self.name)
+        if not kept:
+            return {"CANCELLED"}
+        animation.forget_edits(context.scene, self.name)
+        context.scene.fresing.last_message = f"'{self.name}': your own keys of {', '.join(kept)} are let go"
+        self.report({"INFO"}, context.scene.fresing.last_message)
+        return {"FINISHED"}
+
+
+class FRESING_OT_anim_value_note(bpy.types.Operator):
+    """While an animation is built, its keys set where the joints are: the value shows here greyed"""
+
+    bl_idname = "fresing.anim_value_note"
+    bl_label = "Keys come from the steps"
+    bl_options = {"INTERNAL"}
+
+    joint: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        try:
+            built = context.scene.fresing.anim_baked
+        except AttributeError:
+            built = ""
+        return (f"'{properties.joint}': while '{built}' is built, its keys set where this joint is (they come from "
+                f"the steps). To move it by hand: Stop animation (the X in 6 Animation, or the button at the top of "
+                f"4 Motion). To change the motion: the step in 6 Animation, or Edit keys in the Graph Editor")
+
+    def execute(self, context):
+        self.report({"INFO"}, f"'{self.joint}': keys come from the steps while the animation is built. Stop "
+                              "animation to move it by hand")
         return {"FINISHED"}
 
 
@@ -1629,7 +1765,8 @@ CLASSES = (
     FRESING_OT_shot_save, FRESING_OT_shot_apply, FRESING_OT_shot_update, FRESING_OT_shot_remove,
     FRESING_OT_anim_add, FRESING_OT_anim_remove, FRESING_OT_block_add, FRESING_OT_block_remove,
     FRESING_OT_block_move, FRESING_OT_block_duplicate, FRESING_OT_block_target, FRESING_OT_anim_build,
-    FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear,
+    FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear, FRESING_OT_anim_forget,
+    FRESING_OT_anim_value_note, FRESING_OT_graph_back,
     FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_queue_remove,
     FRESING_OT_queue_start_later, FRESING_OT_queue_start_cancel, FRESING_OT_queue_start_now,
     FRESING_OT_queue_open, FRESING_OT_queue_log, FRESING_OT_open_file, FRESING_OT_show_in_folder,

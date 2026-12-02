@@ -429,3 +429,157 @@ def merge(rows: list[Row], stored: dict) -> tuple[list[Row], list[str]]:
             continue
         row.choice, row.look = hit[0] or "", hit[1] or ""
     return rows, new
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0342: part size, bolts / nuts / washers, sub-assemblies, floor – what is left out, in plain data
+# ---------------------------------------------------------------------------------------------------------------------
+
+SIZE_PRESETS = (5.0, 10.0, 25.0)        # mm: "Leave out parts smaller than …"
+FASTENERS_INCLUDE, FASTENERS_SIMPLE, FASTENERS_LEAVE = "INCLUDE", "SIMPLE", "LEAVE"
+FASTENER_CHOICES = (FASTENERS_INCLUDE, FASTENERS_SIMPLE, FASTENERS_LEAVE)
+REASONS = ("subassembly", "fasteners", "size", "welds")
+REASON_WORDS = {"subassembly": "in sub-assemblies you unticked", "fasteners": "bolts, nuts and washers",
+                "size": "smaller than {mm} mm", "welds": "weld bodies (Welds off)"}
+
+
+def reason_text(reason: str, n: int, min_mm: float = 0.0) -> str:
+    """"4876 bolts, nuts and washers", "12 parts smaller than 10 mm" … – a report line's start."""
+    from .words import plural
+    if reason == "fasteners":
+        return plural(n, "bolt, nut or washer", "bolts, nuts and washers")
+    if reason == "welds":
+        return plural(n, "weld body", "weld bodies") + " (Welds off)"
+    return f"{plural(n, 'part')} {REASON_WORDS.get(reason, reason).format(mm=_mm(min_mm))}"
+
+
+def leave_options(min_mm: float = 0.0, fasteners: str = FASTENERS_INCLUDE, skip=()) -> dict:
+    """The leave-out record the STEP reader takes (``step_reader.leave_options`` keeps the same form): the defaults
+    leave nothing out and give {} – the import is exactly as before."""
+    out: dict = {}
+    try:
+        mm = float(min_mm or 0.0)
+    except (TypeError, ValueError):
+        mm = 0.0
+    if mm > 0 and mm == mm and mm != float("inf"):
+        out["min_mm"] = round(mm, 3)
+    f = (fasteners or "").upper()
+    if f == FASTENERS_SIMPLE:
+        out["fasteners"] = "simple"
+    elif f == FASTENERS_LEAVE:
+        out["fasteners"] = "leave"
+    if isinstance(skip, str):                 # one uid, not a bag of letters
+        skip = (skip,)
+    skip = sorted({str(u) for u in (skip or ()) if u})
+    if skip:
+        out["skip"] = skip
+    return out
+
+
+def fastener_copies(scan: dict) -> int:
+    """Placed bolts, nuts, washers … in a scan (``step_meta.scan``), found by their names."""
+    from . import fasteners
+    n = 0
+    seen: dict = {}
+    for p in scan.get("parts") or []:
+        name = p.get("name") or ""
+        if name not in seen:
+            try:
+                seen[name] = fasteners.parse(name) is not None
+            except Exception:  # noqa: BLE001 – an odd name is no fastener
+                seen[name] = False
+        if seen[name]:
+            n += int(p.get("copies") or p.get("count") or 1)
+    return n
+
+
+def sizes_from_tree(info: dict) -> list | None:
+    """Every placed part's size (its own box's largest side, mm) from a stored import's ``tree.json`` – the parts it
+    left out by their size too; None when the store cannot tell (a part without a box, sub-assemblies or fasteners
+    left out: those parts were never measured)."""
+    meshes = info.get("meshes") or []
+    sizes = []
+    for n in info.get("nodes") or []:
+        if n.get("kind") != "part":
+            continue
+        mid = n.get("mesh", -1)
+        box = meshes[mid].get("bbox") if isinstance(mid, int) and 0 <= mid < len(meshes) else None
+        if not box:
+            return None
+        sizes.append(1000.0 * max(float(box[1][k]) - float(box[0][k]) for k in range(3)))
+    for row in info.get("left_out") or []:
+        if row.get("reason") != "size":
+            return None                     # left out for another reason: their sizes are not known
+        sizes.append(float(row.get("size_mm") or 0.0))
+    return sizes
+
+
+def count_smaller(sizes, min_mm: float) -> int:
+    """How many parts are smaller than ``min_mm`` (a box read from a coarse mesh is a hair smaller than the shape's:
+    the reader's own box decides at the import, so this is "about")."""
+    return sum(1 for s in sizes if s < min_mm)
+
+
+def tree_left(rows: list, ticked) -> int:
+    """Placed parts left out by the unticked rows of a sub-assembly tree (``step_meta.assembly_tree`` rows: [uid,
+    name, depth, parts, parent]); a row under an unticked one counts with it, once."""
+    ticked = list(ticked)
+    n = 0
+    out = [False] * len(rows)
+    for i, row in enumerate(rows):
+        parent = row[4]
+        out[i] = (0 <= parent < len(rows) and out[parent]) or not ticked[i]
+        if out[i] and not (0 <= parent < len(rows) and out[parent]):
+            n += int(row[3])
+    return n
+
+
+def summary(left_out: list, min_mm: float = 0.0, welds: int = 0) -> list:
+    """The import report's lines for what was left out: [(reason, count, words, names)] in ``REASONS`` order; names =
+    "M12 nut ×40, M12 washer ×80, …" (most first, a few)."""
+    from collections import Counter
+    by: dict = {}
+    for row in left_out or []:
+        by.setdefault(row.get("reason") or "subassembly", []).append(row.get("name") or "")
+    out = []
+    for reason in REASONS:
+        if reason == "welds":
+            if welds:
+                out.append((reason, int(welds), REASON_WORDS[reason], ""))
+            continue
+        names = by.get(reason)
+        if not names:
+            continue
+        common = Counter(names).most_common()
+        text = ", ".join(f"{nm} ×{k}" if k > 1 else nm for nm, k in common[:6]) + (" …" if len(common) > 6 else "")
+        words = REASON_WORDS[reason].format(mm=_mm(min_mm))
+        out.append((reason, len(names), words, text))
+    return out
+
+
+def _mm(v: float) -> str:
+    return f"{v:g}"
+
+
+def left_out_uids(info: dict) -> set:
+    """The uids a stored import left out (``tree.json``'s ``left_out``)."""
+    return {row.get("uid", "") for row in info.get("left_out") or [] if row.get("uid")}
+
+
+def clean_saved(data) -> dict:
+    """The choices "Use these next time without asking" keeps (Settings), in one form; nothing per file (no colour
+    rows, no sub-assemblies)."""
+    data = data if isinstance(data, dict) else {}
+    out = {"finish": data.get("finish") if data.get("finish") in (FINISH_PAINT, FINISH_MATERIAL) else FINISH_PAINT,
+           "paint_look": data.get("paint_look") if data.get("paint_look") in PAINT_LOOKS else DEFAULT_PAINT_LOOK,
+           "welds": bool(data.get("welds", True)),
+           "quality": data.get("quality") if data.get("quality") in ("draft", "normal", "fine") else "normal",
+           "up_axis": data.get("up_axis") if data.get("up_axis") in ("Z", "Y") else "Z",
+           "fasteners": data.get("fasteners") if data.get("fasteners") in FASTENER_CHOICES else FASTENERS_INCLUDE,
+           "floor": bool(data.get("floor", True))}
+    try:
+        mm = float(data.get("min_mm") or 0.0)
+    except (TypeError, ValueError):
+        mm = 0.0
+    out["min_mm"] = mm if 0 < mm < 1e6 else 0.0
+    return out

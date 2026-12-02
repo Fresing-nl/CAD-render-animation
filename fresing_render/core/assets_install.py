@@ -11,7 +11,7 @@ never touches it, the uninstaller takes it (own files a user put in it are asked
 tested with, copied from the pin ``installer/assets_pin.json`` by ``tools/build_release.py``::
 
     {"format": "fresing-assets-listing", "version": "1.0.0", "file": "FresingAssets-1.0.0.zip",
-     "url": "https://github.com/smholte/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
+     "url": "https://github.com/Fresing-nl/CAD-render-animation/releases/download/assets-1.0.0/FresingAssets-1.0.0.zip",
      "sha256": "…", "bytes": 251234567, "app_min": "0.2.300", "licence_id": "fresing-assets-1.0",
      "changes": "New paints and coatings"}
 
@@ -36,6 +36,7 @@ import sys
 import zipfile
 
 from . import assets_pack as ap
+from .repo import REPO as _REPO                         # task 0384
 
 LISTING = "assets.json"
 LISTING_FORMAT = "fresing-assets-listing"
@@ -142,7 +143,7 @@ def write_zip(root: str, zip_path: str) -> str:
 
 
 def pin_for(zip_path: str, version: str, app_min: str = "0.0.1", changes: str = "Test pack",
-            repo: str = "smholte/CAD-render-animation") -> dict:
+            repo: str = _REPO) -> dict:
     """A pin for a pack zip (the form of ``installer/assets_pin.json``; tests and the PC check)."""
     import hashlib
     h = hashlib.sha256()

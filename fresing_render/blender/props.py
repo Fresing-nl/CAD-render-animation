@@ -425,6 +425,20 @@ class FRImportSettings(bpy.types.PropertyGroup):
                         description="On: weld beads in the file become welds. Off: they are left out, as welds and as "
                                     "parts")
     rows: CollectionProperty(type=FRImportColour)
+    # task 0342: what the import left out or made simple (a model update and Import again take them over)
+    min_mm: FloatProperty(name="Leave out parts smaller than", default=0.0, min=0.0, unit="NONE",
+                          description="Parts whose largest side is shorter than this many mm were left out at the import "
+                                      "(0: every part came in)")
+    fasteners: EnumProperty(
+        name="Bolts, nuts, washers", default="INCLUDE",
+        items=[("INCLUDE", "Include", "Bolts, nuts and washers came in as they are in the CAD file", 0),
+               ("SIMPLE", "Simple", "Bolts, nuts and washers came in as a light plain shape", 1),
+               ("LEAVE", "Leave out", "Bolts, nuts and washers were left out", 2)],
+        description="How the import took bolts, nuts and washers (found by their names)")
+    skip: StringProperty(name="Sub-assemblies left out",
+                         description="The sub-assemblies unticked at the import (a list of their IDs)")
+    floor: BoolProperty(name="On the floor, centred", default=False,
+                        description="The model was put on the floor and centred when it was imported")
 
 
 class FRPersonSettings(bpy.types.PropertyGroup):
@@ -1408,6 +1422,12 @@ class FRLeadMotion(bpy.types.PropertyGroup):
 
 
 
+def _anim_block_timing(self, context):
+    """Task 0422 (0456 row 4): a step's start, length or motion changed – the built animation is out of date."""
+    from . import animation
+    animation.timing_changed(getattr(context, "scene", None), self)
+
+
 class FRAnimBlock(bpy.types.PropertyGroup):
     name: StringProperty(name="Label", description="Shown in the list and as a marker on the timeline. Empty: a "
                                                    "name made from the step")
@@ -1416,10 +1436,12 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                       "and the video")
     kind: EnumProperty(name="Type", default="JOINT", items=BLOCK_KINDS)
     start: FloatProperty(name="Start (s)", default=0.0, min=0.0, soft_max=120.0, step=10, precision=2,
+                         update=_anim_block_timing,
                          description="When this step starts, in seconds from the beginning of the video")
     duration: FloatProperty(name="Duration (s)", default=2.0, min=0.0, soft_max=60.0, step=10, precision=2,
+                            update=_anim_block_timing,
                             description="How long this step takes, in seconds")
-    easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH",
+    easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", update=_anim_block_timing,
                          description="How the motion starts and stops: smooth (slow start and stop), constant "
                                      "speed, slow start or slow stop")
     joint: StringProperty(name="Joint", description="The joint this step moves (made in 4 Motion)")
@@ -5355,6 +5377,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     report_missing: CollectionProperty(type=FRReportLine)
     report_notes: CollectionProperty(type=FRReportLine)
     report_title: StringProperty()
+    report_left: CollectionProperty(type=FRReportLine)      # task 0342: what the import settings left out
 
     # ---- milling (task 0027) ----
     milling: PointerProperty(type=FRMilling)

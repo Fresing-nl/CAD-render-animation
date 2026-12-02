@@ -195,6 +195,7 @@ def press_next(expect):
         path = shot("_next")
         pt = blue_button(path)
         S["pt"] = pt
+        S.setdefault("pts", []).append((values().step, pt))       # task 0448: Next keeps its place
         if pt is None:
             check(f"the blue button is found (towards {expect})", False)
             return 0.3
@@ -280,6 +281,10 @@ def s_work():
     check("one tick: its workspace", one == cnc, one)
     check("two ticks: All functions", two == "All functions", two)
     check("back to one tick", p.default_workspace == cnc, p.default_workspace)
+    ws = mod("blender.workspaces")
+    scene = bpy.context.window_manager.windows[0].scene
+    check("task 0448: the open, untouched start project follows the ticks (one tick: its workspace)",
+          ws.name_of(scene) == cnc, ws.name_of(scene))
     redraw()
     return 1.0
 
@@ -288,6 +293,24 @@ def s_work():
 def s_shot_work():
     crop_page(shot("02_work"), "first_setup_work")
     return 0.3
+
+
+@step
+def s_tick_still():                         # task 0448 (0441 row 18): a tick does not move Next
+    S["before_tick"] = blue_button(shot("_tick0"))
+    values().work_product = True
+    redraw()
+    return 0.8
+
+
+@step
+def s_tick_still2():
+    after = blue_button(shot("_tick1"))
+    values().work_product = False
+    check("task 0448: Next stays where it was when a box is ticked", after is not None and
+          after == S["before_tick"], f"{S['before_tick']} -> {after}")
+    redraw()
+    return 0.8
 
 
 press_next("pc")
@@ -393,6 +416,10 @@ press_next("closed")
 
 @step
 def s_done():
+    pts = S.get("pts", [])
+    check("task 0448: Next / Close stand at the same place on every step",
+          len(pts) >= 6 and all(pt is not None and abs(pt[0] - pts[-1][1][0]) <= 3 and
+                                abs(pt[1] - pts[-1][1][1]) <= 3 for _s, pt in pts), pts)   # (3 px: the window settles)
     st = state()
     w = mod("blender.welcome")
     check("Close: the set-up is done", st["setup"]["state"] == "done", st["setup"])

@@ -147,9 +147,11 @@ def test_lebus_crossovers_on_every_layer_and_climbs_at_the_flanges():
         mine = path.layer == k
         assert (path.kind[mine] == S.CROSSOVER).sum() >= 2 * 3, k     # (at least 3 turns of 2 crossovers)
         assert (path.kind[mine] == S.PARALLEL).sum() >= 2 * 3, k
-    climbs = path.kind == S.CLIMB
-    a = path.a0[climbs]
+    climbs = np.flatnonzero(path.kind == S.CLIMB)
+    first = climbs[np.r_[True, np.diff(climbs) > 1]]      # (task 0409: a climb moves over into the first valley: it
+    a = path.a0[first]                                    # starts at the flange)
     assert np.all(np.isclose(a, s.a_lo + s.d / 2) | np.isclose(a, s.a_hi - s.d / 2))
+    climbs = path.kind == S.CLIMB
     assert sorted(set(path.layer[climbs].tolist())) == list(range(path.layer_count - 1))
 
 

@@ -141,6 +141,29 @@ def off_path(sc, luff) -> float:
     return float(to_line(c, exact(luff)).max())
 
 
+EASED = 0.25 * MM        # task 0409: a ring of the eased straight next to an arc lies at least this far off the seat
+
+
+def on_seat(d, seat, near=1.0 * MM):
+    """The rings on a wheel's seat: the run within ``near`` of it, less the rings at its two ends that already leave
+    the seat by more than ``EASED`` – the first rings of the straights, which ease into the groove (task 0409; before
+    it a straight was its two ends only, both on arcs, and 1 mm told the wheel's rings apart)."""
+    on = np.flatnonzero(d < seat + near)
+    if not len(on):
+        return np.zeros(len(d), dtype=bool)
+    runs = np.split(on, np.flatnonzero(np.diff(on) > 1) + 1)
+    out = np.zeros(len(d), dtype=bool)
+    for run in runs:
+        off = np.abs(d[run] - seat) > EASED
+        lo, hi = 0, len(run)
+        while lo < hi and off[lo]:
+            lo += 1
+        while hi > lo and off[hi - 1]:
+            hi -= 1
+        out[run[lo:hi]] = True
+    return out
+
+
 def arcs(sc, luff, skip=()):
     """Per wheel of the maker's numbers (but ``skip``): (name, the drawn ring middles on its circle, centre, seat
     radius)."""
@@ -151,7 +174,7 @@ def arcs(sc, luff, skip=()):
             continue
         centre, seat = np.array(w["axis_point"]) * MM, w["seat_radius"] * MM
         d = np.linalg.norm(c - centre, axis=1)
-        on = np.flatnonzero(d < seat + 1.0 * MM)
+        on = np.flatnonzero(on_seat(d, seat))
         assert len(on) >= 3 and np.all(np.diff(on) == 1), (name, on)
         out.append((name, on, centre, seat, d[on]))
     return out
@@ -465,7 +488,7 @@ def test_a_thicker_cable_lies_higher(rope):
     for name, w in N["contacts"].items():
         centre = np.array(w["axis_point"]) * MM
         d = np.linalg.norm(c - centre, axis=1)
-        on = d < w["seat_radius"] * MM + 9 * MM
+        on = on_seat(d, w["seat_radius"] * MM + 8 * MM)
         assert on.sum() >= 3 and np.abs(d[on] - (w["seat_radius"] * MM + 8 * MM)).max() < 0.5 * MM, name
     # a sheave turns with the cable's middle, which is further out now; a roller with the skin CAD drew
     s1, r1 = contact(sc, "SHEAVE 1"), contact(sc, "V ROLLER")
@@ -1082,12 +1105,14 @@ def check_straight_past(sc):
     c, radii = rings(it.part)
     assert np.isfinite(c).all() and np.abs(radii - 0.5 * it.diameter).max() < 1e-5
     c1 = np.array(N["contacts"]["SHEAVE 1"]["axis_point"]) * MM
-    on1 = np.flatnonzero(np.linalg.norm(c - c1, axis=1) < N["contacts"]["SHEAVE 1"]["seat_radius"] * MM + 1 * MM)
+    on1 = np.flatnonzero(on_seat(np.linalg.norm(c - c1, axis=1), N["contacts"]["SHEAVE 1"]["seat_radius"] * MM))
     between = c[on1[-1]:]
     assert np.linalg.norm(between[0] - a) < 0.3 * MM and np.linalg.norm(between[-1] - b) < 0.3 * MM
     assert to_line(between, np.array([a, b])).max() < 0.3 * MM
     step = np.linalg.norm(np.diff(between, axis=0), axis=1)
-    assert len(between) >= 6 and step.min() > 0.05 * step.max()            # the lifted wheels' points, spread along it
+    # the lifted wheels' points, spread along it: none on top of another (task 0409: was "every step more than 5 % of the
+    # longest" – the straights' eased points next to each wheel, all on this straight, lie e / EASE apart, ~1 cm)
+    assert len(between) >= 6 and step.min() > 1.0 * MM
     assert np.all(np.diff((between - a) @ (b - a)) > 0.0)                  # it never turns back
     co, att = drawn(it.part)
     assert np.abs(to_line(co, c) - 0.5 * it.diameter).max() < 0.4 * MM     # the tube's skin: no crease anywhere
@@ -1149,7 +1174,7 @@ def test_a_sheave_the_cable_lifts_off(lifting):
     m = np.array(contact(sc, "SHEAVE 2").carrier.matrix_world, dtype=float)
     centre = m[:3, :3] @ np.array(contact(sc, "SHEAVE 2").centre) + m[:3, 3]
     d = np.linalg.norm(c - centre, axis=1)
-    on = d < contact(sc, "SHEAVE 2").radius + 1 * MM
+    on = on_seat(d, contact(sc, "SHEAVE 2").radius)
     assert on.sum() >= 3 and np.abs(d[on] - contact(sc, "SHEAVE 2").radius).max() < 0.01 * MM
     for f in (lifted_at[0] + 1, (lifted_at[0] + lifted_at[-1]) // 2, lifted_at[-1] - 1):
         sc.frame_set(f)
@@ -1219,7 +1244,7 @@ def test_things_dragged_by_hand(rope, folder):
         assert paths._STATE["solves"] == solves, name
         c, _r = rings(cable(sc).part)
         d = np.linalg.norm(c - (np.array(want["axis_point"]) * MM + shift), axis=1)
-        on = d < want["seat_radius"] * MM + 1 * MM
+        on = on_seat(d, want["seat_radius"] * MM)
         assert on.sum() >= 3 and np.abs(d[on] - want["seat_radius"] * MM).max() < 0.5 * MM, name
         assert paths.status(sc, cable(sc))[1] == "OK"
         part.matrix_basis = build.rest_basis(part)
@@ -1484,9 +1509,13 @@ def test_an_end_on_a_part_and_a_free_end(rope):
     update()
     longer = rings(cable(sc).part)[0]
     assert np.abs(longer[:-1] - before[:-1]).max() < 0.01 * MM
-    assert np.linalg.norm(longer[-1] - longer[-2]) == pytest.approx(free, abs=0.05 * MM)
-    run = (before[-1] - before[-2]) / np.linalg.norm(before[-1] - before[-2])
-    assert np.linalg.norm(np.cross(longer[-1] - before[-2], run)) < 0.01 * MM
+    # (task 0409: the last straight has the eased points of its start before its end – no ease here, the wheel
+    # before it is lifted: they lie on the straight)
+    last = -2 - paths.EASE
+    assert np.linalg.norm(longer[-1] - longer[last]) == pytest.approx(free, abs=0.05 * MM)
+    run = (before[-1] - before[last]) / np.linalg.norm(before[-1] - before[last])
+    assert np.linalg.norm(np.cross(longer[-1] - before[last], run)) < 0.01 * MM
+    assert np.linalg.norm(np.cross(longer[last + 1:-1] - before[last], run), axis=1).max() < 0.01 * MM
     assert cable(sc).length == pytest.approx(N["rope"]["length"] * MM + 0.3, abs=1 * MM)
     cable(sc).b_free = 0.0                                               # as drawn in CAD again
     update()

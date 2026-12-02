@@ -35,7 +35,8 @@ from ..core import surroundings as env
 from . import build, cameras, logic, materials
 
 CATEGORY = "Fresing"
-PHOTOS_URL = "https://github.com/smholte/CAD-render-animation/blob/main/docs/SURROUNDINGS.md#getting-360-photos"
+from ..core.repo import DOCS_URL  # noqa: E402  (task 0384)
+PHOTOS_URL = f"{DOCS_URL}/SURROUNDINGS.md#getting-360-photos"
 BIG = 1.5            # height of the main button of a section
 MEDIUM = 1.25
 
@@ -338,6 +339,8 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
                 wrap(box, context, f"Missing ({len(s.report_missing)}): "
                      + ", ".join(x.text for x in list(s.report_missing)[:6])
                      + (" …" if len(s.report_missing) > 6 else ""), inset=12)
+            for line in s.report_left:             # task 0342: what the import settings left out
+                wrap(box, context, "Left out: " + line.text, icon="FILTER", inset=12)
             from . import reimport
             for note in s.report_notes:
                 if note.uid.startswith(reimport.CHANGED):          # task 0390: parts that changed shape
@@ -672,24 +675,29 @@ def draw_rule_set(layout, context) -> None:
     _path, _shared, problem = rule_sets.folder()
     if problem:
         wrap(layout, context, f"{problem}: the project uses its own copy of '{name}'.", icon="ERROR", alert=True)
+    # task 0448 (0441 row 17): the state is ONE row that is always there – a material choice that changes the rule
+    # set used to add a box of 3-4 lines above the groups, and the panel jumped under the mouse. The longer text is
+    # in Manage rule sets.
     diff = rule_sets.differences(s)
-    if any(diff.values()):
-        box = layout.box()
-        wrap(box, context, f"Changed in this project: {RS.describe_differences(diff)}", icon="MODIFIER",
-             inset=12, alert=True)
-        row = box.row(align=True)
+    changed = any(diff.values())
+    row = layout.row(align=True)
+    if changed:
+        left = row.row(align=True)
+        left.alert = True
+        left.label(text="Changed in this project", icon="MODIFIER")
         if kind == "builtin":
-            row.operator("fresing.rule_set_save_as", text="Save as new rule set…", icon="DUPLICATE")
-            hint(box, context, "Standard itself cannot be changed.", inset=12)
+            row.operator("fresing.rule_set_save_as", text="Save as new…", icon="DUPLICATE")
         elif kind == "project":
             row.operator("fresing.rule_set_save_as", text="Save to library…", icon="FILE_TICK")
         else:
             row.operator("fresing.rule_set_save", text="Save changes", icon="FILE_TICK")
-            row.operator("fresing.rule_set_save_as", text="Save as new…", icon="DUPLICATE")
     elif kind == "project" and not problem:
-        box = layout.box()
-        wrap(box, context, "Only in this project: not in the library.", icon="INFO", inset=12)
-        box.operator("fresing.rule_set_save_as", text="Save to library…", icon="FILE_TICK")
+        row.label(text="Only in this project", icon="INFO")
+        row.operator("fresing.rule_set_save_as", text="Save to library…", icon="FILE_TICK")
+    else:
+        quiet = row.row(align=True)
+        quiet.active = False
+        quiet.label(text="No changes in this project", icon="CHECKMARK")
     if rule_sets.library_differs(s):
         box = layout.box()
         wrap(box, context, f"The library has a newer version of '{name}'.", icon="FILE_REFRESH", inset=12)
@@ -697,6 +705,13 @@ def draw_rule_set(layout, context) -> None:
         op.name, op.again = name, True
     body = fold(layout, "fresing_rule_sets_manage", "Manage rule sets", "FILTER")
     if body is not None:
+        if changed:
+            wrap(body, context, f"Changed in this project: {RS.describe_differences(diff)}", icon="MODIFIER")
+            if kind == "builtin":
+                hint(body, context, "Standard itself cannot be changed: Save as new… keeps the changes as a rule set "
+                                    "of your own.")
+            elif kind == "library":
+                body.operator("fresing.rule_set_save_as", text="Save as new…", icon="DUPLICATE")
         grid = body.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         grid.operator("fresing.rule_set_save_as", text="Copy…", icon="DUPLICATE")
         grid.operator("fresing.rule_set_new_empty", text="New, empty…", icon="FILE_NEW")

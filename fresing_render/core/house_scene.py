@@ -1,6 +1,6 @@
 """House Planner scenes in, bake packages out (task 0114). No Blender.
 
-The format is the public repository github.com/smholte/house-scene-format, **tag v1.0.2** (its ``FORMAT.md`` is the
+The format is the public repository github.com/Fresing-nl/house-scene-format, **tag v1.0.2** (its ``FORMAT.md`` is the
 contract; a copy of its checker, schemas and samples is in ``tests/data/house/hsf-v1.0.2``). "FORMAT 7.5" below means
 section 7.5 of that text. This module never imports the checker (``hsf``): the app ships without it.
 

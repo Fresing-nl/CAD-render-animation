@@ -34,6 +34,7 @@ from __future__ import annotations
 import hashlib
 import math
 import os
+from typing import NamedTuple
 
 import bpy
 import numpy as np
@@ -1411,10 +1412,10 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
     offsets = _offsets(scene, mach, sch)
     lift = _lift(sch, offsets)
     g43 = []
-    for tool_n, h, diff, line, t0, t1 in length_mismatches(sch, offsets):
-        warnings.append(f"'{name}': {length_text(tool_n, h, diff, line)}")
-        if diff > 0:                                # the tip runs below the program: the clash check shows it
-            g43 += [f0 + t0 * fps, f0 + t1 * fps, diff * MM, float(tool_n)]
+    for r in length_mismatches(sch, offsets):
+        warnings.append(f"'{name}': {length_text(r)}")
+        if r.diff > 0:                              # the tip runs below the program: the clash check shows it
+            g43 += [f0 + r.t0 * fps, f0 + r.t1 * fps, r.diff * MM, float(r.tool)]
     if g43:
         from .idprops import store_array
         store_array(c, "fr_g43", (list(c["fr_g43"]) if "fr_g43" in c else []) + g43)
@@ -1426,6 +1427,7 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
         have = {round(t, 9) for t, _p in samples}
         extra_t = {x for c in sch.changes if c.length > 0 for x in (c.swap, c.drop, c.out_end, c.back_start, c.start,
                                                                      c.lift_end, c.lift_start, c.start + c.length)}
+        extra_t |= set(lift.times)                  # task 0461: where a move's own G43 changes the offset
         samples = sorted(samples + [(t, sch.point_at(t)) for t in sorted(extra_t) if round(t, 9) not in have],
                          key=lambda x: x[0])
     spans = sch.turn_spans()
@@ -1493,7 +1495,7 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
                     pair.append(None)
                     continue
                 df = gap * fps / 3.0
-                if plain:                                   # the exact speed from the profile
+                if plain and not lift.ramp_in(t, t + side * gap):   # the exact speed from the profile
                     vel = sch.velocity_at(t, side)
                     pair.append([(f0 + t * fps + side * df, x + side * vel[q] * scale[q] * gap / 3.0)
                                  for q, x in enumerate(here)])
@@ -1682,30 +1684,116 @@ def _record_turns(scene, spans) -> None:
     store_array(c, "fr_turns", old + [float(x) for ab in spans for x in ab])
 
 
+class Mismatch(NamedTuple):
+    """Moves that run at another tool's length offset than the tool in the spindle (tasks 0096, 0461)."""
+    tool: int                   # the tool in the spindle
+    h: int                      # the tool whose length offset is in force
+    diff: float                 # mm the tool in the spindle is longer than ``h`` (negative: shorter)
+    line: int                   # the line of the M6 that put ``tool`` in
+    t0: float                   # s of the step: from …
+    t1: float                   # … to (the end of the move that brings the right offset, or the next change)
+    at: int = 0                 # task 0461: the first line that runs at the old length where a G43 comes later
+    g43: int = 0                # … and the line of that G43 (0: no G43 for ``tool`` before the next change)
+
+
+def _move_h(m, before: int) -> int:
+    """The tool whose length offset a move runs at (``Move.h``; 0 = the tool in the spindle)."""
+    return m.h or m.tool or before
+
+
 def length_mismatches(sch, offsets: dict) -> list:
-    """Tool changes without a G43 for the new tool (task 0096): [(tool, tool whose offset stays, mm the new tool is
-    longer (negative: shorter), line of the M6, s from, s to)] - from the end of the change to the next change (or the
-    step's end). Only tools whose lengths differ by more than 0.01 mm."""
-    out = []
-    pieces = [p for p in sch.pieces if p.change is not None and p.change.length > 0]
-    for k, p in enumerate(pieces):
-        c = p.change
-        if not c.h or c.h == c.tool:
-            continue
-        diff = (offsets.get(c.tool, 0.0) - offsets.get(c.h, 0.0)) / MM
-        if abs(diff) <= 0.01:
-            continue
-        t1 = pieces[k + 1].v0 if k + 1 < len(pieces) else sch.duration
-        out.append((c.tool, c.h, diff, p.move.line, c.start + c.length, t1))
-    return out
+    """[:class:`Mismatch`] - moves of the step that run at another tool's length offset (task 0096); see
+    :func:`_length_runs`."""
+    return _length_runs(sch, offsets)[0]
 
 
-def length_text(tool_n: int, h: int, diff: float, line) -> str:
-    """The check line for an M6 without a G43 for the new tool."""
-    way, side = ("longer", "below") if diff > 0 else ("shorter", "above")
-    return (f"T{tool_n} (M6 on line {line}) is {abs(diff):.1f} mm {way} than T{h} and has no G43 H{tool_n}: T{h}'s "
-            f"length offset stays, so its tip runs {abs(diff):.1f} mm {side} the programmed points, as on the machine "
-            f"- add G43 H{tool_n} after the M6")
+def _length_runs(sch, offsets: dict) -> tuple:
+    """The step's moves looked at one by one for the length offset they run at (tasks 0096, 0461): after ``T2 M6``
+    the old offset stays until the program's G43 H2, as on LinuxCNC. Returns ([:class:`Mismatch`], {id(piece): lift in
+    mm}):
+
+    - a stretch with no G43 for the new tool before the next change: named (from the end of the change on), the tip
+      runs at the old length;
+    - a stretch that a later G43 ends and that only has rapids that do not go down (Fusion's ``T2 M6`` / ``G0 X Y`` /
+      ``G43 Z15. H2``): not named. On the machine the M6 leaves the head at its change position, high up; the app
+      brings it back to where the M6 was, so these rapids get the longer of the two lengths (the second dict): the tip
+      never goes below the program's point there, a shorter new tool runs above it until its G43;
+    - any other stretch that a later G43 ends (a cut, or a rapid down before it): named with its first such line and
+      the G43's line, at the old length.
+
+    Only tools whose lengths differ by more than 0.01 mm."""
+    out: list = []
+    held: dict = {}
+    if not offsets or len({round(v, 8) for v in offsets.values()} | {0.0}) < 2:
+        return out, held                            # every tool at one length: nothing to look at
+
+    def off(n):
+        return offsets.get(n, 0.0) / MM
+    state = {"m6": 0, "end": None, "first": None}   # the M6's line, the end of its change, its first moving piece
+    before = getattr(sch, "first_h", 0) or first_tool(sch)
+    group: list = []                                # [(piece, h, tool)] at the same wrong offset, in a row
+
+    def close(nxt, t_next):
+        if not group:
+            return
+        first, h, tool = group[0]
+        diff = off(tool) - off(h)
+        m6 = state["m6"] or first.move.line
+        at_change = state["end"] is not None and first is state["first"]
+        if nxt is None or _move_h(nxt.move, h) != tool:     # no G43 for the tool before the next change
+            out.append(Mismatch(tool, h, diff, m6, state["end"] if at_change else first.v0,
+                                nxt.v0 if nxt is not None else t_next, at=0 if at_change else first.move.line))
+        else:
+            risky = next((p for p, _h, _t in group
+                          if p.move.kind != "RAPID" or p.move.b[2] < p.move.a[2] - 1e-6), None)
+            if risky is None:
+                for p, _h, _t in group:
+                    held[id(p)] = max(off(h), off(tool))
+            else:
+                out.append(Mismatch(tool, h, diff, m6, risky.v0, nxt.v0 + nxt.vd, at=risky.move.line,
+                                    g43=nxt.move.hl or nxt.move.line))
+        group.clear()
+
+    cur_tool = 0
+    for p in sch.pieces:
+        m = p.move
+        if m.kind == "TOOL":
+            close(None, p.v0)
+            cur_tool = m.tool
+            state["m6"] = m.line
+            state["end"] = p.change.start + p.change.length if p.change is not None and p.change.length > 0 else None
+            state["first"] = None
+            continue
+        if not m.moving:
+            continue
+        if state["first"] is None:
+            state["first"] = p
+        h = _move_h(m, before)
+        before = h
+        tool = m.tool or cur_tool
+        wrong = bool(tool) and h != tool and abs(off(tool) - off(h)) > 0.01
+        if group and (not wrong or (h, tool) != group[0][1:]):
+            close(p, p.v0)
+        if wrong:
+            group.append((p, h, tool))
+    close(None, sch.duration)
+    return out, held
+
+
+def length_text(r: Mismatch) -> str:
+    """The check line for a stretch that runs at another tool's length (tasks 0096, 0461)."""
+    way, side = ("longer", "below") if r.diff > 0 else ("shorter", "above")
+    if r.g43:
+        return (f"line {r.at} runs at T{r.h}'s length - G43 H{r.tool} comes on line {r.g43}: T{r.tool} (M6 on line "
+                f"{r.line}) is {abs(r.diff):.1f} mm {way}, so its tip runs {abs(r.diff):.1f} mm {side} the programmed "
+                f"points until then, as on the machine - put G43 H{r.tool} before line {r.at}")
+    if r.at:
+        return (f"line {r.at} runs at T{r.h}'s length: T{r.tool} (M6 on line {r.line}) is {abs(r.diff):.1f} mm {way}, "
+                f"so its tip runs {abs(r.diff):.1f} mm {side} the programmed points, as on the machine - use "
+                f"G43 H{r.tool} there")
+    return (f"T{r.tool} (M6 on line {r.line}) is {abs(r.diff):.1f} mm {way} than T{r.h} and has no G43 H{r.tool}: "
+            f"T{r.h}'s length offset stays, so its tip runs {abs(r.diff):.1f} mm {side} the programmed points, as on "
+            f"the machine - add G43 H{r.tool} after the M6")
 
 
 def g43_rows(scene) -> list:
@@ -1715,30 +1803,26 @@ def g43_rows(scene) -> list:
     return [(float(a[k]), float(a[k + 1]), float(a[k + 2]), int(round(a[k + 3]))) for k in range(0, len(a) - 3, 4)]
 
 
-def _lift(sch, offsets: dict):
-    """Machine Z (mm) added at a moment of the step for the length of the tool in the spindle (like G43). The knots of
-    a change come from ``core.toolchange.lift_knots`` (task 0096): the head goes to the changer – 0 there (the spindle's
-    gauge line is where the pocket is), fading on the first leg out and growing on the last leg back; the head stays –
-    the spindle rises before a longer tool goes in, so the new tool's tip never goes below the program's point. After
-    an M6 without a G43 for the new tool the old offset stays (``Change.h``), as on the machine."""
-    from ..core import toolchange as TC
-    first = getattr(sch, "first_h", 0) or first_tool(sch) or (
-        sch.timing.changer.start_tool if sch.timing.changer is not None else 0)
-    knots = [(0.0, offsets.get(first, 0.0) / MM)]
-    cur = knots[0][1]
-    for c in sch.changes:
-        if c.length <= 0:
-            continue
-        new = offsets.get(c.h or c.tool, 0.0) / MM
-        knots += TC.lift_knots(c, cur, new)
-        cur = new
-    if all(abs(v) < 1e-9 for _t, v in knots):
-        return lambda t: 0.0
-    ts = [t for t, _v in knots]
+class _Lift:
+    """Machine Z (mm) added at a moment of the step for the length offset in force (like G43): piecewise straight
+    between knots (s, lift). ``times`` = every knot (the bake puts a key there); ``ramps`` = the moves whose own
+    G43 changes the offset (s from, s to, move) - the lift goes with the move's share of its path, so the machine's
+    Z goes in a straight line from where it stood to the new point, as LinuxCNC moves it (task 0461)."""
 
-    def lift(t: float) -> float:
+    def __init__(self, knots: list, ramps: list):
+        self.knots = knots
+        self.ramps = {k: m for k, m in ramps}
+        self.ts = [t for t, _v in knots]
+        self.times = sorted({round(t, 12) for t in self.ts})
+        self.spans = [(knots[k][0], knots[k + 1][0]) for k in self.ramps]
+        self.flat = all(abs(v) < 1e-9 for _t, v in knots)
+
+    def __call__(self, t: float) -> float:
         import bisect
-        k = bisect.bisect_right(ts, t + 1e-9) - 1
+        if self.flat:
+            return 0.0
+        knots = self.knots
+        k = bisect.bisect_right(self.ts, t + 1e-9) - 1
         if k < 0:
             return knots[0][1]
         if k >= len(knots) - 1:
@@ -1746,8 +1830,68 @@ def _lift(sch, offsets: dict):
         (ta, va), (tb, vb) = knots[k], knots[k + 1]
         if tb - ta <= 1e-12:
             return vb
-        return va + (vb - va) * (t - ta) / (tb - ta)
-    return lift
+        f = (t - ta) / (tb - ta)
+        m = self.ramps.get(k)
+        if m is not None:
+            f = m.u_of(min(1.0, max(0.0, f)))
+        return va + (vb - va) * f
+
+    def ramp_in(self, t0: float, t1: float) -> bool:
+        """True when a ramp (a move with its own G43) overlaps t0 .. t1."""
+        lo, hi = min(t0, t1), max(t0, t1)
+        return any(a < hi - 1e-12 and b > lo + 1e-12 for a, b in self.spans)
+
+
+def _lift(sch, offsets: dict) -> _Lift:
+    """The spindle's lift over the step (:class:`_Lift`). The knots of a change come from
+    ``core.toolchange.lift_knots`` (task 0096): the head goes to the changer – 0 there (the spindle's gauge line is
+    where the pocket is), fading on the first leg out and growing on the last leg back; the head stays – the spindle
+    rises before a longer tool goes in, so the new tool's tip never goes below the program's point. After an M6 the
+    offset of the first move after it stays (``Change.h``: without a G43 for the new tool, the old tool's, as on the
+    machine) until a move runs at another one (``Move.h``, task 0461: Fusion's ``G43 Z15. H2`` two lines after the
+    M6): that move takes the lift from the old offset to the new one along its path."""
+    import itertools
+
+    from ..core import toolchange as TC
+    first = getattr(sch, "first_h", 0) or first_tool(sch) or (
+        sch.timing.changer.start_tool if sch.timing.changer is not None else 0)
+    knots = [(0.0, offsets.get(first, 0.0) / MM)]
+    if all(abs(v) < 1e-12 for v in offsets.values()):
+        return _Lift(knots, [])                     # every tool at one length (or no lengths): no lift
+    held = _length_runs(sch, offsets)[1]
+    ramps = []
+    cur = knots[0][1]
+    before = first
+    pieces = sch.pieces
+    for k, p in enumerate(pieces):
+        m = p.move
+        c = p.change
+        if m.kind == "TOOL":
+            if c is None or c.length <= 0:
+                continue
+            new = offsets.get(c.h or c.tool, 0.0) / MM
+            nxt = next((q for q in itertools.islice(pieces, k + 1, None) if q.move.kind == "TOOL" or q.move.moving),
+                       None)
+            if nxt is not None and id(nxt) in held:         # Fusion's rapids before the G43: see _length_runs
+                new = held[id(nxt)]
+            knots += TC.lift_knots(c, cur, new)
+            cur = new
+            before = c.h or c.tool
+            continue
+        if not m.moving:
+            continue
+        h = _move_h(m, before)
+        before = h
+        new = held.get(id(p), offsets.get(h, 0.0) / MM)
+        if abs(new - cur) <= 1e-9:
+            continue
+        a, b = p.v0, p.v0 + max(0.0, p.vd)
+        knots.append((a, cur))
+        if b - a > 1e-12:
+            ramps.append((len(knots) - 1, m))
+        knots.append((b, new))
+        cur = new
+    return _Lift(knots, ramps)
 
 
 def after_clear(scene) -> None:

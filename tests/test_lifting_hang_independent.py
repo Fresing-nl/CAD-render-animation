@@ -577,12 +577,15 @@ def test_drum_table_winds_falls_times_hoist():
     assert turn * (rv.drum_r + rv.rope_d / 2) >= wound * (rv.drum_r + rv.rope_d / 2) / t.outside.max() * 0.999
     assert turn * (rv.drum_r + rv.rope_d / 2) <= wound * 1.001
     # step by step: the rope moved (falls x hoist step) lies between the turn x the lower layer's middle radius and
-    # the turn x the middle radius one layer up (a climb between layers)
+    # the turn x the middle radius one layer up (a climb between layers). Task 0409: the layers nest and ride over the
+    # crossings below them, and ``outside`` is where a layer rides highest (r1 + k d over k crossings); in its valleys
+    # its middle lies k d cos 30° out – the lower bound takes that (before 0409 ``outside`` was the valley itself)
     step = rv.rope_d * math.sqrt(3) / 2
+    r1 = rv.drum_r + rv.rope_d / 2
     for i in range(len(t.hoist) - 1):
         moved = 6 * (t.hoist[i + 1] - t.hoist[i])
         turned = abs(t.angle[i + 1] - t.angle[i])
-        lo = min(t.outside[i], t.outside[i + 1]) - rv.rope_d / 2
+        lo = r1 + (min(t.outside[i], t.outside[i + 1]) - rv.rope_d / 2 - r1) * math.sqrt(3) / 2
         hi = max(t.outside[i], t.outside[i + 1]) - rv.rope_d / 2 + step
         assert turned * lo <= moved * 1.001 + 1e-9
         assert turned * hi >= moved * 0.999 - 1e-9
