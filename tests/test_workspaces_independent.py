@@ -1288,15 +1288,15 @@ def test_every_fresing_operator_is_refused_in_the_client_view_except_the_allow_l
         if lock.allowed(i):
             if i == "fresing.keys_blender":                  # task 0367: Blender's Preferences stay closed there
                 assert not _op(i).poll(), i
-            elif i != "fresing.client_locked":               # what still works, works as before
+            elif i not in ("fresing.client_locked", "fresing.client_unlock"):   # what still works, works as before
                 assert bool(_op(i).poll()) == free[i], i
         else:
             assert not _op(i).poll(), i
-    with pytest.raises(RuntimeError, match="Full access"):   # … and says why, and how to get out
+    with pytest.raises(RuntimeError, match="Unlock"):        # … and says why, and how to get out (task 0449)
         bpy.ops.fresing.pose_save()
     workspaces.switch(sc, "Education & training")            # any workspace without the lock undoes it
-    assert {i: bool(_op(i).poll()) for i in ops if i != "fresing.client_locked"} == \
-        {i: v for i, v in free.items() if i != "fresing.client_locked"}
+    cv = ("fresing.client_locked", "fresing.client_unlock")
+    assert {i: bool(_op(i).poll()) for i in ops if i not in cv} == {i: v for i, v in free.items() if i not in cv}
     # every fresing operator goes through the lock: only the PC check's two are registered apart, and are allowed
     inside = {c.__name__ for c in fresing_render._all_classes()}
     outside = sorted(i for i, n in ops.items() if n not in inside)

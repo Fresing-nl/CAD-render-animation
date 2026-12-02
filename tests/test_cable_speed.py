@@ -4,7 +4,10 @@
   objects it reads and what their places depend on: the places are exactly those of a pass with everything shown, and
   every object's visibility and visibility keys are as they were afterwards.
 - ``core/spool.polyline`` works out all pieces of the wound path at once: the same points as the piece-by-piece loop
-  it replaced (kept below as the reference), to the last bit.
+  it replaced (kept below as the reference), to the last bit. Task 0409: a drum riding over its crossings draws a
+  layer's own short pieces as one stretch (its grid is not piece by piece; its sag and chords are checked in
+  test_spool_core.py ``test_polyline`` and test_drum_side_0409_independent.py), so the drums here are the plain helices
+  (``ride=False``), whose grid is still piece by piece.
 - ``core/catenary``: one moment (posing a cable into the sea) is solved on plain numbers; the same answer as the array
   form (the path many moments take, at Build).
 """
@@ -59,8 +62,9 @@ def _grid_ref(path, L_lo, L_hi, sag):
 
 SPOOLS = {
     "carousel": S.Spool(kind="CAROUSEL", d=0.2, r_in=4.16, r_out=11.6, a_bot=0.4, a_top=5.4, hand=1),
-    "lebus": S.Spool(kind="DRUM", d=0.048, r1=0.5, a_lo=-0.6, a_hi=0.6, groove="LEBUS", r_max=0.9, hand=-1),
-    "spiral": S.Spool(kind="DRUM", d=0.036, r1=0.3, a_lo=-0.4, a_hi=0.4, r_max=0.6, hand=1),
+    "lebus": S.Spool(kind="DRUM", d=0.048, r1=0.5, a_lo=-0.6, a_hi=0.6, groove="LEBUS", r_max=0.9, hand=-1,
+                     ride=False),
+    "spiral": S.Spool(kind="DRUM", d=0.036, r1=0.3, a_lo=-0.4, a_hi=0.4, r_max=0.6, hand=1, ride=False),
 }
 
 

@@ -339,6 +339,40 @@ def mark_handled(path: str, names) -> None:
     save_state(path, data)
 
 
+def note_session(path: str, project: str | None = None, ended: bool | None = None) -> dict:
+    """Task 0448 (0455 row 2): the state file remembers the session – the project open last (``project``: its path,
+    '' = none) and whether the app ended cleanly (``ended``). Returns the session as it was BEFORE this call."""
+    data = load_state(path)
+    before = last_session_of(data)
+    now = dict(before, pid=os.getpid())
+    if project is not None:
+        now["project"] = str(project)
+    if ended is not None:
+        now["ended"] = bool(ended)
+    data["session"] = now
+    save_state(path, data)
+    return before
+
+
+def last_session_of(data: dict) -> dict:
+    """{"project": str, "ended": bool} from the state (a file without one: ended, no project)."""
+    s = data.get("session") if isinstance(data, dict) else None
+    if not isinstance(s, dict):
+        return {"project": "", "ended": True, "pid": 0}
+    project = s.get("project")
+    pid = s.get("pid")
+    return {"project": project if isinstance(project, str) else "", "ended": s.get("ended") is not False,
+            "pid": pid if isinstance(pid, int) and not isinstance(pid, bool) else 0}
+
+
+def crash_offer(session: dict, backups, saved_mtime: float | None, handled=()) -> Backup | None:
+    """After a session that did not end cleanly (the app killed, the PC stopped): the newest backup of the project
+    that was open, when it is newer than the saved file and not dealt with. None otherwise."""
+    if not session or session.get("ended", True) or not session.get("project") or saved_mtime is None:
+        return None
+    return newest_newer(backups, saved_mtime, handled)
+
+
 def offer_text(backup: Backup, saved_mtime: float | None) -> str:
     """The start question's first line."""
     at = datetime.fromtimestamp(backup.mtime)

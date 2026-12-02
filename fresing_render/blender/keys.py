@@ -361,7 +361,7 @@ class FRESING_OT_key_sheet(bpy.types.Operator):
 
 
 CLIENT_TEXT = ("Not in the Client view: Blender's key settings are in Blender's Preferences, which the Client view keeps "
-               "closed – Workspace > Full access unlocks it")
+               "closed – Fresing > Unlock… leaves the customer view")
 
 
 def client_view(context) -> bool:

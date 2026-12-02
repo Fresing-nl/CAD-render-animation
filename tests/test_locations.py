@@ -230,6 +230,29 @@ def test_migration_without_one_makes_the_ready_made_folders(tmp_path):
     assert not st["note_off"]
 
 
+def test_a_folder_the_user_adds_goes_above_the_empty_ready_made_one(tmp_path):
+    """Task 0448 (0441 row 4): the set-up's "Add my STEP models folder…" put the share below the empty ready-made
+    Library folder, and Import STEP… opened the empty one. A folder the user adds goes above it; above a filled one
+    it does not."""
+    docs = tmp_path / "Docs"
+    st = L.empty_state()
+    for p in L.migrate(st, "", str(docs), has_setups=False):
+        os.makedirs(p, exist_ok=True)
+    ready = st["mine"]["step"][0]["path"]
+    share = str(tmp_path / "share é")
+    assert L._add_mine(st, "step", share, on=True, first=True)
+    assert [f["path"] for f in st["mine"]["step"]] == [share, ready]
+    (tmp_path / "Docs" / "Fresing Render" / "Library").mkdir(parents=True, exist_ok=True)
+    with open(os.path.join(ready, "mine.step"), "w") as fh:          # the user filled the ready-made folder
+        fh.write("x")
+    st2 = L.empty_state()
+    L.migrate(st2, "", str(docs), has_setups=False)
+    L._add_mine(st2, "step", share, on=True, first=True)
+    assert [f["path"] for f in st2["mine"]["step"]] == [ready, share]
+    L._add_mine(st2, "step", str(tmp_path / "later"), on=True)    # without ``first``: at the end, as before
+    assert st2["mine"]["step"][-1]["path"].endswith("later")
+
+
 def test_migration_with_a_setup_first_makes_them_off(tmp_path):
     st = L.empty_state()
     L.migrate(st, "", str(tmp_path), has_setups=True)

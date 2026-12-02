@@ -53,6 +53,10 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         from . import ops_demo, ops_tour, welcome
         layout = self.layout
         layout.operator_context = "INVOKE_DEFAULT"
+        from . import lock
+        if lock.ON[0] and lock.scene_locked(context):    # task 0449 (owner's pick P1): the one way out, with a question
+            _op(layout, "fresing.client_unlock", text="Unlock…", icon="UNLOCKED")
+            layout.separator()
         text = ops_tour.progress_text()
         if text:
             # task 0447 (B5 row 12): the entry keeps its place while the hub is made – greyed, with how far it is;

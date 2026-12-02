@@ -747,8 +747,8 @@ class FRESING_OT_setup_go(bpy.types.Operator):
             return " ".join(cls.__doc__.split())
         _kind, k, steps = ui_setup.current(scene)
         if getattr(properties, "done", False):
-            return ("The last step of this set-up. The window stays open: go back to any step with its number, or "
-                    "pick another set-up at the top")
+            return ("Ends this set-up: when every step is done the Set-up window closes; otherwise it stays open and "
+                    "says which steps are still open")
         to = max(0, min(int(getattr(properties, "step", 0) or 0), len(steps) - 1))
         name = f"step {to + 1} of {len(steps)}: {steps[to][0]}"
         if to == k:
@@ -765,9 +765,11 @@ class FRESING_OT_setup_go(bpy.types.Operator):
             left = [steps[i][0] for i in range(len(steps)) if ui_setup.CHECKS[kind][i] is not None
                     and not ui_setup.is_done(context, kind, i)]
             if left:
-                self.report({"INFO"}, f"Still open in '{SETUPS[kind][0]}': " + ", ".join(left))
+                self.report({"INFO"}, f"Still open in '{SETUPS[kind][0]}': " + ", ".join(left) +
+                            ". Close the Set-up window closes it all the same")
             else:
                 self.report({"INFO"}, f"'{SETUPS[kind][0]}': every step is done")
+                close_from(context)            # task 0448 (0441 row 3): Done closes the window when all is done
         return {"FINISHED"}
 
 
@@ -825,12 +827,17 @@ class FRESING_OT_setup_close(bpy.types.Operator):
         return bool(setup_windows())
 
     def execute(self, context):
-        if is_setup_window(context.window):
-            # pressed in the Set-up window itself: Blender still needs this window until the button is done
-            bpy.app.timers.register(close_windows, first_interval=0.01)
-        else:
-            close_windows()
+        close_from(context)
         return {"FINISHED"}
+
+
+def close_from(context) -> None:
+    """Close the Set-up windows from a button: pressed in the Set-up window itself, Blender still needs this window
+    until the button is done – a timer closes it a moment later."""
+    if is_setup_window(getattr(context, "window", None)):
+        bpy.app.timers.register(close_windows, first_interval=0.01)
+    else:
+        close_windows()
 
 
 def close_windows() -> None:

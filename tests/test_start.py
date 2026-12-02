@@ -169,9 +169,10 @@ def test_the_fresing_menu_is_in_the_top_bar_and_help_keeps_its_lines():
     names = [getattr(f, "__name__", "") for f in bpy.types.TOPBAR_MT_help._dyn_ui_initialize()]
     assert "_draw_help" in names                           # the update check line stays in Help
     from fresing_render.blender import lock
-    for idname in ("fresing.tour_take", "fresing.whats_new", "fresing.welcome", "fresing.show_panel",
+    for idname in ("fresing.whats_new", "fresing.welcome", "fresing.show_panel",
                    "fresing.pc_check", "fresing.user_guide", "fresing.update_check"):
         assert lock.allowed(idname), idname                 # they only open or show: allowed in the Client view
+    assert not lock.allowed("fresing.tour_take")            # task 0449: the Learning hub opens another project
     # lock.py's own drawing of the top bar (no workspace tabs) draws the editor menus, so the menu is there too
     import inspect
     assert "TOPBAR_MT_editor_menus.draw_collapsible" in inspect.getsource(lock._draw_left_no_tabs)
