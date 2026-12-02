@@ -231,7 +231,7 @@ def unsaved_name(scene=None) -> str:
     """Task 0291: a never-saved project's backups carry the name its first save proposes (the first model's)."""
     try:
         from . import project_name
-        return core.unsaved_name(project_name.model_name(scene if scene is not None else bpy.context.scene))
+        return core.unsaved_name(project_name.model_title(scene if scene is not None else bpy.context.scene))
     except Exception:  # noqa: BLE001 - a backup never fails over its name
         return core.UNSAVED_NAME
 

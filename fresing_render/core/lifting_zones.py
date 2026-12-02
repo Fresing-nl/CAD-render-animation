@@ -453,6 +453,23 @@ class Clearance:
                 if near - touch:
                     self.ends.setdefault(i, []).append((M[:3, 3].copy(), near - touch))
 
+    @staticmethod
+    def who(n) -> str:
+        """The moving part in words, its name once: "the load (Pump skid)", "the rigging (FR shackle …)", "BOOM 2"."""
+        what = {"load": "the load", "rigging": "the rigging"}.get(n.kind)
+        return f"{what} ({n.body})" if what and n.body and n.body != what else (what or n.body)
+
+    def verdict(self, status: str) -> str:
+        """The colour and the distances it stands for – in metres, never a "%" (hunt 10 row 5)."""
+        req = self.required
+        amber = req / self.limits.crane if self.limits.crane else req
+        c = P.COLOUR[status]
+        if status == lifting.RED:
+            return f"{c}: {req:.2f} m needed"
+        if amber > req + 1e-6:
+            return f"{c}: {req:.2f} m needed, amber below {amber:.2f} m"
+        return f"{c}: {req:.2f} m needed"
+
     def row(self, values) -> P.Row:
         n = self.nearest(values)
         req = self.required
@@ -462,16 +479,14 @@ class Clearance:
             row.status, row.use, row.measure = lifting.OK, req / self.need, -self.need
             row.value = f"more than {self.need:.2f} m"
             row.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({req:.2f} m "
-                         f"needed) – {P._limit_words(lifting.OK, self.limits.crane)}.")
+                         f"needed) – {P.COLOUR[lifting.OK]}.")
             return row
         d = n.distance
         row.use = req / max(d, 1e-6)
         row.measure = -d
         row.status = lifting.status_of(row.use, self.limits.crane)
         row.value = f"{d:.2f} m"
-        who = {"load": "the load", "rigging": "the rigging"}.get(n.kind, n.body)
-        row.words = (f"Clearance {d:.2f} m: {who} ({n.body}) to {n.obstacle}, {req:.2f} m needed – "
-                     f"{P._limit_words(row.status, self.limits.crane)}.")
+        row.words = f"Clearance {d:.2f} m: {self.who(n)} to {n.obstacle} – {self.verdict(row.status)}."
         if n.spacing > SPACING * 1.01:
             row.words += f" (A large part: measured to about {0.6 * n.spacing * 100:.0f} cm.)"
         return row

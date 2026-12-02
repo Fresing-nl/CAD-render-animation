@@ -76,14 +76,40 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 2 Dec 2026 (branch `claude/busy-turing-ie4ora`).
 
 **What changed:**
+- **Row 3: fixed.** A Lead motion step **From where it is** now starts from the joints' places, not from the slider:
+  `core/lead_motions.start_from` finds the slider % those places fit best (distance counted in each joint's own travel,
+  of equal fits the one nearest where the slider was); a joint still off the lead motion there gets an offset that
+  eases away over the step (`step_values_from`) – no frame jumps, and the step's first key equals the earlier step's
+  last key, so the Trolley step is no longer wiped (the cause: the lead step's first key replaced the Trolley's last
+  key on the same frame with the slider's 0). The step's box has a line that is always there and works before Build
+  (`lead_motions.start_note` / `places_before`, from the Move joint / Run motor / Pose / Lead motion steps before it):
+  "Starts at 50 % – where the joints are", or in red "'Boom' stands at 37° after 'Boom → 37°', off 'Boom up and out':
+  the step starts near 60 % and eases it on". With **From** typed in, a joint still jumps (asked for), and the line
+  and Build's warning name the earlier step.
+- **Row 24: fixed.** The editor's Test reads **Test (takes the Build off)** while a Build stands (its own row, tooltip
+  too). A Move joint step's **Limits** line (always there) says in red "To 400° is beyond them: it stops at 38°" (also
+  From, when typed). Build already clamps.
+- Tooltip of From where it is, guide (Lead motion step, Test, Move joint), PC-check line `motion.lead_motion` checks the
+  crane case (no jump, the line names the earlier step). No tour stop: the tour's lead step starts from 0 % with the
+  joints there (no change to show).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane): new tests in `tests/test_lead_motions.py`:
+`test_a_lead_step_from_where_it_is_starts_where_the_joints_are` (row 3; on `main` the boom reads 0 at 4 s instead of
+37°), `test_a_lead_step_note_when_the_joints_fit_and_when_from_jumps`, `test_the_core_start_fit`,
+`test_a_joint_step_beyond_the_limits_is_said_and_test_says_it_takes_the_build_off` (row 24; the functions are new on
+`main`). `test_lead_motions.py` + `_core.py` 44 passed; PC check `motion.lead_motion` OK (2.2 s). The step line costs
+~3.5 ms per redraw (the fit, 3 rows, measured in plain Python).
 
-**Runs:**
+**Runs:** (filled in at the merge)
 
-**Owner's check:**
+**Owner's check:** Crane: steps Boom 0–3 s to 37°, Trolley 2–4 s to 500 mm, Lead motion "Boom up and out" 4–8 s From
+where it is → the step's box shows a red line naming 'Boom'; Build & play, scrub over 4 s: the boom does not snap to 0
+and the trolley runs out 2–4 s. Edit lead motions… after a Build: the button reads "Test (takes the Build off)". A Move
+joint step To 400° on a joint with limits: the Limits line turns red.
 
-**Open points:**
+**Open points:** the line before Build does not follow CAD / Assembly sequence / G-code steps (it treats them as not
+moving the joints; Build itself uses the real places). A lead step that overlaps an earlier step still takes over from
+the earlier step's end value (the box already says so in red: "moves the same joints at the same time").

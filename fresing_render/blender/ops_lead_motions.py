@@ -128,7 +128,8 @@ class FRESING_OT_lead_play(bpy.types.Operator):
 
 
 class FRESING_OT_lead_test(bpy.types.Operator):
-    """Plays this lead motion from 0 to 100 % and back to 0 %, so you see the whole function once"""
+    """Plays this lead motion from 0 to 100 % and back to 0 %, so you see the whole function once. It moves the model,
+    so a built animation comes off first (Build & play brings it back)"""
 
     bl_idname = "fresing.lead_test"
     bl_label = "Test"

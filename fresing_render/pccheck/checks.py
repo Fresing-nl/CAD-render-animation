@@ -3344,7 +3344,8 @@ def view_size_export(ctx):
 
 @line("motion.lead_motion", "Lead motions: one slider per function", "0.2.236",
       what="A lead motion of two joints in two stages: its slider at 50 % gives the joints the values the plan says, "
-           "the slider is quick, and a Lead motion step gives the same values half way through")
+           "the slider is quick, a Lead motion step gives the same values half way through, and a step From where it "
+           "is after a Move joint step starts where the boom is (no jump; task 0460)")
 def lead_motion(ctx):
     import time
 
@@ -3384,7 +3385,25 @@ def lead_motion(ctx):
     want = core.values(lead_motions.to_core(lm), p)
     err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
     _check(err < 1e-5, f"half way through the step the joints are {err:.6f} off the slider's values")
-    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %"
+    # task 0460 (B4 row 3): after a Move joint step that takes the boom past the lead motion (33°, it goes to 30°), a
+    # step From where it is starts where the joints are – no jump – and the line under it names that step
+    j = a.blocks.add()
+    j.kind, j.joint, j.start, j.duration, j.to_angle = "JOINT", "Boom", 0.0, 2.0, math.radians(33)
+    b.start = 2.0
+    b.lead_use_from = True
+    note, warn = lead_motions.start_note(scene, a, b)
+    _check(warn and animation.block_label(j) in note, f"the step's line does not name the earlier step: {note!r}")
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play failed (with the Move joint step)")
+    f0 = animation.frame_of(a, b.start)
+    boom = joints.find(scene, "Boom")
+    scene.frame_set(f0)
+    at0 = joints.get_value(boom)
+    scene.frame_set(f0 + 1)
+    step = abs(joints.get_value(boom) - at0)
+    _check(abs(at0 - math.radians(33)) < 1e-5 and step < math.radians(1),
+           f"the boom jumped when the step started: {math.degrees(at0):.1f}° then a step of "
+           f"{math.degrees(step):.1f}°")
+    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %; from where it is: no jump"
 
 
 @line("animation.user_keys", "Build keeps your own keys and steps", "0.2.247",

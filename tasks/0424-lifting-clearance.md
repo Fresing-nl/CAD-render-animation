@@ -99,10 +99,51 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 1 Dec 2026 (branch `claude/gracious-faraday-i2ghtu` – the session's own
+branch name; the brief's `task/0424-lifting-clearance` was not used).
 
 **What changed:**
+- **Row 5 – what the clearance counts** (`blender/lifting_zones.py`, owner's pick 30 Nov): left out now – the crane's own
+  parts (as before), **what the crane stands on** (a mesh entirely below the crane's base, + 5 cm, that reaches under
+  its standing parts – carrier, outriggers, pads – + 0.5 m: the tour's "Tour crane mat N"), **the whole Quayside**
+  (every `FR Quayside: …` surroundings object: floor, kerb, fenders, bollards, lamp posts, its containers), the
+  ground / floor / sea roles (as before), the load and its rigging. Everything else counts (other models, other
+  cranes, props, a hall's walls).
+- **Row 5 – counted once:** the rigging (shackles, slings) and a hung load lie under the crane's hook block, so they
+  were ALSO read as crane parts – the "FR shackle … (FR shackle …)" words. Now each moving part is one body (rigging
+  or load), never a crane part too.
+- **Row 5 – words** (`core/lifting_zones.py`): no "%" – "Clearance 1.79 m: the rigging (FR shackle Pump skid D) to
+  PALLET – red: 3.05 m needed." / "… – amber: 3.05 m needed, amber below 4.07 m." The name once.
+- **Row 22** (`blender/lifting_path.py` `_write`): a step that moves several joints names each block by its joint:
+  "Lift · Luff / telescope 2/6 luff", "… 2/6 telescope", "… 2/6 hoist"; the plan's moments (`lifting_plan.PIECE`)
+  still read one step per movement.
+- **Point 3** (`blender/lifting.py` `remove`): the collections of a removed crane from one `tree_maps.Maps()` (one walk
+  of the file), not `users_collection` per part. The objects themselves still come from `logic.descendants` (the
+  logical tree: the physical tree removed more objects and broke the remove tests' counts).
+- Tooltip of "Clearance needed", the guide (Clearance & zones, Lift path), function `changed=` stamps.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy module): `test_lifting_zones_app.py` (+2: mats + Quayside not counted,
+a mast at the same place counted, words; one name per block), `test_tour_lifting.py` (+1: the set's path never names a
+mat or the Quayside, every shackle counted once as rigging, no "%"), the lifting path / plan / zones / rigging tests.
+Tour set "lifting", Check along the path: before "0.77 m … to Tour crane mat 4" (red) and "UPPER FRAME … to FR
+Quayside: contents 1.15 m"; now worst **1.79 m: the rigging (FR shackle Pump skid D) to PALLET – red** at frame 748 of
+773, while the skid is lowered onto its set-down point beside the IBC on its pallet (2.6–3.0 m from the IBC cage along
+the slew). That obstacle is real under the owner's rule.
+
+**Runs:** 4 on GitHub. (1) `[full run]` red: the independent drawing test still expected the old block names
+(fixed); pccheck-b also hit the 45-min job limit (a runner problem, not this change). (2) `[full run]` green, run
+46769420736. (3) Catch-up as 0.2.322, run 46852936380: one unrelated test (`test_update_reuse.py[decals]`) failed once,
+passed here and on GitHub's re-run, so green – but the push to `main` was refused by the session's safety check and the
+claim ran out (0471 took it). (4) Claim again as 0.2.324, catch-up run 46900325624 green, but the push to `main` was refused again by the session's safety check and the claim ran out (0469 took it). (5) Claim again as 0.2.325, catch-up run 46934892505 green; this time the push to `main` went through (4b1a11c), main's run 46938700180 green, released as v0.2.325. A small CHANGELOG wording push (5497ed8) was made because the run list showed no run yet – it was only slow to update; that push cost one extra docs run on `main`. Subagents: none.
 
 **Open points / follow-up tasks:**
+- **Owner's choice:** the 3.05 m power-line distance now makes the tour lift red only because the skid is set down
+  1.8 m from the IBC on the ground. Options: a set-down point further from the IBC in the tour set (0434's `tour.py`),
+  or count only parts marked as hazards (hunt 10's other option), or leave the last metres of the lowering out.
+- Timeline markers: `animation.py` (0422's file) puts one marker per block; the joints of one piece start at the same
+  frame, so their markers lie on top of each other and Blender cuts a marker's name at the next marker. The names are
+  now distinct; one marker per start frame would be an `animation.py` change (Animation lane).
+
+**Owner's check:** tour set "lifting" → 8 Lifting plan > Lift path & checks → Check along the path: the Clearance row
+never names "Tour crane mat" or "Quayside", has no "%", names each part once; 6 Animation > "Lift Pump skid": each
+"Luff / telescope k/6" block ends in its joint's word.
