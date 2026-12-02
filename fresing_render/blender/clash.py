@@ -308,6 +308,10 @@ MODEL_FINE = 40                          # of those in each other, the deepest m
 POOL_MIN = 1500                          # task 0474: parts checked: fewer = this process alone (a helper costs
 #                                          ~1-2 s to start)
 POOL_NEAR = 16                           # … and parts of the standing model near a moving one: fewer = this process
+HELPER_MESH = 6                          # a helper's memory for the meshes it tests: this many times their numbers
+HELPER_REST = 600_000_000                # … plus its own work (bytes; a helper peaked 0.35–0.6 GB above its start on 0465's ship at 25k
+#                                          parts); the empty helper (~0.3 GB) is already running
+MEMORY_RESERVE = 1_000_000_000           # free memory the helpers leave for the app and the rest of the PC
 
 
 def _mesh_arrays(me) -> tuple:
@@ -862,8 +866,18 @@ class Check(pairs.Pairs):
     def _run_pool(self, plan: dict):
         """The loop shared out over the helpers (and this process): yields progress 0.4 … 1, returns each job's result."""
         pool = self.pool
-        n = pool.n + 1                                  # a share for each helper and one for this process
         shared = self._shared(plan)
+        # memory: each helper makes the meshes of the pairs it tests (with the pairs shared out evenly, nearly all
+        # the meshes kept) – only as many helpers as the free memory holds, a reserve left for the app
+        mesh = sum(v.nbytes + t.nbytes for v, t in shared["mesh_arrays"].values())
+        each = HELPER_MESH * mesh + shared["parts"]["mats"].nbytes + shared["dmat"].nbytes + HELPER_REST
+        free = clash_pool.free_memory()
+        fits = pool.n if free is None else int(max(0, free - MEMORY_RESERVE) // max(1, each))
+        self.memory_note = {"helper_mb": round(each / 1e6), "free_mb": None if free is None else round(free / 1e6),
+                            "fits": fits}
+        if fits < pool.n:
+            pool.limit(fits)
+        n = pool.n + 1                                  # a share for each helper and one for this process
         jobs = [{"shard": j, "n_shards": n} for j in range(n)]
         pool.share("plan", shared)
         local = {"plan": dict(shared, meshes=self.meshes)}     # this process's own meshes (made ones are reused)
@@ -958,6 +972,9 @@ class Check(pairs.Pairs):
                           "kept": len(plan["keep"]), "left_out": P - len(plan["keep"]), "plan_s": t_plan,
                           "helpers": helpers_used, "jobs": len(results), "pool": pool_stats,
                           "job_s": [round(r.get("seconds", 0.0), 1) for r in results],
+                          "memory": getattr(self, "memory_note", {}),
+                          "job_info": [{k: r.get(k) for k in ("peak_mb", "made", "made_tris", "memo", "rels", "rss")}
+                                       for r in results],
                           "motion_mb": self.mats.nbytes / 1e6}
         finally:
             if self.pool is not None:

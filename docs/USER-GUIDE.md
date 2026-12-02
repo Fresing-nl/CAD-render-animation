@@ -6074,11 +6074,11 @@ What counts:
   rollers minutes instead of hours. Every shortcut is exact for the rows it shows: a part pair is only left alone
   when the check can prove nothing changes for it.
 - **Big models use all your cores.** On a model of a few thousand parts or more, the check first leaves out every
-  standing part that no moving part can come near anywhere in the animation (on a ship whose crane and cable-lay
-  spread move, most of the hull, the cabins and the engine room). Then it shares the part pairs out over helper
-  programs – Blender started empty in the background, one per core but one, at most 8, about 0.3 GB each – while
-  the app itself reads the motion and works too. The list is the same, row for row, as when the app works alone; a
-  helper that fails only makes the check a little slower. **Cancel** stops the helpers at once.
+  standing part that no moving part can come near anywhere in the animation (on a ship whose deck crane moves, most of
+  the hull, the cabins and the engine room). Then it shares the part pairs out over helper programs – Blender started
+  empty in the background, one per core but one, at most 8, 0.3–1 GB each and only as many as the free memory holds –
+  and works a share itself. The list is the same, row for row, as when the app works alone; a helper that fails only
+  makes the check a little slower. **Cancel** stops the helpers at once.
 - **Warn about near misses** (off at first): also list parts that come closer than the distance under it
   (5 mm) without touching, when they were further apart at the first frame.
 

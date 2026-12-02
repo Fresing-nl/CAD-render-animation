@@ -61,6 +61,38 @@ def default_helpers() -> int:
     return n if n >= 2 else 0
 
 
+def free_memory() -> int | None:
+    """Free physical memory in bytes, None if unknown (as the STEP reader's helpers ask it).
+    ``FRESING_CLASH_FREE_MB=<n>`` sets it (tests)."""
+    env = os.environ.get("FRESING_CLASH_FREE_MB", "").strip()
+    if env.isdigit():
+        return int(env) * 1024 * 1024
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            st = MEMORYSTATUSEX()
+            st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.GlobalMemoryStatusEx.argtypes = [ctypes.POINTER(MEMORYSTATUSEX)]
+            k32.GlobalMemoryStatusEx.restype = ctypes.c_int
+            return int(st.ullAvailPhys) if k32.GlobalMemoryStatusEx(ctypes.byref(st)) else None
+        if sys.platform.startswith("linux"):
+            with open("/proc/meminfo", encoding="ascii") as fh:      # MemAvailable: what can be had without swapping
+                for line in fh:
+                    if line.startswith("MemAvailable:"):
+                        return int(line.split()[1]) * 1024
+        return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+    except Exception:
+        return None
+
+
 def helper_command(blender: str | None = None) -> list:
     """How a helper is started: Blender's program in the background with this file as its script, or (no Blender
     program: the app as a Python module) this Python with this file."""
@@ -264,6 +296,15 @@ class Pool:
             except BaseException as exc:      # noqa: BLE001
                 answers.put((h, exc))
                 return
+
+    def limit(self, n: int) -> None:
+        """Keep at most ``n`` helpers (the rest are ended: not enough memory for them)."""
+        n = max(0, int(n))
+        self.n = min(self.n, n)
+        for h in sorted(self.helpers, key=lambda h: h.ready)[:max(0, len(self.helpers) - n)]:
+            self.helpers.remove(h)
+            h.out.put(None)
+            self._kill(h.proc)
 
     def share(self, name: str, obj) -> None:
         """Hand ``obj`` to every helper once (a job reads it as ``shared[name]``); also to helpers that come up later."""

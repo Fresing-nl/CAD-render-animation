@@ -267,3 +267,24 @@ def test_stop_during_a_check_ends_its_helpers(addon, monkeypatch):
     assert time.monotonic() - t0 < 1.0
     assert all(p.poll() is not None for p in procs)
     assert shares == sorted(shares)
+
+
+def test_too_little_memory_for_helpers(addon, monkeypatch):
+    """With no free memory to spare, the helpers are ended and the check works alone: the same rows."""
+    from test_clash_turning import built
+
+    from fresing_render.blender import clash
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.frame_start, sc.frame_end = 1, 40
+    _yard(sc)
+    built(sc)
+    for k, v in (("helpers", 0), ("pool_min", 0), ("pool_near", 0)):
+        monkeypatch.setattr(clash.Check, k, v)
+    alone = clash.check(sc, store=False)
+    monkeypatch.setattr(clash.Check, "helpers", 2)
+    monkeypatch.setenv("FRESING_CLASH_FREE_MB", "500")
+    run = clash.check(sc, store=False)
+    assert run.stats["memory"]["fits"] == 0 and run.stats["pool"]["helpers"] <= 2, run.stats
+    assert run.stats["pool"]["by_helpers"] == 0 and run.stats["jobs"] == 1
+    assert _rows(run) == _rows(alone)

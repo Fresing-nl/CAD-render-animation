@@ -1333,10 +1333,28 @@ def run_job(shared: dict, job: dict):
         for name, (v, t) in plan["mesh_arrays"].items():
             store.add_arrays(name, v, t)
         plan["meshes"] = store
+    rss = [_rss()]
     run = Pairs.from_plan(plan, job)
+    rss.append(_rss())
     T = len(run.times)
     for k in run.loop():
         yield (k + 1) / T
     rows = run.pair_rows()
+    made = [m for m in list(run.meshes.values()) + list(plan["meshes"].values()) if isinstance(m, Mesh)]
+    peak = _rss("VmHWM:")            # (not ru_maxrss: a helper inherits its master's at the start)
     return {"rows": rows, "stats": run.loop_stats(), "between": set(run.between_keys),
-            "seconds": time.perf_counter() - t0, "parts": len(run.idx)}
+            "seconds": time.perf_counter() - t0, "parts": len(run.idx), "peak_mb": peak,
+            "made": len(made), "made_tris": int(sum(len(m.t) for m in made)),
+            "memo": len(run.memo), "rels": len(run.rels), "rss": rss + [_rss()]}
+
+
+def _rss(what: str = "VmRSS:") -> float:
+    """This process's resident memory now (VmHWM: its peak), MB (Linux; 0 elsewhere) – for the task report."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith(what):
+                    return int(line.split()[1]) / 1024.0
+    except OSError:
+        pass
+    return 0.0
