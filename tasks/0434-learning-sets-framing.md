@@ -95,10 +95,15 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 2 Dec 2026
 
 **What changed:**
+- Sequence set: a "Tour start" camera framed on the assembled unit is the start; a Move-to step flies to the tall view over the take-apart.
+- Night set: the night shot has its own camera ("Tour night") that holds the model and one floodlight mast; the day camera is put back after it.
+- Point 20 (Graph Editor stop): not done – 0414 gives it to 0411's F4.
+- Titles of 12 sets made plainer (no test words, none cut at 44 characters), e.g. "Coolant liquid checks", "Lifting plan".
 
 **Tested and measured** (name the machine and the model):
+4-core web machine, `tests/test_tour.py -k "sequence or weather or night"`: 5 passed. `tasks/0414/p13_sets.py` (480 x 270): sequence start frame shows the unit filling the picture; night shows three masts with lamps and the crane (mean 0.17, 2.9 % of pixels > 0.5). One full run, green (250 min on GitHub, jobs queued behind other tasks).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** Owner's check: Fresing > Learn…, open "Assembly sequence" and press Go: the picture starts on the spindle unit and pulls back as the parts rise. Open "Weather and time of day", stop "Night shift": a mast with its lamp is in the picture. The set titles read plainer.

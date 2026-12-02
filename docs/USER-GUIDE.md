@@ -1393,8 +1393,9 @@ your work.
    change it after the import, per model (below).
 3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
 4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
-   (the choices above are its starting values). Check them and click **Continue** (see
-   [Import settings](#import-settings) below).
+   (the choices above are its starting values), and what to leave out of a big model (part size, bolts,
+   sub-assemblies). Check them and click **Continue** (see [Import settings](#import-settings) and
+   [Import options](#import-options) below).
 5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
@@ -1454,6 +1455,42 @@ colour whose parts are all cast iron gets **Cast iron, painted** while the Paint
 **Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**
 first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
 is named in the update report.
+
+<a id="import-options"></a>
+### Import options – leave out small parts, bolts or sub-assemblies
+
+<img class="panel" src="img/window_import_options.png" alt="Import settings: part size, bolts, nuts and washers, the sub-assemblies to include">
+
+Under the colours, the same window has the options that make a big model lighter. Each starts at "everything as it
+is", so a file comes in as before unless you change one.
+
+- **Part size**: **All parts** (the default), or leave out parts smaller than **5**, **10** or **25 mm**, or **Own**: a
+  number you type. A part's size is its largest side. When the file is in the import cache already (1 Import >
+  Imported models), the line under it says at once how many parts that leaves out ("Leaves out about 1,240 parts of
+  11,228"); otherwise they are counted while the file is read.
+- **Bolts, nuts, washers** (found by their names, as the sorting finds them): **Include** (the default), **Simple** – each
+  becomes a plain light shape: a hex or round head and a shank, a hex nut, a flat washer, about half the triangles or
+  less – or **Leave out**. The line under it says how many the file has.
+- **More options** (click to open):
+  - **Sub-assemblies to include**: **Choose…** shows every sub-assembly of the file with a tick box, all ticked.
+    Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
+    The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
+    **Untick all** under the list.
+  - **Put the model on the floor, centred**: its lowest point on the floor, its middle over the centre of the scene.
+    It is on for the first model of a project and off when the project already has a model – separate files of one
+    machine keep their places from the CAD file to each other. A model update never moves a model.
+- **Use these next time without asking** (bottom left): your choices become your defaults (not the colours – they
+  belong to each file) and the window is skipped from then on: a picked or dropped file comes in with them, and the
+  message says **Imported with your saved import settings – change them in Settings**. **Update to new revision…** and
+  **Import again** then use the model's own settings. To get the window back: **Fresing > Settings > General >
+  Ask for import settings at each import**, or **Forget them and ask again** under it.
+
+**What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
+makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
+nuts and washers, parts smaller than the size, weld bodies (Welds off) – with the most common names. A sub-assembly
+that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
+again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
+update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
 
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
@@ -2687,7 +2724,7 @@ exactly, without ever flipping over to the other way the links could be put toge
 2. Click the **base** – the frame or chassis it stands on, which does not move with it – and press
    **Base**. (Without a base, the rest of the subassembly the links are in is the base. Pick it whenever
    that subassembly also holds other moving parts, such as the lifting cylinder.)
-3. Select every moving link: each arm or link one subassembly (Ctrl+click in the view, or in
+3. Select every moving link: each arm or link one subassembly (Shift+click in the view, or in
    2 Structure). For a scissor lift: every arm and the platform. For a four-bar: the crank, the coupler
    and the rocker. For a slider-crank: the crank, the rod and the slider or piston. Click the link that
    drives **last** (for a scissor lift it does not matter: the arm on the fixed pin drives).
@@ -4334,11 +4371,20 @@ or the presetter) into the row: it wins over stick-out + holder. Projects from b
 one kind of holder move the spindle as before.
 
 **M6 without G43 for the new tool**: when the program has used G43 and a tool change has no `G43 H` for the new tool
-(on the M6 line or before the next move), the old tool's offset stays, as on the machine: the new tool's tip runs
-the difference below (or above) the program. The Build says so, for example "T2 (M6 on line 9) is 27.7 mm longer
-than T1 and has no G43 H2: T1's length offset stays, so its tip runs 27.7 mm below the programmed points, as on the
-machine - add G43 H2 after the M6"; the step's **Details** too, and 6 Animation > **Clash check** lists it as a
-clash between the tool and the workpiece. A program without any G43 keeps every tool's own length.
+before the next tool change, the old tool's offset stays, as on the machine: the new tool's tip runs the difference
+below (or above) the program. The Build says so, for example "T2 (M6 on line 9) is 27.7 mm longer than T1 and has
+no G43 H2: T1's length offset stays, so its tip runs 27.7 mm below the programmed points, as on the machine - add
+G43 H2 after the M6"; the step's **Details** too, and 6 Animation > **Clash check** lists it as a clash between the
+tool and the workpiece. A program without any G43 keeps every tool's own length.
+
+**G43 a few lines after the M6** (Fusion's posts write `T2 M6`, the spindle, `G0 X.. Y..`, then `G43 Z15. H2`): the
+G43 counts from its own line on, as on LinuxCNC. The rapids before it only move sideways (or up), so nothing is said:
+on the machine the head is still high up at its change position there. The app brings the head back to where the M6
+was, so in those rapids the new tool's tip is never drawn below the program's point; a shorter new tool runs above it
+until its G43. The move with the G43 takes the spindle in a straight line to the new tool's length. Only a cut or a
+rapid down **before** the G43 really runs at the old tool's length – then the Build names that line, for example
+"line 31 runs at T1's length - G43 H2 comes on line 32: T2 (M6 on line 29) is 12.0 mm longer, so its tip runs 12.0 mm
+below the programmed points until then, as on the machine - put G43 H2 before line 31", and the clash check shows it.
 
 Sizes that look wrong (a tool wider than 250 mm, longer than 300 mm, flutes longer than the stick-out) give a
 warning above the row – nothing is refused.
@@ -5696,9 +5742,14 @@ about 30 minutes on the machine, 45,349 frames at 25 fps) builds in 2–3 s, too
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
-   when it kept a key you changed), and the **X** beside it takes the animation off the model, so the joints can be
-   moved by hand again (before it is built: "Not built yet"). The X also lets go of keys you changed by hand: its
-   tooltip names them.
+   when it kept a key you changed, or right after you changed one), and the **X** beside it takes the animation off
+   the model, so the joints can be moved by hand again (before it is built: "Not built yet"). The X also lets go of
+   the keys you changed by hand in this animation (other animations keep theirs): its tooltip names them. Change a
+   step's **Start**, **Duration** or **Motion** while it is built and the line says **Built · changed – Build &
+   play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
+   as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
+   built, the joints' values in 4 Motion are greyed ("· from the steps"): the keys set them – Stop animation to move
+   a joint by hand.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
 <a id="own-keys"></a>
@@ -5709,9 +5760,15 @@ change to the keys of …", the message line under the panel's top says "your ow
 says **Built with your own keys**. A curve you add on a channel the steps do not key (the camera's f-stop, a new curve
 on a joint's helper) stays too. Everything that takes the animation off – a lead motion slider, Make turntable, Hide
 selected, Go to a saved scene, Fit camera, building another animation – keeps your changes for the next Build & play
-of this animation (here: "Your own keys of … come back at the next Build & play"). When you change the step that made
-such a key, Build & play makes it anew and says so. To go back to the steps' keys: the **X** (Stop animation – the one
-button that lets your changes go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
+of this animation (here: "Your own keys of … come back at the next Build & play", with **Forget** beside it to let
+them go without building). Renaming the joint keeps them too. The keys are matched by their frame: a key you added or
+deleted stays added or deleted, and when a lead slider, a saved scene or a hand move put the joint elsewhere before
+the Build, only the keys the steps now make differently (its start) are made anew – the warnings and the message line
+say "Build replaced (part of) your own change … the joint stood elsewhere when Build started". Change a step's start
+or **Duration** and the keys you changed inside it move along with it (a key 4/5 into the step stays 4/5 into it). A
+key you moved past the end of the steps makes the animation longer: "Your own key at frame 76 is past the end of the
+steps (frame 51): the animation now runs to frame 76". To go back to the steps' keys: the **X** (Stop animation – it
+lets your changes of this animation go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
 Render as you set them, even when the animation's start scene was saved with others (only Go to that scene puts
 them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
 on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
@@ -5720,9 +5777,10 @@ while built and the warnings name it.
 To change a key (Full access):
 
 1. Build & play the animation, then select the part whose motion you want to change (or nothing, for every joint).
-2. Press **Edit keys in the Graph Editor** (under Fit camera). The timeline at the bottom becomes Blender's Graph
-   Editor with the joint's curve in it: the keys sit on the joint's hidden helper ("Joint Boom (motion)"), which the
-   button shows and selects. The timeline comes back with the editor-type menu at the top left of that area.
+2. Press **Edit keys in the Graph Editor** (under Fit camera). Blender's Graph Editor fills the window with the keys
+   of the built animation in it; the joint's curve is selected – its keys sit on the joint's hidden helper ("Joint Boom
+   (motion)"), which the button shows and selects. An animation that only moves the camera opens with the camera's
+   keys. <kbd>Esc</kbd> (or **Back to Previous** at the top) puts the window back as it was, with the timeline.
 3. Click a key and drag it (<kbd>G</kbd>), or type its value in the Graph Editor's side panel (<kbd>N</kbd>) – a turn
    is in radians.
 4. <kbd>Space</kbd> plays the changed motion. The helper is hidden again when the animation comes off.
