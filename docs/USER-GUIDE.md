@@ -3715,7 +3715,9 @@ stop**). Before its part of the slider the joint stands at its 0 % value, after 
 can do things one after another: outriggers out over 0–40 %, then the boom up over 30–100 %.
 
 **Order the joints**: give each row a **Stage** (1 first, then 2, 3 …) and press **Order by stages**: the stages share
-the slider in that order, each running **Overlap** % into the next. **Test** plays the lead motion 0 → 100 → 0 %.
+the slider in that order, each running **Overlap** % into the next. **Test** plays the lead motion 0 → 100 → 0 %. It
+moves the model, so a built animation comes off: while one stands, the button reads **Test (takes the Build off)** –
+Build & play brings it back.
 
 Good to know:
 
@@ -5676,6 +5678,8 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
    one before it ends:
 
     - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value.
+      A **To** beyond the joint's limits is said on the step's **Limits** line in red ("To 400° is beyond them: it
+      stops at 38°") – Build stops the joint at its limit.
     - **Go to pose**: everything moves to a saved pose.
     - **Camera**: **Cut to** a camera, **Move to** a camera (a smooth flight) or **Orbit** (turn around
       the model by an angle); **Ride along** a moving part, **Fly a path** through points, or **Watch part**
@@ -5962,8 +5966,9 @@ render queue.
 
 The step **Lead motion** moves one of the machine's lead motions (above, 4 Motion > Lead motions) – pick it from the
 short list, set **To** (in %) and the **Duration**: "Boom up and out, 0 → 100 % in 6 s". **From where it is** starts
-where its slider is at that moment of the animation (after the steps before it); untick it to type **From**. The box
-lists the joints it moves.
+where the joints are at that moment of the animation (after the steps before it): the step finds the slider position
+their places fit, and starts there. Untick it to type **From**. The box lists the joints it moves, and the line under
+it says where the step starts – before you build: "Starts at 45 % – where the joints are".
 
 - The quickest way: **+** next to a slider in the Lead motions drop-down adds the step (0 → 100 %, its seconds), and
   **Show every function** adds every lead motion out and back.
@@ -5972,7 +5977,12 @@ lists the joints it moves.
 - **Two steps on the same joint at the same time** (a Lead motion step and a Move joint step, or two lead motions that
   share a joint): the step that starts later takes over from its start. The step's box says so in red, and Build
   warns "Two steps move … at the same time".
-- A joint that is not where the lead motion has it at the step's start jumps there when the step starts: Build says so.
+- **A joint that is off the lead motion** when the step starts (a Move joint step put the boom at 37°, and the lead
+  motion only goes to 35°): with **From where it is** the step starts at the nearest slider position and eases that
+  joint onto the lead motion over its time – nothing jumps, and the earlier step's motion stays as it was. The line
+  under the joints says so in red and names the earlier step: "'Boom' stands at 37° after 'Boom → 37°', off 'Boom up
+  and out': the step starts near 60 % and eases it on". With **From** typed in, such a joint jumps when the step starts:
+  the line says so too, and so does Build.
 
 <a id="people"></a>
 **People: walk, carry and meet**

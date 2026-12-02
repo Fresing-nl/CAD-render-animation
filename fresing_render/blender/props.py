@@ -1783,8 +1783,9 @@ class FRAnimBlock(bpy.types.PropertyGroup):
     lead: StringProperty(name="Lead motion", description="The lead motion this step moves (made with the Lead "
                                                          "motions menu on the top bar)")
     lead_use_from: BoolProperty(name="From where it is", default=True,
-                                description="Starts from where the lead motion's slider is when this step begins "
-                                            "(after the steps before it). Off: from the % you set in From")
+                                description="Starts from where the joints are when this step begins (after the steps "
+                                            "before it): the slider position they fit, and a joint that is off it "
+                                            "eases on over the step – nothing jumps. Off: from the % you set in From")
     lead_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
                              description="The slider position the step starts at, in % (0 = start, 100 = end)")
     lead_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
