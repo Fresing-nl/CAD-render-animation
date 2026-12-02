@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.326 – 2 Dec 2026 – A file from Fresing ToolBox brings the app forward (task 0472)
+
+- **A file you send from Fresing ToolBox (or a house from House Planner) now brings Fresing Render forward**, restored
+  if it was minimised, with a small box in the middle of the window: **Import now** (or **Bake now**) and **Not now**.
+  Before, only a box in the side panel changed and the window stayed behind your other windows.
+- If Windows does not let the app come forward by itself, **its taskbar button flashes** instead: click it and the box
+  is there.
+- Only once per file and only right after it was sent: not for a file that was already waiting when the app started,
+  not in the Client view, not while the app is busy with a render, bake or import. The same box stays in
+  5 Scene & Render > House from House Planner.
+
 ## 0.2.325 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
 
 - **Clearance no longer warns about the crane's own load.** The sling, hook block and load hanging from the crane are
