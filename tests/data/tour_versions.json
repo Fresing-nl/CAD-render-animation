@@ -13,8 +13,8 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.230",
-   "fp": "87803b1de64a7824"
+   "changed": "0.2.321",
+   "fp": "154ee1fcb12d8ae0"
   },
   "chains": {
    "added": "0.2.78",
@@ -110,6 +110,11 @@
    "added": "0.2.218",
    "changed": "0.2.218",
    "fp": "fd0b70db11901d08"
+  },
+  "leave_out": {
+   "added": "0.2.316",
+   "changed": "0.2.316",
+   "fp": "a5020832b995f024"
   },
   "lifting": {
    "added": "0.2.156",
@@ -228,8 +233,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.213",
-   "fp": "e9d31ed0f156ac58"
+   "changed": "0.2.314",
+   "fp": "b3ab067a924d6f35"
   },
   "sequenceframe": {
    "added": "0.2.102",
@@ -243,8 +248,8 @@
   },
   "spool": {
    "added": "0.2.85",
-   "changed": "0.2.230",
-   "fp": "c8342a3831502350"
+   "changed": "0.2.321",
+   "fp": "ae68f21a0786548d"
   },
   "swivel": {
    "added": "0.2.138",
@@ -293,13 +298,13 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.228",
-   "fp": "e86fe33ff8324fbd"
+   "changed": "0.2.314",
+   "fp": "3a65b7a5be808359"
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.268",
-   "fp": "0e1c8a35e2c27a35"
+   "changed": "0.2.314",
+   "fp": "55e8cadcfa936714"
   }
  }
 }

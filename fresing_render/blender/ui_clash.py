@@ -122,7 +122,9 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
             row.label(text=f"Checking … {rt.get('progress', 0.0) * 100:.0f}%", icon="SORTTIME")
             row.operator("fresing.clash_cancel", text="Cancel", icon="CANCEL")
             return
-        big(layout, "fresing.clash_check", "Check for clashes", "VIEWZOOM", BIG)
+        from . import animation                    # task 0422 (0456 row 4): a step changed since the Build
+        big(layout, "fresing.clash_check", "Check as built before your change" if animation.is_stale(scene)
+            else "Check for clashes", "VIEWZOOM", BIG)
 
         # -- the result
         if st["stale"]:

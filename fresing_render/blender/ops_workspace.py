@@ -55,6 +55,54 @@ def _forget_left(scene) -> None:
         del scene[quiet.KEEP]
 
 
+def leaves_lock(scene, name: str) -> bool:
+    """Task 0449 (owner's pick P1): would picking ``name`` take this project out of the Client view's lock? Only
+    Fresing > Unlock… may (it asks first)."""
+    if scene is None or getattr(scene, "fresing", None) is None or not workspaces.locked(scene):
+        return False
+    ws = W.find(name, workspaces.library())
+    return ws is None or not ws.lock
+
+
+def refuse_leaving(op) -> set:
+    from . import lock
+    op.report({"WARNING"}, f"The Client view stays: {lock.UNLOCK} leaves the customer view (it asks first)")
+    return {"CANCELLED"}
+
+
+def pick(op, context, name: str, leave: bool = False) -> set:
+    """Switch this project to the workspace ``name`` (Workspace list, Unlock…). Without ``leave`` a project in the
+    Client view stays locked (task 0449)."""
+    scene = context.scene
+    if not leave and leaves_lock(scene, name):
+        return refuse_leaving(op)
+    before = workspaces.current(scene)
+    left = _left_note(scene, before.name)           # task 0429: what Back to the Fresing window returns to
+    try:
+        ws = workspaces.switch(scene, name)
+    except (KeyError, OSError) as exc:
+        return _report_error(op, exc)
+    if ws.blender_ui and not before.blender_ui:
+        from . import lock
+        if before.lock:
+            _forget_left(scene)         # Full access unlocks the Client view: Back does not lock it again
+        else:
+            _keep_left(scene, left)
+        lock.blender_ui(True, toolbar=True)
+    elif not ws.blender_ui:
+        _forget_left(scene)
+    hidden = workspaces.hidden_in_use(scene)
+    note = f"Workspace: {ws.name}"
+    if ws.lock:
+        from . import lock
+        note += f" – the project is locked against changes; {lock.UNLOCK} leaves it"
+    elif hidden:
+        note += (f" – {plural(len(hidden), 'family', 'families')} this project uses "
+                 f"{'is' if len(hidden) == 1 else 'are'} hidden (Workspace > Show what the project uses)")
+    op.report({"INFO"}, note)
+    return {"FINISHED"}
+
+
 class FRESING_OT_workspace_pick(bpy.types.Operator):
     """Picks the workspace of this project: which functions the side panel shows. Nothing is deleted or switched
     off – hidden functions keep their settings and keep working in renders. Tick single families on or off below"""
@@ -67,32 +115,12 @@ class FRESING_OT_workspace_pick(bpy.types.Operator):
     name: EnumProperty(name="Workspace", items=_workspace_items,
                        description="The workspace this project uses from now on")
 
+    def invoke(self, context, event):
+        # task 0449: a click never leaves the Client view (the list there does not offer it either); a script may
+        return pick(self, context, self.name)
+
     def execute(self, context):
-        scene = context.scene
-        before = workspaces.current(scene)
-        left = _left_note(scene, before.name)           # task 0429: what Back to the Fresing window returns to
-        try:
-            ws = workspaces.switch(scene, self.name)
-        except (KeyError, OSError) as exc:
-            return _report_error(self, exc)
-        if ws.blender_ui and not before.blender_ui:
-            from . import lock
-            if before.lock:
-                _forget_left(scene)         # Full access unlocks the Client view: Back does not lock it again
-            else:
-                _keep_left(scene, left)
-            lock.blender_ui(True, toolbar=True)
-        elif not ws.blender_ui:
-            _forget_left(scene)
-        hidden = workspaces.hidden_in_use(scene)
-        note = f"Workspace: {ws.name}"
-        if ws.lock:
-            note += " – the project is locked against changes; Full access unlocks it"
-        elif hidden:
-            note += (f" – {plural(len(hidden), 'family', 'families')} this project uses "
-                     f"{'is' if len(hidden) == 1 else 'are'} hidden (Workspace > Show what the project uses)")
-        self.report({"INFO"}, note)
-        return {"FINISHED"}
+        return pick(self, context, self.name, leave=True)
 
 
 class FRESING_OT_workspace_default(bpy.types.Operator):
@@ -151,6 +179,16 @@ class FRESING_OT_workspace_star(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def menu_rows(scene) -> tuple:
+    """(top, rest) of the Workspace drop-down for this project. Task 0449 (owner's pick P1): in the Client view only
+    the workspaces that keep the lock – no Full access, no other workspace; Unlock… is the way out."""
+    top, rest = workspaces.menu()
+    if workspaces.locked(scene):
+        top = [r for r in top if not leaves_lock(scene, r[0])]
+        rest = [r for r in rest if not leaves_lock(scene, r[0])]
+    return top, rest
+
+
 class FRESING_MT_workspaces(bpy.types.Menu):
     """The Workspace drop-down (task 0294): the workspace for new projects and the starred ones on top, a line, then
     the others; a star beside each"""
@@ -164,7 +202,9 @@ class FRESING_MT_workspaces(bpy.types.Menu):
         layout = self.layout
         cur = workspaces.name_of(context.scene)
         new = workspaces.default_name()
-        top, rest = workspaces.menu()
+        top, rest = menu_rows(context.scene)
+        locked = workspaces.locked(context.scene)
+        layout.operator_context = "INVOKE_DEFAULT"
         col = layout.column(align=True)
         for i, part in enumerate((top, rest)):
             if i and top and rest:
@@ -179,6 +219,10 @@ class FRESING_MT_workspaces(bpy.types.Menu):
                 star = row.operator("fresing.workspace_star", text="",
                                     icon="SOLO_ON" if workspaces.starred(name) else "SOLO_OFF", emboss=False)
                 star.name = name
+        if locked:
+            layout.separator()
+            layout.operator("fresing.client_unlock", text="Unlock…", icon="UNLOCKED")
+            return
         if (workspaces.THEIRS and workspaces.THEIRS.get("scene") == context.scene.name
                 and not workspaces._look_only()):      # task 0429 (hunt 10 row 24): a newer project is look-only   # task 0391 (hunt 9 row 22)
             layout.separator()
@@ -256,6 +300,11 @@ class FRESING_OT_workspace_all(bpy.types.Operator):
     bl_idname = "fresing.workspace_all"
     bl_label = "Show everything"
     bl_options = {"UNDO"}         # task 0332 (0328 row 28): no redo panel offering the choice again
+
+    def invoke(self, context, event):
+        if leaves_lock(context.scene, W.DEFAULT):     # task 0449: the Client view stays
+            return refuse_leaving(self)
+        return self.execute(context)
 
     def execute(self, context):
         workspaces.switch(context.scene, W.DEFAULT)

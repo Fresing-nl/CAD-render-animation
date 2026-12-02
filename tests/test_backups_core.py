@@ -188,3 +188,24 @@ def test_unsaved_backups_carry_the_first_models_name(tmp_path):
     _files(unsaved, "Test crane", [t])
     assert len(B.all_backups("", docs)) == 1
     assert len(B.listing(unsaved, "Test crane")) == 1 and B.listing(unsaved, B.UNSAVED_NAME) == []
+
+
+def test_the_session_is_remembered_and_a_sudden_stop_offers_the_projects_backup(tmp_path):
+    """Task 0448 (0455 row 2): the app killed with a project open – the next start offered only "work never saved".
+    The state file remembers the project open last and whether the app ended cleanly."""
+    p = str(tmp_path / "config é" / B.STATE_FILE)
+    assert B.last_session_of(B.load_state(p)) == {"project": "", "ended": True, "pid": 0}   # no file: nothing
+    before = B.note_session(p, ended=False)                                            # the app starts
+    assert before["ended"] is True
+    B.note_session(p, project="C:/job/Crane.blend")                                     # a project opened
+    prev = B.note_session(p, ended=False)                                              # killed; the next start
+    assert prev == {"project": "C:/job/Crane.blend", "ended": False, "pid": os.getpid()}
+    b = B.Backup("x", datetime(2026, 12, 2, 10, 13), 10, 2000.0)
+    assert B.crash_offer(prev, [b], 1000.0) is b
+    assert B.crash_offer(prev, [b], 1000.0, handled=["x"]) is None                     # turned down before
+    assert B.crash_offer(dict(prev, ended=True), [b], 1000.0) is None                  # a clean end: nothing
+    assert B.crash_offer(prev, [b], 3000.0) is None                                    # saved after it
+    assert B.crash_offer(prev, [b], None) is None                                      # the project is gone
+    B.note_session(p, ended=True)
+    assert B.last_session_of(B.load_state(p))["ended"] is True
+    assert B.load_state(p)["handled"] == []                                            # the old part still reads

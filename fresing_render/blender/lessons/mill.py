@@ -16,6 +16,11 @@ STOCK = "STOCK 200x200x40"
 BIT = "END MILL D10"
 AXES = (("Y", "Y.ASM", (0, 1, 0)), ("X", "X.ASM", (-1, 0, 0)), ("Z", "Z.ASM", (0, 0, 1)))
 SLOT = (("Z", 0.0, 0.8, -25.0), ("X", 0.8, 1.6, 60.0))      # joint, start s, seconds, to mm: plunge, then along X
+# task 0446 (B6 row 7): the cut stays 2.4 s – a lesson's video, and the set's stops count its chips and faces – and the
+# card says how much faster than a real cut it is. A real one (Ø10 carbide end mill, steel, full slot): passes of
+# ~5 mm (0.5 x D) at ~500 mm/min, plunging at ~100 mm/min: 5 x (7.2 s along + 3 s down + ~1 s back) ≈ 56 s.
+REAL_PASS_MM, REAL_FEED, REAL_SECONDS = 5, 500, 56
+SPEED_UP = round(REAL_SECONDS / sum(seconds for _a, _s, seconds, _t in SLOT))
 SCENE = "Close-up"
 ANIM = "Mill a slot"
 
@@ -41,16 +46,79 @@ def _slides(scene) -> int:
     return sum(1 for _n, part, _d in AXES if joint_on(scene, part, "SLIDE") is not None)
 
 
+def _sign(scene, part: str, d) -> float:
+    """cos of the angle between the axis joint of ``part`` and the lesson's direction ``d`` (0 without a joint)."""
+    from mathutils import Vector
+
+    from .. import joints
+    from .crane import joint_on
+    j = joint_on(scene, part, "SLIDE")
+    return 0.0 if j is None else joints.axis_world(j)[1].dot(Vector(d))
+
+
+def _axes_right(scene) -> bool:
+    """The three slide joints, each pointing as the lesson says (task 0446, pilot 1: an axis across or backwards made
+    the cut's steps move the wrong way)."""
+    return all(_sign(scene, part, d) > 0.98 for _n, part, d in AXES)
+
+
+def _covers_part(scene) -> bool:
+    from .. import build, waycover
+    base = waycover.TEST_MILL_COVERS[0][1]
+    return any(str(o.get(build.PROP_NAME, "")).startswith(base + " ") for o in scene.objects)
+
+
+def _covers(scene) -> bool:
+    """The test mill's Y way covers follow the Y joint (B5 row 5: they stood still and the saddle ran into them)."""
+    return len(scene.fresing.waycovers) > 0 or not _covers_part(scene)
+
+
+def _axes_done(scene) -> bool:
+    return _axes_right(scene) and _covers(scene)
+
+
+def _axes_why(scene) -> str:
+    from .crane import joint_on
+    for name, part, d in AXES:
+        j = joint_on(scene, part, "SLIDE")
+        if j is None:
+            continue
+        c = _sign(scene, part, d)
+        if c < -0.98:
+            return f"'{j.name}' points the other way: click Flip (4 Motion > Joints) – or Do it for me"
+        if c <= 0.98:
+            return (f"'{j.name}' does not run along the machine's {name} axis: click a flat face square to the way "
+                    f"it moves (Set axis in 4 Motion > Joints) – or Do it for me")
+    return ""
+
+
+def _set_up_covers(scene) -> None:
+    """The Y way covers on the user's own Y joint, once the three axes are right (what ``tour._xyz`` does for the other
+    mill sets; ``waycover.set_up_test_mill``)."""
+    from .. import waycover
+    from .crane import joint_on
+    if len(scene.fresing.waycovers) or not _axes_right(scene) or not _covers_part(scene):
+        return
+    y = joint_on(scene, AXES[0][1], "SLIDE")
+    waycover.set_up_test_mill(scene, axis=y.name)
+
+
 def _axes(scene):
+    """Do it for me: the three slides (a joint the user made pointing another way gets the lesson's direction), then
+    the Y way covers."""
     from mathutils import Vector
 
     from .. import joints
     from .crane import joint_on
     t = _tour()
     for name, part, d in AXES:
-        if joint_on(scene, part, "SLIDE") is None:
+        j = joint_on(scene, part, "SLIDE")
+        if j is None:
             o = t._ob(scene, part)
             joints.create(scene, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=name)
+        elif _sign(scene, part, d) <= 0.98:
+            joints.set_axis(scene, j, joints.axis_world(j)[0], Vector(d))
+    _set_up_covers(scene)
 
 
 def _need_library():
@@ -68,10 +136,33 @@ def _bit(scene):
 
 def _workpiece(scene):
     _need_library()
-    res = bpy.ops.fresing.mill_set_workpiece()
-    if res != {"FINISHED"}:
-        raise RuntimeError(f"Use as workpiece returned {res}")
+    if _machining().settings(scene).workpiece is None:
+        res = bpy.ops.fresing.mill_set_workpiece()
+        if res != {"FINISHED"}:
+            raise RuntimeError(f"Use as workpiece returned {res}")
     _tour()._hide_finished(scene)                     # the finished part lies on the block (the More text says so)
+
+
+IN_THE_WAY = ("FINISHED PART", "BALL MILL D6")
+
+
+def _in_the_way_hidden(scene) -> bool:
+    from .. import build, logic
+    bits = {ob.name for _it, ob in _machining().bits(scene)}
+    return not any(ob.get(build.PROP_NAME) in IN_THE_WAY and ob.name not in bits and not logic.is_hidden(ob)
+                   for ob in scene.objects)
+
+
+def _workpiece_done(scene) -> bool:
+    """The block is the workpiece and the finished part and the second bit are hidden (B6 row 3: the user's own Use as
+    workpiece left FINISHED PART inside the block – stripes after the cut)."""
+    return _machining().settings(scene).workpiece is not None and _in_the_way_hidden(scene)
+
+
+def _hide_in_the_way(scene) -> None:
+    """The user set the workpiece: the lesson hides the finished part and the second bit (as its More text says)."""
+    if _machining().settings(scene).workpiece is not None and not _in_the_way_hidden(scene):
+        _tour()._hide_finished(scene)
 
 
 def _stock_group(scene):
@@ -79,13 +170,31 @@ def _stock_group(scene):
     return scene.fresing.groups.get(stock.get("fr_group", ""))
 
 
+def _pick_group(scene) -> None:
+    """The block's group picked in 3 Looks' list (B6 row 12: the step pointed at More materials… while another group
+    was picked, and Raw steel went to that one)."""
+    g = _stock_group(scene)
+    if g is not None:
+        scene.fresing.groups_index = scene.fresing.groups.find(g.name)
+
+
 def _raw(scene):
-    s = scene.fresing
     g = _stock_group(scene)
     if g is None:
         raise RuntimeError("the block has no material group")
-    s.groups_index = s.groups.find(g.name)            # (the block's group picked in the list)
+    _pick_group(scene)                                # (the block's group picked in the list)
     g.material = "steel_raw"                          # (Ready-made material… > Raw steel, mill scale)
+
+
+def _raw_why(scene) -> str:
+    g = _stock_group(scene)
+    s = scene.fresing
+    if g is None or not 0 <= s.groups_index < len(s.groups) or s.groups[s.groups_index].name == g.name:
+        return ""
+    other = s.groups[s.groups_index]
+    if other.material == "steel_raw":
+        return f"Raw steel went to '{other.name}': pick '{g.name}' (the block's group) in the list first"
+    return ""
 
 
 def _chips(scene):
@@ -129,6 +238,7 @@ def _steps(scene):
     s.animations_index = list(s.animations).index(a)
     from .crane import joint_on
     parts = {name: part for name, part, _d in AXES}
+    dirs = {name: d for name, _part, d in AXES}
     for axis, start, seconds, to in SLOT:
         j = joint_on(scene, parts[axis], "SLIDE")          # the axis's joint, whatever the user called it
         if j is None:
@@ -139,14 +249,49 @@ def _steps(scene):
         if res != {"FINISHED"}:
             raise RuntimeError(f"Add step returned {res}")
         b = a.blocks[len(a.blocks) - 1]
+        sign = 1.0 if _sign(scene, parts[axis], dirs[axis]) >= 0 else -1.0    # follows the joint's arrow
         b.joint, b.start, b.duration, b.easing = joint, start, seconds, "LINEAR"
-        b.use_from, b.to_dist = True, to * 0.001
+        b.use_from, b.to_dist = True, sign * to * 0.001
 
 
 def _joint_steps(scene) -> int:
     """Move joint steps on joints that exist."""
     names = {j.name for j in scene.fresing.joints}
     return sum(1 for a in scene.fresing.animations for b in a.blocks if b.kind == "JOINT" and b.joint in names)
+
+
+def _cut_moves(scene) -> dict:
+    """{axis: the world move (m, along the lesson's direction) of the cut's steps on that axis's joint}."""
+    from .crane import joint_on
+    out = {}
+    for name, part, d in AXES:
+        j = joint_on(scene, part, "SLIDE")
+        if j is None:
+            continue
+        c = _sign(scene, part, d)
+        moves = [b.to_dist * c for a in scene.fresing.animations for b in a.blocks
+                 if b.kind == "JOINT" and b.joint == j.name]
+        if moves:
+            out[name] = moves
+    return out
+
+
+def _cut_done(scene) -> bool:
+    """The plunge and the slot: a step that takes the head DOWN on Z and one that moves the table along X (task 0446,
+    pilot 1: any two Move joint steps counted)."""
+    m = _cut_moves(scene)
+    return any(v < -0.005 for v in m.get("Z", ())) and any(abs(v) > 0.01 for v in m.get("X", ()))
+
+
+def _cut_why(scene) -> str:
+    m = _cut_moves(scene)
+    if not m and _joint_steps(scene) == 0:
+        return ""
+    if not any(v < -0.005 for v in m.get("Z", ())):
+        return "no step takes the head down on Z yet (Z −25 mm: with Z's arrow up, down is minus)"
+    if not any(abs(v) > 0.01 for v in m.get("X", ())):
+        return "no step moves the table along X yet (X 60 mm)"
+    return ""
 
 
 def _build(scene):
@@ -158,11 +303,28 @@ def _build(scene):
         raise RuntimeError(f"Build & play returned {res}")
 
 
+STILL_LABEL = "Image: the cut (lesson, Draft)"
+
+
 def _still(scene):
+    """Current view in 7 Render queue at the end of the cut, as a Draft picture named as the lesson's (B1 row 7: a
+    Final 1920 x 1080 picture the user never asked for held her time test up for 8 minutes)."""
     scene.frame_set(scene.frame_end)                  # the end of the cut (the time line's last frame)
     res = bpy.ops.fresing.queue_add(kind="STILL")
     if res != {"FINISHED"}:
         raise RuntimeError(f"Add to queue returned {res}")
+    job = scene.fresing.queue[len(scene.fresing.queue) - 1]
+    job.quality = "draft"
+    job.label = STILL_LABEL
+
+
+def _still_told(scene) -> str:
+    jobs = [j for j in scene.fresing.queue if j.kind == "STILL"]
+    if not jobs:
+        return ""
+    q = {"draft": "Draft", "preview": "Preview", "final": "Final", "best": "Best"}.get(jobs[-1].quality, "")
+    return (f"A {q} picture of the cut is in the render queue (7 Render queue): Start queue renders it. It is "
+            "the only job there – a time test you add later waits behind it.")
 
 
 MILL = lesson(Lesson(
@@ -180,11 +342,12 @@ MILL = lesson(Lesson(
              done=lambda sc: _look_is(sc, "PRODUCT")),
         Step("joints.slide", "The axes: three slide joints",
              "Add slide joint three times: the saddle along Y, the table along X, the head along Z.",
-             more="Click a long straight edge or a rail for the direction. Name them Y, X and Z: the steps of the cut "
-                  "below move them. On this machine the table carries the block: X points to the left, so a positive "
-                  "X moves the tool to the right on the block, as on the machine.",
-             parts=("Y.ASM", "X.ASM", "Z.ASM"), select=("Y.ASM",), do=_axes,
-             done=lambda sc: _slides(sc) == 3),
+             more="A flat face gives the direction straight out of it: click a face square to the way the part moves "
+                  "(Flip turns an arrow round). Y points to the back, X to the left, Z up – on this machine the table "
+                  "carries the block, so a positive X moves the tool to the right on the block, as on the machine. "
+                  "Name them Y, X and Z: the steps of the cut move them. The way covers then follow Y by themselves.",
+             parts=("Y.ASM", "X.ASM", "Z.ASM"), select=("Y.ASM",), do=_axes, done=_axes_done, why=_axes_why,
+             nudge=_set_up_covers),
         Step("milling.cut", "The bit",
              "The end mill is selected. Use as bit (4 Motion > Milling): its shape is read from the part.",
              more="Click the bit itself, not its holder. The list shows what was read: flat end mill, 10 mm.",
@@ -192,15 +355,15 @@ MILL = lesson(Lesson(
         Step("milling.workpiece", "The workpiece",
              "The steel block is selected. Use as workpiece: from now on material disappears where the bit moves "
              "through it.",
-             more="The test mill's finished part lies on the block and a second bit sits beside the first: both are "
-                  "hidden, or the bit would cut them too.",
-             parts=(STOCK,), select=(STOCK,), do=_workpiece,
-             done=lambda sc: _machining().settings(sc).workpiece is not None),
+             more="The test mill's finished part lies on the block and a second bit sits beside the first: the lesson "
+                  "hides both once the block is the workpiece, or the bit would cut them too.",
+             parts=(STOCK,), select=(STOCK,), do=_workpiece, done=_workpiece_done, nudge=_hide_in_the_way),
         Step("looks.materials", "Raw steel",
-             "The block's group gets Raw steel (mill scale) in 3 Looks: the cut faces will look freshly machined.",
+             "The block's group is picked in 3 Looks' list: give it Raw steel (mill scale) – the cut faces will look "
+             "freshly machined.",
              more="More materials… (above Material) shows every look as a picture. The walls and floor of the slot get "
                   "the machined look by themselves.",
-             parts=(STOCK,), do=_raw,
+             parts=(STOCK,), do=_raw, why=_raw_why, ready=_pick_group,
              done=lambda sc: _stock_group(sc) is not None and _stock_group(sc).material == "steel_raw",
              point={"panel": "FRESING_PT_looks", "button": "fresing.materials"}),
         Step("milling.chips", "Chips",
@@ -219,15 +382,19 @@ MILL = lesson(Lesson(
              "The + in 6 Animation makes an empty animation that starts from your saved scene.",
              do=_animation, done=lambda sc: len(sc.fresing.animations) > 0),
         Step("animation.joint_step", "The cut: two steps",
-             "Two Move joint steps: Z down 25 mm in 0.8 s (the plunge), then X 60 mm along in 1.6 s (the slot).",
-             more="Linear: the bit moves at one speed, as a machine does when it cuts.",
-             parts=(BIT,), do=_steps, done=lambda sc: _joint_steps(sc) >= 2),
+             "Two Move joint steps: Z down 25 mm in 0.8 s (the plunge), then X 60 mm along in 1.6 s (the slot) – "
+             f"about {SPEED_UP} x faster than a real cut, so the video stays short.",
+             more=f"On a real machine a Ø10 end mill in steel cuts this slot in passes of about {REAL_PASS_MM} mm, "
+                  f"along at about {REAL_FEED} mm/min: about {REAL_SECONDS} s. Linear: the bit moves at one speed, as "
+                  "a machine does when it cuts.",
+             parts=(BIT,), do=_steps, done=_cut_done, why=_cut_why),
         Step("animation.build", "Build and play",
              "Build & play (top left): the bit plunges, cuts the slot, the chips fly and the block shows its cut.",
-             do=_build, done=lambda sc: bool(sc.fresing.anim_baked)),
+             do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
         Step("queue.still", "A picture of the cut",
-             "At the end of the time line: Current view in 7 Render queue adds a picture of the cut; Start queue "
-             "renders it.",
-             do=_still, done=lambda sc: any(j.kind == "STILL" for j in sc.fresing.queue),
+             "At the end of the time line: Current view in 7 Render queue adds a picture of the cut (the lesson's "
+             "is a quick Draft); Start queue renders it.",
+             do=_still, done=lambda sc: any(j.kind == "STILL" for j in sc.fresing.queue), told=_still_told,
+             view=False,
              point={"panel": "FRESING_PT_queue", "button": "fresing.queue_add", "text": "Current view"}),
     ]))

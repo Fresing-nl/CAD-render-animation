@@ -549,13 +549,13 @@ def _camera(scene):
     return scene.camera
 
 
-@stress_line("stress.solid", "Stress model: Solid view, first picture and turning", 15, 60,
+@stress_line("stress.solid", "Stress model: Solid view as F12 renders", 15, 60,
              requires=("stress.import_normal",),
-             what="The model drawn as the Solid view draws it (Workbench) at 1920 x 1080: the first picture, then 12 "
-                  "pictures while the camera turns round it",
-             shows="How long the 3D view needs for its first picture of a big model and how many pictures a second it "
-                   "manages while you turn it",
-             not_shown="Your screen's own refresh and the side panel drawn beside it")
+             what="12 F12 renders of the model with the Solid view's look (Workbench) at 1920 x 1080 while the camera "
+                  "turns round it, after a first one: each render builds the whole picture again (task 0435: this "
+                  "times renders, not the 3D view)",
+             shows="How long a Workbench render of a big model takes, the first one and the next ones",
+             not_shown="How smoothly the 3D view turns (see the line 'turning the 3D view'); your screen's own refresh")
 def stress_solid(ctx):
     import bpy
     from mathutils import Matrix
@@ -587,13 +587,166 @@ def stress_solid(ctx):
             cam.matrix_world = turn @ pivot
             bpy.ops.render.render(write_still=False)
         fps = 12.0 / max(1e-6, time.time() - t0)
-        ctx.metric("turning", fps, "pictures/s")
+        ctx.metric("F12 pictures/s (Workbench render)", fps, "pictures/s")
         cam.matrix_world = pivot
     finally:
         r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage, r.filepath = before
     ctx.picture(out, "stress_solid", "Stress model, Solid view", model_check=False, gpu_optional=True, width=760,
                 settings="1920 × 1080, Workbench (Solid view)")
-    return f"first picture {first:.1f} s, {fps:.1f} pictures a second while turning"
+    return f"first render {first:.1f} s, then {fps:.1f} F12 renders a second (not the 3D view's speed)"
+
+
+# --- the 3D view turned in a Blender with a window (task 0435, study 0415 V1) -----------------------------------
+
+ORBIT_CHILD = "orbit_child.py"
+ORBIT_PICTURES = 60              # with a graphics card; without one (GitHub) ORBIT_PICTURES_NO_GPU
+ORBIT_PICTURES_NO_GPU = 10
+ORBIT_SLOW_BELOW = 15.0          # pictures a second: "slow" below this (only with a graphics card)
+ORBIT_TIMEOUT = 180.0            # s: a child that has not answered by then is closed
+ORBIT_WINDOW = (1920, 1080)
+
+
+def orbit_command(exe: str, blend: str, answer: str, pictures: int) -> list[str]:
+    """The command line of the windowed Blender that turns the view (``orbit_child.py``)."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), ORBIT_CHILD)
+    w, h = ORBIT_WINDOW
+    return [exe, "-p", "0", "0", str(w), str(h), "--app-template", "fresing_render", blend,
+            "--python", script, "--", answer, str(int(pictures))]
+
+
+def orbit_env(base=None) -> dict:
+    """The child's environment: no welcome, no notices, nothing counted; the same settings folder as this run."""
+    env = dict(os.environ if base is None else base)
+    for var in ("PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONPATH"):
+        env.pop(var, None)
+    env["FRESING_NO_WELCOME"] = "1"
+    env["FRESING_NO_USAGE"] = "1"
+    return env
+
+
+def orbit_program() -> str:
+    """This app's program (Blender or the app's own copy of it); "" for Blender as a Python module (tests)."""
+    import bpy
+
+    from .. import winexe
+    exe = getattr(bpy.app, "binary_path", "") or ""
+    return exe if exe and winexe.is_blender_program(exe) and os.path.isfile(exe) else ""
+
+
+def run_orbit_child(cmd: list, answer: str, log: str, timeout: float = ORBIT_TIMEOUT, env=None) -> dict:
+    """Starts the windowed Blender, waits for its answer file (Cancel works meanwhile) and closes it when it hangs.
+    Returns the answer, with ``seconds`` = from the start to the answer."""
+    from . import runner
+    if os.path.exists(answer):
+        os.remove(answer)
+    t0 = time.time()
+    with open(log, "w", encoding="utf-8", errors="replace") as out:
+        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, env=orbit_env() if env is None else env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            while not os.path.isfile(answer):
+                if proc.poll() is not None:
+                    time.sleep(0.5)                 # the answer is renamed into place just before Blender closes
+                    if os.path.isfile(answer):
+                        break
+                    raise RuntimeError(f"the Blender with a window stopped (exit code {proc.returncode}) before it "
+                                       f"answered: {_tail(log)}")
+                if runner.cancel_requested():
+                    runner.check_cancel()
+                if time.time() - t0 > timeout:
+                    raise RuntimeError(f"the Blender with a window gave no answer in {timeout / 60:.0f} minutes "
+                                       f"and was closed: {_tail(log)}")
+                time.sleep(0.25)
+            secs = time.time() - t0
+            with open(answer, encoding="utf-8") as fh:
+                ans = json.load(fh)
+            ans["seconds"] = round(secs, 1)
+            try:
+                proc.wait(timeout=20)               # it closes itself
+            except subprocess.TimeoutExpired:
+                pass
+            return ans
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    pass
+
+
+def _tail(log: str, n: int = 300) -> str:
+    try:
+        with open(log, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return ""
+    lines = [ln for ln in text.strip().splitlines() if ln.strip()]
+    return " | ".join(lines[-3:])[-n:]
+
+
+def orbit_metrics(ans: dict, has_gpu: bool) -> list[tuple]:
+    """The line's numbers from the child's answer, as (name, value, unit); ``slow below`` only with a graphics card
+    (``core.compare`` marks the line slow when "turning" is under it)."""
+    turn = ans.get("turning") or {}
+    off = ans.get("overlays_off") or {}
+    out = [("turning", turn.get("pictures_per_s", 0.0), "pictures/s"),
+           ("per picture", turn.get("median_ms", 0.0), "ms"),
+           ("slowest 10 %", turn.get("slowest10_ms", 0.0), "ms"),
+           ("overlays off", off.get("pictures_per_s", 0.0), "pictures/s"),
+           ("still redraw", ans.get("still_ms", 0.0), "ms"),
+           ("first picture", ans.get("first_picture_s", 0.0), "s"),
+           ("start to answer", ans.get("seconds", 0.0), "s"),
+           ("pictures", turn.get("n", 0), ""),
+           ("view", "x".join(str(v) for v in ans.get("view", [])), ""),
+           ("objects", ans.get("objects", 0), ""),
+           ("triangles", round(ans.get("triangles", 0) / 1e6, 2), "M"),
+           ("renderer", str(ans.get("renderer", ""))[:60], ""),
+           ("backend", str(ans.get("backend", "")), "")]
+    if has_gpu:
+        out.append(("slow below", ORBIT_SLOW_BELOW, "pictures/s"))
+    return out
+
+
+@stress_line("stress.orbit", "Stress model: turning the 3D view", 30, 120, requires=("stress.import_normal",),
+             what="The 3D view turned 60 times by 3° round the whole Stress model, each picture drawn as the mouse would "
+                  "(in a second Fresing Render with a window, 1920 x 1080, that opens the saved project and closes "
+                  "again); then 20 pictures with the overlays off",
+             shows="How smoothly the 3D view turns a model of 11,000 parts on this PC (slow below about 15 pictures a "
+                   "second)",
+             not_shown="The screen's own refresh; F12 renders (see the Solid view line)")
+def stress_orbit(ctx):
+    import bpy
+
+    from .core import Skipped
+    scene = ctx.scene_of("stress.import_normal")
+    exe = orbit_program()
+    if not exe:
+        raise Skipped("skipped: Blender as a Python module has no window")
+    folder = os.path.join(ctx.work, "orbit")
+    os.makedirs(folder, exist_ok=True)
+    blend = os.path.join(folder, "Stress orbit.blend")
+    _check(scene is not None, "the imported project is not open")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)     # the run keeps its own project open
+    pictures = ORBIT_PICTURES if ctx.has_gpu else ORBIT_PICTURES_NO_GPU
+    answer = os.path.join(folder, "answer.json")
+    ans = run_orbit_child(orbit_command(exe, blend, answer, pictures), answer, os.path.join(folder, "blender.log"))
+    if ans.get("error"):
+        if not ctx.has_gpu:
+            ctx.gpu_optional(RuntimeError(ans["error"]))
+        raise RuntimeError("the Blender with a window: " + str(ans["error"])[:200])
+    for name, value, unit in orbit_metrics(ans, ctx.has_gpu):
+        ctx.metric(name, value, unit)
+    turn = ans.get("turning") or {}
+    _check(turn.get("n", 0) >= pictures, f"only {turn.get('n', 0)} of {pictures} pictures were drawn")
+    _check(ans.get("objects", 0) > 0, "the 3D view showed no parts")
+    fps = turn.get("pictures_per_s", 0.0)
+    text = f"{fps:.1f} pictures a second while turning ({turn.get('median_ms', 0):.0f} ms each)"
+    if not ctx.has_gpu:
+        text += "; no graphics card here: not judged"
+    elif fps < ORBIT_SLOW_BELOW:
+        text += f"; slow: below {ORBIT_SLOW_BELOW:.0f}"
+    return text
 
 
 @stress_line("stress.live", "Stress model: Live preview's first picture", 5, 15, requires=("stress.import_normal",),

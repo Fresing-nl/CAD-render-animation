@@ -218,6 +218,67 @@ def s_new_project():
 
 
 @step
+def s_order_fresh():                 # task 0448 (0455 row 22): sections shown late came under the others
+    bpy.ops.wm.read_homefile(app_template="fresing_render")     # a fresh start project, its side panel drawn anew
+    mod("blender.workspaces").switch(bpy.context.scene, "Essentials")    # (1 Import shows; Sales then hides it and
+    mod("blender.panels").redraw()                                       # Blender renumbers only the shown ones)
+    return 1.5
+
+
+@step
+def s_order_fresh_sales():
+    mod("blender.workspaces").switch(bpy.context.scene, "Sales")
+    mod("blender.panels").redraw()
+    return 1.5
+
+
+@step
+def s_order_sales():
+    crane = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
+    with override():                  # Sales shows 3 Looks … 7 Render queue of a model; 1, 2 and 8 not
+        res = bpy.ops.fresing.import_step("EXEC_DEFAULT", True, filepath=os.path.abspath(crane), quality="draft")
+    check("the test crane's import starts (in Sales)", res & {"FINISHED", "RUNNING_MODAL"}, str(res))
+    S["t_order"] = time.time()
+    return 1.0
+
+
+@step
+def s_order_sales_drawn():
+    roots = mod("blender.build").model_roots(bpy.context.scene)
+    p = mod("blender.panels")
+    p.redraw()
+    sales = [n for n in p.SECTIONS if n not in ("FRESING_PT_import", "FRESING_PT_structure", "FRESING_PT_lifting")]
+    if (not roots or p.SHOWN != sales) and time.time() - S["t_order"] < 90:
+        return "again"
+    check("... imported, and Sales shows 3 Looks to 7 Render queue", bool(roots) and p.SHOWN == sales, str(p.SHOWN))
+    return 0.5
+
+
+@step
+def s_order_full():
+    with override():
+        bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Full access")
+    mod("blender.panels").redraw()
+    S["t_order"] = time.time()
+    return 1.0
+
+
+@step
+def s_order_check():
+    p = mod("blender.panels")
+    want = list(p.SECTIONS)
+    if p.SHOWN != want and time.time() - S["t_order"] < 8:
+        p.redraw()
+        return "again"
+    check("task 0448: Sales, then Full access: the sections show 1 to 8 in order (Blender put 1, 2, 8 last)",
+          p.SHOWN == want, f"{p.SHOWN}, put right {p.ORDERED[0]}x")
+    shot("04_full_access_order")
+    with override():
+        bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Sales")
+    return 0.5
+
+
+@step
 def s_restart():
     out = os.path.join(TMP, "restart.json")
     env = dict(os.environ, FR_WS2_CHILD=out, UITEST_OUT=os.path.join(OUT, "restart"))

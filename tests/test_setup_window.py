@@ -558,3 +558,22 @@ def test_the_product_video_window_shows_its_settings_open(tmp_path):
     side = NoFold()                                  # the side panel keeps its fold
     ui_motion._draw_product_video(side, bpy.context)
     assert any("fr_product_video" in e for e in side.seen["errors"])
+
+
+def test_close_is_on_every_step_and_done_closes_only_when_all_is_done(tmp_path, monkeypatch):
+    """Task 0448 (0441 row 3): the Set-up window had no way out on a screen without title bars – Close was registered
+    but drawn nowhere, and Done stayed. Close the Set-up window is on every step; Done closes the window when every
+    step is done, and otherwise says what is still open and stays."""
+    sc = new_scene(tmp_path)
+    drawn = draw_every_step(sc)
+    for key, seen in drawn.items():
+        assert [b[0] for b in buttons(seen, "fresing.setup_close")] == ["Close the Set-up window"], key
+    closed = []
+    monkeypatch.setattr(ops_setup, "close_from", lambda context: closed.append(1))
+    assert bpy.ops.fresing.setup_kind(kind="CNC") == {"FINISHED"}
+    last = len(ui_setup.SETUPS["CNC"][1]) - 1
+    assert bpy.ops.fresing.setup_go(step=last, done=True) == {"FINISHED"}
+    assert not closed, "steps still open: the window stays"
+    monkeypatch.setattr(ui_setup, "is_done", lambda context, kind, i: True)
+    assert bpy.ops.fresing.setup_go(step=last, done=True) == {"FINISHED"}
+    assert closed == [1], "every step done: Done closes the window"

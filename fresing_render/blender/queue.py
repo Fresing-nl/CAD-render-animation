@@ -26,6 +26,7 @@ import uuid
 
 import bpy
 
+from ..core import queue_words as qw
 from . import render
 
 RUNNER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "queue_runner.py")
@@ -158,6 +159,147 @@ def last_time_test(scene, animation: str):
         if job.kind == "TEST" and job.animation == animation:
             return job
     return None
+
+
+# ---------------------------------------------------------------------------
+# what the queue says about its jobs (task 0445; the words are in core/queue_words.py)
+# ---------------------------------------------------------------------------
+
+_FIRST_SEEN: dict[str, tuple[float, float]] = {}     # job id -> (time, %) when its progress was first seen moving
+
+
+def find_same(scene, kind: str, animation: str = "", shot: str = ""):
+    """A job of the same render that is still waiting or rendering (a second click adds no copy), or None. Pictures of
+    the current view are each a new view: never the same."""
+    for j in scene.fresing.queue:
+        if j.status not in ("WAITING", "RUNNING") or j.kind != kind or j.scheme:
+            continue
+        if kind in ("ANIMATION", "TEST") and j.animation == animation:
+            return j
+        if kind == "STILL" and shot and j.shot == shot:
+            return j
+    return None
+
+
+def pending(scene) -> list:
+    """The jobs Start queue still renders, in their order."""
+    return [j for j in scene.fresing.queue if j.status in qw.PENDING]
+
+
+def place_of(scene, job) -> int:
+    """1 = the first job the queue renders next (or is rendering); 0 = not pending."""
+    for n, j in enumerate(pending(scene), 1):
+        if j.job_id == job.job_id:
+            return n
+    return 0
+
+
+_RUN_IDS: dict[str, set] = {}                         # queue folder -> the job ids its queue.json names (never changes)
+
+
+def in_run(scene, job) -> bool:
+    """The running queue took this job when it started (a job added later waits for the next Start)."""
+    _pid, qdir = current(scene)
+    if not qdir:
+        return False
+    ids = _RUN_IDS.get(qdir)
+    if ids is None:
+        ids = {q.get("id") for q in _queued_jobs(qdir)}
+        if ids:                                      # read once it is written (the panel draws often)
+            _RUN_IDS[qdir] = ids
+    return job.job_id in ids
+
+
+def stopping(scene) -> bool:
+    """Stop after this frame was pressed and the queue has not stopped yet."""
+    _pid, qdir = current(scene)
+    return bool(qdir) and os.path.exists(os.path.join(qdir, "stop")) and is_running(scene)
+
+
+def time_left(job) -> float | None:
+    """Seconds left on a rendering job: the runner's own frame line, else from how fast its progress moves."""
+    if job.status != "RUNNING":
+        _FIRST_SEEN.pop(job.job_id, None)
+        return None
+    left = qw.left_from_message(job.message)
+    if left is not None:
+        return left
+    now = (time.time(), float(job.progress))
+    first = _FIRST_SEEN.setdefault(job.job_id, now)
+    return qw.left_from_rate(first, now)
+
+
+def job_size(scene, job) -> tuple[int, int] | None:
+    """The size the job saves (Draft = half), as it would render now; None when it cannot be told."""
+    from ..core import presets
+    s = scene.fresing
+    pct = render.QUALITY.get(job.quality, render.QUALITY["final"])[1]
+    try:
+        if job.kind in ("ANIMATION", "TEST"):
+            anim = s.animations.get(job.animation)
+            if anim is None:
+                return None
+            size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
+            pct = 100                                # an animation renders its frames at 100 % (_setup_animation)
+        else:
+            vals = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
+                                               "out_use_bleed", "out_bleed_mm", "out_custom_w", "out_custom_h")}
+            shot = s.shots.get(job.shot) if job.shot else None
+            if shot is not None and shot.output:     # a saved scene renders at its own Picture settings
+                try:
+                    vals.update({k: v for k, v in json.loads(shot.output).items() if k in vals})
+                except ValueError:
+                    pass
+            size = presets.compute(vals["out_format"], vals["out_resolution"], vals["out_orientation"],
+                                   int(vals["out_dpi"]), vals["out_bleed_mm"] if vals["out_use_bleed"] else 0.0,
+                                   int(vals["out_custom_w"]), int(vals["out_custom_h"]))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    return size.width * pct // 100, size.height * pct // 100
+
+
+def job_facts(scene, job) -> str:
+    """"Draft · 480 × 270" (row 15: quality and size on every row)."""
+    q = job.quality or "final"
+    name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
+    return qw.facts(name, job_size(scene, job))
+
+
+def state_words(scene, job) -> str:
+    """"23 % · 6 min", "2nd", "Done"."""
+    return qw.row_state(job.status, job.progress, time_left(job), place_of(scene, job) if job.status == "WAITING"
+                        else 0, job.status == "RUNNING" and stopping(scene))
+
+
+def row_words(scene, job) -> str:
+    """The right-hand side of a queue row: "Draft 540p · 23 % · 6 min", "Final 1080p · 2nd" (short: the side panel is
+    narrow; the box under the list says it in full)."""
+    q = job.quality or "final"
+    name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
+    return f"{qw.short_facts(name, job_size(scene, job))} · {state_words(scene, job)}"
+
+
+def waiting_words(scene, job) -> str:
+    """The line under a waiting job in the box: "Waiting behind 1 picture – the one rendering now has 6 min left"."""
+    if job.status != "WAITING":
+        return ""
+    jobs = pending(scene)
+    ahead = []
+    for j in jobs:
+        if j.job_id == job.job_id:
+            break
+        ahead.append(j)
+    running = is_running(scene)
+    rendering = [j for j in ahead if j.status == "RUNNING"]
+    if running:                                      # the running queue renders only what it took at its start
+        ahead = [j for j in ahead if j.status == "RUNNING" or in_run(scene, j)]
+    return qw.behind_words([j.kind for j in ahead], time_left(rendering[0]) if rendering else None, running,
+                           in_run(scene, job) if running else True)
+
+
+def left_count(scene) -> int:
+    """Jobs the running queue still has to render (the one rendering included)."""
+    return sum(1 for j in scene.fresing.queue if j.status in ("WAITING", "RUNNING") and in_run(scene, j))
 
 
 # Runtime state of the queues this session started, one per queue folder (task 0070, bug hunt 0068 row 4). Kept
@@ -615,12 +757,18 @@ def delay_waits_for_run(scene) -> bool:
 
 
 def _redraw() -> None:
+    """Every window that can show the queue: the main window's side panel and the Make window, which is a window of
+    its own (0456 row 7: its progress stood still until the mouse moved)."""
     try:
-        for area in bpy.context.screen.areas if bpy.context.screen else []:
-            if area.type == "VIEW_3D":
-                area.tag_redraw()
-    except Exception:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type == "VIEW_3D":
+                    area.tag_redraw()
+    except Exception:  # noqa: BLE001 - a window that is closing
         pass
+
+
+redraw = _redraw
 
 
 def busy_job(scene) -> str:
@@ -920,9 +1068,7 @@ def _poll():
     try:
         scene = bpy.context.scene
         alive = sync(scene)
-        for area in getattr(bpy.context.screen, "areas", []) if bpy.context.screen else []:
-            if area.type == "VIEW_3D":
-                area.tag_redraw()
+        _redraw()                                    # every window (0456 row 7)
     except Exception:
         return _POLL_SECONDS
     return _POLL_SECONDS if alive else None

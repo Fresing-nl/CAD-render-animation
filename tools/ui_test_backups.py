@@ -29,6 +29,7 @@ TMP = tempfile.mkdtemp(prefix="fr_backups é ")
 DOCS = os.path.join(TMP, "Documents")
 STATE = {}
 CALLS = []
+CHILDREN = []
 TICK_WAIT = 12.0                          # the timer looks every 10 s
 
 
@@ -314,6 +315,103 @@ def s_turned_down():
     check("Esc turns it down: not asked again", os.path.basename(STATE["unsaved"]) in handled, str(handled))
     found, _mt = b.offer()
     check("nothing more to ask", found is None)
+    return 0.5
+
+
+# ---------------------------------------------------------------------------
+# task 0448 (0455 row 2): a real kill – the next start offers the project that was open
+# ---------------------------------------------------------------------------
+
+CHILD = r"""
+import json, os, sys, bpy
+OUT = os.environ["FR_CHILD_OUT"]
+def look():
+    import importlib
+    name = next(n for n in sys.modules if n.endswith(".blender.backups") and "fresing" in n)
+    b = importlib.import_module(name)
+    if not b._S.get("shown") and look.n < 40:
+        look.n += 1
+        return 0.5
+    with open(OUT, "w", encoding="utf-8") as fh:
+        json.dump({"prev": b._S.get("prev"), "shown": b._S.get("shown"), "file": bpy.data.filepath}, fh)
+    os._exit(0)
+look.n = 0
+bpy.app.timers.register(look, first_interval=3.0, persistent=True)
+"""
+
+
+def real_state():
+    """The state file the other apps write (this test's own app reads one in TMP: ``s_setup``)."""
+    return os.path.join(bpy.utils.user_resource("CONFIG"), mod("core.backups").STATE_FILE)
+
+
+def _child(args, out=None):
+    env = dict(os.environ, FRESING_BACKUP_TEST="1")
+    if out:
+        env["FR_CHILD_OUT"] = out
+    log_file = open(os.path.join(OUT, f"child_{len(CHILDREN)}.log"), "w")
+    CHILDREN.append(log_file)
+    return subprocess.Popen([bpy.app.binary_path, "--app-template", "fresing_render", "--enable-event-simulate"]
+                            + args, env=env, stdout=log_file, stderr=subprocess.STDOUT)
+
+
+@step
+def s_kill_start():
+    from datetime import datetime
+    b, core = mod("blender.backups"), mod("core.backups")
+    project = STATE["project"]
+    folder = core.folder_next_to(project)
+    os.makedirs(folder, exist_ok=True)
+    newer = os.path.join(folder, core.backup_name(core.project_name(project), datetime.now(), seconds=True))
+    shutil.copyfile(project, newer)                      # work after the last save, backed up
+    future = time.time() + 600
+    os.utime(newer, (future, future))
+    STATE["crash_backup"] = newer
+    STATE["child"] = _child([project])                   # a second app with the project open …
+    STATE["t"] = time.time()
+    return 2.0
+
+
+@step
+def s_kill_wait():
+    b, core = mod("blender.backups"), mod("core.backups")
+    sess = core.last_session_of(core.load_state(real_state()))
+    if (sess["pid"] != STATE["child"].pid or sess["project"] != STATE["project"]) and time.time() - STATE["t"] < 60:
+        return "again"
+    check("a second app notes the project it opened (and that it runs)",
+          sess["pid"] == STATE["child"].pid and sess["project"] == STATE["project"] and not sess["ended"], sess)
+    STATE["child"].kill()                                # … killed, as the user's Task Manager would
+    STATE["child"].wait(30)
+    return 1.0
+
+
+@step
+def s_kill_next_start():
+    b, core = mod("blender.backups"), mod("core.backups")
+    sess = core.last_session_of(core.load_state(real_state()))
+    check("after the kill the state says it did not end cleanly", not sess["ended"], sess)
+    STATE["out"] = os.path.join(TMP, "child.json")
+    script = os.path.join(TMP, "child_look.py")
+    with open(script, "w", encoding="utf-8") as fh:
+        fh.write(CHILD)
+    STATE["child2"] = _child(["--python", script], STATE["out"])      # the next start, no project
+    STATE["t"] = time.time()
+    return 2.0
+
+
+@step
+def s_kill_asked():
+    import json
+    if not os.path.isfile(STATE["out"]) and time.time() - STATE["t"] < 90:
+        return "again"
+    try:
+        got = json.load(open(STATE["out"], encoding="utf-8"))
+    except (OSError, ValueError):
+        got = {}
+    if STATE["child2"].poll() is None:
+        STATE["child2"].kill()
+    check("the next start asks about the project that was open, with its newer backup",
+          got.get("shown") == STATE["crash_backup"] and not got.get("file"), got)
     return 0.5
 
 
