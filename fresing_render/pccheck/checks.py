@@ -3890,7 +3890,7 @@ def scene_sea(ctx):
     return f"rendered in {info['seconds']} s"
 
 
-@line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.325",
+@line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.323",
       what="Task 0401: the crane on the open sea (Detailed, moving) drawn from the sea's one description – the North "
            "Sea of study 0396 (64 waves with their own periods, 35 m deep, a 0.6 m/s current, an old swell, sharp "
            "crests): its Hs and Tp measured back from the drawn water as wave buoys would, the drawn waves compared "
