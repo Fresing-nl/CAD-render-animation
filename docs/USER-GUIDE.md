@@ -395,7 +395,8 @@ while you click parts in the main window.
    green tick marks a step that is done.
 
 The step you are on is saved with the project: the window opens where you left off, and a project saved
-with the window open brings it back. Close the window like any other window. In the **Client view** the project is
+with the window open brings it back. **Close the Set-up window** (under Back / Next, on every step) closes it; on the
+last step **Done** closes it when every step is done, else it says which steps are still open and stays. In the **Client view** the project is
 locked against changes, so the window's buttons are grey: its last line says so (**Workspace > Full access** unlocks
 them).
 
@@ -872,7 +873,10 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC
   stopped before you saved), a small window asks: **Open the backup** or **Cancel** (keeps the saved project; the
   backup stays in Restore a backup…). At the start of the app, work that was never saved (from the last 24 hours) is
-  offered the same way. When the welcome or What's new shows, the question waits until it is closed.
+  offered the same way. **After a sudden stop** (the app killed, the PC switched off) the start also offers the project
+  that was open then, with its newer backup: **Work that was not saved** – one question with both choices when there
+  is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
+  once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
   (minutes)** 1–60, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
   project's backups take. A big project (the demo is about 226 MB) takes that much per backup.
@@ -900,8 +904,11 @@ in **Fresing > Settings…**.
 2. **Your work** – tick what you do (CNC & machining, Offshore & cable laying, Product design & R&D, Lifting plans,
    Education & training, Sales / presentations, Animation, Just pictures of my models, Looking at models others
    made, Welding and fabrication, Making machines move, Videos of machines, Houses from House Planner). It sets the **workspace new projects start in**: no tick – **Essentials**; one tick – that kind of work's
-   own workspace; two or more – **All functions**. The Learning hub then opens on the chapter of your work (CNC
-   opens Machining). Your ticks stay on this PC.
+   own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
+   empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
+   in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
+   chapter of your work (CNC opens Machining). Your ticks stay on this PC. **Back** and **Next** stay at the same
+   place on every step, also when you tick a box.
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
 
@@ -917,7 +924,8 @@ in **Fresing > Settings…**.
 4. **Your company and your folders** – a Fresing **set-up file** (`.frsetup`) from your company, department or a
    colleague: one your IT put next to the approved version is found by itself; else **Open set-up file…** or drop
    it on the window. With one, **Different from standard** lists what it sets. Then your **STEP models** folder
-   (**Add my STEP models folder…**) and **where renders go** (standard: next to the project, in a folder Renders).
+   (**Add my STEP models folder…**: it goes above the ready-made, empty Library folder, so **Import STEP…** opens
+   there) and **where renders go** (standard: next to the project, in a folder Renders).
 
    <img class="panel" src="img/first_setup_company.png" alt="Step 4 Your company and your folders: the set-up file in use and what it sets, your STEP models folder, where renders go">
 
@@ -2079,9 +2087,11 @@ and cannot be changed; make a copy to change it.
    **Save**. The project now uses the copy.
 2. Change what you want: group materials (above), [sorting rules](#rules), **Make it a rule** in
    [Find & sort parts](#find).
-3. A box appears: **Changed in this project: …** lists what differs from the saved rule set.
-   **Save changes** puts the changes into the rule set, so other projects can use them. **Save as
-   new…** makes another rule set of it. Changes you do not save stay in this project only.
+3. The row under **Rule set** turns red: **Changed in this project**, with **Save changes** next to it
+   (**Save as new…** for Standard). Save changes puts the changes into the rule set, so other projects
+   can use them; **Manage rule sets** lists what differs and has **Save as new…** to make another rule
+   set of it. Changes you do not save stay in this project only. (The row is always there – "No changes
+   in this project" – so the groups under it never move when you pick a material.)
 
 **Switch a project to another rule set**
 
