@@ -1,6 +1,6 @@
 # 0409 – Cable-lay line round 2, drum side: no kink at the groove (fleet angle), drum layers ride over crossings
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0409-cable-drum-side`
+**Who:** worker · **Status:** running (1 Dec 23:xx) · **Branch:** `claude/affectionate-turing-nnsn4y`
 **Started by:** lead, 29 Nov 2026 (0374's open points 3, 4) · **Model:** Opus · effort High (+ an independent tester)
 **Area:** Flex + Paths, drum side: `blender/spool.py`, `core/spool.py`, `blender/paths.py` (only where a cable enters a
 drum's groove), `core/paths.py` if the read-back needs it, their tests, 0080's tables, the drum tour stops, the guide's

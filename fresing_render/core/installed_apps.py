@@ -14,8 +14,7 @@ import os
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FresingRender"
 DISPLAY_NAME = "Fresing Render"
 PUBLISHER = "Fresing"
-ABOUT_URL = "https://github.com/smholte/CAD-render-animation"
-HELP_URL = "https://smholte.github.io/CAD-render-animation/"
+from .repo import PAGES_URL as HELP_URL, REPO_URL as ABOUT_URL  # noqa: E402  (task 0384)
 UNINSTALLER = "Uninstall-FresingRender.ps1"
 TOOLS_FOLDER = "Tools"
 SHIPPED_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "installer_files")

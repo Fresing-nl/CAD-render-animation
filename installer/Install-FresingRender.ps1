@@ -29,7 +29,7 @@
 .PARAMETER UpdateUrl
   Optional: another update address for the app (an index.json made by tools/build_release.py),
   e.g. file://SERVER/share/fresing/index.json. Without it the app uses GitHub (the newest release
-  of github.com/smholte/CAD-render-animation); an address set earlier is kept.
+  of github.com/Fresing-nl/CAD-render-animation); an address set earlier is kept.
   "-UpdateUrl default" goes back to GitHub. A plain network path works too:
   \\SERVER\share\fresing\index.json
 
@@ -670,8 +670,8 @@ try {
             DisplayIcon = $(if (Test-Path -LiteralPath $IconFile) { $IconFile } else { $BlenderExe })
             InstallLocation = $InstallDir
             InstallDate = $(if ($oldDate) { $oldDate } else { (Get-Date).ToString("yyyyMMdd") })
-            URLInfoAbout = "https://github.com/smholte/CAD-render-animation"
-            HelpLink = "https://smholte.github.io/CAD-render-animation/"
+            URLInfoAbout = "https://github.com/Fresing-nl/CAD-render-animation"
+            HelpLink = "https://fresing-nl.github.io/CAD-render-animation/"
             UninstallString = "$uninstallCmd -Pause"
             QuietUninstallString = $uninstallCmd
         }
