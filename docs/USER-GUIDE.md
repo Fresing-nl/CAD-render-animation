@@ -1042,7 +1042,7 @@ move the right joint the right way (the boom up; in the mill the head down on Z 
 
 What the lesson adds to your own work by itself: in the mill, once your three axes are right the two Y way covers follow
 Y, and once the block is the workpiece the finished part and the second bit are hidden (the bit would cut them too). The
-Raw steel step picks the block's group in the list first. The mill's cut is shown about 20 x faster than a real one; its
+Raw steel step picks the block's group in the list first. The mill's cut is shown about 23 x faster than a real one; its
 card gives the real numbers (passes of about 5 mm at about 500 mm/min). Its last step puts a quick **Draft** picture in
 the render queue, and the card says so – only when you do that step in Show me or Build it yourself; View's finished
 sample has an empty queue.
