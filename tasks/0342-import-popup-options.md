@@ -4,7 +4,7 @@
 > repeated part (≥ 4 copies) as instances" (~1.7–2.5 x view, −23 % memory, drag 5.4 ms) against bolts only (~1.3–1.5 x,
 > 12.8 ms) – say which in the report before building it. 0342 stays before the baseline (same store as 0340).
 
-**Who:** worker · **Status:** running (1 Dec) · **Branch:** `claude/happy-clarke-4w9uhp`
+**Who:** worker · **Status:** done (0.2.316, 2 Dec) · **Branch:** `claude/happy-clarke-4w9uhp`
 **Started by:** lead, 25 Nov 2026. These are the owner's choices of 12:38–12:4x; they were split out of 0340 on 12:5x so
 that 0340's paint part gets full attention.
 · **Model:** Opus · effort High
@@ -220,3 +220,10 @@ Area.
   / square nuts, split pins keep the Draft mesh.
 - The real-app test's window picture: the colours picture is cropped to its old size; on the owner's 2560 × 1440 screen
   the whole window (1040 px) fits.
+
+**Version and runs:** released as **0.2.316** (2 Dec). GitHub runs: 3 – one cancelled (an early push by mistake), the
+`[full run]` (green, 253 min end to end: it waited for runners behind other tasks), and
+the run of the version commit (green, 31 min). That last one ran full, not catch-up: `main` had brought one more PC-check
+Full line, so `MIN_LINES_FULL` went 180 → 181 after the merge, which is more than a version stamp. Waited ~1 h for the
+version claim (0470, 0434, 0422 held it in turn).
+
