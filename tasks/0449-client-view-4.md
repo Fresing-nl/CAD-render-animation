@@ -164,7 +164,10 @@ function's `since=` was above the current version – updated. Run 46790200169 g
 Locally: the real-app `lock`, `clientkeys`, `menus`, `quiet`, `start`, `demokits`, `left`, `lessoni` tests (one
 `lessoni` failure while pytest ran beside it; 38/38 alone, on `main` and on the branch). Claim 0.2.323 after
 ~4 h of other tasks holding it; the merge of `main` had one conflict (`MIN_LINES_FULL`, 182 + this task's line = 183),
-so the run after the merge is full, not a catch-up.
+so the run after the merge is full, not a catch-up. Run 46880874105 red only in pytest group 7: two skipped tests
+(at most 1 per group) – 0435's real-Blender orbit test in `test_stress.py` and `test_web3d_keys.py`'s meshopt test
+landed in one group. The orbit test now checks the PC check's command where there is no real Blender instead of
+skipping.
 
 **Owner's check:** open a project, Workspace > Client view, save it. (1) The left panel has no Learning hub; Fresing >
 Learn… and Open the Learning hub are grey. (2) The Workspace list shows only Client view (and Unlock… at the bottom),
