@@ -53,13 +53,13 @@ The crane lesson is in the Learning hub's tour fingerprints: record them if your
 
 ## Done when
 
-- [ ] Every point done, or a report line saying why not (rows from the reports: say "row N: fixed / not a fault /
+- [x] Every point done, or a report line saying why not (rows from the reports: say "row N: fixed / not a fault /
       left, because …")
-- [ ] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
-- [ ] A test per fixed row that fails on today's `main` and passes on your branch (name it in the report)
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
+- [x] A test per fixed row that fails on today's `main` and passes on your branch (name it in the report)
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report filled in with an **"Owner's check"** line (what he looks at on his PC)
-- [ ] Owner's check names: Learn… > crane > Build it yourself, make the boom joint pointing down – the lesson flips it / refuses it
+- [x] Owner's check names: Learn… > crane > Build it yourself, make the boom joint pointing down – the lesson flips it / refuses it
 
 **Running beside it now (1 Dec 22:xx – one owner per file; replaces the older block below, which stays for its file
 history; check `git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
@@ -180,7 +180,7 @@ line `app.lessons` OK (4 s); real app `lesson` 45/45 (a new check: a trolley joi
 `lessoni` 38/38; `test_lead_motions`, `test_client_view_lock3`, `test_copy`, `test_place_remove`, `test_hub_progress`,
 `test_learning_blender` pass. Tour fingerprints unchanged (`tools/tour_versions.py`: nothing).
 
-**Runs:**
+**Runs:** 3 – a lane run while building (1760525, superseded by the next push), one `[full run]` (46788143823, green, 30 min of jobs in a busy queue), then after the claim the merge of `main` + version 0.2.317: a full run (46823545006, green – `main` had brought importer files, so no catch-up), then a second merge of `main` (task files only) and the fast-forward; the run on `main` (46827577339) published **0.2.317**. No red run. Released: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.317. Subagents: none. The claim tool needed `GITHUB_REPOSITORY=Fresing-nl/CAD-render-animation` (its default still names the old address) and `--task 0446` (the branch is not named `task/0446-…`).
 
 **Owner's check:** Fresing > Learn… > Crane > Build it yourself. At step 3 click Add rotate joint and pick the boom's pin;
 if the boom goes down with a plus angle the card says "Not yet: … click Flip" and the lesson waits; Flip (or Do it for
