@@ -1,6 +1,6 @@
 # 0384 – Move to the GitHub organization: prepare (findings, a ready branch, the transfer-day list)
 
-**Who:** worker · **Status:** done – prepared (branch pushed, unmerged until transfer day). **Organization made 30 Nov evening as `Fresing-nl`** – the branch and `tasks/0384/` get the new name (lead's paste line); the dry run waits for `smholte/move-test` · **Branch:** `task/0384-github-org-move`
+**Who:** worker · **Status:** done – prepared 30 Nov; **steps 10–11 done 1 Dec: merged and released as 0.2.311 from `Fresing-nl`** (results at the end of this file). **Organization made 30 Nov evening as `Fresing-nl`** – the branch and `tasks/0384/` get the new name (lead's paste line); the dry run waits for `smholte/move-test` · **Branch:** `task/0384-github-org-move`
 **Started by:** lead, 30 Nov 2026 (owner 30 Nov 11:0x: GitHub organization on Team – 60 jobs of its own; House Planner's runs share the account's 40 today) · **Model:** Opus · effort Medium
 **Area:** findings in this file; a branch that changes every address of this repository (code, installer, workflows, site, docs, CLAUDE.md) – kept unmerged until transfer day; `tasks/0384/` for the dry-run notes.
 **Not:** `tests/data/` (pinned copies of other repositories – never edit them); other repositories' addresses (`house-scene-format`, `toolbox-format`, `house-planner`, `lead-post`, `fresing-render-vessel`, `fresing-assets-src`) – list them, change only the ones the owner's answers move; the lead post.
@@ -283,3 +283,56 @@ session, so points 2–4 are from memory and the code, to be proven by the dry r
   with Team's 60 for the organization alone it can be raised (0385, after measuring).
 - `TASKS.md` still says "open – can start" for 0384: the lead sets it to done (the owner's permission covered only
   the task file and `tasks/0384/`).
+
+---
+
+## Transfer day – steps 10 and 11 (worker, Claude Code on the web, 1 Dec 2026)
+
+**Step 10 – merged and released: [v0.2.311](https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.311)**
+(`main` = 49c4f10, checked after the push).
+- `main` merged into `task/0384-github-org-move` (31091bf). 9 files conflicted, all address lines (the two format
+  repositories' docstrings, THIRD-PARTY-NOTICES / COMPANY-USE + their byte copies, `toolbox.py`): settled by taking
+  `main`'s text and moving `smholte/…` to `Fresing-nl/…`; `toolbox.py` `HOMEPAGE` from `core/repo.py` again. One new
+  file from `main` named the old address: `core/assets_install.py` (the listing example and `pin_for`'s default) – now
+  `core/repo.REPO`. `core/tbf/names.py` keeps `smholte/ToolBox` in a comment: it must stay byte-identical to the pinned
+  tag (`test_toolbox_pinned.py`). After the merge `git grep -i smholte` (outside `tests/data/`, `tasks/`, CHANGELOG,
+  TASKS.md) lists only the "leave" rows: the lead post, House Planner, `fresing-assets-src`, `OLD_REPOS` and the
+  old-address tests.
+- Local: 459 tests of the touched areas passed (site, about, installed apps, CI tools, updates, guide, toolbox +
+  pinned, assets check / install, learning, house scene); `ci_precheck.py` OK.
+- **Runs: 2 + the release.** `[full run]` 46745950306 green (94 min from start to end – runners scarce, see below);
+  claim 0.2.311 at 23:45 (Amsterdam); merge of `main` (task files only) + version → run 46763205936 ran as **docs**
+  (35 min, mostly waiting for a runner), green; fast-forward; run 46769012236 on `main` = **reuse**: Publish, "an
+  installed old version updates itself from the release" (Windows), Offer to the apps and the Landing page all green.
+  Claim freed right after the fast-forward (held 36 min).
+- The release's `index.json` names `https://github.com/Fresing-nl/CAD-render-animation/releases/download/v0.2.311/…`.
+
+**Step 11 – the old release address (measured from this session, 1 Dec ~23:25 UTC):**
+- `https://github.com/smholte/CAD-render-animation/releases/latest/download/index.json` (GET): **301** → `Fresing-nl/…/
+  latest/download/index.json` → **302** → `…/download/v0.2.311/index.json` → **302** → GitHub's asset store → **200**;
+  the file says version **0.2.311**, `archive_size` 73,245,266, sha256 `f28d5b90…e4f5b5`. (A HEAD request ends in 401 at
+  the asset store – the app never sends one; its `urlopen` is a GET.)
+- The zip from the listed address: 73,245,266 bytes, sha256 equal to the listing. The same zip through the **old**
+  address (`smholte/…/download/v0.2.311/…zip`): 200, same sha256. `changelog.json` through the old address: 200, has
+  0.2.311.
+- The app's own update code (`core/updates.check` + `download` with size and sha256) given the old address as
+  installed 0.2.310: state **available 0.2.311**, 1 What's-new entry, download checked OK. (The check and download
+  code is the same as in 0.2.310; only `release_page` is new.)
+- So installed apps on the old address keep finding updates. The owner's "Update now" on his PC (step 14) proves it on
+  Windows.
+
+**Found on the way (for the lead / 0385):**
+- **The organization ran far fewer jobs at once than Team's 60.** In this repository at most **16** jobs ran at the same
+  moment between 21:00 and 23:30 UTC, and `ci_usage.py` shows 10–11 running with 56–58 waiting at 21:55–22:01; jobs of
+  full runs waited 44 min (median) to 120 min for a runner. That looks like the Free plan's 20-job limit (shared with
+  the other moved repositories), not Team – an expectation, not checked (this session cannot read the organization's
+  plan). Owner: github.com/organizations/Fresing-nl/settings/billing → check the plan says **Team**. Until then
+  `ci_precheck.share`'s 40 is too high for the organization.
+- `tests/test_site.py` uses `https://smholte.github.io/viewer/` as a sample tool link (a test fixture only, nothing on
+  the page). `Fresing-viewer` moved too (six repositories): if its page was `smholte.github.io/viewer/`, the user
+  site's `404.html` does not forward it (its `MOVED` list has only `CAD-render-animation` and `toolbox-format`).
+- The landing page's new and old addresses could not be opened from here (`*.github.io` is blocked by this session's
+  proxy); the Pages job itself is green. Owner: open https://fresing-nl.github.io/CAD-render-animation/ – it should say
+  0.2.311.
+- The branch `task/0384-github-org-move` is merged and can be deleted on github.com.
+

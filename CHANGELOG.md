@@ -5,6 +5,32 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.314 – 2 Dec 2026 – Learning sets: better first picture, plainer titles (task 0434)
+
+- **Assembly sequence:** the set now starts on the assembled unit, filling the picture, and the camera pulls back as the parts go up.
+- **Night shift:** the picture now holds a floodlight mast and its light, not only the crane.
+- Twelve learning-set titles are shorter and plainer ("Coolant liquid checks", "Lifting plan" …).
+
+## 0.2.313 – 2 Dec 2026 – A G43 a few lines after the tool change counts (task 0461)
+
+- **Programs from Fusion run with the right tool length:** Fusion writes the G43 for a new tool a few lines after its
+  M6 (`T2 M6`, the spindle, an XY move, then `G43 Z15. H2`). The app used to keep the old tool's length for the whole
+  new tool: the step warned "has no G43 H2", the new tool was drawn up to 28 mm off the program and the clash check
+  reported it inside the part. Now the length offset counts from the line where the G43 stands, as on the machine.
+- Until that G43, the moves that only go sideways or up are drawn so the tip is never below the program. A cut or a
+  move down before the G43 still runs at the old tool's length, as on the machine – the warning then names that line
+  and the line of the G43 ("line 10 runs at T1's length – G43 H3 comes on line 11 …").
+- An M6 with no G43 at all still warns as before. The PC check's G-code line now also runs Fusion's layout once.
+## 0.2.312 – 2 Dec 2026 – The moving sea's cost on big models, measured (task 0397)
+
+- **PC check (stress):** a new line "Sea: moving sea on a big model, ms a frame" plays the 11,000-part stress model
+  with no sea, the Simple sea and the Detailed sea, and gives each one's time a frame and the sea's own share. It also
+  checks that a moving sea never makes the model's own parts update at every frame.
+- **What was found:** the hull foam costs well under 1 ms a frame. Most of the time a frame on a model this big is
+  Blender's own: as soon as anything moves, it goes over all 11,000 objects (about 15–20 ms on a 4-core machine).
+  The Simple sea adds almost nothing to that; the Detailed sea adds about 6–10 ms (its waves – a later task).
+- Nothing changes in how the sea looks; projects open as before.
+
 ## 0.2.311 – 1 Dec 2026 – Fresing Render now lives at Fresing-nl on GitHub (task 0384)
 
 - **New home on GitHub:** the app's repository moved from the owner's own account to the organization **Fresing-nl**

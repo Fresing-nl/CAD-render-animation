@@ -2355,7 +2355,73 @@ def motion_gcode(ctx):
     _check(copy is not None and not copy.hide_render and tool.hide_render, "T2 does not show in the spindle "
            "after the tool change")
     _check(gcode.path_object() is not None, "no toolpath drawn")
-    return f"tip on the path to {worst:.4f} mm, {r['frames']} frames, T1 → T2"
+    fusion = _gcode_fusion_g43(ctx, scene, a, b, t1)
+    return f"tip on the path to {worst:.4f} mm, {r['frames']} frames, T1 → T2; {fusion}"
+
+
+# task 0461: Fusion's layout - the G43 for the new tool two lines after its M6
+GCODE_FUSION = """(T1 D=6. CR=0. - flat end mill)
+(T2 D=4. CR=2. - ball end mill)
+G21 G90 G94 G17
+T1 M6 G43 H1
+S8000 M3
+G0 X-40 Y-30 Z5
+G1 Z-2 F600
+G1 X40 F1500
+G0 Z10
+T2 M6
+S12000 M3
+G0 X-60 Y60
+G43 Z5 H2
+G1 Z-1 F300
+G1 X-40
+G0 Z10
+M30
+"""
+
+
+def _gcode_fusion_g43(ctx, scene, a, b, t1) -> str:
+    """Task 0461 (motion.gcode): Fusion's ``T2 M6`` / ``G0 X Y`` / ``G43 Z H2`` with T2 12 mm longer than T1 - no "has
+    no G43" warning, no clash row, T2 cuts at its own length."""
+    from mathutils import Vector
+
+    from ..blender import animation, clash, gcode, tools
+    from ..core import gcode as core
+    animation.clear_keys(scene)
+    scene.fresing.cnc.tool_lengths = True
+    t2 = tools.row_of(scene, 2)
+    t1.length, t2.length = 0.030, 0.042
+    path = os.path.join(ctx.work, "pccheck_gcode_fusion.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(GCODE_FUSION)
+    b.gcode_file = path
+    gcode.step_changed(scene, b)
+    r = animation.bake(scene, a)
+    said = [w for w in r["warnings"] if "G43" in w]
+    _check(not said, "Fusion's G43 after the M6: " + "; ".join(said[:1]))
+    rows = [x for x in clash.check(scene, store=False).rows if "G43" in x.a]
+    _check(not rows, f"Fusion's G43 after the M6: a clash row '{rows[0].a}'" if rows else "")
+    mach = gcode.Machine(scene)
+    sch = core.Schedule(gcode.read_program(scene, b, mach, start=gcode.start_point(mach))[0],
+                        gcode.timing(scene, a, b, mach))
+    copy = gcode.copies(scene).get(2)
+    _check(copy is not None, "no copy of T2 in the spindle")
+    tip = Vector(copy["fr_tip"])
+    zero = scene.fresing.cnc.zero_empty
+    fps = animation.fps_of(a)
+    worst = 0.0
+    for p in sch.pieces:
+        if p.move.kind != "FEED" or p.move.tool != 2 or p.vd <= 0:
+            continue
+        t = p.v0 + p.vd / 2
+        f = animation.frame_of(a, b.start) + t * fps
+        scene.frame_set(int(f), subframe=f - int(f))
+        got = zero.matrix_world.inverted() @ (copy.matrix_world @ tip) / 0.001
+        want = Vector(sch.point_at(t)) - Vector(mach.g54)
+        worst = max(worst, abs(got.z - want.z))
+    _check(worst < 0.01, f"Fusion's G43 after the M6: T2's tip is {worst:.2f} mm off the program (T1's length "
+                         "kept?)")
+    return f"Fusion's G43 after the M6: T2 at its own length to {worst:.4f} mm"
 
 
 ACCEL_INI = """[TRAJ]
