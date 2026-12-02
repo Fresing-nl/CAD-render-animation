@@ -111,6 +111,65 @@ def ref_drum(d, r1, a_lo, a_hi, pitch, layers, start=1, hand=1, climb=math.pi / 
     return ref.finish()
 
 
+class RideRef:
+    """Task 0409: a drum whose layers ride over the turns below them, built here from the brief (not from the module):
+    layer k's helix runs flange to flange as before, a = a_start + going * hand * pitch * (phi - phi_start) / 2 pi,
+    carried on beyond its own turns for the layer above; its rope's middle lies d sqrt(1 - (x / pitch)^2) above the
+    turns of the layer below (x: the distance along the axis to the nearest of them, at most pitch / 2), layer 0 at r1;
+    a climb of ``climb`` turn at the flange keeps a and goes over evenly from the layer's radius to the next one's.
+    Stepped in 0.05° of turn, the length summed chord by chord (3 µm in 100 m). ``at(L)`` -> (phi, a, r, layer)."""
+
+    def __init__(self, d, r1, a_lo, a_hi, pitch, layers, start=1, hand=1, climb=math.pi / 2):
+        lo, hi = a_lo + d / 2, a_hi - d / 2
+        self.d, self.r1, self.p, self.hand = d, r1, pitch, hand
+        self.h = []                                     # per layer: (phi_start, a_start, going)
+        step = math.radians(0.05)
+        out = []
+        phi, a = 0.0, (lo if start > 0 else hi)
+        for k in range(layers):
+            going = start if k % 2 == 0 else -start
+            self.h.append((phi, a, going))
+            turn = 2 * math.pi * (hi - lo) / pitch
+            n = max(2, int(math.ceil(turn / step)) + 1)
+            ph = phi + hand * np.linspace(0.0, turn, n)
+            out.append((ph, self.a_of(k, ph), self.radius(k, ph), np.full(n, k)))
+            phi, a = ph[-1], (hi if going > 0 else lo)
+            if k < layers - 1:
+                self.h.append((phi + hand * climb, a, -going))
+                n = max(2, int(math.ceil(climb / step)) + 1)
+                s = np.linspace(0.0, 1.0, n)
+                ph = phi + hand * climb * s
+                r = self.radius(k, ph) + s * (self.radius(k + 1, ph) - self.radius(k, ph))
+                out.append((ph, np.full(n, a), r, np.full(n, k)))
+                self.h.pop()
+                phi = ph[-1]
+        self.phi = np.concatenate([o[0] for o in out])
+        self.a = np.concatenate([o[1] for o in out])
+        self.r = np.concatenate([o[2] for o in out])
+        self.k = np.concatenate([o[3] for o in out])
+        xyz = np.stack([self.r * np.cos(self.phi), self.r * np.sin(self.phi), self.a], axis=1)
+        self.L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(xyz, axis=0), axis=1))])
+        self.total = float(self.L[-1])
+
+    def a_of(self, k, ph):
+        phi0, a0, going = self.h[k]
+        return a0 + going * self.hand * self.p * (np.asarray(ph) - phi0) / (2 * math.pi)
+
+    def radius(self, k, ph):
+        r = np.full(np.shape(ph), float(self.r1))
+        for j in range(1, k + 1):
+            D = self.a_of(j, ph) - self.a_of(j - 1, ph)
+            x = np.minimum(np.abs(D - self.p * np.round(D / self.p)), 0.5 * self.p)
+            r = r + self.d * np.sqrt(1.0 - (x / self.p) ** 2)
+        return r
+
+    def at(self, L):
+        L = np.atleast_1d(np.asarray(L, dtype=float))
+        i = np.clip(np.searchsorted(self.L, L, side="right") - 1, 0, len(self.L) - 1)
+        return (np.interp(L, self.L, self.phi), np.interp(L, self.L, self.a), np.interp(L, self.L, self.r),
+                self.k[i])
+
+
 def ref_carousel(d, r_a, r_b, a_bot, layers, start=1, hand=1, climb=math.pi / 2):
     """Brief + Design (and the module's doc: the climb takes the first ``climb`` of the next layer's spiral, rising
     by d): layer k's rope middles at a_bot + d/2 + k d; an Archimedean spiral between the rope middles r_a and r_b,
@@ -143,6 +202,9 @@ def my_tangent_angle(q_xy, r, hand):
 
 # =====================================================================================================================
 # Part 1: core/spool.py, no Blender
+# (task 0409: the drums here are wound as before – every layer on one radius, ``ride=False`` – which my reference
+# models; the layers riding over the turns below are checked against a reference of their own in
+# tests/test_drum_side_0409_independent.py and tests/test_spool_core.py)
 # =====================================================================================================================
 
 DRUM = dict(d=0.020, r1=0.160, a_lo=-0.200, a_hi=0.200, pitch=0.0212)
@@ -151,7 +213,7 @@ DRUM = dict(d=0.020, r1=0.160, a_lo=-0.200, a_hi=0.200, pitch=0.0212)
 @pytest.mark.parametrize("start,hand", [(1, 1), (-1, -1), (1, -1)])
 def test_core_drum_path_is_my_helix(start, hand):
     """Every point of the wound path (angle, place along the axis, radius) against the helix + climbs built here."""
-    sp = S.Spool(S.DRUM, layers=6, start=start, hand=hand, **DRUM)
+    sp = S.Spool(S.DRUM, layers=6, start=start, hand=hand, ride=False, **DRUM)     # (0409: the drum before riding)
     path = S.wind(sp)
     ref = ref_drum(layers=6, start=start, hand=hand, **DRUM)
     assert path.total == pytest.approx(ref.total, abs=LENGTH_TOL)
@@ -168,7 +230,7 @@ def test_core_drum_path_is_my_helix(start, hand):
 def test_core_drum_angle_table_over_100_m_across_layers():
     """The spool's turn as a table (keys at the breaks, straight between: what the driver does) against my exact
     drum angle at 4,000 payouts over 100 m that cross at least three layers."""
-    sp = S.Spool(S.DRUM, layers=7, **DRUM)
+    sp = S.Spool(S.DRUM, layers=7, ride=False, **DRUM)       # (0409: the drum before riding – see the docstring)
     path = S.wind(sp)
     ref = ref_drum(layers=7, **DRUM)
     W0 = ref.total - 1.0
@@ -188,7 +250,7 @@ def test_core_lebus_wraps_cross_over_only_in_the_two_zones():
     turn, each 35° of turn, fixed on the drum (the same drum angles in every layer); the layer still fills flange to
     flange; in the parallel runs the drum turns 1 / r per metre."""
     w, at0 = math.radians(35.0), 0.3
-    sp = S.Spool(S.DRUM, layers=3, groove=S.LEBUS, crossover=w, crossover_at=at0, **DRUM)
+    sp = S.Spool(S.DRUM, layers=3, groove=S.LEBUS, crossover=w, crossover_at=at0, ride=False, **DRUM)
     path = S.wind(sp)
     L = np.linspace(0.0, path.total, 200001)
     phi, a, r, k = S.at(path, L)
@@ -292,7 +354,7 @@ def test_core_drawn_points_lie_on_the_path_and_chords_add_up_to_the_length():
     """Drawing: between the points the straight line stays within the sag of the true path; the leave point read off
     the drawn line (as the trimmed tube ends) lies on its layer's circle within 0.5 mm; the chords add up to the
     length along the path (so a trim by length cuts at the true L) within 1 mm over a whole spool."""
-    sp = S.Spool(S.DRUM, layers=4, **DRUM)
+    sp = S.Spool(S.DRUM, layers=4, ride=False, **DRUM)
     path = S.wind(sp)
     ref = ref_drum(layers=4, **DRUM)
     pts, Ls = S.polyline(path, 0.0, path.total, 0.0005)
@@ -364,7 +426,7 @@ def test_core_fleet_angles_from_the_right_triangle():
 
 def test_core_wound_at_finds_the_length_back():
     """The wound length read from where the CAD rope leaves: a point of the path -> its L, within 1 mm."""
-    sp = S.Spool(S.DRUM, layers=4, **DRUM)
+    sp = S.Spool(S.DRUM, layers=4, ride=False, **DRUM)
     path = S.wind(sp)
     ref = ref_drum(layers=4, **DRUM)
     rng = np.random.default_rng(5)
@@ -482,11 +544,12 @@ def spool_value(sc, sp):
 
 
 def my_drum(sc, sp):
+    """The app's drum as I build it: since task 0409 its layers ride over the turns below them (``RideRef``)."""
     d = float(paths.find(sc, sp.cable).diameter)
     pitch = float(sp.pitch) if sp.pitch > 0 else 1.06 * d
     n = int(math.floor((sp.r_max - sp.r1) / (d * COS30) + 1e-9)) + 1
-    return ref_drum(d, float(sp.r1), float(sp.a_lo), float(sp.a_hi), pitch, n, start=-1 if sp.other_side else 1,
-                    hand=int(sp.hand))
+    return RideRef(d, float(sp.r1), float(sp.a_lo), float(sp.a_hi), pitch, n, start=-1 if sp.other_side else 1,
+                   hand=int(sp.hand))
 
 
 def rope_curve(sc, sp):
@@ -545,7 +608,10 @@ def test_drum_turn_against_my_helix_and_tangent_over_100_m(made):
         worst = max(worst, abs(spool_value(sc, sp) - theta(p)))
         layers.add(int(ref.at(W0 - p)[3][0]))
     assert len(layers) >= 3, layers
-    assert math.degrees(worst) < 0.01, math.degrees(worst)
+    # task 0409: the drum's table is kept to spool.THIN (0.5 mm) along its outermost layer, not to 0.01°: a drum riding
+    # over its crossings has a key every 15° or less and every key costs per frame (0.1° on this drum)
+    reach = max(float(np.max(ref.r)), 1e-3)
+    assert worst * reach < spool.THIN * 1.05 and math.degrees(worst) < 0.1, math.degrees(worst)
 
 
 @pytest.mark.parametrize("name,cable", [("Drum", "Wire"), ("Carousel", "Power cable")])
@@ -1261,7 +1327,7 @@ def test_a_cable_drawn_from_the_weight_to_the_drum(fresh, monkeypatch):
     sp = spool.find(sc, "Drum")
     assert not sp.problem, sp.problem
     assert paths.find(sc, "Wire").a_kind == "SPOOL"
-    assert float(sp.wound) == pytest.approx(49.5, abs=0.3)
+    assert float(sp.wound) == pytest.approx(50.02, abs=0.3)     # (task 0409: 49.5 -> 50.02 m, the layers ride)
     pay(sc, "Wire", 2.0)
     sp = spool.find(sc, "Drum")
     loc = to_spool(sc, sp, leave_world(sc, "Wire"))

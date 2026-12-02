@@ -402,8 +402,10 @@ class _Arrive:
         e = _away(down, lay, n)
         td = centres[:, -1] + radii[-1] * sd * np.cross(e, n)          # where the wheel's tangent points down
         ends = td + e * max(float(radii[-1]), 1e-3)
+        s_dir, s_rad = paths.start_ease(scene, item, rel, slots, scale)     # (task 0409: eased into the grooves)
         if counts is None:
-            res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, held=True, wraps0=wraps0)
+            res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, held=True, wraps0=wraps0,
+                                 ease=paths.EASE, start_dir=s_dir, start_radius=s_rad)
             ok = res["ok"]
             widest = res["wrap"][ok].max(axis=0) if ok.any() else np.zeros(W)
             widest[-1] = max(float(widest[-1]), self.wmax)
@@ -413,7 +415,7 @@ class _Arrive:
             widest[:len(ws)] = np.maximum(widest[:len(ws)], [_wrap_max(item, c) for c in ws])
             counts = paths._counts(np.asarray(radii) * scale, widest)
         res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, counts=counts, held=True,
-                             wraps0=wraps0)
+                             wraps0=wraps0, ease=paths.EASE, start_dir=s_dir, start_radius=s_rad)
         self.res, self.counts = res, counts
         i0 = int(res["first"][-1])
         self.i0, self.n_arc = i0, int(res["counts"][-1])
@@ -686,7 +688,8 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
         res = a.res
         psi, kind, s_h, L = hr["psi"], hr["kind"], hr["suspended"], hr["L"]
         n_arc = int(counts[hh])
-        n_hang = int(counts[hh + 1:].sum()) + n_cat         # (the left wheels' points: more on the catenary)
+        # (the left wheels' points – and their straights' eases, task 0409 – : more on the catenary)
+        n_hang = n_pts - int(a.i0) - n_arc - n_bend - n_laid
         jc = np.arange(1, n_hang + 1) / n_hang
         b = hr["bight"]
         lam = np.concatenate([s_h[:, None] * jc, bight_lam(s_h, L, np.full(len(L), reach), n_laid)], axis=1)

@@ -85,11 +85,22 @@ def test_drum_turns_by_table_and_leave_point_on_its_layer(made):
     pay("Wire", 0.0)
 
 
+def riding_extra_mm() -> float:
+    """Task 0409: how much longer the maker's drum rope is when its layers ride over the turns below them – layer k lies
+    on average k * 0.0906 d further out than its valley radius (the rope's distance x from the turns below runs evenly
+    over 0 … pitch / 2; its height d sqrt(1 - (x / pitch)^2) averages 0.9566 d, the valley's is 0.866 d)."""
+    mean = 2.0 * (0.25 * math.sqrt(0.75) + math.asin(0.5) / 2.0)
+    up = M.WIRE_D * (mean - math.cos(math.radians(30.0)))
+    turns = [M.TURNS, M.TURNS, M.TURNS3]
+    return sum(n * 2.0 * math.pi * k * up for k, n in enumerate(turns))
+
+
 def test_wound_lengths_read_from_the_cad(made):
-    """Wound at the start, read from where the CAD cable leaves: the maker's plain estimate + the climbs."""
+    """Wound at the start, read from where the CAD cable leaves: the maker's plain estimate + the climbs (+ the layers
+    riding over the turns below, task 0409: 48.96 -> 49.37 m estimated without the climbs, the app 50.02 m)."""
     sc = _sc()
     d, c = spool.find(sc, "Drum"), spool.find(sc, "Carousel")
-    assert d.wound == pytest.approx(M.wound_estimate("wire")["total"] / 1000.0, rel=0.02)
+    assert d.wound == pytest.approx((M.wound_estimate("wire")["total"] + riding_extra_mm()) / 1000.0, rel=0.02)
     assert c.wound == pytest.approx(M.wound_estimate("cable")["total"] / 1000.0, rel=0.01)
 
 
@@ -98,7 +109,8 @@ def _value(sc, name):
 
 
 def test_drum_angle_within_a_hundredth_of_a_degree_over_100_m(made):
-    """The drum's turn (the driver, as Blender writes it) against the exact helix: 100 m from 50 m wound on to
+    """(Task 0409: within 0.5 mm at the leave point – about 0.1° – the table thinned.)
+    The drum's turn (the driver, as Blender writes it) against the exact helix: 100 m from 50 m wound on to
     50 m paid out, over three and more layers; the tangent to the fairlead worked out here on its own."""
     sc = _sc()
     sp = spool.find(sc, "Drum")
@@ -123,7 +135,11 @@ def test_drum_angle_within_a_hundredth_of_a_degree_over_100_m(made):
         layers.add(int(S.at(path, np.array([W0 - p]))[3][0]))
     pay("Wire", 0.0)
     assert len(layers) >= 3, layers
-    assert math.degrees(worst) < 0.01, math.degrees(worst)
+    # task 0409: the drum's table is thinned to spool.THIN (0.5 mm) at its outermost layer – a drum riding over its
+    # crossings has a key every 15° or less, and every key costs per frame – so ~0.1° here (was within 0.01°)
+    reach = max(float(path.r1.max()), float(path.r0.max()))
+    assert worst * reach < spool.THIN * 1.001, (math.degrees(worst), worst * reach)
+    assert math.degrees(worst) < 0.1, math.degrees(worst)
 
 
 def test_rope_on_the_drum_plus_paid_out_is_what_was_wound(made):

@@ -17,6 +17,7 @@ simulated events (real-app tests) only with ``FRESING_BACKUP_TEST``.
 
 from __future__ import annotations
 
+import atexit
 import os
 import shutil
 import time
@@ -46,6 +47,8 @@ _S = {
     "start_wait": 0,
     "start_mark": None,
     "shown": "",                         # the backup the last start question was about (tests)
+    "offered": set(),                    # task 0448: backups already asked about in this session (one question)
+    "prev": None,                        # task 0448: the session before this start ({"project", "ended"})
 }
 
 
@@ -489,6 +492,68 @@ def offer() -> tuple:
     return b, None
 
 
+def crash_offer() -> tuple:
+    """Task 0448 (0455 row 2): (project, backup) when the session before this start did not end cleanly and the
+    project open then has a backup newer than its saved file – asked at the start, before any project is open. Else
+    (None, None)."""
+    prev = _S.get("prev") or {}
+    project = prev.get("project", "")
+    if bpy.data.filepath or prev.get("ended", True) or not project or not os.path.isfile(project):
+        return None, None
+    if other_user(project) is not None or _still_running(prev.get("pid", 0)):
+        return None, None             # (a second app window started while the first runs: nothing stopped)
+    b = core.crash_offer(prev, project_backups(project), saved_mtime(project),
+                         core.load_state(state_path())["handled"])
+    return (project, b) if b is not None else (None, None)
+
+
+def _still_running(pid) -> bool:
+    """The app of that session still runs (another window of this user) – project_lock's check of a Blender."""
+    try:
+        pid = int(pid or 0)
+        if not pid or pid == os.getpid():
+            return False
+        from . import project_lock
+        return bool(project_lock._window_alive(pid))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def restore_project(project: str, backup_path: str) -> str:
+    """Open ``project`` with its backup (no project open yet – the start question after a sudden stop): the saved
+    file is kept as a backup first, then the backup replaces it and the project opens."""
+    if not os.path.isfile(backup_path) or not os.path.isfile(project):
+        raise FileNotFoundError(backup_path if not os.path.isfile(backup_path) else project)
+    if other_user(project) is not None:
+        raise RuntimeError("someone else has this project open: open it later, or save the backup under another "
+                           "name from Fresing > Restore a backup…")
+    folder = os.path.dirname(backup_path)
+    keep = core.free_name(folder, core.project_name(project), datetime.fromtimestamp(saved_mtime(project) or
+                                                                                      time.time()))
+    shutil.copy2(project, keep)          # the saved project, in case the backup was the wrong one
+    _replace(backup_path, project)
+    bpy.ops.wm.open_mainfile(filepath=project)
+    return project
+
+
+def note_session(project: str | None = None, ended: bool | None = None) -> dict:
+    """Remember the open project / a clean end in the state file (never in a background run or a test without
+    backups). Returns the session before."""
+    if not enabled_here():
+        return {"project": "", "ended": True}
+    try:
+        return core.note_session(state_path(), project=project, ended=ended)
+    except OSError as exc:
+        print("Fresing Render (backups): could not note the session:", exc)
+        return {"project": "", "ended": True}
+
+
+def _at_exit() -> None:
+    """Python ends with the app (Quit, the window's X, an update's restart): a clean end. A killed app never gets
+    here, so the next start knows to offer the project's backup."""
+    note_session(ended=True)
+
+
 def _welcome_open() -> bool:
     """The welcome or What's new window of this start may still be open: wait for it (``welcome.py`` is not
     changed). Closed when its answer was written to the start file, or once the user works in the project, or after
@@ -515,9 +580,16 @@ def _welcome_open() -> bool:
 
 
 def ask(force: bool = False) -> bool:
-    """Show the start question when there is something to ask. Returns True when it was shown."""
+    """Show the start question when there is something to ask – ONE question (task 0448, 0440 row 25): at the start
+    the work never saved and the backup of the project open when the app stopped come together; a backup already
+    asked about in this session is not asked about again. Returns True when it was shown."""
     b, _mt = offer()
-    if b is None:
+    project, pb = crash_offer()
+    if b is not None and b.path in _S["offered"]:
+        b = None
+    if pb is not None and pb.path in _S["offered"]:
+        project, pb = None, None
+    if b is None and pb is None:
         return False
     scene = bpy.context.scene
     try:
@@ -532,12 +604,19 @@ def ask(force: bool = False) -> bool:
         return False
     try:
         with bpy.context.temp_override(**kw):
-            bpy.ops.fresing.backup_offer("INVOKE_DEFAULT", path=b.path)
-        _S["shown"] = b.path
+            _show(path=b.path if b is not None else "", project=project or "",
+                  project_backup=pb.path if pb is not None else "")
+        _S["shown"] = pb.path if pb is not None else b.path
+        _S["offered"].update(x.path for x in (b, pb) if x is not None)
         return True
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render (backups): could not ask:", exc)
         return False
+
+
+def _show(**kw) -> None:
+    """The question's window (a function of its own: the tests count the questions)."""
+    bpy.ops.fresing.backup_offer("INVOKE_DEFAULT", **kw)
 
 
 def _start_timer():
@@ -595,6 +674,8 @@ def _on_save(_dummy=None):
     except Exception:  # noqa: BLE001
         pass
     _S["was_unsaved"] = not bpy.data.filepath
+    if bpy.data.filepath:
+        note_session(project=bpy.data.filepath)
 
 
 @persistent
@@ -603,6 +684,7 @@ def _on_load(_dummy=None):
     _S["opened_at"] = time.time()
     _S["was_unsaved"] = not bpy.data.filepath
     _S["start_mark"] = None
+    note_session(project=bpy.data.filepath)          # task 0448: the project open now ('' = none)
     if bpy.data.filepath:
         _schedule_question()
 
@@ -618,6 +700,10 @@ def register() -> None:
     restart_clock()
     _S["opened_at"] = time.time()
     _S["was_unsaved"] = True
+    if _S["prev"] is None:                # task 0448: once per app start – how the session before it ended
+        _S["prev"] = note_session(ended=False)
+        if enabled_here():
+            atexit.register(_at_exit)
     if not bpy.app.background and not bpy.app.timers.is_registered(_timer):
         bpy.app.timers.register(_timer, first_interval=TICK, persistent=True)
     _schedule_question(first=3.0)        # unsaved work of a session that stopped (or the project of the command line)

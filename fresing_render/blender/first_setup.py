@@ -52,6 +52,7 @@ KEY = "first_setup"
 LOCKED_TEXT = "Not in the Client view: switch to another workspace first (Workspace at the top of the Fresing tab)"
 SIZE = (560, 640)                  # px at UI scale 1
 TITLE = "Set up Fresing Render"
+BODY_UNITS = 23                    # task 0448: every step's body is this tall (UI units), so Back / Next never move
 PROBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "first_setup_probe.py")
 
 _S: dict = {"quiet": False, "splash_hidden": False, "proc": None, "out": "", "probe": None, "started": 0.0, "splash_off": False, "at_load": False,
@@ -161,13 +162,65 @@ def _work_changed(self, context):
 
 
 def apply_work(t: list) -> str:
-    """The ticks' workspace into "Workspace for new projects" (kept by the settings file)."""
+    """The ticks' workspace into "Workspace for new projects" (kept by the settings file) – and, task 0448 (0439 row 6,
+    0441 row 6), into the project that is open when it is the untouched start project (``untouched``): what the set-up
+    says is what the user gets at once."""
     from . import prefs
     name, _why = core.workspace_for(t)
     p = prefs.get()
     if p is not None and p.default_workspace != name:
         p.default_workspace = name
+    follow_open_project()
     return name
+
+
+def untouched(scene=None) -> bool:
+    """True for the start project as the app made it: never saved, no model in it, not one of the app's own projects
+    (tour, demo), no family ticked on or off by hand, not locked (Client view). Such a project follows the set-up's
+    workspace (task 0448); any other keeps its own and the set-up says "from your next new project"."""
+    from . import build, workspaces
+    scene = scene or getattr(bpy.context, "scene", None)
+    try:
+        if scene is None or bpy.data.filepath or workspaces._settings(scene) is None:
+            return False
+        if workspaces.app_made(scene) or workspaces.ticks(scene) or workspaces.locked(scene):
+            return False
+        return not build.model_roots(scene)
+    except (AttributeError, ReferenceError, KeyError, TypeError, ValueError):
+        return False
+
+
+def follow_open_project(scene=None) -> bool:
+    """The untouched start project switches to "Workspace for new projects" (``workspaces.switch``, its own function).
+    True when it switched now."""
+    from . import workspaces
+    scene = scene or getattr(bpy.context, "scene", None)
+    if not untouched(scene):
+        return False
+    name = workspaces.default_name()
+    if workspaces.name_of(scene) == name:
+        return False
+    try:
+        workspaces.switch(scene, name, keep_used=True)
+    except Exception as exc:  # noqa: BLE001 - the choice is kept for new projects all the same
+        print("Fresing Render: the open project did not switch workspace:", exc)
+        return False
+    return True
+
+
+def open_project_text(scene=None) -> str:
+    """The line under "New projects start in" (always drawn, so Next stays put): what happens to the open project."""
+    from . import workspaces
+    scene = scene or getattr(bpy.context, "scene", None)
+    if scene is None:
+        return ""
+    if untouched(scene):
+        return "This project (still empty) uses it already."
+    now = workspaces.name_of(scene) if workspaces._settings(scene) is not None else ""
+    if now and now == workspaces.default_name():
+        return "This project uses it already."
+    return f"This project keeps {now}; it is for your next new project." if now else \
+        "It is for your next new project."
 
 
 _ANN = {
@@ -500,6 +553,7 @@ def draw_work(layout, context, v) -> None:
     from . import workspaces
     box = layout.box()
     box.label(text=f"New projects start in: {workspaces.default_name()}", icon="WORKSPACE")
+    box.label(text=open_project_text(context.scene))      # task 0448: the open project too – always one line
     ui.hint(box, context, core.RULE)
     ws, badge = setup_workspace()
     if ws:
@@ -508,6 +562,8 @@ def draw_work(layout, context, v) -> None:
     if ch:
         from . import tour
         ui.hint(layout, context, f"The Learning hub opens on its chapter {tour.GROUP_TITLES.get(ch, ch)}.")
+    else:                                                  # task 0448 (0441 row 18): the line stays when empty
+        ui.hint(layout, context, "Tick a kind of work and the Learning hub opens on its chapter.")
 
 
 def draw_pc(layout, context, v) -> None:
@@ -552,10 +608,10 @@ def draw_company(layout, context, v) -> None:
         if rows:
             box = layout.box()
             box.label(text="Different from standard")
-            for r in rows[:8]:
+            for r in rows[:4]:                     # (task 0448: four, so the step fits above Back / Next)
                 ui.wrap(box, context, f"{setting_title(r)}: {r.value}  ·  {r.source}")
-            if len(rows) > 8:
-                ui.hint(box, context, f"… and {len(rows) - 8} more in Fresing Settings > Locations")
+            if len(rows) > 4:
+                ui.hint(box, context, f"… and {len(rows) - 4} more in Fresing Settings > Locations")
     else:
         ui.wrap(layout, context, "Do you have a Fresing set-up file (.frsetup) from your company, department or a "
                                  "colleague? It brings their folders for models, logos and materials, and their "
@@ -568,6 +624,9 @@ def draw_company(layout, context, v) -> None:
         ui.hint(layout, context, f"{loc.path}  ·  {loc.badge}")
     if not step:
         ui.hint(layout, context, "No folder yet.")
+    else:                                   # task 0448: the order counts – say so where the folder is added
+        ui.hint(layout, context, "Import STEP… opens in the first one; a folder you add goes above the empty "
+                                 "ready-made one.")
     op = layout.operator("fresing.loc_folder_add", text="Add my STEP models folder…", icon="ADD")
     op.kind = "step"
     ui.gap(layout)
@@ -662,8 +721,10 @@ class FRESING_PT_first_setup(bpy.types.Panel):
         i = step_index(v)
         key, title = core.STEPS[i]
         layout.label(text=f"{i + 1} of {len(core.STEPS)}: {core.HEADINGS.get(key, title)}")
+        body = layout.column()
+        body.ui_units_y = BODY_UNITS          # task 0448 (0440 row 19, 0441 row 18): Back / Next keep their place
         try:
-            DRAW[v.step](layout.column(), context, v)
+            DRAW[v.step](body, context, v)
         except Exception as exc:  # noqa: BLE001 - say it, keep Back / Next / Skip working
             print("Fresing Render: the set-up step does not draw:", exc)
             ui.wrap(layout, context, f"This step could not draw ({exc}).", icon="ERROR", alert=True)

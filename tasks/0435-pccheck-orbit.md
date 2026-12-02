@@ -1,6 +1,6 @@
 # 0435 – PC check: "Stress model: turning the 3D view"
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0435-pccheck-orbit`
+**Who:** worker · **Status:** running (1 Dec) · **Branch:** `claude/relaxed-bell-43d4pz`
 **Started by:** lead, 30 Nov 2026 (0415 V1) · **Model:** Opus · effort Medium
 **Area:** PC check – `pccheck/stress.py`, new `pccheck/orbit_child.py`, `pccheck/checks.py` (`MIN_LINES_*`, additively), their tests, the guide's PC-check table.
 
@@ -99,10 +99,55 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Opus, effort Medium), 1–2 Dec 2026. Branch `claude/relaxed-bell-43d4pz` (the
+session's own branch name instead of `task/0435-…`).
 
 **What changed:**
+- **`stress.orbit` "Stress model: turning the 3D view"** (`pccheck/stress.py`, new `pccheck/orbit_child.py`), as 0415's
+  spec: the imported Normal project saved as a copy in the work folder, the app started once more **with a window**
+  (same program – Blender or "Fresing Render.exe" –, `-p 0 0 1920 1080 --app-template fresing_render`,
+  `FRESING_NO_WELCOME=1`, `FRESING_NO_USAGE=1`); the child waits for its first drawn 3D view + 2 s, Solid view, View all,
+  3 warm-up pictures, **60 pictures turned 3° each** (`wm.redraw_timer` DRAW + one pixel read back in a POST_PIXEL
+  handler, never DRAW_SWAP), 20 with overlays off, a still redraw; answer JSON (written as `.part` + rename with
+  retries), then it quits; the PC check closes a child that has not answered after 3 min, and Cancel closes it too.
+  Numbers: turning pictures/s, per picture ms, slowest 10 %, overlays off, still redraw, first picture s, start to
+  answer, view size, objects, triangles, renderer, backend. **Slow below 15 pictures/s** – a new metric "slow below"
+  that `core.compare` judges (`core.rate_too_low`, additive); without a graphics card 10 pictures and no mark.
+  `core.metric_text` now also prints short text numbers (renderer, backend) in the text block.
+- **`stress.solid`** renamed "Stress model: Solid view as F12 renders", its metric "F12 pictures/s (Workbench render)",
+  `what` / `shows` / result text say it times renders, not the 3D view.
+- Guide (PC check > Stress): the second window that opens and closes by itself, how the turning line is judged, the
+  Solid line is F12 renders. No new button, so no tooltip / tour stop / Full PC-check line; `help.pc_check` `changed=`.
+  Stress lines are not counted by `MIN_LINES_*` (`ci_stress.stress_line_count` reads them from the source).
+- Tests (`tests/test_stress.py`, +7): line order and texts, the command line and environment, a child that answers,
+  a hung child closed (process gone), a child that stops without answering, the numbers and the slow mark, a real
+  windowed Blender turning a 60-cube scene (runs where Blender 5.2.3 + xvfb are, skipped elsewhere).
 
-**Tested and measured** (name the machine and the model):
+**Independent review (Windows, section 6):** a subagent that did not write the code read it for Windows. One real
+fault, fixed: a refused rename of the answer (a virus scan holding the new file) ended the child's timer before it
+scheduled its quit, so the window would stay 3 min and the line would say "no answer". Checked fine: CREATE_NO_WINDOW
+(hides only a console, the Blender window shows), a window from a background parent, paths with spaces / accents,
+`proc.kill` reaches the real program, no "save changes?" on `quit_blender` from a script, the project lock and backups.
+Accepted, not changed: on a 1080p screen Windows fits the window into the work area (the view size is in the numbers);
+the child uses the same settings folder as the app, so its quit replaces Blender's `quit.blend` (Recover Last Session).
+
+**Tested and measured** (4-core web machine, no graphics card, llvmpipe software drawing – compare forms, not PCs):
+- `tests/test_stress.py` 21 passed (incl. the real windowed child: 60 cubes, 10 + 10 pictures).
+- Whole Stress mode in the real app, small model (`tools/ci_stress.py --small`): **18 OK, 0 failed** in 159 s;
+  `stress.orbit` 13.3 s – 3.71 pictures/s (270 ms each), overlays off 4.26, first picture 1.06 s, 1,644 objects, 0.76 M
+  triangles, OPENGL; `stress.solid` 28.0 s, 0.5 F12 renders/s. The child shows up as a "helper program" in the line's
+  memory numbers (+1.1 GB): expected, it is a second Blender.
+- 400 spheres (0.38 M triangles) by hand: 4.45 pictures/s, child 10 s, start to answer 16 s.
+- The full model was not run here (about an hour on this machine; 0415 measured 0.77–0.79 s per turned picture here).
+
+**Version:** 0.2.320 (2 Dec 2026).
+
+**GitHub runs:** 3 – lane runs while building, one `[full run]` green (run 46775394570, 279 min end to end: the queue was full), then after the claim (waited ~3.5 h behind tasks 0434, 0422, 0342, 0446, 0448) the merge of `main` + version: a hand-settled conflict in `tests/test_stress.py` (main's new `stress.sea` next to `stress.orbit`) made it run full – green (run 46838002443, 34 min). No red run.
+
+**Owner's check:** on your PC, **Fresing > Tools and checks > PC check… > Stress > Start**. After the import a second
+Fresing Render window opens, turns the model by itself for a few seconds and closes – leave it alone. In the text block,
+the line **stress.orbit** gives **turning … pictures/s** (0415 expects about 25–50; below 15 it is marked slow) and
+**renderer** should name the RTX 3090. Send the text block to the lead.
 
 **Open points / follow-up tasks:**
+- 0341 and 0381b can now measure `stress.orbit` before / after (their briefs ask for it); 0469 may add its Stress line.

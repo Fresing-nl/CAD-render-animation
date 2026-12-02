@@ -46,6 +46,17 @@ def lebus_path():
 
 
 @pytest.fixture(scope="module")
+def flat_path():
+    """The drum as before task 0409 (every layer at its valley radius): its helix pieces are checked exactly."""
+    return S.wind(drum(ride=False))
+
+
+@pytest.fixture(scope="module")
+def lebus_flat():
+    return S.wind(drum(groove=S.LEBUS, layers=3, r_max=math.inf, ride=False))
+
+
+@pytest.fixture(scope="module")
 def carousel_path():
     return S.wind(carousel())
 
@@ -59,7 +70,8 @@ def dense_xyz(path, L):
 # the wound path
 # ---------------------------------------------------------------------------------------------------------
 
-def test_drum_layers_and_pieces(drum_path):
+def test_drum_layers_and_pieces(flat_path):
+    drum_path = flat_path
     s = drum_path.spool
     # r_max 0.30: layers at 0.160 + k * 0.02 * cos30 while <= 0.30 -> k = 0 … 8
     assert drum_path.layer_count == 9
@@ -81,6 +93,28 @@ def test_drum_layers_and_pieces(drum_path):
         assert (drum_path.a0[i], drum_path.a1[i]) == ((lo, hi) if k % 2 == 0 else (hi, lo))
 
 
+def test_riding_drum_has_the_same_layers_cut_small(drum_path, flat_path):
+    """Task 0409: a riding drum has the same layers and climbs as before, each layer cut into pieces of at most
+    RIDE_STEP of turn where its radius changes (layer 0 lies in the barrel's groove: one helix); every layer starts
+    and ends at the same places along the axis and turns as far."""
+    p, f = drum_path, flat_path
+    assert p.layer_count == f.layer_count == 9
+    for k in range(p.layer_count):
+        own = (p.layer == k) & (p.kind == S.HELIX)
+        old = (f.layer == k) & (f.kind == S.HELIX)
+        assert p.phi1[own][-1] - p.phi0[own][0] == pytest.approx(f.phi1[old][-1] - f.phi0[old][0], abs=1e-9)
+        assert (p.a0[own][0], p.a1[own][-1]) == pytest.approx((f.a0[old][0], f.a1[old][-1]), abs=1e-12)
+        if k == 0:
+            assert own.sum() == 1 and np.all(p.r0[own] == s_r1(p))
+        else:
+            assert np.all(np.abs(p.phi1[own] - p.phi0[own]) <= S.RIDE_STEP + 1e-9)
+            assert own.sum() > 18 * 4        # 18 turns, the radius changing all along (crossings twice a turn)
+
+
+def s_r1(path):
+    return path.spool.r1
+
+
 def test_drum_start_and_hand():
     p = S.wind(drum(start=-1, hand=-1, layers=2, r_max=math.inf))
     assert p.a0[0] == pytest.approx(0.390) and p.a1[0] == pytest.approx(0.010)
@@ -100,8 +134,18 @@ def test_path_is_continuous(drum_path, lebus_path, carousel_path):
         assert np.all(step <= np.diff(L) * (1 + 1e-6) + 1e-12)
 
 
-def test_climb_pieces(drum_path, carousel_path):
-    s = drum_path.spool
+def test_climb_pieces(flat_path, drum_path, carousel_path):
+    s = flat_path.spool
+    # task 0409: a riding drum's climb starts on its layer's riding radius and ends on the next one's (to 0.1 mm: the
+    # points of bent pieces are moved out so that each piece is as long as the curve it stands for)
+    for k in range(drum_path.layer_count - 1):
+        sel = np.nonzero((drum_path.kind == S.CLIMB) & (drum_path.layer == k))[0]
+        assert drum_path.r0[sel[0]] == pytest.approx(float(S.ride_radius(drum_path, k, drum_path.phi0[sel[0]])),
+                                                     abs=1e-12 if k == 0 else 1e-4)
+        assert drum_path.r1[sel[-1]] == pytest.approx(float(S.ride_radius(drum_path, k + 1, drum_path.phi1[sel[-1]])),
+                                                      abs=1e-4)
+        assert np.all(np.abs(drum_path.r1[sel] - drum_path.r0[sel]) <= S.SHARE * drum_path.r0[sel] + 1e-12)
+    drum_path = flat_path
     climb = drum_path.kind == S.CLIMB
     for k in range(drum_path.layer_count - 1):
         sel = np.nonzero(climb & (drum_path.layer == k))[0]      # the layer it climbs from
@@ -122,8 +166,10 @@ def test_climb_pieces(drum_path, carousel_path):
         assert carousel_path.a1[sel][-1] == pytest.approx(float(S.layer_place(carousel_path, k + 1)))
 
 
-def test_lebus_layers(lebus_path):
-    p, s = lebus_path, lebus_path.spool
+@pytest.mark.parametrize("ride", [True, False])
+def test_lebus_layers(ride, lebus_path, lebus_flat):
+    p = lebus_path if ride else lebus_flat
+    s = p.spool
     par = p.kind == S.PARALLEL
     cross = p.kind == S.CROSSOVER
     assert np.all(p.a0[par] == p.a1[par])                       # parallel: a stays
@@ -141,14 +187,23 @@ def test_lebus_layers(lebus_path):
         sel = cross & (p.layer == k)
         turn = np.abs(p.phi1[(p.layer == k) & (p.kind != S.CLIMB)] - p.phi0[(p.layer == k) & (p.kind != S.CLIMB)]).sum()
         assert np.abs(p.phi1[sel] - p.phi0[sel]).sum() / s.crossover == pytest.approx(2 * turn / (2 * math.pi), abs=1.0)
-        # each layer moves over by the whole width, back and forth
+        # each layer moves over by the whole width, back and forth (task 0409, riding: a layer after the first
+        # starts in the first valley of the one below, up to half a pitch off the flange, and runs to the other one)
         travel = s.a_hi - s.a_lo - s.d
-        assert np.abs(p.a1[sel] - p.a0[sel]).sum() == pytest.approx(travel, abs=1e-9)
+        moved = np.abs(p.a1[sel] - p.a0[sel]).sum()
+        if not ride or k == 0:
+            assert moved == pytest.approx(travel, abs=1e-9)
+        else:
+            assert travel - s.pitch / 2 - 1e-9 <= moved <= travel + 1e-9
         # about the turns of a helix of the same pitch (where the zones lie decides the last half turn)
-        assert abs(turn - 2 * math.pi * travel / s.pitch) <= math.pi + 1e-9
+        assert abs(turn - 2 * math.pi * moved / s.pitch) <= math.pi + 1e-9
 
 
-def test_lebus_angle_table(lebus_path):
+@pytest.mark.parametrize("ride", [True, False])
+def test_lebus_angle_table(ride, lebus_path, lebus_flat):
+    """Riding (task 0409): within 1e-4 rad – the radius changes along a piece over the crossover zones, so phi is not
+    quite linear in L there (0.02 mm at the leave point); every layer on one radius: within 0.002° as before."""
+    lebus_path = lebus_path if ride else lebus_flat
     W0 = lebus_path.total - 0.5
     p_hi = W0 - 0.01
     keys = S.breaks(lebus_path, W0, 0.0, p_hi)
@@ -156,7 +211,7 @@ def test_lebus_angle_table(lebus_path):
     rng = np.random.default_rng(3)
     p = rng.uniform(0.0, p_hi, 2000)
     exact = S.exact_angle(lebus_path, W0, p)
-    assert np.max(np.abs(np.interp(p, keys, table) - exact)) < TOL_ANGLE / 5
+    assert np.max(np.abs(np.interp(p, keys, table) - exact)) < (1e-4 if ride else TOL_ANGLE / 5)
     # and against plain geometry: the turn equals the turn of rope paid out (phi from the anchor)
     assert np.allclose(exact, S.at(lebus_path, W0)[0] - S.at(lebus_path, W0 - p)[0])
 
@@ -210,7 +265,23 @@ def brute_force_phi(spool, L_query):
     return np.interp(L_query, np.array(Ls), np.array(phis))
 
 
-def test_drum_angle_table_over_100_m(drum_path):
+def test_riding_drum_angle_table_over_100_m(drum_path):
+    """Task 0409: on a riding layer phi is linear in L between the breaks only to about 1e-4 rad (the radius changes
+    along each piece): 0.02 mm at the leave point of this 0.16 … 0.3 m drum. Was < 3e-5 rad with every layer on one
+    radius (test below)."""
+    W0, p_hi = 120.0, 100.0
+    keys = S.breaks(drum_path, W0, 0.0, p_hi)
+    table = S.angle_table(drum_path, W0, None, keys)
+    p = np.random.default_rng(1).uniform(0.0, p_hi, 2000)
+    exact = S.exact_angle(drum_path, W0, p)
+    err = np.abs(np.interp(p, keys, table) - exact)
+    assert err.max() < 2e-4
+    assert (err * 0.3).max() < 0.06e-3                            # m at the leave point, the outermost layer
+    assert np.all(np.diff(table) > 0.0)
+
+
+def test_drum_angle_table_over_100_m(flat_path):
+    drum_path = flat_path
     W0 = 120.0
     p_hi = 100.0
     _, _, _, layer_full = S.at(drum_path, W0)
@@ -259,8 +330,10 @@ def test_leave_point_and_length(drum_path):
         phi, a, r, k = S.at(drum_path, W0 - p)
         pt = S.xyz(phi, a, r)
         i = S._index(drum_path, W0 - p)[0]
-        if drum_path.kind[i] == S.HELIX:            # on its layer's rope circle
-            assert abs(math.hypot(pt[0], pt[1]) - float(S.layer_radius(drum_path, k))) < 0.0005
+        if drum_path.kind[i] == S.HELIX:            # on its layer's rope circle (task 0409: riding over the turns below)
+            assert abs(math.hypot(pt[0], pt[1]) - float(S.ride_radius(drum_path, k, phi))) < 0.0005
+            assert float(S.layer_radius(drum_path, k)) - 1e-9 <= math.hypot(pt[0], pt[1]) <= \
+                float(S.layer_radius(drum_path, k)) + k * s.d * (1.0 - S.COS30) + 1e-9
             assert s.a_lo + s.d / 2 - 1e-12 <= a <= s.a_hi - s.d / 2 + 1e-12
         # length on the spool (the drawn rope) + paid out = wound at the start
         pts, L = S.polyline(drum_path, 0.0, W0 - p, 0.0005)
@@ -486,17 +559,21 @@ def test_fleet_angles():
 # reading a CAD leave point, the stack, status
 # ---------------------------------------------------------------------------------------------------------
 
-def test_wound_at_round_trip(drum_path, carousel_path):
+def test_wound_at_round_trip(drum_path, flat_path, carousel_path):
     rng = np.random.default_rng(5)
-    for path in (drum_path, carousel_path):
+    for path in (drum_path, flat_path, carousel_path):
         main = np.nonzero(np.isin(path.kind, [S.HELIX, S.FLAT]))[0]
         i = rng.choice(main, 300)
         L = path.L0[i] + rng.uniform(0.02, 0.98, 300) * (path.L1[i] - path.L0[i])
-        _, a, r, _ = S.at(path, L)
+        _, a, r, k = S.at(path, L)
+        if path is drum_path:       # (task 0409: a riding drum is read as a CAD coil is drawn: each layer on its valley)
+            r = S.layer_radius(path, k)
         assert np.max(np.abs(S.wound_at(path, a, r) - L)) < 1e-9
         # a CAD point a little off still finds its place
         L1 = float(L[0])
-        _, a1, r1, _ = S.at(path, L1)
+        _, a1, r1, k1 = S.at(path, L1)
+        if path is drum_path:
+            r1 = S.layer_radius(path, k1)
         assert abs(S.wound_at(path, float(a1) + 1e-4, float(r1)) - L1) < 0.02
 
 
@@ -519,8 +596,13 @@ def test_stack(drum_path, carousel_path):
             k = int(S.at(path, W0 - pi)[3])
             low = max(k - drawn + 1, 0)
             assert lo == pytest.approx(S.layer_start(path, low))
-            if s.kind == S.DRUM:
-                expect = 0.0 if low == 0 else float(S.layer_radius(path, low - 1)) + s.d / 2
+            if s.kind == S.DRUM:        # (task 0409: where the top full layer rides highest over the turns below it)
+                own = (path.layer == low - 1) & (path.kind != S.CLIMB)
+                top = max(float(path.r0[own].max()), float(path.r1[own].max())) if low else 0.0
+                expect = 0.0 if low == 0 else top + s.d / 2
+                if low:
+                    assert float(S.layer_radius(path, low - 1)) <= top <= float(S.layer_radius(path, low - 1)) \
+                        + (low - 1) * s.d * (1.0 - S.COS30) + 1e-4
             else:
                 expect = low * s.d
             assert so == pytest.approx(expect)

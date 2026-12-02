@@ -84,6 +84,15 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="Colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
         description="The colour of the lesson highlight (Fresing Green to start with)")
 
+    import_ask: BoolProperty(                                   # task 0342
+        name="Ask for import settings at each import", default=True,
+        description="On: the import settings window opens after you pick or drop a STEP file (paint, part size, bolts, "
+                    "sub-assemblies, floor). Off: the file comes in with the settings you saved with \"Use these next "
+                    "time without asking\" – a model update or Import again with the model's own settings")
+    import_saved: StringProperty(                               # task 0342: the saved choices (JSON), never per file
+        name="Saved import settings", default="", options={"HIDDEN"},
+        description="The import settings saved with \"Use these next time without asking\": finish, paint look, welds, "
+                    "detail, up axis, part size, bolts, floor")
     hover_highlight: BoolProperty(
         name="Highlight what is under the mouse when picking", default=True,
         description="While you click on the model to pick something (an axis for a joint, a cylinder's pins, the sharp "
