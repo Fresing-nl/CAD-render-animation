@@ -7204,7 +7204,7 @@ washers, long cables, a crane, a davit and doors with joints; deleted afterwards
 on it: making it, import at Draft and at Normal, sorting, the Structure list and search, select all and the
 hover highlight, the Solid view as F12 renders, turning the 3D view (how many pictures a second while you turn the
 model with the mouse), the Live preview's first picture, the joints and
-Build, dragging a joint, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
+Build, dragging a joint, what a clicked joint moves, the clash check, save and open, a backup, Undo, Render image at 4K, the web 3D model
 and a model update where about 1 % of the parts changed.
 1. Close other programs; the check uses the whole PC and the graphics card.
 2. In the app: **Fresing > Tools and checks > PC check…**, pick **Stress (10 to 20 minutes)**, then **Start**. Or

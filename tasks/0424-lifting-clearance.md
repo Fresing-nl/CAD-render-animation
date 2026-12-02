@@ -134,7 +134,7 @@ the slew). That obstacle is real under the owner's rule.
 (fixed); pccheck-b also hit the 45-min job limit (a runner problem, not this change). (2) `[full run]` green, run
 46769420736. (3) Catch-up as 0.2.322, run 46852936380: one unrelated test (`test_update_reuse.py[decals]`) failed once,
 passed here and on GitHub's re-run, so green – but the push to `main` was refused by the session's safety check and the
-claim ran out (0471 took it). (4) Claim again as 0.2.324, catch-up run 46900325624. Subagents: none.
+claim ran out (0471 took it). (4) Claim again as 0.2.324, catch-up run 46900325624 green, but the push to `main` was refused again by the session's safety check and the claim ran out (0469 took it). (5) Claim again as 0.2.325. Subagents: none.
 
 **Open points / follow-up tasks:**
 - **Owner's choice:** the 3.05 m power-line distance now makes the tour lift red only because the skid is set down
