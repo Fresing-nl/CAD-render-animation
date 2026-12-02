@@ -228,7 +228,7 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.312",
+   "changed": "0.2.314",
    "fp": "b3ab067a924d6f35"
   },
   "sequenceframe": {
@@ -293,12 +293,12 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.228",
+   "changed": "0.2.314",
    "fp": "3a65b7a5be808359"
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.268",
+   "changed": "0.2.314",
    "fp": "55e8cadcfa936714"
   }
  }

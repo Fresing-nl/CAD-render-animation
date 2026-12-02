@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.314 – 2 Dec 2026 – Learning sets: better first picture, plainer titles (task 0434)
+
+- **Assembly sequence:** the set now starts on the assembled unit, filling the picture, and the camera pulls back as the parts go up.
+- **Night shift:** the picture now holds a floodlight mast and its light, not only the crane.
+- Twelve learning-set titles are shorter and plainer ("Coolant liquid checks", "Lifting plan" …).
+
 ## 0.2.313 – 2 Dec 2026 – A G43 a few lines after the tool change counts (task 0461)
 
 - **Programs from Fusion run with the right tool length:** Fusion writes the G43 for a new tool a few lines after its
