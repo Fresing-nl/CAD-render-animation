@@ -318,7 +318,13 @@ fresing_render/            the Blender extension (Python package)
                            G93 and LinuxCNC's mixed feed rule, task 0066; Schedule = program time -> video),
                            clash.py (clash check, task 0065: rigid bodies from the motion, boxes, screw motion between
                            frames, tool zones, rows and texts; task 0110: a turning part's surface where another part
-                           can come – `footprint`, `local_points` –, `repeats` turned, `symmetry_order`),
+                           can come – `footprint`, `local_points` –, `repeats` turned, `symmetry_order`; task 0474:
+                           `Motion` = every part's place at every moment, a part that never moves kept once),
+                           clash_pairs.py (task 0474: the pair tests – `Mesh`, `narrow`, `separation` on Blender's BVH
+                           trees – and the loop over the moments, `Pairs`; `blender/clash.Check` is one, a helper builds
+                           one from plain arrays: `from_plan`, `run_job`), clash_pool.py (its helper programs: Blender
+                           started empty in the background – `--factory-startup`, no project –, or this Python with
+                           `bpy`; FRESING_CLASH_HELPERS=<n>; jobs one at a time, ticks, Stop kills),
                            vessel_motion.py (task 0085: heave / pitch / roll from the sea's own waves + a long swell;
                            hull averaging, a damped roll at its natural period, scaled so each sea state has its table),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures

@@ -3117,6 +3117,46 @@ def animation_clash_model(ctx):
     return f"{got[0]}; the arms' clash still 1 row"
 
 
+@line("animation.clash_helpers", "Clash check: pair tests in helper programs", "0.2.324",
+      what="The clash test model's two animations checked twice: by this program alone, then with the pair tests in "
+           "two helper programs (Blender started empty in the background, as on a big model). Both give the same rows; "
+           "the helpers came up and did some of the work; the parts no moving part can reach were left out")
+def animation_clash_helpers(ctx):
+    from ..blender import animation, clash, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+    animation.bake(scene, a)
+
+    class Alone(clash.Check):
+        helpers = 0
+
+    class Helped(clash.Check):
+        helpers, pool_min, pool_near, wait_helpers = 2, 0, 0, True
+
+    def rows(run):
+        return sorted((r.kind, r.a, r.b, r.frame_from, r.frame_to, round(r.depth, 9)) for r in run.rows)
+    alone = Alone(scene)
+    for _p in alone.steps():
+        pass
+    t0 = time.time()
+    helped = Helped(scene)
+    for _p in helped.steps():
+        pass
+    ctx.metric("clash check, 2 helpers", time.time() - t0, "s")
+    st = helped.stats
+    pool = st.get("pool") or {}
+    if pool.get("start_s") is not None:
+        ctx.metric("helpers up after", pool["start_s"], "s")
+    _check(st["helpers"] >= 1, "no helper program came up: " + "; ".join(pool.get("errors", [])[:2]))
+    _check(pool.get("by_helpers", 0) >= 1, "the helpers did none of the work")
+    _check(rows(helped) == rows(alone), f"with helpers {len(helped.rows)} rows, alone {len(alone.rows)}: not the same")
+    _check(len(alone.rows) >= 1, "the arms' clash was not found")
+    return f"{st['helpers']} helpers, {st['jobs']} jobs, {len(helped.rows)} rows as alone; {st['left_out']} parts left out"
+
+
 @line("animation.sequence", "Assembly sequence: take apart, put together", "0.2.79",
       what="A spindle unit of 12 parts is taken apart along its own axis (bolts and nut first, staggered, trail "
            "lines) and put together again: every part ends within 0.01 mm of its place, and nothing runs into "

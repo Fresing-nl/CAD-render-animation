@@ -67,6 +67,40 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
   `CLAUDE.md`, the version files at merge time. `tools/ci_check_pccheck.py` `MIN_LINES_FULL`: if another task raised it
   first, add one more.
 
+## Design (worker, 2 Dec)
+
+Measured first (4-core web machine, today's `main`): stress model 11,228 parts, 251 frames: **70 s** (read 11 s, every
+part's box at every moment ~15 s, pair tests ~35 s), peak 1.56 GB. The pair tests use Blender's BVH trees
+(`mathutils.bvhtree`), which exist only inside Blender: a plain-Python helper cannot run them, and a NumPy copy would not
+give the same depths. So a helper is **Blender's program started empty** (`blender -b --factory-startup`, no project,
+no window, ~0.3 GB) – as a Python module (tests): this Python with `bpy`. It only calculates; Blender data is read on the
+main thread only.
+
+Every pair of parts is worked out on its own (its own memo, last place, cost counters, windows): no pair's answer depends
+on another pair's. So pairs can be shared out over processes and each process runs the whole time loop for its pairs –
+the answers are the same however they are shared out.
+
+1. **Motion** (`core/clash.py` `Motion`): every part's place at every moment, but a part that never changes (bit for bit)
+   is kept once; the read places are Blender's float32 numbers, kept as float32 (exact); places the check works out
+   itself (parts held still) as float64. Indexing gives the same float64 arrays as the old (T, P, 4, 4) array.
+2. **Only what can touch** (`Check._plan`): the biggest body (the standing ship / topside) is the *base*. A base part
+   whose box over the whole animation meets no other body's box over the whole animation (grown by the near-miss
+   margin) can never be a candidate: it is left out before the loop. Moving parts and their neighbours stay. Exact (a
+   superset of every box test the loop makes); proved by a test comparing with the check on all parts.
+3. **Pair tests** (`core/clash_pairs.py`, moved from `blender/clash.py` unchanged): `Mesh`, `narrow`, `separation`,
+   and the loop (`Pairs`: `_moment`, `_check_pairs`, `_between`, windows …). `blender/clash.Check` inherits it and
+   keeps the Blender parts (set-up, reading, held-still parts, model overlaps, milling's workpiece tiles).
+4. **Shards** (`Check._plan`): shard j = every non-base part + its share of the near base parts (same mesh together,
+   balanced by triangles); pairs between two non-base parts are shared by a fixed rule on their numbers. A shard is a
+   job: the master sends the non-base parts (places, meshes) once per helper, each job its base parts. The helper
+   returns its rows (deepest moments measured there), counts and the moments between frames it added.
+5. **Pool** (`core/clash_pool.py`, on 0368's pool: messages, Windows parts): helpers start while the master reads the
+   motion; jobs handed out one by one; progress messages ("moment k of job j"); a helper that fails, hangs or stops only
+   costs time (the master works its job); Stop kills the helpers at once. `FRESING_CLASH_HELPERS=<n>`; default all
+   cores but one, at most 8; the master alone when the model is small, milling is on, or a test changed the loop.
+6. **Same results**: tests compare all-parts-in-one-process with near-only-in-helpers (0, 1, 2, 3 helpers) on the test
+   models; the stress / ship / demo rows compared with `main` by `tasks/0474/measure.py`.
+
 ---
 
 ## Report (filled in by the chat that did the task)
