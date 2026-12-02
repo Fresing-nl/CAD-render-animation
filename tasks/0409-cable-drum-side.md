@@ -1,6 +1,6 @@
 # 0409 – Cable-lay line round 2, drum side: no kink at the groove (fleet angle), drum layers ride over crossings
 
-**Who:** worker · **Status:** running (1 Dec 23:xx) · **Branch:** `claude/affectionate-turing-nnsn4y`
+**Who:** worker · **Status:** done – 0.2.321 (2 Dec) · **Branch:** `claude/affectionate-turing-nnsn4y`
 **Started by:** lead, 29 Nov 2026 (0374's open points 3, 4) · **Model:** Opus · effort High (+ an independent tester)
 **Area:** Flex + Paths, drum side: `blender/spool.py`, `core/spool.py`, `blender/paths.py` (only where a cable enters a
 drum's groove), `core/paths.py` if the read-back needs it, their tests, 0080's tables, the drum tour stops, the guide's
@@ -32,10 +32,10 @@ spooling, its tables); 0408's report (which exactness checks it kept and how).
 
 ## Done when
 
-- [ ] Every point done or a report line saying why (no silent drops)
-- [ ] Before / after pictures of a fleet-angle entry and a three-layer drum (test models only) in `tasks/img/0409_*`
-- [ ] Guide's drum parts + tour stop where visible; full suite green (also on GitHub)
-- [ ] Report filled in (Owner's check for his private demo's drums), merged with the version claim, released
+- [x] Every point done or a report line saying why (no silent drops)
+- [x] Before / after pictures of a fleet-angle entry and a three-layer drum (test models only) in `tasks/img/0409_*`
+- [x] Guide's drum parts + tour stop where visible; full suite green (also on GitHub)
+- [x] Report filled in (Owner's check for his private demo's drums), merged with the version claim, released
 
 **Running beside it now (1 Dec 22:xx – one owner per file; replaces the older block below, which stays for its file
 history; check `git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
@@ -227,6 +227,6 @@ points 1–3); the two table-error tests settled at 3e-4 rad.
 **GitHub runs:** 1. `[full run]` 46763047928 red: group 1 (0159's grid test compared a drawing piece by piece –
 riding drums draw a layer as stretches: it now compares plain helix drums) and group 6 (`tour_versions.json` not
 recorded). 2. `[full run]` 46785441078 red: group 10 only (the lifting drum table's step bound, above). 3. `main` merged
-(0384's move), `[full run]` 46816798610 RUN3.
+(0384's move), `[full run]` 46816798610 green (30 jobs, 84 min while many tasks ran). 4. Claim 0.2.321 (waited 1 h 50 min behind 0446, 0459, 0448, 0435), `main` merged + version: 46843457052 ran **full**, not a catch-up – the `changed=` stamps of the two function entries count as code for the catch-up check (only `since=` does not) – its only red job was the `renderstop` control (Blender's own render stopped by a real Esc in 3.86 s against 3 s, task 0444's test, on a runner at 30 min for an 11-min group); the failed jobs re-run once: green. 5. Fast-forward → reuse run 46852812251: release v0.2.321 published, the Windows update check and Offer green. **6 runs in all** (2 red full runs of my own, 1 timing flake re-run).
 
 **Subagents:** one independent tester (above). Its faults were fixed by the worker, the tests renamed / held as said.
