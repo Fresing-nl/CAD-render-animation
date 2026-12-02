@@ -498,11 +498,140 @@ def step_label(b) -> str:
     return f"{b.lead or 'Lead motion'}: {a} → {b.lead_to:.0f} %"
 
 
+def _moves(scene, x) -> set:
+    """The joints a step sets (Move joint, Run motor, Lead motion, Pose); others: none."""
+    s = scene.fresing
+    if x.kind in ("JOINT", "MOTOR"):
+        return {x.joint} if x.joint else set()
+    if x.kind == "LEAD":
+        lm = find(scene, x.lead)
+        return {r.joint for r in lm.rows} if lm is not None else set()
+    if x.kind == "POSE":
+        pose = s.poses.get(x.pose)
+        return {v.joint for v in pose.joints} if pose is not None else set()
+    return set()
+
+
+def _before(anim, b) -> list:
+    """The enabled steps Build works out before ``b`` (sorted by start, as Build does)."""
+    order = sorted((x for x in anim.blocks if x.enabled), key=lambda x: x.start)
+    out = []
+    for x in order:
+        if x == b:
+            break
+        out.append(x)
+    return out
+
+
+def set_by(scene, anim, b, joint: str) -> str:
+    """The label of the last step before ``b`` that moves ``joint`` (task 0460: the step a lead step takes over), or
+    ''."""
+    from . import animation
+    who = ""
+    for x in _before(anim, b):
+        if joint in _moves(scene, x):
+            who = animation.block_label(x)
+    return who
+
+
+def _start_state(scene, anim) -> dict:
+    """{joint: value} where Build starts: the pose it put back (a Build stands) or the joints now, then the start
+    scene's pose."""
+    from . import animation, states
+    s = scene.fresing
+    st = {j.name: joints.get_value(j) for j in s.joints if not j.follows}
+    if animation.has_keys(scene) and s.anim_restore_saved:
+        for v in s.anim_restore_pose.joints:
+            if v.joint in st:
+                st[v.joint] = float(v.value)
+    shot = s.shots.get(anim.start_shot) if anim.start_shot else None
+    if shot is not None:
+        pose = shot.own_pose if shot.pose == states.CURRENT else s.poses.get(shot.pose)
+        for v in (pose.joints if pose is not None else ()):
+            if v.joint in st:
+                st[v.joint] = float(v.value)
+    return st
+
+
+def places_before(scene, anim, b) -> tuple[dict, dict]:
+    """Task 0460: (where the joints stand when ``b`` starts, {lead motion: slider %}) – worked out from the steps
+    before it without a Build (Move joint, Run motor, Lead motion, Pose; other steps leave the joints as they are).
+    The step row's note reads it, so it is there before Build."""
+    from . import animation
+    s = scene.fresing
+    st = _start_state(scene, anim)
+    pos: dict = {}
+    for x in _before(anim, b):
+        if x.kind == "JOINT":
+            j = s.joints.get(x.joint)
+            if j is None or j.follows or j.name not in st:
+                continue
+            st[j.name] = joints.clamp(j, animation._block_values(j, x)[1])
+        elif x.kind == "MOTOR":
+            j = s.joints.get(x.joint)
+            if j is not None and not j.follows and j.name in st and x.duration > 0.0:
+                st[j.name] += animation.motor_total(j, x)
+        elif x.kind == "POSE":
+            pose = s.poses.get(x.pose)
+            for v in (pose.joints if pose is not None else ()):
+                j = s.joints.get(v.joint)
+                if j is not None and not j.follows and j.name in st:
+                    st[j.name] = joints.clamp(j, float(v.value))
+        elif x.kind == "LEAD":
+            lm = find(scene, x.lead)
+            if lm is None:
+                continue
+            names = {j.name for _r, j in usable(scene, lm)}
+            end = core.values(to_core(lm), float(x.lead_to))
+            for n, v in end.items():
+                if n in names and n in st:
+                    st[n] = v
+            pos[lm.name] = float(x.lead_to)
+    return st, pos
+
+
+def step_start(scene, lm, b, current: dict, lead_pos: dict) -> tuple[float, dict]:
+    """(slider % the step starts at, {joint: offset} it eases away): From where it is = from the joints' places
+    (``core.start_from``); From % = that position, and offsets are where the joints jump."""
+    names = {j.name for _r, j in usable(scene, lm)}
+    cur = {n: v for n, v in current.items() if n in names}
+    c = to_core(lm)
+    if b.lead_use_from:
+        return core.start_from(c, cur, near=lead_pos.get(lm.name, float(lm.position)))
+    p0 = float(b.lead_from)
+    v = core.values(c, p0)
+    return p0, {n: cur[n] - v[n] for n in cur if n in v and abs(cur[n] - v[n]) > core.SAME}
+
+
+def start_note(scene, anim, b) -> tuple[str, bool]:
+    """Task 0460: the line under a Lead motion step, there before Build: where it starts and, when a joint is not on
+    the lead motion there, which earlier step left it so and what the step does about it. (text, is a warning)."""
+    lm = find(scene, b.lead)
+    if lm is None or not usable(scene, lm):
+        return "", False
+    st, pos = places_before(scene, anim, b)
+    p0, off = step_start(scene, lm, b, st, pos)
+    if not off:
+        return (f"Starts at {p0:.0f} % – where the joints are" if b.lead_use_from
+                else f"Starts at {p0:.0f} %"), False
+    n = next(iter(off))
+    who = set_by(scene, anim, b, n)
+    after = f" after '{who}'" if who else ""
+    at = unit_text(scene, n, st[n])
+    more = f" (+{len(off) - 1} more)" if len(off) > 1 else ""
+    if b.lead_use_from:
+        return (f"'{n}' stands at {at}{after}{more}, off '{lm.name}': the step starts near {p0:.0f} % and eases "
+                "it on"), True
+    return f"'{n}' jumps from {at}{after}{more} to {p0:.0f} % when the step starts", True
+
+
 def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_until: dict, warnings: list,
               merge, lead_pos: dict) -> None:
     """Keys for a Lead motion step: the slider position eases from → to over the step, every joint of the lead
     motion gets its value on every frame – the same numbers the slider gives (``core.values``). ``lead_pos`` keeps
-    each lead motion's slider position along the animation (From where it is)."""
+    each lead motion's slider position along the animation. From where it is (task 0460): the step starts at the
+    slider position the joints' places fit (``core.start_from``); a joint that is still off it eases on over the step,
+    so nothing jumps and the earlier step's last key stays."""
     from . import animation
     lm = find(scene, b.lead)
     label = animation.block_label(b)
@@ -517,24 +646,30 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
     if not rows:
         return
     c = to_core(lm)
-    p0 = lead_pos.get(lm.name, float(lm.position)) if b.lead_use_from else float(b.lead_from)
-    p1 = float(b.lead_to)
-    span = max(1, f1 - f0)
     names = []
     for _r, j in rows:
         if j.name not in names and j.name in jstate:
             names.append(j.name)
-    start_vals = core.values(c, p0)
+    p0, off = step_start(scene, lm, b, {n: jstate[n] for n in names}, lead_pos)
+    p1 = float(b.lead_to)
+    span = max(1, f1 - f0)
     for n in names:
         if busy_until.get(n, 0) > f0:
             warnings.append(f"Two steps move '{n}' at the same time; the later one takes over")
         busy_until[n] = max(f1, f0 + 1)
-        if abs(start_vals[n] - jstate[n]) > 1e-5:
-            warnings.append(f"'{label}': '{n}' is not where '{lm.name}' has it at {p0:.0f} %: it jumps there when "
-                            "the step starts")
+        if n in off:
+            who = set_by(scene, anim, b, n)
+            after = f" after '{who}'" if who else ""
+            if b.lead_use_from:
+                warnings.append(f"'{label}': '{n}' stands at {unit_text(scene, n, jstate[n])}{after}, off "
+                                f"'{lm.name}': it eases on over the step")
+            else:
+                warnings.append(f"'{label}': '{n}' is not where '{lm.name}' has it at {p0:.0f} %{after}: it jumps "
+                                "there when the step starts")
+    keep = off if b.lead_use_from else {}       # From %: the step starts at the slider's own values (a jump)
     per_frame = {n: [] for n in names}
     for f in range(f0, f0 + span + 1):
-        v = core.step_values(c, p0, p1, b.easing, (f - f0) / span)
+        v = core.step_values_from(c, p0, p1, b.easing, (f - f0) / span, keep)
         for n in names:
             per_frame[n].append((f, v[n]))
     for n in names:

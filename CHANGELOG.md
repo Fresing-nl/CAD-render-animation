@@ -5,6 +5,65 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.329 – 3 Dec 2026 – Sales small points: 3D page, Park at night, Demo project (task 0454)
+
+- **3D page window:** the grey Film line now says what to do (pick an animation whose camera moves in 6 Animation, then
+  Build & play first), and **Build & play first** really builds, also when pressed in the Make window (or says why not).
+- **On a phone** the Motions and Saved views sheets fill at most 40 % of the height, so the model stays in view.
+- **Demo:** the saved scene **Park at night** now holds the night weather and renders dark, with the lights.
+- **Demo project** on the start screen and in your favourites opens the demo of this version when it is made (the start
+  screen has **Make again** beside it); the Make window only opens when there is none.
+- **My usage:** rendering a picture (and Render this view) now counts its time under "Render & export".
+
+## 0.2.328 – 2 Dec 2026 – A lead motion step starts where the joints are (task 0460)
+
+- **A Lead motion step with "From where it is" now starts from where the joints really are** at the step's start –
+  after earlier Move joint steps too. Before, it started from the slider and the boom jumped back at that moment, and
+  an earlier step's last place (the trolley's) was wiped. If the joints do not fit the slider exactly, the step starts
+  at the nearest % and eases the rest away over the step: no jump, the earlier keys stay.
+- The step's box says before you build where it will start, and which earlier step it takes over from when a joint
+  stands somewhere else ("'Boom' stands at 37° after 'Move joint 1' …").
+- **Test** in the lead-motion editor says "Test (takes the Build off)" when an animation is built, because testing
+  moves the model.
+- A Move joint step whose **To** is beyond the joint's limits says so in red on its Limits line ("To 400° is beyond
+  them: it stops at 38°").
+
+## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
+
+- **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
+  saves once – no second file window, no leftover `.blend1`.
+- A learning set, lesson or sample project is no longer proposed inside the app's own folder with the name
+  `TEST.CRANE`: it proposes your **Documents > Fresing Render** folder and a plain name such as "Test crane".
+
+## 0.2.326 – 2 Dec 2026 – A file from Fresing ToolBox brings the app forward (task 0472)
+
+- **A file you send from Fresing ToolBox (or a house from House Planner) now brings Fresing Render forward**, restored
+  if it was minimised, with a small box in the middle of the window: **Import now** (or **Bake now**) and **Not now**.
+  Before, only a box in the side panel changed and the window stayed behind your other windows.
+- If Windows does not let the app come forward by itself, **its taskbar button flashes** instead: click it and the box
+  is there.
+- Only once per file and only right after it was sent: not for a file that was already waiting when the app started,
+  not in the Client view, not while the app is busy with a render, bake or import. The same box stays in
+  5 Scene & Render > House from House Planner.
+
+## 0.2.325 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
+
+- **Clearance no longer warns about the crane's own load.** The sling, hook block and load hanging from the crane are
+  no longer counted as obstacles to the boom, and the quay or mats the crane stands on are no longer counted as
+  obstacles to the crane.
+- **Plain words in the clearance line.** It now says which part comes close to which, for example "Clearance 0.42 m:
+  the boom to Wall – amber.", without percentages.
+- **Lift path steps name the motion.** When a step is split, its pieces are called "… 2/6 luff" or "… 3/6 telescope",
+  so you can see what each piece does on the timeline.
+
+## 0.2.324 – 2 Dec 2026 – Clicking a joint on a very big model answers at once (task 0469)
+
+- **"What this joint moves" is fast on big models:** on a ship of 100,000 parts, clicking a joint that moves a big
+  sub-assembly used to freeze the window for minutes (it searched the whole file for every moved part, at every redraw of
+  the view). Now it answers in a moment and the view keeps turning smoothly (measured: 36,000 moved parts, a redraw 58 ms). The look is the same: moved parts in green,
+  riders lighter, the yellow arrow. A part you hide or show while it is on is picked up when the joint's box redraws.
+- **PC check (Stress):** a new line "Stress model: what a joint moves" times the click and a redraw.
+
 ## 0.2.323 – 2 Dec 2026 – Client view: the customer stays in the customer's view (task 0449)
 
 - **One way out:** the Client view is now left only through **Fresing > Unlock…**, which first asks "Leave the customer

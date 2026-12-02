@@ -127,6 +127,33 @@ def s_waiting():
 
 
 @step
+def s_popup():
+    """Task 0472: a job just sent comes forward – on Linux nothing to raise, its box opens as a popup in the middle."""
+    ti = mod("blender.toolbox_inbox")
+    st = ti._S["forward"].get(S["job"]) or {}
+    if not st.get("box"):
+        wiggle()
+        return "wait"
+    win = bpy.context.window_manager.windows[0]
+    log("modal tools in the window:", ti.modal_tools(win), "forward:", {k: v for k, v in st.items() if k != "at"})
+    check("a job just sent opens its box as a popup (once)", st.get("opened") == "popup" and st.get("how") == "",
+          str(st.get("opened")))
+    ti.look()
+    check("the popup does not open again at the next look", ti._S["forward"][S["job"]] is st)
+    return 1.0
+
+
+@step
+def s_popup_shot():
+    import subprocess
+    subprocess.run(["import", "-window", "root", os.path.join(OUT, "00_popup.png")], check=False)
+    win = bpy.context.window_manager.windows[0]
+    win.event_simulate(type="ESC", value="PRESS")
+    win.event_simulate(type="ESC", value="RELEASE")
+    return 1.0
+
+
+@step
 def s_bake_now():
     import subprocess
     subprocess.run(["import", "-window", "root", os.path.join(OUT, "01_waiting.png")], check=False)
