@@ -109,13 +109,20 @@ def ensure_group(s, name: str):
     return g
 
 
+def sortable_parts(scene):
+    """The parts the sorting gives a look: every part but a House Planner house's (task 0459 – its surfaces keep the
+    materials House Planner gave them through any later import, model update or sorting)."""
+    from .house_import import TAG
+    return [ob for ob in build.iter_parts(scene) if ob.get(TAG) != "part"]
+
+
 def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
     """Where the rules would put every part and face set, without changing anything.
 
     Returns {'parts': [...], 'groups': [group per part, hand choices included], 'counts': hits per
     rule, 'unmatched': n, 'per_group': {group: parts}, 'face_groups': {object name: [group per face
     set]}, 'per_face_group': {group: face sets}, 'by_rules': groups the rules fill (not by hand)}."""
-    parts = list(build.iter_parts(scene)) if parts is None else parts
+    parts = sortable_parts(scene) if parts is None else parts
     shapes: dict = {}
     facts = [facts_for_object(ob, shapes) for ob in parts]
     groups, counts, unmatched = R.classify(facts, rules)
@@ -188,7 +195,7 @@ def apply_rules(scene) -> dict:
 def refresh_group_materials(scene) -> None:
     s = scene.fresing
     mats = {g.name: materials.group_material(g) for g in s.groups}
-    for ob in build.iter_parts(scene):
+    for ob in sortable_parts(scene):
         g = ob.get(build.PROP_GROUP)
         if g in mats:
             materials.assign(ob, mats[g])
@@ -214,7 +221,7 @@ def upgrade_looks(scene) -> int:
 
 
 def parts_in_group(scene, group: str):
-    return [ob for ob in build.iter_parts(scene) if ob.get(build.PROP_GROUP) == group]
+    return [ob for ob in sortable_parts(scene) if ob.get(build.PROP_GROUP) == group]
 
 
 # ---------------------------------------------------------------------------

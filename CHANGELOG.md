@@ -5,6 +5,104 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.319 – 2 Dec 2026 – First start and Set-up window: what you pick is what you get; things stay still (task 0448)
+
+- **First-start set-up:** the kinds of work you tick now also switch the project that is open while it is still the
+  empty start project – no more "All functions" promised and Essentials shown. A project with a model keeps its
+  workspace; the set-up says the choice is for your next new project.
+- **Back and Next stay put** on every step of the set-up, also when you tick a box.
+- **Your STEP folder first:** a folder you add (in the set-up or Settings) goes above the empty ready-made Library
+  folder, so Import STEP… opens there.
+- **Set-up window:** "Close the Set-up window" on every step; Done closes it when every step is done, else it says
+  what is still open.
+- **The side panel stays still:** picking a material no longer adds a box above the groups (the row under Rule set
+  shows the state instead), and the sections stay in order 1 to 8 after switching workspaces (Sales, then Full access
+  put 1, 2 and 8 at the bottom).
+- **Lost work after a crash:** when the app was stopped suddenly with a project open, the next start offers that project
+  with its newer backup – one question, together with work that was never saved.
+
+## 0.2.318 – 2 Dec 2026 – A House Planner house keeps its looks when a machine comes in (task 0459)
+
+- **A house keeps its looks:** "Sort parts into groups", a paint scheme and a model update now leave the parts of a
+  House Planner house alone. Before, importing a machine next to a house and sorting gave every house wall, floor and
+  window a machine group's material. The machine's parts are sorted as before.
+- **What's next with only a house:** the card now points to 5 Scene & Render > House from House Planner (a moment of the
+  day, a camera view, Render image) instead of "3 Looks > Sort parts into groups".
+
+## 0.2.317 – 2 Dec 2026 – Lessons: framed, they play and check what you built (task 0446)
+
+- **Lessons show the parts they talk about (task 0446).** Each step of Show me and Build it yourself turns the view to
+  the parts it is about and keeps its card beside them, not over them.
+- **Show me plays the animation** it has just built, and shows the exploded view at its explode step. The next step
+  stops the playback.
+- **Build it yourself checks what you built.** A crane boom joint that turns the boom down, a trolley joint that does
+  not run along the boom, a Move joint step that moves the wrong way, mill axes that point the wrong way, a cut that
+  does not reach the block: the card says "Not yet:" and why, and Do it for me puts it right.
+- **Build it yourself after Show me** says from which step it goes on, with a button **Start again yourself**.
+- **The mill lesson:** the way covers are set up, the finished part and the ball mill are hidden when you pick the
+  workpiece, Raw steel points at the block's group, the cut says it plays about 23 x faster than a real cut, and the
+  queued picture is a Draft, named on the card – made only when you do that step, not in View.
+- **The weather lesson** points at Grey sea.
+
+## 0.2.316 – 2 Dec 2026 – Import settings: leave out small parts, bolts and sub-assemblies (task 0342)
+
+- **Import settings: leave out what a big model does not need (task 0342).** The import settings window (after you
+  pick or drop a STEP file) has new rows, each starting at "everything as it is":
+  - **Part size**: All parts, or leave out parts smaller than 5, 10 or 25 mm, or a number of your own. When the file
+    is in the import cache already, the window says at once how many parts that leaves out.
+  - **Bolts, nuts, washers** (found by their names): **Include**, **Simple** – a plain head and shank, a hex nut, a flat
+    washer: on the 11,000-part Stress model their triangles went from 0.84 M to 0.26 M – or **Leave out**.
+  - **More options**: **Sub-assemblies to include** – **Choose…** shows every sub-assembly with a tick box; an
+    unticked one is not imported – and **Put the model on the floor, centred** (on for the first model of a project).
+  - **Use these next time without asking**: your choices become your defaults and the window is skipped; **Settings >
+    General > Ask for import settings at each import** brings it back.
+- What is left out is **not read or meshed** and is listed in the **import report** in 1 Import by reason. The choices
+  are stored with the model: **Update to new revision…** / **Import again** with other choices bring left-out parts back
+  as **new**, never as missing.
+
+## 0.2.315 – 2 Dec 2026 – Your own keys hold through more changes (task 0422)
+
+- **Your own keys stay after more changes.** A key you changed or added in the Graph Editor now stays when you
+  rename the joint, when a lead slider moved the joint before Build, and when you give a step another Start or Duration
+  (the key moves along with its step). A key you put after the last step makes the animation longer, and says so.
+- **Clearer messages when Build has to replace a key:** "Build replaced part of your own change …" with the reason
+  (the joint stood elsewhere, a step got another start or length, the steps changed), also in the message row.
+- **Forget** beside "Your own keys of … come back": throws away the kept keys of this animation only. The X's
+  tooltip now says other animations keep theirs.
+- **Edit keys in the Graph Editor** opens it full-screen with the keys shown at once (also for an animation with only a
+  camera); **Esc** goes back to the timeline.
+- **While an animation is built** a joint's value in 4 Motion is greyed ("· from the steps") and its tooltip says how
+  to move it. After you change a step's Start, Duration or Easing the Built line says "Built · changed – Build & play",
+  the clash check offers "Check as built before your change" and the time test asks to be run again.
+- **Steadier panels:** the Camera step's Ride along / Watch part pickers and Move / turn keep the same rows whether
+  something is picked or not. The Mechanisms how-to says Shift+click, like the rest.
+
+## 0.2.314 – 2 Dec 2026 – Learning sets: better first picture, plainer titles (task 0434)
+
+- **Assembly sequence:** the set now starts on the assembled unit, filling the picture, and the camera pulls back as the parts go up.
+- **Night shift:** the picture now holds a floodlight mast and its light, not only the crane.
+- Twelve learning-set titles are shorter and plainer ("Coolant liquid checks", "Lifting plan" …).
+
+## 0.2.313 – 2 Dec 2026 – A G43 a few lines after the tool change counts (task 0461)
+
+- **Programs from Fusion run with the right tool length:** Fusion writes the G43 for a new tool a few lines after its
+  M6 (`T2 M6`, the spindle, an XY move, then `G43 Z15. H2`). The app used to keep the old tool's length for the whole
+  new tool: the step warned "has no G43 H2", the new tool was drawn up to 28 mm off the program and the clash check
+  reported it inside the part. Now the length offset counts from the line where the G43 stands, as on the machine.
+- Until that G43, the moves that only go sideways or up are drawn so the tip is never below the program. A cut or a
+  move down before the G43 still runs at the old tool's length, as on the machine – the warning then names that line
+  and the line of the G43 ("line 10 runs at T1's length – G43 H3 comes on line 11 …").
+- An M6 with no G43 at all still warns as before. The PC check's G-code line now also runs Fusion's layout once.
+## 0.2.312 – 2 Dec 2026 – The moving sea's cost on big models, measured (task 0397)
+
+- **PC check (stress):** a new line "Sea: moving sea on a big model, ms a frame" plays the 11,000-part stress model
+  with no sea, the Simple sea and the Detailed sea, and gives each one's time a frame and the sea's own share. It also
+  checks that a moving sea never makes the model's own parts update at every frame.
+- **What was found:** the hull foam costs well under 1 ms a frame. Most of the time a frame on a model this big is
+  Blender's own: as soon as anything moves, it goes over all 11,000 objects (about 15–20 ms on a 4-core machine).
+  The Simple sea adds almost nothing to that; the Detailed sea adds about 6–10 ms (its waves – a later task).
+- Nothing changes in how the sea looks; projects open as before.
+
 ## 0.2.311 – 1 Dec 2026 – Fresing Render now lives at Fresing-nl on GitHub (task 0384)
 
 - **New home on GitHub:** the app's repository moved from the owner's own account to the organization **Fresing-nl**
