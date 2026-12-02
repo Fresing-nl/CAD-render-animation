@@ -601,7 +601,7 @@ def test_client_view_locks_and_full_access_unlocks(tmp_path):
     # editing operators are refused, with a reason; looking and rendering still work
     assert bpy.ops.fresing.group_add.poll() is False
     assert bpy.ops.fresing.exclude_selected.poll() is False
-    with pytest.raises(RuntimeError, match="Full access"):
+    with pytest.raises(RuntimeError, match="Unlock"):              # task 0449: Fresing > Unlock… is the way out
         bpy.ops.fresing.group_add()
     assert bpy.ops.fresing.light_look.poll() and bpy.ops.fresing.workspace_pick.poll()
     assert bpy.ops.fresing.client_locked.poll()

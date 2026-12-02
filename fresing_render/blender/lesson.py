@@ -51,7 +51,8 @@ MODES = {"SHOW": "Show me", "BUILD": "Build it yourself"}
 
 _S: dict = {"lesson": None, "mode": "SHOW", "step": 0, "phase": "", "t_phase": 0.0, "seen_at": None, "more": False,
             "shown": False, "scrolls": 0, "timer": False, "handles": [], "note": "", "history": [], "drawn": False,
-            "card": None, "failed": "", "hold": False, "stats": {"card": [0, 0.0], "tick": [0, 0.0], "check": [0, 0.0]}}
+            "card": None, "failed": "", "hold": False, "from_step": None, "why": "", "told": "", "framed": None,
+            "part_names": [], "stats": {"card": [0, 0.0], "tick": [0, 0.0], "check": [0, 0.0]}}
 
 
 # ---------------------------------------------------------------------------
@@ -71,6 +72,19 @@ class Step:
     show: Callable | None = None                   # show(scene, t 0 … 1): a short move after Show me did it
     point: dict = field(default_factory=dict)      # where to point when it is not the function's own button:
                                                    # highlight.point() keywords (panel, button, text, prop, fold)
+    why: Callable | None = None                    # why(scene) -> str: why it is not done yet ("the boom goes down
+                                                   # with a plus angle: Flip …"), '' when there is nothing to say
+    nudge: Callable | None = None                  # nudge(scene): what the lesson adds to the user's own work while
+                                                   # the step waits (task 0446: the way covers once the axes are
+                                                   # there, the finished part hidden once the workpiece is set);
+                                                   # changes nothing when there is nothing to add
+    ready: Callable | None = None                  # ready(scene): sets the side panel up for the step when it is
+                                                   # pointed at (the block's group picked in the list, task 0446)
+    told: Callable | None = None                   # told(scene) -> str: a line on the card once it is done ("A
+                                                   # Draft picture of the cut is in the render queue")
+    play: bool = False                             # Show me / Do it for me play the animation after it (task 0446)
+    view: bool = True                              # False: View's recipe leaves it out (the mill's queued picture:
+                                                   # only when the user does the step, task 0446)
 
 
 @dataclass
@@ -206,12 +220,28 @@ def do(scene, st: Step) -> None:
         pass
 
 
-def run(scene, lesson_id: str, until: int | None = None) -> int:
+def nudge(scene, st: Step) -> None:
+    """The step's ``nudge``: what the lesson adds to the user's own work (nothing when there is nothing to add)."""
+    if st.nudge is None:
+        return
+    from . import usage
+    usage._DEPTH[0] += 1
+    try:
+        with bpy.context.temp_override(**_context(scene)):
+            st.nudge(scene)
+    finally:
+        usage._DEPTH[0] -= 1
+
+
+def run(scene, lesson_id: str, until: int | None = None, all_steps: bool = False) -> int:
     """View's recipe (the test tour's set build): every step not yet done, in order, then its ``done`` must be true.
-    ``until``: stop before that step (0-based). Returns the number of steps done here."""
+    ``until``: stop before that step (0-based). ``all_steps``: also the steps View leaves out (``view=False``: Show
+    me's way to a later step). Returns the number of steps done here."""
     les = LESSONS[lesson_id]
     n = 0
     for i, st in enumerate(les.steps[:until] if until is not None else les.steps):
+        if not st.view and not all_steps:
+            continue
         if is_done(scene, st):
             continue
         if st.do is None:
@@ -257,6 +287,14 @@ def play_on() -> bool:
 
 
 def _set_phase(phase: str) -> None:
+    if phase == "done":
+        _S["why"] = ""
+        st = step()
+        if st is not None and st.told is not None and not _S["told"]:
+            try:
+                _S["told"] = st.told(bpy.context.scene) or ""
+            except Exception:  # noqa: BLE001
+                pass
     _S["phase"], _S["t_phase"] = phase, time.time()
     _S["seen_at"] = None
     _S["history"].append((_S["t_phase"], _S["mode"], _S["step"], phase))
@@ -272,6 +310,8 @@ def _point(scene) -> None:
     _S["shown"] = False
     _S["failed"] = ""
     _S["hold"] = False
+    _S["why"] = _S["told"] = ""
+    _S["part_names"] = part_names(scene, st.parts) if st is not None and st.parts else []
     try:
         scene[KEY_STEP] = _S["step"]
     except Exception:  # noqa: BLE001 - a scene that cannot be written (a restricted context)
@@ -285,6 +325,13 @@ def _point(scene) -> None:
         _select(scene, st)
     except Exception as e:  # noqa: BLE001 - a part an update removed: the card says so
         _S["note"] = f"select: {e}"
+    if st.ready is not None:
+        try:
+            st.ready(scene)
+        except Exception as e:  # noqa: BLE001
+            _S["note"] = f"ready: {e}"
+    if st.parts:
+        frame(scene, st)                                # the step's parts fill the view, beside the card (0446)
     try:
         highlight.keep_clear((PANEL,))
         if st.point:
@@ -304,8 +351,9 @@ def start(scene, lesson_id: str, mode: str = "SHOW", at: int | None = None) -> N
     if mode not in MODES:
         raise ValueError(f"mode {mode!r}: one of {', '.join(MODES)}")
     if at is not None and at > 0:
-        run(scene, lesson_id, until=at)
-    _S.update(lesson=lesson_id, mode=mode, note="", history=[], failed="")
+        run(scene, lesson_id, until=at, all_steps=True)
+    _S.update(lesson=lesson_id, mode=mode, note="", history=[], failed="", from_step=None, why="", told="",
+              framed=None)
     if at is not None:
         _S["step"] = place(scene, les, at)
     elif scene.get(KEY) == lesson_id and KEY_STEP in scene:     # going on in a project that followed it
@@ -316,6 +364,9 @@ def start(scene, lesson_id: str, mode: str = "SHOW", at: int | None = None) -> N
     scene[KEY_MODE] = mode
     _add_handlers()
     _point(scene)
+    st = step()
+    if st is None or not st.parts:                      # (a step with parts was framed on them by _point)
+        frame(scene)                                    # the lesson's model fills the view, beside the card
 
 
 def stop(forget: bool = False) -> None:
@@ -343,7 +394,13 @@ def stop(forget: bool = False) -> None:
 
 
 def set_mode(mode: str) -> None:
+    """Show me <-> Build it yourself on the same project. From Show me the lesson goes on at the first step not done;
+    the Lesson panel says which and offers Start again yourself (task 0446, B1 row 9)."""
     if mode in MODES and running():
+        if mode == "BUILD" and _S["mode"] == "SHOW" and _S["step"] > 1:
+            _S["from_step"] = _S["step"]
+        elif mode == "SHOW":
+            _S["from_step"] = None
         _S["mode"] = mode
         try:
             bpy.context.scene[KEY_MODE] = mode
@@ -363,8 +420,9 @@ def do_step(scene) -> bool:
         _S["failed"] = "the Client view is on: pick another workspace (or Full access) to go on"
         _redraw()
         return False
+    stop_playing()                                      # a step after Build & play: the animation stops first
     try:
-        do(scene, st)
+        do(scene, st)                                   # (an explode under a playing animation was never seen)
     except Exception as e:  # noqa: BLE001 - the card says what went wrong, the lesson stays on this step
         _S["failed"] = f"{type(e).__name__}: {e}"
         _redraw()
@@ -377,6 +435,8 @@ def do_step(scene) -> bool:
         _S["failed"] = "The step was done, but the project does not show it yet"
         _redraw()
         return False
+    if st.play and not play(scene):
+        _S["told"] = "Press Build & play (top left) to play it"
     _set_phase("done")
     _redraw()
     return True
@@ -461,7 +521,19 @@ def tick(scene=None, now: float | None = None) -> None:
             do_step(scene)
     elif ph == "wait":
         c0 = time.perf_counter()
+        try:
+            nudge(scene, st)
+        except Exception as e:  # noqa: BLE001
+            _S["note"] = f"nudge: {e}"
         ok = is_done(scene, st)
+        if not ok and st.why is not None:
+            try:
+                why = st.why(scene) or ""
+            except Exception:  # noqa: BLE001
+                why = ""
+            if why != _S["why"]:
+                _S["why"] = why
+                _redraw()
         c = _S["stats"]["check"]
         c[0] += 1
         c[1] += time.perf_counter() - c0
@@ -560,8 +632,9 @@ def _scroll_to_target() -> None:
 # ---------------------------------------------------------------------------
 
 def card_lines(st: Step, more: bool, phase: str, mode: str, k: int, n: int, failed: str = "",
-               width: int = 46) -> list:
-    """The card's lines: (text, kind) with kind title / text / more / hint / problem."""
+               width: int = 46, why: str = "", told: str = "", came: str = "") -> list:
+    """The card's lines: (text, kind) with kind title / text / more / hint / problem. ``why``: why the step is not
+    done yet (Build it yourself); ``told``: what the step left behind (a Draft picture in the queue)."""
     head = ("Done: " if phase == "done" else "") + st.title
     lines = [(f"{head}   ({k} of {n})", "title")]
     lines += [(t, "text") for t in textwrap.wrap(st.say, width)]
@@ -569,6 +642,12 @@ def card_lines(st: Step, more: bool, phase: str, mode: str, k: int, n: int, fail
         lines += [(t, "more") for t in textwrap.wrap(st.more, width)]
     if failed:
         lines += [(t, "problem") for t in textwrap.wrap("Did not work: " + failed, width)]
+    if why and phase != "done":
+        lines += [(t, "problem") for t in textwrap.wrap("Not yet: " + why, width)]
+    if told and phase == "done":
+        lines += [(t, "text") for t in textwrap.wrap(told, width)]
+    if came:
+        lines += [(t, "hint") for t in textwrap.wrap(came, width)]
     if phase == "done":
         hint = ("Well done – the next step follows" if mode == "BUILD" else
                 "Next follows by itself (Play on)" if play_on() else "Next in the Lesson panel")
@@ -580,6 +659,26 @@ def card_lines(st: Step, more: bool, phase: str, mode: str, k: int, n: int, fail
         hint = "Do it where it glows – or Do it for me"
     lines.append(("More in the Lesson panel  ·  " + hint if st.more and not more else hint, "hint"))
     return lines
+
+
+def came_from() -> str:
+    """Build it yourself after Show me (task 0446, B1 row 9): where it goes on, said while it stands there."""
+    k = _S["from_step"]
+    les = current()
+    if les is None or k is None or _S["mode"] != "BUILD" or _S["step"] != k or k >= len(les.steps):
+        return ""
+    return (f"Goes on from step {k + 1} – {les.steps[k].title}: Show me did the steps before it. "
+            "Start again yourself (Lesson panel) to do them all")
+
+
+def restart(scene) -> None:
+    """Start again yourself: a new project with the plain import, Build it yourself from the first step (the steps
+    Show me did are not in it)."""
+    les = current()
+    lesson_id = les.id if les is not None else scene.get(KEY, "")
+    if lesson_id not in LESSONS:
+        return
+    open_lesson(lesson_id, "BUILD")
 
 
 def place_card(box, size, region_size, gap=40):
@@ -625,11 +724,139 @@ def free_width(area, region) -> int:
     return max(200, w)
 
 
-def _part_objects(scene, names) -> list:
+def part_names(scene, names) -> list:
+    """The mesh objects a step's parts stand for, by object name: each part (its first copy, as ``_select``) and, for a
+    subassembly (an empty: "BOOM.ASM"), every mesh under it. Worked out once per step (``_point``); the card's draw
+    only looks the names up (task 0446: the card knew only meshes named so – a subassembly had no box)."""
+    from . import build, tree_maps
+    first: dict = {}
+    for o in scene.objects:
+        n = o.get(build.PROP_NAME)
+        if n in names:
+            key = str(o.get(build.PROP_UID, o.name))
+            if n not in first or key < first[n][0]:
+                first[n] = (key, o)
+    maps = tree_maps.Maps()
+    out, todo = [], [first[n][1] for n in names if n in first]
+    while todo:
+        o = todo.pop()
+        if o.type == "MESH":
+            out.append(o.name)
+        todo.extend(maps.children(o))
+    return list(dict.fromkeys(out))
+
+
+def _part_objects(names) -> list:
+    get = bpy.data.objects.get
+    out = []
+    for n in names:
+        o = get(n)
+        try:
+            if o is not None and o.visible_get():
+                out.append(o)
+        except ReferenceError:
+            pass
+    return out
+
+
+def bounds(obs) -> tuple | None:
+    """(centre, radius) of the objects' boxes in the world, or None."""
+    from mathutils import Vector
+    pts = [o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]
+    if not pts:
+        return None
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return (lo + hi) / 2, max(1e-3, (hi - lo).length / 2)
+
+
+FRAME_SHARE = 0.48          # the parts take this share of the free view's width (the card goes beside them) …
+FRAME_HEIGHT = 0.78         # … and at most this share of its height
+FRAME_LEFT = 0.05           # their left edge this far in from the view's left edge
+
+
+def frame_numbers(centre, radius, view_size, free: float, proj, right):
+    """Where the view looks and how far away it stands so the parts (a ball ``centre``, ``radius``) fill the left part
+    of the free view and the card fits on their right. ``view_size`` = the 3D view's (w, h) in px, ``free`` = its
+    width the side panel leaves, ``proj`` = (p00, p11) of the view's perspective (``window_matrix``), ``right`` = the
+    view's right direction in the world. Returns (view location, view distance)."""
+    w, h = view_size
+    p00, p11 = proj
+    # half the world width seen at distance D is D / p00 (the whole view); the ball must take FRAME_SHARE of `free`
+    d = max(p00 * radius * w / (FRAME_SHARE * free), p11 * radius / FRAME_HEIGHT, 1.5 * radius)
+    half_w = d / p00
+    want_px = FRAME_LEFT * free + 0.5 * FRAME_SHARE * free         # the ball's centre on screen, px from the left
+    shift = (w / 2 - want_px) * (2 * half_w / w)                   # the view's centre goes right of the ball
+    return centre + right.normalized() * shift, d
+
+
+def frame(scene, st: Step | None = None) -> bool:
+    """The main 3D view frames the step's parts (or the lesson's whole model) on the left of the free view, so the card
+    stands beside them (task 0446: B1 row 4, pilot 6, B3 row 5 – the model was a speck under the card). Nothing
+    happens without a window (background, tests) or in a camera / orthographic view. True when it framed."""
+    if bpy.app.background:
+        return False
+    names = _S["part_names"] if st is not None and st.parts else part_names(scene, _model_names(scene))
+    obs = _part_objects(names)
+    b = bounds(obs)
+    if b is None:
+        return False
+    try:
+        from mathutils import Vector
+        for win, area, _sb in _side_panels():
+            region = next(r for r in area.regions if r.type == "WINDOW")
+            rv3d = area.spaces.active.region_3d
+            if rv3d.view_perspective != "PERSP" or region.width < 50:
+                return False
+            wm = rv3d.window_matrix
+            loc, dist = frame_numbers(b[0], b[1], (region.width, region.height), free_width(area, region),
+                                      (wm[0][0], wm[1][1]), rv3d.view_rotation @ Vector((1, 0, 0)))
+            rv3d.view_location = loc
+            rv3d.view_distance = dist
+            area.tag_redraw()
+            _S["framed"] = (tuple(loc), dist)
+            return True
+    except Exception as e:  # noqa: BLE001 - a nicety: the lesson goes on unframed
+        _S["note"] = f"frame: {e}"
+    return False
+
+
+def _model_names(scene) -> list:
     from . import build
-    want = set(names)
-    return [o for o in scene.objects if o.get(build.PROP_NAME) in want and o.type == "MESH"
-            and o.visible_get()]
+    return [r.get(build.PROP_NAME) for r in build.model_roots(scene) if r.get(build.PROP_NAME)]
+
+
+def play(scene) -> bool:
+    """Play the built animation from its start in the main 3D view (Show me's Build & play, task 0446: the time line
+    stood at frame 1 – the lesson's call had no window). False when it cannot (background, no window)."""
+    if bpy.app.background:
+        return False
+    try:
+        for win, area, _sb in _side_panels():
+            scr = win.screen
+            if scr.is_animation_playing:
+                return True
+            region = next(r for r in area.regions if r.type == "WINDOW")
+            scene.frame_set(scene.frame_start)
+            with bpy.context.temp_override(window=win, screen=scr, area=area, region=region):
+                return bpy.ops.screen.animation_play() == {"FINISHED"}
+    except Exception as e:  # noqa: BLE001
+        _S["note"] = f"play: {e}"
+    return False
+
+
+def stop_playing() -> None:
+    """Stop a playing animation (before the next step's own call: an explode under a playing animation was never seen,
+    pilot row 5)."""
+    if bpy.app.background:
+        return
+    try:
+        for win in bpy.context.window_manager.windows:
+            if win.screen.is_animation_playing:
+                with bpy.context.temp_override(window=win, screen=win.screen):
+                    bpy.ops.screen.animation_cancel(restore_frame=False)
+    except Exception as e:  # noqa: BLE001
+        _S["note"] = f"stop playing: {e}"
 
 
 def _draw_card() -> None:
@@ -646,7 +873,8 @@ def _draw_card() -> None:
         region, rv3d = bpy.context.region, bpy.context.region_data
         scale = bpy.context.preferences.system.ui_scale or 1.0
         les = current()
-        lines = card_lines(st, _S["more"], _S["phase"], _S["mode"], _S["step"] + 1, len(les.steps), _S["failed"])
+        lines = card_lines(st, _S["more"], _S["phase"], _S["mode"], _S["step"] + 1, len(les.steps), _S["failed"],
+                           why=_S["why"], told=_S["told"], came=came_from())
         font = 0
         sizes = {"title": 15, "text": 13, "more": 12, "hint": 11, "problem": 12}
         lh = {k: v * 1.45 * scale for k, v in sizes.items()}
@@ -656,7 +884,7 @@ def _draw_card() -> None:
             wmax = max(wmax, blf.dimensions(font, text)[0])
         pad = 10 * scale
         w, h = wmax + 2 * pad, sum(lh[k] for _t, k in lines) + 2 * pad
-        obs = _part_objects(bpy.context.scene, st.parts) if st.parts else []
+        obs = _part_objects(_S["part_names"]) if st.parts else []
         box = _screen_box(region, rv3d, obs) if obs else None
         fw = free_width(bpy.context.area, region)
         if box is None:                              # no part: the card sits in the free view's upper left corner
@@ -734,6 +962,10 @@ def _redraw() -> None:
 def _after_undo(_dummy=None):
     les = current()
     if les is not None:
+        try:
+            bpy.context.view_layer.update()             # the places undo put back (a check reads world places)
+        except Exception:  # noqa: BLE001
+            pass
         _S["step"] = place(bpy.context.scene, les, _S["step"])
         _point(bpy.context.scene)
         _S["hold"] = _S["mode"] == "SHOW"               # Show me after Ctrl+Z / Back: it waits for Next (finding 7)
@@ -862,7 +1094,12 @@ def pending() -> bool:
 
 
 def show_view() -> None:
-    """The 3D view frames the model and the side panel shows the Fresing tab."""
+    """The 3D view frames the step's parts or the model, beside the card (task 0446; was View all: the card stood on
+    the model)."""
+    les = current()
+    scene = bpy.context.scene
+    if les is not None and frame(scene, step()):
+        return
     for win, area, _sb in list(_side_panels()) or []:
         try:
             region = next(r for r in area.regions if r.type == "WINDOW")

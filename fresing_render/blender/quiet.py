@@ -60,7 +60,7 @@ KEEP = "fr_ws_before_all"     # per scene: the workspace Show all of Blender cam
 DRAWN = {"header": 0, "header_blender": 0, "splash": 0, "file_new": 0, "edit": 0, "file_context": 0, "image": 0,
          "file": 0, "render": 0, "window": 0, "help": 0, "help_blender": 0, "render_blender": 0, "status_quiet": 0,
          "image_compact": 0}   # draws counted (tests, the PC check)
-LOCKED_TEXT = "Not in the Client view – Workspace > Full access unlocks it"
+LOCKED_TEXT = "Not in the Client view – Fresing > Unlock… leaves the customer view"   # task 0449
 SHOW_TEXT = "Show all of Blender"
 BACK_TEXT = "Back to the Fresing window"
 APP_LAYOUT = "Layout"         # the Blender workspace that holds the app's layout (a fresh start's, the app template's)
@@ -254,6 +254,9 @@ def _file_context(self, context):
     DRAWN["file_context"] += 1
     layout = self.layout
     layout.operator_context = "INVOKE_AREA"
+    if _locked(context):              # task 0449 (owner's pick P2): the customer stays in this project
+        layout.operator("fresing.save", text="Save", icon="FILE_TICK")
+        return
     layout.menu("TOPBAR_MT_file_new", text="New", icon="FILE_NEW")
     layout.operator("wm.open_mainfile", text="Open...", icon="FILE_FOLDER")
     layout.menu("TOPBAR_MT_file_open_recent")
@@ -917,7 +920,91 @@ def _render_done(*_args):
 _DONE_LISTS = ("render_complete", "render_cancel")
 
 
+# ---------------------------------------------------------------------------
+# task 0449 (B3 row 7): the right-click on a list row
+# ---------------------------------------------------------------------------
+# Blender 5.2.3 builds a list row's right-click menu in C (interface_context_menu.cc): for the row's index setting it
+# adds Insert Keyframe, Add Driver and Keying Set lines when the setting can be animated, then Reset to Default Value,
+# Copy to Selected, Copy Data Path and Copy as New Driver (always), then the menus scripts may add to. Python cannot
+# take Blender's lines out; it can make the index settings plain (not animated: no keyframe or driver lines) and put
+# the app's own lines on top for the parts tree outside Full access.
+
+LIST_DRAWN = [0]             # the app's list-row lines drawn (tests)
+TREE_LIST = "FRESING_UL_tree"
+
+
+def plain_indexes(classes) -> int:
+    """Before registering: every ``*_index`` IntProperty of these property groups that says nothing about its options
+    is made not animatable – a list's active row is no animation, and Blender's right-click on a row then has no
+    Insert Keyframe / Add Driver lines. Returns how many were changed."""
+    n = 0
+    for cls in classes:
+        ann = cls.__dict__.get("__annotations__", {}) if isinstance(cls, type) else {}
+        for name, d in list(ann.items()):
+            if not name.endswith("_index"):
+                continue
+            if isinstance(d, str):           # ``from __future__ import annotations``: Blender reads the text later
+                text = d.strip()
+                if (text.startswith(("IntProperty(", "bpy.props.IntProperty(")) and text.endswith(")")
+                        and "options" not in text):
+                    inner = text[text.index("(") + 1:-1].strip()
+                    ann[name] = text[:-1] + (", " if inner else "") + "options=set())"
+                    n += 1
+                continue
+            kw = getattr(d, "keywords", None)
+            if getattr(d, "function", None) is bpy.props.IntProperty and isinstance(kw, dict) and "options" not in kw:
+                kw["options"] = set()
+                n += 1
+    return n
+
+
+def _tree_row(context):
+    """The parts tree's active row's object, when the right-click menu is the parts tree's (else None)."""
+    ui_list = getattr(context, "ui_list", None)
+    if ui_list is None or getattr(ui_list, "bl_idname", "") != TREE_LIST:
+        return None
+    s = getattr(getattr(context, "scene", None), "fresing", None)
+    if s is None or not (0 <= s.tree_index < len(s.tree)):
+        return None
+    ob = s.tree[s.tree_index].obj
+    return ob if ob is not None and ob.name in context.scene.objects else None
+
+
+def _list_item_menu(self, context):
+    """Outside Full access: the app's own lines on top of a parts-tree row's right-click menu – Zoom to it, Hide,
+    Show only this, Show all – on the row picked in the tree (named in each line)."""
+    if not ON[0]:
+        return
+    ob = _tree_row(context)
+    if ob is None:
+        return
+    LIST_DRAWN[0] += 1
+    from . import build, context_menu
+    name = ob.get(build.PROP_NAME, ob.name)
+    layout = self.layout
+    layout.operator_context = "EXEC_DEFAULT"
+    for idname, text, icon in (("fresing.ctx_zoom", f"Zoom to {name}", "ZOOM_SELECTED"),
+                               ("fresing.ctx_hide", f"Hide {name}", "HIDE_ON"),
+                               ("fresing.ctx_only", f"Show only {name}", "SOLO_ON")):
+        if _has(idname):
+            layout.operator(idname, text=text, icon=icon).part = ob.name
+    if _has("fresing.ctx_show_all") and context_menu.anything_hidden(context.scene):
+        layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")
+    layout.separator()
+
+
+def list_lines(context=None) -> list:
+    """What the app adds to a list row's right-click menu now (tests, the PC check)."""
+    return lines(_list_item_menu, context)
+
+
 def register() -> None:
+    try:
+        menu = bpy.types.UI_MT_list_item_context_menu
+        if _list_item_menu not in getattr(menu.draw, "_draw_funcs", ()):
+            menu.prepend(_list_item_menu)
+    except AttributeError:
+        pass
     for name in _DONE_LISTS:
         lst = getattr(bpy.app.handlers, name)
         if _render_done not in lst:
@@ -935,6 +1022,10 @@ def unregister() -> None:
         bpy.app.timers.unregister(_first)
     if bpy.app.timers.is_registered(_tool_header_tick):
         bpy.app.timers.unregister(_tool_header_tick)
+    try:
+        bpy.types.UI_MT_list_item_context_menu.remove(_list_item_menu)
+    except (AttributeError, ValueError):
+        pass
     for cls, _fn in _classes():
         if cls is not None:
             unswap(cls)

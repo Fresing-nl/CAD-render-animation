@@ -626,3 +626,97 @@ def test_m6_without_g43_keeps_the_old_offset_warns_and_clashes(scene, tmp_path):
     r = animation.bake(scene, a)
     assert not [w for w in r["warnings"] if "G43" in w]
     assert gcode.g43_rows(scene) == []
+
+
+# task 0461: Fusion writes the G43 two lines after the M6 (``T3 M6`` / ``G0 X Y`` / ``G43 Z H3``)
+FUSION_G43 = """(T1 D=6. CR=0. - flat end mill)
+(T2 D=4. CR=2. - ball end mill)
+(T3 D=5. CR=0. TAPER=118deg - drill)
+(T4 D=8. CR=1. - bullnose end mill)
+G21 G90
+T1 M6 G43 H1
+G0 X10 Y0 Z5
+T3 M6
+G0 X30 Y10
+G43 Z8 H3
+G1 Z5 F600
+G1 X40
+M30
+"""
+
+
+def _tip_minus_program(sc, a, b, sch, piece, u, tool_n):
+    """The tool's tip minus the program's point (mm, work zero's z) at the share ``u`` of a piece's time."""
+    mach = gcode.Machine(sc)
+    z = sc.fresing.cnc.zero_empty
+    t = piece.v0 + piece.vd * u
+    at(sc, frame(a, b, t))
+    o, tip = _spindle_tool(sc, tool_n)
+    got = z.matrix_world.inverted() @ (o.matrix_world @ tip) / MM
+    want = Vector(sch.point_at(t)) - Vector(mach.g54)
+    return got.z - want.z
+
+
+def _fusion(scene, tmp_path, text, t3_mm=40):
+    set_up(scene)
+    a, b = step(scene, program(tmp_path, text, "fusion.ngc"))
+    a.fps = str(FPS)
+    rows = tools(scene)
+    rows[3].length = t3_mm * MM
+    r = animation.bake(scene, a)
+    sch = schedule(scene, a, b)
+    moves = [p for p in sch.pieces if p.move.moving]
+    return a, b, r, sch, {p.move.line: p for p in moves}
+
+
+def test_g43_two_lines_after_the_m6_counts(scene, tmp_path):
+    """Task 0461 (0456 row 1): Fusion's layout - ``T3 M6`` / ``G0 X30 Y10`` / ``G43 Z8 H3``. Before: "T3 … has no
+    G43 H3", T3 drawn 10 mm below the program for its whole section and a clash row. Now: no warning, no row, T3 cuts
+    at its own length, and the rapid before the G43 never takes its tip below the program."""
+    a, b, r, sch, by_line = _fusion(scene, tmp_path, FUSION_G43)
+    assert not [w for w in r["warnings"] if "G43" in w], r["warnings"]
+    assert not any("G43" in x for x in toolchange.notes(scene, sch))
+    assert gcode.g43_rows(scene) == []
+    for line in (11, 12):                               # G1 Z5, G1 X40: T3 at its own length
+        assert _tip_minus_program(scene, a, b, sch, by_line[line], 0.5, 3) == pytest.approx(0.0, abs=0.01)
+    assert _tip_minus_program(scene, a, b, sch, by_line[9], 0.5, 3) >= -0.01   # G0 X30 Y10
+    from fresing_render.blender import clash
+    assert not [x for x in clash.check(scene, store=False).rows if "G43" in x.a]
+
+
+def test_shorter_tool_runs_above_until_its_g43(scene, tmp_path):
+    """A shorter T3 (20 mm, T1 30 mm) in Fusion's layout: as on the machine T1's offset stays for the rapid before the
+    G43 - T3's tip 10 mm above the program, no warning (it cuts nothing) - and the G43's own move takes the machine's
+    Z in a straight line to the new point: halfway along it the tip is halfway."""
+    a, b, r, sch, by_line = _fusion(scene, tmp_path, FUSION_G43, t3_mm=20)
+    assert not [w for w in r["warnings"] if "G43" in w], r["warnings"]
+    assert _tip_minus_program(scene, a, b, sch, by_line[9], 0.5, 3) == pytest.approx(10.0, abs=0.01)
+    g43 = by_line[10]
+    assert g43.move.hl == 10 and g43.move.h == 0 and by_line[9].move.h == 1
+    lift = gcode._lift(sch, gcode._offsets(scene, gcode.Machine(scene), sch))
+    lo, hi = lift(g43.v0), lift(g43.v0 + g43.vd)
+    assert hi - lo == pytest.approx(-10.0, abs=1e-6)
+    half = g43.v0 + g43.vd * 0.5
+    share = g43.move.u_of(0.5)
+    assert lift(half) == pytest.approx(lo + (hi - lo) * share, abs=1e-6)
+    assert _tip_minus_program(scene, a, b, sch, g43, 1.0, 3) == pytest.approx(0.0, abs=0.01)
+    assert _tip_minus_program(scene, a, b, sch, by_line[11], 0.5, 3) == pytest.approx(0.0, abs=0.01)
+
+
+def test_a_cut_before_the_g43_is_named_with_its_line(scene, tmp_path):
+    """A feed before the G43 really runs at T1's length: the warning names that line and the G43's, the tip is 10 mm
+    below the program on it, and the clash check shows it - until the G43's own move."""
+    text = FUSION_G43.replace("G0 X30 Y10\nG43 Z8 H3\nG1 Z5 F600\n", "G0 X30 Y10\nG1 Z2 F600\nG43 H3\n")
+    a, b, r, sch, by_line = _fusion(scene, tmp_path, text)
+    lines = [w for w in r["warnings"] if "G43" in w]
+    assert len(lines) == 1, lines
+    assert "line 10 runs at T1's length - G43 H3 comes on line 11" in lines[0], lines
+    assert "10.0 mm below" in lines[0] and "M6 on line 8" in lines[0]
+    assert any("G43 H3 comes on line 11" in x for x in toolchange.notes(scene, sch))
+    assert _tip_minus_program(scene, a, b, sch, by_line[10], 0.5, 3) == pytest.approx(-10.0, abs=0.01)
+    rows = gcode.g43_rows(scene)
+    assert len(rows) == 1 and rows[0][3] == 3 and rows[0][2] == pytest.approx(10 * MM)
+    feed, g43 = by_line[10], by_line[12]                # G43 H3 alone on line 11: the next move (line 12) carries it
+    assert rows[0][0] == pytest.approx(frame(a, b, feed.v0), abs=1e-3)
+    assert rows[0][1] == pytest.approx(frame(a, b, g43.v0 + g43.vd), abs=1e-3)
+    assert _tip_minus_program(scene, a, b, sch, g43, 1.0, 3) == pytest.approx(0.0, abs=0.01)

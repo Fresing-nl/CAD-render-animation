@@ -263,6 +263,18 @@ def change_text(seconds: float, reference: float | None) -> str:
     return f"{pct:+.0f} %"
 
 
+def rate_too_low(metrics: dict) -> bool:
+    """A Stress line that measures a rate (task 0435: ``stress.orbit``'s "turning" pictures/s) gives its floor as the
+    metric "slow below" in the same unit: under it, the line is marked slow like a line over its time limit."""
+    floor = metrics.get("slow below")
+    if not floor or not isinstance(floor[0], (int, float)):
+        return False
+    for name, (value, unit) in metrics.items():
+        if name != "slow below" and unit == floor[1] and isinstance(value, (int, float)):
+            return value < floor[0]             # the first metric of that unit is the one judged
+    return False
+
+
 def compare(run: Run, history: dict) -> None:
     """Fill in references, speed flags and "new in this version" from the earlier runs on this PC."""
     factor = slower_factor(run.key)
@@ -273,6 +285,8 @@ def compare(run: Run, history: dict) -> None:
         if r.status != OK:
             continue
         if r.limit and r.seconds > r.limit:
+            r.flags.append("over limit")
+        elif rate_too_low(r.metrics):
             r.flags.append("over limit")
         r.reference = reference_time(history, run.key, r.id)
         slow = is_slower(r.seconds, r.reference, factor=factor)
@@ -408,7 +422,14 @@ def _fmt_value(value, unit: str) -> str:
 
 
 def metric_text(metrics: dict) -> str:
-    return ", ".join(f"{k} {_fmt_value(v, u)}" for k, (v, u) in metrics.items() if isinstance(v, (int, float)))
+    """Numbers as "name value unit"; a short text (task 0435: the 3D view's renderer and backend) as "name text"."""
+    out = []
+    for k, (v, u) in metrics.items():
+        if isinstance(v, (int, float)):
+            out.append(f"{k} {_fmt_value(v, u)}")
+        elif isinstance(v, str) and v.strip():
+            out.append(f"{k} " + v.replace(",", " ").replace("|", "/").strip()[:60])
+    return ", ".join(out)
 
 
 def text_block(run: Run, secrets=()) -> str:

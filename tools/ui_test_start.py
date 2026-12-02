@@ -380,6 +380,11 @@ def s_client_view():
                   and not bpy.ops.fresing.first_setup.poll()
                   and fs.FRESING_OT_first_setup.description(bpy.context, None).startswith(fs.LOCKED_TEXT))
             continue
+        if idname.startswith(("fresing.learn_", "fresing.tour_", "fresing.demo_", "fresing.hub_")):
+            # task 0449 (B2 row 3): the Learning hub, test tour and demo open another project – greyed here
+            check(f"Client view: {idname} is greyed (it would open another project)", not lock.allowed(idname)
+                  and not getattr(bpy.ops.fresing, idname.split(".", 1)[1]).poll())
+            continue
         check(f"Client view: {idname} is not refused by the lock", lock.allowed(idname))
     check("Client view: a change of the project is still refused", not lock.allowed("fresing.joint_add"))
     with override():

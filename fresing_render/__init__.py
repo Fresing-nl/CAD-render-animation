@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.311"
+__version__ = "0.2.323"
 
 _modules = []
 
@@ -162,6 +162,9 @@ def register():
 
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
     from .blender import vessel_motion
+    from .blender import quiet as _quiet
+    _quiet.plain_indexes(props.CLASSES)      # task 0449: a list's active row is no animation (its right-click menu)
+    _quiet.plain_indexes(_all_classes())
     props.register()
     from .blender import import_settings
     import_settings.register()               # task 0340: the import settings window's rows
@@ -217,6 +220,8 @@ def register():
     from .blender import ops_usage
     ops_usage.register()                     # task 0181: counting, the session, My usage in the Help menu
     from .blender import ops_settings
+    from .blender import ops_motion
+    ops_motion.register()                    # task 0422: Esc in the maximised Graph Editor goes back
     ops_settings.register()                  # task 0271: the presence marks in the keymap (only real input counts)
     from .blender import keys
     keys.register()                          # task 0295: Settings > Keys (its search field)
@@ -393,6 +398,8 @@ def unregister():
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
     from .blender import ops_settings
+    from .blender import ops_motion
+    ops_motion.unregister()
     ops_settings.unregister()
     from .blender import keys
     keys.unregister()
