@@ -127,14 +127,37 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 2 Dec 2026
 
 **What changed:**
+- Row 1 (B3, lost work): **View** asks the unsaved-project question like Show me / Build it yourself (`ops_learning.py`
+  `learn_view.invoke`). Inside a hub project it asks nothing (B4 row 27: a selection-only change; same rule as `tour_open`).
+- B4 row 10: the question is the app's own `invoke_confirm`, drawn over the Learn window – not verified in the real app.
+- B1 row 11 / B3 row 20 / pilot 10: ONE progress line (`hub_progress.line`) for card, status bar, Fresing menu and
+  set-up; done never falls back; the time left only goes down (`core/hub_progress.settle`); the card wraps its line.
+- B5 row 12: the Fresing menu's hub entry keeps its place while the hub is made (greyed "Still making it – project N
+  of 59", Cancel in the same row). The What's next card's words are then true.
+- B3 row 8: OK / Problem / Note… / marks / Copy results only when the hub was opened from Help (`ops_tour.TEST`); learners
+  see Go and Next.
+- B5 row 2: "Open it now" opens the hub from a one-shot timer (`hub_progress._open_hub_later`). Not repeated on a fresh
+  settings folder (~11 min build) – the cause is still unproved.
+- B5 row 11: Go sits above the stop list. Double-click on a row: **left** (Blender buttons have no double-click).
+- B1 row 10: **not a fault found** – `of_function` / `start(at=)` land on the right step for every crane function
+  (new test); it could not be reproduced.
+- B5 row 10 ("Save as my project" on the first change): **left**, because it needs 0420's Open a copy flow.
+- Guide note added. No function-list stamp, tour stop or PC-check line changed.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core Linux web machine): `test_hub_progress.py` + `test_tour.py` 155 passed (12.6 min);
+`test_lessons.py` new test passes; real app `tourui` 31/31 and `firstsetup` 46/46 locally. New tests: view-asks,
+one-progress-line, test-mode flag (`tests/test_tour.py`), settle never rises (`test_hub_progress.py`), every function
+opens at its step (`test_lessons.py`). Not measured: that they fail on old `main` (none was run against it).
 
-**Runs:**
+**Runs:** run 46776155107 red (real app lane 1: tourui + firstsetup, 17 min); passed locally after merging `main`, so
+likely a slow-runner timing. Second run, `[full run]` 46901869899: green (full, 36 jobs).
 
-**Owner's check:**
+**Owner's check:** Fresing > Learn… > View on a sample while the open project has unsaved changes: a question appears
+in the Learn window. Fresing > Open the Learning hub while it is made: the entry is greyed with "Still making it –
+project N of 59", the same number as the card; the time only goes down. Open the hub from the Fresing menu: no OK /
+Problem buttons.
 
-**Open points:**
+**Open points:** rows B5 10 and B5 11 (double-click) left; B5 2 unproved; item-5 question position unverified.
