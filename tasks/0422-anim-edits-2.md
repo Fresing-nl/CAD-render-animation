@@ -46,7 +46,7 @@ Hunt 10 rows **4**, 15, 16, 18, 11 and row 25's "Build replaced …" message (`t
 
 - [ ] Every point done, or a report line saying why not
 - [ ] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report filled in with an **"Owner's check"** line (what he looks at on his PC)
 
 **Running beside it now (1 Dec 22:xx – one owner per file; replaces the older block below, which stays for its file
@@ -123,10 +123,92 @@ Shared files only additively, each in its own spot: `props.py`, `core/functions.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 1–2 Dec 2026, branch `claude/beautiful-dirac-jystjx`.
 
 **What changed:**
+1. **Row 4 – rename.** Built joint curves are keyed `J:<id>` (`animation.JOINT_ID` = `fr_joint_id` on the joint's motion
+   helper, given at Build) in the prints, the per-key prints, the kept edits and the new step windows. Kept edits also
+   carry the joint's name (`N:<name>`): a helper made again by a model update (no id) is found by name; a project saved
+   before (keys `OB:Joint X (motion):…`) is read once by the helper's name. Labels in messages and the hint use the
+   joint's name now.
+2. **Row 15 – matched by frame.** `_merge_keys` classifies every key: the steps still give it and the user left it →
+   stays; the steps still give it and the user changed / deleted it → the user's version (an added key, a deletion, a
+   new value); the steps give another key now (a lead slider moved the start) → theirs, there only. Reasons in the
+   message: "the joint stood elsewhere when Build started (a lead motion, a saved scene or a hand move …)", "a step …
+   got another start or length …", "the steps … changed"; "Build replaced **part of** your own change" when the rest
+   was kept.
+3. **Row 16 / B5 row 6 – past the end.** A kept key after the steps' end stretches `frame_end` (and the returned
+   frames / seconds), with the line "Your own key at frame 76 is past the end of the steps (frame 51): the animation
+   now runs to frame 76".
+4. **Row 18.** "Forget" (`fresing.anim_forget`) beside the hint "Your own keys of … come back …"; the X's tooltip says
+   only this animation's keys go ("other animations keep theirs"); the Built line says "Built with your own keys"
+   right after an edit too (`animation.edited_now`, worked out at most once a second).
+5. **Row 11 + B4 row 14 – Graph Editor.** Edit keys in the Graph Editor maximises it (`screen.screen_full_area`), sets
+   Only Show Selected off and Show Hidden on (the keys show at once; the helpers are also shown and selected – a helper
+   disabled in the view, task 0381a, is enabled for the while and disabled again at the Build's end), opens with the
+   camera's keys for a camera-only animation (`animation.graph_cameras`). **Esc** (`fresing.graph_back`, add-on keymap
+   "Graph Editor", registered from `ops_motion.register`) goes back and turns the strip into the timeline again;
+   Blender's own Back to Previous works too (the strip then stays a Graph Editor, as before).
+6. **Row 25.** "Build replaced …" also in the message row (`last_message`).
+7. **B4 row 7 – a new Duration / Start.** Build stores the windows (first, last frame) of the steps that move each
+   joint (`fr_anim_windows`); a kept edit carries its old windows; at the next Build the user's keys are moved by the
+   piecewise-linear map old → new windows (the same share of the step; between steps spread evenly; after the last
+   shifted). JOINT / MOTOR / CYLINDER / MECHANISM / POSE / Back to CAD steps record windows; Lead motion, G-code,
+   Assembly sequence and Vessel steps do not (their keys keep their frame; a mismatch is said).
+8. **B4 row 13.** While an animation is built the joint's value in 4 Motion is greyed ("Angle: 30.0° · from the
+   steps"); its tooltip names the joint and says how to move it (Stop animation) – no "fr_value". The joint list's
+   field is greyed the same way.
+9. **B5 row 4.** `update=` on `FRAnimBlock.start / duration / easing` (`animation.timing_changed`): the built
+   animation is marked (`fr_anim_stale`): the Built line says "Built · changed – Build & play", the clash check's button
+   says "Check as built before your change", the animation's last DONE time test is set aside (`fr_test_old` on the
+   animation: "Time test: a step changed since – run it again"). Build itself (G-code / sequence lengths) does not mark.
+10. **B6 row 11.** `_pick_row` (Camera step Ride along / Watch part, the part pickers) draws the same two rows picked
+    or not; Move / turn (`ui_place.py`) keeps its hint line locked or free.
+11. **0441 row 15.** The Mechanisms how-to says Shift+click (as the Cylinders' and the view). `ui_setup.py`'s set-up
+    texts still say Ctrl+click (0448's file) – left.
+12. **B6 row 9** (a click in the Joint drop-down leaves it empty): **not done** – the brief waits for the owner's PC
+    check; see "Owner's check".
 
-**Tested and measured** (name the machine and the model):
+New saved keys in `tests/data/compat/fields.json`, all derived: `fr_joint_id`, `fr_anim_windows`, `fr_anim_stale`,
+`fr_test_old`. New PC-check line `animation.edits_kept` (rename, added key + lead slider, new duration, past the end;
+`MIN_LINES_FULL` 180). Guide: 6 Animation step 6, "Your own keys", the Graph Editor steps, the mechanism how-to.
+Guide pictures not made again (the changed rows show only with kept edits / while built).
+
+**Tested and measured** (4-core web machine, test crane, Blender 5.2.3 as a module):
+- `tests/test_anim_edits_2.py` (new, 17 tests): rename (built / after turntable), old `OB:` keys, a helper without id,
+  added key + lead slider, a deleted key, edited first key (reason), new duration, a key moved inside a step, past the
+  end, the stale mark + time test, the message row, Forget (only its own), the Built line after an edit, the hint row's
+  Forget, the greyed value + tooltip, the Graph Editor for a camera-only animation. Pass.
+- `tests/test_anim_keeps_edits.py`, `test_user_keys.py` (28), `test_compat_fields.py`, `test_functions.py`,
+  `test_clash_small_points.py`, `test_copy.py`, `test_queue_safety.py`, `test_workspaces_independent.py`,
+  `test_compat_projects.py`: pass. PC check `animation.edits_kept` + `animation.user_keys`: OK (1.0 s).
+- Real Blender 5.2.3 under xvfb (1800 × 1400): Edit keys in the Graph Editor → the Graph Editor fills the window
+  (1,352 px tall, was ~60), Only Show Selected off, Show Hidden on; Esc's operator → back, the strip a timeline (98 px).
+
+- Independent tester (a subagent that did not write the code, Sonnet, 24 cases from the brief: several steps on one
+  joint, a step moved later, two joints, motor ramps, a key before frame 1, two keys deleted, a key on a changed frame,
+  two Builds in a row, save + reopen, a camera key, a joint renamed twice, removed and made again, a step removed):
+  found 1 real bug – a step starting at frame 1 that got a later Start left the edited key at its old frame and blamed
+  a lead motion (`_time_map` seeded frame 1 as a fixed point). Fixed, test
+  `test_a_step_from_the_start_moved_later_carries_its_key`. Its other 2 failures: steps that overlap after a longer
+  Duration (no time map: the edit keeps its frame; Build already warns "Two steps move … at the same time") and its own
+  test order.
+
+**Runs:** one `[full run]` (46770720867, green, 171 min with ~6 tasks building) after merging main (0384's move);
+then the version claim waited ~3 h behind 0461, 0397, 0470 and 0434. Released as **0.2.315**: the run after the claim
+(46814720474, green, 32 min, 30 jobs) ran **full**, not as a catch-up – the precheck counts a newly added `changed=` on a
+function entry (`animation.graph_keys`) as a code change, not as a version stamp (only an existing `since=` /
+`changed=` value may change). Worth a small CI fix in `ci_groups.catchup_plan`. Then fast-forward to main (reuse run).
 
 **Open points / follow-up tasks:**
+- Two steps of one joint that overlap after a change: a hand-changed key keeps its frame (said: "Kept …", and the
+  overlap warning), it is not carried along.
+- Hoses, cables and drums are baked from the steps' keys before the kept edits are put back (as before this task):
+  with an edited joint they follow the steps' motion, and after a stretched end they keep their last shape.
+- B6 row 9: waits for the owner's PC check (below).
+
+**Owner's check** (on your PC, Full access, the test crane): build "Boom up", Edit keys in the Graph Editor → it fills
+the window, the boom's curve shows; drag the last key, Esc → back. Rename the joint "Boom" in 4 Motion, Build & play →
+your key stays. Change the step's Duration → 6 Animation says "Built · changed – Build & play"; Build & play → your key
+moved with the step's end. And for B6 row 9: in 6 Animation > + > Move joint, click a joint in the Joint drop-down list
+– does the field show it, or stay empty?

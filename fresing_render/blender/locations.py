@@ -558,7 +558,8 @@ def no_folder_text(kind: str) -> str:
 # Mine folders
 
 def add_mine(kind: str, folder: str) -> bool:
-    ok = L._add_mine(state(), kind, folder, on=True)
+    """A folder the user adds: above the ready-made folders that are still empty (task 0448)."""
+    ok = L._add_mine(state(), kind, folder, on=True, first=True)
     if ok:
         save_state()
     return ok

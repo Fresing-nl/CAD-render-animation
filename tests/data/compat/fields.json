@@ -4606,6 +4606,17 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRImportSettings.fasteners": {
+   "default": "INCLUDE",
+   "file": "blender/props.py",
+   "items": {
+    "INCLUDE": 0,
+    "LEAVE": 2,
+    "SIMPLE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRImportSettings.finish": {
    "default": "PAINT",
    "file": "blender/props.py",
@@ -4615,6 +4626,18 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRImportSettings.floor": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRImportSettings.min_mm": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRImportSettings.name": {
    "default": "",
@@ -4633,6 +4656,12 @@
    "kind": "choice",
    "of": "FRImportColour",
    "type": "COLLECTION"
+  },
+  "FRImportSettings.skip": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRImportSettings.stored": {
    "default": false,
@@ -7635,6 +7664,12 @@
    "kind": "derived",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.report_left": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "FRReportLine",
+   "type": "COLLECTION"
+  },
   "FRSceneSettings.report_missing": {
    "file": "blender/props.py",
    "kind": "derived",
@@ -10408,6 +10443,18 @@
    ],
    "kind": "derived"
   },
+  "fr_anim_stale": {
+   "files": [
+    "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_anim_windows": {
+   "files": [
+    "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
   "fr_app_version": {
    "files": [
     "core/compat.py",
@@ -12104,6 +12151,13 @@
    ],
    "kind": "derived"
   },
+  "fr_joint_id": {
+   "files": [
+    "blender/animation.py"
+   ],
+   "kind": "derived",
+   "why": "an id the kept key edits (fr_anim_edits) go by; without it they are found by the joint's name"
+  },
   "fr_joint_setup": {
    "files": [
     "blender/ui_motion.py"
@@ -12897,7 +12951,8 @@
   "fr_render_note": {
    "files": [
     "blender/ops_main.py",
-    "blender/ui.py"
+    "blender/ui.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
@@ -13306,6 +13361,12 @@
    ],
    "kind": "derived"
   },
+  "fr_spool_ride": {
+   "files": [
+    "blender/spool.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_spool_role": {
    "files": [
     "blender/spool.py",
@@ -13387,6 +13448,12 @@
   "fr_test_": {
    "files": [
     "selftest.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_test_old": {
+   "files": [
+    "blender/animation.py"
    ],
    "kind": "derived"
   },

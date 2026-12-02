@@ -312,3 +312,49 @@ def test_restore_leaves_no_temporary_file_and_the_project_is_newest(project):
     backups.restore(first)
     assert not os.path.exists(project + ".fresing-restore")
     assert backups.offer()[0] is None
+
+
+def test_after_a_sudden_stop_one_question_offers_the_project_with_its_backup(project, monkeypatch):
+    """Task 0448 (0455 row 2 + 0440 row 25): the app was killed while the project was open; at the next start (no
+    project open) the question offers that project with its newer backup, together with work never saved – one
+    question. Open the project: the saved file is kept as a backup, the project opens with the backup's work."""
+    _change("after the last save")
+    newer = backups.make()
+    future = time.time() + 120
+    os.utime(newer, (future, future))
+    bpy.ops.wm.read_homefile(app_template="")                    # the next start: no project open
+    bpy.context.scene["mark"] = "never saved"
+    backups._S["changes"] += 1
+    unsaved = backups.make()
+    monkeypatch.setitem(backups._S, "prev", {"project": project, "ended": False})
+    got_project, pb = backups.crash_offer()
+    assert got_project == project and pb is not None and pb.path == newer
+    monkeypatch.setitem(backups._S, "prev", {"project": project, "ended": True})
+    assert backups.crash_offer() == (None, None), "a clean end asks nothing"
+    monkeypatch.setitem(backups._S, "prev", {"project": project, "ended": False})
+    res = bpy.ops.fresing.backup_offer("EXEC_DEFAULT", path=unsaved, project=project, project_backup=newer,
+                                       choice="PROJECT")
+    assert res == {"FINISHED"}
+    assert bpy.data.filepath == project and bpy.context.scene["mark"] == "after the last save"
+    kept = [b for b in backups.project_backups(project) if b.path != newer]
+    assert any(_mark_in(b.path) == "saved" for b in kept), "the saved project kept as a backup"
+    handled = core.load_state(backups.state_path())["handled"]
+    assert os.path.basename(unsaved) in handled, "the other one is not asked again at this start"
+    b, _mt = backups.offer()
+    assert b is None, "the project's backup is not newer any more: no second question when it opens"
+
+
+def test_a_backup_already_asked_about_is_not_asked_again(project, monkeypatch):
+    """Task 0448 (0440 row 25): two questions at one start – a backup offered once in a session is not offered by a
+    second question."""
+    _change("newer")
+    path = backups.make()
+    future = time.time() + 120
+    os.utime(path, (future, future))
+    asked = []
+    from fresing_render.blender import welcome
+    monkeypatch.setattr(welcome, "_window_override", lambda: {})
+    monkeypatch.setattr(backups, "_show", lambda **k: asked.append(k))
+    monkeypatch.setitem(backups._S, "offered", set())
+    assert backups.ask(force=True) and asked[0]["path"] == path
+    assert not backups.ask(force=True) and len(asked) == 1

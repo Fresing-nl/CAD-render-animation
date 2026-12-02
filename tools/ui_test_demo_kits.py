@@ -3,7 +3,7 @@
 * the Make window opens with the list (the app's own demo; a screenshot next to the log);
 * Add a demo kit… with the made-up test kit (``fresing_render/data/demo_kit_test.zip``): it is in the list, the Make
   window's choice and the Help menu; a zip that is no kit and a kit made for another app version are refused;
-* the Client view switches Add and Remove off (Make and Open stay);
+* the Client view switches Add and Remove off, and since task 0449 Make and Open too (they open another project);
 * with no app demo in the list (``demo.PUBLIC`` off, as after the cut) the list holds only the kit;
 * Make it with the kit: the background Blender (``demobuild … --kit test-kit``) makes the kit's demo, Help shows
   "Open Test kit box", it opens with the box's slide joint and the saved camera;
@@ -215,7 +215,7 @@ def s_client_check():
     with override():
         check("Client view: Add a demo kit… and Remove are switched off", not add.poll() and not rem.poll(),
               f"add {add.poll()}, remove {rem.poll()}")
-        check("Client view: Make demo project… still works", make.poll())
+        check("Client view: Make demo project… is greyed too (task 0449: it opens another project)", not make.poll())
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Full access")
     return 0.8
 

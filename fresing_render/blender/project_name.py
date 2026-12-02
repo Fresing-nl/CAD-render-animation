@@ -181,7 +181,11 @@ class FRESING_OT_save(bpy.types.Operator):
         if bpy.data.filepath and project_lock.refuse_save(self):   # task 0419: never over a colleague's open project
             return {"CANCELLED"}
         if bpy.data.filepath:
-            return bpy.ops.wm.save_mainfile("EXEC_DEFAULT")
+            res = bpy.ops.wm.save_mainfile("EXEC_DEFAULT")
+            if _locked() and "FINISHED" in res:            # task 0449 (owner's pick P2): says what the save keeps
+                from . import lock
+                self.report({"INFO"}, lock.SAVED)
+            return res
         return _invoke_browser(proposed_path(context.scene))
 
 

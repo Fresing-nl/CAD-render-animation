@@ -426,6 +426,8 @@ def draw_setup(layout, context) -> None:
         op = ui.primary(row, "fresing.setup_go", "Done", "CHECKMARK", ui.MEDIUM)
         op.step = k
         op.done = True
+    # task 0448 (0441 row 3): a way out on every step – on a screen without title bars the window had none
+    layout.operator("fresing.setup_close", text="Close the Set-up window", icon="X")
     if locked(context):                  # 0328 / 0213: Back / Next greyed in the Client view – now with the reason
         ui.wrap(layout, context, LOCKED_TEXT, icon="LOCKED")
 

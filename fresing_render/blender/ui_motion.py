@@ -31,11 +31,19 @@ def value_text(j, label: str = "") -> str:
 
 def _value_row(layout, j, label: str):
     """The value field of a joint: a field to drag or type for a joint moved by hand, the worked-out value (greyed)
-    for a follower."""
+    for a follower – and while an animation is built (task 0422, 0455 row 13: its keys set the joint; a value typed
+    there was gone at the next frame): greyed, its tooltip names the joint and says why."""
     if j.follows:
         row = layout.row(align=True)
         row.enabled = False
         row.label(text=value_text(j, label))
+        return row
+    if animation.has_keys(bpy.context.scene):
+        row = layout.row(align=True)
+        sub = row.row(align=True)
+        sub.active = False
+        sub.operator("fresing.anim_value_note", text=f"{value_text(j, label)} · from the steps",
+                     emboss=False).joint = j.name
         return row
     layout.prop(j.motion, f'["{joints.VALUE}"]', text=label)
     return layout
@@ -78,9 +86,9 @@ class FRESING_UL_joints(bpy.types.UIList):
             row.label(text="", icon="LINKED")
         sub = row.row(align=True)
         sub.ui_units_x = 4.2                   # room for "-1234 mm"; the name gets the rest of the row
-        if item.motion is not None and item.follows:
+        if item.motion is not None and (item.follows or animation.has_keys(context.scene)):
             sub.enabled = False
-            sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
+            sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind; built: keys
         elif item.motion is not None:
             sub.prop(item.motion, f'["{joints.VALUE}"]', text="")
         else:
@@ -559,7 +567,7 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
 
 MECH_STEPS = {
     "SCISSOR": ["Click the base (the frame it stands on), press Base",
-                f"Select every arm and the platform (Ctrl+click in the view or in {where('structure')})",
+                f"Select every arm and the platform (Shift+click in the view or in {where('structure')})",
                 "Add mechanism: the pins and the rollers are found by themselves",
                 "Set the height (or the drive angle) below"],
     "FOURBAR": ["Click the base (the part the two arms turn on), press Base",
@@ -819,15 +827,14 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
 # =============================================================================
 
 def _pick_row(layout, context, name: str, empty: str, op: str) -> None:
-    """The part a step works on, with the button that takes the selected one. Nothing picked yet: the prompt on
-    its own lines (beside the button it was cut off), the button under it."""
+    """The part a step works on, with the button that takes the selected one under it. Nothing picked yet: the
+    prompt in the name's place (beside the button it was cut off). The same rows either way (task 0422, 0457 row 11:
+    the rows under it moved up when a part was picked, and the next click landed in Duration)."""
     if not name:
         wrap(layout, context, empty, icon="ERROR", inset=12)
-        layout.operator(op, text="Use selected", icon="EYEDROPPER")
-        return
-    row = layout.row(align=True)
-    row.label(text=name, icon="OBJECT_DATA")
-    row.operator(op, text="Use selected", icon="EYEDROPPER")
+    else:
+        layout.label(text=name, icon="OBJECT_DATA")
+    layout.operator(op, text="Use selected", icon="EYEDROPPER")
 
 
 def _draw_camera_step(context, box, b) -> None:
@@ -1255,14 +1262,22 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         gap(layout)
         if s.anim_baked:
             row = layout.row(align=True)
-            kept = scene.get(animation.KEPT)                            # 0380 row 27: said where it stays
-            row.label(text="Built with your own keys" if kept else "Built · Space plays it again",
-                      icon="CHECKMARK")
+            if animation.is_stale(scene):                               # task 0422 (0456 row 4): a step changed
+                row.label(text="Built · changed – Build & play", icon="ERROR")
+            elif scene.get(animation.KEPT) or animation.edited_now(scene):   # 0380 row 27, hunt 10 row 18
+                row.label(text="Built with your own keys", icon="CHECKMARK")
+            else:
+                row.label(text="Built · Space plays it again", icon="CHECKMARK")
             row.operator("fresing.anim_clear", text="", icon="X")       # its tooltip says what it clears
         else:
             kept = animation.kept_edits(scene, a.name)                  # (in the hint's place: the panel stays still)
-            hint(layout, context, f"Your own keys of {', '.join(kept)} come back at the next Build & play" if kept
-                 else BUILD_HINT)
+            if kept:                                                    # hunt 10 row 18: a way to let them go
+                row = layout.row(align=True)
+                hint(row, context, f"Your own keys of {', '.join(kept)} come back at the next Build & play",
+                     inset=70)
+                row.operator("fresing.anim_forget", text="Forget", icon="TRASH").name = a.name
+            else:
+                hint(layout, context, BUILD_HINT)
         layout.operator("fresing.anim_fit_camera", text="Fit camera to the whole motion", icon="FULLSCREEN_ENTER")
         if workspaces.blender_ui(scene):                                # Full access (0380 row 17)
             layout.operator("fresing.anim_graph", text="Edit keys in the Graph Editor", icon="GRAPH")
@@ -1280,7 +1295,9 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         frames = animation.frame_of(a, secs)
         box.label(text=f"{secs:.1f} s · {frames} frames", icon="TIME")
         test = queue.last_time_test(scene, a.name)
-        if test is not None:
+        if test is not None and test.status == "DONE" and a.get(animation.TEST_OLD) == test.job_id:
+            wrap(box, context, "Time test: a step changed since – run it again", icon="INFO", inset=12)
+        elif test is not None:
             if test.status == "DONE":
                 wrap(box, context, test.message, icon="CHECKMARK", inset=12)
             elif test.status in ("WAITING", "RUNNING"):
@@ -1311,16 +1328,16 @@ class FRESING_UL_queue(bpy.types.UIList):
         row.label(text=item.label.split(": ", 1)[-1], icon=_JOB_ICON.get(item.kind, "DOT"))
         sub = row.row()
         sub.alignment = "RIGHT"
-        if item.status == "RUNNING":
-            sub.label(text=f"{item.progress:.0f}%")
-        else:
-            sub.label(text=item.bl_rna.properties["status"].enum_items[item.status].name)
+        # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
+        sub.label(text=queue.row_words(context.scene, item))
 
 
 def _queue_status(scene) -> tuple[str, str, bool]:
     s = scene.fresing
     run = [j for j in s.queue if j.status == "RUNNING"]
     if run:
+        if queue.stopping(scene):
+            return "stopping…", "NONE", False
         return f"{run[0].progress:.0f}% done", "NONE", False
     wait = sum(1 for j in s.queue if j.status in ("WAITING", "STOPPED"))
     failed = sum(1 for j in s.queue if j.status == "FAILED")
@@ -1392,7 +1409,14 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         op.kind = "STILL"
         op = row.operator("fresing.queue_add", text="All scenes", icon="DOCUMENTS")
         op.kind = "ALL_SHOTS"
-        wrap(layout, context, "Animations: Make (top right) > Render animation", icon="INFO")   # (also the Client view)
+        a = animation.active(scene)
+        row = layout.row(align=True)
+        row.enabled = a is not None
+        op = row.operator("fresing.queue_add", text=f"Animation '{a.name}'" if a is not None
+                          else "Animation (make one in 6 Animation)", icon="RENDER_ANIMATION")
+        op.kind, op.start = "ANIMATION", False       # task 0445 (B4 row 4): a video can wait for the night
+        if a is not None:
+            op.name = a.name
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
         _draw_every_scheme(layout, context, scene)
@@ -1409,9 +1433,14 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.alert = job.status == "FAILED"
             wrap(box, context, job.label, icon=_STATUS_ICON.get(job.status, "DOT"), alert=job.status == "FAILED",
                  inset=12)
+            wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
+                 else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
             if job.status == "RUNNING":
-                box.progress(factor=job.progress / 100.0, text=f"{job.progress:.0f}%")
-            if job.message:
+                left = queue.state_words(scene, job)
+                box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
+            if job.status == "WAITING":
+                wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
+            if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
                 wrap(box, context, job.message, inset=12)
             if job.output:
                 row = box.row(align=True)
@@ -1421,7 +1450,10 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         gap(layout)
         if running:
             row = big_row(layout, MEDIUM)
-            row.operator("fresing.queue_stop", text="Stop after this frame", icon="PAUSE")
+            if queue.stopping(scene):                # B4 row 18: the press shows
+                row.label(text="Stopping after this frame…", icon="PAUSE")
+            else:
+                row.operator("fresing.queue_stop", text="Stop after this frame", icon="PAUSE")
             sub = row.row(align=True)
             sub.alert = True
             sub.ui_units_x = 4.8                 # "Stop now" needs this much; the longer text gets the rest
