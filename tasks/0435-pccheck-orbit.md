@@ -1,6 +1,6 @@
 # 0435 – PC check: "Stress model: turning the 3D view"
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0435-pccheck-orbit`
+**Who:** worker · **Status:** running (1 Dec) · **Branch:** `claude/relaxed-bell-43d4pz`
 **Started by:** lead, 30 Nov 2026 (0415 V1) · **Model:** Opus · effort Medium
 **Area:** PC check – `pccheck/stress.py`, new `pccheck/orbit_child.py`, `pccheck/checks.py` (`MIN_LINES_*`, additively), their tests, the guide's PC-check table.
 

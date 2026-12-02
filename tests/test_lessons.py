@@ -105,9 +105,10 @@ def fingerprint(scene) -> dict:
                                       round(b.wx_lightning, 4)) for b in a.blocks])
              for a in s.animations]
     m = machining.settings(scene)
-    return {"joints": joints, "shots": sorted(sh.name for sh in s.shots), "anims": anims,
+    return {"joints": joints, "shots": sorted(sh.name for sh in s.shots if not sh.get("fr_queue_only")), "anims": anims,
             "cameras": sorted(o.name for o in scene.objects if o.get("fr_camera")),
-            "queue": sorted(j.kind for j in s.queue), "product": studio.look_matches("PRODUCT", s),
+            "queue": sorted((j.kind, j.quality) for j in s.queue), "product": studio.look_matches("PRODUCT", s),
+            "waycovers": sorted((c.name, c.axis, len(c.sections)) for c in s.waycovers),
             "baked": s.anim_baked, "bits": sorted(ob.name for _it, ob in machining.bits(scene)),
             "workpiece": m.workpiece.name if m.workpiece else "", "chips": m.chips,
             "materials": sorted((g.name, g.material) for g in s.groups),
@@ -162,6 +163,10 @@ def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesso
         lesson.do(sc, st)
         assert lesson.is_done(sc, st), f"step {k + 1} '{st.title}': done() is false after do()"
         assert lesson.first_not_done(sc, les) == k + 1
+    only_yours = [st for st in les.steps if not st.view]     # View leaves them out (task 0446: the mill's picture)
+    sc = lesson.new_project(lesson_id)
+    lesson.run(sc, lesson_id)
+    assert all(not lesson.is_done(sc, st) for st in only_yours)
     view = fingerprint(sc)
     # Show me
     sc = lesson.new_project(lesson_id)
@@ -176,7 +181,11 @@ def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesso
     _build_to_the_end(sc, lesson)
     build = fingerprint(sc)
     lesson.stop(forget=True)
-    assert view == show == build
+    assert show == build
+    if only_yours:                                             # the mill: View has no queued picture
+        assert view["queue"] == [] and show["queue"] == [("STILL", "draft")]
+        view["queue"] = show["queue"]
+    assert view == show
     assert lesson.handlers_left() == [] and highlight.handlers_left() == []
     assert lesson.KEY not in bpy.context.scene
 
@@ -192,9 +201,10 @@ def test_a_step_done_another_way_counts_and_the_lesson_follows_the_scene(blender
     lesson.do_step(sc)                                       # the light look
     lesson.tick(sc, now=time.time() + 5)
     assert lesson.state()["step"] == 2
-    # the boom's joint made another way: an axis along Y through the boom's origin, not the pin's click
+    # the boom's joint made another way: an axis along -Y through the boom's origin, not the pin's click (+Y turns the
+    # boom down: task 0446 refuses it, tests/test_lessons_check.py)
     boom = tour._ob(sc, "BOOM.ASM")
-    joints.create(sc, "ROTATE", [boom], boom.matrix_world.translation.copy(), Vector((0, 1, 0)), name="My boom")
+    joints.create(sc, "ROTATE", [boom], boom.matrix_world.translation.copy(), Vector((0, -1, 0)), name="My boom")
     lesson.tick(sc)
     assert lesson.state()["phase"] == "done"
     lesson.tick(sc, now=time.time() + 5)

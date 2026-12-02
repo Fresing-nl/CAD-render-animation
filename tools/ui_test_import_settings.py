@@ -252,6 +252,69 @@ def s_updated():
 
 
 @step
+def s_options():
+    """Task 0342: a second file – the crane – with the import options: Simple bolts, a sub-assembly unticked."""
+    crane = os.path.join(OUT, "models é", "crane options.step")
+    shutil.copy(os.path.join(HERE, "..", "tests", "data", "test_crane_a.step"), crane)
+    S["crane"] = crane
+    res = picked(crane)
+    check("a second file opens the window again", res == {"CANCELLED"}, str(res))
+    return 1.0
+
+
+@step
+def s_options_window():
+    win = window()
+    tree = bpy.context.window_manager.fresing_import_tree
+    if win is None or not len(tree):
+        wiggle()
+        return "wait"
+    fw = mod("blender.form_window").data(ID)
+    check("a second model keeps its CAD place by default", fw is not None and fw.floor is False)
+    check("the file's sub-assemblies are rows of the tick tree", [it.label for it in tree] ==
+          ["BOOM.ASM", "TROLLEY.ASM", "HYDRAULIC CYLINDER.ASM"], str([it.label for it in tree]))
+    fw.fasteners = "SIMPLE"
+    fw.more = True
+    fw.choose = True
+    next(it for it in tree if it.label.startswith("HYDRAULIC")).ticked = False
+    IS = mod("blender.import_settings")
+    check("the line says what the unticked row leaves out", "leaves out 2 parts" in IS.tree_line(), IS.tree_line())
+    check("the bolts are counted", IS.STATE.get("fasteners_n") == 8, str(IS.STATE.get("fasteners_n")))
+    for a in win.screen.areas:
+        a.tag_redraw()
+    S["t"] = time.time()
+    return 1.5
+
+
+@step
+def s_options_shot():
+    win = window()
+    if win is None:
+        return "wait"
+    shot("window_import_options.png", win)
+    form_shots.key(win, "RET")
+    S["t"] = time.time()
+    return 1.0
+
+
+@step
+def s_options_imported():
+    sc = bpy.context.scene
+    if sc.fresing.model_count < 2 and time.time() - S["t"] < 120:
+        wiggle()
+        return "wait"
+    build = mod("blender.build")
+    names = [o.get(build.PROP_NAME, "") for o in build.iter_parts(sc)]
+    check("the unticked sub-assembly is not imported", not any(n.startswith("HYDRAULIC CYLINDER") for n in names))
+    bolts = [o for o in build.iter_parts(sc) if o.get(build.PROP_NAME, "").startswith("ISO ")]
+    check("the bolts came in simple", len(bolts) == 8 and max(len(o.data.polygons) for o in bolts) <= 80,
+          str([len(o.data.polygons) for o in bolts]))
+    lines = [ln.text for ln in sc.fresing.report_left]
+    check("the import report lists what was left out", any("unticked" in t for t in lines), str(lines))
+    return 0.5
+
+
+@step
 def s_finish():
     mod("blender.ops_import").use_cache_root(None)
     bpy.context.preferences.system.use_region_overlap = True
