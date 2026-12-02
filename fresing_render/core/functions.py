@@ -760,14 +760,15 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.325", workspaces=_LIFT)
 fn(id="lifting.data_box", short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
 
 fn(id="lifting.clearance", short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
    "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
-   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.325",
+   workspaces=_LIFT)
 fn(id="lifting.zones", short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
    tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
@@ -794,7 +795,7 @@ fn(id="house.import", short="House import", title="House from House Planner", fa
    button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), since="0.2.92", changed="0.2.318")
 fn(id="house.toolbox", short="House alone", title="A house from House Planner by itself (Bake now, sent back)", family="house",
    panel="FRESING_PT_house", button="fresing.toolbox_start", guide="house-toolbox", tour=("house_toolbox",),
-   pccheck=("house.toolbox",), since="0.2.173")
+   pccheck=("house.toolbox",), since="0.2.173", changed="0.2.326")
 fn(id="web.export", title="Web 3D model", family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export",
    guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.296",
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
