@@ -3134,7 +3134,7 @@ def animation_clash_helpers(ctx):
         helpers = 0
 
     class Helped(clash.Check):
-        helpers, pool_min, pool_near, wait_helpers = 2, 0, 0, True
+        helpers, pool_min, pool_near, pool_work, wait_helpers = 2, 0, 0, 0, True
 
     def rows(run):
         return sorted((r.kind, r.a, r.b, r.frame_from, r.frame_to, round(r.depth, 9)) for r in run.rows)

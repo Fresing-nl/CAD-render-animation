@@ -225,6 +225,7 @@ def test_same_rows_with_or_without_helpers(addon, monkeypatch):
         monkeypatch.setattr(clash.Check, "helpers", helpers)
         monkeypatch.setattr(clash.Check, "pool_min", 0)
         monkeypatch.setattr(clash.Check, "pool_near", 0)
+        monkeypatch.setattr(clash.Check, "pool_work", 0)
         monkeypatch.setattr(clash.Check, "wait_helpers", True)
         return clash.check(sc, store=False)
     every = check(False, 0)                                   # every part, one process: the check as before
@@ -254,6 +255,7 @@ def test_stop_during_a_check_ends_its_helpers(addon, monkeypatch):
     monkeypatch.setattr(clash.Check, "helpers", 2)
     monkeypatch.setattr(clash.Check, "pool_min", 0)
     monkeypatch.setattr(clash.Check, "pool_near", 0)
+    monkeypatch.setattr(clash.Check, "pool_work", 0)
     run = clash.Check(sc)
     gen = run.steps()
     shares = []
@@ -279,7 +281,7 @@ def test_too_little_memory_for_helpers(addon, monkeypatch):
     sc.frame_start, sc.frame_end = 1, 40
     _yard(sc)
     built(sc)
-    for k, v in (("helpers", 0), ("pool_min", 0), ("pool_near", 0)):
+    for k, v in (("helpers", 0), ("pool_min", 0), ("pool_near", 0), ("pool_work", 0)):
         monkeypatch.setattr(clash.Check, k, v)
     alone = clash.check(sc, store=False)
     monkeypatch.setattr(clash.Check, "helpers", 2)

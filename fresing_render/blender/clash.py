@@ -308,6 +308,8 @@ MODEL_FINE = 40                          # of those in each other, the deepest m
 POOL_MIN = 1500                          # task 0474: parts checked: fewer = this process alone (a helper costs
 #                                          ~1-2 s to start)
 POOL_NEAR = 16                           # … and parts of the standing model near a moving one: fewer = this process
+POOL_WORK = 40_000                       # … and parts kept x moments (stress model: 368 x 251 = 92,000; a lifting
+#                                          crane over 25 frames: fewer) – less = this process
 HELPER_MESH = 6                          # a helper's memory for the meshes it tests: this many times their numbers
 HELPER_REST = 600_000_000                # … plus its own work (bytes; a helper peaked 0.35–0.6 GB above its start on 0465's ship at 25k
 #                                          parts); the empty helper (~0.3 GB) is already running
@@ -442,6 +444,7 @@ class Check(pairs.Pairs):
     near_only = True                      # leave out the parts of the biggest body no other body can reach
     pool_min = POOL_MIN                   # parts checked: fewer = worked out here alone
     pool_near = POOL_NEAR                 # parts of the standing model near a moving one: fewer = here alone
+    pool_work = POOL_WORK                 # parts kept x moments: less = here alone
     wait_helpers = False                  # this process works no shard while a helper is still coming up (PC check)
 
     def __init__(self, scene, depth: float | None = None, near: float | None = None, model: bool | None = None):
@@ -888,12 +891,6 @@ class Check(pairs.Pairs):
         t_start = time.perf_counter()
         self._setup()
         try:
-            if self._wants_pool():
-                from .. import winexe
-                exe = bpy.app.binary_path
-                self.pool = clash_pool.Pool(self.helpers, blender=exe if exe and winexe.is_blender_program(exe)
-                                            else None, master_waits=self.wait_helpers)
-                self.pool.start()                          # the helpers come up while the motion is read
             yield 0.01
             t0 = time.perf_counter()
             yield from self._read()
@@ -933,7 +930,17 @@ class Check(pairs.Pairs):
             plan = self._plan(groups)
             t_plan = time.perf_counter() - t0
             t1 = time.perf_counter()
-            pooled = self.pool is not None and len(plan["near"]) >= self.pool_near
+            # helpers only for a check worth them (a helper costs ~1 s to start; a lifting plan's crane of 2,000
+            # parts checked over a few frames is done sooner alone)
+            pooled = self._wants_pool() and len(plan["near"]) >= self.pool_near and \
+                len(plan["keep"]) * T >= self.pool_work
+            if pooled:
+                from .. import winexe
+                exe = bpy.app.binary_path
+                self.pool = clash_pool.Pool(self.helpers, blender=exe if exe and winexe.is_blender_program(exe)
+                                            else None, master_waits=self.wait_helpers)
+                self.pool.start()                          # (they come up while the plan is packed for them)
+                pooled = self.pool.n > 0
             if pooled:
                 results = yield from self._run_pool(plan)
             else:
