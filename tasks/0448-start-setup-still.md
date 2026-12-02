@@ -1,6 +1,6 @@
 # 0448 – First start and Set-up window: what you pick is what you get; things stay still
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0448-start-setup-still`
+**Who:** worker · **Status:** done – merged in 0.2.319 (2 Dec) · **Branch:** `task/0448-start-setup-still`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B1 F4 (row 6, pilot 9), B2 row 19, B3 rows 3, 4, 6, 17, 18; B2 row 25 (two backup questions); + wave 2: B4 rows 2, 22) · **Model:** Opus · effort Medium
 **Area:** `blender/first_setup.py` (`apply_work` ~168, step 2 layout, the folder step ~571), `blender/locations.py`, `core/locations.py` (**after 0358 has merged** – update your branch to `main` first), `blender/ui_setup.py`, `blender/ops_setup.py` (`FRESING_OT_setup_close`), `blender/panels.py` (the side panel's scroll), `blender/backups.py` (the start's backup questions), their tests; `core/backups.py`, `blender/ops_backups.py`.
 **Not:** `workspaces.py` (0350a / 0429 / 0423) – **call** its function to switch the open project, do not edit it; `ui_left.py` (0423), `ops_workspace.py` / `quiet.py` (0429), `lesson.py` (0446).
@@ -183,7 +183,11 @@ measured).
 real app `firstsetup` 46/46, `setup` 48/48, `backups` 29/29, `workspaces2` 22/22, `rulesets` 19/19, `panel` 39/39.
 Guide pictures of the six set-up steps replaced (taller now: Back / Next sit at the bottom of the fixed page).
 
-**Runs:** (filled in at the merge)
+**Runs:** 2 runs, both green. The `[full run]` 46780306364 (262 min from start to end: most jobs waited for runners
+behind the morning's other tasks; 412 job-minutes). The claim then waited ~2 h (0434, 0422, 0342, 0446, 0459 took it
+first). After merging `main`, the catch-up became a full run because `tools/ci_real_app.py` had a conflict (both sides
+raised MIN_CHECKS counts; settled by keeping both) – run 46832960816, 30 min. A task-list-only merge of `main` after
+it, then the fast-forward. Version 0.2.319.
 
 **Owner's check:**
 1. Fresing > Set up again… > step 2: tick two kinds – the open (empty) project shows All functions at once; Back /
