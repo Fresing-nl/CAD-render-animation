@@ -722,8 +722,11 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         # the new revision keeps the old one's part-ID scope (task 0056: the second copy of a STEP stays itself)
         from ..importer.runner import update_full
         pool = None if update_full() else build.mesh_pool(_model_objects_of(old_root, logic.Tree(scene)))
+        from . import hidden_check, import_settings
+        hidden_check.confirm(cache_dir)          # task 0341: parts hidden inside others (once per stored import)
         new_root = build.build(cache_dir, scope=build.uid_scope(old_root), taken=build.used_uids(but=old_root),
-                               reuse=pool, link=False)     # in the scene once the old model is taken apart (0324)
+                               reuse=pool, link=False,     # in the scene once the old model is taken apart (0324)
+                               merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)))
     except Exception as exc:
         _remove_new(before)
         raise UpdateFailed(f"the new revision could not be built ({exc or type(exc).__name__}). "

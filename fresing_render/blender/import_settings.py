@@ -41,7 +41,8 @@ def path_key(path: str) -> str:
 
 def defaults() -> dict:
     return {"finish": IO.FINISH_PAINT, "paint_look": IO.DEFAULT_PAINT_LOOK, "welds": True, "rows": {},
-            "min_mm": 0.0, "fasteners": IO.FASTENERS_INCLUDE, "skip": [], "floor": False}
+            "min_mm": 0.0, "fasteners": IO.FASTENERS_INCLUDE, "skip": [], "floor": False,
+            "hidden": False, "merge": False, "merge_level": 1}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -61,7 +62,8 @@ def stored_dict(root) -> dict | None:
         return None
     return {"finish": st.finish, "paint_look": st.paint_look, "welds": st.welds,
             "rows": {r.name: (r.choice, r.look) for r in st.rows},
-            "min_mm": float(st.min_mm), "fasteners": st.fasteners, "skip": _skip_list(st.skip), "floor": st.floor}
+            "min_mm": float(st.min_mm), "fasteners": st.fasteners, "skip": _skip_list(st.skip), "floor": st.floor,
+            "hidden": bool(st.hidden), "merge": bool(st.merge), "merge_level": IO.merge_level(st.merge_level)}
 
 
 def _skip_list(text: str) -> list:
@@ -78,7 +80,7 @@ def leave_of(data: dict | None) -> dict:
     if not data:
         return {}
     return IO.leave_options(data.get("min_mm") or 0.0, data.get("fasteners") or IO.FASTENERS_INCLUDE,
-                            data.get("skip") or ())
+                            data.get("skip") or (), bool(data.get("hidden", False)))
 
 
 def stored_leave(root) -> dict:
@@ -140,6 +142,10 @@ def saved_line() -> str:
     parts.append(f"parts under {got['min_mm']:g} mm left out" if got["min_mm"] else "all parts")
     parts.append({"INCLUDE": "bolts included", "SIMPLE": "bolts simple", "LEAVE": "bolts left out"}[got["fasteners"]])
     parts.append("first model on the floor" if got["floor"] else "CAD place")
+    if got["merge"]:                                              # task 0341
+        parts.append(f"one object per sub-assembly (level {got['merge_level']})")
+    if got["hidden"]:
+        parts.append("hidden parts left out")
     return "Saved: " + ", ".join(parts)
 
 
@@ -148,7 +154,8 @@ def from_saved(scene) -> dict:
     defaults; the floor only for the first model of an empty project)."""
     got = saved() or IO.clean_saved({})
     data = dict(defaults())
-    data.update({k: got[k] for k in ("finish", "paint_look", "welds", "min_mm", "fasteners")})
+    data.update({k: got[k] for k in ("finish", "paint_look", "welds", "min_mm", "fasteners", "hidden", "merge",
+                                     "merge_level")})
     data["floor"] = bool(got["floor"]) and not build.model_roots(scene)
     data["saved"] = True
     data["quality"], data["up_axis"] = got["quality"], got["up_axis"]
@@ -166,6 +173,9 @@ def write(root, data: dict, rows: list) -> None:
     st.fasteners = data.get("fasteners") if data.get("fasteners") in IO.FASTENER_CHOICES else IO.FASTENERS_INCLUDE
     st.skip = json.dumps(sorted(set(data.get("skip") or ()))) if data.get("skip") else ""
     st.floor = bool(data.get("floor", False))
+    st.hidden = bool(data.get("hidden", False))                     # task 0341
+    st.merge = bool(data.get("merge", False))
+    st.merge_level = IO.merge_level(data.get("merge_level", 1))
     st.rows.clear()
     for row in rows:
         r = st.rows.add()
@@ -223,7 +233,19 @@ def store_base_materials(root, info: dict) -> None:
             by_uid[n.get("uid", "")] = base
     if not by_uid:
         return
+    from . import merged
     for ob in _parts_of(root):
+        if merged.is_merged(ob):                     # task 0341: a merged object's parts keep theirs in its records
+            recs = merged.members_of(ob)
+            hit = False
+            for r in recs:
+                base = by_uid.get(build.unscoped(r.get("uid", "")))
+                if base:
+                    r["base"] = base
+                    hit = True
+            if hit:
+                merged.set_members(ob, recs)
+            continue
         base = by_uid.get(build.unscoped(ob.get(build.PROP_UID, "")))
         if base:
             ob[CAD_BASE] = base
@@ -278,6 +300,20 @@ def carry(new_root, old: dict | None, cache_dir: str) -> tuple[list, dict | None
     store_base_materials(new_root, info)
     news = [r for r in rows if r.hex in set(new)] if old is not None else []
     return news, data
+
+
+def merge_for(cache_dir: str, old: dict | None = None) -> int:
+    """Task 0341: the level a build of this import merges at (0: every part its own object) – the window's choice for
+    the file (``PENDING``, still there: ``on_import`` / ``carry`` take it after the build), else the model's own
+    (``old``, a model update)."""
+    try:
+        info = tree_of(cache_dir)
+    except (OSError, ValueError):
+        return IO.merge_of(old)
+    if not is_step_cache(info):
+        return 0
+    data = PENDING.get(path_key(info.get("source") or ""))
+    return IO.merge_of(data if data is not None else old)
 
 
 def update_welds_on(old: dict | None, cache_dir: str) -> bool:
@@ -475,6 +511,8 @@ def _every_face(ob, memo: dict) -> str:
     """The colour every CAD face of a part's mesh is painted in ('' when they are not all one painted colour): such a
     part counts as painted in it (Inventor writes a painted part this way, its solid keeping the material's colour)."""
     from . import faces
+    if ob.type == "member":                    # task 0341: a part inside a merged object
+        return IO.norm_hex(getattr(ob, "every", ""))
     me = ob.data if ob.type == "MESH" else None
     if me is None:
         return ""
@@ -881,6 +919,7 @@ def _fill_tree(context, rows: list, skip=()) -> None:
             it["ticked"] = False               # (no update per row: one refresh below)
     context.window_manager.fresing_import_tree_index = 0
     STATE["tree_rows"] = len(rows)
+    STATE["tree"] = [list(r) for r in rows]           # task 0341: the merge's estimate
     tree_refresh(context)
 
 
@@ -1005,6 +1044,7 @@ def start(context, op) -> None:
         op.fasteners = got["fasteners"]
         _set_size(op, got["min_mm"])
         op.floor = got["floor"] and not STATE["has_model"]
+        op.hidden, op.merge, op.merge_level = got["hidden"], got["merge"], got["merge_level"]     # task 0341
     root = bpy.data.objects.get(op.update_root) if op.update_root else None
     if root is not None:
         STATE.update(mode="update", root=root.name)
@@ -1019,6 +1059,7 @@ def start(context, op) -> None:
             _set_size(op, old["min_mm"])
             op.floor = old["floor"]
             STATE["stored_skip"] = old["skip"]
+            op.hidden, op.merge, op.merge_level = old["hidden"], old["merge"], old["merge_level"]   # task 0341
         STATE["sizes"] = _sizes_for(op.filepath, str(root.get("fr_cache", "") or ""))
     STATE["first_paint_look"] = op.paint_look if STATE.get("stored_rows") is not None else None
     if op.again:
@@ -1037,6 +1078,7 @@ def start(context, op) -> None:
             old = stored_dict(model) if model is not None else None
             if old:
                 op.finish, op.paint_look, op.welds = old["finish"], old["paint_look"], old["welds"]
+                op.merge, op.merge_level = old["merge"], old["merge_level"]                       # task 0341
                 rows, _n = IO.merge(rows, old["rows"])
                 STATE["stored_rows"] = old["rows"]
                 STATE["first_paint_look"] = op.paint_look
@@ -1044,6 +1086,7 @@ def start(context, op) -> None:
             op.fasteners = {"simple": "SIMPLE", "leave": "LEAVE"}.get(leave.get("fasteners"), "INCLUDE")
             _set_size(op, float(leave.get("min_mm") or 0.0))
             STATE["stored_skip"] = list(leave.get("skip") or ())
+            op.hidden = bool(leave.get("hidden"))                                             # task 0341
             STATE["sizes"] = IO.sizes_from_tree(info)
             _fill(context, rows, STATE.get("stored_rows"))
             STATE["parts"] = sum(1 for n in info.get("nodes") or [] if n.get("kind") == "part")
@@ -1122,7 +1165,8 @@ def leave_choices(op, context, rows_too: bool = True) -> dict:
         old = stored_dict(root) if root is not None else None
         floor = bool(old and old.get("floor"))            # how the model came in first; an update never moves it
     out = {"min_mm": min_mm_of(op), "fasteners": getattr(op, "fasteners", IO.FASTENERS_INCLUDE), "skip": skip,
-           "floor": floor}
+           "floor": floor, "hidden": bool(getattr(op, "hidden", False)),                        # task 0341
+           "merge": bool(getattr(op, "merge", False)), "merge_level": IO.merge_level(getattr(op, "merge_level", 1))}
     out["leave"] = leave_of(out)
     return out
 
@@ -1371,6 +1415,7 @@ def draw_leave(op, layout, context) -> None:
             r = sub.row(align=True)
             r.operator("fresing.import_tree_all", text="Tick all").tick = True
             r.operator("fresing.import_tree_all", text="Untick all").tick = False
+        draw_speed(op, box, context, again_stuck)     # task 0341
         box.separator()
         sub = box.column()
         sub.enabled = STATE.get("mode") != "update"
@@ -1385,6 +1430,52 @@ def draw_leave(op, layout, context) -> None:
     row = layout.row()
     row.alignment = "LEFT"
     row.prop(op, "remember")
+
+
+def merge_line(op) -> str:
+    """The line under "One object per sub-assembly": how many objects that makes (about), or what it costs."""
+    from ..core.words import plural
+    rows = STATE.get("tree") or []
+    if not op.merge:
+        return "Off: every part is an object of its own (it can move, get a joint, be taken apart)"
+    if STATE.get("reading") and not rows:
+        return "Reading the file…"
+    if not rows:
+        return "This file has no sub-assemblies: every part stays its own object"
+    coll = _tree()
+    ticked = [it.ticked and not it.off for it in coll] if coll is not None and len(coll) == len(rows) else None
+    n, inside, objects = IO.merge_estimate(rows, STATE.get("parts", 0), op.merge_level, ticked)
+    if not n:
+        return f"No sub-assembly at level {op.merge_level} (the file has {plural(IO.levels_of(rows), 'level')})"
+    return (f"{plural(n, 'sub-assembly', 'sub-assemblies')} with {plural(inside, 'part')} become "
+            f"{plural(n, 'object')}: about {objects} objects in all")
+
+
+def hidden_line(op) -> str:
+    if not op.hidden:
+        return "Off: every part comes in"
+    return ("Parts no view from outside reaches are left out after the file is read (a few seconds more); a room "
+            "behind a closed door counts as closed")
+
+
+def draw_speed(op, layout, context, stuck: bool = False) -> None:
+    """Task 0341: the two speed options in More options, each with what it gives up."""
+    from .ui import hint
+    layout.separator()
+    col = layout.column()
+    col.enabled = not stuck
+    col.label(text="For very large models", icon="MOD_DECIM")
+    row = col.row(align=True)
+    row.prop(op, "merge")
+    sub = row.row(align=True)
+    sub.active = op.merge
+    sub.prop(op, "merge_level", text="Level")
+    hint(col, context, merge_line(op))
+    if op.merge:
+        hint(col, context, "Its parts keep their looks, but cannot move on their own: no joints, poses or Take apart "
+                           "inside it")
+    col.prop(op, "hidden")
+    hint(col, context, hidden_line(op))
 
 
 class FRESING_OT_import_settings(bpy.types.Operator):
@@ -1424,7 +1515,8 @@ class FRESING_OT_import_settings(bpy.types.Operator):
                             description="Bolts, nuts and washers, found by their names: as they are, as a light plain "
                                         "shape, or left out")
     more: BoolProperty(name="More options", default=False,
-                       description="Show the sub-assemblies to include and where the model is put")
+                       description="Show the sub-assemblies to include, the speed options for very large models and "
+                                   "where the model is put")
     choose: BoolProperty(name="Choose…", default=False,
                          description="Show every sub-assembly of the file with a tick box: untick one to leave it out "
                                      "with everything in it")
@@ -1432,6 +1524,22 @@ class FRESING_OT_import_settings(bpy.types.Operator):
                         description="On: the model's lowest point goes on the floor and its middle over the centre of "
                                     "the scene. Off: it keeps its place from the CAD file (separate files of one machine "
                                     "keep their places to each other). On by itself for the first model of a project")
+    # task 0341: the speed options (off unless the model or your saved settings have them)
+    merge: BoolProperty(name="One object per sub-assembly", default=False, options={"SKIP_SAVE"},
+                        description="Faster with very large models: each sub-assembly at the level you pick comes in as "
+                                    "ONE object, its parts keeping their looks (groups and 3 Looks work as before). Its "
+                                    "parts cannot move on their own: no joints, poses, Take apart or moving one part "
+                                    "inside it – the whole object can still get a joint. A model update matches it as one "
+                                    "part; one with this off brings the parts back")
+    merge_level: IntProperty(name="Level", default=1, min=1, max=IO.MAX_LEVEL, options={"SKIP_SAVE"},
+                             description="Which sub-assemblies become one object: 1 = those right under the model, 2 = "
+                                         "the ones inside those, and so on. Parts above that level stay as they are")
+    hidden: BoolProperty(name="Leave out parts hidden inside others", default=False, options={"SKIP_SAVE"},
+                         description="Lighter and faster: parts that no view from outside the model reaches are not "
+                                     "imported – parts inside a closed housing, bearing rollers inside a bearing. "
+                                     "Careful: a gap of a centimetre or so counts as a view, so only parts closed in "
+                                     "on every side go; a room behind a closed door counts as closed. They are listed "
+                                     "in the import report and come back with a model update with this off")
     remember: BoolProperty(name="Use these next time without asking", default=False,
                            description="Keep these settings as yours and skip this window from now on: files come in "
                                        "with them (the colours as the rules say). Settings > General brings the window "

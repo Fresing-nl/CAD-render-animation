@@ -438,9 +438,9 @@ def merge(rows: list[Row], stored: dict) -> tuple[list[Row], list[str]]:
 SIZE_PRESETS = (5.0, 10.0, 25.0)        # mm: "Leave out parts smaller than …"
 FASTENERS_INCLUDE, FASTENERS_SIMPLE, FASTENERS_LEAVE = "INCLUDE", "SIMPLE", "LEAVE"
 FASTENER_CHOICES = (FASTENERS_INCLUDE, FASTENERS_SIMPLE, FASTENERS_LEAVE)
-REASONS = ("subassembly", "fasteners", "size", "welds")
+REASONS = ("subassembly", "fasteners", "size", "hidden", "welds")
 REASON_WORDS = {"subassembly": "in sub-assemblies you unticked", "fasteners": "bolts, nuts and washers",
-                "size": "smaller than {mm} mm", "welds": "weld bodies (Welds off)"}
+                "size": "smaller than {mm} mm", "hidden": "hidden inside other parts", "welds": "weld bodies (Welds off)"}
 
 
 def reason_text(reason: str, n: int, min_mm: float = 0.0) -> str:
@@ -453,9 +453,10 @@ def reason_text(reason: str, n: int, min_mm: float = 0.0) -> str:
     return f"{plural(n, 'part')} {REASON_WORDS.get(reason, reason).format(mm=_mm(min_mm))}"
 
 
-def leave_options(min_mm: float = 0.0, fasteners: str = FASTENERS_INCLUDE, skip=()) -> dict:
+def leave_options(min_mm: float = 0.0, fasteners: str = FASTENERS_INCLUDE, skip=(), hidden: bool = False) -> dict:
     """The leave-out record the STEP reader takes (``step_reader.leave_options`` keeps the same form): the defaults
-    leave nothing out and give {} – the import is exactly as before."""
+    leave nothing out and give {} – the import is exactly as before. ``hidden`` (task 0341): parts hidden inside
+    others are left out after meshing (``core/hidden_inside.py``)."""
     out: dict = {}
     try:
         mm = float(min_mm or 0.0)
@@ -473,6 +474,8 @@ def leave_options(min_mm: float = 0.0, fasteners: str = FASTENERS_INCLUDE, skip=
     skip = sorted({str(u) for u in (skip or ()) if u})
     if skip:
         out["skip"] = skip
+    if hidden:
+        out["hidden"] = True
     return out
 
 
@@ -576,10 +579,65 @@ def clean_saved(data) -> dict:
            "quality": data.get("quality") if data.get("quality") in ("draft", "normal", "fine") else "normal",
            "up_axis": data.get("up_axis") if data.get("up_axis") in ("Z", "Y") else "Z",
            "fasteners": data.get("fasteners") if data.get("fasteners") in FASTENER_CHOICES else FASTENERS_INCLUDE,
-           "floor": bool(data.get("floor", True))}
+           "floor": bool(data.get("floor", True)),
+           "hidden": bool(data.get("hidden", False)),                 # task 0341
+           "merge": bool(data.get("merge", False)),
+           "merge_level": merge_level(data.get("merge_level", 1))}
     try:
         mm = float(data.get("min_mm") or 0.0)
     except (TypeError, ValueError):
         mm = 0.0
     out["min_mm"] = mm if 0 < mm < 1e6 else 0.0
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0341: one object per sub-assembly
+# ---------------------------------------------------------------------------------------------------------------------
+
+MAX_LEVEL = 20
+
+
+def merge_level(value) -> int:
+    """A level in one form: 1 (the sub-assemblies right under the model) … ``MAX_LEVEL``."""
+    try:
+        v = int(value)
+    except (TypeError, ValueError):
+        return 1
+    return max(1, min(MAX_LEVEL, v))
+
+
+def merge_of(data) -> int:
+    """The level a hand-over or a model's stored settings merge at; 0 = every part its own object."""
+    if not isinstance(data, dict) or not data.get("merge"):
+        return 0
+    return merge_level(data.get("merge_level", 1))
+
+
+def merge_estimate(rows: list, parts: int, level: int, ticked=None) -> tuple:
+    """(sub-assemblies that become one object each, the parts in them, objects in all – about) for a scan's
+    sub-assembly rows ([uid, name, depth, parts, parent], ``step_meta.assembly_tree``; depth 0 = level 1) when every
+    sub-assembly at ``level`` is one object; the parts above that level stay as they are. ``ticked``: the tick of each
+    row (an unticked one is left out with what is in it)."""
+    level = merge_level(level)
+    out = [False] * len(rows)
+    n_subs = in_subs = left = 0
+    for i, row in enumerate(rows):
+        parent = row[4]
+        gone = (0 <= parent < len(rows) and out[parent]) or (ticked is not None and i < len(ticked)
+                                                             and not ticked[i])
+        out[i] = gone
+        if gone:
+            if not (0 <= parent < len(rows) and out[parent]):
+                left += int(row[3])
+            continue
+        if int(row[2]) == level - 1 and int(row[3]) > 0:
+            n_subs += 1
+            in_subs += int(row[3])
+    kept = max(0, int(parts) - left)
+    return n_subs, in_subs, max(0, kept - in_subs) + n_subs
+
+
+def levels_of(rows: list) -> int:
+    """How many levels of sub-assemblies a scan's rows have (0: none)."""
+    return max((int(r[2]) + 1 for r in rows), default=0)

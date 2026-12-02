@@ -439,6 +439,16 @@ class FRImportSettings(bpy.types.PropertyGroup):
                          description="The sub-assemblies unticked at the import (a list of their IDs)")
     floor: BoolProperty(name="On the floor, centred", default=False,
                         description="The model was put on the floor and centred when it was imported")
+    # task 0341: the speed options (More options)
+    merge: BoolProperty(name="One object per sub-assembly", default=False,
+                        description="Each sub-assembly at the chosen level came in as one object (its parts as looks of "
+                                    "that object): faster with very large models, but its parts cannot move on their own")
+    merge_level: IntProperty(name="Level", default=1, min=1, max=20,
+                             description="Which sub-assemblies became one object: 1 = those right under the model, 2 = "
+                                         "the ones inside those, …")
+    hidden: BoolProperty(name="Leave out parts hidden inside others", default=False,
+                         description="Parts no view from outside the model reaches (inside a closed housing, bearing "
+                                     "rollers in a bearing) were left out at the import")
 
 
 class FRPersonSettings(bpy.types.PropertyGroup):
