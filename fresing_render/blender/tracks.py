@@ -207,7 +207,8 @@ def wheel_axis(ob):
 
 def wheel_round(ob) -> bool:
     """Task 0453 (row 13): is the part round all the way about its wheel axis (as cables use ``is_round``)? A click
-    through a pulley's hole lands on the plate behind it: it has a round face (the hole) but is no wheel."""
+    through a pulley's hole lands on the plate behind it: it has a round face (the hole) but is no wheel, so
+    Add track refuses it with a plain reason."""
     from ..core import paths as P
     from . import flex
     ax = wheel_axis(ob)

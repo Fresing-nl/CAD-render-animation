@@ -225,7 +225,7 @@ with its own icon in the list:
 | **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 
-The weld symbols and the weld list show in Welding too; 2D drawings come later.
+The weld symbols and the weld list show in Welding too; 2D drawings come later. Switching to Welding opens 3 Looks at **Welds** at once.
 
 <a id="workspace-stars"></a>
 **Favourites on top.** Every workspace in the list has a star. Click the star and that workspace moves to the top of
@@ -3599,7 +3599,7 @@ passes. The pads on the run the cable passes move **with the cable, exactly as f
 
 **Add a track**
 
-1. In 4 Motion > **Tracks and belts**, press **Add track**.
+1. In 4 Motion > **Tracks and belts**, press **Add track**. A wheel must be round all the way: a click through a pulley's hole that lands on the plate behind it is refused. A new Run motor step starts together with the other motor steps.
 2. Click the wheels round the loop in the 3D view, one by one: the sprockets, the idlers and the support rollers.
    Press **Enter**. The status bar at the bottom says what to click next.
 3. Click **one link** of the chain. The app finds all the others by name in the same subassembly.
