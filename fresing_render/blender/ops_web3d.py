@@ -43,6 +43,7 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
 
     filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
     filter_glob: StringProperty(default="*.glb", options={"HIDDEN", "SKIP_SAVE"})
+    check_existing: BoolProperty(default=True, options={"HIDDEN", "SKIP_SAVE"})   # task 0450: asks before overwriting
     modal_run: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
     asked: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
     asking: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
