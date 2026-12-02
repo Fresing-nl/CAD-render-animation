@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.318 – 2 Dec 2026 – A House Planner house keeps its looks when a machine comes in (task 0459)
+
+- **A house keeps its looks:** "Sort parts into groups", a paint scheme and a model update now leave the parts of a
+  House Planner house alone. Before, importing a machine next to a house and sorting gave every house wall, floor and
+  window a machine group's material. The machine's parts are sorted as before.
+- **What's next with only a house:** the card now points to 5 Scene & Render > House from House Planner (a moment of the
+  day, a camera view, Render image) instead of "3 Looks > Sort parts into groups".
+
 ## 0.2.317 – 2 Dec 2026 – Lessons: framed, they play and check what you built (task 0446)
 
 - **Lessons show the parts they talk about (task 0446).** Each step of Show me and Build it yourself turns the view to

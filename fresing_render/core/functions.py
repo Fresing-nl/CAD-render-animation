@@ -303,7 +303,7 @@ fn(id="panel.workspace_stars", title="Favourite workspaces: a star puts them on 
 fn(id="panel.sections", headline=True, title="Sections start folded; section tabs; Ctrl+click", family="panel",
    panel="FRESING_PT_tabs", button="fresing.panel_tab", guide="sections", tour=("workspace",), since="0.2.152", changed="0.2.197")
 fn(id="panel.next", title="What's next card", family="panel", panel="FRESING_PT_next", button="fresing.next_hide",
-   guide="whats-next", since="0.2.152", changed="0.2.197")
+   guide="whats-next", since="0.2.152", changed="0.2.318")
 fn(id="panel.make", title="Make: every picture, video and 3D page, each in a window of its own", family="panel",
    panel="FRESING_PT_make", button="fresing.make_window", guide="make", tour=("make",), pccheck=("panel.two",),
    since="0.2.152", changed="0.2.223")
@@ -786,7 +786,7 @@ fn(id="lifting.chart_entry", short="Crane chart", title="Enter the chart of your
    since="0.2.159", workspaces=_LIFT)
 
 fn(id="house.import", short="House import", title="House from House Planner", family="house", panel="FRESING_PT_house",
-   button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), since="0.2.92")
+   button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), since="0.2.92", changed="0.2.318")
 fn(id="house.toolbox", short="House alone", title="A house from House Planner by itself (Bake now, sent back)", family="house",
    panel="FRESING_PT_house", button="fresing.toolbox_start", guide="house-toolbox", tour=("house_toolbox",),
    pccheck=("house.toolbox",), since="0.2.173")
