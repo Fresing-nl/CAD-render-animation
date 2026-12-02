@@ -7084,8 +7084,11 @@ def _check_lessons(scene):
         for k, st in enumerate(les.steps, 1):
             _check(st.function in functions.FUNCTIONS, f"{lid} step {k}: unknown function {st.function}")
     les = lesson.LESSONS[HUB_SET]
-    done = sum(1 for st in les.steps if lesson.is_done(scene, st))
-    _check(done >= len(les.steps) - 1, f"only {done} of the crane lesson's {len(les.steps)} steps are in this project")
+    # Task 0450: the hub opens with an empty queue (the queue stop adds its jobs at Go), so the lesson's queue step is
+    # not "done" in it by design; the animation Build is the one other step the tour leaves open.
+    steps = [st for st in les.steps if st.function != "queue.still"]
+    done = sum(1 for st in steps if lesson.is_done(scene, st))
+    _check(done >= len(steps) - 1, f"only {done} of the crane lesson's {len(steps)} steps are in this project")
     return (f"crane lesson {len(les.steps)} steps ({done} done in this project), mill lesson "
             f"{len(lesson.LESSONS['mill'].steps)} steps, weather lesson {len(lesson.LESSONS['weather'].steps)} steps")
 
