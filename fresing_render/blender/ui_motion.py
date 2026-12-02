@@ -790,8 +790,8 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         s = context.scene.fresing
-        hint(layout, context, "Colours, pose, visibility, camera and background under one name. "
-                              "+ saves how it looks now.")
+        hint(layout, context, "Colours, pose, visibility, camera, background, weather and the picture's size and "
+                              "quality under one name. + saves how it looks now; Use sets all of it.")
         gap(layout)
         n = sum(1 for sh in s.shots if not sh.get("fr_queue_only"))
         row = layout.row()
@@ -814,6 +814,13 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             wrap(info, context, f"Colours: {what(shot.scheme)}", inset=12)
             wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
             wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
+            from . import states                               # task 0452: Use sets these too – say so
+            picture = states.shot_picture_words(shot)
+            if picture:
+                wrap(info, context, f"Picture: {picture}", inset=12)
+            surroundings = states.shot_weather_words(shot)
+            if surroundings:
+                wrap(info, context, f"Background, weather: {surroundings}", inset=12)
         gap(layout)
         row = big_row(layout, MEDIUM)
         op = row.operator("fresing.queue_add", text="Queue this", icon="ADD")

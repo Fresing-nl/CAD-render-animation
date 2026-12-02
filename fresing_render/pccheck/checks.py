@@ -5252,6 +5252,29 @@ def scene_views(ctx):
     return f"{len(cameras.STANDARD_VIEWS)} views"
 
 
+@line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.325",
+      what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
+           "a saved scene's Use says its picture size and weather")
+def scene_format_fit(ctx):
+    import bpy
+
+    from ..blender import cameras, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.out_format, s.out_resolution = "presentation", "preview"
+    _check(bpy.ops.fresing.camera_add(view="ISO") == {"FINISHED"}, "no camera was made")
+    _update()
+    shot = states.save_shot(scene, "Wide")
+    s.out_format = "social"
+    _update()
+    reach = cameras.reach(scene.camera, cameras.aspect_of(scene), cameras._points(scene))
+    _check(reach <= 1.001, f"the crane reaches {reach:.2f} x out of the 9:16 picture (cut off)")
+    _check(reach > 0.8, f"the crane fills only {reach:.0%} of the 9:16 picture")
+    words = states.shot_picture_words(shot)
+    _check(words.startswith("Presentation 16:9"), f"the saved scene's box says '{words}'")
+    return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
+
+
 @line("scene.blur", "Background blur + sharp spot", "0.2.17", what="Blur on, a sharp spot on the trolley")
 def scene_blur(ctx):
     from ..blender import cameras

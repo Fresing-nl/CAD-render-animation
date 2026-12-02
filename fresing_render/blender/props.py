@@ -484,8 +484,13 @@ def _env_view_changed(self, context):
 
 
 def _output_changed(self, context):
-    from . import render
-    render.apply_output(context.scene, self)
+    from . import cameras, render
+    scene = context.scene
+    old_aspect = cameras.aspect_of(scene)
+    render.apply_output(scene, self)
+    msg = cameras.keep_in_view(scene, old_aspect)      # task 0452: a new shape keeps the model in the picture
+    if msg:
+        self.last_message = msg
 
 
 # ---- the active camera's lens and blur, shown in panel 5 (task 0017): read from and written to the

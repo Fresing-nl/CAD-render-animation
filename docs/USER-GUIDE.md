@@ -4760,8 +4760,8 @@ day and the sun's height.
 1. Tick **Weather & time**. The first time it starts from your project's own sky (Sun or Overcast, Sun height, Turn
    sun), so nothing jumps. The weather shows outdoors: pick the **Open sea**, the **Vessel deck**, the **Quayside** or
    **Sky** under Background & surroundings.
-2. Click a picture under **Presets**: a ready-made weather sets every value below it at once (the clock, clouds,
-   visibility, rain, wind …). The picture of the weather in use is pressed.
+2. Click a name (or the big picture) under **Presets**: a ready-made weather sets every value below it at once (the clock, clouds,
+   visibility, rain, wind …). The name of the weather in use is pressed; the big picture shows it.
 3. Change anything you like: the clock, the clouds, the rain. The preset then reads **Own settings**. Live preview
    shows it; a picture (Render image, the render queue) renders it.
 4. For a video: put the playhead where the weather should change, pick **Change to** (a preset) and **Over** (how many
@@ -4773,14 +4773,16 @@ the lightning play the same way in the view, in a picture of one frame and in th
 Python Scripts" off.
 
 <a id="weather-presets"></a>
-**Presets** (the pictures are drawn from each preset's own values): **Clear day**; **Sunrise** (the sun just up in the
-east: golden low light, long shadows, dew); **Sunset** (the sun low in the west, orange light); **Grey sea** – Grey
-North Sea (overcast, Beaufort 6, drizzle, haze, the machine wet); **Sea mist** – Fog / sea mist (mist lying on the
-water, about 200 m, banks of it drifting by); **Storm** (a gale, heavy rain, low clouds, white water and spray, 2.5 km
-visibility); **Thunder** – Thunderstorm (dark storm clouds, a downpour, lightning); **Hail / sleet** (hail stones and
-sleet bouncing on the deck, grey and wet); **Snow** – Snow at the quay (snow falling, a snow layer); **Hot, calm** –
-Hot and calm (bright haze, heat shimmer, no wind: a flat sea when the sea follows the wind); **Night shift** (dark sky
-with stars and the moon, floodlights, a damp sheen). The **Preset** list above the pictures shows the same choice.
+**Presets** (the pictures are drawn from each preset's own values; each preset has one name – the same under the buttons, in
+the lists and in a step's name): **Clear day**; **Sunrise** (the sun just up in the east: golden low light, long
+shadows, dew); **Sunset** (the sun low in the west, orange light); **Grey sea** (the grey North Sea: overcast,
+Beaufort 6, drizzle, haze, the machine wet); **Sea mist** (fog: mist lying on the water, about 200 m, banks of it
+drifting by); **Storm** (a gale, heavy rain, low clouds, white water and spray, 2.5 km visibility); **Thunderstorm**
+(dark storm clouds, a downpour, lightning); **Hail / sleet** (hail stones and sleet bouncing on the deck, grey and
+wet); **Snow** (snow at the quay: snow falling, a snow layer); **Hot and calm** (bright haze, heat shimmer, no wind: a
+flat sea when the sea follows the wind); **Night shift** (dark sky with stars and the moon, floodlights, a damp
+sheen). The big picture shows the weather in use: **click it** to see every preset as a picture and click one to use
+it; or click a name under it. The **Preset** list above shows the same choice.
 
 **Time**: the clock (sun time: 12:00 is when the sun stands highest – no time zone or summer time needed). It sets
 the sun's height and direction and the sky's colour: sunrise, day, golden hour, dusk, night. **North** turns the
@@ -4790,7 +4792,12 @@ the sun of one day (**Day of the year**: 172 = 21 June) at a **Latitude** (the s
 line under it gives sunrise and sunset.
 
 **Sky**: **Clouds** (0 a clear blue sky, 1 overcast: soft light, no sun), **Low clouds** (a dark, low deck), and
-**Visibility**: 40 km is clear air, 10 km haze, 2 km mist, below 1 km fog that hides the far sea and the quay.
+**Visibility**: 40 km is clear air, 10 km haze, 2 km mist, below 1 km fog that hides the far sea and the quay. When
+the active camera is further from the model than that – Sea mist's 1.5 km with a camera over a wind park – the line
+under it turns into a warning with the button **Clear the air** (its tooltip says how far the camera is: "the air
+hides what is further than 1.5 km: camera 'Park overview' is 2.1–4.8 km from the model, so all of it fades into
+grey"). The button makes the air clear enough for that camera and thins the sea mist by the same share; the mist
+stays.
 
 <a id="weather-mist"></a>
 **Sea mist**: mist lying low on the water (or on the ground on land): thick near the surface, thin 25 m up and more,
@@ -4855,6 +4862,9 @@ You can also add a **Weather & time** step in 6 Animation by hand. A step starts
 panel's, or the step before) and changes to the values in the step over its duration: **To** (a preset, or your own),
 **Time**, **Clouds**, **Low clouds**, **Visibility**, **Rain**, **Wet**, **Snow**, **Snow layer**, **Wind**, **Wind
 from**, **Drop size**, **Hail**, **Sea mist**, **Heat**, **Lightning** and **Flash at**.
+
+When two changes run at the same time (Thunderstorm 2–7 s and Hail / sleet 6–11 s), the box under **Add at playhead**
+names them: they blend while both run. Move one if each should finish first.
 
 Every value blends smoothly over the step: the rain starts and stops gradually, the snow layer grows, the fog rolls in,
 the lightning fades out, the sun moves with the clock. The clock goes the shorter way round (22:00 → 02:00 runs on
@@ -5139,20 +5149,24 @@ For the active camera:
 <img class="panel" src="img/panel_5_shots.png" alt="Saved scenes">
 
 A **saved scene** keeps a whole set-up under one name: colours (paint scheme), pose, visibility,
-camera, background and image size.
+camera, background, weather, and the picture's size and quality.
 
 1. Set everything up the way it should look.
 2. Click **+**. In the small window, type a name, and choose for colours, pose and visibility: **As it
    is now** (stored with the scene), **Leave as it is** (switching to the scene does not change it)
    or one of your saved schemes, poses or sets.
-3. **Use** switches to the scene; ↻ overwrites it with what you see now.
+3. **Use** switches to the scene; ↻ overwrites it with what you see now. Use sets **all** of it – also the picture's
+   size and quality and the weather. The box under the list says what Use will set, for example "Picture: Presentation
+   16:9, HD (1080p), Final" and "Background, weather: Open sea · Sea mist, 09:00".
 4. **Queue this** or **Queue all** put the scene(s) in 7 Render queue: a set of pictures overnight.
 
 <a id="start-scene"></a>
-**An animation's start scene** (6 Animation > Starts from) is put back at every **Build & play**: also its sea
-state, water level and Weather & time (vessel speed included). When you change one of these after saving that scene,
-the panel where you set it shows "Build puts back the start scene '…': Sea Rough → Calm" with the button **Save into
-start scene**: click it to keep your value. Without it, Build puts the scene's value back and names it in its
+**An animation's start scene** (6 Animation > Starts from) is put back at every **Build & play**: also its
+background, light look, sea state, water level and Weather & time (vessel speed included). When you change one of these after saving that scene,
+the panel where you set it shows "Build puts back the start scene '…': Sea Rough → Calm" (or "Background Vessel deck
+→ Warehouse" under Background, the light under the Light look buttons) with the button **Save into start scene**:
+click it to keep your value. For the background and the light look it keeps the whole look (light, sky, exposure)
+together. Without it, Build puts the scene's value back and names it in its
 warnings ("Build put back from the start scene 'Overview': Vessel speed 6 kn → 3 kn").
 
 <a id="image-size"></a>
@@ -5162,7 +5176,9 @@ warnings ("Build put back from the start scene 'Overview': Vessel speed 6 kn →
 
 1. **Format**: for screens (Presentation 16:9, Widescreen 21:9, Classic 4:3, Photo 3:2, Website square
    1:1, Social story 9:16, Web banner 3:1), for print (Brochure A4, Flyer A5, Poster A3 and A2, US
-   Letter) or **Custom size**.
+   Letter) or **Custom size**. When a new format or orientation makes the picture narrower and the whole model was in
+   the camera's picture, the camera moves back along its view until the whole model fits again (the line at the
+   bottom says "Camera '…' moved back …"). A camera that showed only part of the model on purpose stays where it is.
 2. **Size** for screen formats; **Resolution** (150 or 300 dpi) and **Bleed** for print; and
    **Orientation**. The line under it shows the size in pixels – the size that is saved: at **Draft** it says
    "1920 × 1080 px – Draft saves half: 960 × 540".
