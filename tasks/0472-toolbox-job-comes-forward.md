@@ -1,6 +1,6 @@
 # 0472 – A job from Fresing ToolBox brings the app forward, with its box in view
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0472-toolbox-job-forward`
+**Who:** worker · **Status:** running · **Branch:** `task/0472-toolbox-job-forward`
 **Started by:** lead, 2 Dec 2026 morning (ToolBox lead's post 1 Dec night: the owner dropped a STEP of his own on
 ToolBox 0.4.0, chose Fresing Render, the job arrived – but **the app stayed behind his other windows**; only the
 sidebar box changed, low down under other panels; he thought nothing had happened: "it only makes a small popup,
