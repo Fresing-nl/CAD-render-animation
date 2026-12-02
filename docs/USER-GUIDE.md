@@ -1006,8 +1006,11 @@ way you are in shows pressed, also after the project is opened again.
 
 The app points at the button of each step – the button stands out in the side panel (the rest is dimmed, as set in
 **Fresing > Settings… > Lessons**), the parts it works on are shown in the 3D view and
-a card beside them says what happens. After a moment the app presses the button itself: a new joint swings out and back
-once so you see what it does. Then it waits for **Next** in the **Lesson** panel on the left panel.
+a card beside them says what happens. At the start, and at every step that works on parts, the 3D view turns to those
+parts (or the whole model) so they fill its left part and the card stands beside them, never on them. After a moment the
+app presses the button itself: a new joint swings out and back once so you see what it does, an exploded view comes
+apart for a moment, and **Build and play** plays the animation (if it cannot, the card says to press **Build & play**).
+Then it waits for **Next** in the **Lesson** panel on the left panel.
 
 <img class="panel" src="img/lesson_show_me.jpg" alt="Show me points at Add rotate joint: the button is clear in the dimmed side panel, the boom is shown, the card beside it says what happens">
 
@@ -1017,8 +1020,10 @@ once so you see what it does. Then it waits for **Next** in the **Lesson** panel
   next lessons.
 - **More …** shows a longer text about the step; **This in the user guide** opens its section here.
 - **Back** takes the last step back (the same as **Ctrl+Z**) and shows it again.
-- **Go on as Build it yourself** goes on in the other way from the step you are on; **Stop the lesson** ends it –
-  everything made so far stays in the project.
+- **Go on as Build it yourself** goes on in the other way from the step you are on – the card and the Lesson panel say
+  "Goes on from step 10 – Exploded view", and **Start again yourself** opens a new project with the plain model so you
+  do every step yourself (what Show me made is not kept). **Stop the lesson** ends it – everything made so far stays in
+  the project.
 
 <a id="learn-build"></a>
 ### Build it yourself
@@ -1027,6 +1032,20 @@ The app points the same way, but **you** press the button – or do the step you
 showing the step done counts (a joint made from the list's **+**, a camera from another view, a scene under your own
 name). The card turns to **Done** and the next step follows by itself. **Do it for me** does the step for you, as Show me
 would.
+
+The lesson checks that what you made does what the step asks. A joint that points the wrong way is not accepted: the
+card says **Not yet:** and why – for example "'Boom' turns the boom down with a plus angle: click Flip" or "'Trolley'
+does not run along the boom". A flat face gives the direction straight out of it, so for the trolley click the boom's
+flat **end**, at its tip; a click on its top or side gives an axis across it. **Do it for me** puts your joint right
+(flips it or gives it the lesson's direction) instead of making a second one. In the same way a Move joint step must
+move the right joint the right way (the boom up; in the mill the head down on Z and the table along X).
+
+What the lesson adds to your own work by itself: in the mill, once your three axes are right the two Y way covers follow
+Y, and once the block is the workpiece the finished part and the second bit are hidden (the bit would cut them too). The
+Raw steel step picks the block's group in the list first. The mill's cut is shown about 20 x faster than a real one; its
+card gives the real numbers (passes of about 5 mm at about 500 mm/min). Its last step puts a quick **Draft** picture in
+the render queue, and the card says so – only when you do that step in Show me or Build it yourself; View's finished
+sample has an empty queue.
 
 Where the lesson is, is read from the project: the first step it does not show done yet. So **Back** and **Ctrl+Z**
 move the lesson back too, and a project you saved half-way and open again shows the **Lesson** panel with **Show me** and

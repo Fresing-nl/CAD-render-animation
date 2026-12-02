@@ -278,7 +278,8 @@ _do_step(3)
 
 @step
 def s_trolley_another_way():
-    """The trolley's joint made without the button (as the list's + or a copy would): it counts."""
+    """The trolley's joint made without the button (as the list's + or a copy would) – first pointing UP, as a click on
+    the boom's top face gives (pilot row 1, task 0446): it does not count, the card says why."""
     from mathutils import Vector
     tour = mod("blender.tour")
     joints = mod("blender.joints")
@@ -286,6 +287,20 @@ def s_trolley_another_way():
     t = tour._ob(sc, "TROLLEY.ASM")
     joints.create(sc, "SLIDE", [t], t.matrix_world.translation.copy(), Vector((0, 0, 1)), base=tour._ob(sc, "BOOM.ASM"),
                   name="My trolley")
+    S["t_up"] = time.time()
+    return 1.5
+
+
+@step
+def s_trolley_up_refused():
+    st = les().state()
+    check("step 4: a trolley joint pointing up is not accepted (task 0446)", st["step"] == 3 and st["phase"] == "wait",
+          st)
+    check("step 4: the card says why", "along the boom" in les()._S["why"], les()._S["why"])
+    from mathutils import Vector
+    joints = mod("blender.joints")
+    j = bpy.context.scene.fresing.joints["My trolley"]
+    joints.set_axis(bpy.context.scene, j, joints.axis_world(j)[0], Vector((1, 0, 0)))    # Set axis: along the boom
     return 0.3
 
 
