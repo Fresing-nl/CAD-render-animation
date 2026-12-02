@@ -46,7 +46,7 @@ Hunt 10 rows **4**, 15, 16, 18, 11 and row 25's "Build replaced …" message (`t
 
 - [ ] Every point done, or a report line saying why not
 - [ ] Every visible change: tooltip, guide, function-list `changed=` stamp, tour stop / PC-check line where it fits
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report filled in with an **"Owner's check"** line (what he looks at on his PC)
 
 **Running beside it now (1 Dec 22:xx – one owner per file; replaces the older block below, which stays for its file
@@ -193,6 +193,12 @@ Guide pictures not made again (the changed rows show only with kept edits / whil
   `test_a_step_from_the_start_moved_later_carries_its_key`. Its other 2 failures: steps that overlap after a longer
   Duration (no time map: the edit keeps its frame; Build already warns "Two steps move … at the same time") and its own
   test order.
+
+**Runs:** one `[full run]` (46770720867, green, 171 min with ~6 tasks building) after merging main (0384's move);
+then the version claim waited ~3 h behind 0461, 0397, 0470 and 0434. Released as **0.2.315**: the run after the claim
+(46814720474, green, 32 min, 30 jobs) ran **full**, not as a catch-up – the precheck counts a newly added `changed=` on a
+function entry (`animation.graph_keys`) as a code change, not as a version stamp (only an existing `since=` /
+`changed=` value may change). Worth a small CI fix in `ci_groups.catchup_plan`. Then fast-forward to main (reuse run).
 
 **Open points / follow-up tasks:**
 - Two steps of one joint that overlap after a change: a hand-changed key keeps its frame (said: "Kept …", and the
