@@ -140,7 +140,9 @@ the child uses the same settings folder as the app, so its quit replaces Blender
 - 400 spheres (0.38 M triangles) by hand: 4.45 pictures/s, child 10 s, start to answer 16 s.
 - The full model was not run here (about an hour on this machine; 0415 measured 0.77–0.79 s per turned picture here).
 
-**GitHub runs:** see below.
+**Version:** 0.2.320 (2 Dec 2026).
+
+**GitHub runs:** 3 – lane runs while building, one `[full run]` green (run 46775394570, 279 min end to end: the queue was full), then after the claim (waited ~3.5 h behind tasks 0434, 0422, 0342, 0446, 0448) the merge of `main` + version: a hand-settled conflict in `tests/test_stress.py` (main's new `stress.sea` next to `stress.orbit`) made it run full – green (run 46838002443, 34 min). No red run.
 
 **Owner's check:** on your PC, **Fresing > Tools and checks > PC check… > Stress > Start**. After the import a second
 Fresing Render window opens, turns the model by itself for a few seconds and closes – leave it alone. In the text block,
