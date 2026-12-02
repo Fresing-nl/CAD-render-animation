@@ -81,12 +81,60 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 2 Dec 2026. Branch `claude/pensive-hypatia-k56umk` (the session's
+own branch; the brief's `task/0287-plain-steel-plate` was not made).
 
 **What changed:**
+1. **Plain steel plate – new look `steel_plate`** ("Steel plate, bare (rolled)", number 88 at the end, picker picture,
+   tags, description, rusts like bare steel): satin bare metal, a soft even grain (roughness blotches ~11 cm + a very
+   fine relief, both 3-D noise in the part's own space – no UVs, no tiles, no seam), **no tool marks**. Plain steel
+   names (Steel, Steel Mild, S235/S355, C45, St37/St52, 42CrMo4 – that one was not found at all before –, Iron,
+   Stahl, Staal) now map to it (`core/cad_materials.py`), and "Steel parts" (steel in the part's name) starts with it.
+   A cut plate (milling) still shows machined steel, its chips are steel.
+2. **Milled marks only where machined:** plain steel on a shaft / pin / spacer / collar / sleeve (type "rod"), a block
+   (BLOCK, KLEMBLOK …), or "machined" / "milled" / "gefräst" in the part or CAD name → new group **Machined steel
+   parts** (`steel_machined`). Turned / ground / polished names keep their looks. Bushings are their own type (bronze),
+   unchanged.
+3. **Row 20 – one weldment, one look:** in an assembly named as a weldment (WELDMENT, WELDED, Lasconstructie,
+   Schweißbaugruppe …) the generic shapes, tubes and gussets are sorted alike: by their CAD material (bare) or colour
+   (paint), never a shaft's or a zinc bracket's look for one of them. Painted steel keeps 0340's meaning. The `POST`
+   keyword stays a shaft *outside* weldments ("SENSOR POST", "POST 20X100" are turned rods – existing tests).
+4. **Row 24:** a part without a CAD colour in a part type whose other parts carry their CAD colour gets **"No CAD colour –
+   Welded frames & structures"** (any such type), only when the coloured twin is in the same sorting; the tour's names
+   ("Welded frames & structures #F9A800", `startswith("Welded frames")`) are unchanged – checked in the test.
+5. **Row 18:** paint groups keep "Colour #RRGGBB" (owner's answer 7). The picker's title now reads "for Colour #333333
+   (RAL 9004 Signal black)" (`colour_words.group_label`; a one-line change in `ui_material_picker.py`). Close colours
+   of one kind: **none to merge** – measured on the stress model (small, 56 groups) and the test mill (16): the closest
+   two groups of one kind are ΔE 5.1 apart (Electrical components #8C9199 RAL 7045 / #999EA8 RAL 7001 – two RAL
+   colours), above the app's "same paint" distance of 5. Left, because nothing is close.
+6. **Old projects:** a group keeps the look it has (tested: re-sorting a project whose "S355J2" group is machined steel
+   leaves it so). "Use the new Fresing looks" does not offer the plate look yet (open point).
+- PC-check line `looks.plain_steel` (MIN_LINES_FULL 184), function list `looks.materials` / `looks.rules` changed
+  stamps, guide (3 Looks: "Plain steel …"), `tools/plate_pictures.py` (the owner's pictures).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux):
+- Render cost (tools/look_costs.py, 64 samples, 256 px, best of 3): `steel_plate` 1.02 x plain paint, `steel_machined`
+  1.07 x the same run – the plate look is **0.95 x** machined steel.
+- New tests `tests/test_plain_steel.py` (50): **45 fail on today's main** (every row: names, look, machined split,
+  weldment pieces, row 24, row 18 words, the bare weldment import, the painted file, the crane lamp), all pass here.
+- Area tests: part types, import settings (+ independent), import options, materials / picker / pictures / tags, looks,
+  rule sets, faces, functions, compat fields, chips / machining core, rust – 2,291 passed (2 expected values updated in
+  `test_import_settings.py`, 1 in `test_part_types.py`, 4 CAD-name rows).
+- PC-check line `looks.plain_steel` OK (4.8 s, bpy module).
+- Test tour (`test_tour.py`), welds, model updates, lessons, machining, sections, weather looks, assets pack: 723 passed –
+  the tour's group names are unchanged.
+
+**Pictures for the owner's OK** (`tasks/img/`, invented boom 4 m box girder of 12 mm plates in bare "Steel, Mild" + a C45
+pin, import detail Normal, Outdoor sun light, 960 px):
+- `0287-boom-before-preview.png`, `0287-boom-after-preview.png` – the whole boom, Preview quality
+- `0287-boom-before-final.png`, `0287-boom-after-final.png` – the same, Final quality
+- `0287-boom-closeup-before.png`, `0287-boom-closeup-after.png` – the top plate from 1 m, Final
+- `0287-closeup-contrast.png` – a crop of the two close-ups with the contrast raised: left the milled arcs (swirls), right
+  the plate's soft grain
+- `0287-pin-machined.png` – the C45 pin: "Machined steel parts", still with its marks
 
 **Open points / follow-up tasks:**
+- "Use the new Fresing looks" (0359) could offer the plate look to old projects' plain-steel groups (Assets lane).
+- Weldment detection is by the parent assembly's name; a weldment named only by a drawing number is not found.
 
 **Owner's check:**
