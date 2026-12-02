@@ -284,6 +284,11 @@ def _close_camera(b: Build, centre, size: float, name: str, view: str = "ISO"):
     return _camera(b, view, name, points=pts)
 
 
+def _roots(scene):
+    from . import build
+    return build.model_roots(scene)
+
+
 def _points_of(root):
     """The corners of the shown parts of one model (world): a camera fitted to that model only (task 0368)."""
     import numpy as np
@@ -2062,7 +2067,7 @@ def avoid_motion(a) -> None:
     _joint_step(a, "Lift", 2.5, 1.5, 0.1, slide=True, label="Lift up 500 mm")
 
 
-@tour_set("flex_avoid", "A hose avoids a block, a route shaped by hand", "test_flex_avoid_a.step", added="0.2.225",
+@tour_set("flex_avoid", "Hose around a block", "test_flex_avoid_a.step", added="0.2.225",
           changed="0.2.225")
 def build_flex_avoid(b: Build):
     """Task 0298: the hose of the avoid model (a block in its way, a lift that goes down) with Avoid other parts on."""
@@ -2408,7 +2413,7 @@ def drawn_motion(a, cable_joint: str) -> None:
     blk.speed_mmin = 10.0
 
 
-@tour_set("flex_drawn", "Hoses, a chain and a cable drawn by clicking", "test_flex_hoses_a.step",
+@tour_set("flex_drawn", "Hoses drawn by clicking", "test_flex_hoses_a.step",
           "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.288")
 def build_flex_drawn(b: Build):
     from mathutils import Vector
@@ -2745,7 +2750,7 @@ def served_demo_cable(scene) -> str:
     return next(i.name for i in paths.items(scene) if i.part.get(build.PROP_NAME) == SERVED_CABLE)
 
 
-@tour_set("served", "Served cable look", "test_spool.step", added="0.2.116", changed="0.2.230")
+@tour_set("served", "Served cable", "test_spool.step", added="0.2.116", changed="0.2.230")
 def build_served(b: Build):
     sc = b.scene
     _look("PRODUCT")
@@ -3064,7 +3069,7 @@ def _check_swivel(scene):
 TRACKS_ANIM = "Tracks"
 
 
-@tour_set("tracks", "Tensioner tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.177")
+@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.177")
 def build_tracks(b: Build):
     from . import tracks
     sc = b.scene
@@ -3433,14 +3438,21 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.213")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.312")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
-    _camera(b, "ISO", "Tour view", points=_tall_view_points(sc))
+    # task 0434: the picture starts on the assembled unit (framed, not small at the bottom edge) and the camera
+    # flies out to the tall view while the parts go up
+    wide = _camera(b, "ISO", "Tour view", points=_tall_view_points(sc))
+    _camera(b, "ISO", "Tour start", points=_points_of(_ob(sc, SEQUENCE_UNIT)))
     shot = _shot(b, "Tour: assembly sequence")
     a = _animation(b, SEQUENCE_ANIM, shot.name)
-    sequence_steps(sc, a)
+    apart, _together = sequence_steps(sc, a)
+    follow = a.blocks.add()
+    follow.kind, follow.camera_mode, follow.camera = "CAMERA", "MOVE", wide
+    follow.start, follow.duration = 0.0, max(apart.duration, 1.0)
+    follow.name = "The camera follows the parts out"
 
 
 PRODUCT_ANIM = "Product video"
@@ -3589,7 +3601,7 @@ def check_back_to_cad(scene) -> str:
     return f"carriage {before * 1000:.0f} mm -> {mid * 1000:.0f} mm -> 0, gripper -> 0"
 
 
-@tour_set("sequenceframe", "Round a frame, back to CAD", "test_sequence_frame.step", added="0.2.102", changed="0.2.199")
+@tour_set("sequenceframe", "Round a frame and back", "test_sequence_frame.step", added="0.2.102", changed="0.2.199")
 def build_sequenceframe(b: Build):
     from . import states
     sc = b.scene
@@ -4180,7 +4192,7 @@ def build_coolant(b: Build):
     a.start_shot = _shot(b, "Tour: coolant").name
 
 
-@tour_set("liquid4", "Coolant liquid - 4th axis", "test_4axis.step", added="0.2.276", changed="0.2.303")
+@tour_set("liquid4", "Coolant liquid on a 4th axis", "test_4axis.step", added="0.2.276", changed="0.2.303")
 def build_liquid4(b: Build):
     """Task 0347: the coolant on the turning bar – pools in the pocket, runs round the bar onto the table, drips off
     when the bar turns."""
@@ -4197,7 +4209,7 @@ def build_liquid4(b: Build):
     a.start_shot = _shot(b, "Tour: coolant liquid on the 4th axis").name
 
 
-@tour_set("liquid5", "Coolant liquid - trunnion", "test_5axis.step", added="0.2.276", changed="0.2.303")
+@tour_set("liquid5", "Coolant liquid on a trunnion", "test_5axis.step", added="0.2.276", changed="0.2.303")
 def build_liquid5(b: Build):
     """Task 0347: the coolant on the trunnion – the tilted pockets fill, the cradle tilts and the pools spill to its
     low side, over the C table onto the cradle and the table."""
@@ -4301,7 +4313,7 @@ def _check_liquid(scene):
 LIQUID_LAB = ("pocket", "slot", "tilt", "tray", "slosh", "wall")
 
 
-@tour_set("liquid_lab", "Coolant liquid – six checks", added="0.2.276", changed="0.2.276")
+@tour_set("liquid_lab", "Coolant liquid checks", added="0.2.276", changed="0.2.276")
 def build_liquid_lab(b: Build):
     """Six small invented rigs, the coolant liquid worked out on each; one saved scene (camera) per check."""
     from mathutils import Vector
@@ -4565,7 +4577,16 @@ def build_weather(b: Build):
     weather.use_preset(sc, "NIGHT_SHIFT")
     s.weather.flood_strength = 4.0               # task 0233: at 400 px the picture was almost black
     _update()
+    # task 0434: the picture holds a mast and its light, not only the crane
+    import numpy as np
+    from mathutils import Vector
+    day = sc.camera
+    masts = [o for o in sc.objects if o.get("fr_weather") == "mast"]
+    if masts:
+        pts = [tuple(masts[0].matrix_world @ Vector(c)) for c in masts[0].bound_box]
+        _camera(b, "ISO", "Tour night", lens=28.0, points=np.vstack([_points_of(r) for r in _roots(sc)] + [np.array(pts)]))
     _shot(b, "@night")
+    sc.camera = day
     for stop_id, preset in WEATHER_PRESET_STOPS:            # task 0299
         weather.use_preset(sc, preset)
         _update()
@@ -4818,7 +4839,7 @@ def _check_mesh(scene):
     return f"ring Ø{dia:.1f} mm, axis {off:.2f}° off vertical"
 
 
-@tour_set("import", "Import again and Up axis", "test_crane_a.step", added="0.2.218", changed="0.2.218")
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.218")
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
     copy, nothing read), moved aside and turned to Y up on its line – it lies on its side, as a Y-up file would."""
@@ -4984,7 +5005,7 @@ def _skid_load(b: Build):
     return ld
 
 
-@tour_set("lifting", "Lifting plan – crane, load, hook and rigging", "test_loads.step", added="0.2.156",
+@tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
           changed="0.2.309")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
@@ -5166,7 +5187,7 @@ def _lift_spreader(scene) -> None:
     _hang_one(scene, "Container")
 
 
-@tour_set("crane_setup", "Set up a crane – the KB-20 from its bare STEP", "lifting/KB-20/KB-20.step",
+@tour_set("crane_setup", "Set up a crane from a STEP", "lifting/KB-20/KB-20.step",
           added="0.2.161", changed="0.2.301")
 def build_crane_setup(b: Build):
     """Task 0203: the built-in KB-20's bare STEP rigged through Set up a crane's own buttons, by names (the steps of
@@ -5209,7 +5230,7 @@ def _check_crane_setup(scene):
     red = [p.text for p in cs.problems if p.severity == "red"]
     _check(not red, "Check: " + "; ".join(red[:2]))
     return f"{len(js)} joints with {len(roles)} roles, hook point set, Check: nothing wrong"
-@tour_set("lifting_make", "Lifting plan – a crane made from numbers", "test_loads.step", added="0.2.159",
+@tour_set("lifting_make", "Lifting plan, crane from numbers", "test_loads.step", added="0.2.159",
           changed="0.2.301")
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
