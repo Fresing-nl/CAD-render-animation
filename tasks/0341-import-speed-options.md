@@ -93,7 +93,9 @@ and 0345 is in that module's docstring):
   0340 paint layer, groups and their counts); each member's group becomes its face set's group;
 - material slots: one per GROUP (`merged.assign_all`, a FACE attribute `fr_set` keeps each polygon's set) – a slot is
   a draw call, one per part would cost what the objects did;
-- weld-named parts inside stay objects of their own (Welds off can still leave them out);
+- weld-named parts inside, and the other parts of their weldment, stay objects of their own (Welds lists and leaves
+  them out as without merging; the review found 9 welds instead of 6 otherwise);
+- a mirrored placement keeps its faces turned out (the triangles are reversed), normals by the inverse transpose;
 - model update: a merged object pairs as one part; with the switch the other way it pairs with its sub-assembly
   (`reimport._merged_pairs`), and the report says "N parts now inside M objects" / "came out" instead of listing
   them missing / new.
@@ -103,9 +105,10 @@ and 0345 is in that module's docstring):
    surface sampled into a grid (320 cells along the longest side, at most 12 M cells), the outside air flooded from
    the border along whole lines of empty cells; a part none of whose cells lies within 2 cells of outside air is a
    *candidate* (`tree.json` `hidden_candidates`);
-2. the app (`blender/hidden_check.py`, main thread, before the build): one BVH of every placed triangle; from up to 60
-   points on each candidate, 64 directions turned at random per point: a candidate one "fat ray" (5 parallel rays
-   2 mm or 1/4000 of the model apart) leaves the model through is kept. The result goes into `tree.json`
+2. the app (`blender/hidden_check.py`, main thread, before the build): one BVH of every placed triangle; from points
+   spread over each candidate's whole surface (a sixteenth of its size apart, at most 1,500), 64 directions turned at
+   random per point: a candidate one "fat ray" (5 parallel rays 2 mm or 1/4000 of the model apart; a side ray that
+   starts behind the candidate's own slanted face goes on through it) leaves the model through is kept. The result goes into `tree.json`
    (`left_out` reason "hidden", `hidden_checked`), so Import again reuses it; `build.without_hidden` skips them.
    Why two steps: the grid alone closes gaps narrower than its cells (on the stress model, cells of 15 cm: thin rays
    reached 61 of 230 candidates, most through the 1 mm clearance round bolt shanks; fat rays 10 – M20 bolts and nuts

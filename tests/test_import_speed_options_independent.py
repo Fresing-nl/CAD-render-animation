@@ -660,3 +660,42 @@ def test_the_window_choices_reach_the_stored_settings():
     assert IO.merge_of(out) == IO.MAX_LEVEL
     saved = IO.clean_saved(out)
     assert saved["merge"] and saved["merge_level"] == IO.MAX_LEVEL and saved["hidden"]
+
+
+# -- the stored import and the switch ----------------------------------------------------------------------------------
+
+def test_the_switch_off_after_on_brings_every_part_in_a_new_import_and_on_again_leaves_them_out():
+    n_on = len(parts(imported(SEQ, hidden=True)))
+    n_off = len(parts(imported(SEQ)))
+    assert n_off == n_on + 3
+    assert len(parts(imported(SEQ, hidden=True))) == n_on
+    assert len(parts(imported(SEQ, merge=True))) == n_off - 12 + 1
+
+
+# -- weld bodies inside a merged sub-assembly ------------------------------------------------------------------------
+
+WELDMENT = os.path.join(HERE, "data", "test_weldment_cad_inventor.step")
+
+
+def _welds(sc):
+    return sorted((o for o in sc.objects if o.name.startswith("Weld ") and not o.name.endswith("heat")),
+                  key=lambda o: o.name)
+
+
+def test_weld_beads_inside_a_merged_sub_assembly_make_the_same_welds(tmp_path):
+    """The beads of a weldment inside a merged sub-assembly make the same welds as in a plain import: 6, same
+    triangles. (Found: 9 – a bead round the tube came apart in 4 welds of 31 mm where the plain import has one of
+    180 mm; fixed: a weldment's parts stay parts.)"""
+    src = crafted(plain_cache(WELDMENT), tmp_path / "weld", _wrap_in_sub_assembly)
+    plain = built_from(src)
+    w_plain = _welds(plain)
+    tris, n_plain = sum(len(o.data.polygons) for o in w_plain), len(w_plain)
+    sc = built_from(src, merge=True, merge_level=1)
+    # the fix (worker): a weldment's parts stay parts of their own next to its weld body, so the finder sees what a
+    # plain import gives it; here the whole sub-assembly is that weldment, so nothing of it is merged
+    assert not merged_objs(sc)
+    assert any(o.get(build.PROP_NAME) == "Welds" for o in sc.objects)
+    w = _welds(sc)
+    assert sum(len(o.data.polygons) for o in w) == tris
+    assert n_plain == 6
+    assert len(w) == n_plain, [o.name for o in w]

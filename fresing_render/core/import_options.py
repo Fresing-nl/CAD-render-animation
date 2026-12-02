@@ -621,17 +621,24 @@ def merge_estimate(rows: list, parts: int, level: int, ticked=None) -> tuple:
     row (an unticked one is left out with what is in it)."""
     level = merge_level(level)
     out = [False] * len(rows)
+    top = [-1] * len(rows)                         # the row at ``level`` each row is in (-1: none)
     n_subs = in_subs = left = 0
+    merged_rows = []
     for i, row in enumerate(rows):
         parent = row[4]
-        gone = (0 <= parent < len(rows) and out[parent]) or (ticked is not None and i < len(ticked)
-                                                             and not ticked[i])
+        has_parent = 0 <= parent < len(rows)
+        top[i] = top[parent] if has_parent and top[parent] >= 0 else -1
+        gone = (has_parent and out[parent]) or (ticked is not None and i < len(ticked) and not ticked[i])
         out[i] = gone
         if gone:
-            if not (0 <= parent < len(rows) and out[parent]):
+            if not (has_parent and out[parent]):
                 left += int(row[3])
+                if top[i] >= 0:
+                    in_subs -= int(row[3])         # left out of a merged one: not in it (review of 0341)
             continue
         if int(row[2]) == level - 1 and int(row[3]) > 0:
+            top[i] = i
+            merged_rows.append(i)
             n_subs += 1
             in_subs += int(row[3])
     kept = max(0, int(parts) - left)

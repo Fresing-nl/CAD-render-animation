@@ -454,8 +454,8 @@ class _Arrays:
 class MergePlan:
     """Which nodes a merged build puts together. ``owner[i]``: the merged sub-assembly node ``i`` is in (-1: none; a
     merged sub-assembly is its own owner); ``members``: {merged node: [its part nodes, in file order]}; ``rel[i]``: the
-    matrix of node ``i`` in its merged sub-assembly's coordinates; ``kept``: weld bodies inside a merged sub-assembly,
-    kept as parts of their own (Welds can still list or leave them out)."""
+    matrix of node ``i`` in its merged sub-assembly's coordinates; ``kept``: weld bodies inside a merged sub-assembly
+    and the parts of their weldment, kept as parts of their own (Welds lists or leaves them out as without merging)."""
 
     def __init__(self, n: int):
         self.owner = [-1] * n
@@ -491,6 +491,12 @@ def merge_plan(nodes: list, level: int, n_roots: int) -> MergePlan | None:
                 plan.kept.add(i)
             elif n.get("mesh", -1) is not None and n.get("mesh", -1) >= 0:
                 plan.members[plan.owner[i]].append(i)
+    weldments = {nodes[k]["parent"] for k in plan.kept}            # a weldment's parts stay parts too: the welds
+    for r, mem in plan.members.items():                            # from the CAD file are found between them
+        keep = [k for k in mem if nodes[k]["parent"] in weldments]
+        if keep:
+            plan.kept.update(keep)
+            plan.members[r] = [k for k in mem if k not in set(keep)]
     for r in [r for r, mem in plan.members.items() if not mem]:     # nothing to put together: stays an assembly
         del plan.members[r]
         for i, o in enumerate(plan.owner):
@@ -542,9 +548,11 @@ def _merged_mesh(name: str, members: list, meshes_meta: list, arrays) -> bpy.typ
         tri = np.asarray(arrays[f"t{mid}"], dtype=np.int64)
         R, t = rel[:3, :3], rel[:3, 3]
         pos_all.append(pos @ R.T + t)
-        nn = nrm @ R.T
+        nn = nrm @ np.linalg.inv(R)                   # normals: the inverse transpose (any scale)
         nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-12)[:, None]
         nrm_all.append(nn)
+        if np.linalg.det(R) < 0:                      # a mirrored placement: the faces keep pointing out
+            tri = tri[:, ::-1]
         tri_all.append(tri + v_off)
         starts = np.asarray(arrays[f"f{mid}"], dtype=np.int64) if f"f{mid}" in arrays else np.array([0, len(tri)])
         if len(starts) < 2 or starts[-1] != len(tri):

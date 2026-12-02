@@ -5,7 +5,8 @@ The STEP reader lists *candidates* (``core/hidden_inside.py``: no outside air re
 each candidate is checked here before it is left out: from points on its surface, rays go out in many directions
 against every triangle of the model (Blender's BVH tree, on the main thread). A candidate one view reaches is kept.
 
-A *view* is a fat ray: the ray and four rays beside it (``width`` apart: 2 mm, or 1/4000 of the model's size when that
+The points are spread over the candidate's whole surface (``surface_points``: a sixteenth of its size apart). A
+*view* is a fat ray: the ray and four rays beside it (``width`` apart: 2 mm, or 1/4000 of the model's size when that
 is more – 9 mm on the topside) all leave the model without touching a triangle. A bolt seen only along its own axis
 through the 1 mm clearance round its shank is not "seen"; a gap of a centimetre or so is. Each point tries
 ``DIRECTIONS`` directions turned at random (the same turn every time for the same part), so the parts' points together
@@ -26,7 +27,7 @@ import numpy as np
 
 CHECKED = "hidden_checked"
 DIRECTIONS = 64
-POINTS = 60                       # points on a candidate's surface (its corners and triangle middles, thinned)
+MAX_POINTS = 1500                 # points on a candidate's surface, spread over all of it (``surface_points``)
 MIN_WIDTH = 0.002                 # m: a view is at least this wide
 WIDTH_SHARE = 1.0 / 4000.0        # … or this share of the model's size
 TRIANGLE_BUDGET = 25_000_000      # placed triangles: a bigger model keeps every part (the tree would not fit)
@@ -74,12 +75,40 @@ def _write(cache_dir: str, info: dict) -> None:
     os.replace(tmp, path)
 
 
-def visible(bvh, points: np.ndarray, width: float, seed: int, directions: int = DIRECTIONS) -> bool:
-    """Does a view reach any of ``points`` (fat rays, see the module's text)? The rays are worked out in NumPy and
-    handed to the tree as plain tuples (a ``Vector`` per ray cost more than the ray)."""
+def surface_points(w: np.ndarray, t: np.ndarray, width: float) -> np.ndarray:
+    """Points spread over a part's whole surface (review of task 0341: corners and triangle middles alone never looked
+    from the middle of a big face, and a panel seen through a window was left out): no further apart than a sixteenth
+    of the part's size, never closer than 4 view widths; at most ``MAX_POINTS`` (spread evenly)."""
+    from ..core.hidden_inside import _mesh_samples
+    size = float(np.max(w.max(axis=0) - w.min(axis=0))) if len(w) else 0.0
+    step = max(size / 16.0, 4.0 * width)
+    pts = _mesh_samples(w, t, step)
+    if len(pts) > MAX_POINTS:
+        pts = pts[np.linspace(0, len(pts) - 1, MAX_POINTS).astype(np.int64)]
+    return pts
+
+
+def visible(bvh, points: np.ndarray, width: float, seed: int, directions: int = DIRECTIONS, own=(0, 0)) -> bool:
+    """Does a view reach any of ``points`` (fat rays, see the module's text)? ``own``: the candidate's own triangles
+    (first, end) – a side ray that starts beside a slanted face may start behind it and hit the part itself: it goes
+    on through the part (review of task 0341). The rays are worked out in NumPy and handed to the tree as plain
+    tuples (a ``Vector`` per ray cost more than the ray)."""
     rng = np.random.default_rng(seed)
     base = _directions(directions)
     cast = bvh.ray_cast
+    first, end = own
+
+    def clear(o, d) -> bool:
+        for _ in range(8):
+            hit = cast(o, d)
+            if hit[0] is None:
+                return True
+            if not first <= hit[2] < end:
+                return False
+            p = hit[0]
+            o = (p[0] + d[0] * 1e-4, p[1] + d[1] * 1e-4, p[2] + d[2] * 1e-4)
+        return False
+
     for p in points:
         dirs = base @ _turn(rng).T
         origins = (p + dirs * 2e-4).tolist()
@@ -88,7 +117,7 @@ def visible(bvh, points: np.ndarray, width: float, seed: int, directions: int = 
             if cast(o, d)[0] is not None:
                 continue
             u, v = _sides(np.array([d]))[0] * width
-            if all(cast((o[0] + e[0], o[1] + e[1], o[2] + e[2]), d)[0] is None for e in (u, -u, v, -v)):
+            if all(clear((o[0] + e[0], o[1] + e[1], o[2] + e[2]), d) for e in (u, -u, v, -v)):
                 return True
     return False
 
@@ -140,7 +169,7 @@ def _check(cache_dir: str, info: dict, cands: set, progress=None) -> tuple:
     world = _world(nodes)
     arrays = np.load(os.path.join(cache_dir, "meshes.npz"))
     verts, tris, mine = [], [], {}
-    off = 0
+    off = t_off = 0
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
     with arrays:
         names = set(arrays.files)
@@ -157,10 +186,8 @@ def _check(cache_dir: str, info: dict, cands: set, progress=None) -> tuple:
             tris.append(t + off)
             off += len(w)
             if n["uid"] in cands and len(t):
-                cen = w[t].mean(axis=1)
-                k = max(1, POINTS // 2)
-                pts = np.concatenate([w[:: max(1, len(w) // k)], cen[:: max(1, len(cen) // k)]])
-                mine[n["uid"]] = (n.get("name", ""), pts)
+                mine[n["uid"]] = (n.get("name", ""), (w, t), (t_off, t_off + len(t)))
+            t_off += len(t)
     if not verts or not mine:
         return [], ""
     if progress:
@@ -170,8 +197,9 @@ def _check(cache_dir: str, info: dict, cands: set, progress=None) -> tuple:
     width = max(MIN_WIDTH, float(np.max(hi - lo)) * WIDTH_SHARE)
     hidden = []
     for uid in sorted(mine):
-        name, pts = mine[uid]
-        if not visible(bvh, pts, width, zlib.crc32(uid.encode("utf-8"))):
+        name, (w, t), own = mine[uid]
+        pts = surface_points(w, t, width)
+        if not visible(bvh, pts, width, zlib.crc32(uid.encode("utf-8")), own=own):
             hidden.append((uid, name))
     return hidden, ""
 
