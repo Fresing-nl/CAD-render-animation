@@ -143,6 +143,11 @@ class FRESING_OT_person_add(_ClickTool, bpy.types.Operator):
         n = len(people.people(scene)) + 1
         ob = people.add_person(scene, tuple(self.location) if self.at else None, f"Person {n}")
         ob.fresing_person.look = (n - 1) % 4
+        from . import props_place               # task 0362 (0455 row 12): in the picture – the shot moves, not her
+        if not self.at:
+            props_place.place(scene, ob)
+        else:
+            props_place.frame_in(scene, [ob])
         _select(context, ob)
         people.forget()
         self.report({"INFO"}, f"Added '{ob.name}': now draw its path and add what it does")

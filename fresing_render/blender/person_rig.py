@@ -21,6 +21,12 @@ API (figure space and poses: ``core/person_rig.py``)::
     person_rig.remove(ob)                          # back to a still figure in its panel pose
 
 The keys use ``animation._channelbag`` (tagged ``fr_anim``): Clear keys drops them like every other Build key.
+
+**The Fresing assets pack (task 0362):** ``ensure`` asks the pack for a figure of the person's outfit
+(``person:<OUTFIT>``, ``assets_scene.person_figure``) – only one on the rig contract: the 17 bones of ``core/
+person_rig`` with their parents, a vertex group per bone, Basis + the 6 finger shape keys, 1.7835 m tall on z = 0.
+Such a figure's mesh (scaled to the person's height, weights and shape keys with it) replaces the code mesh; the
+app's own armature, modifier and drivers stay the same. Any other answer: today's mesh.
 """
 
 from __future__ import annotations
@@ -181,14 +187,16 @@ def _weights(ob, settings: dict) -> None:
             vg.add([int(i) for i in sel], float(v), "REPLACE")
 
 
-def _shape_keys(ob, settings: dict, arm) -> None:
-    _m, _l, _mats, _W, verts, keys = _arrays(settings)
+def _shape_keys(ob, settings: dict, arm, shapes: bool = True) -> None:
+    """The hand shape keys and their drivers; ``shapes`` False = a pack figure's mesh brought its own key shapes."""
+    keys = _arrays(settings)[5] if shapes else {}
     me = ob.data
     if me.shape_keys is None:
         ob.shape_key_add(name="Basis", from_mix=False)
     for name in FINGER_KEYS:
         kb = me.shape_keys.key_blocks.get(name) or ob.shape_key_add(name=name, from_mix=False)
-        kb.data.foreach_set("co", keys[name].astype(np.float32).ravel())
+        if shapes:
+            kb.data.foreach_set("co", keys[name].astype(np.float32).ravel())
         kb.slider_min, kb.slider_max = 0.0, 1.0
         prop = "fr_" + name
         if prop not in arm:
@@ -260,9 +268,14 @@ def _bones(arm, fig: core.Figure) -> None:
         pb.rotation_mode = "QUATERNION"
 
 
+def _signature(settings: dict, pack) -> str:
+    sig = repr(sorted((k, v) for k, v in settings.items() if k != "pose"))
+    return sig + (" " + str(pack.get("fr_pack_src", "")) if pack is not None else "")
+
+
 def ensure(ob, rebuild: bool = False):
     """Give a person prop its rig (or make it again after its height or clothes changed). Returns the armature."""
-    from . import props_scale
+    from . import assets_scene, props_scale
     from . import surroundings as sur
     if ob is None or ob.get(sur.PROP_TAG) != "PERSON":
         raise ValueError("not a person")
@@ -271,11 +284,16 @@ def ensure(ob, rebuild: bool = False):
         return arm
     settings = props_scale.person_settings(ob)
     fig = _figure(settings["height"])
+    pack = assets_scene.person_figure(None, settings["outfit"])
     old = ob.data
     name = old.name if old is not None else ob.name
     if old is not None:
         old.name = name + " (old)"
-    ob.data = make_mesh(name, settings)
+    if pack is not None:                        # task 0362: the pack's figure on the rig contract
+        ob.data = assets_scene.person_mesh(pack, name, settings["height"])
+        ob.data["fr_rest_pose"] = core.REST_POSE
+    else:
+        ob.data = make_mesh(name, settings)
     if old is not None and old.users == 0:
         bpy.data.meshes.remove(old)
     if arm is None:
@@ -292,8 +310,9 @@ def ensure(ob, rebuild: bool = False):
         arm.hide_render = True
         arm.hide_select = True
     _bones(arm, fig)
-    _weights(ob, settings)
-    _shape_keys(ob, settings, arm)
+    if pack is None:
+        _weights(ob, settings)                  # (a pack figure's weights came with its mesh)
+    _shape_keys(ob, settings, arm, shapes=pack is None)
     mod = ob.modifiers.get(MOD)
     if mod is None:
         mod = ob.modifiers.new(MOD, "ARMATURE")
@@ -306,8 +325,7 @@ def ensure(ob, rebuild: bool = False):
         ob.modifiers.move(i, 0)
     ob[RIGGED] = 1
     ob["fr_rig_ver"] = VERSION
-    ob.data["fr_rig_sig"] = repr(sorted((k, v) for k, v in settings.items() if k != "pose"))
-    ob[props_scale.VER_KEY] = props_scale.VERSION
+    ob.data["fr_rig_sig"] = _signature(settings, pack)
     arm.hide_viewport = True                    # the bones are not shown; the mesh still follows them
     set_pose(ob, fig.from_angles(settings["pose"]))
     return arm
@@ -335,10 +353,11 @@ def remove(ob) -> None:
 def rebuild(ob) -> None:
     """After a setting of a rigged person changed: the pose alone is set on the bones; height and clothes make the
     mesh and the bones again."""
-    from . import props_scale
+    from . import assets_scene, props_scale
     settings = props_scale.person_settings(ob)
     me = ob.data
-    sig = repr(sorted((k, v) for k, v in settings.items() if k != "pose"))
+    pack = assets_scene.person_figure(None, settings["outfit"])
+    sig = _signature(settings, pack)
     if me is not None and me.get("fr_rig_sig") == sig and rig_of(ob) is not None:
         set_pose(ob, figure(ob).from_angles(settings["pose"]))
         return

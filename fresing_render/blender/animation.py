@@ -1354,6 +1354,8 @@ def bake(scene, anim) -> dict:
 
 def _bake(scene, anim) -> dict:
     s = scene.fresing
+    from . import people
+    people.keep_moved(scene)             # a built person moved by hand keeps the move (0455 row 12, task 0362)
     # Build reads everything at the animation's first frame, whatever frame is shown (task 0138): let go and the
     # clock (vessel motion, a seabed that sails) follow the frame even after Clear keys. Build ends there anyway.
     if scene.frame_current != 1 or scene.frame_subframe:

@@ -99,6 +99,45 @@ def _keep_home(ob) -> None:
         ob[HOME] = [ob.location.x, ob.location.y, ob.location.z, ob.rotation_euler.z]
 
 
+def _keyed_at(ob, frame: float):
+    """(x, y, z, turn about z) the Build's keys put ``ob`` at ``frame``; None when it has no such keys."""
+    from bpy_extras import anim_utils
+    ad = ob.animation_data
+    act = ad.action if ad is not None else None
+    if act is None or ad.action_slot is None:
+        return None
+    cb = anim_utils.action_get_channelbag_for_slot(act, ad.action_slot)
+    if cb is None:
+        return None
+    out = []
+    for path, i in (("location", 0), ("location", 1), ("location", 2), ("rotation_euler", 2)):
+        fc = cb.fcurves.find(path, index=i)
+        out.append(fc.evaluate(frame) if fc is not None else None)
+    return None if any(v is None for v in out[:3]) else tuple(out)
+
+
+def keep_moved(scene) -> int:
+    """0455 row 12 / 26: a built person (or item) the user moved by hand (G, the gizmo) keeps that move – Build takes
+    it as a new start instead of putting it back where the last Build had it. Called at the start of Build, before
+    the frame is set. Returns how many moved."""
+    n = 0
+    f = scene.frame_current + scene.frame_subframe
+    for ob in people(scene) + items(scene):
+        h = ob.get(HOME)
+        if h is None or len(h) != 4:
+            continue
+        keyed = _keyed_at(ob, f)
+        if keyed is None:
+            continue
+        d = [ob.location.x - keyed[0], ob.location.y - keyed[1], ob.location.z - keyed[2]]
+        turn = (ob.rotation_euler.z - keyed[3]) if keyed[3] is not None and ob.rotation_mode == "XYZ" else 0.0
+        if max(abs(v) for v in d) < 1e-3 and abs(turn) < 1e-3:
+            continue
+        ob[HOME] = [h[0] + d[0], h[1] + d[1], h[2] + d[2], h[3] + turn]
+        n += 1
+    return n
+
+
 def _back_home(ob) -> None:
     h = ob.get(HOME)
     if h is None:
@@ -239,6 +278,12 @@ _ITEM_LOOKS = {   # key: (sRGB colour, roughness, metallic)
 
 
 def material(key: str) -> bpy.types.Material:
+    """An item's / person's material by key: the pack's with the same key (``fr_env``) among the project's pack people
+    and props (task 0362), else today's."""
+    from . import assets_scene
+    pack = assets_scene.keyed_material(None, key, ("person", "prop"))
+    if pack is not None:
+        return pack
     if key not in _ITEM_LOOKS:
         from . import props_scale
         return props_scale.material(key)
@@ -870,10 +915,13 @@ def _draw_paths():
 @persistent
 def _on_load(_dummy=None):
     forget()
+    from . import assets_scene
+    assets_scene.forget()
 
 
 def register() -> None:
-    from . import clash
+    from . import assets_scene, clash
+    assets_scene.register()              # task 0362: props, people and surroundings ask the assets pack
     if _clash_hook not in clash.HOOKS:
         clash.HOOKS.append(_clash_hook)
     if _on_load not in bpy.app.handlers.load_post:
@@ -886,7 +934,8 @@ def register() -> None:
 
 
 def unregister() -> None:
-    from . import clash
+    from . import assets_scene, clash
+    assets_scene.unregister()
     while _clash_hook in clash.HOOKS:
         clash.HOOKS.remove(_clash_hook)
     while _on_load in bpy.app.handlers.load_post:

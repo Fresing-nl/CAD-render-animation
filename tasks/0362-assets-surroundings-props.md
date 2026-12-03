@@ -85,18 +85,118 @@ lane), CLAUDE.md section 6 (assets pack rules, old projects); `tasks/0440-ai-use
   `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`, `CLAUDE.md`, the version files at merge time.
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL`: if another task raised it first, add one more.
 
+## Design (worker, 4 Dec – the plan this branch follows)
+
+**One new module** `blender/assets_scene.py` (mine) holds what the three areas share, so `surroundings.py` gets only
+small calls: the contract checks, the "keyed material" look-up and the kind hooks for 0355's engine.
+
+- **Materials by key** (point 1). 0355 has no kind for single surroundings materials: they come **inside** an
+  environment / prop / person item, keyed by `fr_env` (0344 2.3, the test pack's FACTORY does this).
+  `assets_scene.keyed_material(scene, key, kinds, of=None)` = a pack material in the project's own copies whose
+  `fr_env` is `key` (never brings anything; one cached map per file state). `surroundings.material(key, scene=, kind=)`
+  asks it for the environment being built (`of="environment:<kind>"`), `props_scale.material(key)` and
+  `people.material(key)` for `prop` / `person` copies. "code" or nothing → today's `FR_env` / `FR_prop` material, bit
+  for bit. A pack material is used as it is: no `fr_env_version` / `fr_prop_mat` written on it.
+- **Props** (point 3): `props_scale.make_mesh(kind, …)` asks `assets_scene.prop_mesh(scene, kind)` →
+  `assets.get(scene, "prop:<kind>")`; the object passes `check_prop` (a mesh, FACE `fr_lod` 1 and 2, lowest point
+  z = 0 ± 1 mm, origin inside the footprint, largest size 0.5 … 2 x the code prop's = metres) → its mesh is used by every
+  placed prop of that kind (the brought object kept with a fake user, so the copy is saved); else today's mesh and ONE
+  log line per id + version. Kind hook `prop`: `swap` = the placed props take the new mesh.
+- **People** (point 4): `person_rig.ensure` asks `assets_scene.person_figure(scene, outfit)` →
+  `assets.get(scene, "person:<OUTFIT>")`; `check_person` = 17 bones with today's names and parents (an armature in
+  the item), a vertex group per bone, Basis + the 6 finger shape keys, height 1.7835 m ± 2 %, feet at z = 0. Passes →
+  a copy of its mesh scaled to the person's height (shape keys too) replaces the code mesh; the app's own armature and
+  drivers stay; the code weights / key shapes are not written. No new looks.
+- **Environments** (point 2, after 0402): `core/surroundings.Layout.modules` = the code layout's modules (key, role,
+  spot, turn, size, how it is sized: `tile` floors, `place` furniture, the shapes it made). `_build` asks
+  `assets_scene.environment(scene, kind)`; for each module whose key a pack object's `fr_module` names, the code
+  shapes are dropped and the pack module is put there (`place`: at its real size, scaled down only to fit the code
+  module's footprint; `tile`: the tile repeated over the code module's area as one mesh). Kind hook `environment`:
+  `swap` = remap + the surroundings built again (0355's open point).
+- **Stamps** (point 5): `fr_prop_ver` is no longer written (`surroundings.add_prop`, `props_scale.rebuild`,
+  `person_rig.ensure`); `VER_KEY` / `VERSION` stay as names for old files.
+- **Row 0440-9 / 0455-12** (point 6): new `blender/props_place.py` – `spot(scene, kind)` beside the model on the
+  camera's side, turned to face the camera; `frame_in(scene, obs)` fits the camera again (its direction kept) when a
+  prop is not inside the picture. Used by the Add prop / Add person buttons (scripts keep `add_prop` as today unless
+  they ask). `cameras._points` counts visible props (Fit).
+- **Row 0455-26**: Build keeps a moved person's new start (`people.keep_moved`, called first in `animation._bake`);
+  Tab / Return leave Edit points like Done (`lock.FRESING_OT_blender_key`, a Curve keymap).
+- **Test pack** (`pccheck/assets_test_pack.py`): + `person:WORKSHOP` (a rigged figure on the contract) and a FACTORY
+  swatch keyed `wall_panel` – so every point is tested with the pack.
+
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 4 Dec 2026 (Amsterdam), branch `claude/laughing-curie-f3o8hn`.
 
 **What changed:**
+- New `blender/assets_scene.py`: the props, people and surroundings side of 0355's interface. Asks `assets.get` per
+  item; any fault or "code" → today's code. Contract checks: `check_prop` (one mesh, FACE `fr_lod` 1 + 2, on the floor,
+  origin in its footprint, real size 0.5–2 x the code prop), `check_person` (17 bones, their parents, a vertex group per
+  bone, the 6 finger shape keys, feet on z = 0, top at REST_HEIGHT ± 2 %), environment modules (on their origin). A
+  broken item falls back with **one** log line per item / version / reason. Registers the update hooks for the kinds
+  prop / person / environment (`swap`, `code_changes`, `code_apply`), so **Use the new Fresing looks** lists them and a
+  newer pack swaps them; nothing happens by itself.
+- **Point 1 – materials by key:** `surroundings.material(key, of=)`, `props_scale.material(key)`, `people.material(key)`
+  take the pack material whose `fr_env` is that key – only inside the project's own copy of a pack item (a pack hall's
+  walls, a pack prop / figure); everywhere else today's `FR_env <key>`. 0355 has no separate "env material" kind, so the
+  key lives on the materials inside the items (0344 2.3). Stamps are 0355's `fr_asset`; the meshes made from a pack item
+  carry `fr_pack_src` ("id@version"), the surroundings root `fr_env_pack` (both "stamp" in `fields.json`).
+- **Point 2 – environment modules:** `core/surroundings.Layout.modules` records the code modules where they stand (the
+  hall floor – tiled; the factory's benches – placed); `surroundings._build` leaves those code shapes out when the pack
+  environment has a module of the same key and puts the pack module there (mesh shared, tiles by two Array modifiers,
+  stretched a little so they fill the code floor exactly). Sizes come from the code layout as before.
+- **Point 3 – props** through `props_scale.make_mesh` (pack mesh shared by every placed copy; the pack item kept in the
+  project with a fake user; `rebuild` never renames or removes a shared pack mesh).
+- **Point 4 – people:** a pack figure is used only when it keeps the rig contract; it is copied and scaled to the
+  person's height (shape keys too), the app's own rig and poses drive it. No new looks.
+- **Point 5:** `fr_prop_ver` is no longer written (`surroundings.add_prop`, `person_rig.ensure`); `VER_KEY` / `VERSION`
+  stay as names.
+- **Point 6:** new `blender/props_place.py` – **Add prop** puts the prop beside the model on the active camera's side
+  (camera's right, else left; further out when another prop stands there), facing the camera, and when it is not whole
+  in the picture the camera moves back along its own direction (`cameras.fit` with the model + the prop – the shot is
+  scaled, never the person). **Add person**: the same without a click, and the camera check after a click. Without a
+  camera: today's row. `cameras.frame_points` (Fit model in frame, a new camera) counts the props that are shown.
+  0455 row 26: Build keeps a person moved by hand (`people.keep_moved`, first thing in `animation._bake`: the move from
+  the keyed place goes into the person's start); **Tab** in Edit points leaves it like **Done editing** (the swallowed
+  key in `lock.FRESING_OT_blender_key`); Done editing was already there.
+- Test pack (`pccheck/assets_test_pack.py`): a red wall swatch keyed `wall_panel` in FACTORY and a figure
+  `person:WORKSHOP` on the rig contract (a box per bone, weights, the 6 keys).
+- Guide: Fresing assets pack (surroundings, props, people from the pack), Props for scale (where it stands, Fit),
+  People (Tab, moving the start).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- `tests/test_assets_scene.py` (new, 19 tests): without the pack everything is today's and nothing is stamped; a project
+  made before the pack stays as it is with the pack there (and `assets.changes` lists `prop:PALLET` and
+  `environment:FACTORY`); pack prop / person / hall / keyed wall; a broken prop falls back with one line; five broken
+  person rigs refused; a pack project complete on a client (saved project opened alone, pack hidden) and again in the
+  app without a pack; a code project renders the same with the pack beside it (pixel for pixel); the person beside a
+  0.3 m and a 3 m product, facing the camera, whole in the frame, not in the first person; Fit counts shown props only;
+  no camera → today's spot; Build keeps a moved person, Tab leaves Edit points.
+- Neighbours, all green: test_props_scale, test_assets_test_pack / _check / _bring / _keep / _light / _use / _view /
+  _small, test_old_cleanup_a, test_people, test_people_blender_independent, test_studio_cameras,
+  test_client_view_lock3, test_surroundings, test_tc_person_blender (+ independent), test_weather_look (397 tests).
+- **Halls' render time** (FACTORY, Detailed, 2 m model, 320 x 180, 16 samples, CPU, best of 3): `main` 1.203 s, this
+  branch without a pack 1.200 s, with the test pack 1.198 s. The picture without a pack is the same as `main`'s
+  (ImageMagick: 0 pixels differ).
+- RUNS_AND_REALAPP
 
-**Runs:**
+**Runs:** RUNS
 
 **Open points / follow-up tasks:**
+- `surroundings.py`: the brief said "after 0402 has merged"; 0402 was still waiting for the owner's pictures. My hunks
+  (`_build` ~318, `material` ~1171, `_shapes_object` ~640, `clear`'s key list ~245, `add_prop` ~3330) do not touch
+  0402's (ensure 183–240, the sea ~1211–1890, ~2417); git merged them without a conflict in a trial merge.
+- Only the hall floor and the factory's benches are modules today; more (quay pieces, racks, cabinets) are one line each
+  in `core/surroundings.py` (`lay.module(...)`) when 0365 makes their pack pieces.
+- A camera that is keyed by a built animation is moved by Add prop but Build puts it back: add the prop, then Build.
+- No PC-check line / tour stop / function entry: no new button or setting (as 0361); the new place of a prop is checked
+  by the tests above and by the real-app surroundings test.
+- `tests/test_old_cleanup_a.py` still asserts `fr_prop_ver` is absent after an open – now always true (0350's test,
+  left as it is).
 
-**Owner's check:**
+**Owner's check:** without a pack nothing changes. Open a small product, 5 Scene & Render > Props for scale > **Person**:
+she stands beside it on the camera's side, whole in the picture (the camera moved back, she stays 1.75 m); Render image
+shows her. In 6 Animation > People: move a person with G after Build & play, Build again – she starts where you put her;
+Edit points, then Tab, leaves the editing.
