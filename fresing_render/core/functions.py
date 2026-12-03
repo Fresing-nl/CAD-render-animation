@@ -464,7 +464,7 @@ fn(id="looks.weld_copy", short="Weld copies", title="Copies take their welds alo
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="looks.weld_symbols", short="Weld symbols", title="Weld symbols (ISO 2553): one switch, off by default", family="looks",
    panel="FRESING_PT_welds", prop="symbols", guide="weld-symbols", tour=("welds",), pccheck=("looks.weld_symbols",),
-   since="0.2.240")
+   since="0.2.240", changed="0.2.334")
 fn(id="looks.weld_list", short="Weld list", title="Weld list and CSV", family="looks", panel="FRESING_PT_welds", button="fresing.weld_list",
    guide="weld-list", tour=("welds",), pccheck=("looks.weld_symbols",), since="0.2.240")
 fn(id="looks.weld_cad", short="Welds from CAD", title="Welds from the CAD file: solid beads in a STEP become welds",
@@ -519,7 +519,7 @@ fn(id="machines.mechanism", title="Mechanisms: scissor lift, crank", family="mac
    pccheck=("joints.mechanism",), since="0.2.26")
 fn(id="machines.waycover", title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
-   since="0.2.28", workspaces=("cnc", "education"),
+   since="0.2.28", changed="0.2.334", workspaces=("cnc", "education"),
    manual_estimate=("use", 900, "one slide per section with its share of the travel"))
 fn(id="machines.waycover_two", short="Two way covers", title="Two way covers on one axis", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_cover_add", guide="way-covers", tour=("waycover2",),
@@ -559,7 +559,8 @@ fn(id="flex.chain_fill", title="Cables drawn inside an open drag chain", family=
    prop="fill_cables", text="Cables inside", guide="chain-fill", tour=("chain_types",),
    pccheck=("motion.flex_kinds",), since="0.2.288")
 fn(id="machines.tracks", title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
-   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87")
+   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87",
+   changed="0.2.334")
 
 # ----- 4 Motion: cables, drums; the sea -----
 fn(id="offshore.cables", title="Cables and paths", family="offshore", panel="FRESING_PT_cables",

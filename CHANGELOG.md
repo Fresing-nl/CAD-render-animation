@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.334 – 3 Dec 2026 – Small points for engineers (task 0453)
+
+- **Add track** only takes a wheel that is round all the way: a click through a pulley's hole that lands on the plate behind it is refused, with the reason.
+- A new **Run motor step** for a track starts together with the other motor steps (the first one still goes at the end).
+- The **Welding** workspace opens 3 Looks at **Welds**.
+- A weld symbol's box in a render stays inside the picture (the symbol signs are measured wider).
+- **Way covers:** press **Add section**, click the parts of the section in the view and press Enter.
+- In Full access the hint on G says "2 Structure > Locked in place" instead of a right-click Unlock Blender does not have.
+
 ## 0.2.333 – 3 Dec 2026 – Speed options for very large models (task 0341)
 
 - **One object per sub-assembly** (Import settings > More options, off unless you tick it): every sub-assembly at the
