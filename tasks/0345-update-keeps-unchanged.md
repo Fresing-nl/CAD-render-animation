@@ -1,6 +1,6 @@
 # 0345 – Model update keeps the old objects of unchanged parts
 
-**Who:** worker · **Status:** open – can start (lead 3 Dec: 0341 merged in 0.2.333; owner 3 Dec: 0345 first, then 0468 T2 – read 0341's report "what an object now is") · **Branch:** `task/0345-update-keeps-unchanged`
+**Who:** worker · **Status:** running (3 Dec) · **Branch:** `claude/cad-render-animation-0345-nez2dl`
 **Started by:** lead, 25 Nov 2026 (0324's proposal), brief 2 Dec 2026 · **Model:** Opus · effort High (+ an independent
 review before the merge)
 **Area:** `blender/reimport.py` (`update_model` ~697 and its helpers), `blender/build.py` (the batch path – only where
