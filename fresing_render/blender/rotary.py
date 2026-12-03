@@ -543,8 +543,29 @@ def start_check(scene) -> list:
     """Before Check plays in the view: the animation's keys go first (bug hunt 0068 row 11: read before them, the
     pose of the frame shown was put back afterwards and the next Build started from there). Returns the poses."""
     from . import animation
+    was = scene.fresing.anim_baked
+    _REBUILD.pop(scene.name, None)
     animation.clear_keys(scene)
+    if was:
+        _REBUILD[scene.name] = was                     # task 0462 row 3: put the built animation back afterwards
     return check_poses(scene)
+
+
+_REBUILD: dict = {}
+
+
+def rebuild_after_check(scene) -> str:
+    """After Check has played: builds the animation again that Check took off (task 0462, B5 row 3). Returns its
+    name, or "" when there was none (or it is gone)."""
+    name = _REBUILD.pop(scene.name, "")
+    if not name:
+        return ""
+    from . import animation
+    for a in scene.fresing.animations:
+        if a.name == name:
+            animation.bake(scene, a)
+            return name
+    return ""
 
 
 def check_poses(scene, seconds: float = 1.6) -> list:

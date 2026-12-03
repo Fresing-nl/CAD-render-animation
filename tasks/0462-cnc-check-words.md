@@ -110,14 +110,23 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 2–3 Dec 2026. Released as 0.2.334.
 
 **What changed:**
+- Row 3: the tool-changer Check (double arm) and the rotary Check no longer leave the animation removed: the built animation is built again after the Check has played (also after Esc), with one line saying so.
+- Row 9: the Program details window and the Coolant lines wrap (`wrap` / `hint`) instead of cutting off.
+- Row 13: with Flood or Mist chosen and Coolant off, the toolpath panel says where to switch it on (`where('cnc_coolant')`); "Show its step" opens 6 Animation; the result line uses the step's own move count.
+- Row 14: "M7 = mist (air with drops)" under the Air line when the code is M7.
+- Guide: one sentence about Check. Function list: `changed="0.2.334"` on double arm, 4th / 5th axis, air, coolant, toolpath. No new tooltip, tour stop or PC-check line (no new buttons).
+- Left alone as briefed: the left panel's "74.7 s, 1868 frames" line.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (name the machine and the model): 4-core web machine, test models of the doublearm / rotary / toolpath tests: tests/test_machining_fixes.py has tests for rows 3 and 13 (they pass on the branch; I did not run them on old main, so "fails before" is not checked); rows 9 and 14 are layout lines, not tested. 56 tests of the areas passed locally. GitHub: full runs green on both commits.
 
-**Runs:**
+**Runs:** 3 full runs. The first [full run] had one job cancelled (suite 10) and one real-app timing flake (render stop, 3.66 s vs 3 s limit, not my code); the lead asked for a new [full run] after merging main, which was green; the version commit then ran full (not catch-up: main had brought core files) and was green. Version claim 0.2.334 after waiting ~1 h behind task 0453.
 
 **Owner's check:**
+1. In the app open the CNC test mill project, go to 4 Motion > CNC machine and click Build & play so the animation is built.
+2. Click Check under Tool changes (double arm) and let it play. You should see the animation still built afterwards, with the line "Check took off the built animation; '<name>' is built again."
+3. Choose Flood in 4 Motion > Milling > Make a toolpath with Coolant off: a grey line says where to switch Coolant on. Open Program details: lines wrap, nothing ends in "…".
 
-**Open points:**
+**Open points:** none for this task; rows 9 and 14 have no automatic test.

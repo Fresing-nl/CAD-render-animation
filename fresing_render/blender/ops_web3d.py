@@ -175,6 +175,36 @@ class FRESING_OT_web3d_cancel(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_web3d_build(bpy.types.Operator):
+    """Builds the active animation (Build & play) so the page can have its Film and its motion. It runs in the main
+    window, also when pressed in the Make window. Then tick Animation"""
+
+    bl_idname = "fresing.web3d_build"
+    bl_label = "Build & play first"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):                # task 0454 (0457 row 6): the Make window's button did nothing
+        from . import animation, ops_setup
+        scene = context.scene
+        if animation.active(scene) is None:
+            msg = "Nothing to build: make an animation first in 6 Animation"
+            scene.fresing.last_message = msg
+            self.report({"WARNING"}, msg)
+            return {"CANCELLED"}
+        win, area, region = ops_setup.main_view(context)
+        override = {"window": win, "screen": win.screen, "area": area, "region": region} if win is not None else {}
+        try:
+            with context.temp_override(**override):
+                res = bpy.ops.fresing.anim_build("EXEC_DEFAULT", not bpy.app.background and win is not None, play=False)
+        except RuntimeError as exc:
+            msg = f"Build did not work: {str(exc).strip() or 'see 6 Animation'}"
+            scene.fresing.last_message = msg
+            self.report({"WARNING"}, msg)
+            return {"CANCELLED"}
+        _redraw(context)
+        return {"FINISHED"} if "FINISHED" in res else {"CANCELLED"}
+
+
 class FRESING_OT_web3d_env_from_project(bpy.types.Operator):
     """Sets the ticks of Surroundings on the page back to what the project has now: its sea, vessel motion, sky
     and sun. Only this export's settings change, not the project"""
@@ -223,5 +253,5 @@ class FRESING_OT_web3d_view(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_web3d_export, FRESING_OT_web3d_cancel, FRESING_OT_web3d_env_from_project,
+CLASSES = (FRESING_OT_web3d_export, FRESING_OT_web3d_cancel, FRESING_OT_web3d_build, FRESING_OT_web3d_env_from_project,
            FRESING_OT_web3d_view)

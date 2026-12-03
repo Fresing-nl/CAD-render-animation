@@ -505,6 +505,31 @@ class FRESING_OT_demo_open(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _call_open(path: str):
+    return bpy.ops.fresing.demo_open("INVOKE_DEFAULT", filepath=path)
+
+
+def _call_make():
+    return bpy.ops.fresing.demo_make("INVOKE_DEFAULT")
+
+
+class FRESING_OT_demo_project(bpy.types.Operator):
+    """Open the demo project of this version when it is made; else the window to make it. Make demo project… in
+    the Help menu makes it again"""
+
+    bl_idname = "fresing.demo_project"
+    bl_label = "Demo project"
+
+    def invoke(self, context, event):         # task 0454 (B2 row 18): "Demo project" offered only to make it again
+        made = [p for p in _made() if p[0] == demo.TITLE] if demo.PUBLIC else _made()
+        if made:
+            return _call_open(made[0][1])
+        return _call_make()
+
+    def execute(self, context):
+        return self.invoke(context, None)
+
+
 def draw_help(layout) -> None:
     """Help menu entries under the test tour (pccheck/ops.py draws them)."""
     text = progress_text()
@@ -530,4 +555,4 @@ def _made() -> list[tuple[str, str]]:
 
 
 CLASSES = (FRESING_OT_demo_make, FRESING_OT_demo_kit_add, FRESING_OT_demo_kit_remove, FRESING_OT_demo_cancel,
-           FRESING_OT_demo_open)
+           FRESING_OT_demo_open, FRESING_OT_demo_project)

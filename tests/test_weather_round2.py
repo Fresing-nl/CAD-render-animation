@@ -398,7 +398,7 @@ def test_the_panel_draws_the_pictures_and_change_to():
     sc = fresh()
     bpy.ops.fresing.weather_preset(name="SUNSET")
     assert ui_weather.thumb("SUNSET") >= 0                                # 0 without a window: never an error
-    assert set(ui_weather.SHORT) == set(core.PRESET_ORDER)
-    assert all(len(t) <= 12 for t in ui_weather.SHORT.values())           # fits a third of the side panel
+    names = [core.PRESETS[k][0] for k in core.PRESET_ORDER]               # task 0452: one name each (no SHORT)
+    assert all(len(t) <= 12 for t in names)                               # fits a third of the side panel
     for op in ("weather_preset", "weather_change"):
         assert getattr(bpy.ops.fresing, op).get_rna_type().description

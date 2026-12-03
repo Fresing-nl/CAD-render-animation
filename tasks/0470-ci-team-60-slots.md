@@ -38,3 +38,28 @@ and no longer share these slots.
       says so for tools-only changes, as 0466 was); merged; report filled in
 
 ## Report (filled in by the chat that did the task)
+
+**Done (2 Dec 2026).** `ci_precheck.SLOTS` 40 -> 60 (comment: GitHub Team, organization Fresing-nl since 1 Dec). The width formula
+`(SLOTS - reserve) // runs`, clamped to 2 ... 24, fills the slots as it is: no change to `WIP_MAX` or the reserves.
+
+| work-in-progress runs | width before (idle / claim held) | width now |
+| --- | --- | --- |
+| 1 | 24 / 24 | 24 / 24 |
+| 3 | 11 / 8 | 18 / 14 |
+| 6 | 5 / 4 | 9 / 7 |
+| 10 | 3 / 2 | 5 / 4 |
+
+The merge path still runs every job at once. Other `Fresing-nl` repositories share the 60; the helper counts only this repository's
+jobs. They run few short jobs, so the reserve (6 / 16) covers them – one line in CLAUDE.md says so. Texts changed in CLAUDE.md and
+`tools/ci_usage.py` (history lines stay). Tests: the helper sweep tests pin `SLOTS = 40` (their numbers were written for 40, an autouse
+fixture); new `test_widths_with_the_organizations_60_slots`; `test_ci_tools.py` 128 passed locally.
+Runs: one `[full run]` (46773751500): red once on `test_update_reuse.py[weldment]` (decal count 4 != 2; passes locally, code untouched
+by this task – looks flaky, to watch), the failed job re-run green. Point 5 (two later "Width:" lines) is open: the lead can read them
+from the next runs' prechecks.
+
+**Merged (2 Dec 2026 ~17:50).** No version raised. Fast-forwarded `main` to 83bb2868 after merging `main` (110 commits; none touched
+this task's files) – the last merges only brought task files, so no catch-up run started; `main`'s own full run (46934849778) tests it.
+The claim took ~14 h to get (0424, 0461, 0469, 0397 went first). Point 5 (Width lines under 60 slots): not measurable yet – a branch
+run reads the precheck of ITS checkout, so only runs of branches that merged `main` after 83bb2868 show the new width. Seen before the
+change (run 46933766621, 17:33): "work in progress: 4 jobs at once ... 18 of 40 slots free". The lead can read the first two lines
+with "60" from `python3 tools/ci_status.py --run <id> --log precheck | grep -i width`.

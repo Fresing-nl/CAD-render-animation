@@ -4580,7 +4580,7 @@ STORM_SHOT = "Storm coming"
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.314")
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.330")
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -5641,10 +5641,10 @@ stop("weather_step", LOOK, "weather", "Weather changes in a video",
      where="6 Animation > Weather & time step", since="0.2.88", animation=WEATHER_ANIM, at=0.6, play=True,
      check=_check_weather, auto="clip", changed="0.2.199")
 stop("start_scene", LOOK, "weather", "Save into start scene",
-     "Weather & time shows a box under its tick: \"Build puts back the start scene 'Clear day': Weather Grey North Sea "
-     "→ Clear Day …\" with the button Save into start scene. Clicking it would keep the grey weather at Build (leave it "
+     "Weather & time shows a box under its tick: \"Build puts back the start scene 'Clear day': Weather Grey sea "
+     "→ Clear day …\" with the button Save into start scene. Clicking it would keep the grey weather at Build (leave it "
      "here: the tour's weather video starts from a clear day).", where="5 Scene & Render > Weather & time",
-     since="0.2.125", shot="Weather: grey North Sea", check=_check_start_scene)
+     since="0.2.125", changed="0.2.330", shot="Weather: grey North Sea", check=_check_start_scene)
 stop("night", LOOK, "weather", "Night shift",
      "The quay at night: a dark sky with stars and the moon, floodlights on masts light the crane, a damp sheen "
      "on the quay (turned up to 4 for the picture).", where="5 Scene & Render > Weather & time (Night shift)", since="0.2.88", check=_check_night, changed="0.2.199")
@@ -5662,19 +5662,19 @@ stop("wx_sunset", LOOK, "weather", "Sunset",
      "The quay at sunset: the sun low in the west, orange light on the crane's boom, long shadows.",
      where="5 Scene & Render > Weather & time > Presets (Sunset)", since="0.2.228",
      check=_check_preset("SUNSET", _sun_low(False)))
-stop("wx_mist", LOOK, "weather", "Fog / sea mist",
+stop("wx_mist", LOOK, "weather", "Sea mist",
      "Thick mist lying on the quay and the water: the far quay and the sea are gone, the crane's far end is paler "
      "than its foot. In a video banks of it drift by and the crane fades in and out.",
      where="5 Scene & Render > Weather & time > Presets (Sea mist); Sea mist", since="0.2.228",
-     check=_check_preset("SEA_MIST", _mist_on))
+     changed="0.2.330", check=_check_preset("SEA_MIST", _mist_on))
 stop("wx_hail", LOOK, "weather", "Hail / sleet",
      "A cold shower: white hail stones and sleet falling, small stones bouncing on the quay and the crane's top "
      "faces, grey light, everything wet, a little slush.", where="5 Scene & Render > Weather & time > Presets "
      "(Hail / sleet); Hail", since="0.2.228", check=_check_preset("HAIL", _hail_on))
 stop("wx_heat", LOOK, "weather", "Hot and calm",
      "A hot afternoon without wind: bright sun, a pale warm haze over the far sea; in a render the horizon wavers "
-     "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot, calm); Heat", since="0.2.228",
-     check=_check_preset("HOT_CALM", _heat_on))
+     "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot and calm); Heat",
+     since="0.2.228", changed="0.2.330", check=_check_preset("HOT_CALM", _heat_on))
 stop("props", LOOK, "props", "Props for scale and people",
      "In a warehouse, beside the crane: three people – one standing in navy overalls and a yellow helmet, one pointing in an orange "
      "offshore coverall with reflective bands and gloves, one with both hands forward in office clothes and a "

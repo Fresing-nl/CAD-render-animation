@@ -6,7 +6,7 @@ import bpy
 
 from ..core import weather as core
 from . import build, weather
-from .ui import _has_model, _Panel, fold, gap, header_status, hint, split_props, steps, wrap
+from .ui import _has_model, _Panel, fold, gap, header_status, hint, plural, split_props, steps, wrap
 
 PLACE_WORDS = {
     "photo": "With a 360° photo the photo keeps its own sun and sky: the time of day and the clouds are not used. Rain, "
@@ -17,10 +17,8 @@ PLACE_WORDS = {
 }
 
 
-# the presets' pictures (task 0299): drawn once from their numbers (core/weather_thumbs.py), kept as preview icons
-SHORT = {"CLEAR_DAY": "Clear day", "SUNRISE": "Sunrise", "SUNSET": "Sunset", "GREY_NORTH_SEA": "Grey sea",
-         "SEA_MIST": "Sea mist", "STORM": "Storm", "THUNDERSTORM": "Thunder", "HAIL": "Hail / sleet",
-         "SNOW_QUAY": "Snow", "HOT_CALM": "Hot, calm", "NIGHT_SHIFT": "Night shift"}
+# the presets' pictures (task 0299): drawn once from their numbers (core/weather_thumbs.py), kept as preview icons.
+# task 0452 (B4 row 19): one name per preset – the word under a picture is the list's (core.PRESETS)
 GRID_COLUMNS = 3
 _THUMBS: dict = {}
 
@@ -54,16 +52,67 @@ def free_thumbs() -> None:
         previews.remove(coll)
 
 
-def draw_presets(layout, w) -> None:
-    """The presets as a grid of pictures, each with its button (the one in use pressed)."""
+_PICK_ITEMS: list = []                 # (kept: Blender needs the items of a dynamic list to stay alive)
+
+
+def _pick_items(self, context):
+    _PICK_ITEMS[:] = [(k, core.PRESETS[k][0], core.PRESETS[k][1], thumb(k), core.PRESET_NUMBER[k])
+                      for k in core.PRESET_ORDER]
+    return _PICK_ITEMS
+
+
+def _pick_get(self) -> int:
+    try:
+        return core.PRESET_NUMBER.get(bpy.context.scene.fresing.weather.preset, 0)
+    except AttributeError:
+        return 0
+
+
+def _use_later(name: str):
+    """The picture's click runs the preset button's own operator (its undo step), from a timer: a property's setter
+    may not run an operator."""
+    def run():
+        wm = bpy.context.window_manager
+        win = wm.windows[0] if wm is not None and len(wm.windows) else None
+        try:
+            if win is not None:
+                with bpy.context.temp_override(window=win):
+                    bpy.ops.fresing.weather_preset("EXEC_DEFAULT", True, name=name)
+            else:
+                bpy.ops.fresing.weather_preset(name=name)
+        except Exception:  # noqa: BLE001 - a click never breaks the app
+            pass
+        return None
+    return run
+
+
+def _pick_set(self, value: int) -> None:
+    name = next((k for k, n in core.PRESET_NUMBER.items() if n == value), None)
+    if name is not None:
+        bpy.app.timers.register(_use_later(name), first_interval=0.0)
+
+
+def register_props() -> None:
+    bpy.types.WindowManager.fresing_weather_pick = bpy.props.EnumProperty(
+        name="Weather", items=_pick_items, get=_pick_get, set=_pick_set,
+        description="Click the picture to see every ready-made weather as a picture; click one to use it (every "
+                    "control below follows)")
+
+
+def unregister_props() -> None:
+    if hasattr(bpy.types.WindowManager, "fresing_weather_pick"):
+        del bpy.types.WindowManager.fresing_weather_pick
+
+
+def draw_presets(layout, context, w) -> None:
+    """The weather in use as a big picture you click (task 0452: every preset as a picture to pick from), then one
+    button per preset with its name (the one in use pressed)."""
+    wm = context.window_manager
+    if hasattr(wm, "fresing_weather_pick") and thumb(core.PRESET_ORDER[0]):
+        layout.template_icon_view(wm, "fresing_weather_pick", show_labels=True, scale=6.0, scale_popup=4.0)
     flow = layout.grid_flow(row_major=True, columns=GRID_COLUMNS, even_columns=True, even_rows=True, align=True)
     for name in core.PRESET_ORDER:
-        cell = flow.column(align=True)
-        icon = thumb(name)
-        if icon:
-            cell.template_icon(icon_value=icon, scale=3.2)
-        op = cell.operator("fresing.weather_preset", text=SHORT.get(name, core.PRESETS[name][0]),
-                           depress=w.preset == name)
+        op = flow.operator("fresing.weather_preset", text=core.PRESETS[name][0], depress=w.preset == name)
         op.name = name
 
 
@@ -83,8 +132,12 @@ def draw_change(layout, context) -> None:
     at = weather.seconds_at(anim, scene.frame_current) if anim is not None else (scene.frame_current - 1) / 25.0
     n = sum(1 for b in anim.blocks if b.kind == "WEATHER") if anim is not None else 0
     where_ = f"'{anim.name}'" if anim is not None else "a new animation 'Weather'"
-    hint(box, context, f"At {at:.1f} s of {where_}" + (f" ({n} weather changes)" if n else "") +
+    hint(box, context, f"At {at:.1f} s of {where_}" + (f" ({plural(n, 'weather change')})" if n else "") +
          ". Then Build & play.", inset=12)
+    both = weather.overlaps(anim)            # task 0452 (B4 row 19): changes that run at the same time
+    if both:
+        wrap(box, context, f"Overlap: {'; '.join(both[:2])} – they blend while both run. Move one if each should "
+                           f"finish first", icon="INFO")
 
 
 _LIGHTS: dict = {"key": None, "n": 0, "at": 0.0}
@@ -171,7 +224,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         body = fold(layout, "fr_weather_presets", "Presets", "IMAGE_DATA", closed=False,
                     state=core.PRESETS[w.preset][0] if w.preset in core.PRESETS else "Own settings")
         if body:
-            draw_presets(body, w)
+            draw_presets(body, context, w)
         gap(layout)
         draw_change(layout, context)
         if where in PLACE_WORDS:
@@ -209,7 +262,13 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
             col.prop(w, "visibility", text="Visibility (m)")
             col.prop(w, "mist", text="Sea mist")
             col.prop(w, "heat", text="Heat")
-            layout.label(text=core.visibility_words(w.visibility).capitalize(), icon="BLANK1")
+            hides = weather.air_hides(scene)                # task 0452 (B2 row 10): the air hides the model
+            if hides is None:
+                layout.label(text=core.visibility_words(w.visibility).capitalize(), icon="BLANK1")
+            else:                                           # (the same line: the panel stays still)
+                row = layout.row()
+                row.label(text=core.visibility_words(w.visibility).capitalize(), icon="ERROR")
+                row.operator("fresing.weather_see_model", text="Clear the air")
         if where == "indoor":
             gap(layout)
             _work_lights(layout, context)

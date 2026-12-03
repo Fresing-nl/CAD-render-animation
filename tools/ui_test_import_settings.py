@@ -280,6 +280,11 @@ def s_options_window():
     IS = mod("blender.import_settings")
     check("the line says what the unticked row leaves out", "leaves out 2 parts" in IS.tree_line(), IS.tree_line())
     check("the bolts are counted", IS.STATE.get("fasteners_n") == 8, str(IS.STATE.get("fasteners_n")))
+    check("the speed options are off", not fw.merge and not fw.hidden)
+    fw.merge, fw.hidden = True, True                  # task 0341: on for the guide's picture, off again before Continue
+    check("the merge line counts the ticked sub-assemblies", "2 sub-assemblies with" in IS.merge_line(fw),
+          IS.merge_line(fw))
+    fw.choose = False                                 # (the list folded: the speed options and the floor in the picture)
     for a in win.screen.areas:
         a.tag_redraw()
     S["t"] = time.time()
@@ -292,6 +297,8 @@ def s_options_shot():
     if win is None:
         return "wait"
     shot("window_import_options.png", win)
+    fw = mod("blender.form_window").data(ID)
+    fw.merge, fw.hidden = False, False                # (task 0341: the checks below are for the plain import)
     form_shots.key(win, "RET")
     S["t"] = time.time()
     return 1.0
