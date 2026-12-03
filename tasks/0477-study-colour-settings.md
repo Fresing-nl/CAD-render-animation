@@ -1,6 +1,6 @@
 # 0477 – Study: the user picks the app's colour (side panel / menus) and the highlight colours in Settings – Fresing Green by default
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's own (e.g. `task/0477-study-colour-settings`)
+**Who:** worker · **Status:** running · **Branch:** `ccr-da2146a4-13tbso`
 **Started by:** lead, 3 Dec 2026 (owner 17:33) · **Model:** Opus · effort Medium
 **Area:** findings only – `tasks/0477-study-colour-settings.md` (this file's report), `tasks/0477/` (prototype code,
 pictures) and `tasks/0477_page/` (the pick page) on your branch. No change to `fresing_render/`, `tools/`, `tests/` or
