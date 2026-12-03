@@ -251,6 +251,14 @@ def measure(text: str, px: int, font_path: str = "") -> tuple[float, float]:
 
 
 def _measure_one(text: str, px: int, font_path: str = "") -> tuple[float, float]:
+    w, h = _measure_raw(text, px, font_path)
+    wide = C.wide_glyphs(text)
+    if wide != text:                         # task 0453: glyphs the font lacks are drawn wider than measured
+        w = max(w, _measure_raw(wide, px, font_path)[0])
+    return w, h
+
+
+def _measure_raw(text: str, px: int, font_path: str = "") -> tuple[float, float]:
     try:
         import blf
         fid = 0

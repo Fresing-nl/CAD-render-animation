@@ -315,7 +315,7 @@ fn(id="panel.make", title="Make: every picture, video and 3D page, each in a win
 fn(id="scene.render_view", short="Render this view", title="Render this view: what the 3D view shows, no camera needed",
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
    tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), since="0.2.223",
-   changed="0.2.337")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
+   changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.319")
@@ -464,7 +464,7 @@ fn(id="looks.weld_copy", short="Weld copies", title="Copies take their welds alo
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="looks.weld_symbols", short="Weld symbols", title="Weld symbols (ISO 2553): one switch, off by default", family="looks",
    panel="FRESING_PT_welds", prop="symbols", guide="weld-symbols", tour=("welds",), pccheck=("looks.weld_symbols",),
-   since="0.2.240")
+   since="0.2.240", changed="0.2.338")
 fn(id="looks.weld_list", short="Weld list", title="Weld list and CSV", family="looks", panel="FRESING_PT_welds", button="fresing.weld_list",
    guide="weld-list", tour=("welds",), pccheck=("looks.weld_symbols",), since="0.2.240")
 fn(id="looks.weld_cad", short="Welds from CAD", title="Welds from the CAD file: solid beads in a STEP become welds",
@@ -493,7 +493,7 @@ fn(id="joints.stack", title="Joint on a joint (stacked)", family="motion", panel
    pccheck=("joints.stack", "joints.show"), lesson="crane:4", since="0.2.10", changed="0.2.224")
 fn(id="joints.hover", title="Hover highlight when picking an axis", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", pccheck=("motion.hover",),
-   since="0.2.63")
+   since="0.2.63", changed="0.2.339")
 fn(id="joints.cad_position", short="Back to CAD", title="Everything back to CAD position", family="motion", panel="FRESING_PT_motion",
    button="fresing.pose_reset", guide="motion", since="0.2.5")
 fn(id="joints.couplings", short="Couplings", title="Couplings and motors", family="motion", panel="FRESING_PT_joints",
@@ -519,7 +519,7 @@ fn(id="machines.mechanism", title="Mechanisms: scissor lift, crank", family="mac
    pccheck=("joints.mechanism",), since="0.2.26")
 fn(id="machines.waycover", title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
-   since="0.2.28", workspaces=("cnc", "education"),
+   since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
    manual_estimate=("use", 900, "one slide per section with its share of the travel"))
 fn(id="machines.waycover_two", short="Two way covers", title="Two way covers on one axis", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_cover_add", guide="way-covers", tour=("waycover2",),
@@ -559,7 +559,8 @@ fn(id="flex.chain_fill", title="Cables drawn inside an open drag chain", family=
    prop="fill_cables", text="Cables inside", guide="chain-fill", tour=("chain_types",),
    pccheck=("motion.flex_kinds",), since="0.2.288")
 fn(id="machines.tracks", title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
-   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87")
+   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87",
+   changed="0.2.338")
 
 # ----- 4 Motion: cables, drums; the sea -----
 fn(id="offshore.cables", title="Cables and paths", family="offshore", panel="FRESING_PT_cables",
@@ -618,16 +619,16 @@ fn(id="cnc.atc", short="Tool pockets", title="Tool changer with pockets", family
    since="0.2.45")
 fn(id="cnc.doublearm", short="Double arm", title="Double-arm tool changer", family="cnc", panel="FRESING_PT_cnc_changes",
    button="fresing.cnc_arm_hub", guide="tool-changes", tour=("doublearm",), pccheck=("motion.doublearm",),
-   since="0.2.51", changed="0.2.334")
+   since="0.2.51", changed="0.2.338")
 fn(id="cnc.rotary4", title="4th axis", family="cnc", panel="FRESING_PT_cnc_rotary", button="fresing.cnc_rotary_check",
-   guide="rotary-axes", tour=("rotary4",), pccheck=("milling.rotary",), since="0.2.52", changed="0.2.334")
+   guide="rotary-axes", tour=("rotary4",), pccheck=("milling.rotary",), since="0.2.52", changed="0.2.338")
 fn(id="cnc.rotary5", title="5th axis: the tool follows the part", family="cnc", panel="FRESING_PT_cnc_rotary",
-   prop="kinematics", guide="rotary-axes", tour=("rotary5",), pccheck=("milling.rotary",), since="0.2.52", changed="0.2.334")
+   prop="kinematics", guide="rotary-axes", tour=("rotary5",), pccheck=("milling.rotary",), since="0.2.52", changed="0.2.338")
 fn(id="cnc.air", title="Air blast", family="cnc", panel="FRESING_PT_cnc", fold="fr_cnc_air",
-   button="fresing.cnc_air_nozzle", guide="air-blast", tour=("air",), pccheck=("milling.air",), since="0.2.34", changed="0.2.334")
+   button="fresing.cnc_air_nozzle", guide="air-blast", tour=("air",), pccheck=("milling.air",), since="0.2.34", changed="0.2.338")
 fn(id="cnc.coolant", title="Coolant", family="cnc", panel="FRESING_PT_cnc_coolant",
    button="fresing.cnc_coolant_nozzle", guide="coolant", tour=("coolant",), pccheck=("milling.coolant",),
-   since="0.2.48", changed="0.2.334")
+   since="0.2.48", changed="0.2.338")
 fn(id="cnc.liquid", title="Coolant liquid on the machine", family="cnc", panel="FRESING_PT_cnc_coolant",
    prop="liquid_on", guide="coolant-liquid", tour=("liquid", "liquid4", "liquid5", "liquid_pocket", "liquid_slot",
    "liquid_tilt", "liquid_tray", "liquid_slosh", "liquid_wall"), pccheck=("milling.liquid",), since="0.2.264",
@@ -653,7 +654,7 @@ fn(id="milling.chips", title="Chips", family="milling", panel="FRESING_PT_millin
    guide="chips", tour=("chips",), pccheck=("milling.chips",), lesson="mill:7", since="0.2.22")
 fn(id="milling.toolpath", title="Make a toolpath", family="milling", panel="FRESING_PT_milling_toolpath",
    button="fresing.toolpath_make", guide="toolpath", tour=("toolpath",), pccheck=("milling.toolpath",),
-   since="0.2.55", changed="0.2.334",
+   since="0.2.55", changed="0.2.338",
    manual_estimate=("use", 3600, "program the roughing and finishing passes in a CAM program"))
 
 # ----- 5 Scene & Render -----

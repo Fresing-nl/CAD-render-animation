@@ -285,6 +285,8 @@ def s_hover_pin_seen():
     check("hover: status bar names it and its axis",
           "Ø100 mm – axis through its centre" in (hover._S["status"] or ""), hover._S["status"])
     check("hover: drawn in the 3D view", len(hover._S["handles"]) == 2)
+    st = hover.stats()                     # task 0475: in the real app the scene stands still while the mouse moves
+    check("hover: the mouse ray asked the part boxes, not every object", st["boxes"] >= 1 and st["objects"] > 0, st)
     if h is not None and h.origin is not None:
         _hovered[:] = [h.origin.copy(), h.direction.copy()]
     shot("03b_hover_pin")
