@@ -824,19 +824,48 @@ class _Kept:
 class _Gone:
     """The old objects a model update does not keep (task 0345), out of the scene until they are deleted, so walks
     over the scene's new model (welds, joints, the tree) see the new revision only – as the old model's collections
-    are set aside when nothing is kept. They keep their parents: a part that is gone still belongs to the model being
-    updated (``build.model_root_of``: its welds are reported lost). ``put_back`` for a way back."""
+    are set aside when nothing is kept. Those hanging from an object that stays are taken off it too (in the same
+    world place): walks by parent (``children_map``, ``tree_maps``) found the old parts beside the new ones (the PC
+    check's Heavy welds: 38 welds instead of 36). They still belong to the model being updated through the CAD parent
+    (``build.PROP_CAD_PARENT``, read first by ``logical_parent``), so ``model_root_of`` finds it (welds report a lost
+    part). ``put_back`` for a way back."""
 
     def __init__(self, objs):
         self.rows = []
+        self.lifted = []
         maps = tree_maps.Maps()                         # one map of the file, not ``users_collection`` per object
+        gone = {ob.as_pointer() for ob in objs}
         for ob in objs:
             cols = maps.collections(ob)
             self.rows.append((ob, cols))
             for col in cols:
                 col.objects.unlink(ob)
+        for ob in objs:
+            p = ob.parent
+            if p is None or p.as_pointer() in gone:
+                continue
+            had = ob.get(build.PROP_CAD_PARENT, _NONE)
+            self.lifted.append((ob, p, ob.matrix_parent_inverse.copy(), ob.matrix_basis.copy(), had))
+            world = logic.world(ob)
+            if not isinstance(had, bpy.types.Object):
+                ob[build.PROP_CAD_PARENT] = p
+            ob.parent = None
+            ob.matrix_basis = world
 
     def put_back(self) -> None:
+        for ob, p, inv, basis, had in reversed(self.lifted):
+            if not _alive(ob):
+                continue
+            if _alive(p):
+                ob.parent = p
+            ob.matrix_parent_inverse = inv
+            ob.matrix_basis = basis
+            if had is _NONE:
+                if build.PROP_CAD_PARENT in ob:
+                    del ob[build.PROP_CAD_PARENT]
+            else:
+                ob[build.PROP_CAD_PARENT] = had
+        self.lifted = []
         for ob, cols in self.rows:
             if not _alive(ob):
                 continue
@@ -844,6 +873,9 @@ class _Gone:
                 if _alive(col) and col.objects.get(ob.name) is None:
                     col.objects.link(ob)
         self.rows = []
+
+
+_NONE = object()
 
 
 class _Was:

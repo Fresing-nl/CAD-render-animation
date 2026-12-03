@@ -401,3 +401,20 @@ def test_a_new_parts_mesh_keeps_a_cad_names_own_number(tmp_path, models):
     sc = load(tmp_path, models["a"])
     update_to(sc, models["rod"])
     assert sorted((o.name, o.data.name) for o in build.iter_parts(sc)) == fresh
+
+
+def test_changed_weld_parts_keep_every_weld(tmp_path):
+    """The PC check's Heavy weld frame (12 cells, 36 welds from the CAD file), then revision B with two fins taller:
+    every weld kept, none lost, none twice. Found by the first full run: the old fins, still hanging from the kept
+    frame, were seen by the weld finder beside the new ones (38 welds, 2 lost)."""
+    from fresing_render.blender import weld_cad
+    from fresing_render.pccheck import checks  # noqa: F401  (loads heavy the way the PC check does)
+    from fresing_render.pccheck import heavy
+    a, b = str(tmp_path / "welds_a.step"), str(tmp_path / "welds_b.step")
+    info = heavy.make_weld_frame(a, 12, "A")
+    heavy.make_weld_frame(b, 12, "B")
+    sc = load(tmp_path, a)
+    assert weld_cad.stats(sc)["welds"] == info["welds"] == 36
+    update_to(sc, b)
+    st = weld_cad.stats(sc)
+    assert (st["welds"], st["lost"]) == (36, 0)

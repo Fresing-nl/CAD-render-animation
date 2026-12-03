@@ -3688,14 +3688,14 @@ def model_update(ctx):
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 
-@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.334",
+@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.333",
       what="The crane updated to the same file, then to revision B: every unchanged part keeps its object, the "
            "changed and new ones are made, every part and mesh keeps its name (task 0345)")
 def model_update_keeps(ctx):
     import bpy
 
     from ..blender import build
-    mark = "fr_pccheck_kept"                      # a mark, not the object's address: Blender reuses addresses
+    mark = "pccheck_kept"                         # a mark (not saved data), not the address: Blender reuses those
 
     def marked() -> dict:
         return {o[mark]: (o.name, o.data.name) for o in build.iter_parts(scene) if mark in o}
