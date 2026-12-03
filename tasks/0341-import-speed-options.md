@@ -198,6 +198,14 @@ a whole when any member changed (`changed_parts` compares the mesh); members are
    of the merged sub-assemblies" and lists the hidden ones as new.
 Send the lead the import times with and without the ticks, and how the view feels.
 
-**Version:** (at merge)
+**Version:** 0.2.333 (released 3 Dec 2026: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.333)
 
-**GitHub runs:** (at merge)
+**GitHub runs:** lane runs while building; `[full run]` 46941557679 red (2 faults: the new PC-check line said
+`since="0.2.325"`, later than the branch – my placeholder; and `test_lifting_drawing_independent.py` test_app_7 failed at
+random: its PDF check read a compressed stream up to "\r?\nendstream", so a stream ending in byte 13 lost that byte –
+fixed in the test (reads the stream's /Length), not 0341's area, flagged here for the Lifting lane); second `[full run]`
+46984729261 green; after the claim (0.2.333) the merge of main ran **full**, not catch-up (a conflict in
+`tools/ci_check_pccheck.py` `MIN_LINES_FULL`, settled by hand to 187): 47017424392 – all green except real app machines'
+render-stop control check ("a real Esc stops Blender's own render within 3 s": 3.22 s on a runner at 2.5 x the job's
+usual time; Blender's own render, nothing of this task) – that one job re-run once, green; main's reuse run 47024883093
+published the release. 4 full runs' worth of slots (2 full, 1 full merge, 1 job re-run).
