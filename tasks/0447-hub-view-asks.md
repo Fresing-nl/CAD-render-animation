@@ -153,7 +153,7 @@ one-progress-line, test-mode flag (`tests/test_tour.py`), settle never rises (`t
 opens at its step (`test_lessons.py`). Not measured: that they fail on old `main` (none was run against it).
 
 **Runs:** run 46776155107 red (real app lane 1: tourui + firstsetup, 17 min); passed locally after merging `main`, so
-likely a slow-runner timing. Second run, `[full run]` 46901869899: green (full, 36 jobs).
+likely a slow-runner timing. Second run, `[full run]` 46901869899: green (full, 36 jobs). Run 46970787971 red once in one real-app control (`renderstop`, Esc after 3.31 s on a slow runner), re-run of the failed jobs: green. The claim was lost twice (it ran out while others merged). Final push (merge of `main`, version 0.2.337; conflicts in version files, CHANGELOG and `tests/test_tour.py` settled by hand, so a full run): green, 31.8 min; fast-forwarded to `main` (06e7a462). 6 runs in all: 1 real red, 1 timing red, 4 green.
 
 **Owner's check:** Fresing > Learn… > View on a sample while the open project has unsaved changes: a question appears
 in the Learn window. Fresing > Open the Learning hub while it is made: the entry is greyed with "Still making it –
