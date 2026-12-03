@@ -5429,7 +5429,7 @@ def scene_render_view(ctx):
     return f"same picture as from the camera (difference {diff:.3f}); {seconds} s"
 
 
-@line("scene.render_view_window", "Render this view: its settings window", "",
+@line("scene.render_view_window", "Render this view: its settings window", "0.2.337",
       what="The window starts from the Picture's settings, renders with its own choice (Draft, the view's square "
            "shape), keeps that choice for the next time and leaves the Picture's settings as they were")
 def scene_render_view_window(ctx):

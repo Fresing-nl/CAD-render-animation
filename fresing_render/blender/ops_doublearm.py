@@ -214,8 +214,12 @@ class FRESING_OT_cnc_arm_check(_ArmOp, bpy.types.Operator):
         self.poses = doublearm.check_poses(sc)
         if not self.poses or context.area is None:
             return self._report(context)
-        from . import animation
+        from . import animation, rotary
+        rotary._REBUILD.pop(sc.name, None)
+        was = sc.fresing.anim_baked
         animation.clear_keys(sc)
+        if was:
+            rotary._REBUILD[sc.name] = was                 # put back after the play (task 0462 row 3)
         self.keep = {name: joints.get_value(sc.fresing.joints[name]) for name in self.poses[0][1]}
         self.t0 = time.time()
         self.timer = context.window_manager.event_timer_add(1 / 30, window=context.window)
@@ -252,7 +256,12 @@ class FRESING_OT_cnc_arm_check(_ArmOp, bpy.types.Operator):
     def _finish(self, context):
         context.window_manager.event_timer_remove(self.timer)
         self._pose(context, self.keep)
-        return self._report(context)
+        from . import rotary
+        back = rotary.rebuild_after_check(context.scene)
+        out = self._report(context)
+        if back:
+            self.report({"INFO"}, f"Check took off the built animation; '{back}' is built again.")
+        return out
 
 
 CLASSES = (FRESING_OT_cnc_arm_hub, FRESING_OT_cnc_arm_hinge, FRESING_OT_cnc_arm_read, FRESING_OT_cnc_arm_remove,

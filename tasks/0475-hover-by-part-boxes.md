@@ -1,6 +1,6 @@
 # 0475 – Hover and click pickers test only the parts whose box the mouse ray crosses (0468 T4)
 
-**Who:** worker · **Status:** open – can start (lead 3 Dec: 0341 merged in 0.2.333 – what an object is now is decided) · **Branch:** `task/0475-hover-boxes`
+**Who:** worker · **Status:** running (3 Dec) · **Branch:** `task/0475-hover-boxes`
 **Started by:** lead, 3 Dec 2026 (study 0468 fix 4 / row 12 / T4) · **Model:** Opus · effort Medium
 **Area:** `blender/hover.py` (`cast`, `pick` and what they call), new `core/boxes.py` (plain NumPy, no `bpy`), their
 tests, a PC-check / Stress line, CHANGELOG.

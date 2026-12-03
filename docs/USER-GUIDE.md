@@ -4362,7 +4362,8 @@ turning part, and the toolpath is drawn on the part and turns with it.
 4. **Kinematics**:
    - **Plain** (most 4th-axis set-ups, LinuxCNC `trivkins`): A, B, C are just the joints' angles; your CAM post
      already worked out X, Y and Z for the turned part. The post needs the rotary axis' centre: **Check** says where
-     it is from the work zero.
+     it is from the work zero. **Check** (here and on the double-arm changer) plays each axis in the view; it takes the
+     built animation off while it plays and builds it again when it ends.
    - **Follows part (TCP)** (tool follows the part): the program is written for the part as it lies at A0 B0 C0, and
      the app moves X, Y and Z so the tool tip stays on that point while the table turns. Only for axes that turn the
      part (a rotary table, a trunnion); a turning head stays Plain.
@@ -6359,6 +6360,11 @@ One button makes a first complete film from what your project already has. Open 
   watching the moving part) and then saved poses, followed by a **Back to CAD** step that brings the machine home
   before the take-apart. 0 shows none.
 - **Title card**, **End card** and **Captions** use the brand kit (6 Animation > Brand kit & logo). **Title** empty: the project's name.
+
+The new video takes the **music**, the **logo** (corner and size), the subtitle and the picture framing from the animation
+you were working on (the one selected in the animation list), so you do not set them again. The line under the button gives
+the whole length, cards included, for example "31 s with title and end card". Pressing the button again keeps the Product
+video's own choices.
 
 The video is a new animation called **Product video**: a turn round the machine, the motions, the subassembly taken
 apart and put together again (an Assembly sequence) and two close-ups. The close-ups come from your first two saved

@@ -1,6 +1,6 @@
 # 0402 – Sea S2: ocean types, the Sea panel (Simple / More) and Sea presets
 
-**Who:** worker · **Status:** open – can start (lead 3 Dec: 0401 = S1 merged in 0.2.332) · **Branch:** `task/0402-sea-types-panel`
+**Who:** worker · **Status:** running (3 Dec) · **Branch:** `task/0402-sea-types-panel`
 **Started by:** lead, 3 Dec 2026 (study 0396 S2; owner's picks 29 Nov 22:07 at the top of `tasks/0396-study-sea-round-2.md`)
 · **Model:** Opus · effort Medium
 **Area:** `core/sea.py` (the types table + `Spec` from a type / the controls – additively to 0401's code), new
