@@ -111,14 +111,29 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker (Claude Code on the web, Sonnet), 2–3 Dec 2026
 
 **What changed:**
+- Row 4: `product_video.copy_finishing` – a NEW product video takes music (file, start, volume, fades), logo (corner, size),
+  subtitle and picture framing from the active animation. Copied, not project-wide: no new saved field (`compat_fields.py` OK).
+  Making it again keeps the video's own choices.
+- Row 20: `product_video.length_text` – "61 s with title and end card"; used by the line under the button (one text line in
+  `ui_motion.py`, outside the brief's Area, otherwise untouched) and by the status message.
+- B3 row 7 (names): all 37 `*_index` list properties in `props.py` have a plain name ("Structure row" …) and a description
+  (`parent_index`, a tree field, left). 0350a had merged (0.2.310).
+- Guide paragraph in "Make a product video". No tour stop / PC-check line (nothing new to test on a model).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (Linux web machine, 4 cores, bpy module): `tests/test_product_video.py` 11 passed. New tests:
+`test_new_product_video_keeps_music_and_logo_of_the_active_animation`, `test_length_line_counts_the_cards` (both fail on
+the old code), `test_every_list_index_has_a_plain_name_and_description`.
 
-**Runs:**
+**Runs:** run 46901635384 red only on `ui_test_material_picker.py` "it is listed under Mine with its picture" (picture empty
+right after the background render; unrelated to props names: flake). Run 47149234902 (merge of main, full): red once on
+`test_update_reuse.py::test_fast_update_is_the_full_update[weldment]` (decal count 4 vs 2; passes alone locally; flake), green
+after "re-run failed jobs".
 
-**Owner's check:**
+**Owner's check:** open a project with an animation that has music and a logo, press Make a product video: the new
+animation "Product video" has music on and the logo in the same corner; the line under the button reads e.g. "31 s with
+title and end card". Hover over a list row in 2 Structure: the tooltip says "Structure row".
 
-**Open points:**
+**Open points:** the two flaky tests above (material picker's picture timing; weldment decal count in the fast update).

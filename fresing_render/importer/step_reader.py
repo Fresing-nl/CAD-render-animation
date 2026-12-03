@@ -36,6 +36,7 @@ try:                                   # inside the package (tests, Blender)
     from . import tube_mesh
     from ..core import cad_materials
     from ..core import fasteners
+    from ..core import hidden_inside
     from ..core import part_hash
     from ..core import simple_fasteners
 except ImportError:                    # run as a script by the import job
@@ -44,6 +45,7 @@ except ImportError:                    # run as a script by the import job
     import tube_mesh                   # noqa: E402
     import cad_materials               # noqa: E402
     import fasteners                   # noqa: E402
+    import hidden_inside               # noqa: E402
     import part_hash                   # noqa: E402
     import simple_fasteners            # noqa: E402
 
@@ -1019,6 +1021,8 @@ def leave_options(leave) -> dict:
     skip = sorted({str(u) for u in raw if u})
     if skip:
         out["skip"] = skip
+    if leave.get("hidden") is True:             # task 0341: parts hidden inside others, after meshing
+        out["hidden"] = True
     return out
 
 
@@ -1109,6 +1113,39 @@ def _leave_out(occ, nodes: list, mesh_labels: list, mesh_names: list, leave: dic
     order = sorted(mesh_map, key=mesh_map.get)
     return (out_nodes, [mesh_labels[k] for k in order], [mesh_names[k] for k in order], left,
             sorted(skip - found))
+
+
+def _world_matrices(nodes: list) -> list:
+    """Every node's matrix in the model's coordinates (parents come before their children)."""
+    out: list = []
+    for n in nodes:
+        m = np.array(n.get("matrix") or np.eye(4), dtype=np.float64).reshape(4, 4)
+        out.append(m if n["parent"] < 0 else out[n["parent"]] @ m)
+    return out
+
+
+def _hidden_candidates(nodes: list, arrays: dict) -> tuple:
+    """Task 0341: the placed parts no outside air reaches in a grid of the model (``core/hidden_inside.py``) – only
+    candidates: the app confirms each with rays before it leaves one out (``blender/hidden_check.py``), since the grid
+    closes gaps narrower than its cells. Returns (their uids, the test's numbers)."""
+    world = _world_matrices(nodes)
+    meshes: dict = {}
+    placed: list = []
+    which: list = []
+    for i, n in enumerate(nodes):
+        mid = n.get("mesh", -1) if n["kind"] == "part" else -1
+        if mid is None or mid < 0:
+            continue
+        if mid not in meshes and f"p{mid}" in arrays:
+            meshes[mid] = (arrays[f"p{mid}"], arrays[f"t{mid}"])
+        placed.append((mid, world[i]))
+        which.append(i)
+    res = hidden_inside.hidden_parts(meshes, placed)
+    numbers = {"cell_mm": round(res.cell * 1000.0, 1), "seconds": round(res.seconds, 2), "samples": res.samples}
+    uids = [nodes[which[k]]["uid"] for k in res.hidden]
+    if len(uids) >= len(which):                          # (never) everything: nothing is a candidate
+        uids = []
+    return uids, numbers
 
 
 def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | None = None,
@@ -1433,6 +1470,15 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         node.pop("inherited_color", None)
         node.pop("occ_color", None)
 
+    t_hidden, hidden_numbers, candidates = 0.0, {}, []
+    if leave.get("hidden"):                     # task 0341: parts hidden inside others (needs the meshes)
+        emit("hidden", 95, "Looking for parts hidden inside others")
+        th = time.time()
+        try:
+            candidates, hidden_numbers = _hidden_candidates(nodes, arrays)
+        except MemoryError:
+            emit("warning", 95, "Not enough memory to look for parts hidden inside others: every part kept")
+        t_hidden = time.time() - th
     emit("write", 96, "Writing cache")
     tw = time.time()
     np.savez(os.path.join(out_dir, "meshes.npz"), **arrays)
@@ -1449,8 +1495,9 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         "leave": leave,                                    # task 0342: the import settings' leave-out options
         "left_out": left_out,
         "skip_not_found": skip_not_found,
+        "hidden_candidates": candidates,                 # task 0341: confirmed by the app (blender/hidden_check.py)
         "stats": {
-            "unique_parts": len(mesh_labels),
+            "unique_parts": len(mesh_meta),
             "placed_parts": n_parts,
             "triangles_unique": int(tri_total),
             "seconds_read": round(t_read, 1),
@@ -1469,6 +1516,9 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "parts_reused": len(reused),
             "parts_left_out": len(left_out),               # task 0342
             "seconds_leave_out": round(t_leave, 2),
+            "hidden_candidates": len(candidates),           # task 0341: the grid's; the app confirms them
+            "seconds_hidden_grid": round(t_hidden, 2),
+            "hidden_cell_mm": hidden_numbers.get("cell_mm", 0.0),
             "seconds_total": round(time.time() - t0, 1),
         },
     }

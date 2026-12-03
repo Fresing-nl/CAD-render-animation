@@ -58,6 +58,8 @@ def make_class(clash):
 
         start = None                                   # (P, 4, 4), time
         whole = None                                   # dict from hold_whole()
+        near_only = False                              # task 0474: every part, in this process (as the windows were
+        helpers = 0                                    # proved)
 
         def _start(self, p, q):
             if (p, q) in self.base:
@@ -113,9 +115,11 @@ def hold_whole(clash, cls, scene) -> dict:
     full._setup()
     for _p in full._read():
         pass
-    groups = core.rigid_groups(core.deltas(full.mats))
+    groups = core.rigid_groups(core.deltas(full.mats[:, :]))         # (task 0474: a core.Motion -> the array)
     full.orig = groups
     held = clash.Check._hold_still(full, groups)
+    full.turning = full._turning(np.arange(len(full.names)))          # (task 0474: the entries _still_pairs reads)
+    full.own = None
     clash.Check._still_pairs(full)
     return {"times": list(full.times), "mats": full.mats, "held": held, "unround": list(full.unround),
             "windows": dict(full.windows),

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.328"
+__version__ = "0.2.337"
 
 _modules = []
 
@@ -276,6 +276,8 @@ def register():
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
     ui_lifting_make.register_props()         # task 0204: the Make a crane dialog's numbers (window manager)
+    from .blender import ui_weather
+    ui_weather.register_props()              # task 0452: the weather preset picture you click (window manager)
     updates.register()
     from . import pccheck
     pccheck.register()                       # after updates: its Help entry goes under the update check
@@ -351,6 +353,8 @@ def unregister():
     from .blender import ops_lifting_make, ui_lifting_make
     ops_lifting_make.cancel_all()
     ui_lifting_make.unregister_props()
+    from .blender import ui_weather
+    ui_weather.unregister_props()
     from .blender import tracks
     tracks.unregister()
     from .blender import spool

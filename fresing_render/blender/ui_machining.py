@@ -301,6 +301,11 @@ class FRESING_PT_milling_toolpath(_Panel, bpy.types.Panel):
         col.prop(tp, "angle", text="Pass direction")
         col.prop(tp, "detail", text="Detail")
         col.prop(tp, "coolant", text="Coolant")
+        from . import coolant as coolant_mod
+        if tp.coolant in ("FLOOD", "MIST") and not coolant_mod.is_on(scene):     # task 0462 row 13
+            wrap(layout, context, f"The program switches {'flood (M8)' if tp.coolant == 'FLOOD' else 'mist (M7)'} on, "
+                                  f"but the machine's Coolant is off: switch it on in {where('cnc_coolant')} to see it",
+                 icon="INFO", inset=12)
 
         gap(layout)
         body = fold(layout, "fr_toolpath_feeds", "Speeds and feeds")

@@ -1091,9 +1091,11 @@ def _check_content(data: bytes, pages: int):
     numbers finite, strings closed, only known operators, q/Q and BT/ET balanced (task 0412)."""
     d = _check_pdf_structure(data)
     assert len(d["pages"]) == pages, (len(d["pages"]), pages)
-    streams = [zlib.decompress(m.group(2)) for m in
-               re.finditer(rb"\d+ 0 obj\s*<<((?:(?!endobj).)*?)>>\s*stream\r?\n(.*?)\r?\nendstream", data, re.S)
-               if m.group(2)[:1] == b"x" and b"/Image" not in m.group(1)]       # the pages' drawing, not pictures
+    # a stream's bytes are its /Length: a compressed stream may end in a byte 13 (\r), which "\r?\nendstream" took
+    # away – about one run in 40 failed with "incomplete or truncated stream" (task 0341's full run)
+    streams = [zlib.decompress(data[m.end():m.end() + int(re.search(rb"/Length (\d+)", m.group(1)).group(1))]) for m in
+               re.finditer(rb"\d+ 0 obj\s*<<((?:(?!endobj).)*?)>>\s*stream\r?\n", data, re.S)
+               if data[m.end():m.end() + 1] == b"x" and b"/Image" not in m.group(1)]  # the pages' drawing, not pictures
     assert len(streams) >= pages
     tok = re.compile(rb"\s*(?:(\((?:\\.|[^\\)])*\))|(/[^\s/\[\]()<>]+)|([-+]?(?:\d+\.?\d*|\.\d+))|(\[|\])|([A-Za-z*'\"]+))",
                      re.S)

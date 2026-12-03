@@ -22,6 +22,7 @@ be moved and are hidden or shown in one click.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -93,6 +94,8 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
     if kind in S.SEA_KINDS:
         key.update(sea=s.sea_state, foam=bool(s.sea_foam), moving=bool(s.sea_moving))
+        if sea_spec(s) is not None:              # task 0401: a Spec's sea (only while one is drawn)
+            key["spec"] = _spec_hash(sea_spec(s))
         if s.sea_state == "WIND":                # task 0109: the sea follows the wind of Weather & time
             bft, toward = sea_wind(s)
             key["wind"] = [round(bft, 2), round(toward, 1)]
@@ -1208,9 +1211,49 @@ HULL_FOAM_LIFT = 0.04              # m: the hull foam lies this much above the w
 RIPPLE = 0.18                      # bump strength of the small ripples near the camera
 
 
+_SPEC = [None]       # task 0401: the Spec the sea is drawn from (tests, the PC check); S2 (0402) reads the saved type
+
+
+def sea_spec(s):
+    """The :class:`core.sea.Spec` the scene's sea is drawn from, or None: today's Calm / Rough / From the wind (28
+    waves). Task 0401 adds no saved setting – a Spec is drawn only inside ``spec_sea``; task 0402 makes it the
+    scene's ocean type."""
+    return _SPEC[0]
+
+
+@contextlib.contextmanager
+def spec_sea(spec):
+    """Inside it, a sea that is built (``world.apply``) is drawn from ``spec`` (a ``core.sea.Spec``): its 64 rows, each
+    with its own omega, and its crest push. The objects stay as built afterwards, until the sea is built again."""
+    was = _SPEC[0]
+    _SPEC[0] = spec
+    try:
+        yield spec
+    finally:
+        _SPEC[0] = was
+
+
+def _spec_hash(spec) -> str:
+    import hashlib
+    return hashlib.md5(repr(spec).encode()).hexdigest()[:8]
+
+
+def own_waves(s, wind=None) -> tuple[list, float]:
+    """(rows, crest push lam) of the sea's own waves as drawn: a Spec's (``sea_spec``), else today's 28 of Calm /
+    Rough / From the wind (``wind`` = (Beaufort, toward) when known) with no push."""
+    spec = sea_spec(s)
+    if spec is not None:
+        d = sea_core.drawn(spec)
+        return [tuple(r) for r in d.rows], float(d.lam)
+    return _waves(s.sea_state, (), wind if wind is not None else sea_wind(s)), 0.0
+
+
 def sea_wind(s) -> tuple[float, float]:
     """(Beaufort, degrees from +x the waves run towards) of the sea: Calm / Rough fixed, From the wind = the wind
-    of Weather & time (its strength and direction)."""
+    of Weather & time (its strength and direction); a Spec's sea (task 0401): its wind and direction."""
+    spec = sea_spec(s)
+    if spec is not None:
+        return sea_core.spec_bft(spec), float(spec.toward)
     if s.sea_state == "WIND":
         st = _weather_state(s)
         if st is not None:
@@ -1363,10 +1406,12 @@ class _NB:
             self.put(n.inputs[i], v)
         return n.outputs[0]
 
-    def vec(self, op, a, b=None, c=None):
+    def vec(self, op, a, b=None, c=None, scale=None):
         n = self.new("ShaderNodeVectorMath", operation=op)
         for i, v in enumerate((a, b, c)):
             self.put(n.inputs[i], v)
+        if scale is not None:
+            self.put(n.inputs["Scale"], scale)
         return n.outputs["Value"] if op in ("DOT_PRODUCT", "LENGTH", "DISTANCE") else n.outputs["Vector"]
 
     def comb(self, x, y, z):
@@ -1412,29 +1457,99 @@ class _NB:
 def _height_sig(rows, near: float) -> str:
     """Which nodes ``_height_sum`` makes for these waves (task 0202: a kept node group is only given new numbers when
     its nodes are the same kind): per wave whether it is drawn and whether it fades out early."""
-    flags = "".join("-" if 2 * math.pi / k < 1.0 else ("f" if 10 * math.pi / k < 1.6 * near else "w")
-                    for _a, _dx, _dy, k, _ph in rows)
+    flags = "".join("-" if 2 * math.pi / r[3] < sea_core.DRAWN_FROM else
+                    ("f" if 10 * math.pi / r[3] < 1.6 * near else "w") for r in rows)
     return _rows_hash(flags)
 
 
-def _height_sum(b: _NB, x, y, t, rows, near: float):
-    """Height of the sea at (x, y) and time t (sockets): every wave of 1 m or longer, each faded out where the
-    rings get too coarse for it, the whole faded out between ``near`` and 1.6 x near (the material's normals carry
-    the waves on to the horizon)."""
+def _row_phase(b: _NB, P, row):
+    """A row's phase k (dx x + dy y) + phase - omega t (task 0401: the row's own omega; today's rows sqrt(g k))."""
+    a, dx, dy, k, ph = row[:5]
+    return b.phase(P, k * dx, k * dy, -sea_core.row_omega(row), ph)
+
+
+def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0):
+    """(height, push x, push y) of the sea at the rest point (x, y) and time t (sockets): every wave of 1 m or longer
+    (``core.sea.DRAWN_FROM``), each faded out where the rings get too coarse for it, the whole faded out between
+    ``near`` and 1.6 x near (the material's normals carry the waves on to the horizon). The push (task 0401,
+    ``core.sea.push``: -chop sum amp d cos(phase)) only when ``chop``; else (height, None, None).
+
+    With the push each wave is one vector: sin((p + pi/2, p + pi/2, p)) = (cos p, cos p, sin p) times
+    (-chop amp dx, -chop amp dy, amp) added up – four nodes a wave (``_surface_group`` holds them once)."""
     P = b.comb(x, y, t)
     r = b.vec("LENGTH", b.comb(x, y, 0.0))
     total = None
-    for a, dx, dy, k, ph in rows:
+    for row in rows:
+        a, dx, dy, k, ph = row[:5]
         lam = 2 * math.pi / k
-        if lam < 1.0:
+        if lam < sea_core.DRAWN_FROM:
             continue
-        h = b.math("SINE", b.phase(P, k * dx, k * dy, -math.sqrt(sea_core.G * k), ph))
-        if 5.0 * lam < 1.6 * near:
-            h = b.math("MULTIPLY", h, b.ramp(r, 5.0 * lam, 8.0 * lam, 1.0, 0.0))
-        total = b.acc(total, h, a)
+        faded = 5.0 * lam < 1.6 * near
+        if not chop:                         # (the nodes in today's order: a kept group gets new numbers, task 0202)
+            h = b.math("SINE", _row_phase(b, P, row))
+            if faded:
+                h = b.math("MULTIPLY", h, b.ramp(r, 5.0 * lam, 8.0 * lam, 1.0, 0.0))
+            total = b.acc(total, h, a)
+            continue
+        dot = b.vec("DOT_PRODUCT", P, (k * dx, k * dy, -sea_core.row_omega(row)))
+        q = b.vec("SINE", b.vec("ADD", dot, (ph + math.pi / 2, ph + math.pi / 2, ph)))
+        if faded:
+            q = b.vec("SCALE", q, None, None, scale=b.ramp(r, 5.0 * lam, 8.0 * lam, 1.0, 0.0))
+        w = (-chop * a * dx, -chop * a * dy, a)
+        total = b.vec("MULTIPLY", q, w) if total is None else b.vec("MULTIPLY_ADD", q, w, total)
     if total is None:
-        return 0.0
-    return b.math("MULTIPLY", total, b.ramp(r, near, 1.6 * near, 1.0, 0.0, smooth=True))
+        return 0.0, None, None
+    whole = b.ramp(r, near, 1.6 * near, 1.0, 0.0, smooth=True)
+    if not chop:
+        return b.math("MULTIPLY", total, whole), None, None
+    out = b.sep(b.vec("SCALE", total, None, None, scale=whole))
+    return out["Z"], out["X"], out["Y"]
+
+
+def _height_sum(b: _NB, x, y, t, rows, near: float):
+    """Height of the sea at (x, y) and time t (sockets), no crest push (``_surface_sum``)."""
+    return _surface_sum(b, x, y, t, rows, near)[0]
+
+
+def _surface_group(rows, chop: float, near: float) -> bpy.types.NodeTree:
+    """A node group "(X, Y, T) -> (Height, Push X, Push Y)" of a sea drawn with the crest push (``_surface_sum``),
+    made once and called by the sea's and the cut-away water's waves (task 0401)."""
+    rows = [tuple(float(v) for v in r) for r in rows]
+    name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f}"
+    ng = bpy.data.node_groups.get(name)
+    if ng is not None and ng.get("fr_env") == "surface" and ng.library is None and ng.get(ORDER_KEY) is not None:
+        return ng
+    sig = f"{_height_sig(rows, near)} push"
+    ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "surface" and not g.users and g.library is None
+               and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
+    if ng is not None:
+        ng.name = name
+    else:
+        ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+        ng["fr_env"] = "surface"
+        for sock in ("X", "Y", "T"):
+            ng.interface.new_socket(sock, in_out="INPUT", socket_type="NodeSocketFloat")
+        for sock in ("Height", "Push X", "Push Y"):
+            ng.interface.new_socket(sock, in_out="OUTPUT", socket_type="NodeSocketFloat")
+    ng["fr_sig"] = sig
+
+    def build(nt):
+        b = _NB(nt)
+        gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
+        h, px, py = _surface_sum(b, gin.outputs[0], gin.outputs[1], gin.outputs[2], rows, near, chop)
+        for i, v in enumerate((h, px if px is not None else 0.0, py if py is not None else 0.0)):
+            b.put(gout.inputs[i], v)
+    _build_tree(ng, ng, build)
+    return ng
+
+
+def _surface_call(b: _NB, x, y, t, rows, near: float, chop: float):
+    """(height, push x, push y) sockets: the crest-push sea's ``_surface_group`` called at (x, y, t)."""
+    g = b.new("GeometryNodeGroup")
+    g.node_tree = _surface_group(rows, chop, near)
+    for i, v in enumerate((x, y, t)):
+        b.put(g.inputs[i], v)
+    return g.outputs[0], g.outputs[1], g.outputs[2]
 
 
 def _scene_seconds(b: _NB, moving: bool):
@@ -1443,16 +1558,19 @@ def _scene_seconds(b: _NB, moving: bool):
     return 0.0
 
 
-def _waves_group(state: str, moving: bool, near: float, swell=(), wind=None) -> bpy.types.NodeTree:
+def _waves_group(label: str, rows, chop: float, moving: bool, near: float) -> bpy.types.NodeTree:
     """Geometry nodes: the waves (a sum of travelling sine waves, ``core/sea.py``) near the machine, flat far
-    away. ``swell``: the long waves of vessel motion (task 0085); they lift the sea but make no foam."""
-    rows = _waves(state, swell, wind)
-    name = f"{WAVES_GROUP} {state.lower()}{' moving' if moving else ''} {near:.0f} {_rows_hash(rows)}"
+    away. ``rows``: the sea's own waves and the long waves of vessel motion (task 0085; they lift the sea but make no
+    foam). ``chop`` (task 0401): the crest push – each point moves sideways towards the crests and keeps its rest
+    place in the attribute ``fr_rest`` (``fr_pushed`` = 1) for the water's shader."""
+    rows = [tuple(float(v) for v in r) for r in rows]
+    name = (f"{WAVES_GROUP} {label}{' moving' if moving else ''} {near:.0f} {_rows_hash(rows)}"
+            f"{f' chop {chop:.4f}' if chop else ''}")
     ng = bpy.data.node_groups.get(name)
     if ng is not None:
         return ng
     # task 0202: a waves group no object uses any more (the sea was just made again) keeps its nodes, new numbers
-    sig = f"{'m' if moving else 's'} {_height_sig(rows, near)}"
+    sig = f"{'m' if moving else 's'} {_height_sig(rows, near)}{' push' if chop else ''}"
     ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "waves" and not g.users and g.library is None
                and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
     if ng is not None:
@@ -1467,11 +1585,23 @@ def _waves_group(state: str, moving: bool, near: float, swell=(), wind=None) -> 
     def build(nt):
         b = _NB(nt)
         gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
-        xyz = b.sep(b.new("GeometryNodeInputPosition").outputs[0])
-        h = _height_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
+        pos = b.new("GeometryNodeInputPosition").outputs[0]
+        xyz = b.sep(pos)
+        if chop:
+            h, px, py = _surface_call(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near, chop)
+        else:
+            h, px, py = _surface_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
+        geo = gin.outputs[0]
+        if px is not None:               # task 0401: the rest place for the shader (exact normals, foam on the crest)
+            for attr, kind, value in (("fr_rest", "FLOAT_VECTOR", pos), ("fr_pushed", "FLOAT", 1.0)):
+                st = b.new("GeometryNodeStoreNamedAttribute", data_type=kind, domain="POINT")
+                b.put(st.inputs["Geometry"], geo)
+                b.put(st.inputs["Name"], attr)
+                b.put(st.inputs["Value"], value)
+                geo = st.outputs[0]
         setp = b.new("GeometryNodeSetPosition")
-        b.put(setp.inputs["Geometry"], gin.outputs[0])
-        b.put(setp.inputs["Offset"], b.comb(0.0, 0.0, h))
+        b.put(setp.inputs["Geometry"], geo)
+        b.put(setp.inputs["Offset"], b.comb(px if px is not None else 0.0, py if py is not None else 0.0, h))
         b.put(gout.inputs[0], setp.outputs[0])
     _build_tree(ng, ng, build)
     return ng
@@ -1538,6 +1668,7 @@ def _water_shader(t: _NT, mat):
     own, swell = rows[:n_own], rows[n_own:]
     bft = float(mat.get("fr_bft", 3.0))
     toward = float(mat.get("fr_toward", sea_core.DEFAULT_TOWARD))
+    chop = float(mat.get("fr_chop", 0.0))
     foam_on, weather, wake = bool(mat.get("fr_foam")), bool(mat.get("fr_sea_weather")), bool(mat.get("fr_wake"))
     co = b.new("ShaderNodeTexCoord").outputs["Object"]
     xyz = b.sep(co)
@@ -1546,7 +1677,14 @@ def _water_shader(t: _NT, mat):
     tv.name = "fr_time"
     tv.outputs[0].default_value = 0.0
     time = tv.outputs[0]
-    P = b.comb(x, y, time)
+    xr, yr = x, y
+    if chop:                       # task 0401: the waves are read at the rest point the geometry pushed from
+        rest = b.sep(b.new("ShaderNodeAttribute", attribute_type="GEOMETRY",
+                           attribute_name="fr_rest").outputs["Vector"])
+        pushed = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_pushed").outputs["Fac"]
+        xr = b.math("MULTIPLY_ADD", pushed, b.math("SUBTRACT", rest["X"], x), x)
+        yr = b.math("MULTIPLY_ADD", pushed, b.math("SUBTRACT", rest["Y"], y), y)
+    P = b.comb(xr, yr, time)
     dist = b.new("ShaderNodeCameraData").outputs["View Distance"]
 
     def fade(lam):                    # a wave smaller than about a pixel: its slope fades out (no sparkle, no moiré)
@@ -1555,21 +1693,34 @@ def _water_shader(t: _NT, mat):
         return b.ramp(dist, 150.0 * lb, 400.0 * lb, 1.0, 0.0)
 
     field = sea_core.foam_field(own, bft, toward) if (foam_on and own) else None
-    grad, height, F = None, None, None
-    for i, (a, dx, dy, k, ph) in enumerate(own + swell):
-        p = b.phase(P, k * dx, k * dy, -math.sqrt(sea_core.G * k), ph)
+    grad, height, F, strain = None, None, None, None
+    for i, row in enumerate(own + swell):
+        a, dx, dy, k, ph = row[:5]
+        p = _row_phase(b, P, row)
         c = b.math("COSINE", p)
-        g = b.vec("MULTIPLY", (a * k * dx, a * k * dy, 0.0), b.math("MULTIPLY", c, fade(2 * math.pi / k)))
+        f = fade(2 * math.pi / k)
+        g = b.vec("MULTIPLY", (a * k * dx, a * k * dy, 0.0), b.math("MULTIPLY", c, f))
         grad = g if grad is None else b.vec("ADD", grad, g)
+        s = b.math("SINE", p) if (i < n_own or chop) else None
         if i < n_own:
-            s = b.math("SINE", p)
             height = b.acc(height, s, a)
             if field is not None:
                 F = b.acc(F, s, field.terms[i].c_sin)
+        if chop:                   # the push's strain: lam a k sin(phase) (dx dx, dx dy, dy dy)
+            j = b.vec("MULTIPLY", (chop * a * k * dx * dx, chop * a * k * dx * dy, chop * a * k * dy * dy),
+                      b.math("MULTIPLY", s, f))
+            strain = j if strain is None else b.vec("ADD", strain, j)
     if field is not None:
         for tm in field.terms[n_own:]:
             F = b.acc(F, b.term(P, tm), tm.c_cos)
-    normal = b.vec("NORMALIZE", b.vec("SUBTRACT", (0.0, 0.0, 1.0), grad)) if grad is not None else None
+    if grad is not None and strain is not None:
+        # the drawn surface's normal: the cross product of its two tangents (1 + jxx, jxy, sx) and (jxy, 1 + jyy, sy)
+        gs, js = b.sep(grad), b.sep(strain)
+        tx = b.comb(b.math("ADD", js["X"], 1.0), js["Y"], gs["X"])
+        ty = b.comb(js["Y"], b.math("ADD", js["Z"], 1.0), gs["Y"])
+        normal = b.vec("NORMALIZE", b.vec("CROSS_PRODUCT", tx, ty))
+    else:
+        normal = b.vec("NORMALIZE", b.vec("SUBTRACT", (0.0, 0.0, 1.0), grad)) if grad is not None else None
     # small ripples near the camera (shorter than the waves above; Blender noise: only the look, never the foam)
     rip = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
     rip.inputs["Scale"].default_value = 1.3
@@ -1624,12 +1775,12 @@ def _water_shader(t: _NT, mat):
     return p
 
 
-def _water_sig(own, swell, bft: float, toward: float, foam: bool) -> str:
+def _water_sig(own, swell, bft: float, toward: float, foam: bool, chop: float = 0.0) -> str:
     """The kind of nodes the water's shader has for these waves (``_water_shader``): counts of waves, swell rows and
-    white-cap terms (with a meander from about Beaufort 7)."""
+    white-cap terms (with a meander from about Beaufort 7), and whether the crests are pushed (task 0401)."""
     field = sea_core.foam_field(own, bft, toward) if (foam and own) else None
     terms = (len(field.terms), sum(1 for tm in field.terms if tm.m_amp)) if field is not None else (0, 0)
-    return f"{len(own)} {len(swell)} {terms[0]} {terms[1]}"
+    return f"{len(own)} {len(swell)} {terms[0]} {terms[1]}{' push' if chop else ''}"
 
 
 def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool, work: bool, sig: str):
@@ -1648,11 +1799,14 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 
 
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
-                    wake: bool = False, cut: bool = False, work: dict | None = None) -> bpy.types.Material:
+                    wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
+                    spec_key: str = "") -> bpy.types.Material:
+    """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's."""
     bft, toward = wind if wind is not None else (sea_core.STATES.get(state, 3.0), sea_core.DEFAULT_TOWARD)
-    own = _waves(state, (), (bft, toward))
+    own = _waves(state, (), (bft, toward)) if own is None else [tuple(float(v) for v in r) for r in own]
     rows = own + [tuple(float(v) for v in w) for w in swell]
-    name = (f"{MAT_PREFIX}water {state.lower()}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' else ''}"
+    label = f"spec {spec_key}" if spec_key else state.lower()
+    name = (f"{MAT_PREFIX}water {label}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' and not spec_key else ''}"
             f"{' foam' if foam else ''}{' moving' if moving else ''}{' weather' if weather else ''}"
             f"{' wake' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
             f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}")
@@ -1660,7 +1814,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
         return mat
     if mat is None:
-        sig = _water_sig(own, swell, bft, toward, foam)
+        sig = _water_sig(own, swell, bft, toward, foam, chop)
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
             mat.name = name
@@ -1675,8 +1829,9 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_vw"] = _work().layout_json(work) if work else ""
     mat["fr_waves"] = json.dumps([[round(float(v), 7) for v in r] for r in rows])
     mat["fr_n_own"] = len(own)
+    mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
-    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam)
+    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop)
     try:
         mat.use_nodes = True
     except Exception:
@@ -1886,7 +2041,10 @@ def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
     return mat
 
 
-def _hull_foam_group(name: str, sea_ob, rows, moving: bool, near: float) -> bpy.types.NodeTree:
+RAY_FROM = 500.0                   # m above the still water a hull foam point looks down at a pushed sea from
+
+
+def _hull_foam_group(name: str, sea_ob, rows, moving: bool, near: float, chop: float = 0.0) -> bpy.types.NodeTree:
     """Geometry nodes of the hull foam: each point of the strip goes onto the water (the sea's own waves), wherever
     vessel motion has carried the strip; z in the sea's frame = the waves' height + HULL_FOAM_LIFT."""
     ng = bpy.data.node_groups.get(name)
@@ -1896,11 +2054,11 @@ def _hull_foam_group(name: str, sea_ob, rows, moving: bool, near: float) -> bpy.
         ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
         ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     # task 0202: the group is kept (its nodes get the new numbers) instead of made again at every new sea
-    _build_tree(ng, ng, lambda nt: _hull_foam_nodes(nt, sea_ob, rows, moving, near))
+    _build_tree(ng, ng, lambda nt: _hull_foam_nodes(nt, sea_ob, rows, moving, near, chop))
     return ng
 
 
-def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float) -> None:
+def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float, chop: float = 0.0) -> None:
     b = _NB(nt)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     me = b.new("GeometryNodeSelfObject")
@@ -1922,20 +2080,33 @@ def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float) -> None:
     b.put(p_sea.inputs["Vector"], b.new("GeometryNodeInputPosition").outputs[0])
     b.put(p_sea.inputs["Transform"], to_sea.outputs[0])
     xyz = b.sep(p_sea.outputs[0])
-    h = _height_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
+    foam = gin.outputs[0]
+    if chop:
+        # task 0401: with the crest push the water under a foam point is read from the sea's own drawn mesh, by a ray
+        # straight down – exactly what is drawn there. Writing the waves out per foam point (three steps to its rest
+        # point and its height) cost 0.23 s a frame on the demo's 119,000 foam points (round the ship and every
+        # turbine), the ray 0.1 s; two steps still missed by 17 cm in a storm, a box grid cannot cover a wind park.
+        ray = b.new("GeometryNodeRaycast")
+        b.put(ray.inputs["Target Geometry"], sea_info.outputs["Geometry"])
+        b.put(ray.inputs["Source Position"], b.comb(xyz["X"], xyz["Y"], RAY_FROM))
+        b.put(ray.inputs["Ray Direction"], (0.0, 0.0, -1.0))
+        b.put(ray.inputs["Ray Length"], 2.0 * RAY_FROM)
+        h = b.math("MULTIPLY", b.sep(ray.outputs["Hit Position"])["Z"], ray.outputs["Is Hit"])
+    else:
+        h = _height_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
     on_water = b.comb(xyz["X"], xyz["Y"], b.math("ADD", h, HULL_FOAM_LIFT) if not isinstance(h, float)
                       else HULL_FOAM_LIFT)
     p_own = b.new("FunctionNodeTransformPoint")
     b.put(p_own.inputs["Vector"], on_water)
     b.put(p_own.inputs["Transform"], back.outputs[0])
     setp = b.new("GeometryNodeSetPosition")
-    b.put(setp.inputs["Geometry"], gin.outputs[0])
+    b.put(setp.inputs["Geometry"], foam)
     b.put(setp.inputs["Position"], p_own.outputs[0])
     b.put(gout.inputs[0], setp.outputs[0])
 
 
 def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, near: float, detailed: bool,
-                     cut: bool = False):
+                     cut: bool = False, chop: float = 0.0):
     width = sea_core.hull_foam_width(bft, _max_speed(s))
     me = _hull_foam_mesh("FR Sea: hull foam", outline, width, bow_sign=-float(stern_side(s, outline)))
     mat = _hull_foam_material(cut)
@@ -1950,9 +2121,10 @@ def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, nea
     _drive_time(mat, scene, bool(s.sea_moving))
     mod = ob.modifiers.new("On the water", "NODES")
     rows = rows if detailed else []
+    chop = chop if detailed else 0.0
     # (one group per kind of nodes, task 0202: a new sea state finds the one it had and only sets its numbers)
-    mod.node_group = _hull_foam_group(f"{WAVES_GROUP} hull foam {_height_sig(rows, near)}", sea_ob, rows,
-                                      bool(s.sea_moving), near)
+    mod.node_group = _hull_foam_group(f"{WAVES_GROUP} hull foam {_height_sig(rows, near)}{' push' if chop else ''}",
+                                      sea_ob, rows, bool(s.sea_moving), near, chop)
     return ob
 
 
@@ -2065,9 +2237,9 @@ def _spray_nodes(nt, own, bft_sea: float, toward: float, wind, outline, radius: 
     def height_and_foam(b, x, y, tt):
         P = b.comb(x, y, tt)
         h, F = None, None
-        for i, (a, dx, dy, k, ph) in enumerate(own):
-            s = b.math("SINE", b.phase(P, k * dx, k * dy, -math.sqrt(sea_core.G * k), ph))
-            h = b.acc(h, s, a)
+        for i, row in enumerate(own):
+            s = b.math("SINE", _row_phase(b, P, row))
+            h = b.acc(h, s, row[0])
             F = b.acc(F, s, field.terms[i].c_sin)
         for tm in field.terms[len(own):]:
             F = b.acc(F, b.term(P, tm), tm.c_cos)
@@ -2241,9 +2413,11 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
         work["ahead"] = bool(sail.get("ahead"))
         if not sail.get("thr"):
             work["thrusters"] = []
+    own, chop = own_waves(s, (bft, toward))           # task 0401: a Spec's 64 rows and crest push, or today's
+    spec_key = _spec_hash(sea_spec(s)) if sea_spec(s) is not None else ""
     me.materials.append(_water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
                                         wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
-                                        work=work))
+                                        work=work, own=own, chop=chop, spec_key=spec_key))
     ob = _new_object("FR Sea", me, "sea", col, root)
     if work:
         ob[_work().LAYOUT_KEY] = _work().layout_json(work)
@@ -2251,10 +2425,11 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
     ob.location.z = level
     if kind == "QUAY":
         ob.location.y = 0.0
+    label = f"spec {spec_key}" if spec_key else s.sea_state.lower()
+    swell_rows = [tuple(float(v) for v in w) for w in swell]
     if detailed:
         mod = ob.modifiers.new("Waves", "NODES")
-        mod.node_group = _waves_group(s.sea_state, moving, near, swell, (bft, toward))
-    own = _waves(s.sea_state, (), (bft, toward))
+        mod.node_group = _waves_group(label, own + swell_rows, chop, moving, near)
     if outline is not None:
         xs, ys = outline[:, 0], outline[:, 1]
         side = stern_side(s, outline)          # task 0082: +1 stern at max x (as before), -1 at min x
@@ -2265,7 +2440,7 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
         ob["fr_wake_flip"] = 0.0 if side > 0 else 1.0
         ob["fr_wake_v"] = float(speed)
         if foam:
-            _build_hull_foam(scene, s, col, root, ob, outline, bft, own + list(swell), near, detailed, cut)
+            _build_hull_foam(scene, s, col, root, ob, outline, bft, own + swell_rows, near, detailed, cut, chop)
     _build_spray(s, col, root, ob, own, bft, toward, outline, near, detailed)
     if kind == "SEA":                              # task 0081: the seabed, the cut-away's water
         _build_under_water(s, col, root, ob, level, detailed, near, swell, (bft, toward))
@@ -2964,7 +3139,10 @@ def _build_under_water(s, col, root, sea_ob, level: float, detailed: bool, near:
         ring.visible_volume_scatter = False
     if detailed:                                   # the walls' top follows the waves (the sea's own modifier)
         mod = ring.modifiers.new("Waves", "NODES")
-        mod.node_group = _waves_group(s.sea_state, bool(s.sea_moving), near, swell, wind)
+        own, chop = own_waves(s, wind)
+        label = f"spec {_spec_hash(sea_spec(s))}" if sea_spec(s) is not None else s.sea_state.lower()
+        mod.node_group = _waves_group(label, own + [tuple(float(v) for v in w) for w in swell], chop,
+                                      bool(s.sea_moving), near)
     root["fr_seacut_box"] = json.dumps(box)
 
 

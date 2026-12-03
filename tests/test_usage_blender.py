@@ -289,3 +289,27 @@ def test_counting_costs_next_to_nothing_per_click(usage):
     print(f"\nusage cost per click: button {off * 1000:.3f} ms without counting, {on * 1000:.3f} ms with; "
           f"record() alone {rec * 1000:.4f} ms")
     assert rec < 0.002                                                   # well under 2 ms (it is ~0.02 ms)
+
+
+def test_the_bar_stays_in_every_workspace_for_what_it_shows(usage):
+    """0454 (B2 row 21, seen once): a favourite that a workspace shows stays on the bar when the workspace changes
+    (Sales too); the panel is there while the bar has a button. A function a workspace hides leaves the bar there only."""
+    from fresing_render.blender import workspaces
+    sc = bpy.context.scene
+    usage.state()["bar"]["pins"] = ["help.pc_check"]
+    usage.start()
+    for name in ("All functions", "Sales", "Essentials", "Full access", "Sales"):
+        workspaces.switch(sc, name)
+        if workspaces.shows(sc, "help.pc_check"):
+            assert usage.bar(sc) == ["help.pc_check"], name
+            assert bpy.types.FRESING_PT_favourites.poll(bpy.context), name
+    workspaces.switch(sc, "All functions")
+
+
+def test_a_render_counts_its_time_for_render_and_export(usage):
+    """0454 (B2 row 22): the render buttons (Render image, Render this view; F12 calls the first) count for the stage
+    "Render & export", not "Scene & surroundings" – "Render & export –" stayed empty after 4 renders."""
+    for op in ("fresing.render", "fresing.render_view"):
+        fid = U.function_for(op, "FRESING_PT_output")
+        assert fid and U.stage_of(fid) == "render", (op, fid)
+    assert "fresing.key_render" in U.NOT_COUNTED

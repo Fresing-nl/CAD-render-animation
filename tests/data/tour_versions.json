@@ -43,8 +43,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.307",
-   "fp": "c131618665331f35"
+   "changed": "0.2.335",
+   "fp": "595e2a0a7825befb"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -298,8 +298,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.314",
-   "fp": "3a65b7a5be808359"
+   "changed": "0.2.330",
+   "fp": "7023d25f7b4b491d"
   },
   "welds": {
    "added": "0.2.231",
