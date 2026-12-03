@@ -300,7 +300,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0483 | **AI user tests wave 3, block B7: lifting + IT** (0436's table: L1 + L3, L2, I1 + I3) – findings only | worker | Opus · High (helpers O / S) | running (worker, 4 Dec, on v0.2.340) | tasks/0483-ai-user-tests-b7.md |
 | 0484 | **AI user tests wave 3, block B8: test tour** (tour passes 1–3 in the Learning hub) – findings only | worker | Opus · High (helpers S) | running (worker, 4 Dec; on v0.2.340) | tasks/0484-ai-user-tests-b8.md |
 | 0485 | **AI user tests wave 3, block B9: tour + share + the owner's screen** (tour pass 4, I2, S1 at 2560 × 1440; + A6 alone and A7b drawn flex on an arm without hoses) – findings only | worker | Opus · High (helpers S / O) | open – can start (lead 3 Dec 23:4x) | tasks/0485-ai-user-tests-b9.md |
-| 0486 | **Independent test of the cable-lay line round 2** (0408 sea side + 0409 drum side) in the real app – a session that did not write them tries to break them; findings only | worker | Opus · High | open – can start (lead 3 Dec 23:4x) | tasks/0486-cable-line-independent.md |
+| 0486 | **Independent test of the cable-lay line round 2** (0408 sea side + 0409 drum side) in the real app – a session that did not write them tries to break them; findings only | worker | Opus · High | running (worker 3 Dec, branch claude/beautiful-hawking-dulnw2) | tasks/0486-cable-line-independent.md |
 | 0487 | **CI flakes:** `test_update_reuse[weldment]` / `[decals]` (4 vs 2), the `renderstop` 3 s timing, the material picker's "Mine" picture – causes found, not loosened | worker | Opus · Medium | waits – after 0385 and 0345 have merged (Quality & delivery lane; `decals.py`) | tasks/0487-ci-flakes.md |
 
 ## Done
