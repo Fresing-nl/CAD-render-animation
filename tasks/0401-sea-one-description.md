@@ -1,6 +1,6 @@
 # 0401 – Sea S1: the sea's one description (core) – Spec, 64 waves, depth, current, swells, sharp crests
 
-**Who:** worker · **Status:** running (2 Dec) · **Branch:** `task/0401-sea-one-description`
+**Who:** worker · **Status:** done (3 Dec 2026, 0.2.332) (2 Dec) · **Branch:** `task/0401-sea-one-description`
 **Started by:** lead, 29 Nov 2026 (study 0396, build task S1 – owner's picks 29 Nov 22:07, see the top of
 `tasks/0396-study-sea-round-2.md`) · **Model:** Opus · effort High
 **Area:** Sea – `core/sea.py` (the one description), `blender/surroundings.py` (the water's Geometry Nodes and shader:
@@ -163,4 +163,4 @@ Whoever merges second updates its branch to `main`; one merge at a time via `tas
 - **Owner's check:** nothing changes in the app yet. After the update run the PC check (Full) and send the line
   "Sea: 64-wave sea matches its Hs / Tp; ms a frame" – its Hs / Tp numbers and the two ms-a-frame numbers on your PC.
 
-**Runs:** (filled in at the merge)
+**Runs:** 2 full-size runs on GitHub. The `[full run]` (46921032609) went green after the real-app job "machines" was re-run twice: its `renderstop` timing check was 0.3–0.5 s over its 3 s limit on a busy runner (27/27 locally, nothing of this task). The run after the merge of `main` + 0.2.332 (47010692407) ran full (main had brought shared files) and was green at once, 37.8 min. Lane runs while building as usual.
