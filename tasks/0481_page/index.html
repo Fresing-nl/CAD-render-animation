@@ -24,7 +24,7 @@ shown at their real size: judge them at that size. Pick at the bottom, press <b>
 
 <div class="card"><b>In short.</b> Your look of 20 Nov works on today's app, on all 8 steps and in both panels:
 lighter step bars with a green edge, darker indented function rows, green arrows, an open function framed with a green
-line. It costs about 2–3 ms each time a panel is drawn on this slow test machine (the panel itself takes 50–80 ms here
+line. It costs about 1.5–3 ms each time a panel is drawn on this slow test machine (the panel itself takes 35–90 ms here
 in software; your graphics card is much faster). Lessons still find their buttons in the new rows – if the look and
 the lesson read the panel's picture <b>once together</b>, which the build does. The arrow colour comes from your app
 colour (0477 – not picked here). New choices: the left panel's look, and where the step's title text sits.</div>
@@ -118,7 +118,13 @@ look stays</figcaption></figure>
 <p class="d">Web test machine, 4 cores, software drawing (no graphics card), each value the mean of 2 rounds of 20
 redraws of one panel. Most of a redraw here is copying the 2560 px window in software (~45 ms even for an empty
 panel); compare the rows with each other, not with your PC.</p>
-<div class="scroll" id="numbers"><!-- NUMBERS --></div>
+<div class="scroll" id="numbers"><table><tr><th>Model · screen</th><th>Side panel redraw, 1 function open: today → new</th><th>Of it the overlay (side panel)</th><th>Overlay on the left panel (look B)</th><th>Without the line (fallback), 1 open</th></tr>
+<tr><td>Crane 2560</td><td>58.0 → 69.3 ms</td><td>1.9–2.2 ms</td><td>1.7–1.8 ms</td><td>66.7 ms</td></tr>
+<tr><td>Crane 1920</td><td>39.7 → 47.6 ms</td><td>1.7–2.0 ms</td><td>1.4–1.5 ms</td><td>45.8 ms</td></tr>
+<tr><td>Heavy 2560</td><td>63.4 → 66.4 ms</td><td>2.0–2.7 ms</td><td>1.7–1.8 ms</td><td>66.2 ms</td></tr>
+<tr><td>Heavy 1920</td><td>41.0 → 45.3 ms</td><td>1.5–2.3 ms</td><td>1.4 ms</td><td>42.8 ms</td></tr>
+<tr><td>Stress 2560</td><td>80.4 → 80.9 ms</td><td>1.9–2.7 ms</td><td>1.5–1.7 ms</td><td>81.2 ms</td></tr>
+</table><p class="d">The whole redraws vary by ±10 ms between rounds here; the overlay is the number to compare. Crane = the test crane, Heavy = 2,992 parts, Stress = 11,228 parts. Scroll length of the side panel at 2560 × 1440 (it shows 1,258 px): all steps closed 400 → 390 px, one function open 1,163–1,471 px, three open 2,140 → 2,395 px. A lesson pointing at the same time: one shared read 3.6–4.4 ms for look + lesson, two reads 4.5–5.2 ms.</p></div>
 
 <h2>11 · Your choices</h2>
 <p><b>Not asked here:</b> the colour of the arrows and lines – it is your app colour from 0477 (Fresing Green unless
