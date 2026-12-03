@@ -1,6 +1,6 @@
 # 0484 – AI user tests, wave 3, block B8: test tour (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0484-ai-user-tests-b8`
+**Who:** worker · **Status:** running · **Branch:** `task/0484-ai-user-tests-b8`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "B7–B9 now"; 0436's first-wave blocks after B1–B6) · **Model:** Opus · effort High (the block's worker); helpers as in the table below
 **Area:** none in the app – findings only. Pushes touch only `tasks/0484-ai-user-tests-b8.md`, `tasks/0484/` and `TASKS.md`, each with `[skip ci]`. No version, no claim, no `[full run]`.
 **Not:** any file outside `tasks/` – no code changes, also not to the driver in `tasks/0436/`.
