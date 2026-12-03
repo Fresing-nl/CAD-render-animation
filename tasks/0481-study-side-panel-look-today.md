@@ -1,6 +1,6 @@
 # 0481 – Study: the side-panel look (0244) again on today's app – both panels, all 8 steps, 0477's colours (owner 3 Dec)
 
-**Who:** worker · **Status:** open – can start (3 Dec 2026) · **Branch:** the session's own
+**Who:** worker · **Status:** running (3 Dec 2026) · **Branch:** `claude/modest-babbage-hxncst`
 **Started by:** lead, 3 Dec 2026 23:3x (owner 23:1x: "should we start a new study for task 0244 to take all the new
 changes of the app into account?" → yes, both panels and all 8 steps) · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0481-study-side-panel-look-today.md` (this file's report), `tasks/0481/` (prototype
