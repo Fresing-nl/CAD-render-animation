@@ -314,8 +314,8 @@ fn(id="panel.make", title="Make: every picture, video and 3D page, each in a win
    since="0.2.152", changed="0.2.223")
 fn(id="scene.render_view", short="Render this view", title="Render this view: what the 3D view shows, no camera needed",
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
-   tour=("render_view",), pccheck=("scene.render_view",), since="0.2.223",
-   changed="0.2.306")                                  # task 0444: Esc / ✕ stop it
+   tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), since="0.2.223",
+   changed="")                                         # task 0444: Esc / ✕ stop it; task 0467: its settings window
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.319")

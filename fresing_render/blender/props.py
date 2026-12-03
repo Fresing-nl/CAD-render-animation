@@ -16,6 +16,7 @@ from ..core import surroundings as env
 from ..core import vessel_motion as vessel_core
 from ..core import weather as weather_core
 from ..core import place as _place_core
+from ..core import view_render as _vr  # task 0467
 
 # Blender keeps only references to enum item strings: the list lives in a module global
 BACKGROUND_ITEMS = env.enum_items()
@@ -4861,6 +4862,24 @@ def _step_items(table, what):
     return [(k, label, f"The – and + buttons {what} by {label}") for k, label, _v in table]
 
 
+class FRViewRender(bpy.types.PropertyGroup):
+    """Task 0467: Render this view's last choice in this project (its window starts from it). ``used`` False: none yet –
+    the window starts from the Picture's settings. The Picture itself is never changed by it."""
+    used: BoolProperty(default=False)
+    quality: EnumProperty(name="Quality", items=_vr.QUALITY_ITEMS, default="final",
+                          description="How clean this picture is. Higher is cleaner and takes longer")
+    size: EnumProperty(name="Size", items=_vr.SIZE_ITEMS, default=_vr.PICTURE,
+                       description="How many pixels this picture has")
+    shape: EnumProperty(name="Shape", items=_vr.SHAPE_ITEMS, default=_vr.VIEW,
+                        description="The picture's shape: the 3D view's, or the Picture's")
+    light: EnumProperty(name="Light", items=_vr.LIGHT_ITEMS, default=_vr.SCENE,
+                        description="What lights the machine in this picture")
+    denoise: BoolProperty(name="Denoise", default=True, description="Smooths the grain away")
+    file_type: EnumProperty(name="File", items=_vr.FILE_ITEMS, default="PNG", description="File type of the picture")
+    folder: StringProperty(name="Save to", subtype="DIR_PATH",
+                           description="The folder the picture goes to. Empty: where the Picture's pictures go")
+
+
 class FRPlaceSettings(bpy.types.PropertyGroup):
     space: EnumProperty(name="Measured", default="WORLD", items=[
         ("WORLD", "World", "Positions and turns in the world's X / Y / Z (Z up)"),
@@ -5406,6 +5425,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     waycovers: CollectionProperty(type=FRWayCover)       # task 0035: several covers (one each side, several axes)
     waycovers_index: IntProperty(default=0)
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place
+    view_render: PointerProperty(type=FRViewRender)      # task 0467: Render this view's last choice
     # ---- clash check (task 0065) ----
     clash: PointerProperty(type=FRClash)
     # ---- the app makes the toolpath (task 0029) ----
@@ -5505,6 +5525,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
+           FRViewRender,
            FRPlaceSettings, FRSceneSettings)
 
 

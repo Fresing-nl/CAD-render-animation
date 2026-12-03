@@ -5429,6 +5429,56 @@ def scene_render_view(ctx):
     return f"same picture as from the camera (difference {diff:.3f}); {seconds} s"
 
 
+@line("scene.render_view_window", "Render this view: its settings window", "",
+      what="The window starts from the Picture's settings, renders with its own choice (Draft, the view's square "
+           "shape), keeps that choice for the next time and leaves the Picture's settings as they were")
+def scene_render_view_window(ctx):
+    import bpy
+
+    from ..blender import ops_render_view, render_view_settings as rvs
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    _small_output(s, 160, 90)
+    s.quality = "final"
+    bpy.ops.fresing.camera_add(view="HIGH")
+    _update()
+    shot = scene.camera
+    _check(shot is not None, "no camera to stand in for the view")
+    first = rvs.last_choice(scene)
+    _check(first["quality"] == "final" and first["size"] == "PICTURE" and first["file_type"] == s.out_file_type,
+           f"the window does not start from the Picture's settings: {first}")
+    r = scene.render
+    picture = (s.quality, s.out_format, s.out_custom_w, s.out_custom_h, s.out_file_type, s.lighting,
+               r.resolution_x, r.resolution_y, r.resolution_percentage, scene.camera)
+    real = ops_render_view.the_view
+    square = ops_render_view.stand_in(shot, 1.0)
+    ops_render_view.the_view = lambda context: (square[0], None, square[1])
+    try:
+        t0 = time.time()
+        res = bpy.ops.fresing.render_view(quality="draft", size="PICTURE", shape="VIEW", light="SCENE",
+                                          denoise=True, file_type="PNG", folder=ctx.work)
+        seconds = round(time.time() - t0, 1)
+    finally:
+        ops_render_view.the_view = real
+    _check(res == {"FINISHED"}, f"Render this view did not render: {res}")
+    path = s.last_render
+    _check(os.path.dirname(path) == os.path.normpath(ctx.work) and os.path.exists(path),
+           f"the picture is not in the chosen folder: {path}")
+    img = bpy.data.images.load(path)
+    size = tuple(img.size)
+    bpy.data.images.remove(img)
+    _check(size == (60, 60), f"the picture is {size[0]} × {size[1]}, not 60 × 60 (Draft, square, the Picture's pixels)")
+    kept = rvs.last_choice(scene)
+    _check(kept["quality"] == "draft" and kept["shape"] == "VIEW" and s.view_render.used,
+           f"the choice was not kept for the next time: {kept}")
+    now = (s.quality, s.out_format, s.out_custom_w, s.out_custom_h, s.out_file_type, s.lighting,
+           r.resolution_x, r.resolution_y, r.resolution_percentage, scene.camera)
+    _check(now == picture, f"the Picture's settings changed: {picture} -> {now}")
+    ctx.picture(path, "render_view_window", "Render this view from its window (processor, Draft, square)")
+    return f"60 × 60 Draft in the chosen folder, the choice kept, the Picture unchanged; {seconds} s"
+
+
 @line("scene.views", "Camera views", "0.2.17", what="Every one-click view frames the whole model")
 def scene_views(ctx):
     import bpy

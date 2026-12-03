@@ -8040,6 +8040,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.view_render": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRViewRender",
+   "type": "POINTER"
+  },
   "FRSceneSettings.view_space": {
    "default": "NORMAL",
    "file": "blender/props.py",
@@ -9333,6 +9339,91 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRViewRender.denoise": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRViewRender.file_type": {
+   "default": "PNG",
+   "file": "blender/props.py",
+   "items": {
+    "JPEG": 1,
+    "PNG": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.folder": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRViewRender.light": {
+   "default": "SCENE",
+   "file": "blender/props.py",
+   "items": {
+    "DARK": 5,
+    "HDRI": 1,
+    "PRODUCT": 3,
+    "SCENE": 99,
+    "SKY": 2,
+    "STUDIO": 0,
+    "WHITE": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRViewRender.quality": {
+   "default": "final",
+   "file": "blender/props.py",
+   "items": {
+    "best": 3,
+    "draft": 0,
+    "final": 2,
+    "preview": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.shape": {
+   "default": "VIEW",
+   "file": "blender/props.py",
+   "items": {
+    "PICTURE": 1,
+    "VIEW": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.size": {
+   "default": "PICTURE",
+   "file": "blender/props.py",
+   "items": {
+    "4k": 4,
+    "8k": 5,
+    "PICTURE": 0,
+    "hd": 2,
+    "preview": 1,
+    "qhd": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.used": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRVisSet.hidden": {
    "file": "blender/props.py",

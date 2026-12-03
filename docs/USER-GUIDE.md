@@ -376,13 +376,34 @@ it get narrower; drag it back to make room again).
 #### Render this view: no camera needed
 
 Turn and zoom the 3D view until you like what you see, then press **Render this view** (under the Make row, or in
-**Make** in the header of the 3D view). The app renders exactly that view – its angle and zoom, perspective or
-orthographic – with the **Picture's** settings: its format and size, quality, file type, background and folder. The
-picture is saved as *project*\_View\_*date*\_*time* and shown as Render image shows it, with Open and Show in folder
-under Image size & render.
+**Make** in the header of the 3D view). A small window **Render this view** opens first:
 
-- **The picture's shape.** When the Picture's shape is not the view's (a wide view, a square picture), the picture is
-  fitted **around** the view: nothing you see is cut off, a little more shows above and below or at the sides.
+<img class="small" src="img/render_view_window.png" alt="The Render this view window: Quality, Size, Shape, Light, Denoise, File, Save to, with Cancel and Render">
+
+| Setting | What it does |
+| --- | --- |
+| **Quality** | Draft (a quick check at half size), Preview, Final, Best |
+| **Size** | As the Picture (as many pixels as Make > Picture), or Preview / HD / QHD / 4K / 8K (the short side) |
+| **Shape** | Same shape as the view (exactly what you see), or the Picture's shape |
+| **Light** | As the scene, or one of the light choices (Product studio, White studio, Dark studio …) for this picture |
+| **Denoise** | Smooths the grain away (on), or the raw render (off) |
+| **File** | PNG or JPEG |
+| **Save to** | A folder for this picture; empty = where the Picture's pictures go (the line under it names it) |
+
+Press **Render** (or Return) – Cancel or Esc closes the window. The app renders exactly that view – its angle and
+zoom, perspective or orthographic – with these settings. **Your Picture settings are not changed**: Make > Picture
+keeps its size, quality and file type, and the scene's light is put back after the picture. The picture is saved as
+*project*\_View\_*date*\_*time* and shown as Render image shows it, with Open and Show in folder under Image size &
+render.
+
+- **The last choice is kept** in the project: the next time the window shows what you picked. The first time (and in
+  a project made before this window) it starts from the Picture's settings.
+- **Shift-click** Render this view to render at once with the last choice, without the window.
+- **The picture's shape.** With *The Picture's shape*, when it is not the view's (a wide view, a square picture), the
+  picture is fitted **around** the view: nothing you see is cut off, a little more shows above and below or at the
+  sides.
+- The status bar says what it renders: "Render this view: 1920 × 1080, Final". Render image, F12 and Make > Picture
+  say which Picture settings they use: "Picture settings: 1920 × 1080, Final – change them under Make > Picture".
 - **No camera is added.** The app uses a camera of its own for this one render and deletes it afterwards – also when
   you cancel the render or something goes wrong. The active camera, your saved cameras and the animations stay as they
   were.
