@@ -7068,7 +7068,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 
 | Field | What |
 | --- | --- |
-| `format`, `format_version` | always `"fresing-lifting-equipment"` and `"1.0"` |
+| `format`, `format_version` | always `"fresing-lifting-equipment"`; `"1.0"`, or `"1.1"` for the kinds format 1.1 added (`rigging_set`, `lever_hoist`, `beam_clamp`, `eye_bolt`, `swivel_point`, `hook`, `master_link`, `quad_set`) |
 | `kind`, `class`, `name` | what it is (`mobile_crane`, `crawler_crane`, `forklift`, `sling`, `shackle` …), its size class, its name |
 | `units` | `{"mass": "t", "length": "m"}` – masses t, kg or lb; lengths m, mm or ft |
 | `mass`, `cog` | mass and centre of gravity `[x, y, z]` per moving group (`{"carrier": 30.0, "upper": 8.0}`) |
@@ -7076,6 +7076,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 | `hook_blocks` | `[{"name": "main", "mass": 0.85}]` |
 | `outriggers`, `tracks`, `axles` | the footprint for the ground-pressure checks |
 | `wll` | rigging gear: the working load limit, or one per way of use (`{"straight": 8.0, "choke": 6.4}`) |
+| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the coming Lifting gear window writes it |
 | `rig`, `limits` | the joints of the model (each with its `role`: `slew`, `luff`, `telescope`, `jib`, `knuckle`, `extension`, `hoist`, `swing`, `outrigger`, `jack`, `track`, `travel` – [Set up your own crane](#lifting-own-crane) writes it), the hook point and its falls; slew range and angles |
 | `footprint` | an own crane without outriggers or tracks: the corners of the area it stands on (m) |
 | `sample`, `derived_from` | set by the app for samples and their copies |

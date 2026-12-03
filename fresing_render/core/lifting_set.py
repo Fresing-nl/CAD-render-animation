@@ -1,0 +1,1001 @@
+"""A set of lifting gear as a GRAPH of nodes and links (task 0479, Lifting G1; study 0458, owner's pick 2 D) – plain
+Python, no Blender.
+
+The owner's "node set-up maker": a set starts at a lifting location (a crane's hook, a hoist's hook, a fixed point),
+runs through connectors, legs, spreaders and hoists, and ends at lift points on the load. The five template cards of
+the coming Lifting gear window (G2) are ready-made starting graphs (``template``). G2 builds its node canvas from this
+data and writes it back; G3 puts hoists into assemblies. Nothing here is stored in a project yet.
+
+**The format** (``rigging.graph`` of a library item of kind ``rigging_set``, or a set kept once on a load)::
+
+    {"nodes": [
+        {"id": "n1", "kind": "crane_hook", "pos": [0, 0]},
+        {"id": "n2", "kind": "quad_set", "ref": "builtin:QS8-10"},
+        {"id": "n3", "kind": "chain", "grade": 8, "diameter": 10, "length": 2.5, "shorten_links": 0},
+        {"id": "n4", "kind": "shackle", "wll": 4.75, "style": "bow", "pin": "safety"},
+        {"id": "n5", "kind": "lift_point"}, ...],
+     "links": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n3", "port": 0}, ...],
+     "next": 18,                               # the next free id number: ids are never used again in a set
+     "method": "uniform"}                      # or "trig" (the rating method; uniform when missing)
+
+* A node has an ``id`` (stable, never re-used), a ``kind`` (``KINDS``), inline numbers **or** a ``ref`` to a library
+  item ("builtin:<class>" or a path of the user's library – inline numbers win over the item's), an optional ``name``
+  and ``pos`` = its place on the canvas ``[x, y]`` (kept as it is, never read here). Units of inline numbers: WLL in t,
+  masses in kg, lengths in m, chain / rope diameters in mm.
+* A link runs from the node nearer the start (``from``) to the one nearer the load (``to``); ``port`` names which out
+  of a node with several (a quad set's legs 0–3: 0 and 1 hang from its first intermediate link, 2 and 3 from the second;
+  a spreader's bottom padeyes 0 …; a group's ends).
+* Several start nodes are allowed in the format (two hoists or two cranes on one load); ``problems`` with
+  ``solving=True`` says "two starts: solved in a later version" (tandem is its own task).
+
+**Refused in plain words** (``problems``: a list of sentences, never an exception): a loop, a path that splits and joins
+again ("not solved yet"), a leg straight into a leg, a node with no way to a start, an end that is not a lift point,
+more or fewer ends than picked points ("pick which 4 points"), a kind this version does not know (made with a newer app).
+
+**Ratings** (``rate``): the uniform load method of EN 818-4 (chain), EN 13414-1 (wire rope) and EN 1492-1 / -2 (web /
+round slings) – one mode factor per leg count and the largest leg angle – and the trigonometric method (ASME B30.9 /
+LEEA: T = W / (n·cos β), two legs carry on a rigid load with 3 or 4) behind a switch. Mixed leg WLLs: the smallest
+counts. Every node's need and use %; the weakest item named ("limited by shackle A").
+
+Sources of the factors (checked 3 Dec 2026 through public pages; the standards' own texts were not read – they are
+sold, and the web machine's network does not reach the pages themselves; see the task report):
+* Uniform load method, 1 leg 1.0; 2 legs 1.4 (0–45° to the vertical) / 1.0 (45–60°); 3 and 4 legs 2.1 / 1.5; above
+  60° not rated; a 4-leg sling is rated as a 3-leg one: LEEA COPSULE 1.A5.4 "Principles for the selection of slings"
+  (copsule.leeaint.com), the LEEA foundation guide "Uniform load method – multi-leg slings" (open-exam-prep.com), and
+  makers' EN 13414-1 / EN 1492-2 tables (Certex load diagrams, Mennens round sling sheets: 1.4 / 1.0 basket and 2-leg
+  factors). The same factors were already used by ``core/lifting.assembly_factor`` (task 0182, study 0180 [S…]).
+* Trigonometric method: T = (W / N) / cos β, N = 2 for a rigid load on 3 or 4 legs (LEEA foundation guide
+  "Trigonometric method"; NSW "Selecting the connection method": "two, three and four leg slings … only ever rely on
+  the capacity of 2 legs"; Hoist magazine "Sling geometry").
+* Grade 10 ≈ 1.25 × grade 8 at the same chain size (Certex "Benefits of grade 10"; Crosby: "EN 818-4:2008 WLL + 25 %").
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+from dataclasses import dataclass, field
+
+G = 9.80665
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Kinds
+
+STARTS = ("crane_hook", "hoist_hook", "fixed_point")
+CONNECTORS = ("master_link", "quad_set", "shackle", "hook", "swivel")
+LEGS = ("chain", "wire", "round_sling")
+OTHERS = ("spreader", "hoist", "lift_point", "group")
+KINDS = STARTS + CONNECTORS + LEGS + OTHERS
+
+TITLES = {
+    "crane_hook": "Crane hook", "hoist_hook": "Hoist hook", "fixed_point": "Fixed point",
+    "master_link": "Master link", "quad_set": "Quad set", "shackle": "Shackle", "hook": "Hook", "swivel": "Swivel",
+    "chain": "Chain leg", "wire": "Wire rope leg", "round_sling": "Round sling", "spreader": "Spreader",
+    "hoist": "Hoist", "lift_point": "Lift point", "group": "Group",
+}
+# how many outs a kind may have (None: as many as its item says – a spreader's bottom padeyes, a group's ends)
+MAX_OUTS = {"crane_hook": 4, "hoist_hook": 4, "fixed_point": 1, "master_link": 2, "quad_set": 4, "shackle": 1,
+            "hook": 1, "swivel": 1, "chain": 1, "wire": 1, "round_sling": 1, "spreader": None, "hoist": 1,
+            "lift_point": 0, "group": None}
+METHODS = ("uniform", "trig")
+MAX_BETA = 60.0                 # degrees to the vertical: above it a leg is not rated (both methods)
+
+# Uniform load method (EN 818-4, EN 13414-1, EN 1492-1/-2; LEEA COPSULE 1.A5.4): (largest angle to the vertical,
+# mode factor × one leg's WLL) per leg count. 4 legs = 3 legs.
+UNIFORM = {1: ((MAX_BETA, 1.0),), 2: ((45.0, 1.4), (60.0, 1.0)), 3: ((45.0, 2.1), (60.0, 1.5)),
+           4: ((45.0, 2.1), (60.0, 1.5))}
+# Trigonometric method (ASME B30.9 / LEEA): legs that carry on a rigid load.
+TRIG_CARRY = {1: 1, 2: 2, 3: 2, 4: 2}
+
+GRADE10 = 1.25                  # grade 10 ≈ 1.25 × grade 8 at the same size (makers: EN 818-4 WLL + 25 %)
+
+
+def factor(legs: int, beta: float, method: str = "uniform") -> float | None:
+    """The rating of ``legs`` legs that meet at one node, as a multiple of ONE leg's WLL, at a largest leg angle
+    ``beta`` (degrees to the vertical). None = not rated (above 60°). More than 4 legs count as 4."""
+    if method not in METHODS:
+        raise ValueError(f"Unknown rating method '{method}': uniform or trig.")
+    if beta is None or beta > MAX_BETA + 1e-9:
+        return None
+    n = max(1, min(int(legs), 4))
+    if method == "uniform":
+        for top, f in UNIFORM[n]:
+            if beta <= top + 1e-9:
+                return f
+        return None
+    return TRIG_CARRY[n] * math.cos(math.radians(max(0.0, beta)))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The graph
+
+class Graph:
+    """A set: nodes (dicts, in the order given) and links. ``data()`` gives the JSON form back without loss."""
+
+    def __init__(self, data: dict | None = None):
+        d = data if isinstance(data, dict) else {}
+        self.extra = {k: copy.deepcopy(v) for k, v in d.items() if k not in ("nodes", "links", "next", "method")}
+        self.nodes: list[dict] = [copy.deepcopy(n) for n in (d.get("nodes") or []) if isinstance(n, dict)]
+        self.links: list[dict] = [copy.deepcopy(k) for k in (d.get("links") or []) if isinstance(k, dict)]
+        self.method = d.get("method", "uniform")
+        nums = [_id_number(n.get("id")) for n in self.nodes]
+        self.next = max([int(d.get("next", 1)) if isinstance(d.get("next"), int) else 1] + [x + 1 for x in nums if x])
+        self.bad_input = [] if isinstance(data, dict) or data is None else ["The set is not a table of nodes and links."]
+
+    # -- reading -------------------------------------------------------------------------------------------------------
+    def node(self, nid: str) -> dict | None:
+        return next((n for n in self.nodes if n.get("id") == nid), None)
+
+    def outs(self, nid: str) -> list[dict]:
+        """The links leaving a node, by port (links without a port after those with one, in their order)."""
+        out = [k for k in self.links if k.get("from") == nid]
+        return sorted(out, key=lambda k: (k.get("port") is None, k.get("port") if isinstance(k.get("port"), int)
+                                          else 0))
+
+    def ins(self, nid: str) -> list[dict]:
+        return [k for k in self.links if k.get("to") == nid]
+
+    def children(self, nid: str) -> list[str]:
+        return [k["to"] for k in self.outs(nid)]
+
+    def parent(self, nid: str) -> str | None:
+        i = self.ins(nid)
+        return i[0]["from"] if i else None
+
+    def starts(self) -> list[dict]:
+        return [n for n in self.nodes if n.get("kind") in STARTS]
+
+    def ends(self) -> list[dict]:
+        return [n for n in self.nodes if n.get("kind") == "lift_point"]
+
+    def kind(self, nid: str) -> str:
+        n = self.node(nid)
+        return n.get("kind", "") if n else ""
+
+    def title(self, nid: str) -> str:
+        """'shackle A', 'chain leg B', 'master link' – how a sentence names a node."""
+        n = self.node(nid) or {}
+        word = TITLES.get(n.get("kind", ""), n.get("kind", "item")).lower()
+        name = n.get("name") or _end_name(self, nid)
+        return f"{word} {name}".strip() if name else word
+
+    # -- writing -------------------------------------------------------------------------------------------------------
+    def new_id(self) -> str:
+        nid = f"n{self.next}"
+        self.next += 1
+        while self.node(nid) is not None:
+            nid = f"n{self.next}"
+            self.next += 1
+        return nid
+
+    def add(self, kind: str, **numbers) -> str:
+        """Add a node; returns its new id (never one used before in this set)."""
+        nid = self.new_id()
+        self.nodes.append({"id": nid, "kind": kind, **numbers})
+        return nid
+
+    def link(self, a: str, b: str, port: int | None = None) -> None:
+        k = {"from": a, "to": b}
+        if port is not None:
+            k["port"] = int(port)
+        self.links.append(k)
+
+    def remove(self, nid: str) -> None:
+        """Take a node and its links out (its id is not used again)."""
+        self.nodes = [n for n in self.nodes if n.get("id") != nid]
+        self.links = [k for k in self.links if nid not in (k.get("from"), k.get("to"))]
+
+    def data(self) -> dict:
+        d = copy.deepcopy(self.extra)
+        d.update({"nodes": copy.deepcopy(self.nodes), "links": copy.deepcopy(self.links), "next": self.next,
+                  "method": self.method})
+        return d
+
+    def to_json(self) -> str:
+        return json.dumps(self.data(), ensure_ascii=False, allow_nan=False)
+
+    @classmethod
+    def from_json(cls, text: str) -> "Graph":
+        def no_const(name):
+            raise ValueError(f"{name} is not a number")
+        return cls(json.loads(text, parse_constant=no_const))
+
+
+def _id_number(nid) -> int | None:
+    if isinstance(nid, str) and nid[:1] == "n" and nid[1:].isdigit():
+        return int(nid[1:])
+    return None
+
+
+def _end_name(g: Graph, nid: str) -> str:
+    """The letter of the end a node leads to (a leg's or a shackle's), when it leads to exactly one."""
+    seen, cur = set(), nid
+    while cur and cur not in seen:
+        seen.add(cur)
+        n = g.node(cur)
+        if n is None:
+            return ""
+        if n.get("kind") == "lift_point":
+            return n.get("name", "")
+        ch = g.children(cur)
+        if len(ch) != 1:
+            return ""
+        cur = ch[0]
+    return ""
+
+
+def as_graph(x) -> Graph:
+    return x if isinstance(x, Graph) else Graph(x)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Problems
+
+NEWER = "Made with a newer Fresing Render – update the app"
+
+
+def problems(graph, points: int | None = None, solving: bool = True, groups=None, lookup=None) -> list[str]:
+    """Everything that keeps a set from being used, in plain sentences (empty: fine).
+
+    ``points``: the number of picked lift points – the set's ends must be as many. ``solving``: also what this
+    version's solver cannot do yet (two starts). ``groups``: a function ref -> graph data for group nodes (default:
+    none known – a group must then carry its own ``graph``)."""
+    g = as_graph(graph)
+    out = list(g.bad_input)
+    ids = [n.get("id") for n in g.nodes]
+    seen = set()
+    for n in g.nodes:
+        nid = n.get("id")
+        if not isinstance(nid, str) or not nid:
+            out.append("A node has no id.")
+            continue
+        if nid in seen:
+            out.append(f"Two nodes share the id '{nid}': every node needs its own.")
+        seen.add(nid)
+        k = n.get("kind")
+        if k not in KINDS:
+            out.append(f"{NEWER}: the kind '{k}' of node '{nid}' is not known here.")
+        pos = n.get("pos")
+        if pos is not None and not (isinstance(pos, list) and len(pos) == 2 and all(_num(v) for v in pos)):
+            out.append(f"Node '{nid}': its place on the canvas must be [x, y].")
+    if g.method not in METHODS:
+        out.append(f"Unknown rating method '{g.method}': uniform or trig.")
+    if not g.nodes:
+        return out + ["The set is empty: start with a crane hook, a hoist's hook or a fixed point."]
+    for k in g.links:
+        a, b = k.get("from"), k.get("to")
+        if a not in ids or b not in ids:
+            out.append(f"A link from '{a}' to '{b}' names a node that is not in the set.")
+        elif a == b:
+            out.append(f"'{g.title(a)}' is linked to itself.")
+        p = k.get("port")
+        if p is not None and (not isinstance(p, int) or isinstance(p, bool) or p < 0):
+            out.append(f"The link from '{a}' to '{b}': its port must be a whole number 0 or more.")
+    if out:
+        return out
+    starts = g.starts()
+    if not starts:
+        out.append("The set has no start: add a crane hook, a hoist's hook or a fixed point at the top.")
+    elif len(starts) > 1 and solving:
+        out.append(f"{len(starts)} starts (" + ", ".join(g.title(s['id']) for s in starts)
+                   + "): two hoists or cranes on one load are solved in a later version.")
+    # loops (a way round back to a node)
+    loop = _loop(g)
+    if loop:
+        out.append("The set goes round in a loop (" + " → ".join(g.title(x) for x in loop)
+                   + "): gear hangs from the start down to the load.")
+        return out
+    for n in g.nodes:
+        nid, k = n["id"], n.get("kind")
+        ins, outs = g.ins(nid), g.outs(nid)
+        if k in STARTS and ins:
+            out.append(f"The {g.title(nid)} is a start: nothing hangs above it.")
+        if len(ins) > 1:
+            out.append(f"Two ways meet again at the {g.title(nid)} (from " + " and ".join(g.title(x['from'])
+                       for x in ins) + "): a set that splits and joins again is not solved yet.")
+        cap = _max_outs(g, n, groups)
+        if cap is not None and len(outs) > cap:
+            out.append(f"The {g.title(nid)} takes {cap} {'link' if cap == 1 else 'links'} below it, not {len(outs)}.")
+        ports = [x.get("port") for x in outs if x.get("port") is not None]
+        if len(ports) != len(set(ports)):
+            out.append(f"Two links use the same port of the {g.title(nid)}.")
+        if cap is not None and any(p >= max(cap, 1) for p in ports):
+            out.append(f"The {g.title(nid)} has ports 0 to {max(cap, 1) - 1}.")
+        if k in LEGS:
+            for x in outs:
+                if g.kind(x["to"]) in LEGS:
+                    out.append(f"The {g.title(nid)} runs straight into the {g.title(x['to'])}: put a connector "
+                               "(a master link, a shackle or a hook) between two legs.")
+        if not outs and k != "lift_point" and k in KINDS:
+            out.append(f"The {g.title(nid)} ends in the air: give it an end – a lift point on the load.")
+        if k == "group":
+            ref_ok = _group_data(n, groups)
+            if ref_ok is None:
+                out.append(f"The group '{n.get('name') or n.get('ref') or nid}' cannot be found: load its saved set "
+                           "again, or take it out.")
+            else:
+                inner = problems(ref_ok, None, solving=True, groups=groups)
+                if inner:
+                    out.append(f"In the group '{n.get('name') or nid}': " + inner[0])
+                if len(Graph(ref_ok).starts()) != 1:
+                    out.append(f"The group '{n.get('name') or nid}' needs exactly one start.")
+    # every node can be reached from a start
+    reach = set()
+    todo = [s["id"] for s in starts]
+    while todo:
+        x = todo.pop()
+        if x in reach:
+            continue
+        reach.add(x)
+        todo += g.children(x)
+    lost = [n["id"] for n in g.nodes if n["id"] not in reach]
+    if starts and lost:
+        out.append("No way up to the start from " + ", ".join(f"the {g.title(x)}" for x in lost)
+                   + ": link it to the gear above it, or take it out.")
+    if solving and not out:                  # each item's own numbers (a size not in the table, a leg shortened away)
+        for n in flatten(g, groups).nodes:
+            if n.get("kind") in STARTS + ("lift_point", "group"):
+                continue
+            nm = numbers(n, lookup)
+            out += [f"The {g.title(n['id']) if g.node(n['id']) else TITLES.get(n.get('kind'), n.get('kind'))}: "
+                    + (p[p.index(': ') + 2:] if ': ' in p else p) for p in nm.problems]
+    if points is not None and not out:
+        e = len(ends_of(g, groups))
+        if e != points:
+            out.append(f"The set has {e} {'end' if e == 1 else 'ends'} for {points} picked "
+                       f"{'point' if points == 1 else 'points'}: pick which {e} {'point' if e == 1 else 'points'} it "
+                       "goes on." if e < points else
+                       f"The set has {e} ends for {points} picked {'point' if points == 1 else 'points'}: pick "
+                       f"{e} points, or take {e - points} {'leg' if e - points == 1 else 'legs'} off.")
+    return out
+
+
+def _num(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _loop(g: Graph) -> list | None:
+    """A directed cycle as a list of ids (first repeated at the end), or None."""
+    colour = {}
+    for s in [n["id"] for n in g.nodes]:
+        if s in colour:
+            continue
+        stack = [(s, iter(g.children(s)))]
+        path = [s]
+        colour[s] = 1
+        while stack:
+            nid, it = stack[-1]
+            nxt = next(it, None)
+            if nxt is None:
+                colour[nid] = 2
+                stack.pop()
+                path.pop()
+                continue
+            c = colour.get(nxt, 0)
+            if c == 1:
+                return path[path.index(nxt):] + [nxt]
+            if c == 0:
+                colour[nxt] = 1
+                stack.append((nxt, iter(g.children(nxt))))
+                path.append(nxt)
+    return None
+
+
+def _group_data(node: dict, groups=None) -> dict | None:
+    if isinstance(node.get("graph"), dict):
+        return node["graph"]
+    ref = node.get("ref")
+    if ref and groups is not None:
+        d = groups(ref)
+        if isinstance(d, dict):
+            return d.get("rigging", {}).get("graph", d) if "rigging" in d else d
+    return None
+
+
+def spreader_bottom(node: dict, lookup=None) -> list:
+    """A spreader node's bottom padeyes [x, y, z] (m, its own frame): its own, else its library item's."""
+    b = node.get("bottom")
+    if isinstance(b, list) and b:
+        return b
+    if node.get("ref"):
+        d = (lookup or default_lookup)(node["ref"])
+        if isinstance(d, dict):
+            return list((d.get("rigging") or {}).get("bottom") or [])
+    return []
+
+
+def _max_outs(g: Graph, n: dict, groups=None) -> int | None:
+    k = n.get("kind")
+    cap = MAX_OUTS.get(k)
+    if k == "spreader":
+        b = spreader_bottom(n)
+        return len(b) if b else None
+    if k == "group":
+        d = _group_data(n, groups)
+        return len(Graph(d).ends()) if d else None
+    return cap
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Flattening groups, ends, paths
+
+def flatten(graph, groups=None) -> Graph:
+    """The set with every group node replaced by its own nodes (ids ``<group id>/<inner id>``): the group's start goes,
+    its first gear hangs where the group hung, and its ends (lift points) become the group's outs, by port in the order
+    of the inner set's ends."""
+    g = as_graph(graph)
+    out = Graph(g.data())
+    for _ in range(16):                                   # groups in groups, a few deep
+        grp = next((n for n in out.nodes if n.get("kind") == "group"), None)
+        if grp is None:
+            break
+        inner = Graph(_group_data(grp, groups) or {})
+        gid = grp["id"]
+        pre = lambda x: f"{gid}/{x}"                      # noqa: E731
+        start = inner.starts()[0]["id"] if inner.starts() else None
+        top_children = inner.children(start) if start else []
+        ends = [e["id"] for e in inner.ends()]
+        above = out.ins(gid)
+        below = out.outs(gid)
+        out.nodes = [n for n in out.nodes if n.get("id") != gid]
+        out.links = [k for k in out.links if gid not in (k.get("from"), k.get("to"))]
+        for n in inner.nodes:
+            if n["id"] == start or n["id"] in ends:
+                continue
+            m = copy.deepcopy(n)
+            m["id"] = pre(n["id"])
+            m["group"] = gid
+            out.nodes.append(m)
+        end_parent = {}
+        for k in inner.links:
+            a, b = k["from"], k["to"]
+            if b in ends:
+                end_parent[b] = (a, k.get("port"))
+                continue
+            if a == start:
+                for up in above:
+                    out.links.append({**({"port": up["port"]} if "port" in up else {}), "from": up["from"],
+                                      "to": pre(b)})
+                continue
+            out.links.append({**({"port": k["port"]} if "port" in k else {}), "from": pre(a), "to": pre(b)})
+        for k in below:
+            port = k.get("port")
+            idx = port if isinstance(port, int) else below.index(k)
+            if idx < len(ends) and ends[idx] in end_parent:
+                a, p = end_parent[ends[idx]]
+                if a == start:                            # an end straight under the group's start
+                    for up in above:
+                        out.links.append({"from": up["from"], "to": k["to"]})
+                    continue
+                out.links.append({**({"port": p} if p is not None else {}), "from": pre(a), "to": k["to"]})
+        _ = top_children
+    return out
+
+
+def ends_of(graph, groups=None) -> list[dict]:
+    """The lift-point nodes of a set (groups opened), in the order of the paths from the start."""
+    g = flatten(graph, groups)
+    starts = g.starts()
+    order = []
+    todo = [s["id"] for s in starts][::-1]
+    seen = set()
+    while todo:
+        x = todo.pop()
+        if x in seen:
+            continue
+        seen.add(x)
+        if g.kind(x) == "lift_point":
+            order.append(g.node(x))
+        todo += g.children(x)[::-1]
+    return order + [e for e in g.ends() if e not in order]
+
+
+def path_up(g: Graph, nid: str) -> list[str]:
+    """The ids from a node up to its start (the node first)."""
+    out, seen = [], set()
+    cur = nid
+    while cur and cur not in seen:
+        seen.add(cur)
+        out.append(cur)
+        cur = g.parent(cur)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Numbers of a node (inline, or a library item's)
+
+def _gear():
+    from . import lifting_gear as LG
+    return LG
+
+
+def default_lookup(ref: str):
+    """A library item's data by its path ("builtin:<class>"): the built-ins and the catalogue of task 0479."""
+    LG = _gear()
+    for it in LG.catalogue():
+        if ref in (it.path, it.folder):
+            return it.data
+    return None
+
+
+@dataclass
+class Numbers:
+    """A node's numbers, SI: WLL and masses in kg, lengths in m."""
+    wll: float | None = None
+    mass: float = 0.0
+    length: float = 0.0           # legs: the length that carries (shortened by whole links)
+    nominal: float = 0.0          # legs: the length as made
+    mass_per_m: float = 0.0
+    diameter: float = 0.0         # m
+    grade: int = 0
+    pitch: float = 0.0            # m, a chain's link pitch (3 d)
+    problems: list = field(default_factory=list)
+
+
+def numbers(node: dict, lookup=None) -> Numbers:
+    """The numbers of one node: its library item's (``ref``), then its own inline numbers over them."""
+    LG = _gear()
+    lookup = lookup or default_lookup
+    k = node.get("kind", "")
+    base = {}
+    if node.get("ref") and k != "group":
+        d = lookup(node["ref"])
+        if d is None:
+            return Numbers(problems=[f"'{node['ref']}' is not in the library: pick the item again."])
+        base = _item_numbers(d)
+    d = {**base, **{x: node[x] for x in node if x not in ("id", "kind", "ref", "pos", "name", "group")}}
+    out = Numbers()
+    try:
+        if k in LEGS:
+            _leg_numbers(k, d, out, LG)
+        else:
+            if d.get("wll") is not None:
+                out.wll = float(d["wll"]) * 1000.0
+            out.mass = float(d.get("mass", 0.0))
+    except (TypeError, ValueError) as e:
+        out.problems.append(f"{TITLES.get(k, k)}: {e}")
+    return out
+
+
+def _item_numbers(d: dict) -> dict:
+    """A library file's data as inline numbers (t, kg, m, mm)."""
+    from . import lifting
+    from . import lifting_library as LL
+    fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
+    out = dict(d.get("rigging") or {})
+    w = d.get("wll")
+    if isinstance(w, dict):
+        w = w.get("straight", next(iter(w.values()), None))
+    if w is not None:
+        out["wll"] = w * fm / 1000.0
+    m = d.get("mass", 0.0)
+    m = sum(m.values()) if isinstance(m, dict) else m
+    out["mass"] = float(m) * fm
+    return out
+
+
+def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
+    if k == "chain":
+        dia = float(d.get("diameter", 10))
+        grade = int(d.get("grade", 8))
+        if grade not in (8, 10):
+            raise ValueError("chain grade 8 or 10")
+        row = next((r for r in (LG.CHAIN10 if grade == 10 else LG.CHAIN_LEGS) if abs(r[0] - dia) < 1e-6), None)
+        if d.get("wll") is not None:
+            w = float(d["wll"])
+        elif row is None:
+            raise ValueError(f"no grade {grade} chain of {dia:g} mm in the table: give its WLL")
+        else:
+            w = row[1]
+        kgm = row[2] if row else 0.0
+        out.wll = w * 1000.0
+        out.diameter = dia / 1000.0
+        out.grade = grade
+        out.pitch = 3.0 * dia / 1000.0               # EN 818-2 short-link chain: inside length 3 d
+        out.mass_per_m = float(d.get("mass_per_m", kgm))
+    elif k == "wire":
+        dia = float(d.get("diameter", 16))
+        row = next((r for r in LG.WIRE if abs(r[0] - dia) < 1e-6), None)
+        if d.get("wll") is None and row is None:
+            raise ValueError(f"no wire rope of {dia:g} mm in the table: give its WLL")
+        out.wll = float(d.get("wll", row[1] if row else 0.0)) * 1000.0
+        out.diameter = dia / 1000.0
+        out.mass_per_m = float(d.get("mass_per_m", row[2] if row else 1.0))
+    else:                                            # round sling
+        w = float(d.get("wll", 2.0))
+        out.wll = w * 1000.0
+        out.mass_per_m = float(d.get("mass_per_m", round(0.12 + 0.14 * w, 3)))
+        out.diameter = float(d.get("diameter", 28 + 6 * w)) / 1000.0
+    L = float(d.get("length", LG.DEFAULT_LENGTH))
+    if not L > 0:
+        raise ValueError("the leg's length must be above 0")
+    out.nominal = L
+    k_links = int(d.get("shorten_links", 0))
+    if k_links and k != "chain":
+        raise ValueError("only a chain leg is shortened by whole links")
+    if k_links < 0:
+        raise ValueError("shortened by 0 links or more")
+    out.length = L - k_links * out.pitch
+    if not out.length > 0:
+        raise ValueError(f"shortened by {k_links} links the leg has no length left")
+    out.mass = L * out.mass_per_m
+
+
+def mass(graph, lookup=None, groups=None) -> float:
+    """The set's own mass (kg): every item and every leg's length."""
+    g = flatten(graph, groups)
+    return sum(numbers(n, lookup).mass for n in g.nodes if n.get("kind") not in STARTS + ("lift_point",))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Ratings
+
+@dataclass
+class Row:
+    node: str
+    title: str
+    need: float | None            # kg it must carry when the set carries its rating
+    wll: float | None             # kg (after a derating, e.g. a shackle's side angle)
+    use: float | None             # need / wll at the rating; with a load: at that load
+    share: float = 1.0            # the part of the set's load through this node (equal shares)
+    note: str = ""
+
+
+@dataclass
+class Rating:
+    rating: float | None          # kg: what the set may lift at these angles (None: not rated)
+    method: str
+    weakest: str | None           # node id
+    words: str                    # plain sentence: how it was worked out
+    rows: list = field(default_factory=list)
+    notes: list = field(default_factory=list)
+    problems: list = field(default_factory=list)
+    groups: list = field(default_factory=list)   # (parent id, [leg ids], beta, factor, smallest leg WLL kg)
+
+    def row(self, nid: str) -> Row | None:
+        return next((r for r in self.rows if r.node == nid), None)
+
+
+def leg_groups(g: Graph) -> list[tuple[str, list[str]]]:
+    """Legs that hang from the same node: (that node, [the legs]) – each such group is rated as one sling."""
+    out = []
+    for n in g.nodes:
+        legs = [c for c in g.children(n["id"]) if g.kind(c) in LEGS]
+        if legs:
+            out.append((n["id"], legs))
+    return out
+
+
+def _shares(g: Graph) -> dict:
+    """The part of the load through each node: a node's load splits equally over its children (the uniform view of
+    a set; the hang solver gives the real forces)."""
+    sh = {}
+    for s in g.starts():
+        todo = [(s["id"], 1.0 / max(1, len(g.starts())))]
+        while todo:
+            x, v = todo.pop()
+            sh[x] = sh.get(x, 0.0) + v
+            ch = g.children(x)
+            for c in ch:
+                todo.append((c, v / len(ch)))
+    return sh
+
+
+def rate(graph, angles=0.0, method: str | None = None, load: float | None = None, lookup=None, groups=None,
+         derate: dict | None = None) -> Rating:
+    """The set's rating (kg) at its legs' angles and each node's need and use.
+
+    ``angles``: one angle for every leg (degrees to the vertical), or {leg id: angle}. ``method``: "uniform" (EN) or
+    "trig" (ASME B30.9); default the set's own. ``load``: kg – the uses are then at that load (else at the rating).
+    ``derate``: {node id: share of its WLL} – a shackle loaded out of its bow's plane (``lifting_snap``).
+
+    A group of n legs under one node is rated factor(n, β) × its smallest leg WLL; the set's rating is the smallest
+    any group allows for its share of the load. Every other node must carry its share of that rating: a node above a
+    group the whole share through it, an item in a leg's way (a shackle, a hook at the end) that leg's rated share
+    (the rating / factor) – as EN 818-4 rates end fittings by the leg. The rating is cut down to what the weakest
+    item carries and that item is named."""
+    g = flatten(graph, groups)
+    method = method or g.method or "uniform"
+    if method not in METHODS:
+        raise ValueError(f"Unknown rating method '{method}': uniform or trig.")
+    probs = problems(g, None, solving=False, groups=groups)
+    if probs:
+        return Rating(None, method, None, probs[0], problems=probs)
+    derate = derate or {}
+    nums = {n["id"]: numbers(n, lookup) for n in g.nodes}
+    bad = [f"{g.title(i)}: {p}" for i, nm in nums.items() for p in nm.problems]
+    if bad:
+        return Rating(None, method, None, bad[0], problems=bad)
+    shares = _shares(g)
+    lg = leg_groups(g)
+
+    def beta(leg):
+        if isinstance(angles, dict):
+            return float(angles.get(leg, 0.0))
+        return float(angles or 0.0)
+
+    rating = math.inf
+    words, notes, grp = [], [], []
+    leg_share = {}                                  # leg id -> rating multiplier of its rated share (1 / factor)
+    groups_ = []
+    for parent, legs in lg:
+        if g.kind(parent) == "spreader":
+            # drops from a spreader's padeyes are single legs; on a rigid load with 3 or more of them, plan that two
+            # carry (study 0180 C3, ``lifting.multi_leg`` 'rigid'), else an equal share
+            n = len(legs)
+            for x in legs:
+                groups_.append((parent, [x], 0.5 if n >= 3 else 1.0 / n))
+        else:
+            groups_.append((parent, legs, None))
+    for parent, legs, part in groups_:
+        b = max(beta(x) for x in legs)
+        f = factor(len(legs), b, method)
+        wl = [nums[x].wll for x in legs]
+        if f is None:
+            return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {b:.1f}° from the "
+                          f"vertical: above {MAX_BETA:g}° a sling is not rated.", problems=[
+                              f"A leg stands {b:.1f}° from the vertical: above {MAX_BETA:g}° it is not rated."])
+        if any(w is None for w in wl):
+            return Rating(None, method, legs[0], "A leg has no WLL.", problems=["A leg has no WLL."])
+        smallest = min(wl)
+        through = shares.get(parent, 1.0) * (part if part is not None else 1.0)
+        r = f * smallest / through
+        grp.append((parent, list(legs), b, f, smallest))
+        for x in legs:
+            leg_share[x] = through / f
+        if r < rating:
+            rating = r
+        if part is not None:
+            if parent not in [x[0] for x in grp[:-1]]:
+                words.append(f"drops from the {g.title(parent)}: each a single leg"
+                             + (", two of them carry (rigid load)" if part == 0.5 else ""))
+            continue
+        if len(set(round(w, 6) for w in wl)) > 1:
+            notes.append(f"Legs of different WLL under the {g.title(parent)} ("
+                         + ", ".join(f"{w / 1000:g} t" for w in sorted(set(wl))) + "): the smallest counts.")
+        how = (f"{f:.3g} × {smallest / 1000:g} t ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {b:.0f}°")
+        how += ", uniform load method)" if method == "uniform" else ", trigonometric method)"
+        words.append(how)
+    if not lg:                                      # a set without legs (a hook straight in a padeye): items only
+        rating = math.inf
+    # the share each node must carry, as a multiple of the set's rating
+    mult = {}
+    for n in g.nodes:
+        nid, k = n["id"], n.get("kind")
+        if k in STARTS + ("lift_point",):
+            continue
+        if k in LEGS:
+            mult[nid] = leg_share[nid]
+            continue
+        up = next((x for x in path_up(g, nid)[1:] if g.kind(x) in LEGS), None)
+        if up is not None:                          # in a leg's way below it: that leg's rated share
+            mult[nid] = leg_share[up] * shares.get(nid, 0.0) / max(1e-12, shares.get(up, 1.0))
+        else:                                       # above the legs: everything through it
+            mult[nid] = shares.get(nid, 1.0)
+    rows = []
+    worst, weakest = 0.0, None
+    for n in g.nodes:
+        nid = n["id"]
+        if nid not in mult:
+            continue
+        w = nums[nid].wll
+        if w is not None and nid in derate:
+            w = w * float(derate[nid])
+        rows.append(Row(nid, g.title(nid), None, w, None, shares.get(nid, 0.0)))
+        if w is not None and math.isfinite(rating):
+            u = rating * mult[nid] / w
+            if u > worst + 1e-12:
+                worst, weakest = u, nid
+        elif w is not None and not lg:
+            u = mult[nid] / w                       # use per kg: the smallest WLL / share sets the rating
+            if weakest is None or u > worst:
+                worst, weakest = u, nid
+    if not lg:
+        if weakest is None:
+            return Rating(None, method, None, "No item of the set has a WLL.", rows=rows,
+                          problems=["No item of the set has a WLL."])
+        rating = 1.0 / worst
+        worst = 1.0
+        words.append(f"no legs: the {g.title(weakest)} sets it")
+    if worst > 1.0 + 1e-9:
+        rating = rating / worst
+        words.append(f"limited by the {g.title(weakest)} ({nums[weakest].wll / 1000:g} t"
+                     + (f" × {derate[weakest]:.0%}" if weakest in derate else "") + f") to {rating / 1000:.2f} t")
+    elif weakest is None:
+        weakest = lg[0][1][0] if lg else None
+    for r in rows:
+        r.need = rating * mult[r.node]
+        if r.wll:
+            r.use = (r.need if load is None else load * mult[r.node]) / r.wll
+    w = "; ".join(words)
+    return Rating(rating, method, weakest, f"Rating {rating / 1000:.2f} t: {w}.", rows=rows, notes=notes,
+                  groups=grp)
+
+
+def weakest_words(r: Rating, g=None) -> str:
+    """'limited by shackle A' – the weakest item in words (empty when the legs themselves set the rating)."""
+    if r.weakest is None or not r.rows:
+        return ""
+    row = r.row(r.weakest)
+    return f"limited by {row.title}" if row.use is not None else ""
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Templates (the five cards of the window)
+
+def _leg(material: str, diameter: float, length: float, grade: int = 8, wll: float | None = None) -> dict:
+    if material == "chain":
+        return {"kind": "chain", "grade": grade, "diameter": diameter, "length": length, "shorten_links": 0}
+    if material == "wire":
+        d = {"kind": "wire", "diameter": diameter, "length": length}
+        if wll is not None:
+            d["wll"] = wll
+        return d
+    return {"kind": "round_sling", "wll": wll if wll is not None else 2.0, "length": length}
+
+
+def _chain_class(material: str, grade: int, diameter: float) -> str:
+    return f"{grade}-{diameter:g}" if material == "chain" else ""
+
+
+def template(name: str, material: str = "chain", diameter: float = 10, length: float = 2.5, grade: int = 8,
+             shackle: float | None = 4.75, wll: float | None = None, hoist: str = "CH-5",
+             spreader: str | None = None) -> Graph:
+    """A template card as a starting graph: "1 leg", "2 legs", "4 legs" (+ master link: a quad set), "spreader" (+ 4)
+    or "hoist" (+ 2 legs). ``shackle``: each end's shackle WLL (t; None = no shackles: the leg's hook goes in the
+    padeye). ``spreader``: a library spreader with 4 bottom padeyes (default: an invented 2.0 x 1.2 m 10 t frame
+    inline)."""
+    g = Graph()
+    x = 0
+    if name == "hoist":
+        top = g.add("fixed_point", pos=[0, 0])
+        h = g.add("hoist", ref=f"builtin:{hoist}", chain_out=1.0, pos=[0, -1])
+        g.link(top, h)
+        top, depth = h, 2
+    else:
+        top = g.add("crane_hook", pos=[0, 0])
+        depth = 1
+    if name == "1 leg":
+        legs, under = 1, top
+    elif name in ("2 legs", "hoist"):
+        legs = 2
+        under = g.add("master_link", ref=f"builtin:ML{grade}-{diameter:g}" if material == "chain" else None,
+                      pos=[0, -depth])
+        if material != "chain":
+            g.node(under).pop("ref")
+            g.node(under)["wll"] = round(1.4 * (wll or 2.0), 2)
+            g.node(under)["mass"] = 2.0
+        g.link(top, under)
+        depth += 1
+    elif name == "4 legs":
+        legs = 4
+        under = g.add("quad_set", ref=f"builtin:QS{grade}-{diameter:g}" if material == "chain" else None,
+                      pos=[0, -depth])
+        if material != "chain":
+            g.node(under).pop("ref")
+            g.node(under)["wll"] = round(2.1 * (wll or 2.0), 2)
+            g.node(under)["mass"] = 4.0
+        g.link(top, under)
+        depth += 1
+    elif name == "spreader":
+        legs = 4
+        frame = {"wll": 10.0, "mass": 350.0, "top": [[-0.6, 0.0, 0.25], [0.6, 0.0, 0.25]],
+                 "bottom": [[-1.0, -0.6, -0.15], [1.0, -0.6, -0.15], [1.0, 0.6, -0.15], [-1.0, 0.6, -0.15]],
+                 "height": 0.3, "cog": [0.0, 0.0, 0.0]}
+        under = g.add("spreader", **({"ref": spreader} if spreader else frame), top_length=2.0, pos=[0, -depth])
+        g.link(top, under)
+        depth += 1
+    else:
+        raise ValueError(f"Unknown template '{name}': 1 leg, 2 legs, 4 legs, spreader or hoist.")
+    for i in range(legs):
+        x = (i - (legs - 1) / 2) * 2
+        leg = g.add(**_leg(material, diameter, length, grade, wll), pos=[x, -depth])
+        g.link(under, leg, i if legs > 1 else None)
+        last = leg
+        if shackle:
+            s = g.add("shackle", wll=shackle, style="bow", pin="safety", pos=[x, -depth - 1])
+            sh = _shackle_mass(shackle)
+            g.node(s)["mass"] = sh
+            g.link(leg, s)
+            last = s
+        p = g.add("lift_point", name=chr(ord("A") + i), pos=[x, -depth - 2])
+        g.link(last, p)
+    return g
+
+
+TEMPLATES = ("1 leg", "2 legs", "4 legs", "spreader", "hoist")
+
+
+def _shackle_mass(wll_t: float) -> float:
+    """kg, the built-in samples' rule (core/lifting_gear: 0.12 × WLL^1.55)."""
+    return round(0.12 * wll_t ** 1.55, 2)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Old sets: a library 1.0 sling set, today's three fields
+
+def from_old(sling=None, shackle=None, spreader=None) -> Graph:
+    """Today's rigging (task 0232: a sling set, a shackle, a spreader – library items' data or their ``Item``s; any may
+    be None) read as a graph: crane hook → (spreader →) master link → N legs (→ shackles) → lift points. The files
+    are not changed."""
+    def data(x):
+        return getattr(x, "data", x) if x is not None else None
+    sl, sh, sp = data(sling), data(shackle), data(spreader)
+    g = Graph()
+    top = g.add("crane_hook", pos=[0, 0])
+    depth = 1
+    legs = 1
+    r = (sl or {}).get("rigging") or {}
+    if sl is not None:
+        legs = int(r.get("legs", 1))
+    if sp is not None:
+        spr = sp.get("rigging") or {}
+        bottom = spr.get("bottom") or []
+        n = g.add("spreader", **_ref_or_inline(sp), pos=[0, -depth])
+        g.link(top, n)
+        depth += 1
+        for i in range(len(bottom)):
+            x = (i - (len(bottom) - 1) / 2) * 2
+            last = n
+            if sl is not None:
+                leg = g.add(**_old_leg(sl, r), pos=[x, -depth])
+                g.link(last, leg, i)
+                last = leg
+            if sh is not None:
+                s = g.add("shackle", **_ref_or_inline(sh), pos=[x, -depth - 1])
+                g.link(last, s, None if last != n else i)
+                last = s
+            p = g.add("lift_point", name=chr(ord("A") + i), pos=[x, -depth - 2])
+            g.link(last, p, None if last != n else i)
+        return g
+    under = top
+    if sl is not None and legs > 1:
+        ml = g.add("master_link" if legs <= 2 else "quad_set", mass=float(r.get("master_link", 0.0)),
+                   pos=[0, -depth])
+        g.link(top, ml)
+        under = ml
+        depth += 1
+    for i in range(legs):
+        x = (i - (legs - 1) / 2) * 2
+        last = under
+        if sl is not None:
+            leg = g.add(**_old_leg(sl, r), pos=[x, -depth])
+            g.link(under, leg, i if legs > 1 else None)
+            last = leg
+        if sh is not None:
+            s = g.add("shackle", **_ref_or_inline(sh), pos=[x, -depth - 1])
+            g.link(last, s)
+            last = s
+        p = g.add("lift_point", name=chr(ord("A") + i), pos=[x, -depth - 2])
+        g.link(last, p)
+    return g
+
+
+def _ref_or_inline(d: dict) -> dict:
+    """A library item as a node's numbers: its built-in path when it is one, else its numbers inline (t, kg, m)."""
+    if d.get("sample") and d.get("class"):
+        from . import lifting_gear as LG
+        if any(it.data.get("class") == d["class"] for it in LG.catalogue()):
+            return {"ref": "builtin:" + d["class"]}
+    n = _item_numbers(d)
+    return {k: v for k, v in n.items() if k in ("wll", "mass", "top", "bottom", "height", "cog", "span", "pin",
+                                                 "inside_width", "inside_length", "bow")}
+
+
+def _old_leg(sl: dict, r: dict) -> dict:
+    from . import lifting
+    from . import lifting_library as LL
+    fm = lifting.MASS_UNITS[LL.units_of(sl)[0]]
+    w = sl.get("wll")
+    if isinstance(w, dict):
+        w = w.get("straight", next(iter(w.values())))
+    mat = r.get("material", "chain")
+    kind = {"chain": "chain", "wire": "wire", "round": "round_sling"}.get(mat, "chain")
+    d = {"kind": kind, "wll": round(float(w) * fm / 1000.0, 6), "length": float(r.get("length", 3.0)),
+         "mass_per_m": float(r.get("mass_per_m", 0.0))}
+    if kind in ("chain", "wire"):
+        d["diameter"] = float(r.get("diameter", 16.0))
+    if kind == "chain":
+        d["grade"] = 8
+    return d
