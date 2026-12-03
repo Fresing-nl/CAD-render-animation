@@ -113,12 +113,13 @@ the F12 line), `test_form_window`, `test_compat_fields`, `test_functions`, `test
 `test_tour -k render_view`; PC-check lines `scene.render_view` + `scene.render_view_window` OK (the new one 1.5 s);
 real app `renderview` 17/17 (the Draft picture in 3.8 s).
 
-**Runs:** see below.
+**Runs:** 2 full runs. Run 1: red – `tests/data/tour_versions.json` not recorded for the crane set (its Render this view stop changed; fixed) and the lesson test `lessoni` (below). Run 2: the same `lessoni` failure only; re-ran that one job once → green. `lessoni` passed locally alone (38/38) and in the whole scenes group (9/9 tests); on GitHub, Show me had already done step 10 ("15 pieces moved apart" before the test's Ctrl+Z), so the undo landed one step later – a timing race in `ui_test_lesson_independent.py`, not this task's code. Then the catch-up after the claim.
 
 **Open points / follow-up tasks:**
 - The brief's "Normal" quality and one Size list: done as Preview and Size + Shape (above) – the lead may want other
   words.
 - Light offers the scene's light choices only (not the light looks / weather).
+- `ui_test_lesson_independent.py` (lessoni) can race on a busy runner: Show me may do step 10 before the test holds it (seen twice on this branch, passed on re-run). Lessons lane: hold the timing before the step is pointed.
 
 **Owner's check:** on your PC: Make > Render this view – the window fits on the 2560 px screen; pick Final and Size
 4K, Render: a 4K picture of exactly what the view shows; afterwards Make > Picture still shows your own size and
