@@ -142,14 +142,23 @@ def run_steps():
 XV = {}
 
 
-def frame(scale=1.0):
-    """The main view on the model: a three-quarter view from the front right, a little from above."""
+def frame(scale=1.0, names=None, rot=(1.13, 0.0, 0.70)):
+    """The main view on the model (or on the parts under these names): a three-quarter view from the front right."""
     import numpy as np
     from mathutils import Euler
     sc = bpy.context.scene
+    bpy.context.view_layer.update()
     pts = []
+    keep = None
+    if names:
+        keep = set()
+        stack = [ob(n) for n in names]
+        while stack:
+            o = stack.pop()
+            keep.add(o.name)
+            stack.extend(o.children)
     for o in sc.objects:
-        if o.type == "MESH" and o.get("fr_kind") == "part":
+        if o.type == "MESH" and o.get("fr_kind") == "part" and (keep is None or o.name in keep):
             m = np.array(o.matrix_world)
             pts.append(np.array([c[:] for c in o.bound_box]) @ m[:3, :3].T + m[:3, 3])
     p = np.concatenate(pts)
@@ -157,7 +166,7 @@ def frame(scale=1.0):
     w, area, region = main_view()
     rv = area.spaces.active.region_3d
     rv.view_perspective = "PERSP"
-    rv.view_rotation = Euler((1.13, 0.0, 0.70)).to_quaternion()
+    rv.view_rotation = Euler(rot).to_quaternion()
     rv.view_location = Vector(((lo + hi) / 2).tolist())
     rv.view_distance = float(np.linalg.norm(hi - lo)) * 1.25 * scale
 
@@ -339,14 +348,27 @@ if FLOW == "crane":
         m.show(sc)
         tro = ob("TROLLEY.ASM")
         ent = m._PLAN["plan"].get(tro, (Vector(), ""))[0]
-        m.move_piece(sc, tro["fr_uid"], ent + Vector((0, 0, 0.9)))
-        pin = ob("BOOM.PIN")
-        _n, way = m.way_of(pin)
-        ent = m._PLAN["plan"].get(pin, (Vector(), ""))[0]
-        m.move_piece(sc, pin["fr_uid"], ent + (way or Vector((1, 0, 0))) * 0.35)
+        m.move_piece(sc, tro["fr_uid"], ent + Vector((0, 0, 0.5)))
+        for w in [o for o in sc.objects if o.get("fr_name") == "WHEEL"]:      # both wheels out along their axles,
+            _n, way = m.way_of(w)                                             # inside the trolley
+            rl = m.rest_local(w).translation
+            side = 1.0 if rl.dot(way) >= 0 else -1.0
+            m.move_piece(sc, w["fr_uid"], way * side * 0.25)
+        for name, d in (("BOOM.PIN", 0.45), ("BOOM.LUFF.PIN", -0.45)):
+            pin = ob(name)
+            _n, way = m.way_of(pin)
+            m.move_piece(sc, pin["fr_uid"], (way or Vector((1, 0, 0))) * d)
+        sc.fr_xv.clicked = next(o for o in sc.objects if o.get("fr_name") == "WHEEL")["fr_uid"]
         sc.fr_xv.current = tro["fr_uid"]
         m._DRAW["key"] = None
+        frame(0.62, ["BOOM.ASM", "TROLLEY.ASM"], rot=(1.05, 0.0, 0.55))
+        RES["checks"]["rows_after_moves"] = len(m.active_view(sc).parts)
+
+    @step(0.8)
+    def c_sub_shot():
         shot("05_moved_inside_subassembly")
+        bpy.context.scene.fr_xv.current = ""
+        shot("05b_moved_inside_no_overlay")
 
     @step(0.5)
     def c_slider():
@@ -399,6 +421,16 @@ if FLOW == "spindle":
     def p_check():
         sc = bpy.context.scene
         RES["checks"]["part_mode_click_picks"] = sc.fr_xv.current
+        sc.fr_xv.current = ""
+        sc.fr_xv.clicked = ""
+        frame(1.2)
+
+    @step(0.6)
+    def p_slider():
+        sc = bpy.context.scene
+        for pc in (0, 50, 100):
+            sc.fr_xv.position = pc
+            shot(f"04_slider_{pc:03d}")
 
 # ---------------------------------------------------------------------------------------------------------------
 # a crane imported with "One object per sub-assembly" (0341): what the window shows for a merged one

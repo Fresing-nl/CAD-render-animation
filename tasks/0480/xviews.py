@@ -744,16 +744,21 @@ class FRXV_OT_keep(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def move_piece(scene, uid: str, offset: Vector) -> float:
-    """The drag's work for one mouse move: the row's offset, then only that piece's matrix. Returns seconds."""
+def move_piece(scene, uid: str, offset: Vector, store: bool = True) -> float:
+    """The drag's work for one mouse move: only that piece's matrix; ``store`` also writes the row (the choice).
+
+    Measured (task 0480, Heavy): writing a property of the scene makes Blender evaluate the scene again – 18 ms a
+    step against 4.9 ms for the piece alone. So a drag moves the piece at every mouse move and writes the row once,
+    when the mouse is released (``store=True``). Returns seconds."""
     t = time.perf_counter()
     v = active_view(scene)
     x = scene.fr_xv
-    r = row_of(v, uid, make=True)
-    x.quiet = True
-    r.keep = False
-    r.offset = offset
-    x.quiet = False
+    if store:
+        r = row_of(v, uid, make=True)
+        x.quiet = True
+        r.keep = False
+        r.offset = offset
+        x.quiet = False
     model = _PLAN.get("model") or Model(scene)
     ob = model.by_uid[uid]
     s = x.position / 100.0
@@ -761,7 +766,7 @@ def move_piece(scene, uid: str, offset: Vector) -> float:
     if _PLAN.get("plan") is not None:
         _PLAN["plan"][ob] = (Vector(offset), "moved")
         _PLAN["key"] = _key(v)
-    if uid not in x.touched.split("\n"):
+    if store and uid not in x.touched.split("\n"):
         x.touched = x.touched + "\n" + uid
     return time.perf_counter() - t
 
@@ -811,8 +816,9 @@ class FRXV_OT_drag(bpy.types.Operator):
         context.workspace.status_text_set("Drag along its way · X Y Z: another axis · type mm · click: keep · Esc")
         return {"RUNNING_MODAL"}
 
-    def _apply(self, context, dist):
-        dt = move_piece(context.scene, self.uid, self.start + self.way * dist)
+    def _apply(self, context, dist, store=False):
+        self.now = self.start + self.way * dist
+        dt = move_piece(context.scene, self.uid, self.now, store=store)
         self.times.append(dt)
         STATS.setdefault("drag_steps", []).append(dt)
         _DRAW["key"] = None
@@ -832,6 +838,7 @@ class FRXV_OT_drag(bpy.types.Operator):
             self._apply(context, float(self.typed) / 1000.0 if self.typed not in ("-", ".", "-.") else 0.0)
             return {"RUNNING_MODAL"}
         if event.value == "PRESS" and event.type in ("LEFTMOUSE", "RET", "NUMPAD_ENTER"):
+            move_piece(context.scene, self.uid, getattr(self, "now", self.start), store=True)   # the choice, once
             context.workspace.status_text_set(None)
             _redraw()
             return {"FINISHED"}
@@ -839,9 +846,8 @@ class FRXV_OT_drag(bpy.types.Operator):
             r = row_of(self.view, self.uid)
             if not self.had_row and r is not None:
                 self.view.parts.remove(list(self.view.parts).index(r))
-                show(context.scene)
-            else:
-                move_piece(context.scene, self.uid, self.start)
+            forget()
+            show(context.scene)             # every piece back where the view has it
             context.workspace.status_text_set(None)
             return {"CANCELLED"}
         return {"RUNNING_MODAL"}
