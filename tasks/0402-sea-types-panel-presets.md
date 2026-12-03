@@ -82,14 +82,53 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 3 Dec 2026.
 
 **What changed:**
+- `core/sea_types.py` (new): the 11 ocean types of study 0396 + **Severe North Sea storm** (Bft 11, wind sea Hs 11.0 m /
+  Tp 13.4 s, swell 3 m / 14 s, current 1 m/s: Hs 11.4 m in all, sea state 8; steepness 1/26, under the 1/22 limit) as
+  values of the sea's controls; 7 Simple + 18 More controls with tooltips; `spec_of` = the `core.sea.Spec` drawn;
+  "(changed)"; white caps calibrated on the type's own foam field (Monahan's share for its wind x Foam amount); Sea
+  preset files `.frsea` (checked, plain-word refusals).
+- `scene.fresing.sea` (`props.FRSea`, saved; marked in `tests/data/compat/fields.json`). Type **Custom** = an older
+  project's Calm / Rough / From the wind, drawn exactly as before (same rows, no new material keys).
+- Panel 5 Scene & Render > Background & surroundings (`ui_sea.py`): Ocean type, a status row that is always there (title,
+  Back to the type), How rough, Sea state, Waves from, Swell + from, clarity / depth / Foam / Moving, the grey line
+  "Bft 5 · sea state 4 Moderate · Hs 2.0 m, Tp 6.7 s", fold **More** (18), Use a sea preset / Save as my preset…, one
+  warning line at the bottom (never a refusal). Vessel motion shows the type and says the vessel still moves as
+  Calm / Rough until 0403.
+- A type switch rebuilds only the sea's own objects (`surroundings._sea_only` / `_rebuild_sea`); deck, quay and props
+  keep their objects (test).
+- Found in the first test render: with Weather & time on, the weather's foam channel replaced a type's own white caps
+  (the storm had none). An ocean type now keeps its own (Custom still follows the weather).
+- Locations kind **Sea presets** (added to existing set-ups by `add_new_kinds`); function list (3 entries), guide
+  sections `ocean-types`, `sea-presets`; PC-check line `scene.ocean_types` (MIN_LINES_FULL 188); real-app test
+  `tools/ui_test_sea.py` (34 checks, group machines); picture maker `tools/sea_types_pictures.py`.
+- No test-tour stop: tour.py belongs to 0450, which has not merged.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine):
+- Hs / Tp measured back (16 drifting buoys, 30 min) for every type: within 1.2 % (limit 5 %); the PC check's quicker
+  measure (8 buoys, 15 min): within 1.2 %, all 11 in 3.4 s.
+- Type switch on the test crane: the first time a kind of sea is shown 6.9–8.5 s (Blender making ~900 shader nodes),
+  after that 1.2–1.6 s (a kept material reused), back to Custom 14 ms. On the demo vessel 4–7 s, storms 22–25 s the
+  first time (meander terms in the foam).
+- Local tests: test_sea_types (24), sea / guide / functions / locations / vessel motion files (336 passed); real-app
+  ui_test_sea 34/34 (1.3 min); PC-check line OK in 32 s.
+- Pictures (`tasks/img/0402-*.png`): demo "Vessel in a wind park", camera "Open sea", frame 1, Detailed surroundings,
+  no cut-away, 2560 x 1440, Final settings stopped at 4 min of rendering each (CPU), ~4.5 min a picture.
 
-**Runs:**
+**Runs:** 1. full run red only on `test_every_line_is_complete` (the new lines said "since 0.2.335", newer than the
+app before the claim); 2. full run after that fix.
 
 **Open points / follow-up tasks:**
+- In the two storms the waves run over the deck: the vessel does not ride the sea yet (0403).
+- Close up the storms' white caps are large flat sheets (the share over the whole sea is Monahan's; one patch of a
+  150 m wave fills the frame): fine structure and foam fade are 0404's.
+- Shots / start scenes store `sea_state` but not the ocean type (states.py WORLD_KEYS): a saved shot does not put a
+  type back. Lane of 0403.
+- Atlantic's second swell uses the shared Swell crests (60, the study has 35 for it).
+- Big wave, Foam fade, Quality are drawn greyed (0406 / 0404).
 
-**Owner's check:**
+**Owner's check:** 5 Scene & Render > Background & surroundings: Ocean type "Severe North Sea storm" on the demo
+vessel – the sea changes in a few seconds and the title says the type; change Wave height under More: "(changed)";
+the arrow puts it back. Note the Live preview frame rate on your PC with the storm.
