@@ -3688,7 +3688,7 @@ def model_update(ctx):
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 
-@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.333",
+@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.341",
       what="The crane updated to the same file, then to revision B: every unchanged part keeps its object, the "
            "changed and new ones are made, every part and mesh keeps its name (task 0345)")
 def model_update_keeps(ctx):
