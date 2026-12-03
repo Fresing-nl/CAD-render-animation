@@ -1,6 +1,6 @@
 # 0476 – Study: a click on a list row (a paint group, a joint, a weld, a cable …) shows its parts in the 3D view
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's own (e.g. `task/0476-study-show-in-model`)
+**Who:** worker · **Status:** running · **Branch:** `ccr-488c55f8-9mgm2n`
 **Started by:** lead, 3 Dec 2026 (owner 17:33) · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0476-study-show-in-model.md` (this file's report), `tasks/0476/` (prototype code,
 measurements, pictures) and `tasks/0476_page/` (the pick page) on your branch. No change to `fresing_render/`, `tools/`,
