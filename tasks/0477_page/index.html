@@ -1,0 +1,164 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0477 app colour and highlight colour</title><style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29;--warn:#b54708}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}}
+:root[data-theme="dark"]{--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:16px}h1{font-size:1.5rem}h2{margin-top:2.2rem;border-bottom:2px solid var(--acc)}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.pics figure{margin:0;flex:0 1 auto;max-width:100%}
+.pics img{max-width:100%;height:auto;border:1px solid var(--line);display:block}figcaption{font-size:.85rem;color:var(--mut);max-width:320px}
+.wide figure{flex:1 1 100%}.wide img{width:100%}.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}.d{color:var(--mut);font-size:.85rem}label{display:block;margin:6px 0}.star{color:var(--acc)}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid #0006;vertical-align:-2px;margin-right:4px}
+.why{font-size:.85rem;color:var(--mut);margin:2px 0 0 24px}
+#bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--acc);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bar code{flex:1;min-width:240px;word-break:break-word}button{font:inherit;padding:8px 18px;background:var(--acc);color:#fff;border:0;border-radius:6px;cursor:pointer}
+</style></head><body><main>
+<h1>0477 – Your own app colour and highlight colour, Fresing Green by default</h1>
+<p>All pictures are the <b>real app</b> (Blender 5.2.3 on the 4-core web test machine without a graphics card, a virtual
+screen of 2560 × 1440, UI scale 100 %) with the <b>test crane</b> – nothing of yours. The colours are switched by a
+prototype that loads into the app; nothing here is in the app yet. The side panel shows <b>0244's new look</b> (your
+pick of 20 Nov is still open) on step 4, so you see the arrows and lines in each colour too. Pick at the bottom,
+press <b>Copy</b> and paste the line to the lead.</p>
+
+<div class="card"><b>In short.</b> Yes: the app colour (Blender's blue on main buttons, ticked boxes, the picked list
+row, section tabs, menus) and the side panel's arrows can be any colour you pick – it costs nothing you can measure.
+Yes: the highlight colour (a joint's parts, the lesson highlight, 0476's "show a row's parts") too. The colours that
+<b>mean</b> something stay as they are: clash red, warning amber / red, the picking magenta, the measuring blue, the
+joint's yellow arrow. Renders, videos and the web 3D page keep the brand kit's colours. One thing to know: for people
+with red-green colour blindness Fresing Green comes close to clash red – the presets include a colour-blind safe Blue.</div>
+
+<h2>1 · The four presets – side panel at 100 %</h2>
+<p>Each colour is worked out into shades: a slightly darker one where white text sits on it (buttons, the picked row),
+a lighter one for arrows and lines on the dark panel. So every colour reads; you only pick one.</p>
+<div class="pics">
+<figure><img src="img/today_panel100.jpg" alt="today"><figcaption>Today: Blender's blue, today's grey title rows</figcaption></figure>
+<figure><img src="img/preset_green_panel100.jpg" alt="green"><figcaption><span class="sw" style="background:#479B29"></span>Fresing Green #479B29 <span class="star">★</span></figcaption></figure>
+<figure><img src="img/preset_blue_panel100.jpg" alt="blue"><figcaption><span class="sw" style="background:#3D8BEB"></span>Blue #3D8BEB – colour-blind safe</figcaption></figure>
+<figure><img src="img/preset_violet_panel100.jpg" alt="violet"><figcaption><span class="sw" style="background:#8E6FD1"></span>Violet #8E6FD1</figcaption></figure>
+<figure><img src="img/preset_blender_panel100.jpg" alt="blender blue"><figcaption><span class="sw" style="background:#4772B3"></span>Blender blue #4772B3 – today's colour with 0244's look</figcaption></figure>
+</div>
+<p class="d">The Make icons at the top keep their blue detail in these pictures: in the build they are made again in
+the colour (about 0.1 s, once per change).</p>
+
+<h2>2 · The joint highlight in the 3D view – 100 %</h2>
+<p>The boom joint picked in the list: its moving parts in the highlight colour. On the crane's yellow paint green reads
+weaker than blue or violet – a reason to allow a highlight colour of its own.</p>
+<div class="pics">
+<figure><img src="img/preset_green_view100.jpg" alt="green"><figcaption>Fresing Green <span class="star">★</span></figcaption></figure>
+<figure><img src="img/preset_blue_view100.jpg" alt="blue"><figcaption>Blue</figcaption></figure>
+<figure><img src="img/preset_violet_view100.jpg" alt="violet"><figcaption>Violet</figcaption></figure>
+<figure><img src="img/preset_blender_view100.jpg" alt="blender"><figcaption>Blender blue</figcaption></figure>
+</div>
+
+<h2>3 · The lesson highlight – 100 %</h2>
+<p>A lesson pointing at "Add rotate joint" (bar and tint) and at the boom (glow), in each colour. (Here the side panel
+is today's: the lesson and 0244's new look both read the panel's pixels; the build lets them share that.)</p>
+<div class="pics">
+<figure><img src="img/lesson_green_panel100.jpg" alt="green"><figcaption>Fresing Green <span class="star">★</span></figcaption></figure>
+<figure><img src="img/lesson_blue_panel100.jpg" alt="blue"><figcaption>Blue</figcaption></figure>
+<figure><img src="img/lesson_violet_panel100.jpg" alt="violet"><figcaption>Violet</figcaption></figure>
+<figure><img src="img/lesson_blender_panel100.jpg" alt="blender"><figcaption>Blender blue</figcaption></figure>
+</div>
+<div class="pics">
+<figure><img src="img/lesson_green_view100.jpg" alt="green"><figcaption>Fresing Green <span class="star">★</span></figcaption></figure>
+<figure><img src="img/lesson_blue_view100.jpg" alt="blue"><figcaption>Blue</figcaption></figure>
+<figure><img src="img/lesson_violet_view100.jpg" alt="violet"><figcaption>Violet</figcaption></figure>
+<figure><img src="img/lesson_blender_view100.jpg" alt="blender"><figcaption>Blender blue</figcaption></figure>
+</div>
+
+<h2>4 · The whole window, 2560 px</h2>
+<div class="pics wide">
+<figure><img src="img/preset_green_2560.jpg" alt="green window"><figcaption>Fresing Green <span class="star">★</span> – joint shown</figcaption></figure>
+<figure><img src="img/preset_blue_2560.jpg" alt="blue window"><figcaption>Blue</figcaption></figure>
+<figure><img src="img/preset_violet_2560.jpg" alt="violet window"><figcaption>Violet</figcaption></figure>
+<figure><img src="img/preset_blender_2560.jpg" alt="blender window"><figcaption>Blender blue</figcaption></figure>
+<figure><img src="img/lesson_green_2560.jpg" alt="lesson window"><figcaption>A lesson, Fresing Green</figcaption></figure>
+<figure><img src="img/today_2560.jpg" alt="today window"><figcaption>Today</figcaption></figure>
+</div>
+
+<h2>5 · The Settings tab "Colours" (mock-up in the real Settings window)</h2>
+<p>Four presets with a swatch, <b>Own colour</b> with Blender's colour picker, a check that it reads, the highlight colour
+(★ the same as the app colour), a note that meaning colours stay, your company's colour from its set-up file, and
+<b>Back to Fresing Green</b>.</p>
+<div class="pics">
+<figure><img src="img/settings_colours.jpg" alt="settings green"><figcaption>Fresing Green <span class="star">★</span>: reads well; the grey line notes red-green colour blindness</figcaption></figure>
+<figure><img src="img/settings_colours_violet.jpg" alt="settings violet"><figcaption>Violet as the app colour, a highlight colour of its own</figcaption></figure>
+<figure><img src="img/settings_colours_red.jpg" alt="settings red"><figcaption>An own red: the page warns that it looks like the error red (and in the build says "arrows use a lighter shade" in grey, not red)</figcaption></figure>
+</div>
+<div class="pics">
+<figure><img src="img/test_red_panel100.jpg" alt="red panel"><figcaption>Why red is not offered: the picked row and ticks look like warnings</figcaption></figure>
+<figure><img src="img/test_magenta_raw_panel100.jpg" alt="magenta panel"><figcaption>Test: pure magenta is the lesson's marker colour – a lesson would find 5 wrong buttons. The app nudges such a colour a little (you will not see it)</figcaption></figure>
+</div>
+
+<h2>6 · Numbers</h2>
+<div class="scroll"><table>
+<tr><th>Preset</th><th>Buttons (white text on it)</th><th>Arrows and lines</th><th>Near clash red for red-green colour blindness?</th></tr>
+<tr><td><span class="sw" style="background:#479B29"></span>Fresing Green #479B29 ★</td><td>#3C8323 – 4.7 : 1</td><td>#91C37F – 7.4 : 1</td><td>yes – 20 apart (below about 20 they are confused)</td></tr>
+<tr><td><span class="sw" style="background:#3D8BEB"></span>Blue #3D8BEB</td><td>#1773E3 – 4.6 : 1</td><td>#8BB9F3 – 7.5 : 1</td><td>no – 103 apart or more</td></tr>
+<tr><td><span class="sw" style="background:#8E6FD1"></span>Violet #8E6FD1</td><td>#8563CD – 4.5 : 1</td><td>#BBA9E3 – 7.1 : 1</td><td>no – 98 apart or more</td></tr>
+<tr><td><span class="sw" style="background:#4772B3"></span>Blender blue #4772B3</td><td>#4772B3 – 4.9 : 1</td><td>#91AAD1 – 6.4 : 1</td><td>no – 86 apart or more</td></tr>
+</table></div>
+<p class="d">Cost on the web test machine: switching Blender's colours 0.12 ms, the highlight 0.4–0.8 ms, new arrow
+icons 60–110 ms once per new colour; the side panel's overlay the same for every colour (1.4–3.0 ms a redraw, as in
+0244). Blender forgets its colours at every start of the app, so the app sets them each time from its own settings file.
+4.5 : 1 is the usual minimum for text, 3 : 1 for arrows and lines.</p>
+
+<h2>7 · Your choices</h2>
+<div class="card">
+<b>Which presets</b> (tick all you want; Own colour is always there)
+<label><input type="checkbox" name="pre" value="green" checked disabled> <span class="sw" style="background:#479B29"></span>Fresing Green – the default, always</label>
+<label><input type="checkbox" name="pre" value="blue" checked> <span class="sw" style="background:#3D8BEB"></span>Blue (colour-blind safe) <span class="star">★</span></label>
+<label><input type="checkbox" name="pre" value="violet" checked> <span class="sw" style="background:#8E6FD1"></span>Violet <span class="star">★</span></label>
+<label><input type="checkbox" name="pre" value="blender" checked> <span class="sw" style="background:#4772B3"></span>Blender blue <span class="star">★</span></label>
+<div class="why">Pick if you want that colour one click away. Leave empty if you think nobody will use it. Why ★: one
+colour-blind safe choice, one neutral choice, and Blender's own for people who know Blender.</div>
+</div>
+<div class="card">
+<b>The highlight colour</b> (the parts shown in the 3D view)
+<label><input type="radio" name="hl" value="same" checked> The app colour, with a colour of its own as an option <span class="star">★</span></label>
+<div class="why">Pick if one colour should do for most people, but someone with a yellow or green machine can change the highlight alone. Why ★: one choice to start, the second only when needed (see the green on the yellow boom).</div>
+<label><input type="radio" name="hl" value="one"> Always the app colour – one colour, nothing more</label>
+<div class="why">Pick if you want the simplest page. Leave empty if your machines are often green or yellow.</div>
+<label><input type="radio" name="hl" value="two"> Two colours, always both shown</label>
+<div class="why">Pick if you expect most users to set them differently.</div>
+</div>
+<div class="card">
+<b>Where in Settings</b>
+<label><input type="radio" name="where" value="tab" checked> A new tab "Colours" after "Side panel" <span class="star">★</span></label>
+<div class="why">Why ★: the colour reaches beyond the side panel (menus, the 3D view, lessons); one place to find it.</div>
+<label><input type="radio" name="where" value="panel"> Inside "Side panel"</label>
+<div class="why">Pick if you want no new tab.</div>
+</div>
+<div class="card">
+<b>The lesson colour</b> (today in Settings &gt; Lessons)
+<label><input type="radio" name="lesson" value="fold" checked> Becomes the highlight colour <span class="star">★</span></label>
+<div class="why">Why ★: a lesson highlight and a shown joint in two different colours are confusing; the Lessons tab keeps a line pointing to Colours.</div>
+<label><input type="radio" name="lesson" value="own"> Stays a colour of its own</label>
+<div class="why">Pick if lessons should stand out from everything else.</div>
+</div>
+<div class="card">
+<b>A company's colour</b> (from the company's set-up file, like the other settings)
+<label><input type="radio" name="co" value="yes" checked> Yes – the company's colour is the start; "Back to …" returns to it <span class="star">★</span></label>
+<div class="why">Why ★: a company that uses its own colour sets it once for every PC; each user may still change their own.</div>
+<label><input type="radio" name="co" value="no"> No – always Fresing Green to start</label>
+</div>
+<div class="card">
+<b>Make's icons</b> (the one blue detail in each)
+<label><input type="radio" name="icons" value="follow" checked> Follow the app colour <span class="star">★</span></label>
+<div class="why">Why ★: one colour throughout; made again in about 0.1 s when the colour changes.</div>
+<label><input type="radio" name="icons" value="keep"> Keep today's blue</label>
+<div class="why">Pick if the icons should look the same on every PC (pictures in the guide).</div>
+</div>
+<div id="bar"><code id="line"></code><button id="copy">Copy</button></div>
+</main><script>
+function v(n){var e=document.querySelector('input[name='+n+']:checked');return e?e.value:'?'}
+function pre(){return Array.prototype.map.call(document.querySelectorAll('input[name=pre]:checked'),function(e){return e.value}).join('+')}
+function upd(){document.getElementById('line').textContent='0477 pick: presets '+pre()+' · highlight '+v('hl')+' · where '+v('where')+' · lesson colour '+v('lesson')+' · company colour '+v('co')+' · Make icons '+v('icons');}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=function(){var t=document.getElementById('line').textContent,b=this;
+function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb)}else fb()}catch(e){fb()}
+b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};
+</script></body></html>

@@ -1,0 +1,29 @@
+import {'RUNNING_MODAL'}
+joints ['Boom'] cylinders 1
+look installed on 11 functions
+joint shown joint Boom
+colour green #479B29 {'theme_ms': 0.36327299994809437, 'highlight_ms': 1.047043999960806, 'icons_ms': 15.970475000017359}
+shot preset_green {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+colour blue #3D8BEB {'theme_ms': 0.13731100000313745, 'highlight_ms': 0.5028639999409279, 'icons_ms': 64.88666799998555}
+shot preset_blue {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+colour violet #8E6FD1 {'theme_ms': 0.19259800001236727, 'highlight_ms': 0.7368859999132837, 'icons_ms': 104.27358700007971}
+shot preset_violet {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+colour blender #4772B3 {'theme_ms': 0.17488799994680448, 'highlight_ms': 0.5278309999994235, 'icons_ms': 60.312981000038235}
+shot preset_blender {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+colour magenta_raw #FF00FF {'theme_ms': 0.13678100003744476, 'highlight_ms': 0.528570999904332, 'icons_ms': 116.49974799991014}
+shot test_magenta_raw {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+colour red #D93A2B {'theme_ms': 0.13676500009296433, 'highlight_ms': 0.49119999994218233, 'icons_ms': 61.09398799992505}
+shot test_red {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+shot today {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+shot lesson_green {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+shot lesson_blue {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+shot lesson_violet {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+shot lesson_blender {'window': [2560, 1440], 'sidebar': [2266, 54, 292, 1258], 'view': [252, 54, 2014, 1258], 'found': 3}
+time {'rep': 0, 'preset': 'green', 'redraw_ms': 3.37, 'overlay_ms': 1.64, 'found': 3, 'theme_ms': 0.24, 'highlight_ms': 0.796, 'icons_ms': 0.038}
+time {'rep': 0, 'preset': 'blue', 'redraw_ms': 3.39, 'overlay_ms': 2.01, 'found': 3, 'theme_ms': 0.145, 'highlight_ms': 0.533, 'icons_ms': 0.012}
+time {'rep': 0, 'preset': 'violet', 'redraw_ms': 3.04, 'overlay_ms': 1.38, 'found': 3, 'theme_ms': 0.211, 'highlight_ms': 0.637, 'icons_ms': 0.014}
+time {'rep': 0, 'preset': 'blender', 'redraw_ms': 3.69, 'overlay_ms': 1.46, 'found': 3, 'theme_ms': 0.147, 'highlight_ms': 0.552, 'icons_ms': 0.012}
+time {'rep': 1, 'preset': 'green', 'redraw_ms': 3.33, 'overlay_ms': 1.49, 'found': 3, 'theme_ms': 0.143, 'highlight_ms': 0.585, 'icons_ms': 0.012}
+time {'rep': 1, 'preset': 'blue', 'redraw_ms': 3.04, 'overlay_ms': 1.56, 'found': 3, 'theme_ms': 0.168, 'highlight_ms': 0.507, 'icons_ms': 0.011}
+time {'rep': 1, 'preset': 'violet', 'redraw_ms': 2.98, 'overlay_ms': 1.45, 'found': 3, 'theme_ms': 0.197, 'highlight_ms': 0.657, 'icons_ms': 0.013}
+time {'rep': 1, 'preset': 'blender', 'redraw_ms': 4.2, 'overlay_ms': 2.99, 'found': 3, 'theme_ms': 0.185, 'highlight_ms': 0.508, 'icons_ms': 0.011}

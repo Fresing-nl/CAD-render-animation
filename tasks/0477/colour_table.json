@@ -1,0 +1,181 @@
+[
+ {
+  "key": "green",
+  "title": "Fresing Green",
+  "colour": "#479B29",
+  "fill": "#3C8323",
+  "line": "#91C37F",
+  "rider": "#9AC889",
+  "icon": "#75B45E",
+  "white_on_fill": 4.71,
+  "line_on_dark": 7.43,
+  "base_on_panel": 3.76,
+  "de_clash": 126,
+  "de_clash_deut": 20,
+  "de_clash_prot": 21,
+  "problems": [],
+  "cvd": [
+   "with deuteranopia it comes near the clash red (20 apart)",
+   "with protanopia it comes near the clash red (21 apart)",
+   "with protanopia it comes near the warning amber (18 apart)"
+  ]
+ },
+ {
+  "key": "blue",
+  "title": "Blue",
+  "colour": "#3D8BEB",
+  "fill": "#1773E3",
+  "line": "#8BB9F3",
+  "rider": "#94BFF4",
+  "icon": "#6EA8F0",
+  "white_on_fill": 4.57,
+  "line_on_dark": 7.45,
+  "base_on_panel": 3.83,
+  "de_clash": 140,
+  "de_clash_deut": 123,
+  "de_clash_prot": 103,
+  "problems": [],
+  "cvd": []
+ },
+ {
+  "key": "violet",
+  "title": "Violet",
+  "colour": "#8E6FD1",
+  "fill": "#8563CD",
+  "line": "#BBA9E3",
+  "rider": "#C1B0E6",
+  "icon": "#AA93DC",
+  "white_on_fill": 4.5,
+  "line_on_dark": 7.13,
+  "base_on_panel": 3.36,
+  "de_clash": 121,
+  "de_clash_deut": 111,
+  "de_clash_prot": 98,
+  "problems": [],
+  "cvd": []
+ },
+ {
+  "key": "blender",
+  "title": "Blender blue",
+  "colour": "#4772B3",
+  "fill": "#4772B3",
+  "line": "#91AAD1",
+  "rider": "#9AB1D5",
+  "icon": "#7C9BC9",
+  "white_on_fill": 4.85,
+  "line_on_dark": 6.4,
+  "base_on_panel": 2.72,
+  "de_clash": 128,
+  "de_clash_deut": 107,
+  "de_clash_prot": 86,
+  "problems": [
+   "dark on the dark panel (2.7 : 1): the app uses a lighter shade for arrows"
+  ],
+  "cvd": []
+ },
+ {
+  "key": "red",
+  "title": "(test) Red",
+  "colour": "#D93A2B",
+  "fill": "#D93A2B",
+  "line": "#E98D84",
+  "rider": "#EA938A",
+  "icon": "#E5776D",
+  "white_on_fill": 4.57,
+  "line_on_dark": 6.2,
+  "base_on_panel": 2.89,
+  "de_clash": 27,
+  "de_clash_deut": 15,
+  "de_clash_prot": 15,
+  "problems": [
+   "dark on the dark panel (2.9 : 1): the app uses a lighter shade for arrows",
+   "looks like the error red (6 apart)",
+   "looks like the Blender's selection orange (23 apart)"
+  ],
+  "cvd": [
+   "with deuteranopia it comes near the clash red (15 apart)",
+   "with protanopia it comes near the clash red (15 apart)"
+  ]
+ },
+ {
+  "key": "magenta",
+  "title": "(test) Magenta",
+  "colour": "#FF00FF",
+  "fill": "#D100D1",
+  "line": "#FF66FF",
+  "rider": "#FF73FF",
+  "icon": "#FF40FF",
+  "white_on_fill": 4.53,
+  "line_on_dark": 6.2,
+  "base_on_panel": 4.21,
+  "de_clash": 128,
+  "de_clash_deut": 118,
+  "de_clash_prot": 122,
+  "problems": [
+   "the same as the overlay's lesson button marker: nudged a little (#F500FF)"
+  ],
+  "cvd": []
+ },
+ {
+  "key": "orange",
+  "title": "(test) Orange",
+  "colour": "#E69F00",
+  "fill": "#996A00",
+  "line": "#E69F00",
+  "rider": "#F1CA73",
+  "icon": "#ECB740",
+  "white_on_fill": 4.76,
+  "line_on_dark": 6.72,
+  "base_on_panel": 5.86,
+  "de_clash": 65,
+  "de_clash_deut": 16,
+  "de_clash_prot": 33,
+  "problems": [
+   "looks like the warning amber (7 apart)",
+   "looks like the joint arrow yellow (17 apart)"
+  ],
+  "cvd": [
+   "with deuteranopia it comes near the clash red (16 apart)",
+   "with deuteranopia it comes near the warning amber (5 apart)",
+   "with protanopia it comes near the warning amber (5 apart)"
+  ]
+ },
+ {
+  "key": "navy",
+  "title": "(test) Navy",
+  "colour": "#1F3A6B",
+  "fill": "#1F3A6B",
+  "line": "#98A4BB",
+  "rider": "#8493AE",
+  "icon": "#8D9BB4",
+  "white_on_fill": 11.2,
+  "line_on_dark": 6.03,
+  "base_on_panel": 1.18,
+  "de_clash": 124,
+  "de_clash_deut": 104,
+  "de_clash_prot": 80,
+  "problems": [
+   "dark on the dark panel (1.2 : 1): the app uses a lighter shade for arrows"
+  ],
+  "cvd": []
+ },
+ {
+  "key": "teal",
+  "title": "(test) Teal",
+  "colour": "#1E9C9F",
+  "fill": "#198385",
+  "line": "#78C4C5",
+  "rider": "#83C9CA",
+  "icon": "#56B5B7",
+  "white_on_fill": 4.54,
+  "line_on_dark": 7.57,
+  "base_on_panel": 3.97,
+  "de_clash": 133,
+  "de_clash_deut": 79,
+  "de_clash_prot": 58,
+  "problems": [
+   "the same as the overlay's lesson header (greyed) marker: nudged a little (#1E9CA7)"
+  ],
+  "cvd": []
+ }
+]
