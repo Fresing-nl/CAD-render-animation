@@ -673,13 +673,13 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.335", workspaces=("offshore", "education", "product"))
+   since="0.2.333", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.335", workspaces=("offshore", "education"))
+   since="0.2.333", workspaces=("offshore", "education"))
 fn(id="scene.sea_presets", title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
-   since="0.2.335", workspaces=("offshore", "education"))
+   since="0.2.333", workspaces=("offshore", "education"))
 fn(id="scene.sea_ground", title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
