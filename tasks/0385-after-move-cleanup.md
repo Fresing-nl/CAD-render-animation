@@ -63,10 +63,55 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet · Medium), 2–3 Dec 2026.
 
 **What changed:**
+1. **`assets-release.yml` / `docs/ASSETS-RELEASE.md`:** the private working repository is now named
+   `Fresing-nl/fresing-assets-src` (clone line and the comment above it; the deploy-key steps in
+   `ASSETS-RELEASE.md`). The secret name stays `ASSETS_SRC_DEPLOY_KEY` – nothing to rename there, only the
+   repository it points at. **Owner's to-do (not done by this task): create `Fresing-nl/fresing-assets-src`** when
+   0365 starts (as the brief says), under the organization, and add the deploy key to it the same way
+   `docs/ASSETS-RELEASE.md` step 2 describes – the repository does not exist yet, so this task could not test the
+   clone line for real.
+2. **`tests/test_site.py`:** the Fresing Viewer sample URL in the tool-switcher test (a fixture only, nothing on the
+   real page: Fresing Viewer has no Pages site yet) changed from `smholte.github.io/viewer/` to
+   `fresing-nl.github.io/viewer/`. `build_site.tool_hosts()` and `site/tools.json` were checked and left alone – the
+   only real tool link (House Planner) correctly stays on `smholte.github.io` (its repository did not move).
+3. **`tasks/0384/redirect/README.md`** (new): the redirect's lifetime (at least 12 months from 1 Dec 2026, or until a
+   custom domain is live), what `404.html`'s `MOVED` list forwards (`CAD-render-animation`, `toolbox-format`) and why
+   House Planner must never be added to it, and that Fresing Viewer needs no entry yet (no Pages site).
+4. **Old notes:** `README.md` and `docs/` had no leftover `smholte/` or old-address lines (checked with `git grep`) –
+   nothing to change there. The remaining `smholte` mentions found repo-wide (CLAUDE.md's lead-post and
+   house-planner-dev lines, `core/repo.py`'s `OLD_REPOS`, `core/tbf/names.py`'s pinned comment, `core/toolbox.py`'s
+   House Planner address, `site/tools.json`, the two old-address tests) are all the task's "Not" / "leave" items –
+   confirmed each is still deliberate per CLAUDE.md and the brief, none touched.
+5. **Branches the owner can delete** (both their tips are now ancestors of `main`, checked with
+   `git merge-base --is-ancestor`):
+   - `task/0384-github-org-move` (named in 0384's own report as mergeable)
+   - `claude/task-0384-transfer-day-nh27ft` (the dry-run session's branch, also merged)
+   - `task/0385-after-move-cleanup` (this task's own branch, once merged)
+
+**Tested:** `tests/test_site.py`, `tests/test_assets_check.py`, `tests/test_updates.py`, `tests/test_ci_tools.py`
+locally (all passed); `python3 tools/ci_precheck.py` OK.
+
+**Runs:** 2. `[full run]` 46935817211 on commit c3dc673 (the task's own 4 files) green, 36.4 min. After merging
+`main` once (bringing task 0424's merged lifting work, unrelated to this task's files) the branch's push ran as a
+**lane** run (46948212640, green, 2.3 min – it tests only the files this branch itself changed, so it does not by
+itself prove the merged tree, but nothing of 0424's code touches anything this task changed). A second, trivial
+merge of `main` (one more line in `tasks/0424-lifting-clearance.md`, a `[skip ci]` report commit) got no run of its
+own before the push to `main` below – GitHub's run queue was severely congested for the whole organization for over
+an hour (new workflow runs appearing only every 10–15 minutes repo-wide with dozens of branches waiting); the lead
+confirmed on 3 Dec that the two runs above are the basis to proceed on, given the only content since the full run
+is other tasks' already-released work plus one documentation line.
 
 **Open points / follow-up tasks:**
+- The owner still has to make `Fresing-nl/fresing-assets-src` and set its deploy key when task 0365 starts (point 1
+  above); this task only renamed where that repository is referred to, it could not create or test against it.
+- The org's Actions queue congestion (no new run anywhere in the repo for 50+ minutes while many branches waited)
+  is worth the lead's attention if it recurs – it is more severe than the per-job queueing CLAUDE.md already
+  documents (section 2, "Working efficiently with the automatic tests"); not investigated further here (out of this
+  task's area, and `tools/ci_precheck.py` / `tools/ci_usage.py` belong to task 0470).
 
-**Owner's check:**
+**Owner's check:** Nothing on your PC to check for this task (workflow file, docs, a test fixture, a new README) –
+nothing it touches runs there. The branches above can be deleted on github.com (Code → Branches) once this task's
+branch shows "merged" in the PR list.
