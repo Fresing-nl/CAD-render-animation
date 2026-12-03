@@ -4336,8 +4336,7 @@ next to its field (**Reverse**).
   tick it.
 - **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
   changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
-  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
-  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
+  changes runs shorter in the app than on the machine. 0 = no wait. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
