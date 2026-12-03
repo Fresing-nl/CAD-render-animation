@@ -7,7 +7,13 @@ Windows directly:
 
 * ``raise_window(win)``  – brings it to the front (restored if it was minimised);
 * ``rect(win)``          – its outer rectangle (left, top, right, bottom) in screen pixels;
-* ``place(win, rect)``   – moves and sizes it there, only when its title bar lands on a monitor that is there now.
+* ``place(win, rect)``   – moves and sizes it there, only when its title bar lands on a monitor that is there now;
+* ``flash(win)``         – task 0472: flashes its taskbar button until it comes forward (when Windows refused
+  ``raise_window``: a program may bring itself forward only when it was given the right);
+* ``is_front(win)``      – is it the foreground window now.
+
+The main window (``MAIN``) is also found when it is the only window of this process and minimised (no client area to
+compare then).
 
 The handle is looked for once, when the window is new (``find(win, key)``), and kept per output (``_HWND``): later the
 window may be minimised (no client area to compare) or stand on another monitor. A kept handle is checked again
@@ -27,6 +33,8 @@ _API: dict = {}
 
 SWP_NOZORDER, SWP_NOACTIVATE = 0x0004, 0x0010
 SW_RESTORE = 9
+FLASHW_TRAY, FLASHW_TIMERNOFG = 0x2, 0xC
+MAIN = "main"                 # the key of the app's main window (task 0472: the Toolbox inbox)
 MONITOR_DEFAULTTONULL = 0
 SM_CYVIRTUALSCREEN, SM_YVIRTUALSCREEN, SM_CYSCREEN = 79, 77, 1
 SWP_NOSIZE, SWP_NOMOVE = 0x0001, 0x0002
@@ -70,6 +78,15 @@ def _u():
     u.GetWindowThreadProcessId.restype = wt.DWORD
     u.GetSystemMetrics.argtypes = [ctypes.c_int]
     u.GetSystemMetrics.restype = ctypes.c_int
+    u.GetForegroundWindow.argtypes = []
+    u.GetForegroundWindow.restype = wt.HWND
+
+    class FLASHWINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wt.UINT), ("hwnd", wt.HWND), ("dwFlags", wt.DWORD), ("uCount", wt.UINT),
+                    ("dwTimeout", wt.DWORD)]
+    u.FlashWindowEx.argtypes = [ctypes.POINTER(FLASHWINFO)]
+    u.FlashWindowEx.restype = wt.BOOL
+    _API["FLASHWINFO"] = FLASHWINFO
     _API.update(u=u, ct=ctypes, wt=wt)
     return u
 
@@ -157,8 +174,24 @@ def find(win, key: str = "") -> int:
     return hits[0]
 
 
-def raise_window(win, key: str = "") -> bool:
+def handle(win, key: str = "") -> int:
+    """``find``; for the main window (``MAIN``) also the only window of this process when none matches (minimised)."""
     hwnd = find(win, key)
+    if hwnd or key != MAIN or not available():
+        return hwnd
+    try:
+        from . import appicon
+        own = [h for h in appicon.own_windows() if h not in {v for k, v in _HWND.items() if k != key}]
+    except Exception:  # noqa: BLE001
+        return 0
+    if len(own) != 1:
+        return 0
+    _HWND[key] = own[0]
+    return own[0]
+
+
+def raise_window(win, key: str = "") -> bool:
+    hwnd = handle(win, key)
     if not hwnd:
         return False
     u = _u()
@@ -166,6 +199,30 @@ def raise_window(win, key: str = "") -> bool:
         u.ShowWindow(hwnd, SW_RESTORE)
     u.BringWindowToTop(hwnd)
     return bool(u.SetForegroundWindow(hwnd))
+
+
+def flash(win, key: str = "") -> bool:
+    """Flash the window's taskbar button until it comes forward (Windows' own way to say "look here" when a program
+    may not bring itself forward). False when it is not Windows or the window is not found."""
+    hwnd = handle(win, key)
+    if not hwnd:
+        return False
+    u = _u()
+    ct, info = _API["ct"], _API["FLASHWINFO"]()
+    info.cbSize = ct.sizeof(info)
+    info.hwnd = hwnd
+    info.dwFlags = FLASHW_TRAY | FLASHW_TIMERNOFG
+    info.uCount, info.dwTimeout = 0, 0
+    u.FlashWindowEx(ct.byref(info))           # (returns the state before, not success)
+    return True
+
+
+def is_front(win, key: str = "") -> bool:
+    """Is the window the foreground window now (False when not Windows or not found)."""
+    hwnd = handle(win, key)
+    if not hwnd:
+        return False
+    return int(_u().GetForegroundWindow() or 0) == int(hwnd)
 
 
 def rect(win, key: str = "") -> tuple | None:

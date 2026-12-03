@@ -120,14 +120,22 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 2–3 Dec 2026.
 
-**What changed:**
+**What changed (0.2.329):**
+- Row 15: the grey Film line says what to do. Row 6: new `fresing.web3d_build` (runs the build in the main window, or says "make an animation first"); the window's button uses it (why the old one did nothing was not traced).
+- Row 23: phone sheets (Motions, Saved views) at most 40 % high – in `web/fr_player.js` (the brief said `fr_page.js`).
+- Row 12: `demo_park.py` stage `shot_night` now saves "Park at night" with the night weather (day weather put back after). **A changed demo `@stage`: the lead asks the owner to run the private kit's workflow.**
+- Row 18: new `fresing.demo_project` (opens the demo of this version if made, else the Make window); start screen shows it with "Make again" beside it; the function `help.demo` and its clicks use it.
+- Row 22: repeated – real fault: Render picture / Render this view counted under "Scene & surroundings"; now "Render & export" (`STAGE_OF_FUNCTION`). "Time saved without a number" left (renders have no manual estimate).
+- Row 21: **not repeated** – a pinned favourite stays in every workspace that shows it (Sales too); nothing changed.
+- Row 4 (B6): repeated with the PC-check line `web3d.under` on the sea-cable test model: it passes (page has seabed, box, soil). `core/web3d_env.py` unchanged; the owner's own "Sea cable from vessel" project could not be tried here.
+- Guide (Film, phone, demo, Park at night), CHANGELOG, `help.demo` stamp.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, no graphics card): new tests – `test_web3d_panel.py` (Film line, build button, phone CSS), `test_usage_blender.py` (render stage – fails on old `main`; favourites in workspaces), `test_demo_project.py` (Demo project opens), `test_demo_project_park.py` (night scene; demo made here in 66 s). PC check `web3d.under` OK. Full suites on GitHub green.
 
-**Runs:**
+**Runs:** 2 – the `[full run]` (green after a long queue) and the catch-up; main fast-forwarded once more after a task-list-only merge.
 
-**Owner's check:**
+**Owner's check:** (1) on your PC: Saved scenes > "Park at night" > Use > Render image – dark with lights (needs the private kit rebuilt); (2) open a project, Make > 3D page > Build & play first – it builds; (3) the sea-cable project: Make > 3D page > As in the project > Export – the page shows cable and seabed (graphics card); (4) start screen > Demo project opens the made demo; (5) a phone: Motions sheet leaves the model visible.
 
-**Open points:**
+**Open points:** row 21 not repeated; row 22's "Time saved" number; row 4 only on the test model.

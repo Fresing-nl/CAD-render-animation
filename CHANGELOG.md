@@ -5,6 +5,106 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.332 – 3 Dec 2026 – The sea's one description (groundwork, task 0401)
+
+- **Nothing changes in your projects yet:** Calm, Rough and From the wind look and move exactly as before (the same
+  waves, the same picture, the same speed). This is the groundwork the coming ocean types build on.
+- **Inside:** one description of a sea now holds everything the coming types need – wave height up to 20 m, period,
+  depth (waves get shorter in shallow water), a current, up to two swells, sharper crests – with 64 waves. Checked:
+  the height and period you type come back within 3 % when measured from the drawn sea.
+- **PC check:** a new line "Sea: 64-wave sea matches its Hs / Tp; ms a frame" – please send it after this update.
+
+## 0.2.331 – 3 Dec 2026 – Clash check on big models: all your cores, only what can touch (task 0474)
+
+- **The clash check of a big model is 2–3 times faster here (4 cores), more on a PC with many cores:** it first leaves
+  out every standing part that no moving part can come near anywhere in the animation (on an invented 50,000-part ship
+  with a moving crane: 46,800 parts), then shares the part pairs out over helper programs – Blender started empty in the
+  background, one per core but one, at most 8, only as many as the free memory holds. Measured on a 4-core machine:
+  the 11,000-part stress model 68 → 34 s, an invented ship of 11,000 parts 236 → 96 s, of 24,000 parts 310 → 118 s,
+  of 48,500 parts 397 → 174 s. The list is the same, row for row; **Cancel** stops the helpers at once.
+- **Less memory while it runs:** a part that never moves keeps its place once instead of at every frame (the 50,000-part
+  ship: the app's own peak 4.7 → 3.0 GB; each helper 0.3–1 GB while it works).
+- Rows exactly as deep from the same frame (copies of one bolt) are now listed by name.
+- **PC check:** a new line "Clash check: pair tests in helper programs"; the Stress line of the clash check also shows how
+  many parts were out of reach and how many helpers worked.
+
+## 0.2.330 – 3 Dec 2026 – Pictures keep the model in view (task 0452)
+
+- **A new picture shape keeps the model in the picture:** pick Social story 9:16 (or another format, orientation or
+  custom size) and the camera moves back along its view until the whole machine fits – the crane is no longer cut off.
+  A camera that showed only part of the machine on purpose stays where it is.
+- **Sea mist says when it hides the model:** when the camera is further away than the air lets you see, the
+  Visibility line in Weather & time turns into a warning with **Clear the air** (its tooltip says how far: "the air
+  hides what is further than 1.5 km: camera 'Park overview' is 2.1–4.8 km from the model"). One click thins the air
+  and the mist just enough. Distances read "15 km", never "1.5e+04".
+- **Saved scenes say what Use sets:** the box under the list now also shows "Picture: Presentation 16:9, HD (1080p),
+  Final" and "Background, weather: Open sea · Sea mist, 09:00".
+- **Build keeps your background and light look, or says so:** like the sea, Build & play names a background or light
+  look it puts back from the start scene, and **Save into start scene** under Background and under the Light look
+  buttons keeps yours.
+- **Weather presets:** one name each everywhere (Grey sea, Sea mist, Thunderstorm, Snow, Hot and calm); the big
+  picture of the weather in use is a button – click it to pick from all the pictures; weather changes in a video that
+  overlap are named; "1 weather change".
+
+## 0.2.329 – 3 Dec 2026 – Sales small points: 3D page, Park at night, Demo project (task 0454)
+
+- **3D page window:** the grey Film line now says what to do (pick an animation whose camera moves in 6 Animation, then
+  Build & play first), and **Build & play first** really builds, also when pressed in the Make window (or says why not).
+- **On a phone** the Motions and Saved views sheets fill at most 40 % of the height, so the model stays in view.
+- **Demo:** the saved scene **Park at night** now holds the night weather and renders dark, with the lights.
+- **Demo project** on the start screen and in your favourites opens the demo of this version when it is made (the start
+  screen has **Make again** beside it); the Make window only opens when there is none.
+- **My usage:** rendering a picture (and Render this view) now counts its time under "Render & export".
+
+## 0.2.328 – 2 Dec 2026 – A lead motion step starts where the joints are (task 0460)
+
+- **A Lead motion step with "From where it is" now starts from where the joints really are** at the step's start –
+  after earlier Move joint steps too. Before, it started from the slider and the boom jumped back at that moment, and
+  an earlier step's last place (the trolley's) was wiped. If the joints do not fit the slider exactly, the step starts
+  at the nearest % and eases the rest away over the step: no jump, the earlier keys stay.
+- The step's box says before you build where it will start, and which earlier step it takes over from when a joint
+  stands somewhere else ("'Boom' stands at 37° after 'Move joint 1' …").
+- **Test** in the lead-motion editor says "Test (takes the Build off)" when an animation is built, because testing
+  moves the model.
+- A Move joint step whose **To** is beyond the joint's limits says so in red on its Limits line ("To 400° is beyond
+  them: it stops at 38°").
+
+## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
+
+- **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
+  saves once – no second file window, no leftover `.blend1`.
+- A learning set, lesson or sample project is no longer proposed inside the app's own folder with the name
+  `TEST.CRANE`: it proposes your **Documents > Fresing Render** folder and a plain name such as "Test crane".
+
+## 0.2.326 – 2 Dec 2026 – A file from Fresing ToolBox brings the app forward (task 0472)
+
+- **A file you send from Fresing ToolBox (or a house from House Planner) now brings Fresing Render forward**, restored
+  if it was minimised, with a small box in the middle of the window: **Import now** (or **Bake now**) and **Not now**.
+  Before, only a box in the side panel changed and the window stayed behind your other windows.
+- If Windows does not let the app come forward by itself, **its taskbar button flashes** instead: click it and the box
+  is there.
+- Only once per file and only right after it was sent: not for a file that was already waiting when the app started,
+  not in the Client view, not while the app is busy with a render, bake or import. The same box stays in
+  5 Scene & Render > House from House Planner.
+
+## 0.2.325 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
+
+- **Clearance no longer warns about the crane's own load.** The sling, hook block and load hanging from the crane are
+  no longer counted as obstacles to the boom, and the quay or mats the crane stands on are no longer counted as
+  obstacles to the crane.
+- **Plain words in the clearance line.** It now says which part comes close to which, for example "Clearance 0.42 m:
+  the boom to Wall – amber.", without percentages.
+- **Lift path steps name the motion.** When a step is split, its pieces are called "… 2/6 luff" or "… 3/6 telescope",
+  so you can see what each piece does on the timeline.
+
+## 0.2.324 – 2 Dec 2026 – Clicking a joint on a very big model answers at once (task 0469)
+
+- **"What this joint moves" is fast on big models:** on a ship of 100,000 parts, clicking a joint that moves a big
+  sub-assembly used to freeze the window for minutes (it searched the whole file for every moved part, at every redraw of
+  the view). Now it answers in a moment and the view keeps turning smoothly (measured: 36,000 moved parts, a redraw 58 ms). The look is the same: moved parts in green,
+  riders lighter, the yellow arrow. A part you hide or show while it is on is picked up when the joint's box redraws.
+- **PC check (Stress):** a new line "Stress model: what a joint moves" times the click and a redraw.
+
 ## 0.2.323 – 2 Dec 2026 – Client view: the customer stays in the customer's view (task 0449)
 
 - **One way out:** the Client view is now left only through **Fresing > Unlock…**, which first asks "Leave the customer

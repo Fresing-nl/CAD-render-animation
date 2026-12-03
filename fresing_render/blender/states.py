@@ -303,7 +303,12 @@ VESSEL_WORK_KEYS = ("mode", "side", "thrust")      # what the vessel does (task 
 
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.
-BUILD_KEYS = {"sea_state": "Sea", "water_level": "Water level", "sea_foam": "Foam", "sea_moving": "Moving waves"}
+BUILD_KEYS = {"sea_state": "Sea", "water_level": "Water level", "sea_foam": "Foam", "sea_moving": "Moving waves",
+              # task 0452 (B6 row 2): the background and the light look are put back too – and said so
+              "background": "Background", "lighting": "Light", "sky_weather": "Sky"}
+LOOK_KEYS = ("lighting", "sky_weather")        # what the Light look buttons set besides the background (task 0452)
+LOOK_SETS = ("background", "background_color", "lighting", "sky_weather", "light_rotation", "light_strength",
+             "sun_elevation", "exposure", "floor")      # everything a light look sets: saved into a start scene together
 WEATHER_NAMES = {"enabled": "Weather", "preset": "Weather", "hour": "Time of day", "use_date": "Date", "day": "Day",
                  "latitude": "Latitude", "north": "North", "clouds": "Clouds", "low_clouds": "Low clouds",
                  "visibility": "Visibility", "rain": "Rain", "drop_size": "Drop size", "wet": "Wet surfaces",
@@ -313,11 +318,36 @@ WEATHER_NAMES = {"enabled": "Weather", "preset": "Weather", "hour": "Time of day
                  "flash_still": "Flash in the picture", "mist": "Sea mist", "hail": "Hail", "heat": "Heat"}
 
 
+def _enum_name(key: str, v) -> str:
+    """The word the panel shows for a stored choice ('DECK' -> 'Vessel deck'); '' when ``key`` is no choice."""
+    try:
+        group = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type
+        *path, last = key.split(".")
+        for p in path:
+            group = group.properties[p].fixed_type
+        prop = group.properties[last]
+        return prop.enum_items[v].name if prop.type == "ENUM" else ""
+    except (KeyError, AttributeError, TypeError):
+        return ""
+
+
+def distance_words(m: float) -> str:
+    """'150 m', '1.5 km', '15 km' – never '1.5e+04' (task 0452)."""
+    m = float(m)
+    if m < 1000.0:
+        return f"{m:.0f} m"
+    return f"{m / 1000:.1f} km" if m < 10000.0 else f"{m / 1000:.0f} km"
+
+
 def _shown_value(key: str, v) -> str:
     if isinstance(v, bool):
         return "on" if v else "off"
+    if isinstance(v, str) and _enum_name(key, v):
+        return _enum_name(key, v)
+    if isinstance(v, float) and key == "weather.visibility":
+        return distance_words(v)
     if isinstance(v, float):
-        text = f"{v:.4g}"
+        text = f"{v:.4g}" if abs(v) < 1e4 else f"{v:.0f}"
         return text + (" m" if key == "water_level" else " kn" if key == "weather.vessel_speed" else "")
     if isinstance(v, list):
         return ", ".join(f"{x:.3g}" for x in v)
@@ -348,7 +378,10 @@ def start_scene_changes(scene, shot_name: str, keys=None) -> list[tuple]:
     except ValueError:
         return []
     out = []
+    sky = {"SKY", "SEA", "DECK", "QUAY"}
     for k, name in BUILD_KEYS.items():
+        if k == "sky_weather" and s.background not in sky and data.get("background") not in sky:
+            continue                             # (no sky seen on either side: Sunny / Overcast changes nothing)
         if k in data and (keys is None or k in keys) and _differs(_plain(getattr(s, k)), data[k]):
             out.append((k, name, _plain(getattr(s, k)), data[k]))
     w = data.get("weather")
@@ -437,6 +470,9 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
         data["weather"] = {w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS}
         changes = [c for c in changes if not c[0].startswith("weather.")] + \
             [c for c in changes if c[0] == "weather.enabled"]
+    if any(k in ("background",) + LOOK_KEYS for k, *_r in changes):
+        for k in LOOK_SETS:                  # (a light look sets these together: keep them together, task 0452)
+            data[k] = _plain(getattr(s, k))
     for k, _name, now, _then in changes:
         if k.startswith("weather."):
             data.setdefault("weather", {})[k.split(".", 1)[1]] = now
@@ -485,6 +521,9 @@ def apply_settings_json(scene, text: str) -> None:
         data["weather"] = {"enabled": False}  # saved before Weather & time (task 0109): no weather
     live = s.live_update
     s.live_update = False                    # one world rebuild, not one per setting
+    from . import cameras
+    hold = cameras.hold_still()              # (the scene's own camera goes with its own size: no fitting, task 0452)
+    hold.__enter__()
     try:
         for k, v in data.items():
             if k == "weather":
@@ -510,6 +549,7 @@ def apply_settings_json(scene, text: str) -> None:
                     pass
     finally:
         s.live_update = live
+        hold.__exit__(None, None, None)
     render.apply_output(scene, s)
     if any(k in data for k in WORLD_KEYS):
         world.apply(scene, s)
@@ -556,6 +596,53 @@ def save_shot(scene, name: str, scheme: str = CURRENT, pose: str = CURRENT, visi
     shot.output = settings_json(s, OUTPUT_KEYS)
     s.shots_index = list(s.shots).index(shot)
     return shot
+
+
+def shot_picture_words(shot) -> str:
+    """What 'Use' sets of the picture (task 0452, B2 row 11): 'Presentation 16:9, HD (1080p), Final'; '' when the
+    scene stores no picture settings."""
+    from ..core import presets
+    try:
+        data = json.loads(shot.output or "{}")
+    except ValueError:
+        return ""
+    if not data:
+        return ""
+    try:
+        size = presets.compute(data.get("out_format", "presentation"), data.get("out_resolution", "hd"),
+                               data.get("out_orientation", "auto"), int(data.get("out_dpi", 300)),
+                               float(data.get("out_bleed_mm", 0.0)) if data.get("out_use_bleed") else 0.0,
+                               int(data.get("out_custom_w", 1920)), int(data.get("out_custom_h", 1080)))
+        words = size.note
+    except (KeyError, TypeError, ValueError):
+        words = f"{data.get('out_format', '')}"
+    if data.get("out_orientation") in ("landscape", "portrait"):
+        words += f", {data['out_orientation']}"
+    quality = _enum_name("quality", data.get("quality", "")) if data.get("quality") else ""
+    return words + (f", {quality}" if quality else "")
+
+
+def shot_weather_words(shot) -> str:
+    """What 'Use' sets of the weather and the background: 'Vessel deck · weather off' or 'Open sea · Sea mist, 09:00'
+    (task 0452); '' when the scene stores none."""
+    from ..core import weather as wcore
+    try:
+        data = json.loads(shot.world or "{}")
+    except ValueError:
+        return ""
+    bits = []
+    if data.get("background"):
+        bits.append(_enum_name("background", data["background"]) or str(data["background"]))
+    w = data.get("weather")
+    if isinstance(w, dict):
+        if not w.get("enabled"):
+            bits.append("weather off")
+        else:
+            name = wcore.PRESETS[w["preset"]][0] if w.get("preset") in wcore.PRESETS else "own weather"
+            bits.append(f"{name}, {wcore.clock(float(w.get('hour', 12.0)))}")
+    elif data:
+        bits.append("weather off")
+    return " · ".join(bits)
 
 
 def apply_shot(scene, name: str, output: bool = True) -> list[str]:
