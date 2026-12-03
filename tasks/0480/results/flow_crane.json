@@ -1,0 +1,40 @@
+{
+ "flow": "crane",
+ "checks": {
+  "window_opened": true,
+  "click_reached_the_view": true,
+  "one_click_picks": "TEST.CRANE#1/TROLLEY.ASM#1",
+  "window_still_open_after_click": true,
+  "selected_after_click": 4,
+  "drag_kept_offset_mm": [
+   -108.0,
+   1233.1,
+   -95.7
+  ],
+  "ctrl_z_undoes_the_drag": true,
+  "rows_after_moves": 5
+ },
+ "times": {
+  "window_open_s": 2.55,
+  "explode_s": 0.0067,
+  "drag_steps": 31,
+  "drag_step_ms_median": 0.098,
+  "slider_0_s": 0.0004,
+  "slider_50_s": 0.0006,
+  "slider_100_s": 0.0005
+ },
+ "window_px": [
+  2,
+  633,
+  489,
+  780
+ ],
+ "stats": {
+  "maps_s": 8.311000010507996e-05,
+  "plan_s": 0.0014025719999608555,
+  "plan_pieces": 19,
+  "show_s": 0.00040915399995355983,
+  "show_pieces": 19,
+  "drag_steps": 31
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "flow": "spindle",
+ "checks": {
+  "window_opened": true,
+  "part_mode_click_picks": "TEST.SEQUENCE#1/SPINDLE.UNIT#1/PULLEY#1"
+ },
+ "times": {
+  "window_open_s": 1.92,
+  "explode_s": 0.002
+ },
+ "window_px": [
+  2,
+  633,
+  489,
+  780
+ ],
+ "stats": {
+  "maps_s": 8.54200000048877e-05,
+  "plan_s": 0.0009310770001320634,
+  "plan_pieces": 11,
+  "show_s": 0.00026529599995228637,
+  "show_pieces": 11
+ }
+}

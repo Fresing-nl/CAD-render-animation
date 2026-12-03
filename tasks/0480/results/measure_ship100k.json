@@ -1,0 +1,71 @@
+{
+ "label": "Ship 100k",
+ "import_s": 313.4,
+ "parts": 98940,
+ "objects": 101782,
+ "maps_s": 0.235,
+ "sub": {
+  "name": "DECK LINE FW-100-01",
+  "parts": 294,
+  "children": 294
+ },
+ "top_children": 7,
+ "explode_whole_by_level": {
+  "pieces": 710,
+  "explode_s": 4.505,
+  "plan_s": 4.261,
+  "maps_s": 0.233,
+  "blender_update_s": 1.185
+ },
+ "slider_0": {
+  "set_s": 0.009,
+  "blender_update_s": 1.187
+ },
+ "slider_50": {
+  "set_s": 0.008,
+  "blender_update_s": 1.099
+ },
+ "slider_100": {
+  "set_s": 0.007,
+  "blender_update_s": 1.112
+ },
+ "explode_sub_stack": {
+  "pieces": 293,
+  "explode_s": 0.291,
+  "plan_s": 0.054,
+  "maps_s": 0.234,
+  "blender_update_s": 0.981
+ },
+ "drag_part": {
+  "name": "FLANGE WN DN100 PN40 EN 1092-1",
+  "carries_parts": 1,
+  "release_ms": 969.8,
+  "step_ms_median": 316.77,
+  "step_ms_max": 355.65,
+  "blender_update_ms_median": 316.57
+ },
+ "drag_subassembly": {
+  "name": "DECK LINE FW-100-01",
+  "carries_parts": 294,
+  "release_ms": 938.51,
+  "step_ms_median": 317.84,
+  "step_ms_max": 361.47,
+  "blender_update_ms_median": 317.66
+ },
+ "drag_biggest_top_child": {
+  "name": "ACCOMMODATION BLOCK",
+  "carries_parts": 36505,
+  "release_ms": 1037.57,
+  "step_ms_median": 442.26,
+  "step_ms_max": 513.96,
+  "blender_update_ms_median": 442.06
+ },
+ "floor_update_ms_median": 333.21,
+ "today_explode_sub": {
+  "pieces": 294,
+  "s": 7.873,
+  "blender_update_s": 0.347
+ },
+ "today_part_tree_s": 0.323,
+ "json_bytes_per_row": 128.7
+}

@@ -1,0 +1,71 @@
+{
+ "label": "Heavy",
+ "open_s": 0.5,
+ "parts": 2992,
+ "objects": 3050,
+ "maps_s": 0.006,
+ "sub": {
+  "name": "MODULE 01",
+  "parts": 272,
+  "children": 4
+ },
+ "top_children": 11,
+ "explode_whole_by_level": {
+  "pieces": 43,
+  "explode_s": 0.123,
+  "plan_s": 0.117,
+  "maps_s": 0.005,
+  "blender_update_s": 0.032
+ },
+ "slider_0": {
+  "set_s": 0.001,
+  "blender_update_s": 0.024
+ },
+ "slider_50": {
+  "set_s": 0.0,
+  "blender_update_s": 0.024
+ },
+ "slider_100": {
+  "set_s": 0.0,
+  "blender_update_s": 0.024
+ },
+ "explode_sub_stack": {
+  "pieces": 3,
+  "explode_s": 0.013,
+  "plan_s": 0.006,
+  "maps_s": 0.007,
+  "blender_update_s": 0.024
+ },
+ "drag_part": {
+  "name": "WASHER8",
+  "carries_parts": 1,
+  "release_ms": 21.58,
+  "step_ms_median": 5.11,
+  "step_ms_max": 5.88,
+  "blender_update_ms_median": 5.05
+ },
+ "drag_subassembly": {
+  "name": "MODULE 01",
+  "carries_parts": 272,
+  "release_ms": 22.37,
+  "step_ms_median": 5.33,
+  "step_ms_max": 5.87,
+  "blender_update_ms_median": 5.25
+ },
+ "drag_biggest_top_child": {
+  "name": "MODULE 01",
+  "carries_parts": 272,
+  "release_ms": 22.01,
+  "step_ms_median": 5.48,
+  "step_ms_max": 5.92,
+  "blender_update_ms_median": 5.38
+ },
+ "floor_update_ms_median": 4.82,
+ "today_explode_sub": {
+  "pieces": 4,
+  "s": 0.238,
+  "blender_update_s": 0.006
+ },
+ "today_part_tree_s": 0.01,
+ "json_bytes_per_row": 93.3
+}

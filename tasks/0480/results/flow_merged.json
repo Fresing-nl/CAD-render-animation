@@ -1,0 +1,39 @@
+{
+ "flow": "merged",
+ "checks": {
+  "window_opened": true,
+  "pieces_placed": 14,
+  "merged_click_current": "TEST.CRANE#1/BOOM.ASM#1"
+ },
+ "times": {
+  "window_open_s": 2.02,
+  "explode_s": 0.0018
+ },
+ "window_px": [
+  2,
+  632,
+  484,
+  781
+ ],
+ "merged_objects": [
+  [
+   "BOOM.ASM",
+   3
+  ],
+  [
+   "TROLLEY.ASM",
+   3
+  ],
+  [
+   "HYDRAULIC CYLINDER.ASM",
+   2
+  ]
+ ],
+ "stats": {
+  "maps_s": 4.5999999883861165e-05,
+  "plan_s": 0.0006961660001252312,
+  "plan_pieces": 14,
+  "show_s": 0.000925683999867033,
+  "show_pieces": 14
+ }
+}

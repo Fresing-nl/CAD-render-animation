@@ -1,0 +1,45 @@
+{
+ "spindle_explode_s": 0.0012,
+ "spindle_pieces": 11,
+ "explode_twice_same": true,
+ "stack_axis": [
+  0.0,
+  -0.0,
+  1.0
+ ],
+ "stack_layers": 9,
+ "stack_overlaps_after": 0,
+ "pulley_way": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "move_wins_over_explode_and_spread": true,
+ "slider_0_is_cad": true,
+ "slider_50_halfway": true,
+ "reset_part_back_to_explode": true,
+ "keep_in_place_at_cad": true,
+ "reopen_views": [
+  [
+   "Spindle",
+   "STACK",
+   2
+  ]
+ ],
+ "reopen_at_cad_until_shown": true,
+ "reopen_same_places": true,
+ "crane_levels_explode_s": 0.0018,
+ "crane_levels_pieces": 19,
+ "tweaked_part_follows_its_sub_assembly": true,
+ "crane_explode_again_keeps_moves": true,
+ "row_of_removed_part_harmless": true,
+ "bytes_per_row_100": 615.3,
+ "json_bytes_per_row_100": 72.8,
+ "bytes_per_row_1000": 609.6,
+ "json_bytes_per_row_1000": 73.8,
+ "uid_length": 34,
+ "crane_radial_pieces": 14,
+ "crane_stack_pieces": 14,
+ "crane_x_pieces": 14,
+ "old_project_opens_with_no_views": true
+}

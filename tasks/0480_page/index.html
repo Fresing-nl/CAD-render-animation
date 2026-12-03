@@ -1,0 +1,284 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0480 exploded views window and the animation panel</title><style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29;--warn:#b54708}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}}
+:root[data-theme="dark"]{--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:1.5rem}h2{margin-top:2.2rem;border-bottom:2px solid var(--acc);font-size:1.2rem}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.item{display:flex;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.pick{flex:0 0 74px;font-size:1.05rem}.pick input{width:20px;height:20px}.star{color:var(--acc)}
+.body{flex:1;min-width:0}h3{margin:0 0 6px;font-size:1rem}.tag{font-weight:normal;color:var(--mut);font-size:.85rem}
+.pl{margin:6px 0 0;padding-left:0;list-style:none;font-size:.94rem}.pl li{margin:2px 0}.pl b{display:inline-block;min-width:118px}
+.opt{border-top:1px dashed var(--line);margin-top:8px;padding-top:6px}.opt label{display:block;margin:4px 0}
+.why{color:var(--mut);font-size:.92rem;margin:4px 0}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+figure{margin:0;max-width:100%}figure img{max-width:100%;height:auto;border:1px solid var(--line);display:block}
+figcaption,.d{font-size:.85rem;color:var(--mut)}
+.wide img{width:100%}
+.tbl{overflow-x:auto}table{border-collapse:collapse;font-size:.92rem;min-width:520px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+td.n{text-align:right;white-space:nowrap}
+#bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--acc);padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar code{flex:1;min-width:0;word-break:break-word}#bar button{font:inherit;padding:6px 16px;cursor:pointer}
+</style></head><body><main>
+<h1>Exploded views in their own window, and the animation panel again (study 0480)</h1>
+<div class="card"><b>In short.</b>
+<b>Your idea works.</b> I built a test version of the "Exploded views" window in the real app. It stays open beside the 3D view while you click,
+turn and zoom. <b>One click on Explode</b> makes the view. Then you click a part or a sub-assembly and drag it along its own axis,
+or type the distance. Ctrl+Z undoes a drag. <b>Moves are kept relative to the parent:</b> move the trolley and its wheels go with it.
+Press Explode again and your moves stay. Views have names and open again in the same window to be edited.
+<br><b>A new Explode is fast on big models.</b> It always starts from the CAD places, so it never "explodes the exploded" (today's Explode does).
+On a 136-piece sub-assembly of the 11,228-part model: <b>0.035 s</b> (today's Explode: 0.98 s).
+One drag step on that model takes 16–27 ms, which is about what Blender needs for any change there.
+<br><b>A project stores only your choices</b> (kind, spread, one row per part you moved).
+<br><b>Two parts of 0305 are done</b> by later tasks: Render is at the top (Make), and the G-code step adds missing tools.
+The rest of the animation panel needs the same work as on 23 Nov: start times are still typed by hand.
+<br>Tick what you want below. ★ = recommended, and already ticked.</div>
+
+<h2>1 · The animation panel – 0305 again on today's app (0.2.339)</h2>
+<p class="d">Real Blender 5.2.3 with the app, the same three walks as 0305 (<code>tasks/0480/walk.py</code>, 0305's script with only the Render rows changed).
+An action is a click, a pick from a list, a view change, a scroll or a typed number. The count starts at the import.</p>
+<div class="tbl"><table><tr><th>Walk (test model)</th><th>Actions 23 Nov → today</th><th>Numbers typed by hand</th><th>Section changes</th><th>Where Render is</th><th>Video</th></tr>
+<tr><td>Crane lift with a riding camera (test_crane_a)</td><td class="n">25 → 25</td><td class="n">6 → 6</td><td class="n">2 → 2</td><td>6 Animation, scroll ~1,250 px → <b>Make at the top</b> (opens its window)</td><td class="n">7.0 s → 7.0 s</td></tr>
+<tr><td>Mill program video (test mill)</td><td class="n">25 → 25</td><td class="n">2 → 2</td><td class="n">3 → 3</td><td>scroll ~1,540 px → <b>Make at the top</b></td><td class="n">19.1 s → 28.7 s</td></tr>
+<tr><td>Product animation with an exploded view (test_sequence)</td><td class="n">49 → 49</td><td class="n">12 → 12</td><td class="n">6 → 6</td><td>–</td><td class="n">Product video 55 s → 55 s</td></tr>
+</table></div>
+<p class="d">"Render" used to be a scroll and a click. Now it is a click on Make and a click on Render animation: the same count, but no searching.
+The mill video got longer (same program) because the G-code timing changed since 23 Nov. Build: 0.1–0.3 s on all three.</p>
+
+<div class="tbl"><table><tr><th>0305's 11 points</th><th>Today</th></tr>
+<tr><td>1 Steps that should play together need the same typed Start</td><td>still true – a new step still starts where the last one ends</td></tr>
+<tr><td>2 A camera step's length is copied by hand from the step it follows</td><td>still true</td></tr>
+<tr><td>3 A hold is invisible (no bars on the time line)</td><td>still true – <code>fit_timeline</code> only fits the range</td></tr>
+<tr><td>4 A new Move joint step takes 4 Motion's selected joint</td><td>still true (the crane walk's first step came with "Trolley")</td></tr>
+<tr><td>5 Explode is cumulative ("explodes the exploded")</td><td>still true – <code>states.explode</code> starts from where the parts are now</td></tr>
+<tr><td>6 Radial barely spreads a stack</td><td>still true</td></tr>
+<tr><td>7 An exploded view has three homes: a pose, a saved scene, the sequence step</td><td>still true; the crane lesson saves it as a saved scene while the panel says "save as pose"</td></tr>
+<tr><td>8 The mill needs a trip to 4 Motion to say which part is T1</td><td><b>changed</b> – the G-code step offers "Add Tn as…" for a missing tool; "Tools from the program" and a tool's part are still in 4 Motion</td></tr>
+<tr><td>9 Render animation at the bottom of 6 Animation</td><td><b>fixed</b> by 0308 / 0333 (Make at the top)</td></tr>
+<tr><td>10 Trail lines only along an animation</td><td>still true</td></tr>
+<tr><td>11 The product video is at least 30 s</td><td>still true (lengths 30 / 60 / 90; no 20 s)</td></tr>
+</table></div>
+
+<div class="tbl"><table><tr><th>0305's tasks</th><th>Today</th></tr>
+<tr><td>A Starts together / lasts the whole animation; Render on top</td><td><b>still needed</b> (Render on top done by 0308 / 0333)</td></tr>
+<tr><td>B Ready-made steps in the +</td><td><b>changed</b> – lead-motion steps (0309 / 0460) now cover "move this machine function"; still needed: take apart · hold · back, explode · hold · back (now from an exploded view), turn around, fly through the cameras</td></tr>
+<tr><td>C Exploded view, round 2</td><td><b>folded into the window (C+)</b>, section 2</td></tr>
+<tr><td>D Steps as bars on the time line</td><td><b>still needed</b>, and safer now: since 0422 a retime keeps the user's own keys</td></tr>
+<tr><td>E Scrub one step without Build</td><td><b>fold into D</b></td></tr>
+<tr><td>F Picture with numbers and a parts list</td><td><b>still needed</b> (Scene &amp; Render lane)</td></tr>
+<tr><td>G Trail lines on a still exploded view, exploded turntable</td><td><b>still needed</b>, after the window: the lines come from the view's moves</td></tr>
+<tr><td>H Small fixes</td><td><b>still needed</b>: the 20 s product video and the Start-scene label / lesson mismatch; T1 partly done</td></tr>
+<tr><td>I Realistic take-apart · J Unscrew</td><td><b>still needed</b>, after the window, along its slider (section 2)</td></tr>
+<tr><td>K Kinds of exploded view in one place</td><td><b>becomes the window's Kind list</b></td></tr>
+<tr><td>L Correct the app in two clicks</td><td><b>folds into the window's part row</b> (Keep in place, Reset this part, its way)</td></tr>
+</table></div>
+
+<h3 style="margin-top:1.4rem">Still needed, in this order</h3>
+<section class="item"><label class="pick"><input type="checkbox" value="A" checked> <b>A</b> <span class="star">★</span></label>
+<div class="body"><h3>Steps that start together and last the whole animation <span class="tag">Opus · Medium · first in the Animation lane</span></h3>
+<p>Each step gets <b>Starts</b>: after the one above (as today) / with the one above / at a time, and <b>Lasts</b>: its own time / the whole
+animation / as long as the one above. Times follow by themselves when a step changes: the camera keeps riding when the program gets longer.
+A new Move joint step takes the first joint that no step moves yet. The Poses box's explode hint and the crane lesson agree.</p>
+<ul class="pl"><li><b>Pick if</b> you make videos where a camera rides along, or a program runs with a camera on it.</li>
+<li><b>Leave empty if</b> your videos are one step after another.</li>
+<li><b>Why ★</b> It is the biggest snag still there: 0305 counted crane 6 → 4 typed numbers and mill 2 → 0. Every walk hit it.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="H" checked> <b>H</b> <span class="star">★</span></label>
+<div class="body"><h3>Small fixes <span class="tag">Sonnet · Medium · any time</span></h3>
+<p>Product video "About 20 s" beside 30 / 60 / 90. "Start from" says <b>Start scene</b> and offers the saved scene you just made.
+The G-code step asks "Which part is T1? Click it" itself, so you no longer go to 4 Motion.</p>
+<ul class="pl"><li><b>Pick if</b> you want short social-media clips and fewer trips between sections.</li>
+<li><b>Leave empty if</b> 30 s is short enough for you.</li><li><b>Why ★</b> It is cheap, and the mill walk goes from 3 section changes to 1.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="D" checked> <b>D</b> <span class="star">★</span></label>
+<div class="body"><h3>Steps as bars on the time line (with scrub one step) <span class="tag">Opus · High · after A</span></h3>
+<p>The time line at the bottom shows one bar per step, coloured by kind, with a camera lane and a model lane. Drag a bar to move it, or drag
+its ends to change its length. Click a bar to select the step. Holds show as grey gaps. Drag one step's handle to scrub that step
+alone, without Build.</p>
+<ul class="pl"><li><b>Pick if</b> you want to see the whole video at a glance and time steps by dragging.</li>
+<li><b>Leave empty if</b> A's "with the one above" is enough for you.</li>
+<li><b>Why ★</b> Typed times are the root of points 1–3. Since 0422 a retime keeps your own keys, so a drag cannot lose work.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="B" checked> <b>B</b> <span class="star">★</span></label>
+<div class="body"><h3>Ready-made steps in the + <span class="tag">Opus · Medium · after A</span></h3>
+<p>The + of the steps offers: <b>Take apart · hold · put back</b>, <b>Explode to a view · hold · back</b> (from section 2),
+<b>Turn around for the whole animation</b>, <b>Fly through the saved cameras</b>. Machine functions are already there as lead-motion steps (0460).</p>
+<ul class="pl"><li><b>Pick if</b> sales people should make a product video without knowing steps.</li>
+<li><b>Leave empty if</b> lead motions and the Product video button already cover your videos.</li>
+<li><b>Why ★</b> It is smaller than in 0305 (lead motions did a third of it), and 0305 counted the product sequence at 18 → ~10 actions.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="F"> <b>F</b></label>
+<div class="body"><h3>Picture with numbers and a parts list <span class="tag">Opus · High · Scene &amp; Render lane, any time</span></h3>
+<p>Make &gt; Numbered picture: from an exploded view and a camera, one number per kind of part with a leader line, and a parts list
+(Pos, Name, Qty) beside it, also saved as a CSV file.</p>
+<ul class="pl"><li><b>Pick if</b> you make manuals, spare-part sheets or quotes.</li><li><b>Leave empty if</b> pictures without numbers are enough.</li>
+<li><b>Why not ★</b> It is a big task in another lane and not part of the animation snags. It works best once the window (C+) exists.</li></ul></div></section>
+
+<h2>2 · The "Exploded views" window (your idea, tried in the real app)</h2>
+<div class="pics"><figure class="wide"><img src="img/01_window_after_explode.png" alt="window after Explode"><figcaption>Right after Explode: the window
+(top left, a window of its own) with its list of views, Kind, Spread, Explode and the Shown slider. The crane "By assembly level".
+2560 px.</figcaption></figure></div>
+<div class="pics"><figure><img src="img/crop_01_window.png" alt="window crop" width="480"><figcaption>100 %: the window.</figcaption></figure>
+<figure><img src="img/crop_05_window_moved.png" alt="window after moves" width="480"><figcaption>100 %: after three moves – "3 moved" in the list, the
+trolley's row with X / Y / Z in mm, "moved by you".</figcaption></figure>
+<figure><img src="img/crop_03_level_row.png" alt="level row" width="480"><figcaption>100 %: one level down. "Level: TROLLEY.ASM | WHEEL".</figcaption></figure></div>
+
+<section class="item"><label class="pick"><input type="checkbox" value="C+" checked> <b>C+</b> <span class="star">★</span></label>
+<div class="body"><h3>The Exploded views window <span class="tag">Opus · High · Motion lane (new files)</span></h3>
+<p>Fresing &gt; <b>Exploded views…</b> (and a button in 4 Motion &gt; Poses). The window shows a list of named views (+, Duplicate, −) and
+<b>Explodes:</b> the whole model, or the sub-assembly you clicked ("Use clicked"). Below that: Kind, Spread, <b>Explode</b>, and <b>Shown</b> 0–100 %.
+Click a part in the 3D view: it gets a green overlay and its round axis shows as a yellow line. The window shows its row:
+the distance, "placed by Explode" or "moved by you", <b>Drag in the view</b>, X / Y / Z in mm, <b>Reset this part</b>, <b>Keep in place</b>.
+Close the window and open it again: the same view, ready to edit.</p>
+<div class="pics"><figure><img src="img/crop_04_drag_view.png" alt="drag" width="760"><figcaption>100 %: the trolley being dragged
+along its axis (yellow) with the overlay. The bottom line says "Drag along its way · X Y Z: another axis · type mm · click: keep · Esc".</figcaption></figure>
+<figure><img src="img/crop_05_trolley.png" alt="moved inside" width="620"><figcaption>100 %: the crane with parts moved inside their
+sub-assembly – the trolley lifted, its wheels out along their axles. The wheels went with the trolley.</figcaption></figure></div>
+<ul class="pl"><li><b>Pick if</b> you want exploded views you can name, edit and fine-tune part by part.</li>
+<li><b>Leave empty if</b> today's Explode button in Poses is enough.</li>
+<li><b>Why ★</b> It is your idea, and it works in the real app. It ends 0305's three homes and the cumulative Explode. It is fast on big
+models: it only moves the view's pieces.</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>X</b></span>
+<div class="body"><h3>What one click in the 3D view picks</h3>
+<div class="opt"><label><input type="radio" name="X" value="X1" checked> <b>X1 ★</b> The same as everywhere in the app: the
+sub-assembly (Structure's "pick" setting). A <b>Level</b> row in the window goes down to the part, or back up.</label>
+<label><input type="radio" name="X" value="X2"> <b>X2</b> Always the single part; the Level row goes up.</label>
+<label><input type="radio" name="X" value="X3"> <b>X3</b> The level you last used in this window.</label></div>
+<ul class="pl"><li><b>Pick X2 if</b> you mostly fine-tune single parts (bolts, bearings).</li><li><b>Leave X1 if</b> you think in sub-assemblies first.</li>
+<li><b>Why ★</b> One rule in the whole app. In the test, one click picked TROLLEY.ASM, and one click on "WHEEL" went down.
+The window needs only the clicked part (0468's open point 1).</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>W</b></span>
+<div class="body"><h3>Where the window sits</h3>
+<div class="opt"><label><input type="radio" name="W" value="W1" checked> <b>W1 ★</b> A window of its own, like the Set-up window. You can put it on
+a second screen, and it remembers its size and place.</label>
+<label><input type="radio" name="W" value="W2"> <b>W2</b> A strip on the left of the main window (the Set-up window's split), always docked.</label></div>
+<ul class="pl"><li><b>Pick W2 if</b> you work on one screen and don't want a window over the model.</li>
+<li><b>Leave W1 if</b> you have two screens.</li><li><b>Why ★</b> It is what you asked for ("in its own window"), and it is the app's existing
+kind of window (0282). It opened in 1.5–3 s here, with no graphics card.</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>K</b></span>
+<div class="body"><h3>Kinds, and which one Explode starts with</h3>
+<p>Kinds in the list: <b>Along the stack</b> (pieces leave along their shared axis, in layers – bolts round it move as one layer),
+<b>Radial</b>, <b>By assembly level</b> (the sub-assemblies apart, then each one's parts apart inside it), <b>Along X / Y / Z</b>;
+<b>Realistic</b> once I is built.</p>
+<div class="opt"><label><input type="radio" name="K" value="K1" checked> <b>K1 ★</b> The kind is guessed: <b>By assembly level</b> for the whole
+model, <b>Along the stack</b> for one sub-assembly whose parts share an axis, else Radial.</label>
+<label><input type="radio" name="K" value="K2"> <b>K2</b> Always starts Radial (as today); you change it.</label></div>
+<div class="pics"><figure><img src="img/crop_08_list.png" alt="spindle list" width="480"><figcaption>100 %: three views of the spindle unit –
+along the stack, radial, and a service view ("bearings out", 3 moved).</figcaption></figure></div>
+<ul class="pl"><li><b>Pick K2 if</b> you want the same start every time.</li><li><b>Leave K1 if</b> the first click should already look right.</li>
+<li><b>Why ★</b> On the spindle unit "Along the stack" gave 9 layers with 0 overlaps. Radial barely spreads a stack (0305 point 6).</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>E</b></span>
+<div class="body"><h3>Your moves and Explode again</h3>
+<div class="opt"><label><input type="radio" name="E" value="E1" checked> <b>E1 ★</b> Your moves win. Explode again and a new Spread move only the
+pieces you did not touch. "Reset this part" gives one back to Explode.</label>
+<label><input type="radio" name="E" value="E2"> <b>E2</b> Explode again asks: "Keep your 3 moves?"</label>
+<label><input type="radio" name="E" value="E3"> <b>E3</b> Explode again starts fresh (your moves are lost, Ctrl+Z brings them back).</label></div>
+<ul class="pl"><li><b>Pick E2 / E3 if</b> you'd rather start over often.</li><li><b>Leave E1 if</b> your fine-tuning should never be lost.</li>
+<li><b>Why ★</b> Tested: after a move, Explode again and a Spread change left the moved part exactly where you put it (0 mm).</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>R</b></span>
+<div class="body"><h3>How a drag moves</h3>
+<div class="opt"><label><input type="radio" name="R" value="R1" checked> <b>R1 ★</b> Along the part's own round axis (the yellow line), or along
+its Explode direction if it has none. The X / Y / Z keys switch axis, and a typed number is mm.</label>
+<label><input type="radio" name="R" value="R2"> <b>R2</b> Free in the screen plane, with X / Y / Z to lock an axis (like Blender's G).</label></div>
+<ul class="pl"><li><b>Pick R2 if</b> you know Blender and want it to feel like G.</li><li><b>Leave R1 if</b> parts should slide out the way they really come off.</li>
+<li><b>Why ★</b> A pulley or a wheel slides off its shaft by itself, and the yellow line shows where it will go.</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>M</b></span>
+<div class="body"><h3>A sub-assembly imported as one object (0341)</h3>
+<div class="pics"><figure><img src="img/crop_06_merged_window.png" alt="merged row" width="480"><figcaption>100 %: "BOOM.ASM is one object
+(3 parts merged at import) / It moves as a whole: its parts cannot come apart."</figcaption></figure></div>
+<div class="opt"><label><input type="radio" name="M" value="M1" checked> <b>M1 ★</b> That line. It moves as a whole, and a button <b>Import
+settings…</b> opens the import's "one object per sub-assembly" level. A model update with a deeper level makes it parts again.</label>
+<label><input type="radio" name="M" value="M2"> <b>M2</b> The line only.</label></div>
+<ul class="pl"><li><b>Pick M2 if</b> merged models are only for quick looks.</li><li><b>Leave M1 if</b> you want a way to take it apart.</li>
+<li><b>Why ★</b> 0341's merge is one level for the whole import, and there is no "split this one". The button points to the only way back.</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>O</b></span>
+<div class="body"><h3>Today's Explode box in Poses</h3>
+<div class="opt"><label><input type="radio" name="O" value="O1" checked> <b>O1 ★</b> The box becomes one button, <b>Exploded views…</b>. An old
+exploded pose stays a pose, with a button <b>Make an exploded view from this pose</b> (its moves become the view's rows).</label>
+<label><input type="radio" name="O" value="O2"> <b>O2</b> Keep both: the old box and the window.</label></div>
+<ul class="pl"><li><b>Pick O2 if</b> you like the quick one-button Explode.</li><li><b>Leave O1 if</b> one home is better than two.</li>
+<li><b>Why ★</b> It ends the three homes (point 7). Old projects open as they were: nothing changes by itself.</li></ul></div></section>
+
+<section class="item"><span class="pick"><b>P</b></span>
+<div class="body"><h3>Playing a view: one slider 0–100 %</h3>
+<div class="pics"><figure><img src="img/crop_07_slider_000.png" alt="0" width="250"><figcaption>0 %</figcaption></figure>
+<figure><img src="img/crop_07_slider_050.png" alt="50" width="250"><figcaption>50 %</figcaption></figure>
+<figure><img src="img/crop_07_slider_100.png" alt="100" width="250"><figcaption>100 % (100 % crops, scaled here – full size in img/)</figcaption></figure></div>
+<div class="opt"><label><input type="checkbox" value="P1" checked> <b>P1 ★</b> An animation step <b>Explode to &lt;view&gt;</b> (from % → to %); a still
+picture and a saved scene keep "view + %"; the turntable can turn exploded.</label>
+<label><input type="checkbox" value="P2" checked> <b>P2 ★</b> In the Client view: the view's slider in the top bar's popover, beside the
+lead motions.</label>
+<label><input type="checkbox" value="P3" checked> <b>P3 ★</b> On the 3D web page: a slider among the "Motion sliders".</label></div>
+<ul class="pl"><li><b>Pick if</b> you show exploded views in videos, to clients, or on a web page.</li><li><b>Leave a box empty if</b> you don't use that place.</li>
+<li><b>Why ★</b> One slider means one thing to learn. Tested: 0 % = the CAD places exactly, 50 % = exactly halfway. On the 11,228-part model
+one slider setting costs Blender 0.10 s.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="S1" checked> <b>S1</b> <span class="star">★</span></label>
+<div class="body"><h3>The Assembly sequence can end in an exploded view</h3>
+<p>The take-apart step gets "Place the pieces as in: &lt;view&gt;" (the sequence keeps its order and times).</p>
+<ul class="pl"><li><b>Pick if</b> your take-apart videos should end in the same picture as your exploded view.</li><li><b>Leave empty if</b> the sequence's own distances are fine.</li>
+<li><b>Why ★</b> It is the third home of 0305, and this joins it to the others.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="G" checked> <b>G</b> <span class="star">★</span></label>
+<div class="body"><h3>Trail lines on a still exploded view, exploded turntable <span class="tag">after C+</span></h3>
+<p>A tick in the window: dashed lines from each piece's CAD place to its exploded place, in pictures and videos.</p>
+<ul class="pl"><li><b>Pick if</b> you want the classic exploded-drawing look.</li><li><b>Leave empty if</b> pictures without lines are enough.</li>
+<li><b>Why ★</b> It is small once the window exists: the lines are the view's own moves.</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="I" checked> <b>I</b> <span class="star">★</span></label>
+<div class="body"><h3>Realistic take-apart: each part's own way out, in order <span class="tag">after C+ · helper processes</span></h3>
+<p>A kind <b>Realistic</b>: each part's free way out is found from the shapes (0305 point E), and the order comes from what blocks what. Each
+piece gets its own window on the slider (it starts at 20 %, it is out at 35 %). Parts that only come out together get "Leaves together
+with…" in their row (0305's L).</p>
+<ul class="pl"><li><b>Pick if</b> you want service and assembly videos that look real.</li><li><b>Leave empty if</b> straight explosions are enough.</li>
+<li><b>Why ★</b> 0305 found it right on four test models. 2,992 parts took 16.9 s on one core; in helper processes on your 24 cores
+it should take about 1.5–3 s (an expectation, not measured).</li></ul></div></section>
+
+<section class="item"><label class="pick"><input type="checkbox" value="J" checked> <b>J</b> <span class="star">★</span></label>
+<div class="body"><h3>Screws and nuts unscrew <span class="tag">with or after I</span></h3>
+<p>Bolts and nuts turn while they move out by their pitch, head first; 3 turns then straight out. It plays along the same slider.</p>
+<ul class="pl"><li><b>Pick if</b> bolts should come out the way a mechanic takes them out.</li><li><b>Leave empty if</b> straight out is enough.</li>
+<li><b>Why ★</b> It is cheap (a turn per bolt), and 0305 found the head on every screw of the test models.</li></ul></div></section>
+
+<h2>3 · Measured</h2>
+<div class="tbl"><table><tr><th>Model (invented)</th><th>Parts</th><th>Explode whole model</th><th>Explode one sub-assembly</th><th>One drag step (part / sub-assembly)</th><th>Blender's floor (any change)</th><th>Slider</th></tr>
+<tr><td>Test crane</td><td class="n">20</td><td class="n">0.003–0.007 s</td><td class="n">–</td><td class="n">0.1–0.2 ms Python</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td>PC check Heavy</td><td class="n">2,992</td><td class="n">43 pieces · 0.12 s + 0.03 s</td><td class="n">0.013 s (today's: 0.24 s)</td><td class="n">5.1 / 5.3 ms</td><td class="n">4.8 ms</td><td class="n">0.024 s</td></tr>
+<tr><td>Stress (11,228 parts)</td><td class="n">11,228</td><td class="n">171 pieces · 0.47 s + 0.15 s</td><td class="n">136 pieces · 0.035 s + 0.08 s (today's: 0.98 s)</td><td class="n">15.5 / 16.6 ms; 27 ms for a 3,604-part deck</td><td class="n">19.7 ms</td><td class="n">0.10 s</td></tr>
+<tr id="shiprow"><td>Ship (0465, 100k)</td><td class="n">98,933</td><td class="n">710 pieces · 4.3 s + 1.2 s</td><td class="n">293 pieces · 0.29 s + 0.98 s (today's: 7.9 s)</td><td class="n">317 / 318 ms; 442 ms for a 36,505-part block</td><td class="n">333 ms</td><td class="n">1.1 s</td></tr>
+</table></div>
+<p class="d">Measured on the 4-core web machine with Blender as a Python module (no drawing). "+ x s" = Blender's own update after the move.
+A drag writes its row only when you let go (75–97 ms on Stress). Writing it at every step cost 14 ms more per step on Heavy.
+On the 100k ship every change costs Blender ~0.33 s, so a drag there should move a drawn stand-in and the real parts only when you let go (part of C+).
+A project stores 615 bytes per moved part (100 or 1,000 parts: the same per row), or ~75–110 bytes as text.</p>
+
+<h2>4 · Check on your PC (Windows, RTX 3090)</h2>
+<ol><li>Open the window and drag it to your second screen. Close it and open it again: it comes back there.</li>
+<li>With the window open, click a part in the 3D view. It turns green and the window shows its row. The first click must not only bring the main window to the front.</li>
+<li>Turn and zoom the view with the window open. Esc or Return over the window acts on the window, not on the view.</li>
+<li>Drag a part on the big model: does it follow the mouse smoothly? Ctrl+Z after the drag: the part goes back.</li>
+<li>Save, close and open the project. The window shows the same views, and Shown 100 % gives the same picture.</li></ol>
+
+<div class="pics"><figure class="wide"><img src="img/contact_sheet.png" alt="contact sheet"><figcaption>All pictures (img/, 2560 px; crops at 100 %).</figcaption></figure></div>
+
+<div id="bar"><code id="line"></code><button id="copy">Copy</button></div>
+<p class="d">Pictures: tasks/0480_page/img (test crane and test_sequence, invented). Prototype and measurements: tasks/0480/ on the branch
+claude/amazing-curie-7oqfus. This page replaces 0305's page.</p>
+</main><script>
+function upd(){var v=[].slice.call(document.querySelectorAll('.pick input:checked, .opt input:checked')).map(function(e){return e.value});
+document.getElementById('line').textContent='0480 pick: '+(v.join(' ')||'none');}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=function(){var t=document.getElementById('line').textContent,b=this;
+function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb)}else fb()}catch(e){fb()}
+b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};
+</script></body></html>

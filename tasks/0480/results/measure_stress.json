@@ -1,0 +1,71 @@
+{
+ "label": "Stress",
+ "import_s": 65.7,
+ "parts": 11228,
+ "objects": 11542,
+ "maps_s": 0.023,
+ "sub": {
+  "name": "TRANSFORMER 66/33 kV 120 MVA",
+  "parts": 262,
+  "children": 136
+ },
+ "top_children": 8,
+ "explode_whole_by_level": {
+  "pieces": 171,
+  "explode_s": 0.47,
+  "plan_s": 0.449,
+  "maps_s": 0.02,
+  "blender_update_s": 0.152
+ },
+ "slider_0": {
+  "set_s": 0.002,
+  "blender_update_s": 0.101
+ },
+ "slider_50": {
+  "set_s": 0.002,
+  "blender_update_s": 0.107
+ },
+ "slider_100": {
+  "set_s": 0.002,
+  "blender_update_s": 0.101
+ },
+ "explode_sub_stack": {
+  "pieces": 135,
+  "explode_s": 0.035,
+  "plan_s": 0.011,
+  "maps_s": 0.024,
+  "blender_update_s": 0.078
+ },
+ "drag_part": {
+  "name": "BUSHING HV 72.5 kV",
+  "carries_parts": 1,
+  "release_ms": 75.12,
+  "step_ms_median": 15.54,
+  "step_ms_max": 21.8,
+  "blender_update_ms_median": 15.46
+ },
+ "drag_subassembly": {
+  "name": "TRANSFORMER 66/33 kV 120 MVA",
+  "carries_parts": 262,
+  "release_ms": 86.3,
+  "step_ms_median": 16.56,
+  "step_ms_max": 19.12,
+  "blender_update_ms_median": 16.44
+ },
+ "drag_biggest_top_child": {
+  "name": "MEZZANINE DECK EL+12",
+  "carries_parts": 3604,
+  "release_ms": 97.39,
+  "step_ms_median": 27.14,
+  "step_ms_max": 36.93,
+  "blender_update_ms_median": 27.0
+ },
+ "floor_update_ms_median": 19.66,
+ "today_explode_sub": {
+  "pieces": 136,
+  "s": 0.975,
+  "blender_update_s": 0.03
+ },
+ "today_part_tree_s": 0.04,
+ "json_bytes_per_row": 109.9
+}
