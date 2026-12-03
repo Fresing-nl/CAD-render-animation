@@ -1589,7 +1589,10 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
    are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
    an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
-   imported with an older version reads every part once.)
+   imported with an older version reads every part once.) A part that did not change stays the very same part in the
+   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
+   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
+   only missing ones are deleted.
 2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
@@ -1599,7 +1602,9 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
    again). × closes the report.
-4. The model and its parts keep their names: a part is called the same after the update as before it.
+4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+   never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
+   "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
 5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.

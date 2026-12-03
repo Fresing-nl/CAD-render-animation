@@ -1104,7 +1104,8 @@ def carry_over(pairs, old_objects) -> list[str]:
                 sources += [(it, None) for it in new.data.fresing_decals]
             else:
                 sources += [(it, new.data.fresing_decals) for it in old.data.fresing_decals]
-        sources += [(it, new.fresing_decals) for it in old.fresing_decals]
+        # task 0345: a part the update kept is both: its own decals stay where they are (looked for again)
+        sources += [(it, None if old == new else new.fresing_decals) for it in old.fresing_decals]
         for it, target in sources:
             if target is None:
                 n = it
@@ -1129,8 +1130,9 @@ def carry_over(pairs, old_objects) -> list[str]:
                          "model: it is gone")
     # every copy of a new part (also copies whose old copy did not match)
     meshes = {p.data.name for p in touched}
+    gone_names = old_names - {o.name for o, n in pairs if o == n}        # task 0345: kept parts get theirs again
     sync([ob for ob in bpy.data.objects if ob.type == "MESH" and ob.data is not None and ob.data.name in meshes
-          and ob.get(build.PROP_KIND) == "part" and ob.name not in old_names])   # (0324: an old part may share it)
+          and ob.get(build.PROP_KIND) == "part" and ob.name not in gone_names])   # (0324: an old part may share it)
     return notes
 
 
