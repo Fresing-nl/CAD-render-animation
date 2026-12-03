@@ -1443,11 +1443,23 @@ def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
     assert not P.on_merge_path("pull_request", "refs/pull/1/merge", "full", None)[0]
     assert P.share(True, claim, 10) == 0
     assert P.share(False, claim, 1) == P.WIP_MAX
-    assert P.share(False, claim, 10) == P.WIP_MIN                     # 10 tasks building: 2 jobs each
+    assert P.share(False, claim, 10) == (P.SLOTS - P.MERGE_RESERVE) // 10   # 10 tasks building: 4 jobs each
     assert P.share(False, None, 3) == (P.SLOTS - P.IDLE_RESERVE) // 3
     assert P.share(False, claim, 3) < P.share(False, None, 3)         # a claim keeps more slots free
     n = 10
     assert n * P.share(False, claim, n) <= P.SLOTS - P.MERGE_RESERVE           # the reserve stays free
+
+
+def test_widths_with_the_organizations_60_slots():
+    """Task 0470 (GitHub Team, 60 jobs at once): runs -> jobs at once, without / with a version claim."""
+    P = _pre()
+    assert P.SLOTS == 60
+    claim = {"task": "0001"}
+    table = {n: (P.share(False, None, n), P.share(False, claim, n)) for n in (1, 3, 6, 10)}
+    assert table == {1: (24, 24), 3: (18, 14), 6: (9, 7), 10: (5, 4)}, table
+    for n in (1, 3, 6, 10):
+        assert n * table[n][0] <= P.SLOTS - P.IDLE_RESERVE and n * table[n][1] <= P.SLOTS - P.MERGE_RESERVE
+    assert P.share(True, claim, 10) == 0                                    # the merge path runs every job at once
 
 
 def test_split_width_shares_a_run_over_its_matrices():
@@ -1633,6 +1645,15 @@ def test_claim_of_a_task_with_a_letter_is_read():
 def _helper():
     import ci_helper
     return ci_helper
+
+
+@pytest.fixture(autouse=True)
+def _helper_tests_count_40_slots(request, monkeypatch):
+    """The sweep's tests below were written with 40 slots (their numbers say so); task 0470 raised SLOTS to 60 – the
+    sweep reads P.SLOTS, so these tests pin it (the widths with 60 have their own test)."""
+    if "sweep" in request.node.name or "helper" in request.node.name:
+        import ci_precheck
+        monkeypatch.setattr(ci_precheck, "SLOTS", 40)
 
 
 PLAN = {"pytest": [{"name": str(i), "files": f"tests/test_{i}.py", "selftest": i == 8} for i in range(1, 11)],

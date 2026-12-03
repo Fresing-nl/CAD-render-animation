@@ -1064,7 +1064,9 @@ def stress_joint_show(ctx):
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),
              what="Check for clashes on the 10 s animation: the crane slews over the roof, the hook goes down, the "
                   "doors open",
-             shows="How long the clash check takes when a few hundred moving parts pass 11,000 standing ones",
+             shows="How long the clash check takes when a few hundred moving parts pass 11,000 standing ones (task "
+                   "0474: the parts out of reach are left out and the pair tests run in helper programs; the memory "
+                   "counts the helpers too)",
              not_shown="The red parts in the view")
 def stress_clash(ctx):
     from ..blender import animation, clash
@@ -1078,8 +1080,14 @@ def stress_clash(ctx):
     ctx.metric("clash check", secs, "s")
     ctx.metric("moments", st["moments"] + st["between"], "")
     ctx.metric("clashes", len(run.rows), "")
+    # task 0474: the standing parts no moving part can reach are left out; the pair tests run in helper programs
+    ctx.metric("parts left out", st.get("left_out", 0), "")
+    ctx.metric("helpers", st.get("helpers", 0), "")
+    ctx.metric("reading the motion", st["read_s"], "s")
+    ctx.metric("motion kept", st.get("motion_mb", 0.0), "MB")
     _check(st["moments"] > 0, "the check went through no frame")
-    return f"{st['parts']} parts, {st['moments']} frames + {st['between']} between: {len(run.rows)} clashes"
+    return (f"{st['parts']} parts ({st.get('left_out', 0)} out of reach), {st['moments']} frames + {st['between']} "
+            f"between, {st.get('helpers', 0)} helpers: {len(run.rows)} clashes")
 
 
 @stress_line("stress.save", "Stress model: save and open", 5, 15, requires=("stress.build",),

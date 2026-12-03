@@ -235,8 +235,11 @@ def free_scope(uids, used: set) -> str:
 
 def build(cache_dir: str, collection: bpy.types.Collection | None = None, progress=None,
           scope: str | None = None, taken: set | None = None, reuse: dict | None = None,
-          link: bool = True) -> bpy.types.Object:
+          link: bool = True, merge: int = 0) -> bpy.types.Object:
     """Create objects for a cache. Returns the root empty of the model.
+
+    ``merge`` (task 0341): 0 = every part its own object; N = every sub-assembly at level N (1: right under the model)
+    becomes ONE object, its parts kept as face sets of kind "member" (one material slot each, see ``merged.py``).
 
     ``link`` False: the new collection is not put in the scene yet (the caller does). ``reuse`` (a model update, task
     0324): {mesh key: mesh} of the old revision (``mesh_pool``); a part whose key is
@@ -248,7 +251,7 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     the new revision the old one's); ``None`` = a new import: '' unless taken."""
     t_start = time.perf_counter()
     info, arrays = load_cache(cache_dir)
-    nodes = info["nodes"]
+    nodes = without_hidden(info["nodes"], info)           # task 0341: parts hidden inside others (confirmed)
     meshes_meta = info["meshes"]
     src_name = os.path.splitext(os.path.basename(info.get("source", "Model")))[0]
     n_roots = sum(1 for n in nodes if n["parent"] < 0)
@@ -265,7 +268,9 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     # ---- meshes (one per unique part) ------------------------------------------
     from . import faces
     mesh_blocks: dict[int, bpy.types.Mesh] = {}
-    used = {n["mesh"] for n in nodes if n["kind"] == "part" and n["mesh"] >= 0}
+    plan = merge_plan(nodes, merge, n_roots) if merge and info.get("source_kind") != "mesh" else None
+    in_merged = {k for mem in plan.members.values() for k in mem} if plan is not None else set()
+    used = {n["mesh"] for i, n in enumerate(nodes) if n["kind"] == "part" and n["mesh"] >= 0 and i not in in_merged}
     part_colours: dict[int, dict] = {}          # colours of the copies of each part: faces in it need no set
     for n in nodes:
         if n["kind"] == "part" and n.get("color"):
@@ -314,11 +319,18 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
             progress(k / total * 0.7, f"Creating part {k + 1} of {total}")
 
     t_meshes = time.perf_counter()
+    merged_meshes: dict = {}
+    read = _Arrays(arrays)                             # a merged mesh reads each part's arrays once (npz reads per call)
     # ---- objects ----------------------------------------------------------------
-    objects: list[bpy.types.Object] = []
+    objects: list = []
     root_obj = None
     for i, n in enumerate(nodes):
-        if n["kind"] == "part":
+        if plan is not None and plan.owner[i] >= 0 and plan.owner[i] != i and i not in plan.kept:
+            objects.append(None)                       # inside a merged sub-assembly: no object of its own
+            continue
+        if plan is not None and i in plan.members:
+            ob = _merged_object(n, plan, i, nodes, meshes_meta, read, merged_meshes, scope)
+        elif n["kind"] == "part":
             data = mesh_blocks.get(n["mesh"])
             ob = bpy.data.objects.new(n["name"], data)
             if data is not None:
@@ -330,15 +342,19 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
             ob[PROP_LOCKED] = True
         ob[PROP_UID] = scoped(n["uid"], scope)
         ob[PROP_NAME] = n["name"]
-        ob[PROP_KIND] = n["kind"]
+        ob[PROP_KIND] = "part" if plan is not None and i in plan.members else n["kind"]
         ob[PROP_COLOR] = ral.rgb_to_hex(n["color"]) if n.get("color") else ""
         ob[PROP_CAD_MATERIAL] = n.get("material") or ""
         ob[PROP_INSTANCE] = n.get("instance", "") or ""
         if n.get("made_name"):
             ob[PROP_MADE_NAME] = True
-        if n["parent"] >= 0:
-            ob.parent = objects[n["parent"]]
-        ob.matrix_basis = _matrix(n.get("matrix"))
+        if plan is not None and i in plan.kept:        # a weld body inside a merged sub-assembly: on its object
+            ob.parent = objects[plan.owner[i]]
+            ob.matrix_basis = Matrix(plan.rel[i].tolist())
+        else:
+            if n["parent"] >= 0:
+                ob.parent = objects[n["parent"]]
+            ob.matrix_basis = _matrix(n.get("matrix"))
         set_mat(ob, PROP_CAD_BASIS, ob.matrix_basis)
         set_mat(ob, PROP_REST_BASIS, ob.matrix_basis)
         collection.objects.link(ob)
@@ -348,7 +364,7 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         if progress and i % 200 == 0:
             progress(0.7 + 0.3 * i / max(1, len(nodes)), "Placing parts")
 
-    roots = [ob for ob, n in zip(objects, nodes) if n["parent"] < 0]
+    roots = [ob for ob, n in zip(objects, nodes) if n["parent"] < 0 and ob is not None]
     if len(roots) > 1:
         # several top-level shapes: put them under one model empty
         root_obj = bpy.data.objects.new(src_name, None)
@@ -373,10 +389,217 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         root_obj["fr_cache"] = cache_dir
         root_obj["fr_stats"] = json.dumps(info.get("stats", {}))
         root_obj[PROP_LOCKED] = True
+    if root_obj is not None and plan is not None:
+        root_obj[PROP_MERGE] = int(merge)
     LAST_TIMES.clear()
     LAST_TIMES.update(meshes=round(t_meshes - t_start, 2), objects=round(time.perf_counter() - t_meshes, 2),
-                      reused=reused, unique=len(used))
+                      reused=reused, unique=len(used), merged=len(plan.members) if plan is not None else 0)
     return root_obj
+
+
+# ---- task 0341: parts hidden inside others ------------------------------------------------------------------------
+
+def without_hidden(nodes: list, info: dict) -> list:
+    """``nodes`` without the parts a stored import leaves out as hidden inside others (``hidden_check``) and the
+    assemblies left with no part; parents numbered again, mesh numbers as they are."""
+    gone_uids = {r.get("uid", "") for r in info.get("left_out") or [] if r.get("reason") == "hidden"}
+    if not gone_uids:
+        return nodes
+    has_part = [False] * len(nodes)
+    keeps = [False] * len(nodes)
+    for i in range(len(nodes) - 1, -1, -1):
+        n = nodes[i]
+        if n["kind"] == "part":
+            has_part[i] = True
+            keeps[i] = n["uid"] not in gone_uids
+        p = n["parent"]
+        if p >= 0:
+            has_part[p] = has_part[p] or has_part[i]
+            keeps[p] = keeps[p] or keeps[i]
+    out, new_index = [], {}
+    for i, n in enumerate(nodes):
+        if (n["kind"] == "part" and not keeps[i]) or (n["kind"] != "part" and has_part[i] and not keeps[i]) \
+                or (n["parent"] >= 0 and n["parent"] not in new_index):
+            continue
+        m = dict(n)
+        m["parent"] = new_index.get(n["parent"], -1) if n["parent"] >= 0 else -1
+        new_index[i] = len(out)
+        out.append(m)
+    return out
+
+
+# ---- task 0341: one object per sub-assembly ------------------------------------------------------------------------
+
+PROP_MERGE = "fr_merge"         # on a model root: the level its sub-assemblies were merged at (none: not merged)
+
+
+class _Arrays:
+    """The cache's arrays, each read from the file once (``np.load`` of an .npz reads at every lookup)."""
+
+    def __init__(self, arrays):
+        self.arrays = arrays
+        self.names = set(arrays.files) if hasattr(arrays, "files") else set(arrays)
+        self.got: dict = {}
+
+    def __contains__(self, key) -> bool:
+        return key in self.names
+
+    def __getitem__(self, key):
+        got = self.got.get(key)
+        if got is None:
+            got = self.got[key] = self.arrays[key]
+        return got
+
+
+class MergePlan:
+    """Which nodes a merged build puts together. ``owner[i]``: the merged sub-assembly node ``i`` is in (-1: none; a
+    merged sub-assembly is its own owner); ``members``: {merged node: [its part nodes, in file order]}; ``rel[i]``: the
+    matrix of node ``i`` in its merged sub-assembly's coordinates; ``kept``: weld bodies inside a merged sub-assembly
+    and the parts of their weldment, kept as parts of their own (Welds lists or leaves them out as without merging)."""
+
+    def __init__(self, n: int):
+        self.owner = [-1] * n
+        self.members: dict = {}
+        self.rel: dict = {}
+        self.kept: set = set()
+
+
+def merge_plan(nodes: list, level: int, n_roots: int) -> MergePlan | None:
+    """The merge of every sub-assembly at ``level`` (1 = right under the model: the children of a single top
+    assembly, or the top nodes when the file has several). None when no sub-assembly is at that level."""
+    from ..core.weld_cad import weld_name
+    depth_of = [0] * len(nodes)
+    for i, n in enumerate(nodes):
+        depth_of[i] = 0 if n["parent"] < 0 else depth_of[n["parent"]] + 1
+    target = level if n_roots == 1 else level - 1
+    plan = MergePlan(len(nodes))
+    for i, n in enumerate(nodes):
+        p = n["parent"]
+        m = np.array(n.get("matrix") or np.eye(4), dtype=np.float64).reshape(4, 4)
+        if p >= 0 and plan.owner[p] >= 0:
+            plan.owner[i] = plan.owner[p]
+            plan.rel[i] = plan.rel[p] @ m
+        elif n["kind"] == "assembly" and depth_of[i] == target and (target > 0 or n_roots > 1):
+            plan.owner[i] = i
+            plan.rel[i] = np.eye(4)
+            plan.members[i] = []
+            continue
+        else:
+            continue
+        if n["kind"] == "part":
+            if weld_name(n.get("name") or ""):
+                plan.kept.add(i)
+            elif n.get("mesh", -1) is not None and n.get("mesh", -1) >= 0:
+                plan.members[plan.owner[i]].append(i)
+    weldments = {nodes[k]["parent"] for k in plan.kept}            # a weldment's parts stay parts too: the welds
+    for r, mem in plan.members.items():                            # from the CAD file are found between them
+        keep = [k for k in mem if nodes[k]["parent"] in weldments]
+        if keep:
+            plan.kept.update(keep)
+            plan.members[r] = [k for k in mem if k not in set(keep)]
+    for r in [r for r, mem in plan.members.items() if not mem]:     # nothing to put together: stays an assembly
+        del plan.members[r]
+        for i, o in enumerate(plan.owner):
+            if o == r:
+                plan.owner[i] = -1
+        plan.kept = {k for k in plan.kept if plan.owner[k] >= 0}
+    return plan if plan.members else None
+
+
+def _merged_object(n: dict, plan: MergePlan, i: int, nodes: list, meshes_meta: list, arrays, cache: dict,
+                   scope: str):
+    """The object of a merged sub-assembly: one mesh of every member's triangles in the sub-assembly's coordinates
+    (shared by the copies of an identical sub-assembly), a face set and a material slot per member and per member's
+    painted faces; ``merged.MEMBERS`` keeps each member's ID, name, colour and material for the sorting."""
+    from . import faces, merged
+    members = plan.members[i]
+    key = tuple((nodes[k]["mesh"], tuple(np.round(plan.rel[k], 7).reshape(-1)), tuple(nodes[k].get("color") or ()))
+                for k in members)
+    me = cache.get(key)
+    if me is None:
+        me = _merged_mesh(n.get("name") or "Merged", [(nodes[k], plan.rel[k]) for k in members], meshes_meta,
+                          arrays)
+        cache[key] = me
+    ob = bpy.data.objects.new(n["name"], me)
+    faces.link_slots(ob)
+    recs = []
+    for k in members:
+        m = nodes[k]
+        p = m["parent"]
+        recs.append({"uid": scoped(m["uid"], scope), "name": m["name"],
+                     "color": ral.rgb_to_hex(m["color"]) if m.get("color") else "",
+                     "mat": m.get("material") or "", "inst": m.get("instance", "") or "",
+                     "asm": nodes[p]["name"] if p >= 0 and nodes[p]["kind"] == "assembly" else ""})
+    merged.set_members(ob, recs)
+    return ob
+
+
+def _merged_mesh(name: str, members: list, meshes_meta: list, arrays) -> bpy.types.Mesh:
+    from . import faces
+    pos_all, nrm_all, tri_all, starts_all = [], [], [], [0]
+    axes_all, axis_faces_all, sets, cad_sets = [], [], [], []
+    v_off = t_off = f_off = 0
+    for k, (node, rel) in enumerate(members):
+        mid = node["mesh"]
+        if f"p{mid}" not in arrays:
+            continue
+        pos = np.asarray(arrays[f"p{mid}"], dtype=np.float64)
+        nrm = np.asarray(arrays[f"n{mid}"], dtype=np.float64)
+        tri = np.asarray(arrays[f"t{mid}"], dtype=np.int64)
+        R, t = rel[:3, :3], rel[:3, 3]
+        pos_all.append(pos @ R.T + t)
+        nn = nrm @ np.linalg.inv(R)                   # normals: the inverse transpose (any scale)
+        nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-12)[:, None]
+        nrm_all.append(nn)
+        if np.linalg.det(R) < 0:                      # a mirrored placement: the faces keep pointing out
+            tri = tri[:, ::-1]
+        tri_all.append(tri + v_off)
+        starts = np.asarray(arrays[f"f{mid}"], dtype=np.int64) if f"f{mid}" in arrays else np.array([0, len(tri)])
+        if len(starts) < 2 or starts[-1] != len(tri):
+            starts = np.array([0, len(tri)])
+        n_faces = len(starts) - 1
+        starts_all.extend((starts[1:] + t_off).tolist())
+        sets.append({"key": f"m:{k}", "kind": "member", "member": k, "group": "",
+                     "faces": list(range(f_off, f_off + n_faces))})
+        meta = meshes_meta[mid]
+        for ax in meta.get("axes") or []:
+            o = rel @ np.array([ax[0], ax[1], ax[2], 1.0])
+            d = R @ np.array(ax[3:6])
+            axes_all.append([float(o[0]), float(o[1]), float(o[2]), float(d[0]), float(d[1]), float(d[2]),
+                             float(ax[6])])
+        af = meta.get("axis_faces") or []
+        a_off = len(axes_all) - len(meta.get("axes") or [])
+        for j in range(0, len(af) - 2, 3):
+            axis_faces_all.extend((int(af[j]) + t_off, int(af[j + 1]), int(af[j + 2]) + a_off))
+        palette = meta.get("palette") or []
+        if f"c{mid}" in arrays and palette and n_faces:
+            face_colour = np.asarray(arrays[f"c{mid}"])[starts[:-1]]
+            own = node.get("color")
+            names = meta.get("palette_names") or []
+            for pi, rgb in enumerate(palette):
+                if own is not None and all(abs(a - b) <= faces.COLOUR_TOLERANCE for a, b in zip(rgb, own)):
+                    continue
+                hit = np.flatnonzero(face_colour == pi)
+                if not len(hit):
+                    continue
+                hexcol = ral.rgb_to_hex(rgb)
+                cad_sets.append({"key": f"cad:{hexcol}:{k}", "kind": "cad", "member": k, "color": hexcol,
+                                 "look": (names[pi] if pi < len(names) else "") or "", "group": "",
+                                 "faces": (hit + f_off).tolist()})
+        v_off += len(pos)
+        t_off += len(tri)
+        f_off += n_faces
+    if pos_all:
+        me = _new_mesh(name, np.concatenate(pos_all), np.concatenate(nrm_all), np.concatenate(tri_all))
+    else:
+        me = _new_mesh(name, np.zeros((0, 3)), None, np.zeros((0, 3), dtype=np.int64))
+    me[faces.PROP_STARTS] = starts_all
+    me[faces.MERGED_MESH] = True
+    if axes_all:
+        me["fr_axes"] = [v for ax in axes_all for v in ax]
+        me["fr_axis_faces"] = axis_faces_all
+    faces._write(me, sets + cad_sets)
+    return me
 
 
 LAST_TIMES: dict = {}           # the last build's seconds: meshes (with reading the cache), objects (task 0324)

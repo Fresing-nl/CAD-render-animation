@@ -318,8 +318,9 @@ class FRESING_OT_aim_target(bpy.types.Operator):
 
 
 class FRESING_OT_save_into_start_scene(bpy.types.Operator):
-    """Saves the sea, water level and weather you set now into the start scene of the animation, so Build keeps
-    them. Without it, Build puts the start scene's values back (and says so in its warnings)"""
+    """Saves the background, light look, sea, water level and weather you set now into the start scene of the
+    animation, so Build keeps them. Without it, Build puts the start scene's values back (and says so in its
+    warnings)"""
 
     bl_idname = "fresing.save_into_start_scene"
     bl_label = "Save into start scene"
@@ -343,6 +344,44 @@ class FRESING_OT_save_into_start_scene(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_weather_see_model(bpy.types.Operator):
+    """The air (Visibility) hides the model from the camera: makes the air clear enough that the camera sees all of
+    it again – a mist stays, thinner"""
+
+    bl_idname = "fresing.weather_see_model"
+    bl_label = "Clear the air"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def description(cls, context, properties):
+        from . import weather
+        info = weather.air_hides(context.scene) if context is not None and context.scene is not None else None
+        if info is None:
+            return " ".join((cls.__doc__ or "").split())
+        return (f"{weather.air_words(info)}. Click: Visibility becomes "
+                f"{_see_words(info)} so the camera sees all of it; a mist stays, thinner")
+
+    def execute(self, context):
+        from . import weather
+        from .states import distance_words
+        scene = context.scene
+        info = weather.air_hides(scene)
+        if info is None:
+            return {"CANCELLED"}
+        see = weather.clear_to_see(scene)
+        msg = f"Visibility {distance_words(see)}: camera '{info['camera']}' sees the whole model"
+        scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
+        _redraw(context)
+        return {"FINISHED"}
+
+
+def _see_words(info) -> str:
+    import math
+    from .states import distance_words
+    return distance_words(math.ceil(info["far"] * 1.25 / 100.0) * 100.0)
+
+
 def start_shot(scene) -> str:
     """The start scene of the animation picked in 6 Animation ('' when it has none)."""
     s = scene.fresing
@@ -353,8 +392,8 @@ def start_shot(scene) -> str:
 
 
 def draw_start_scene(layout, context, keys) -> None:
-    """Under a sea, water or weather setting: when Build would put the start scene's value back, say so and offer
-    'Save into start scene' (task 0160)."""
+    """Under a background, light look, sea, water or weather setting: when Build would put the start scene's value
+    back, say so and offer 'Save into start scene' (task 0160; background and light look: task 0452)."""
     from . import states
     from .ui import wrap
     scene = context.scene
@@ -370,4 +409,5 @@ def draw_start_scene(layout, context, keys) -> None:
 
 CLASSES = (FRESING_OT_light_look, FRESING_OT_focus_pick, FRESING_OT_focus_clear, FRESING_OT_env_simple,
            FRESING_OT_turntable, FRESING_OT_path_from_cameras, FRESING_OT_path_add_view, FRESING_OT_path_remove_point,
-           FRESING_OT_path_clear, FRESING_OT_aim_target, FRESING_OT_save_into_start_scene)
+           FRESING_OT_path_clear, FRESING_OT_aim_target, FRESING_OT_save_into_start_scene,
+           FRESING_OT_weather_see_model)

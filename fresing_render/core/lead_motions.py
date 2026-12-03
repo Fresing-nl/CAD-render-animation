@@ -205,6 +205,60 @@ def step_values(lm, p_from: float, p_to: float, easing: str, progress: float) ->
     return values(lm, step_position(p_from, p_to, easing, progress))
 
 
+def _spans(lm) -> dict:
+    """{joint: how far its rows move it} (at least 1e-6): a joint's distance off the lead motion counted in its own
+    travel, so a slide in metres and a turn in radians weigh the same."""
+    out: dict = {}
+    for r in _rows(lm):
+        out[r.joint] = max(out.get(r.joint, 0.0), abs(r.v1 - r.v0))
+    return {n: max(v, 1e-6) for n, v in out.items()}
+
+
+def start_from(lm, current: dict, near: float = 0.0, tol: float = SAME) -> tuple[float, dict]:
+    """Task 0460 (B4 row 3): a Lead motion step "From where it is" starts where the joints ARE ({joint: value}, as
+    the steps before it left them), not where the slider was. Returns (slider %, {joint: offset}): the slider
+    position whose values fit the joints best (the largest distance counted in each joint's own travel; of equal
+    fits the one nearest ``near``) and, for every joint that still stands off the lead motion there by more than
+    ``tol``, how far (current − lead motion's value). The step eases those offsets away over its time
+    (``step_values_from``): no joint jumps when the step starts."""
+    names = [n for n in joints_of(lm) if n in current]
+    if not names:
+        return float(near), {}
+    span = _spans(lm)
+
+    def err(p):
+        v = values(lm, p)
+        return max(abs(v[n] - current[n]) / span[n] for n in names)
+
+    def key(p):
+        return (round(err(p), 9), abs(p - near))
+
+    best = min([i / 10.0 for i in range(1001)] + [min(max(float(near), 0.0), 100.0)], key=key)
+    lo, hi = max(0.0, best - 0.1), min(100.0, best + 0.1)
+    for _ in range(40):
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if err(m1) <= err(m2):
+            hi = m2
+        else:
+            lo = m1
+    p = (lo + hi) / 2 if err((lo + hi) / 2) < err(best) - 1e-12 else best
+    v = values(lm, p)
+    off = {n: current[n] - v[n] for n in names if abs(current[n] - v[n]) > tol}
+    return p, off
+
+
+def step_values_from(lm, p_from: float, p_to: float, easing: str, progress: float, offsets: dict) -> dict:
+    """``step_values`` plus the start's offsets (``start_from``), eased away with the step: at progress 0 every joint
+    stands where it was, at 1 exactly where the slider puts it."""
+    out = step_values(lm, p_from, p_to, easing, progress)
+    if offsets:
+        rest = 1.0 - ease(easing, progress)
+        for n, d in offsets.items():
+            if n in out:
+                out[n] += d * rest
+    return out
+
+
 def show_every_function(names_and_seconds, start: float = 0.0, gap: float = 0.5) -> list:
     """The steps of "Show every function": each lead motion out (0 → 100 %) and back (100 → 0 %), one after another.
     Returns (name, from %, to %, start s, seconds)."""
