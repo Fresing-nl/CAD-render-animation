@@ -106,12 +106,12 @@ TYPES = {t.id: t for t in (
               ((0.004, 0.035, 0.06), (0.02, 0.2, 0.19)), ("HOT_CALM", "CLEAR_DAY")),
     OceanType("STORM", "Storm",
               "A North Sea gale for 'what if' pictures and weather limits: high breaking waves, streaks of foam, spray",
-              9, 200.0, ((2.0, 12.0, _from(-30.0)),), 40, 45.0, (0.8, _from(10.0)), 8, 0.9, 4.0, 1.0,
+              9, 200.0, ((2.0, 12.0, _from(-30.0)),), 40, 45.0, (0.8, _from(10.0)), 8, 0.9, 4.0, 0.3,     # foam toned down (owner, 3 Dec: no flat white sheets)
               ((0.005, 0.016, 0.02), (0.02, 0.07, 0.065)), ("STORM", "THUNDERSTORM")),
     OceanType("SEVERE_STORM", "Severe North Sea storm",
               "A storm of the kind that comes once in years (Hs 11 m, Beaufort 11): for weather limits and survival "
               "pictures, not for work",
-              11, 200.0, ((3.0, 14.0, _from(-30.0)),), 40, 45.0, (1.0, _from(10.0)), 8, 0.9, 4.0, 1.0,
+              11, 200.0, ((3.0, 14.0, _from(-30.0)),), 40, 45.0, (1.0, _from(10.0)), 8, 0.9, 4.0, 0.2,
               ((0.005, 0.016, 0.02), (0.02, 0.07, 0.065)), ("STORM", "THUNDERSTORM"), wind_sea=(11.0, 13.4, 3.3)),
     OceanType("GLASSY", "Glassy swell",
               "A calm morning after a storm: almost no wind, a long smooth swell, mirror-like water – for beauty shots",

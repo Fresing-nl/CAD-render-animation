@@ -77,10 +77,11 @@ def test_white_caps_follow_the_wind_on_the_types_own_sea():
     """Point 4: the threshold is calibrated on the Spec's own foam field: the covered share is Monahan's for its wind,
     x the foam amount."""
     spec = T.type_spec("STORM")
-    want = sea.whitecap_coverage(sea.bft_to_ms(9))
+    want = sea.whitecap_coverage(sea.bft_to_ms(9)) * T.TYPES["STORM"].foam
     assert T.coverage(spec) == pytest.approx(want, rel=0.25)
-    half = T.spec_of(dict(T.type_values("STORM"), foam_amount=0.5))
-    assert T.coverage(half) == pytest.approx(want / 2, rel=0.3)
+    full = T.spec_of(dict(T.type_values("STORM"), foam_amount=1.0))
+    assert T.coverage(full) == pytest.approx(want / T.TYPES["STORM"].foam, rel=0.3)
+    assert T.TYPES["STORM"].foam <= 0.4 and T.TYPES["SEVERE_STORM"].foam <= 0.3    # owner, 3 Dec: fewer, smaller caps
     assert T.foam_threshold(T.type_spec("HARBOUR")) == sea.THRESHOLD_MAX      # foam 0: none
 
 

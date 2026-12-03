@@ -66,21 +66,27 @@ def main() -> None:
     os.makedirs(a.out, exist_ok=True)
     ids = a.only.split(",") if a.only else list(T.ORDER)
     done = []
-    for i, tid in enumerate(ids):
+    for tid in ids:
         t0 = time.perf_counter()
         sea_settings.apply_type(sc, tid)
         world.apply(sc, s)
         bpy.context.view_layer.update()
         built = time.perf_counter() - t0
-        path = os.path.join(a.out, f"0402-{i + 1:02d}-{tid.lower().replace('_', '-')}.png")
+        path = name(a.out, tid)
         sc.render.filepath = path
         t1 = time.perf_counter()
         bpy.ops.render.render(write_still=True)
         print(f"PICTURE {tid} {sea_settings.title(sc)} | {T.words(sea_settings.values(sc))} | built {built:.1f} s, "
               f"render {time.perf_counter() - t1:.0f} s -> {path}", flush=True)
         done.append((path, T.TYPES[tid].title, T.words(sea_settings.values(sc))))
-    if len(done) > 1:
-        sheet(done, os.path.join(a.out, "0402-00-contact-sheet.png"))
+    every = [(name(a.out, t), T.TYPES[t].title, T.words(T.type_values(t))) for t in T.ORDER]
+    if all(os.path.exists(p) for p, _, _ in every):     # --only re-renders a few: the sheet still shows all
+        sheet(every, os.path.join(a.out, "0402-00-contact-sheet.png"))
+
+
+def name(out, tid) -> str:
+    from fresing_render.core import sea_types as T
+    return os.path.join(out, f"0402-{T.ORDER.index(tid) + 1:02d}-{tid.lower().replace('_', '-')}.png")
 
 
 def sheet(done, path) -> None:
