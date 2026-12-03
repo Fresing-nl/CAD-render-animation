@@ -75,14 +75,51 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 3 Dec 2026 · branch `task/0467-render-view-settings`
 
 **What changed:**
+- **The window** (point 1): Render this view opens a function window "Render this view" (`form_window.open`, Render =
+  Return, Cancel = Esc) with the line "What the 3D view shows, as a picture. Your Picture settings are not changed.",
+  then Quality, Size, Shape, Light, Denoise, File, Save to, and the size it gives ("80 × 45 px, Draft") + where it is
+  saved. New `blender/render_view_settings.py` (values, drawing, `Borrow`) and `core/view_render.py` (the lists, the
+  size, the lines; no Blender).
+  - **Quality** uses the app's four words (Draft / Preview / Final / Best) – the brief said Draft / Normal / Final; the
+    Picture panel has no "Normal", so the same four words as there.
+  - **Size** and **Shape** are two lists: Size = As the Picture (its pixel count) or Preview / HD / QHD / 4K / 8K
+    (short side); Shape = Same shape as the view (default) or the Picture's shape (0308's fit round the view). One list
+    could not say both "4K" and "the view's shape".
+  - **Light** = As the scene + the scene's light choices (the Picture has no light of its own): set for the picture,
+    put back after it.
+- **Nothing of the Picture changes:** the file type and the light are borrowed for the render and put back by the
+  render's end (saved, stopped, error, refusal); size and denoise are set after the Picture's own preparation and put
+  back. Changing the Picture's format would move cameras (task 0452's keep-in-view), so the window never touches it.
+- **Point 2:** the last choice is kept in the project (`scene.fresing.view_render`, 8 fields, all marked *choice* in
+  `tests/data/compat/fields.json`); a project without it (any older one) starts from the Picture's settings.
+- **Point 3:** Shift-click renders at once with the last choice (the header's Make list too – Shift, not Alt: one line).
+  A script's call without values does the same.
+- **Point 4:** Render image / F12 / Make > Picture report "Picture settings: 960 × 540, Draft – change them under
+  Make > Picture" before starting (`RenderStill._start_line` + one call); Render this view "Render this view: <size>,
+  <quality>".
+- **Point 5:** refusals as before (now also before the window opens); Client view: the operator was already allowed.
+- **Point 6:** tooltips, guide (Make > Render this view: table, the window's picture `docs/img/render_view_window.png`),
+  function list `changed=`, the tour stop's text + its check, PC-check line `scene.render_view_window`
+  (`MIN_LINES_FULL` 188), real-app test `renderview` (group motion, 17 checks). `form_window.py`: only one added line
+  (`fresing.render_view` in `WINDOWS`, required by its inventory test). `tools/ui_test_render_stop.py` starts Render this
+  view with EXEC (INVOKE now opens the window).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane): `tests/test_render_view.py` 27 (new: sizes, the view's
+shape, the lines, an old project, the window's choice renders + is kept + Picture/light/cameras unchanged, Shift-path,
+the F12 line), `test_form_window`, `test_compat_fields`, `test_functions`, `test_user_guide`, `test_render_stop`,
+`test_tour -k render_view`; PC-check lines `scene.render_view` + `scene.render_view_window` OK (the new one 1.5 s);
+real app `renderview` 17/17 (the Draft picture in 3.8 s).
 
-**Runs:**
+**Runs:** see below.
 
 **Open points / follow-up tasks:**
+- The brief's "Normal" quality and one Size list: done as Preview and Size + Shape (above) – the lead may want other
+  words.
+- Light offers the scene's light choices only (not the light looks / weather).
 
-**Owner's check:**
+**Owner's check:** on your PC: Make > Render this view – the window fits on the 2560 px screen; pick Final and Size
+4K, Render: a 4K picture of exactly what the view shows; afterwards Make > Picture still shows your own size and
+quality. Shift-click Render this view renders at once with the last choice. F12 shows "Picture settings: …" at the bottom.
