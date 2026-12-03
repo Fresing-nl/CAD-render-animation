@@ -78,7 +78,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 46,
-              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27}
+              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -107,7 +107,8 @@ GROUPS = {
            "panel", "setup", "firstsetup"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
-    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks"],   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
+               "renderview"],   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -115,6 +116,10 @@ GROUPS = {
 }
 
 TESTS = {
+    "renderview": ("Real app: Render this view opens its settings window with the Picture's settings; Quality changed to "
+                   "Draft and a folder picked, Return renders: Draft at the view's shape in that folder, the Picture's "
+                   "settings, light and cameras unchanged; opened again it shows Draft; Esc renders nothing "
+                   "(ui_test_render_view_window.py)", "ui_test_render_view_window.py", True),
     "renderstop": ("Real app: a picture can be stopped – no Fresing modal operator on the render window; with REAL X "
                    "events (xdotool, a child app without event simulation) Esc over the picture and a click on ✕ stop "
                    "Blender's own render (the control), Render image and Render this view within 3 s; the line says "

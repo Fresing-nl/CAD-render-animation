@@ -502,3 +502,32 @@ def test_glowing_toolpath_and_cone_light_nothing(scene, tmp_path):
     for m in mats:
         owner = m if hasattr(m, "emission_sampling") else m.cycles
         assert owner.emission_sampling == "NONE", m.name
+
+
+def test_check_puts_the_built_animation_back(tmp_path):
+    """Task 0462 row 3: Check takes the keys off to play, and builds the animation again when it has played."""
+    from test_rotary import load
+    from fresing_render.blender import rotary
+    sc, a, b = load(tmp_path, milling=False)
+    animation.bake(sc, a)
+    assert sc.fresing.anim_baked == a.name
+    rotary.start_check(sc)
+    assert not sc.fresing.anim_baked and not animation.has_keys(sc)
+    assert rotary.rebuild_after_check(sc) == a.name
+    assert sc.fresing.anim_baked == a.name and animation.has_keys(sc)
+    assert rotary.rebuild_after_check(sc) == ""              # once only
+
+
+def test_check_without_a_built_animation_builds_nothing(tmp_path):
+    from test_rotary import load
+    from fresing_render.blender import rotary
+    sc, a, b = load(tmp_path, milling=False)
+    rotary.start_check(sc)
+    assert rotary.rebuild_after_check(sc) == ""
+    assert not sc.fresing.anim_baked
+
+
+def test_toolpath_result_count_is_the_steps_count(tmp_path):
+    from fresing_render.blender import toolpath
+    import inspect
+    assert 'info.get("moves")' in inspect.getsource(toolpath.save_result)

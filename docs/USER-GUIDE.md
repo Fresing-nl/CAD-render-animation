@@ -225,7 +225,7 @@ with its own icon in the list:
 | **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 
-The weld symbols and the weld list show in Welding too; 2D drawings come later.
+The weld symbols and the weld list show in Welding too; 2D drawings come later. Switching to Welding opens 3 Looks at **Welds** at once.
 
 <a id="workspace-stars"></a>
 **Favourites on top.** Every workspace in the list has a star. Click the star and that workspace moves to the top of
@@ -376,13 +376,34 @@ it get narrower; drag it back to make room again).
 #### Render this view: no camera needed
 
 Turn and zoom the 3D view until you like what you see, then press **Render this view** (under the Make row, or in
-**Make** in the header of the 3D view). The app renders exactly that view – its angle and zoom, perspective or
-orthographic – with the **Picture's** settings: its format and size, quality, file type, background and folder. The
-picture is saved as *project*\_View\_*date*\_*time* and shown as Render image shows it, with Open and Show in folder
-under Image size & render.
+**Make** in the header of the 3D view). A small window **Render this view** opens first:
 
-- **The picture's shape.** When the Picture's shape is not the view's (a wide view, a square picture), the picture is
-  fitted **around** the view: nothing you see is cut off, a little more shows above and below or at the sides.
+<img class="small" src="img/render_view_window.png" alt="The Render this view window: Quality, Size, Shape, Light, Denoise, File, Save to, with Cancel and Render">
+
+| Setting | What it does |
+| --- | --- |
+| **Quality** | Draft (a quick check at half size), Preview, Final, Best |
+| **Size** | As the Picture (as many pixels as Make > Picture), or Preview / HD / QHD / 4K / 8K (the short side) |
+| **Shape** | Same shape as the view (exactly what you see), or the Picture's shape |
+| **Light** | As the scene, or one of the light choices (Product studio, White studio, Dark studio …) for this picture |
+| **Denoise** | Smooths the grain away (on), or the raw render (off) |
+| **File** | PNG or JPEG |
+| **Save to** | A folder for this picture; empty = where the Picture's pictures go (the line under it names it) |
+
+Press **Render** (or Return) – Cancel or Esc closes the window. The app renders exactly that view – its angle and
+zoom, perspective or orthographic – with these settings. **Your Picture settings are not changed**: Make > Picture
+keeps its size, quality and file type, and the scene's light is put back after the picture. The picture is saved as
+*project*\_View\_*date*\_*time* and shown as Render image shows it, with Open and Show in folder under Image size &
+render.
+
+- **The last choice is kept** in the project: the next time the window shows what you picked. The first time (and in
+  a project made before this window) it starts from the Picture's settings.
+- **Shift-click** Render this view to render at once with the last choice, without the window.
+- **The picture's shape.** With *The Picture's shape*, when it is not the view's (a wide view, a square picture), the
+  picture is fitted **around** the view: nothing you see is cut off, a little more shows above and below or at the
+  sides.
+- The status bar says what it renders: "Render this view: 1920 × 1080, Final". Render image, F12 and Make > Picture
+  say which Picture settings they use: "Picture settings: 1920 × 1080, Final – change them under Make > Picture".
 - **No camera is added.** The app uses a camera of its own for this one render and deletes it afterwards – also when
   you cancel the render or something goes wrong. The active camera, your saved cameras and the animations stay as they
   were.
@@ -2608,6 +2629,10 @@ works the same way (the sharp spot, a label's point, a decal, a trail point, the
 nozzle, a tool-changer pocket): the face lights up, a dot sits where the click lands and a short note says
 what the click does. It is only drawn in the view: never in a render or in the project. Switch it off under
 Fresing > Settings… > General > "Highlight what is under the mouse when picking".
+On a model imported with "One object per sub-assembly", the note names the part inside it that is under the
+mouse. On a very big model the highlight keeps up with the mouse: it only looks at the parts near the mouse's
+line of sight (the first move after something changed – a joint, a frame, a hidden part – may take a moment
+longer).
 
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
@@ -2828,13 +2853,13 @@ and closes the covers.
 2. Step **1 Axis**: pick the **slide joint** the cover follows (the machine axis,
    made in Joints above). A machine without a joint yet: click the carriage and press **Make one from the
    selection**, then click a hole or face for the direction. Two covers on one axis both pick the same joint.
-3. Step **2 Sections**: click the parts of one cover section – any number of parts or subassemblies – and press
-   **Add section**. Do the same for every section, starting at the **fixed end** and working towards the
+3. Step **2 Sections**: press **Add section**, click the parts of one cover section in the 3D view – any number of
+   parts or subassemblies – and press Enter (Esc cancels). Do the same for every section, starting at the **fixed end** and working towards the
    moving end (the carriage). The arrows next to the list change the order; **−** takes a section out; **Select
    the section's parts** shows which parts it holds. A part can be in one section (of one cover) only, and a
    part that already moves with a joint (or follows one) is refused, with the reason.
 4. **The biggest plate bolted to the carriage.** When the last section is fastened to the carriage – its parts
-   are already moved by the axis joint – click those parts and press **Add section** as the last one. The list
+   are already moved by the axis joint – press **Add section** and click those parts as the last one. The list
    shows it with a pin and "carriage": it counts as a section (with five sections over 500 mm the others
    slide 100, 200, 300 and 400 mm), but it needs no joint of its own, because the axis moves it. It must stay
    the last section: adding a section after it, or moving it up, is refused with the reason. Remove it first,
@@ -3622,7 +3647,7 @@ passes. The pads on the run the cable passes move **with the cable, exactly as f
 
 **Add a track**
 
-1. In 4 Motion > **Tracks and belts**, press **Add track**.
+1. In 4 Motion > **Tracks and belts**, press **Add track**. A wheel must be round all the way: a click through a pulley's hole that lands on the plate behind it is refused. A new Run motor step starts together with the other motor steps.
 2. Click the wheels round the loop in the 3D view, one by one: the sprockets, the idlers and the support rollers.
    Press **Enter**. The status bar at the bottom says what to click next.
 3. Click **one link** of the chain. The app finds all the others by name in the same subassembly.
@@ -4346,7 +4371,8 @@ turning part, and the toolpath is drawn on the part and turns with it.
 4. **Kinematics**:
    - **Plain** (most 4th-axis set-ups, LinuxCNC `trivkins`): A, B, C are just the joints' angles; your CAM post
      already worked out X, Y and Z for the turned part. The post needs the rotary axis' centre: **Check** says where
-     it is from the work zero.
+     it is from the work zero. **Check** (here and on the double-arm changer) plays each axis in the view; it takes the
+     built animation off while it plays and builds it again when it ends.
    - **Follows part (TCP)** (tool follows the part): the program is written for the part as it lies at A0 B0 C0, and
      the app moves X, Y and Z so the tool tip stays on that point while the table turns. Only for axes that turn the
      part (a rotary table, a trunnion); a turning head stays Plain.
@@ -6344,6 +6370,11 @@ One button makes a first complete film from what your project already has. Open 
   before the take-apart. 0 shows none.
 - **Title card**, **End card** and **Captions** use the brand kit (6 Animation > Brand kit & logo). **Title** empty: the project's name.
 
+The new video takes the **music**, the **logo** (corner and size), the subtitle and the picture framing from the animation
+you were working on (the one selected in the animation list), so you do not set them again. The line under the button gives
+the whole length, cards included, for example "31 s with title and end card". Pressing the button again keeps the Product
+video's own choices.
+
 The video is a new animation called **Product video**: a turn round the machine, the motions, the subassembly taken
 apart and put together again (an Assembly sequence) and two close-ups. The close-ups come from your first two saved
 cameras that show part of the machine close (a view of the whole machine, such as the one the import makes, does not
@@ -6922,7 +6953,10 @@ shows what this version can do.
 3. Click **Go**. The app opens the stop's project if needed, sets up its saved scene, builds and plays its
    animation, selects the part and looks through the camera. It also opens the side-panel section that holds
    the function, so you see its settings straight away.
-4. Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
+4. (Task 0447: **OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened
+   from **Help > Open the Learning hub project**, the way a tester does. If you open it from the **Fresing** menu or the
+   Learn window you see **Go** at the top of the list and **Next**.)
+   Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
 5. **Next** goes to the next stop.
 

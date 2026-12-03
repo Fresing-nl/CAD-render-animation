@@ -114,6 +114,10 @@ def why_not(context, mode: str) -> tuple:
     if mode == "RESIZE":
         return "Parts keep their size from the CAD model: S does not scale them", len(held)
     owner = lock_owner(held[0]) or held[0]
+    from . import workspaces
+    if workspaces.blender_ui(scene):                # task 0453 (B4 row 21): Full access has no right-click Unlock
+        return (f"'{_name(owner)}' is locked in place – click Unlock in the popup, or unlock it at "
+                f"{places.where('structure')} > Locked in place, then press the key again"), len(held)
     return (f"'{_name(owner)}' is locked in place – click Unlock in the popup, or right-click it > Unlock so it can "
             f"move (or {places.where('structure')} > Locked in place), then press the key again"), len(held)
 

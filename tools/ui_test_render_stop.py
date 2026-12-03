@@ -92,7 +92,7 @@ def start_render(kind, quality="final"):
             mod("blender.render").prepare_still(sc, sc.fresing, quality)
             return bpy.ops.render.render("INVOKE_DEFAULT")
         if kind == "view":
-            return bpy.ops.fresing.render_view("INVOKE_DEFAULT")
+            return bpy.ops.fresing.render_view("EXEC_DEFAULT")    # task 0467: INVOKE opens its window
         return bpy.ops.fresing.render("INVOKE_DEFAULT")
 
 

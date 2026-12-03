@@ -156,9 +156,18 @@ def tour_of_file(scene=None) -> tuple[str, str]:
     scene = scene or bpy.context.scene
     if not is_tour(scene) or not bpy.data.filepath:
         return "", ""
+    version = str(scene.get(TAG_VERSION, ""))
     here = os.path.dirname(bpy.data.filepath)
-    folder = here if scene[TAG] == HUB_SET else os.path.dirname(here)
-    return folder, str(scene.get(TAG_VERSION, ""))
+    set_id = scene[TAG]
+    folder = here if set_id == HUB_SET else os.path.dirname(here)
+    # Task 0450 (B6 row 1): a project Saved As elsewhere (Documents, a desktop) must not make that folder "the tour
+    # folder" – its results and files would land there. Only a file that still lies where the tour made it keeps its
+    # folder; any other copy uses the standard Learning hub folder.
+    ts = SETS.get(set_id)
+    if ts is not None and os.path.normcase(os.path.normpath(bpy.data.filepath)) != os.path.normcase(
+            os.path.normpath(set_path(folder, version, set_id))):
+        folder = default_folder()
+    return folder, version
 
 
 # ---------------------------------------------------------------------------
@@ -534,18 +543,22 @@ def _music(path: str) -> str:
 
 # ----- the crane (the hub: the project the owner opens) -----
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.307")
+# task 0450: the crane is the project sales people copy for customers – plain camera names (the 3D page lists them)
+CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
+
+
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.340")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
     import bpy
 
-    from . import animation, callouts, cameras, lesson, queue, turntable
+    from . import animation, callouts, cameras, lesson, turntable
     sc, s = b.scene, b.s
     lesson.run(sc, HUB_SET)
     _bake(sc, s.animations["Boom up"])           # the lesson's animation builds without a warning
     animation.clear_keys(sc)                     # the tour's project opens unbuilt: Go builds what a stop shows
-    view = _camera(b, "ISO", "Tour view")
+    view = _camera(b, "ISO", CRANE_CAMERAS["view"])
     _shot(b, "Tour view")
     s.animations["Boom up"].start_shot = "Tour view"
     s.env_detail = "SIMPLE"
@@ -568,14 +581,14 @@ def build_crane(b: Build):
     root = build.model_roots(sc)[0]
     states.explode(sc, root, 0.6)
     _update()
-    _camera(b, "ISO", "Tour explode", lens=40.0)
+    _camera(b, "ISO", CRANE_CAMERAS["explode"], lens=40.0)
     _shot(b, "@explode")
     states.reset_pose(sc)
     sc.camera = view
 
     # Output: still, blur, turntable, finished video, labels, queue, shapes
     _shot(b, "@still")
-    cam = _camera(b, "ISO", "Tour blur", lens=85.0)
+    cam = _camera(b, "ISO", CRANE_CAMERAS["blur"], lens=85.0)
     s.camera_blur = "LITTLE"
     t = _ob(sc, "TROLLEY")
     cameras.set_focus(cam, sc, t, t.matrix_world.translation.copy())
@@ -589,7 +602,7 @@ def build_crane(b: Build):
 
     logo = _logo(b.file("Tour logo.png"))
     s.brand_logo = logo
-    s.brand_contact = "www.example.com · test tour"
+    s.brand_contact = ""                         # task 0450: no placeholder on a customer video
     s.wm_kind, s.wm_text, s.wm_size, s.wm_opacity = "CUSTOM", "TEST TOUR", 0.3, 0.5
     s.still_logo = "BR"          # the still's logo (a still with a logo was black off frame 1 until task 0060)
     a = _animation(b, "Finished video", "Tour view")
@@ -611,10 +624,8 @@ def build_crane(b: Build):
     a = _animation(b, "Queue video", "Tour view")
     _joint_step(a, "Boom", 0.0, 0.4, math.radians(20))
     a.video = "MP4"
-    for i in reversed(range(len(s.queue))):
-        s.queue.remove(i)
-    queue.add_job(sc, "STILL", shot="Still picture", quality="draft")
-    queue.add_job(sc, "ANIMATION", animation="Queue video", quality="draft")
+    for i in reversed(range(len(s.queue))):      # task 0450: the project opens with an empty queue; the queue stop's
+        s.queue.remove(i)                        # Go adds its two jobs (``_queue_jobs``)
     _shot(b, "@queue")
     _shot(b, "@startlater")
     from . import logic                          # Every paint scheme (task 0074): two schemes to queue in
@@ -629,7 +640,7 @@ def build_crane(b: Build):
     s.out_format = "social"
     from . import render
     render.apply_output(sc, s)
-    _camera(b, "FRONT", "Tour upright")
+    _camera(b, "FRONT", CRANE_CAMERAS["upright"])
     _shot(b, "@shapes")
     s.out_format = "presentation"
     render.apply_output(sc, s)
@@ -936,6 +947,17 @@ def _check_labels(scene):
     n = sum(1 for c in s.callouts if callouts.usable(c))
     _check(n == 2 and s.callouts_on, f"{n} labels, labels {'on' if s.callouts_on else 'off'}")
     return "2 labels"
+
+
+def _queue_jobs(scene):
+    """The queue stop's Go (task 0450): a picture and a short video wait, as the stop says – the project itself opens
+    with an empty queue, so a copy shown to a customer holds nothing nobody asked for."""
+    from . import queue
+    s = scene.fresing
+    if not any(j.kind == "STILL" for j in s.queue):
+        queue.add_job(scene, "STILL", shot="Still picture", quality="draft")
+    if not any(j.kind == "ANIMATION" for j in s.queue):
+        queue.add_job(scene, "ANIMATION", animation="Queue video", quality="draft")
 
 
 def _check_queue(scene):
@@ -6305,11 +6327,11 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
      "while you keep working; the finished files open from the list.", where="7 Render queue",
-     check=_check_queue, since="0.2.47")
+     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.335")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
      "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. The app must stay open for a delayed start.",
-     where="7 Render queue > Start later", check=_check_start_later, since="0.2.49")
+     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.335")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
@@ -6673,17 +6695,23 @@ def _check_render_view(scene):
         ops_render_view.undo(scene, state)
     _check((scene.camera, len(bpy.data.objects), len(bpy.data.cameras)) == before,
            "Render this view left a camera behind or changed the active camera")
-    return f"lens {lens:.1f} mm, nothing left behind"
+    from . import render_view_settings as rvs        # task 0467: its window starts from the Picture's settings
+    first = rvs.last_choice(scene)
+    _check(first["quality"] == scene.fresing.quality and first["file_type"] == scene.fresing.out_file_type,
+           f"the settings window does not start from the Picture's settings: {first}")
+    return f"lens {lens:.1f} mm, nothing left behind; window starts at {first['quality']}"
 
 
 stop("render_view", OUT, HUB_SET, "Render this view",
      "Under the Make row: Render this view. Turn and zoom the 3D view to any angle you like (no camera needed) and "
-     "click it: the render window shows exactly what the view showed, at the Picture's size and quality (its shape "
-     "fitted round the view, nothing of the view cut off), and the picture is saved as <project>_View_<date>_<time>. "
-     "The active camera in 5 Scene & Render is the same as before and no new camera is in the list. In camera view "
-     "(Numpad 0) it renders that camera.",
+     "click it: a small window 'Render this view' opens with Quality, Size, Shape, Light, Denoise, File and Save to – "
+     "the first time with your Picture's settings. Pick Draft and click Render: the render window shows exactly what "
+     "the view showed (Shape 'Same shape as the view'), and the picture is saved as <project>_View_<date>_<time>. "
+     "Click Render this view again: the window shows Draft (the last choice is kept). Make > Picture still shows its "
+     "own size and quality, the active camera in 5 Scene & Render is the same as before and no new camera is in the "
+     "list. Shift-click renders at once. In camera view (Numpad 0) it renders that camera.",
      where="Make, at the top of the Fresing panel (under the icons); Make in the 3D view's header", since="0.2.223",
-     shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
+     changed="0.2.340", shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
 
 stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "
@@ -7062,8 +7090,11 @@ def _check_lessons(scene):
         for k, st in enumerate(les.steps, 1):
             _check(st.function in functions.FUNCTIONS, f"{lid} step {k}: unknown function {st.function}")
     les = lesson.LESSONS[HUB_SET]
-    done = sum(1 for st in les.steps if lesson.is_done(scene, st))
-    _check(done >= len(les.steps) - 1, f"only {done} of the crane lesson's {len(les.steps)} steps are in this project")
+    # Task 0450: the hub opens with an empty queue (the queue stop adds its jobs at Go), so the lesson's queue step is
+    # not "done" in it by design; the animation Build is the one other step the tour leaves open.
+    steps = [st for st in les.steps if st.function != "queue.still"]
+    done = sum(1 for st in steps if lesson.is_done(scene, st))
+    _check(done >= len(steps) - 1, f"only {done} of the crane lesson's {len(steps)} steps are in this project")
     return (f"crane lesson {len(les.steps)} steps ({done} done in this project), mill lesson "
             f"{len(lesson.LESSONS['mill'].steps)} steps, weather lesson {len(lesson.LESSONS['weather'].steps)} steps")
 
@@ -7172,7 +7203,8 @@ def _fresh(models: tuple, out_folder: str):
         p.default_template = ""
     try:
         scene = bpy.context.scene
-        scene.fresing.out_folder = out_folder
+        scene.fresing.out_folder = ""            # task 0450: no absolute folder in a learning project – the outputs
+        #                                          go where locations.output_dir says ("Renders" next to the project)
         from ..importer.runner import is_mesh
         for m in models:
             if is_mesh(m):                  # a mesh model (task 0117)

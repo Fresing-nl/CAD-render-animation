@@ -7,7 +7,7 @@ import bpy
 from ..core.words import plural
 from . import coolant, gcode
 from .ops_machining import clicked_part
-from .ui import _has_model, _Panel, fold, gap, header_status, list_rows, split_props, steps, where, wrap
+from .ui import _has_model, _Panel, fold, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 from .ui_gcode import machine_started, no_machine
 
 
@@ -131,9 +131,9 @@ def draw_liquid(layout, context, scene, s) -> None:
     from . import liquid
     row = layout.row(align=True)
     row.prop(s, "liquid_on", text="Liquid on the machine")
-    row.label(text=f"about {liquid.rate(scene):.0f} l/min" if s.liquid_on else "")
     if not s.liquid_on:
         return
+    hint(layout, context, f"about {liquid.rate(scene):.0f} l/min", inset=12)
     col = split_props(layout)
     col.prop(s, "liquid_detail", text="Detail")
     col.prop(s, "liquid_eevee", text="EEVEE look")
@@ -141,15 +141,14 @@ def draw_liquid(layout, context, scene, s) -> None:
     if why:
         wrap(layout, context, why, icon="INFO", inset=12)
         return
-    row = layout.row(align=True)
     if liquid.running():
-        row.label(text=liquid.status(scene), icon="SORTTIME")
-        row.operator("fresing.liquid_cancel", text="Cancel", icon="CANCEL")
+        wrap(layout, context, liquid.status(scene), icon="SORTTIME", inset=12)
+        layout.operator("fresing.liquid_cancel", text="Cancel", icon="CANCEL")
     else:
         done = liquid.is_baked(scene)
-        row.label(text=liquid.status(scene), icon="CHECKMARK" if done else "MOD_FLUIDSIM")
+        wrap(layout, context, liquid.status(scene), icon="CHECKMARK" if done else "MOD_FLUIDSIM", inset=12)
         if not done:
-            row.operator("fresing.liquid_bake", text="Work out", icon="PLAY")
+            layout.operator("fresing.liquid_bake", text="Work out", icon="PLAY")
 
 
 def draw_step(context, box, scene, b, info) -> None:

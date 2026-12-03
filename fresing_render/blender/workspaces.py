@@ -464,6 +464,11 @@ def switch(scene, name: str, keep_used: bool = False) -> W.Workspace:
     if keep_used:
         show_used(scene)
     apply(scene)
+    at = W.OPENS_AT.get(ws.key)
+    if at:                                          # task 0453: the Welding workspace opens 3 Looks at Welds
+        from . import panels
+        if at in panels.PARENT:
+            panels.open_to(at)
     _redraw()
     return ws
 

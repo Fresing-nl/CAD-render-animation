@@ -24,7 +24,7 @@ from bpy.app.handlers import persistent
 from ..core import hub_progress as words
 
 STATE: dict = {"mode": None, "hidden": False, "gen": 0, "handle": None, "start": 0.0, "expected": 120.0, "left": None,
-               "hub": "", "why": "", "log": "", "folder": "", "only": "", "hover": "", "note": ""}
+               "hub": "", "why": "", "log": "", "folder": "", "only": "", "hover": "", "note": "", "seen": 0}
 
 PAD = 18
 WIDTH = 520
@@ -56,7 +56,7 @@ def begin(folder: str, only: str, expected_s: float) -> int:
     """The build started: show the card. Returns this card's generation (the modal ends when it changes)."""
     STATE["gen"] += 1
     STATE.update(mode="progress", hidden=False, start=time.time(), expected=max(30.0, expected_s), left=None, hub="",
-                 why="", log="", folder=folder, only=only, hover="", note="")
+                 why="", log="", folder=folder, only=only, hover="", note="", seen=0)
     _add_handler()
     redraw()
     return STATE["gen"]
@@ -85,7 +85,9 @@ def numbers(data: dict) -> dict:
     """What the card shows for the build's progress data (``ops_tour.building()``)."""
     from . import tour
     total = int(data.get("total") or len([k for k in STATE["only"].split(",") if k in tour.SETS]) or len(tour.SETS))
-    done = int(data.get("done", 0))
+    done = max(int(data.get("done", 0)), STATE.get("seen", 0))          # never back (B3 row 20: 4 fell back to 1)
+    done = min(done, total)
+    STATE["seen"] = done
     elapsed = max(0.0, time.time() - STATE["start"])
     left = words.settle(words.seconds_left(done, total, elapsed, STATE["expected"]), STATE["left"])
     STATE["left"] = left
@@ -128,7 +130,7 @@ def contents(data: dict) -> dict:
         n = numbers(data)
         return {"title": "Making the Learning hub",
                 "body": [(t, TEXT) for t in _wrap(words.intro(round(STATE["expected"] / 60)), 62)] + [("", TEXT)]
-                        + [(f"{n['project']}   ·   {n['left']}", TEXT)],
+                        + [(t, TEXT) for t in _wrap(f"{n['project']}   ·   {n['left']}", 62)],
                 "bar": n["fraction"], "foot": [(t, GREY) for t in _wrap(words.KEEP_WORKING, 62)],
                 "buttons": [("hide", "Hide", False), ("stop", "Stop making it", False)]}
     if mode == "confirm":
@@ -300,7 +302,7 @@ def press(key: str) -> None:
         hub = STATE["hub"]
         dismiss()
         if hub:
-            bpy.ops.fresing.tour_open("INVOKE_DEFAULT", filepath=hub)
+            _open_hub_later(hub)       # from a timer: not inside this card's own modal (B5 row 2, a hang)
         return
     elif key in ("later", "close"):
         dismiss()
@@ -311,6 +313,17 @@ def press(key: str) -> None:
         bpy.ops.fresing.tour_make("EXEC_DEFAULT", folder=folder, only=only)
         return
     redraw()
+
+
+def _open_hub_later(path: str) -> None:
+    """Open the hub a moment after the card's click, when the build's modal has ended."""
+    def go():
+        try:
+            bpy.ops.fresing.tour_open("INVOKE_DEFAULT", filepath=path)
+        except Exception as exc:  # noqa: BLE001 - said on the console, the app goes on
+            print("Fresing Render (learning hub):", exc)
+        return None
+    bpy.app.timers.register(go, first_interval=0.2)
 
 
 def handle_event(context, event) -> bool:

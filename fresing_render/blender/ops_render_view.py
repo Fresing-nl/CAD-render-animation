@@ -15,15 +15,23 @@ cameras, the animations and their cameras are not touched. The file is called ``
 
 Refused, with one plain line, while a render, the render queue or a long job (House bake, web 3D export, clash check,
 cable re-bake) runs.
+
+Task 0467: the button opens a small settings window first (``render_view_settings.py``: quality, size, shape, light,
+denoise, file, folder – for this picture only, the Picture's settings stay as they are; the last choice is kept in the
+project). Shift-click, and a call without the window's values (scripts, the PC check), use the last choice.
 """
 
 from __future__ import annotations
 
+import time
+
 import bpy
 from bpy.app.handlers import persistent
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 from mathutils import Matrix, Vector
 
 from ..core import view_camera
+from ..core import view_render as _vr
 from . import ops_main, ops_setup, render
 
 TEMP_NAME = "FR view camera (temporary)"
@@ -185,16 +193,49 @@ def _on_load(_dummy=None):
         print("Fresing Render: a temporary view camera was left:", exc)
 
 
+def _choice_of(op, scene) -> dict:
+    """The operator's values when it was called with them (the window's Render), else the last choice in the project
+    (Shift-click, scripts) – task 0467."""
+    from . import render_view_settings as rvs
+    if any(op.properties.is_property_set(k) for k in rvs.KEYS):
+        return {k: getattr(op, k) for k in rvs.KEYS}
+    return rvs.last_choice(scene)
+
+
 class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
-    """Renders exactly what the 3D view shows now – its angle and zoom – without adding or picking a camera. Uses the
-    Picture's size, shape, quality and file type and saves it like Render image (its name ends in _View and the date
-    and time). In camera view it renders that camera"""
+    """Renders exactly what the 3D view shows now – its angle and zoom – without adding or picking a camera. A small
+    window asks first: quality, size, shape, light, denoise, file and folder for this one picture (your Picture
+    settings are not changed; the last choice is kept in the project). Shift-click renders at once with the last
+    choice. In camera view it renders that camera"""
 
     bl_idname = "fresing.render_view"
     bl_label = "Render this view"
 
+    # task 0467: this picture's own settings (the window's values; ``render_view_settings``)
+    quality: EnumProperty(name="Quality", items=_vr.QUALITY_ITEMS, default="final",
+                          description="How clean the picture is: Draft is a quick check at half size, Final is clean, "
+                                      "Best very clean for big prints (slow)")
+    size: EnumProperty(name="Size", items=_vr.SIZE_ITEMS, default=_vr.PICTURE,
+                       description="How many pixels the picture has: as the Picture, or a size (its short side)")
+    shape: EnumProperty(name="Shape", items=_vr.SHAPE_ITEMS, default=_vr.VIEW,
+                        description="The picture's shape: the 3D view's (exactly what it shows), or the Picture's "
+                                    "(fitted round the view)")
+    light: EnumProperty(name="Light", items=_vr.LIGHT_ITEMS, default=_vr.SCENE,
+                        description="What lights the machine in this picture. As the scene: the light it has now. "
+                                    "The scene's light is put back afterwards")
+    denoise: BoolProperty(name="Denoise", default=True,
+                          description="Smooths the render's grain away. Off: the raw render, grainier but every "
+                                      "detail as rendered")
+    file_type: EnumProperty(name="File", items=_vr.FILE_ITEMS, default="PNG",
+                            description="PNG: best quality, keeps a transparent background. JPEG: small files")
+    folder: StringProperty(name="Save to", subtype="DIR_PATH",
+                           description="The folder the picture goes to. Empty: where the Picture's pictures go "
+                                       "(Make > Picture > Files)")
+
     _view_path = ""
     _state = None
+    _borrow = None
+    _choice = None
 
     @classmethod
     def register(cls):
@@ -206,41 +247,115 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         while _on_load in bpy.app.handlers.load_post:
             bpy.app.handlers.load_post.remove(_on_load)
 
-    def _file(self, scene, s):
-        if not self._view_path:
-            self._view_path = render.view_output_path(scene, s)
-        return self._view_path
-
-    def _done(self, context) -> None:
-        undo(context.scene, self._state or {})
-        self._state = None
-
-    def _after(self, scene):
-        """Task 0444: the render goes on after this operator returned – the scene's camera is put back when it ended
-        (saved or stopped), by the render's timer."""
-        state, name = self._state or {}, scene.name
-        self._state = None
-
-        def put_back():
-            sc = bpy.data.scenes.get(name)
-            if sc is not None:
-                undo(sc, state)
-        return put_back
-
-    def execute(self, context):
+    def invoke(self, context, event):
+        """Task 0467: the settings window first (Shift-click: at once, with the last choice)."""
         scene = context.scene
         line = busy_line(scene)
         if line:
             self.report({"WARNING"}, line)
             return {"CANCELLED"}
-        try:
-            self._state = setup(scene, context)
-        except RuntimeError as exc:
-            self.report({"ERROR"}, str(exc))
+        if event is not None and event.shift:
+            return self.execute(context)
+        from . import form_window, render_view_settings as rvs
+        for k, v in rvs.last_choice(scene).items():
+            setattr(self, k, v)
+        return form_window.open(self, context, width=440, height=440, title="Render this view", confirm="Render",
+                                icon="RESTRICT_VIEW_OFF")
+
+    def draw(self, context):
+        from . import render_view_settings as rvs
+        rvs.draw(self, self.layout, context)
+
+    def _file(self, scene, s):
+        if not self._view_path:
+            from . import render_view_settings as rvs
+            self._view_path = rvs.output_path(scene, self._choice) if self._borrow else \
+                render.view_output_path(scene, s)
+        return self._view_path
+
+    def _start_line(self, scene, s, quality):
+        if self._borrow is None:
+            return super()._start_line(scene, s, quality)
+        return _vr.view_line(_vr.saved_size(self._borrow.size, quality), quality)
+
+    def _prepare(self, scene, s, quality):
+        out = super()._prepare(scene, s, quality)
+        if self._borrow is not None:
+            self._borrow.after_prepare(scene)
+        return out
+
+    def _done(self, context) -> None:
+        undo(context.scene, self._state or {})
+        self._state = None
+        borrow = getattr(self, "_borrow", None)
+        if borrow is not None:
+            borrow.put_back(context.scene)
+            self._borrow = None
+
+    def _after(self, scene):
+        """Task 0444: the render goes on after this operator returned – the scene's camera (and task 0467: the
+        borrowed settings) are put back when it ended (saved or stopped), by the render's timer."""
+        state, name, borrow = self._state or {}, scene.name, self._borrow
+        self._state = None
+        self._borrow = None
+
+        def put_back():
+            sc = bpy.data.scenes.get(name)
+            if sc is not None:
+                undo(sc, state)
+            if borrow is not None:
+                borrow.put_back(sc)
+        return put_back
+
+    def _render_here(self, context, scene, s):
+        """Without a window (background, scripts): render and wait, with this picture's settings."""
+        self.report({"INFO"}, self._start_line(scene, s, self._choice["quality"]))
+        final, target, _device = self._prepare(scene, s, self._choice["quality"])
+        t0 = time.time()
+        scene.render.filepath = target
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+        render.finish_still(scene, s, target, final)
+        s.last_render = final
+        self.report({"INFO"}, f"Saved {final} ({time.time() - t0:.1f} s)")
+        return {"FINISHED"}
+
+    def execute(self, context):
+        from . import render_view_settings as rvs
+        scene = context.scene
+        line = busy_line(scene)
+        if line:
+            self.report({"WARNING"}, line)
             return {"CANCELLED"}
+        choice = _choice_of(self, scene)
+        if any(self.properties.is_property_set(k) for k in rvs.KEYS):
+            rvs.remember(scene, choice)                  # the window's choice: kept in the project
+        self._choice = choice
+        area, _region, rv3d = the_view(context)
+        self._borrow = rvs.Borrow(scene, choice, rvs.full_size(scene, choice, rv3d))
+        self.quality = choice["quality"]
         self._view_path = ""
         try:
-            result = super().execute(context)
+            self._borrow.before(scene)
+            self._state = setup(scene, context, view=(area, rv3d) if rv3d is not None else None)
+        except RuntimeError as exc:
+            self._done(context)
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        except Exception:
+            self._done(context)
+            raise
+        try:
+            if bpy.app.background or context.window is None:
+                s = scene.fresing
+                if scene.camera is None:
+                    self.report({"ERROR"}, "Add a camera first")
+                    result = {"CANCELLED"}
+                else:
+                    s.rendered_once = True
+                    result = self._render_here(context, scene, s)
+                self._handed_over = False
+            else:
+                result = super().execute(context)
         except Exception:
             self._done(context)
             raise

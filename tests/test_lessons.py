@@ -251,6 +251,24 @@ def test_a_function_opens_its_lesson_at_its_step(blender):
     assert lesson.KEY not in sc and lesson.handlers_left() == []
 
 
+def test_every_function_of_the_list_opens_its_lesson_at_its_own_step(blender):
+    """Task 0447 (B1 row 10): a learning-list item opens its lesson AT its step, not at an earlier one – each linked
+    function in turn, in one project that follows the lesson (the steps before it are done for you)."""
+    from fresing_render.blender import lesson
+    from fresing_render.core import functions as F
+    for lid in ("crane",):
+        sc = lesson.new_project(lid)
+        linked = sorted(((F.FUNCTIONS[f.function].id, lesson.of_function(f.function)[1]) for f in lesson.LESSONS[lid].steps
+                         if lesson.of_function(f.function)[0] is not None), key=lambda t: t[1])
+        assert len(linked) == len(lesson.LESSONS[lid].steps)
+        for fid, k in linked:
+            if k == 0:
+                continue
+            lesson.start(sc, lid, "BUILD", at=k)
+            assert lesson.state()["step"] == k, (fid, k, lesson.state())
+            lesson.stop(forget=True)
+
+
 def test_a_step_that_fails_says_why_and_stays(blender):
     from fresing_render.blender import lesson, tour
     sc = lesson.new_project("crane")

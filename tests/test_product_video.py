@@ -211,3 +211,49 @@ def test_closeups_on_the_crane(tmp_path):
     lo, hi = spot["points"].min(axis=0), spot["points"].max(axis=0)
     assert all(lo[k] - 1e-6 <= origin[k] <= hi[k] + 1e-6 for k in range(3))        # framed at its hinge
     assert pin is not None
+
+
+# ---------------------------------------------------------------------------
+# task 0451: music, logo and framing come along; the length says what the cards add
+# ---------------------------------------------------------------------------
+
+def test_new_product_video_keeps_music_and_logo_of_the_active_animation(sc):
+    add_joint(sc)
+    mine = sc.fresing.animations.add()
+    mine.name = "Mine"
+    mine.music_on, mine.music_file, mine.music_volume = True, "/tmp/song.mp3", 0.5
+    mine.fin_logo, mine.fin_logo_size, mine.shape_fit = "BR", 0.2, "CROP"
+    sc.fresing.animations_index = list(sc.fresing.animations).index(mine)
+    pv.make(sc)
+    a = pv.find_animation(sc)
+    assert a.name != "Mine"
+    assert a.music_on and a.music_file == "/tmp/song.mp3" and abs(a.music_volume - 0.5) < 1e-6
+    assert a.fin_logo == "BR" and abs(a.fin_logo_size - 0.2) < 1e-6 and a.shape_fit == "CROP"
+    a.music_on = False                       # making it again keeps the video's own choices
+    pv.make(sc)
+    assert not pv.find_animation(sc).music_on
+
+
+def test_length_line_counts_the_cards(sc):
+    add_joint(sc)
+    info = pv.make(sc)
+    a = info["animation"]
+    total = animation.length_seconds(a) + 2 * pv.CARD_S
+    assert pv.length_text(a) == f"{total:.0f} s with title and end card"
+    assert pv.status(info).startswith(pv.length_text(a))
+    a.fin_title_on = a.fin_end_on = False
+    assert pv.length_text(a) == f"{animation.length_seconds(a):.0f} s"
+
+
+def test_every_list_index_has_a_plain_name_and_description():
+    """Task 0451 (B3 row 7): a list's selected-row property shows in a tooltip and in Undo History."""
+    from fresing_render.blender import props
+    bad = []
+    for cls in vars(props).values():
+        if not (isinstance(cls, type) and issubclass(cls, bpy.types.PropertyGroup)):
+            continue
+        for p in cls.bl_rna.properties:
+            if p.identifier.endswith("_index") and p.identifier != "parent_index" and p.type == "INT":
+                if not p.name or "_index" in p.name or p.name == p.identifier or not p.description:
+                    bad.append(f"{cls.__name__}.{p.identifier}")
+    assert not bad, bad

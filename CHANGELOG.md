@@ -5,6 +5,71 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.340 – 3 Dec 2026 – Render this view asks first; Render image says which settings it uses (task 0467)
+
+- **Render this view** opens a small window first: Quality, Size (as the Picture, or HD / 4K …), Shape (the view's or
+  the Picture's), Light, Denoise, File and Save to. Render (or Return) renders exactly what the 3D view shows with
+  them. Your Picture settings are not changed, and the scene's light is put back afterwards.
+- The window remembers your last choice in the project. **Shift-click** Render this view renders at once with it.
+- **Render image**, **F12** and Make > Picture now say at the bottom which settings they use, e.g. "Picture settings:
+  1920 × 1080, Final – change them under Make > Picture".
+
+## 0.2.339 – 3 Dec 2026 – The highlight keeps up with the mouse on very big models (task 0475)
+
+- **Picking on a big model:** while you pick a hole, shaft or spot (Add joint, a cylinder's pins, labels, decals, the
+  sharp spot …), the face under the mouse now lights up without lag on very big models. The app only looks at the parts
+  near the mouse's line of sight instead of every part. Measured on a test machine with an invented 100,000-part ship:
+  3 ms a mouse move instead of 175 ms (25,000 parts: 1.5 instead of 37), always the same part and spot as before. The
+  first move right after something changed (a joint moved, another frame, a part hidden) may take a moment longer.
+- **One object per sub-assembly:** the note next to the mouse names the part inside the object you point at.
+- **PC check (stress):** a new line "hover on a big model, ms a mouse move" (before and after).
+
+## 0.2.338 – 3 Dec 2026 – Small points for engineers (task 0453)
+
+- **Add track** only takes a wheel that is round all the way: a click through a pulley's hole that lands on the plate behind it is refused, with the reason.
+- A new **Run motor step** for a track starts together with the other motor steps (the first one still goes at the end).
+- The **Welding** workspace opens 3 Looks at **Welds**.
+- A weld symbol's box in a render stays inside the picture (the symbol signs are measured wider).
+- **Way covers:** press **Add section**, click the parts of the section in the view and press Enter.
+- In Full access the hint on G says "2 Structure > Locked in place" instead of a right-click Unlock Blender does not have.
+## 0.2.337 – 3 Dec 2026 – The Learning hub for learners: View asks first, one progress count (task 0447)
+
+- **View asks before it drops your work:** in the Learn window, View now asks like Show me and Build it yourself when
+  the open project has unsaved changes. Inside a sample project it asks nothing for a mere selection.
+- **One progress count:** the card, the status bar, the Fresing menu and the set-up all say the same "project N of M";
+  it never goes back and the time left only goes down. The Fresing menu's Learning hub entry stays where it is while the
+  hub is made (greyed, "Still making it").
+- **Learner words:** OK, Problem, Note…, the marks count and Copy results show only when the hub is opened from the Help
+  menu. Go now sits above the list of stops.
+- **Open it now** opens the Learning hub from a timer once the card's click is done.
+
+## 0.2.336 – 3 Dec 2026 – The product video keeps your music and logo; list rows get plain names (task 0451)
+
+- **Make a product video** now takes the music, the logo (corner and size), the subtitle and the picture framing from the
+  animation you were working on, so the new video no longer comes out without them.
+- The line under the button gives the whole length with the cards: "31 s with title and end card".
+- Every list's selected-row setting has a plain name in tooltips and Undo History ("Structure row" instead of
+  "tree_index").
+
+## 0.2.335 – 3 Dec 2026 – The Learning hub's crane is a clean project to show customers (task 0450)
+
+- **Empty render queue:** the crane opens with nothing waiting in 7 Render queue. The "Render queue" and "Start later"
+  stops of the test tour add their picture and video when you press Go.
+- **No folder of someone else:** no learning project stores an output folder any more. Pictures, videos and the 3D
+  page go to "Renders" next to the saved project. The 3D page's Export… warns before it overwrites a file.
+- **Plain view names:** the crane's cameras are "Three-quarter view", "Exploded", "Soft background" and "Upright".
+- **No placeholder address:** the crane's brand kit has an empty Contact, so the video's end card shows none.
+- **Save As keeps the hub working:** a learning project saved somewhere else (Documents, the desktop) no longer makes
+  that folder the tour folder; it uses the standard Learning hub folder.
+
+## 0.2.334 – 3 Dec 2026 – CNC: Check keeps your built animation, clearer panel words (task 0462)
+
+- **Check no longer takes your animation away.** The tool-changer Check and the rotary-axes Check used to remove the
+  built animation. They now build it again when they are done (also when you stop them with Esc) and say so.
+- **Clearer words in the CNC panels:** the Program details window and the Coolant lines wrap instead of ending in "…";
+  with Flood or Mist chosen and Coolant still off, the toolpath panel says where to switch it on; "Show its step" also
+  opens 6 Animation; the toolpath result shows the step's own move count; the Air line says "M7 = mist (air with drops)".
+
 ## 0.2.333 – 3 Dec 2026 – Speed options for very large models (task 0341)
 
 - **One object per sub-assembly** (Import settings > More options, off unless you tick it): every sub-assembly at the
