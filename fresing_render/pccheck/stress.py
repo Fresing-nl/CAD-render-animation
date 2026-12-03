@@ -549,6 +549,65 @@ def _camera(scene):
     return scene.camera
 
 
+@stress_line("stress.hover", "Stress model: hover on a big model, ms a mouse move", 3, 15,
+             requires=("stress.import_normal",),
+             what="40 mouse rays from round the model through a part's middle, as a picker's hover works them out (task "
+                  "0475: only the parts whose box the ray crosses are asked), each also asked Blender's old way (every "
+                  "object); the boxes made once first",
+             shows="The time per mouse move while picking an axis or a point on a big model, before and after, and "
+                   "that both ways find the same part and spot",
+             not_shown="Drawing the highlight on your screen (a few faces, the graphics card's)")
+def stress_hover(ctx):
+    import math
+    import random
+    import statistics
+
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import build, hover
+    scene = ctx.scene_of("stress.import_normal")
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    dg = bpy.context.evaluated_depsgraph_get()
+    hover.stale()
+    t0 = time.perf_counter()
+    idx = hover.box_index(scene, dg, build_now=True)
+    make = time.perf_counter() - t0
+    _check(idx is not None, "the part boxes could not be made")
+    rnd = random.Random(3)
+    rays = []
+    for _k in range(40):
+        target = rnd.choice(parts).matrix_world.translation
+        a = rnd.uniform(0, 2 * math.pi)
+        eye = target + Vector((math.cos(a), math.sin(a), 0.7)).normalized() * rnd.uniform(4.0, 40.0)
+        rays.append((eye, (target - eye).normalized()))
+    for o, d in rays[:2]:                          # the first rays make Blender's own trees: not counted
+        scene.ray_cast(dg, o, d)
+        hover.look(scene, dg, o, d)
+    old, new, same = [], [], 0
+    for o, d in rays:
+        t0 = time.perf_counter()
+        a = scene.ray_cast(dg, o, d)
+        old.append((time.perf_counter() - t0) * 1000.0)
+        t0 = time.perf_counter()
+        hover.look(scene, dg, o, d)
+        new.append((time.perf_counter() - t0) * 1000.0)
+        b = hover.ray(scene, dg, o, d)
+        an = getattr(a[4], "original", a[4]).name if a[0] else None
+        bn = b[4].name if b[0] else None
+        same += an == bn and (not a[0] or (Vector(a[1]) - Vector(b[1])).length < 1e-4)
+    _check(same == len(rays), f"the boxes found another part or spot than Blender's ray on {len(rays) - same} of "
+                              f"{len(rays)} mouse positions")
+    st = hover.stats()
+    ctx.metric("boxes made", make, "s")
+    ctx.metric("before: Blender's ray, mean", statistics.mean(old), "ms")
+    ctx.metric("hover a mouse move, mean", statistics.mean(new), "ms")
+    ctx.metric("hover a mouse move, slowest", max(new), "ms")
+    return (f"{len(parts)} parts: {statistics.mean(new):.1f} ms a mouse move (Blender's whole-scene ray "
+            f"{statistics.mean(old):.1f} ms); boxes made in {make:.2f} s; {same} of {len(rays)} the same part and "
+            f"spot ({st['objects']} objects in boxes)")
+
+
 @stress_line("stress.solid", "Stress model: Solid view as F12 renders", 15, 60,
              requires=("stress.import_normal",),
              what="12 F12 renders of the model with the Solid view's look (Workbench) at 1920 x 1080 while the camera "

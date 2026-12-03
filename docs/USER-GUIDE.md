@@ -2603,6 +2603,10 @@ works the same way (the sharp spot, a label's point, a decal, a trail point, the
 nozzle, a tool-changer pocket): the face lights up, a dot sits where the click lands and a short note says
 what the click does. It is only drawn in the view: never in a render or in the project. Switch it off under
 Fresing > Settings… > General > "Highlight what is under the mouse when picking".
+On a model imported with "One object per sub-assembly", the note names the part inside it that is under the
+mouse. On a very big model the highlight keeps up with the mouse: it only looks at the parts near the mouse's
+line of sight (the first move after something changed – a joint, a frame, a hidden part – may take a moment
+longer).
 
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
