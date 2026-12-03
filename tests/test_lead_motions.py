@@ -470,3 +470,89 @@ def test_a_stale_set_aside_flag_goes_when_the_animation_is_built_again(scene):
     assert animation.has_keys(sc) and not lead_motions.set_aside(sc)
     lead_motions.took_off(sc, False)
     assert sc.get(lead_motions.REBUILD) is None
+
+
+def _crane_case(sc):
+    """B4 row 3 (task 0460): Boom 0–3 s up to 37° (the test crane's limit is 37.6°; the tester's crane had 38°), Trolley 2–4 s out to 500 mm, then the lead step "Boom up and out"
+    4–8 s From where it is."""
+    lm = lead_motions.add(sc, "Boom up and out", [core.Row("Boom", 0.0, DEG(35), 0, 60),
+                                                  core.Row("Trolley", 0.0, 1.75, 40, 100)])
+    a = _anim(sc)
+    jb = a.blocks.add()
+    jb.kind, jb.joint, jb.start, jb.duration, jb.to_angle = "JOINT", "Boom", 0.0, 3.0, DEG(37)
+    jt = a.blocks.add()
+    jt.kind, jt.joint, jt.start, jt.duration, jt.to_dist = "JOINT", "Trolley", 2.0, 2.0, 0.5
+    b = lead_motions.add_step(sc, a, lm, 0.0, 100.0, start=4.0, seconds=4.0, use_from=True)
+    return lm, a, jb, jt, b
+
+
+def test_a_lead_step_from_where_it_is_starts_where_the_joints_are(scene):
+    """Task 0460, B4 row 3: no jump at 4 s, the Trolley step's keys stay, the step ends on the lead motion at 100 %."""
+    sc = scene
+    lm, a, jb, jt, b = _crane_case(sc)
+    # the note is on the step's row before Build, and names the earlier step
+    text, warn = lead_motions.start_note(sc, a, b)
+    assert warn and f"after '{animation.block_label(jb)}'" in text and "eases" in text, text
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    f0, f1 = _step_frames(a, b)
+    sc.frame_set(f0)
+    assert val(sc, "Boom") == pytest.approx(DEG(37), abs=1e-5)
+    assert val(sc, "Trolley") == pytest.approx(0.5, abs=1e-5)
+    sc.frame_set(f0 + 1)                                    # one frame on: a small step, not a jump to 0
+    assert abs(val(sc, "Boom") - DEG(37)) < DEG(1) and abs(val(sc, "Trolley") - 0.5) < 0.02
+    sc.frame_set(animation.frame_of(a, 3.0))                # the Trolley step's keys stay: half way out at 3 s
+    assert 0.05 < val(sc, "Trolley") < 0.45
+    big = 0.0
+    for f in range(f0, f1):
+        sc.frame_set(f)
+        v0 = (val(sc, "Boom"), val(sc, "Trolley"))
+        sc.frame_set(f + 1)
+        big = max(big, abs(val(sc, "Boom") - v0[0]) / DEG(35), abs(val(sc, "Trolley") - v0[1]) / 1.75)
+    assert big < 0.05                                       # no frame moves a joint more than 5 % of its travel
+    sc.frame_set(f1)
+    want = core.values(lead_motions.to_core(lm), 100.0)
+    assert val(sc, "Boom") == pytest.approx(want["Boom"], abs=1e-5)
+    assert val(sc, "Trolley") == pytest.approx(want["Trolley"], abs=1e-5)
+
+
+def test_a_lead_step_note_when_the_joints_fit_and_when_from_jumps(scene):
+    sc = scene
+    lm = boom_and_trolley(sc)
+    a = _anim(sc)
+    lead_motions.add_step(sc, a, lm, 0.0, 50.0, start=0.0, seconds=2.0, use_from=True)
+    b2 = lead_motions.add_step(sc, a, lm, 0.0, 100.0, start=2.0, seconds=2.0, use_from=True)
+    text, warn = lead_motions.start_note(sc, a, b2)
+    assert not warn and text == "Starts at 50 % – where the joints are"
+    b2.lead_use_from = False                                # From 0 % while they stand at 50 %: a jump, said
+    text, warn = lead_motions.start_note(sc, a, b2)
+    assert warn and "jumps" in text and "after 'Boom and trolley" in text, text
+
+
+def test_the_core_start_fit():
+    lm = core.LeadMotion("x", [core.Row("A", 0.0, 1.0, 0, 60), core.Row("B", 0.0, 2.0, 40, 100)])
+    p, off = core.start_from(lm, core.values(lm, 70.0))
+    assert p == pytest.approx(70.0, abs=0.01) and off == {}
+    p, off = core.start_from(lm, {"A": 1.2, "B": 0.4})       # A past its end: off, eased away over the step
+    assert "A" in off
+    v0 = core.step_values_from(lm, p, 100.0, "SMOOTH", 0.0, off)
+    v1 = core.step_values_from(lm, p, 100.0, "SMOOTH", 1.0, off)
+    assert v0["A"] == pytest.approx(1.2) and v0["B"] == pytest.approx(0.4, abs=1e-6)
+    assert v1 == pytest.approx(core.values(lm, 100.0))
+
+
+def test_a_joint_step_beyond_the_limits_is_said_and_test_says_it_takes_the_build_off(scene):
+    """Task 0460, B4 row 24."""
+    from fresing_render.blender import ui_lead_motions, ui_motion
+    sc = scene
+    j = joints.find(sc, "Boom")
+    j.use_limits = True
+    j.rot_min, j.rot_max = DEG(-2), DEG(38)
+    a = _anim(sc)
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.to_angle = "JOINT", "Boom", 0.0, 2.0, DEG(400)
+    assert ui_motion._beyond_limits(j, b) == "To 400° is beyond them: it stops at 38°"
+    b.to_angle = DEG(20)
+    assert ui_motion._beyond_limits(j, b) == ""
+    assert ui_lead_motions.test_text(sc) == "Test"
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    assert ui_lead_motions.test_text(sc) == "Test (takes the Build off)"

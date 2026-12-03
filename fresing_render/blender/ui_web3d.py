@@ -60,9 +60,10 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
             left = row.row()
             left.alignment = "RIGHT"
             left.label(text="Animation")
-            row.operator("fresing.anim_build", text="Build & play first", icon="PLAY")
+            row.operator("fresing.web3d_build", text="Build & play first", icon="PLAY")
         if built and web3d_film.camera(scene) is None:
-            wrap(col, context, "No Film button: the built animation's camera does not move.", icon="SEQUENCE")
+            wrap(col, context, "No Film button: the built animation's camera does not move. To get one, pick an animation "
+                      "whose camera moves (6 Animation), then Build & play first.", icon="SEQUENCE")
         if web3d_film.camera(scene) is not None:  # task 0252: the page's Film button and what it shows over it
             sub = col.column(align=True)
             sub.enabled = w.animation

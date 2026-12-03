@@ -163,3 +163,28 @@ def test_the_file_menu_hands_save_and_save_as_to_the_app():
     lay.separator()
     assert calls == ["wm.open_mainfile", "fresing.save", "fresing.save_as", "wm.save_as_mainfile", "-"]
     assert lay._real.operator_context == "INVOKE_AREA"
+
+
+def test_save_as_box_saves_once_into_the_picked_folder(fresh):
+    """Task 0463 (B6 row 5): the box has a folder field; Save saves there once, no second browser, no .blend1."""
+    a = fresh / "a"; b = fresh / "b"
+    a.mkdir(); b.mkdir()
+    bpy.ops.wm.save_as_mainfile(filepath=str(a / "Mill.blend"))
+    assert bpy.ops.fresing.save_as("EXEC_DEFAULT", name="Mill (1)", folder=str(b)) == {"FINISHED"}
+    assert bpy.data.filepath == str(b / "Mill (1).blend")
+    assert not list(b.glob("*.blend1")) and not list(a.glob("*.blend1"))
+
+
+def test_a_model_inside_the_app_proposes_the_users_folder_and_a_plain_name(fresh, monkeypatch):
+    """Task 0463 (B4 row 6): a STEP inside the add-on's data/ folder is not where a project goes."""
+    data = os.path.join(os.path.dirname(fresing_render.__file__), "data")
+    os.makedirs(data, exist_ok=True)
+    docs = fresh / "Documents"
+    (docs / "Fresing Render").mkdir(parents=True)
+    from fresing_render.blender import rule_sets
+    monkeypatch.setattr(rule_sets, "documents_dir", lambda: str(docs))
+    _root("Crane", os.path.join(data, "test_crane.step"), 1.0, cad_name="TEST.CRANE")
+    assert project_name.proposal() == "Test crane"
+    folder, _where = project_name.folder()
+    assert folder == str(docs / "Fresing Render")
+    assert not project_name._inside_app(str(docs))
