@@ -1,6 +1,6 @@
 # 0467 – Render this view opens a small settings window first; F12 says which settings it uses
 
-**Who:** worker · **Status:** open – can start (lead 3 Dec: 0472 merged in 0.2.326, `form_window.py` is free) · **Branch:** `task/0467-render-view-settings`
+**Who:** worker · **Status:** done – 0.2.340 · **Branch:** `task/0467-render-view-settings`
 **Started by:** lead, 3 Dec 2026 (owner 30 Nov 23:04; B4 row 8 = `tasks/0455-*.md` row 8) · **Model:** Opus · effort Medium
 **Area:** `blender/ops_render_view.py`, new `blender/render_view_settings.py` (the window's values + drawing),
 `blender/ops_main.py` (`RenderStill`: only the one start line of point 4), their tests, guide, tooltip, function list,
@@ -113,7 +113,7 @@ the F12 line), `test_form_window`, `test_compat_fields`, `test_functions`, `test
 `test_tour -k render_view`; PC-check lines `scene.render_view` + `scene.render_view_window` OK (the new one 1.5 s);
 real app `renderview` 17/17 (the Draft picture in 3.8 s).
 
-**Runs:** 2 full runs. Run 1: red – `tests/data/tour_versions.json` not recorded for the crane set (its Render this view stop changed; fixed) and the lesson test `lessoni` (below). Run 2: the same `lessoni` failure only; re-ran that one job once → green. `lessoni` passed locally alone (38/38) and in the whole scenes group (9/9 tests); on GitHub, Show me had already done step 10 ("15 pieces moved apart" before the test's Ctrl+Z), so the undo landed one step later – a timing race in `ui_test_lesson_independent.py`, not this task's code. Then the catch-up after the claim.
+**Runs:** 2 full runs. Run 1: red – `tests/data/tour_versions.json` not recorded for the crane set (its Render this view stop changed; fixed) and the lesson test `lessoni` (below). Run 2: the same `lessoni` failure only; re-ran that one job once → green. Then the claim: 0.2.337 was lost to 0447 while the re-run went (its claim took over mine), 0453 and 0475 came first; claimed 0.2.340, merged main (0447/0453/0475 brought core files → the catch-up ran **full**, run 47211979051, green, 32 min), merged main's task files once more, fast-forwarded; main run 47219524462 (docs) published https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.340 and offered it to the apps. 3 full runs + 1 re-run of one job in all. `lessoni` passed locally alone (38/38) and in the whole scenes group (9/9 tests); on GitHub, Show me had already done step 10 ("15 pieces moved apart" before the test's Ctrl+Z), so the undo landed one step later – a timing race in `ui_test_lesson_independent.py`, not this task's code. Then the catch-up after the claim.
 
 **Open points / follow-up tasks:**
 - The brief's "Normal" quality and one Size list: done as Preview and Size + Shape (above) – the lead may want other
