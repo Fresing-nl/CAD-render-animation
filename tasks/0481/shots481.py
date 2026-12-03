@@ -374,6 +374,10 @@ def _measure(which, n):
                  if "bpy/ops.py" not in k[0] and not (k[0] == "~" and "ops" in k[2]) and "disable" not in k[2])
         own = sum(v[2] for k, v in st.items() if "look481" in k[0])
         log("python", which, json.dumps(dict(py_ms=round(py / n * 1000, 2), look481_ms=round(own / n * 1000, 2))))
+        if os.environ.get("P481_PY") == "2":
+            top = sorted(st.items(), key=lambda kv: -kv[1][2])[:12]
+            log("pytop", which, json.dumps([(f"{os.path.basename(k[0])}:{k[1]}:{k[2]}", v[0] // n, round(v[2] / n * 1000, 3))
+                                            for k, v in top]))
     st = L.stats()
     mine = st.get(which, {})
     own = st["highlight_own"]["side"]

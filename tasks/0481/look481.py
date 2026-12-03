@@ -92,7 +92,13 @@ def _mod(name):
 
 def line() -> str:
     """The arrows' and lines' colour: 0477's ``line`` shade of the app colour, nudged off the marker colours."""
-    return C.safe(C.shades(S["colour"]).line)
+    got = _LINE.get(S["colour"])
+    if got is None:                     # worked out once per colour (the build: once per colour change, 0477a)
+        got = _LINE[S["colour"]] = C.safe(C.shades(S["colour"]).line)
+    return got
+
+
+_LINE: dict = {}
 
 
 def new() -> bool:
