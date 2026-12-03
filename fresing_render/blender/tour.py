@@ -7095,19 +7095,26 @@ def _check_lessons(scene):
     steps = [st for st in les.steps if st.function != "queue.still"]
     done = sum(1 for st in steps if lesson.is_done(scene, st))
     _check(done >= len(steps) - 1, f"only {done} of the crane lesson's {len(steps)} steps are in this project")
+    basics = lesson.in_chapter(lesson.BASICS)
+    _check(len(basics) == len(BASICS_LESSONS), f"the Basics chapter has {len(basics)} lessons, not {len(BASICS_LESSONS)}")
+    ws = lesson.in_chapter(lesson.WORKSPACES)
     return (f"crane lesson {len(les.steps)} steps ({done} done in this project), mill lesson "
-            f"{len(lesson.LESSONS['mill'].steps)} steps, weather lesson {len(lesson.LESSONS['weather'].steps)} steps")
+            f"{len(lesson.LESSONS['mill'].steps)} steps, weather lesson {len(lesson.LESSONS['weather'].steps)} steps, "
+            f"Basics {len(basics)} lessons, Workspaces {len(ws)} lessons")
 
 
 stop("lessons", OUT, HUB_SET, "Learn: Show me, Build it",
-     "Fresing > Learn… lists the learning sets. Crane, Milling a slot and Weather have three buttons: View opens this test "
-     "tour at the set, Show me opens a new project with the plain model and the app does each step itself – the "
+     "Fresing > Learn… starts with Basics – seven short lessons on the test crane: how the app works, move the view, "
+     "select, move and turn a model, a camera and a saved view, animate the camera, render a picture – then the sample "
+     "projects, then Workspaces (one short lesson each). Crane, Milling a slot and Weather have three buttons: View "
+     "opens this test tour at the set, Show me opens a new project with the plain model and the app does each step "
+     "itself – the "
      "button glows, a card beside the part says what happens, Next goes on (or tick Play on) – and Build it yourself "
      "lets you do each step: it goes on by itself once the project shows the step done. The other sets say 'Lesson "
      "coming'. Learn… is a window of its own: click in the main window and it stays open, drag it onto another "
      "screen, close it with Close or its X.",
      where="Fresing menu > Learn…; the Learning hub switch and the Lesson panel on the left panel",
-     since="0.2.189", changed="0.2.228", shot="Tour view", check=_check_lessons, auto=lambda ctx, scene, st: "")
+     since="0.2.189", changed="0.2.342", shot="Tour view", check=_check_lessons, auto=lambda ctx, scene, st: "")
 
 
 
@@ -7140,6 +7147,90 @@ stop("backups", OUT, "faces", "Automatic backups",
      "and one a day for 7 days.",
      where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
      since="0.2.187", changed="0.2.292", shot="Painted faces", check=_check_backups, setup=_backup_setup)
+
+# ---------------------------------------------------------------------------
+# task 0304: Basics – how the app works, the lessons of the Learn window's first chapter on one crane
+# ---------------------------------------------------------------------------
+
+BASICS_LESSONS = ("basics_app", "basics_view", "basics_select", "basics_place", "basics_camera", "basics_animate",
+                  "basics_render")
+
+
+@tour_set("basics", "Basics", "test_crane_a.step", added="0.2.342", changed="0.2.342")
+def build_basics(b: Build):
+    """Every Basics lesson's recipe on one crane (``lessons/basics.py``; View, Show me and Build it yourself make the
+    same project): the view lessons leave only their marks, the crane is selected, unlocked, moved 1 m along X, turned
+    a quarter turn and locked again, a camera and the saved scene "My view", two more cameras and the animation
+    "Camera flight" whose camera flies through them. The lessons' save and render steps are left out (View does not
+    save or render). Back in All functions at the end (the first lesson picks Essentials)."""
+    from . import animation, lesson, workspaces
+    sc = b.scene
+    for lid in BASICS_LESSONS:
+        lesson.run(sc, lid)
+    workspaces.use_all(sc)
+    _bake(sc, sc.fresing.animations[BASICS_ANIM])
+    animation.clear_keys(sc)                   # the tour's project opens unbuilt: Go builds what a stop shows
+    sc.camera = next(o for o in sc.objects if o.get("fr_camera") and o.name.startswith("3/4"))
+    _shot(b, "@basics_place")
+
+
+BASICS_ANIM = "Camera flight"                  # = lessons/basics.ANIM
+
+
+def _check_basics_place(scene):
+    from . import lesson, place
+    root = _ob(scene, "TEST.CRANE")
+    x, y, z, _rx, _ry, rz = place.numbers(scene, root, "MODEL")
+    _check(abs(x - 1000.0) < 0.5 and abs(y) < 0.5 and abs(z) < 0.5, f"the crane is {x:.0f}, {y:.0f}, {z:.0f} mm from "
+           "where it was imported, not 1000, 0, 0")
+    _check(abs(rz - 90.0) < 0.05, f"the crane is turned {rz:.1f}°, not 90°")
+    _check(place.locked(root), "the crane is not locked in place again")
+    names = [ln.id for ln in lesson.in_chapter(lesson.BASICS)]
+    _check(names == list(BASICS_LESSONS), f"the Basics chapter is {names}")
+    done = [lid for lid in BASICS_LESSONS
+            if all(lesson.is_done(scene, st) for st in lesson.LESSONS[lid].steps if st.view)]
+    _check(done == list(BASICS_LESSONS), f"only {done} of the Basics lessons are done in this project")
+    return f"moved {x:.0f} mm, turned {rz:.0f}°, locked; {len(done)} Basics lessons in the project"
+
+
+def _check_basics_flight(scene):
+    from mathutils import Vector
+
+    from . import animation
+    a = scene.fresing.animations.get(BASICS_ANIM)
+    _check(a is not None, f"no animation '{BASICS_ANIM}'")
+    fly = next((b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH"), None)
+    _check(fly is not None, "the animation has no Fly a path camera step")
+    pts = [Vector(p.co) for p in fly.path_points]
+    _check(len(pts) >= 3, f"the path has {len(pts)} points, not one per saved camera (3 or more)")
+    cams = [o for o in scene.objects if o.get("fr_camera") and not o.get("fr_anim_camera")]
+    for p in pts:
+        d = min((p - c.matrix_world.translation).length for c in cams)
+        _check(d < 0.01, f"a path point lies {d:.3f} m from every saved camera")
+    f0, f1 = animation.frame_of(a, fly.start), animation.frame_of(a, fly.start + fly.duration)
+    scene.frame_set(int(f0))
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    start = cam.matrix_world.translation.copy()
+    scene.frame_set(int(f1))
+    end = cam.matrix_world.translation.copy()
+    _check((start - pts[0]).length < 0.05, f"the flight starts {(start - pts[0]).length:.2f} m from the first camera")
+    _check((end - pts[-1]).length < 0.05, f"the flight ends {(end - pts[-1]).length:.2f} m from the last camera")
+    return f"{len(pts)} points through the saved cameras, start and end on them"
+
+
+stop("basics_place", MOTION, "basics", "Basics: the crane moved and turned",
+     "The Basics chapter of Fresing > Learn… made this project, lesson by lesson: the crane stands 1 m to the side "
+     "and turned a quarter turn (Move and turn a model: 2 Structure > Place shows X 1000 and Turn Z 90 with Model "
+     "axes) and is locked in place again. 5 Scene & Render > Saved scenes has 'My view'; Cameras has three cameras.",
+     where=places.where("FRESING_PT_place"), since="0.2.342", select=("TEST.CRANE",), check=_check_basics_place,
+     setup=_place_setup)
+stop("basics_flight", MOTION, "basics", "Basics: the camera flies a path",
+     "The animation 'Camera flight' (lesson Animate a camera) plays: the camera flies smoothly through the three "
+     "saved cameras in the order of their list – Iso front-right, 3/4 hero, high, then Front – and stops on the "
+     "front view. The crane stands still; the thin line in the view is the path (never in renders).",
+     where="6 Animation (Camera step: Fly a path > Make path from saved cameras)", since="0.2.342",
+     animation=BASICS_ANIM, play=True, check=_check_basics_flight, auto="clip")
 
 # ---------------------------------------------------------------------------
 # every machining stop: the block shows what the program does (task 0223)
