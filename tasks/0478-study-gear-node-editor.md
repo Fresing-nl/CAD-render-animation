@@ -1,6 +1,6 @@
 # 0478 – Study: the lifting-gear node maker in Blender's own node editor (0458 pick 2 D)
 
-**Who:** worker · **Status:** open – can start (brief 3 Dec 2026) · **Branch:** your own (Claude Code on the web names it)
+**Who:** worker · **Status:** running (3 Dec 2026) · **Branch:** `claude/charming-clarke-9kkdhu`
 **Started by:** lead, 3 Dec 2026 (owner 22:32: "a standard set like this but also a node set-up maker") · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0478-study-gear-node-editor.md` (this file's report), `tasks/0478/` (prototype code,
 pictures) and `tasks/0478_page/` (pictures for the owner) on your branch. No change to `fresing_render/`, `tools/`,
