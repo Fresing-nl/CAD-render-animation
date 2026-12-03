@@ -288,6 +288,7 @@ class FRESING_OT_learn_view(bpy.types.Operator):
         if not os.path.isfile(path):
             self.report({"INFO"}, "The Learning hub is made first (a few minutes): then press View again")
             return bpy.ops.fresing.tour_take("EXEC_DEFAULT")
+        ops_tour.TEST["on"] = False               # a learner's hub: no OK / Problem / marks (B3 row 8)
         first = next((st for st in tour.STOPS if st.set == self.set), None)
         if first is not None:
             ops_tour._PENDING["stop"] = first.id
@@ -296,6 +297,16 @@ class FRESING_OT_learn_view(bpy.types.Operator):
             return bpy.ops.fresing.tour_go("EXEC_DEFAULT", stop=first.id)
         bpy.ops.wm.open_mainfile(filepath=path)
         return {"FINISHED"}
+
+    def invoke(self, context, event):
+        from . import tour
+        # View opens another project: ask first (B3 row 1, lost work) – but not inside the hub itself, whose projects
+        # are the app's own and only ever change by a click on a part (B4 row 27, the same rule as tour_open)
+        if bpy.data.is_dirty and not tour.is_tour(context.scene):
+            return context.window_manager.invoke_confirm(
+                self, event, title="Open the sample project?", confirm_text="View",
+                message="This project has changes that are not saved: they are lost. Save it first to keep them.")
+        return self.execute(context)
 
 
 class FRESING_OT_learn_project(bpy.types.Operator):

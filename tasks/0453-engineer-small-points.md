@@ -116,14 +116,21 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet · 2 Dec 2026
 
 **What changed:**
+- row 13: fixed – `tracks.wheel_round` (`core/paths.is_round`); Add track refuses a part that is not round all the way, with a plain reason (belt frame / track frame refused, sprockets, pulleys, rollers accepted).
+- row 14: fixed – a new track motor step starts with the other Run motor steps of the animation (first one: at the end).
+- row 9: fixed – `core/workspaces.OPENS_AT`; switching to Welding opens 3 Looks at Welds.
+- row 12: fixed (cause read from the picture, not reproduced in a render) – weld symbol glyphs (○ ◸ ◺) are measured as wide letters (`callouts.wide_glyphs`, `_measure_one`), so the box placed inside the picture is as wide as it is drawn.
+- row 10: fixed – Add section is a click picker (clicks in the view, Enter, Esc); `parts=` for scripts; the old selection path still runs from scripts.
+- row 21: fixed – in Full access the G hint names "2 Structure > Locked in place".
+- Guide lines (tracks, Welding, Add section), panel text.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (name the machine and the model): web machine, 4 cores, no graphics card. `tests/test_engineer_small_points.py` (6 tests, all fail on today's `main`, pass here); area tests (tracks, way covers, place, workspaces, weld symbols, functions, places, video labels): 166 passed. Real-app tests not run locally.
 
-**Runs:**
+**Runs:** lane run 46901696362 green; `[full run]` 46933241273 green; second full run 47148414501 (0.2.334) green; my first fast-forward was refused because `main` had moved (I unclaimed too early – my mistake – and task 0462 took 0.2.334); after waiting for the claim again: renumbered to **0.2.338**, merged `main`, catch-up/full run on 77778758 green (46.8 min, 30 jobs), fast-forwarded `main` to 77778758. 4 full-size runs in all: 1 real, 2 for version clashes, 1 for the claim wait.
 
-**Owner's check:**
+**Owner's check:** 1) Add track: click a pulley's centre hole – it says the plate behind is not round. 2) Two tracks, Add a Run motor step on each – both start together. 3) Workspace Welding – Welds is open at once. 4) Weld with symbols, Show in renders, picture near the edge – the whole box is in the picture. 5) Way covers: press Add section, click the parts, Enter.
 
-**Open points:**
+**Open points:** version, function-list `changed=` stamps, CHANGELOG and tour/PC-check stamps are taken with the claim; no tour stop / PC-check line added (small changes of existing functions).

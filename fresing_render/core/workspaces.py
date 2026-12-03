@@ -91,6 +91,8 @@ ICONS = {"essentials": "FILE_NEW", "all": "PRESET", "cnc": "MOD_SCREW", "offshor
          "client": "LOCKED", "education": "HELP", "lifting": "EMPTY_SINGLE_ARROW", "sales": "FUND",
          "quick": "RENDER_STILL", "animator": "RENDER_ANIMATION", "reviewer": "HIDE_OFF", "welding": "LIGHT_SUN",
          "builder": "TOOL_SETTINGS", "video": "SEQUENCE", "houses": "HOME", "full": "UNLOCKED"}
+# task 0453 (B3 row 9): the panel a built-in workspace opens when it is switched to – Welds sit deep in 3 Looks
+OPENS_AT = {"welding": "FRESING_PT_welds"}
 OWN_ICON = "USER"
 PROFILE_KEYS = ("favourites", "usage", "hidden")     # task 0181: what a profile adds to an own-workspace file
 
