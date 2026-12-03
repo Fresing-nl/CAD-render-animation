@@ -5,6 +5,25 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.335 – 3 Dec 2026 – The Learning hub's crane is a clean project to show customers (task 0450)
+
+- **Empty render queue:** the crane opens with nothing waiting in 7 Render queue. The "Render queue" and "Start later"
+  stops of the test tour add their picture and video when you press Go.
+- **No folder of someone else:** no learning project stores an output folder any more. Pictures, videos and the 3D
+  page go to "Renders" next to the saved project. The 3D page's Export… warns before it overwrites a file.
+- **Plain view names:** the crane's cameras are "Three-quarter view", "Exploded", "Soft background" and "Upright".
+- **No placeholder address:** the crane's brand kit has an empty Contact, so the video's end card shows none.
+- **Save As keeps the hub working:** a learning project saved somewhere else (Documents, the desktop) no longer makes
+  that folder the tour folder; it uses the standard Learning hub folder.
+
+## 0.2.334 – 3 Dec 2026 – CNC: Check keeps your built animation, clearer panel words (task 0462)
+
+- **Check no longer takes your animation away.** The tool-changer Check and the rotary-axes Check used to remove the
+  built animation. They now build it again when they are done (also when you stop them with Esc) and say so.
+- **Clearer words in the CNC panels:** the Program details window and the Coolant lines wrap instead of ending in "…";
+  with Flood or Mist chosen and Coolant still off, the toolpath panel says where to switch it on; "Show its step" also
+  opens 6 Animation; the toolpath result shows the step's own move count; the Air line says "M7 = mist (air with drops)".
+
 ## 0.2.333 – 3 Dec 2026 – Speed options for very large models (task 0341)
 
 - **One object per sub-assembly** (Import settings > More options, off unless you tick it): every sub-assembly at the

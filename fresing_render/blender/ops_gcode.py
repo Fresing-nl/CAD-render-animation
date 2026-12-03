@@ -8,6 +8,7 @@ from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 from ..core.words import plural
 from . import animation, build, gcode, hover
 from .ops_machining import clicked_part
+from .ui import hint, wrap
 
 
 class _CncOp:
@@ -520,32 +521,34 @@ class FRESING_OT_gcode_report(_CncOp, bpy.types.Operator):
         col.label(text="Not shown:" if probs else "Everything in the program is shown",
                   icon="ERROR" if probs else "CHECKMARK")
         for p in probs[:20]:
-            col.label(text="   " + p)
+            wrap(col, context, p, inset=24)
         if len(probs) > 20:
             col.label(text=f"   … and {len(probs) - 20} more")
         if info.get("air"):
             col.separator()
             c = gcode.settings(context.scene)
-            col.label(text=f"{info['air']} (air codes M{c.air_on_code} / M{c.air_off_code}"
-                           f"{', always while the spindle turns' if c.air_always else ''})", icon="FORCE_WIND")
+            wrap(col, context, f"{info['air']} (air codes M{c.air_on_code} / M{c.air_off_code}"
+                               f"{', always while the spindle turns' if c.air_always else ''})", icon="FORCE_WIND")
+            if c.air_on_code == 7:             # task 0462 row 14: why the air comes from M7
+                hint(col, context, "M7 = mist (air with drops)", inset=24)
         tc = info.get("tool_changes", [])
         if tc:
             col.separator()
             col.label(text="Tool changes:", icon="TOOL_SETTINGS")
             for n in tc[:8]:
-                col.label(text="   " + n)
+                wrap(col, context, n, inset=24)
         notes = info.get("notes", [])
         if notes:
             col.separator()
             col.label(text="Notes:", icon="INFO")
             for n in notes[:10]:
-                col.label(text="   " + n)
+                wrap(col, context, n, inset=24)
         tools = info.get("tool_info", {})
         if tools:
             col.separator()
             col.label(text="Tools:", icon="TOOL_SETTINGS")
             for n in sorted(tools):
-                col.label(text=f"   T{n}: {tools[n]}")
+                wrap(col, context, f"T{n}: {tools[n]}", inset=24)
 
     def execute(self, context):
         return {"FINISHED"}
@@ -908,7 +911,12 @@ class FRESING_OT_cnc_rotary_check(_CncOp, bpy.types.Operator):
     def _finish(self, context):
         context.window_manager.event_timer_remove(self.timer)
         self._pose(context, self.keep)
-        return self._report(context)
+        from . import rotary
+        back = rotary.rebuild_after_check(context.scene)
+        out = self._report(context)
+        if back:
+            self.report({"INFO"}, f"Check took off the built animation; '{back}' is built again.")
+        return out
 
 CLASSES = (FRESING_OT_cnc_rotary_check, FRESING_OT_cnc_air_nozzle, FRESING_OT_cnc_air_click, FRESING_OT_cnc_air_aim, FRESING_OT_cnc_find_axes, FRESING_OT_cnc_use_tool, FRESING_OT_cnc_use_workpiece, FRESING_OT_cnc_zero_click,
            FRESING_OT_cnc_home, FRESING_OT_cnc_tool_add, FRESING_OT_cnc_tool_add_missing, FRESING_OT_cnc_tool_remove,
