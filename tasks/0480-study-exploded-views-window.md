@@ -1,6 +1,6 @@
 # 0480 – Study: the exploded views window + 0305's animation panel again on today's app (owner 3 Dec)
 
-**Who:** worker · **Status:** open – can start (3 Dec 2026) · **Branch:** your own
+**Who:** worker · **Status:** running (3 Dec 2026) · **Branch:** `claude/amazing-curie-7oqfus`
 **Started by:** lead, 3 Dec 2026 (owner 22:52 + 23:0x: "a new study for the exploded view that takes all the new changes
 of the app into account, and the new idea") · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0480-study-exploded-views-window.md` (this file's report), `tasks/0480/` (prototype
