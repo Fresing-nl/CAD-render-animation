@@ -547,7 +547,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.307")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.335")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6327,11 +6327,11 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
      "while you keep working; the finished files open from the list.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.325")
+     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.335")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
      "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. The app must stay open for a delayed start.",
-     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.325")
+     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.335")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
