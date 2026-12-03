@@ -373,7 +373,8 @@ class Spec:
     ``current`` (m/s, degrees from +x it flows towards); ``chop`` 0 … 1 = the share of the largest crest push that
     never folds; ``height_scale`` a look (every drawn height x this; the numbers shown stay the real ones); ``ripples``
     and ``foam`` the shader's small ripples and white caps x this; ``wind_bft`` the wind the sea came from (the white
-    caps, the spray; None = worked out from Hs); ``rogue`` stays None (one bigger wave: task 0406). Hs past
+    caps, the spray; None = worked out from Hs); ``rogue`` stays None (one bigger wave: task 0406); ``colours`` the
+    water's deep and crest colours of an ocean type (task 0402, ``core/sea_types.py``; None = the North Sea's). Hs past
     ``HS_MAX`` or a period outside ``TP_RANGE`` is brought into range (``warnings`` says so); a steep Hs / Tp is
     kept and warned about."""
     hs: float = 1.0
@@ -391,6 +392,8 @@ class Spec:
     foam: float = 1.0
     wind_bft: float | None = None
     rogue: tuple | None = None
+    colours: tuple | None = None               # task 0402: ((deep r, g, b), (scatter r, g, b)) of an ocean type; None =
+    #                                            DEEP / SCATTER (the North Sea)
 
     def __post_init__(self):
         put = object.__setattr__

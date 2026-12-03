@@ -75,6 +75,8 @@ KINDS = (
     Kind("workspaces", "Workspaces", "Workspaces", "Your own workspaces (Workspace at the top)"),
     Kind("brand_kits", "Brand kits", "Brand kits", "6 Animation > Finishing > Brand kit"),
     Kind("lifting", "Lifting equipment", "Lifting equipment", "8 Lifting plan: cranes, slings, mats you made"),
+    Kind("sea_presets", "Sea presets", "Sea presets",
+         "5 Scene & Render > Background & surroundings > Sea: seas you saved (task 0402)"),
 )
 KIND_KEYS = tuple(k.key for k in KINDS)
 BY_KEY = {k.key: k for k in KINDS}
@@ -610,6 +612,20 @@ def migrate(state: dict, library_path: str, documents: str, has_setups: bool) ->
         if has_setups:
             state["note_off"] = True
     state["migrated"] = True
+    return make
+
+
+def add_new_kinds(state: dict, documents: str) -> list:
+    """A kind that came after the migration (task 0402: Sea presets) gets its ready-made Mine folder once – only when
+    the kind has no list yet (a user who removed every folder of it keeps it that way). Returns the folders to make."""
+    if not state.get("migrated"):
+        return []
+    make = []
+    for k in KINDS:
+        if k.key not in state["mine"]:
+            p = os.path.join(ready_root(documents), k.sub)
+            _add_mine(state, k.key, p, on=True, ready=True)
+            make.append(p)
     return make
 
 

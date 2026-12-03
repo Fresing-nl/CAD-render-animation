@@ -1148,20 +1148,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             if not s.hdri_path:
                 wrap(layout, context, "Pick a 360° photo with the library button next to 'Photo'.", icon="INFO")
                 layout.operator("wm.url_open", text="How to get free 360° photos", icon="URL").url = PHOTOS_URL
-        if offshore:
-            col.prop(s, "sea_state", text="Sea")              # a drop-down: "From the wind" was cut off as a button
-            from .ops_scene import draw_start_scene         # Build puts the start scene's sea back (task 0160)
-            draw_start_scene(col, context, ["sea_state", "water_level"])
-            if bg == "SEA":
-                col.prop(s, "water_level", text="Water level")
-                col.prop(s, "sea_depth", text="Water depth")
-                col.prop(s, "sea_clarity", text="Water clarity")
-                col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
-                if s.sea_cutaway and _shows(context, "scene.sea_ground"):
-                    col.prop(s, "sea_cut_ground", text="Show the ground in the cut-away")
-            row = col.row(heading="Waves")
-            row.prop(s, "sea_foam", text="Foam")
-            row.prop(s, "sea_moving", text="Moving")
+        if offshore:                                      # task 0402: Ocean type, Simple, More, presets
+            from . import ui_sea
+            ui_sea.draw(layout, col, context, s, bg)
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)

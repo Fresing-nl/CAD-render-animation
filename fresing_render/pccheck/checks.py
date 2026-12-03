@@ -4094,6 +4094,54 @@ def scene_sea_spec(ctx):
             f"within {worst * 1000:.2f} mm of its numbers; {spec_ms:.1f} ms a frame (Calm {calm:.1f})")
 
 
+@line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.335",
+      what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
+           "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
+           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+def scene_ocean_types(ctx):
+    import json as _json
+    import time as _time
+
+    from ..blender import sea_settings, surroundings, world
+    from ..core import sea as sea_core
+    from ..core import sea_types as T
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state = "SEA", "SIMPLE", "CALM"
+    world.apply(scene, s)
+    _update()
+
+    def water():
+        ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(ob is not None and ob.data.materials, "the sea was not built")
+        return ob.data.materials[0]
+
+    old = water()["fr_waves"]
+    worst, times = 0.0, []
+    for tid in T.ORDER:
+        t0 = _time.perf_counter()
+        sea_settings.apply_type(scene, tid)
+        times.append(_time.perf_counter() - t0)
+        mat = water()
+        spec = sea_settings.spec(scene)
+        _check(spec is not None and sea_settings.title(scene) == T.TYPES[tid].title, f"{tid}: the type was not picked")
+        rows = [tuple(r) for r in _json.loads(mat["fr_waves"])]
+        _check(len(rows) == sea_core.N_SPEC, f"{T.TYPES[tid].title}: {len(rows)} waves drawn, not {sea_core.N_SPEC}")
+        m = sea_core.measure(sea_core.as_drawn(rows, current=sea_core.current_vector(spec)), points=8, seconds=900)
+        hs, tp = sea_core.hs_total(spec), sea_core.peak_period(spec)
+        e = max(abs(m["hs"] / hs - 1.0), abs(m["tp"] / tp - 1.0))
+        _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
+                         f"{hs:.2f} m / {tp:.1f} s")
+        worst = max(worst, e)
+    sea_settings.apply_type(scene, T.CUSTOM)
+    _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
+    ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
+    ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
+    return (f"11 types made, Hs / Tp back within {worst * 100:.1f} %; a switch {sorted(times)[len(times) // 2]:.1f} s "
+            f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
+
+
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
       what="The crane on the open sea with a bright red pile that goes 30 m into the ground; the cut-away box round the "
            "pile also cuts the seabed: the soil section shows (layers) and the pile is seen down into it, rendered "
