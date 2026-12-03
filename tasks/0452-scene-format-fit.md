@@ -1,6 +1,6 @@
 # 0452 – Pictures keep the model in view: format change, mist, saved scenes
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0452-scene-format-fit`
+**Who:** worker · **Status:** done – released as 0.2.330 (3 Dec) · was: open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0452-scene-format-fit`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G4 (row 9 goes to 0362); + wave 2: B4 row 19; B6 rows 2, 15) · **Model:** Opus · effort Medium
 **Area:** `blender/cameras.py` (fit after a format / orientation change), `blender/states.py` (`OUTPUT_KEYS` ~278, the Use box), `blender/weather.py` (Sea mist preset, the "Visibility 1.5e+04" words), their tests; `blender/ops_scene.py`, `blender/ui_weather.py`.
 **Not:** `surroundings.py` (the Sea chain 0397 → 0401 …; the Person prop's place is 0362's row), `render.py` (0444).
@@ -154,14 +154,22 @@ pushing while you hold it.
   stops start_scene / wx_mist / wx_heat say the new names (weather set re-recorded).
 
 **Tested and measured** (4-core web machine, test crane): `tests/test_scene_format_fit.py` – 13 tests, all failed on
-`main`'s code (12; the custom-size one came later) and pass here: social story, close-up / saved scene, custom size
+`main`'s code (12; the custom-size one came later –
+it fails without this task's second fix) and pass here: social story, close-up / saved scene, custom size
 typed in two steps, mist far / near camera, plain visibility words, Use words, Build names background + light, Save
 into start scene keeps them, one name per preset, the picture is a button, overlaps, singular. Also green locally:
 test_weather*.py (round2 adjusted: no SHORT any more), test_sea_after_build, test_fixes_0120, test_vessel_work,
 test_studio_cameras, test_outputs_format, test_render_view, test_functions, test_user_guide, test_places,
 test_tour_versions (300+ tests).
 
-**Runs:** (filled in below)
+**Runs:** 4 test runs of the branch. (1) `[full run]` 46904825697: 2 real faults – the new camera key
+`fr_fitted_at` had no line in `tests/data/compat/fields.json`, and the placeholder version 0.2.325 was newer than the
+branch's (`test_pccheck`); cancelled by the fix push. (2) The fix push's run looked missing for 45 min (GitHub's run
+list lagged), so I started one by hand (46935318067) – that cancelled the push run: one run wasted. It found the
+lessons test that read the removed `SHORT` table; also a real-app control timing (Blender's own render stop 3.47 s > 3 s
+on a slow runner, not this change). (3) `[full run]` 46945715949: green. (4) After the claim (0.2.330): 46992983766,
+mode full (main brought shared core files); one flake (`test_lifting_drawing_independent` PDF read: "truncated
+stream", passes locally) – re-ran the failed job: green. Fast-forward of main to ed96ae7.
 
 **Owner's check:** on your PC, demo project > 5 Scene & Render > Image size > Format = Social story 9:16: the whole
 ship stays in the view's camera frame. Weather & time > Sea mist with the camera "Park overview": the Visibility line
