@@ -129,7 +129,7 @@ pushing while you hold it.
 
 **Tested and measured** (name the machine and the model): web machine, 4 cores, no graphics card. `tests/test_engineer_small_points.py` (6 tests, all fail on today's `main`, pass here); area tests (tracks, way covers, place, workspaces, weld symbols, functions, places, video labels): 166 passed. Real-app tests not run locally.
 
-**Runs:** lane run 46901696362 green; `[full run]` 46933241273 (see below).
+**Runs:** lane run 46901696362 green; `[full run]` 46933241273 green; second full run 47148414501 (0.2.334) green; my first fast-forward was refused because `main` had moved (I unclaimed too early – my mistake – and task 0462 took 0.2.334); after waiting for the claim again: renumbered to **0.2.338**, merged `main`, catch-up/full run on 77778758 green (46.8 min, 30 jobs), fast-forwarded `main` to 77778758. 4 full-size runs in all: 1 real, 2 for version clashes, 1 for the claim wait.
 
 **Owner's check:** 1) Add track: click a pulley's centre hole – it says the plate behind is not round. 2) Two tracks, Add a Run motor step on each – both start together. 3) Workspace Welding – Welds is open at once. 4) Weld with symbols, Show in renders, picture near the edge – the whole box is in the picture. 5) Way covers: press Add section, click the parts, Enter.
 
