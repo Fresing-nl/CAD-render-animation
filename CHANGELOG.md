@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
+
+- Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing
+  changes on screen yet. Behind it: a set of slings, shackles, a spreader or a chain hoist is now one drawing of linked
+  items; the app rates it by the usual tables (2 legs ×1.4 up to 45°, 4 legs ×2.1, nothing above 60°) and says which
+  item limits it, finds the smallest shackle that fits a padeye, and checks chain and lever hoists. The lifting
+  equipment files gain the new kinds (format 1.1); files of before read as they did.
+
 ## 0.2.341 – 3 Dec 2026 – A model update keeps the parts that did not change (task 0345)
 
 - **Parts that did not change stay as they are:** a model update now keeps every unchanged part in the project and only
