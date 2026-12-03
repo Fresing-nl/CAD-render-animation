@@ -1092,8 +1092,8 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
     big(layout, "fresing.product_video", "Make a product video", "FILE_MOVIE")
     a = product_video.find_animation(scene)
     if a is not None:
-        wrap(layout, context, f"'{a.name}' is {animation.length_seconds(a):.0f} s long without "
-                              "the cards. Then Render animation (Make, top right).",
+        wrap(layout, context, f"'{a.name}' is {product_video.length_text(a)}. Then Render animation "
+                              "(Make, top right).",
              icon="INFO", inset=12)
 
 

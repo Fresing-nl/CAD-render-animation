@@ -31,12 +31,11 @@ def seconds_left(done: int, total: int, elapsed: float, expected_total: float) -
 
 
 def settle(new: float, previous: float | None) -> float:
-    """The number to show: in steps of ``STEP``, falling freely but rising by at most one step at a time, so the
-    line never jumps up and down."""
+    """The number to show: in steps of ``STEP`` and only ever going down (B1 row 11: "about 1 min left" grew to 2)."""
     new = STEP * -(-max(new, 0.0) // STEP)                 # round up to a step
-    if previous is None or new <= previous:
+    if previous is None:
         return new
-    return min(new, previous + STEP)
+    return min(new, previous)
 
 
 def left_text(seconds: float) -> str:

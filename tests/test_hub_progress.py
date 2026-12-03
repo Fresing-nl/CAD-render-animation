@@ -15,10 +15,10 @@ def test_time_left_from_the_time_per_project():
     assert hp.seconds_left(0, 20, 900.0, 600.0) == 0.0
 
 
-def test_shown_time_moves_in_steps_and_never_jumps_up():
+def test_shown_time_moves_in_steps_and_never_goes_up():
     assert hp.settle(100.0, None) == 120.0
     assert hp.settle(100.0, 150.0) == 120.0                    # falls freely
-    assert hp.settle(400.0, 120.0) == 150.0                    # rises by one step only
+    assert hp.settle(400.0, 120.0) == 120.0                    # task 0447: never rises (it grew from 1 to 2 min)
     assert hp.settle(0.0, 60.0) == 0.0
 
 
