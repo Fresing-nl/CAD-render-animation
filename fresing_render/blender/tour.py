@@ -547,7 +547,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.335")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.340")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6695,17 +6695,23 @@ def _check_render_view(scene):
         ops_render_view.undo(scene, state)
     _check((scene.camera, len(bpy.data.objects), len(bpy.data.cameras)) == before,
            "Render this view left a camera behind or changed the active camera")
-    return f"lens {lens:.1f} mm, nothing left behind"
+    from . import render_view_settings as rvs        # task 0467: its window starts from the Picture's settings
+    first = rvs.last_choice(scene)
+    _check(first["quality"] == scene.fresing.quality and first["file_type"] == scene.fresing.out_file_type,
+           f"the settings window does not start from the Picture's settings: {first}")
+    return f"lens {lens:.1f} mm, nothing left behind; window starts at {first['quality']}"
 
 
 stop("render_view", OUT, HUB_SET, "Render this view",
      "Under the Make row: Render this view. Turn and zoom the 3D view to any angle you like (no camera needed) and "
-     "click it: the render window shows exactly what the view showed, at the Picture's size and quality (its shape "
-     "fitted round the view, nothing of the view cut off), and the picture is saved as <project>_View_<date>_<time>. "
-     "The active camera in 5 Scene & Render is the same as before and no new camera is in the list. In camera view "
-     "(Numpad 0) it renders that camera.",
+     "click it: a small window 'Render this view' opens with Quality, Size, Shape, Light, Denoise, File and Save to – "
+     "the first time with your Picture's settings. Pick Draft and click Render: the render window shows exactly what "
+     "the view showed (Shape 'Same shape as the view'), and the picture is saved as <project>_View_<date>_<time>. "
+     "Click Render this view again: the window shows Draft (the last choice is kept). Make > Picture still shows its "
+     "own size and quality, the active camera in 5 Scene & Render is the same as before and no new camera is in the "
+     "list. Shift-click renders at once. In camera view (Numpad 0) it renders that camera.",
      where="Make, at the top of the Fresing panel (under the icons); Make in the 3D view's header", since="0.2.223",
-     shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
+     changed="0.2.340", shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
 
 stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "

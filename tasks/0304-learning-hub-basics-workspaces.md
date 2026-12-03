@@ -1,36 +1,91 @@
-# 0304 – Learning hub round 2: a Basics chapter (view, select, move and place, cameras), one chapter per workspace, the owner's example models
+# 0304 – Learning hub round 2: a Basics chapter, one short lesson per workspace, the owner's example models
 
-**Who:** worker · **Status:** waits – after 0292 (Place) and 0294 (workspaces) · **Branch:** `task/0304-hub-basics`
+**Who:** worker · **Status:** open – can start; **`tour.py` only after 0467 has merged** (update your branch to `main`
+first) · **Branch:** `task/0304-hub-basics`
 **Started by:** lead, 23 Nov 2026 (owner's list, 23 Nov 19:39: "Tutorial / learnhub improvements and additions, like
 moving and placing an object, not purely the functions. How to move the user's perspective. How to place camera views
 and animate them. Let the user know how the app works." – "The different learnhub tutorials teach the user to use the
 different workspaces." – "I have a few 3D models that can be added, to be used for the learnhub or just for examples.";
-owner's click box 23 Nov: the models are his own and may be public) · **Model:** Opus · effort Medium
-**Area:** Learning lane – `blender/lessons/` (new lesson modules), `blender/tour.py` (new sets / stops, additively),
-`blender/lesson.py` only if a step kind is missing (e.g. a check on the view), the hub's chapters (`ui_tour.py`), new
-test-model files for the owner's models (`tests/data/` + `fresing_render/data/` copies); guide, tour versions, CHANGELOG.
-**Not:** the hub's panels and progress window (0275, 0281 done), workspaces themselves (0294).
+owner's click box 23 Nov: the models are his own and may be public). **Brief rewritten 3 Dec 23:4x** on today's hub
+(owner 23:4x: "0304 fresh brief") – the 23 Nov brief was written before 0434, 0447 and 0450 rebuilt it ·
+**Model:** Opus · effort Medium
+**Area:** Learning lane – `blender/lessons/` (new modules, e.g. `basics.py`, `workspaces.py`), `blender/lesson.py`
+(only if a step kind is missing, e.g. a check that the view moved), `blender/ui_tour.py` / `ops_learning.py` (the
+Learn window's chapter list – additively), `blender/hub_progress.py` (if the counts need the new chapter),
+`blender/tour.py` (new sets / stops, additively, after 0467), new learning-model files for the owner's models
+(`tests/data/` + `fresing_render/data/` copies); guide, tour versions, function entries `lesson=`, CHANGELOG.
+**Not:** the hub's progress line and View / Show me / Build it yourself flow (0447, merged – reuse it), the workspaces
+themselves (`core/workspaces.py`), the side panel's look (0481's study), the exploded views (0480's study), lessons for
+the sets in 0457's **P2** (tool change, toolpath, double-arm, cable, drum, sea cable – the owner has not picked yet), the
+**Education workspace's behaviour** (0457's **P1** – not picked yet).
 
-## What to do
+## Why
 
-1. **Basics** – the first chapter of the hub: how the app works (the two panels, sections 1–8, workspaces, Make, saving
-   and backups); move the view (orbit, pan, zoom with mouse and touchpad, numpad views, frame the selection); select
-   parts and subassemblies; move and turn a part or a model (0292); place a camera and save a view; animate a camera
-   (camera path, ride along, turntable); render a picture. Each a Show me / Build it yourself lesson (CLAUDE.md 6,
-   lesson step rule) with `done` checks – view moves checked by the view's change.
-2. **A chapter per workspace** (Essentials, Sales, Quick render, Animator, Reviewer, CNC & machining, Offshore, Product
-   design, Lifting plans): a short lesson on what that workspace is for, on the fitting learning set.
-3. **The owner's example models:** he attaches them in this session. Before adding one, ask him per file that it holds
-   nothing of the Fresing 400 and nothing of an employer or client (CLAUDE.md 6), check sizes and real scale; then add
-   them as learning sets or examples (Test models lane rules: maker or file, both copies, `THIRD-PARTY-NOTICES.md`
-   not needed for his own – say © Fresing).
+Today's hub teaches **functions** on the learning sets (lessons for the crane, the mill, the weather). The owner wants it
+to teach **how the app works**: moving the view, selecting, moving and placing, cameras – and what each workspace is
+for. 0447 (0.2.337) settled how a lesson opens, asks and shows progress; this task fills it.
+
+## Read first
+
+`tasks/0447-hub-view-asks.md` (what the hub is now), `tasks/0434-*.md` and `tasks/0450-*.md` (the learning sets'
+framing), CLAUDE.md section 6 (the lesson step rule), `blender/lessons/crane.py` (how a lesson is written),
+`core/workspaces.py` `BUILTIN` (15 workspaces today: Essentials, All functions, CNC & machining, Offshore & cable laying,
+Product design & R&D, Client view, Education & training, Lifting plans, Sales, Quick render, Animator, Reviewer,
+Welding, Machine builder, Video producer), the B-block reports' hub rows (0439–0441, 0455–0457: search "hub",
+"lesson", "Learn").
+
+## Do
+
+1. **Basics** – the first chapter of the Learn window: how the app works (the two panels, sections 1–8, workspaces,
+   Make, saving and backups); move the view (orbit, pan, zoom with mouse and touchpad, numpad views, frame the
+   selection); select parts and sub-assemblies; move and turn a part or a model (Place, 0292); place a camera and save a
+   view; animate a camera (camera path, ride along, turntable); render a picture (Render this view – after 0467 its
+   settings window). Each a **Show me / Build it yourself** lesson with `done` checks – a view move checked by the
+   view's change, not by a key press.
+2. **One short lesson per workspace** (not All functions, not Client view): what it is for, what it shows, on the
+   fitting learning set. The lesson switches the workspace and back at its end.
+3. **The owner's example models:** he attaches them in this session (ask him in one "WAITING FOR YOU:" line once 1–2
+   are done; go on with the rest while you wait). Before adding one, ask per file that it holds nothing of the Fresing
+   400 and nothing of an employer or client (CLAUDE.md section 6); check size and real scale; add them as learning sets
+   or examples (Test models lane rules: both copies; © Fresing). No answer within the session → an open point, the
+   rest merges.
+4. **Words:** plain, short, for a CAD engineer new to rendering and for a salesman; every step says what to look at.
 
 ## Done when
 
 - [ ] Lessons pass View / Show me / Build it yourself (`tests/test_lessons.py`); tour versions recorded; every new
-      stop's check
-- [ ] Guide (Learning hub) + pictures; function entries `lesson=`; full suite + GitHub run green; report; merged,
-      version, release
+      stop's check; one real-app run of the Basics chapter
+- [ ] Guide (Learning hub) + pictures; function entries `lesson=`; tests of your area locally; lane runs while building;
+      **one `[full run]`** green; version claim; merged; released (CLAUDE.md section 2); report with an **"Owner's
+      check"** line (Help > Learn…: Basics first, one lesson start to end)
+
+**Running beside it now (lead 3 Dec 23:4x – one owner per file; replaces any older block in this file; check
+`git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
+- merging (claim 0.2.340): **0467** `blender/ops_render_view.py`, `render_view_settings.py`, `form_window.py`,
+  `ops_main.py`, `tour.py`, `core/view_render.py`, `tools/ci_real_app.py`, `ui_test_render_stop.py`,
+  `ui_test_render_view_window.py`
+- green, claims next: **0345** `blender/build.py`, `reimport.py`, `decals.py`, `lifting.py`, `lifting_rig.py`,
+  `place.py`, `weld_cad.py`, `tools/update_timing.py` · then **0385** `.github/workflows/assets-release.yml`
+- waits for the owner's OK on pictures: **0287** `blender/ui_material_picker.py`, `core/cad_materials.py`, `chips.py`,
+  `colour_words.py`, `machining.py`, `materials_lib.py`, `part_types.py`, `part_types_data.py`, `rules.py`,
+  `data/look_costs.json`, `data/material_pictures/`, `tools/plate_pictures.py` · **0402** `core/sea.py`, `sea_types.py`,
+  `core/locations.py`, `blender/surroundings.py`, `sea_settings.py`, `ops_sea.py`, `ui_sea.py`, `ui.py` (the sea rows),
+  `ui_vessel_motion.py`, `blender/locations.py`, `tools/sea_types_pictures.py`, `ui_test_sea.py`
+- running: **0479** new `core/lifting_gear.py`, `lifting_hang.py`, `lifting_hoist.py`, `lifting_library.py`,
+  `lifting_set.py`, `lifting_shapes.py`, `lifting_snap.py` · studies **0480**, **0481** (findings only, no shared file)
+- briefed, waiting: **0360** (after 0287 and 0350b) `blender/materials.py`, `finishes.py`, `material_pictures.py`,
+  `ui_material_picker.py`, `data/look_costs.json`
+- this wave: **0350b** `blender/build.py` (after 0345), `logic.py`, `materials.py` (the LOOK_VERSION < 4 branch only),
+  `rule_sets.py`, `handlers.py` (`_upgrade_steps`), `gcode.py` (`upgrade_runup`) · **0482** `blender/ui.py` (the 1 Import
+  and 2 Structure headers only), `ui_motion.py` (the "Explodes:" line only), `ui_top.py`, `workspaces.py`,
+  `house_import.py`, new `blender/panel_cache.py` · **0362** `blender/props_scale.py`, `people.py`, `person_rig.py`,
+  `surroundings.py` (after 0402 has merged; its props / materials parts only) · **0304** `blender/lessons/`,
+  `lesson.py`, `ui_tour.py`, `hub_progress.py`, `tour.py` (after 0467 has merged; additively) · **0487** (after 0385)
+  `tests/test_update_reuse.py`, `tools/ui_test_material_picker.py`, `tools/ui_test_render_stop.py` (after 0467) ·
+  **0483–0486** findings only, no shared file
+- Shared files only additively, each in its own spot: `props.py`, `core/functions.py`, `pccheck/checks.py`,
+  `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`, `CLAUDE.md`, the version files at merge time.
+  `tools/ci_check_pccheck.py` `MIN_LINES_FULL`: if another task raised it first, add one more.
 
 ---
 
@@ -42,6 +97,8 @@ test-model files for the owner's models (`tests/data/` + `fresing_render/data/` 
 
 **Tested and measured** (name the machine and the model):
 
+**Runs:**
+
 **Open points / follow-up tasks:**
 
-**Owner's check on your PC:**
+**Owner's check:**

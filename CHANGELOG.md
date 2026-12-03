@@ -5,6 +5,38 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.341 – 3 Dec 2026 – A model update keeps the parts that did not change (task 0345)
+
+- **Parts that did not change stay as they are:** a model update now keeps every unchanged part in the project and only
+  sets its place from the new file; it makes only the new and changed parts and deletes only the missing ones. Your work
+  on a kept part (joints, looks, painted faces, logos, welds, places, lead motions) simply stays where it is. On a big
+  model with a few changed parts the update is much quicker – measured on the 4-core test machine: the 11,228-part
+  stress model with 103 changed parts 74 s → 17 s, memory peak 1.54 → 1.24 GB.
+- **No more ".001":** after an update the parts and their meshes keep their names. Copies of a standard part keep the
+  CAD name in front: "ISO 4762 M24 x 60 - 12.9.001", no longer "ISO 4762 M24 x 60 - 12.001" (also in a fresh import).
+- **An update that fails half-way** still puts the project back exactly as it was.
+- **PC check:** a new line "Model update keeps the parts that did not change" (with the update time) – please send it
+  after this update.
+
+## 0.2.340 – 3 Dec 2026 – Render this view asks first; Render image says which settings it uses (task 0467)
+
+- **Render this view** opens a small window first: Quality, Size (as the Picture, or HD / 4K …), Shape (the view's or
+  the Picture's), Light, Denoise, File and Save to. Render (or Return) renders exactly what the 3D view shows with
+  them. Your Picture settings are not changed, and the scene's light is put back afterwards.
+- The window remembers your last choice in the project. **Shift-click** Render this view renders at once with it.
+- **Render image**, **F12** and Make > Picture now say at the bottom which settings they use, e.g. "Picture settings:
+  1920 × 1080, Final – change them under Make > Picture".
+
+## 0.2.339 – 3 Dec 2026 – The highlight keeps up with the mouse on very big models (task 0475)
+
+- **Picking on a big model:** while you pick a hole, shaft or spot (Add joint, a cylinder's pins, labels, decals, the
+  sharp spot …), the face under the mouse now lights up without lag on very big models. The app only looks at the parts
+  near the mouse's line of sight instead of every part. Measured on a test machine with an invented 100,000-part ship:
+  3 ms a mouse move instead of 175 ms (25,000 parts: 1.5 instead of 37), always the same part and spot as before. The
+  first move right after something changed (a joint moved, another frame, a part hidden) may take a moment longer.
+- **One object per sub-assembly:** the note next to the mouse names the part inside the object you point at.
+- **PC check (stress):** a new line "hover on a big model, ms a mouse move" (before and after).
+
 ## 0.2.338 – 3 Dec 2026 – Small points for engineers (task 0453)
 
 - **Add track** only takes a wheel that is round all the way: a click through a pulley's hole that lands on the plate behind it is refused, with the reason.

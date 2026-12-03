@@ -223,7 +223,7 @@ def test_an_error_leaves_nothing_behind(crane, view, monkeypatch):
         raise RuntimeError("the render broke")
 
     from fresing_render.blender import render
-    monkeypatch.setattr(render, "render_still", fails)
+    monkeypatch.setattr(render, "finish_still", fails)         # task 0467: its own render-and-wait, then the file
     with pytest.raises(RuntimeError):
         bpy.ops.fresing.render_view()
     assert _things(crane) == before
@@ -344,3 +344,103 @@ def test_the_large_icons_are_made():
     from fresing_render.blender import make_icons as icons
     assert all(icons.icon_id(k) > 0 for k in make_icons.KEYS)
     assert icons.icon_id("nothing") == 0
+
+
+# ----- task 0467: the settings window -----
+
+from fresing_render.core import view_render as vr  # noqa: E402
+
+
+@pytest.mark.parametrize("size, shape, picture, aspect, want", [
+    (vr.PICTURE, vr.PICTURE, (1920, 1080), 4 / 3, (1920, 1080)),       # the Picture exactly
+    (vr.PICTURE, vr.VIEW, (1920, 1080), 16 / 9, (1920, 1080)),         # same shape: the same
+    (vr.PICTURE, vr.VIEW, (1920, 1080), 1.0, (1440, 1440)),            # a square view: as many pixels
+    (vr.PICTURE, vr.VIEW, (1920, 1080), None, (1920, 1080)),           # camera view: the Picture's shape
+    ("4k", vr.VIEW, (1920, 1080), 2.0, (4320, 2160)),                  # a size gives the short side
+    ("hd", vr.PICTURE, (1080, 1920), 2.0, (1080, 1920)),               # … upright
+    ("preview", vr.VIEW, (64, 36), 0.5, (540, 1080)),
+])
+def test_the_window_size(size, shape, picture, aspect, want):
+    assert vr.full_size(size, shape, picture, aspect) == want
+
+
+def test_the_view_shape_from_its_projection_and_the_lines():
+    assert vr.view_aspect([[1 / 0.6, 0, 0, 0], [0, 1 / 0.45, 0, 0], [0, 0, -1, 0], [0, 0, -1, 0]]) == \
+        pytest.approx(4 / 3)
+    assert vr.view_aspect([[0, 0], [0, 1]]) is None
+    assert vr.saved_size((1920, 1080), "draft") == (960, 540)
+    assert vr.picture_line((960, 540), "draft") == \
+        "Picture settings: 960 × 540, Draft – change them under Make > Picture"
+    assert vr.view_line((3840, 2160), "final") == "Render this view: 3840 × 2160, Final"
+
+
+def _picture_state(scene):
+    s, r = scene.fresing, scene.render
+    cams = sorted((o.name, tuple(round(v, 6) for row in o.matrix_world for v in row))
+                  for o in scene.objects if o.type == "CAMERA")
+    return (s.quality, s.out_format, s.out_resolution, s.out_custom_w, s.out_custom_h, s.out_file_type, s.out_folder,
+            s.lighting, s.background, r.resolution_x, r.resolution_y, r.resolution_percentage, cams,
+            scene.camera.name if scene.camera else "")
+
+
+def _size(path):
+    img = bpy.data.images.load(path)
+    size = tuple(img.size)
+    bpy.data.images.remove(img)
+    return size
+
+
+def test_an_old_project_starts_from_the_picture(crane):
+    from fresing_render.blender import render_view_settings as rvs
+    s = crane.fresing
+    assert not s.view_render.used                                    # nothing kept yet (as a project before 0467)
+    s.quality, s.out_file_type = "preview", "JPEG"
+    assert rvs.last_choice(crane) == {"quality": "preview", "size": vr.PICTURE, "shape": vr.VIEW,
+                                      "light": vr.SCENE, "denoise": True, "file_type": "JPEG", "folder": ""}
+
+
+def test_the_windows_choice_renders_and_is_kept(crane, view, tmp_path, monkeypatch):
+    from fresing_render.blender import ops_main, render, render_view_settings as rvs
+    scene, s = crane, crane.fresing
+    shot = _shot_camera(scene)
+    scene.camera = shot
+    view["area"], view["rv3d"] = _view_like(shot, 2.0)               # a wide view
+    before = _picture_state(scene)
+    seen = {}
+    real = render.finish_still
+
+    def look(sc, st, rendered, final, *a, **k):
+        seen.update(lighting=st.lighting, denoise=sc.cycles.use_denoising, file=st.out_file_type,
+                    pct=sc.render.resolution_percentage, size=(sc.render.resolution_x, sc.render.resolution_y))
+        return real(sc, st, rendered, final, *a, **k)
+
+    monkeypatch.setattr(render, "finish_still", look)
+    lines = []
+    monkeypatch.setattr(ops_main.RenderStill, "_start_line",
+                        lambda self, sc, st, q, _f=ops_main.RenderStill._start_line: lines.append(_f(self, sc, st, q))
+                        or lines[-1])
+    folder = tmp_path / "views"
+    assert bpy.ops.fresing.render_view(quality="draft", size="preview", shape=vr.VIEW, light="DARK", denoise=False,
+                                       file_type="JPEG", folder=str(folder)) == {"FINISHED"}
+    path = s.last_render
+    assert os.path.dirname(path) == str(folder) and path.endswith(".jpg") and "_View_" in path
+    assert _size(path) == (540, 270)                                 # 540 short side, the view's 2:1, Draft half
+    assert seen == {"lighting": "DARK", "denoise": False, "file": "JPEG", "pct": 50, "size": (1080, 540)}
+    assert _picture_state(scene) == before                           # the Picture, the light, the cameras: unchanged
+    assert scene.cycles.use_denoising                                 # put back
+    kept = rvs.last_choice(scene)
+    assert s.view_render.used and kept["quality"] == "draft" and kept["light"] == "DARK" and not kept["denoise"]
+    # Shift-click / a call without values: the last choice again
+    assert bpy.ops.fresing.render_view() == {"FINISHED"}
+    assert os.path.dirname(s.last_render) == str(folder) and s.last_render.endswith(".jpg")
+    assert s.last_render != path and _size(s.last_render) == (540, 270)
+    assert _picture_state(scene) == before
+    # the operator's window starts from the kept choice; Render image keeps its own line
+    s.out_format = "custom"
+    assert bpy.ops.fresing.render() == {"FINISHED"}
+    assert lines[-1] == "Picture settings: 32 × 18, Draft – change them under Make > Picture"
+
+
+def test_the_picture_setting_window_is_a_function_window():
+    from fresing_render.blender import form_window
+    assert "fresing.render_view" in form_window.WINDOWS

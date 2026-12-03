@@ -376,13 +376,34 @@ it get narrower; drag it back to make room again).
 #### Render this view: no camera needed
 
 Turn and zoom the 3D view until you like what you see, then press **Render this view** (under the Make row, or in
-**Make** in the header of the 3D view). The app renders exactly that view – its angle and zoom, perspective or
-orthographic – with the **Picture's** settings: its format and size, quality, file type, background and folder. The
-picture is saved as *project*\_View\_*date*\_*time* and shown as Render image shows it, with Open and Show in folder
-under Image size & render.
+**Make** in the header of the 3D view). A small window **Render this view** opens first:
 
-- **The picture's shape.** When the Picture's shape is not the view's (a wide view, a square picture), the picture is
-  fitted **around** the view: nothing you see is cut off, a little more shows above and below or at the sides.
+<img class="small" src="img/render_view_window.png" alt="The Render this view window: Quality, Size, Shape, Light, Denoise, File, Save to, with Cancel and Render">
+
+| Setting | What it does |
+| --- | --- |
+| **Quality** | Draft (a quick check at half size), Preview, Final, Best |
+| **Size** | As the Picture (as many pixels as Make > Picture), or Preview / HD / QHD / 4K / 8K (the short side) |
+| **Shape** | Same shape as the view (exactly what you see), or the Picture's shape |
+| **Light** | As the scene, or one of the light choices (Product studio, White studio, Dark studio …) for this picture |
+| **Denoise** | Smooths the grain away (on), or the raw render (off) |
+| **File** | PNG or JPEG |
+| **Save to** | A folder for this picture; empty = where the Picture's pictures go (the line under it names it) |
+
+Press **Render** (or Return) – Cancel or Esc closes the window. The app renders exactly that view – its angle and
+zoom, perspective or orthographic – with these settings. **Your Picture settings are not changed**: Make > Picture
+keeps its size, quality and file type, and the scene's light is put back after the picture. The picture is saved as
+*project*\_View\_*date*\_*time* and shown as Render image shows it, with Open and Show in folder under Image size &
+render.
+
+- **The last choice is kept** in the project: the next time the window shows what you picked. The first time (and in
+  a project made before this window) it starts from the Picture's settings.
+- **Shift-click** Render this view to render at once with the last choice, without the window.
+- **The picture's shape.** With *The Picture's shape*, when it is not the view's (a wide view, a square picture), the
+  picture is fitted **around** the view: nothing you see is cut off, a little more shows above and below or at the
+  sides.
+- The status bar says what it renders: "Render this view: 1920 × 1080, Final". Render image, F12 and Make > Picture
+  say which Picture settings they use: "Picture settings: 1920 × 1080, Final – change them under Make > Picture".
 - **No camera is added.** The app uses a camera of its own for this one render and deletes it afterwards – also when
   you cancel the render or something goes wrong. The active camera, your saved cameras and the animations stay as they
   were.
@@ -1589,7 +1610,10 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
    are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
    an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
-   imported with an older version reads every part once.)
+   imported with an older version reads every part once.) A part that did not change stays the very same part in the
+   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
+   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
+   only missing ones are deleted.
 2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
@@ -1599,7 +1623,9 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
    again). × closes the report.
-4. The model and its parts keep their names: a part is called the same after the update as before it.
+4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+   never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
+   "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
 5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
@@ -2603,6 +2629,10 @@ works the same way (the sharp spot, a label's point, a decal, a trail point, the
 nozzle, a tool-changer pocket): the face lights up, a dot sits where the click lands and a short note says
 what the click does. It is only drawn in the view: never in a render or in the project. Switch it off under
 Fresing > Settings… > General > "Highlight what is under the mouse when picking".
+On a model imported with "One object per sub-assembly", the note names the part inside it that is under the
+mouse. On a very big model the highlight keeps up with the mouse: it only looks at the parts near the mouse's
+line of sight (the first move after something changed – a joint, a frame, a hidden part – may take a moment
+longer).
 
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 

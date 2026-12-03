@@ -1200,6 +1200,11 @@ class RenderStill:
         camera back."""
         return None
 
+    def _start_line(self, scene, s, quality) -> str:
+        """Task 0467 (B4 row 8): the status-bar line before the render starts – which Picture settings it uses."""
+        from ..core import view_render
+        return view_render.picture_line(render.saved_size(s, quality), quality)
+
     def _prepare(self, scene, s, quality):
         final, target, device = render.prepare_still(scene, s, quality)
         name = self._file(scene, s)
@@ -1217,6 +1222,7 @@ class RenderStill:
             self.report({"ERROR"}, "Add a camera first")
             return {"CANCELLED"}
         quality = s.quality if self.quality == "SETTING" else self.quality
+        self.report({"INFO"}, self._start_line(scene, s, quality))
         if bpy.app.background or context.window is None:  # no UI / scripted
             info = render.render_still(scene, s, quality, filepath=self._file(scene, s))
             s.last_render = info["path"]
