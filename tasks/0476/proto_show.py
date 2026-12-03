@@ -37,7 +37,7 @@ GREEN = (0x47 / 255, 0x9B / 255, 0x29 / 255)      # the highlight colour (Fresin
 LIGHTER = (0.62, 0.85, 0.55)                       # its lighter shade (riders, through-covers)
 WARN = (0.93, 0.33, 0.20)                          # a warning shade (clash rows)
 LOOKS = ("tint", "through", "outline", "faded", "boxes", "select")
-MAX_TRIS = 6_000_000                                 # above this: boxes
+MAX_TRIS = int(__import__("os").environ.get("FR0476_MAX_TRIS", "6000000"))                                # above this: boxes
 PULSE = 0.6
 
 S: dict = {"look": "", "obs": [], "label": "", "batch": None, "fbatch": None, "boxes": None, "dirty": False,
@@ -256,6 +256,15 @@ def show(obs, look="tint", label="", pulse=True, colour=GREEN) -> dict:
                 o.select_set(True)
                 act = act or o
         if act is not None:
+            try:                                      # the app widens a selection when the active part changes
+                import addon_utils                    # (a click selects a subassembly / group): not for this one,
+                import importlib                      # as tree.select_objects does
+                name = next((m.__name__ for m in addon_utils.modules() if m.__name__.endswith("fresing_render")),
+                            None)
+                if name:
+                    importlib.import_module(name + ".blender.handlers").ignore_next(act)
+            except Exception:  # noqa: BLE001
+                pass
             ctx.view_layer.objects.active = act
     else:
         _make()
@@ -310,6 +319,7 @@ def clear() -> None:
                 o.select_set(False)
             except (ReferenceError, RuntimeError):
                 pass
+        bpy.context.view_layer.objects.active = None
     for key in ("handle", "phandle"):
         if S[key] is not None:
             bpy.types.SpaceView3D.draw_handler_remove(S[key], "WINDOW")

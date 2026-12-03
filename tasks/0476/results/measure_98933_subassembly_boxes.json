@@ -1,0 +1,109 @@
+{
+ "cases": {
+  "sub": {
+   "tint": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.2002,
+    "make_s": 1.143,
+    "first_redraw_s": 2.808,
+    "base_redraw_s": 2.7011,
+    "redraw_s": 2.7594,
+    "handler_s": 0.0275,
+    "rss_mb": 197,
+    "tris": 0,
+    "lines": 0,
+    "fallback": "boxes",
+    "clear_s": 0.2195
+   },
+   "through": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.1287,
+    "make_s": 1.0673,
+    "first_redraw_s": 2.7988,
+    "base_redraw_s": 2.6467,
+    "redraw_s": 2.9206,
+    "handler_s": 0.0282,
+    "rss_mb": 19,
+    "tris": 0,
+    "lines": 0,
+    "fallback": "boxes",
+    "clear_s": 0.2121
+   },
+   "outline": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.1083,
+    "make_s": 1.0553,
+    "first_redraw_s": 2.6548,
+    "base_redraw_s": 2.8311,
+    "redraw_s": 2.7267,
+    "handler_s": 0.0384,
+    "rss_mb": 5,
+    "tris": 0,
+    "lines": 0,
+    "fallback": "boxes",
+    "clear_s": 0.2272
+   },
+   "faded": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.2463,
+    "make_s": 1.187,
+    "first_redraw_s": 2.763,
+    "base_redraw_s": 2.8347,
+    "redraw_s": 2.7188,
+    "handler_s": 0.032,
+    "rss_mb": 17,
+    "tris": 0,
+    "lines": 0,
+    "fallback": "boxes",
+    "clear_s": 0.197
+   },
+   "boxes": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 0.7837,
+    "make_s": 0.7293,
+    "first_redraw_s": 2.6938,
+    "base_redraw_s": 2.7232,
+    "redraw_s": 2.735,
+    "handler_s": 0.0309,
+    "rss_mb": -18,
+    "tris": 0,
+    "lines": 0,
+    "fallback": "",
+    "clear_s": 0.2309
+   },
+   "select": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 0.1415,
+    "make_s": 0.0751,
+    "first_redraw_s": 7.4815,
+    "base_redraw_s": 2.8739,
+    "redraw_s": 3.6703,
+    "handler_s": 0.0,
+    "rss_mb": -24,
+    "tris": 0,
+    "lines": 0,
+    "fallback": "",
+    "clear_s": 3.6683
+   }
+  }
+ },
+ "notes": [],
+ "group_parts": {
+  "index_once_s": 0.203,
+  "parts_in_group_huge_s": 0.266,
+  "parts_in_group_middle_s": 0.266,
+  "huge_today_n": 21568,
+  "groups": 88
+ },
+ "sub_parts_s": 0.427,
+ "parts": 98933,
+ "objects": 101782,
+ "baseline_redraw_s": 2.6543,
+ "rss_base_mb": 7181
+}

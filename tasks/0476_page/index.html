@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0476 – A click on a row shows its parts – your picks</title>
+<style>
+  :root { --green: #479B29; --char: #1A2027; --grey: #5b6470; --line: #d9dde2; }
+  body { font: 16px/1.5 "IBM Plex Sans", "Segoe UI", Arial, sans-serif; color: var(--char); margin: 0; background: #f6f7f8; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 80px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; padding-top: 12px; border-top: 3px solid var(--green); }
+  h3 { font-size: 17px; margin: 22px 0 4px; }
+  p.lead { color: var(--grey); margin-top: 0; }
+  .opt { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
+  .opt.star { border-left: 6px solid var(--green); }
+  .opt b.name { font-size: 17px; }
+  .opt .why { color: var(--grey); }
+  dl { margin: 6px 0 0; display: grid; grid-template-columns: 150px 1fr; gap: 2px 12px; }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; margin: 10px 0; }
+  figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img, figure video { width: 100%; display: block; }
+  figcaption { font-size: 14px; padding: 6px 10px; }
+  figcaption.star::before { content: "★ "; color: var(--green); font-weight: 700; }
+  table { border-collapse: collapse; background: #fff; font-size: 14px; margin: 10px 0; }
+  th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  th { background: #eef0f2; }
+  td.n { text-align: right; }
+  .pick { margin: 10px 0 0; padding: 8px 12px; background: #eef6ea; border-radius: 4px; }
+  .note { font-size: 14px; color: var(--grey); }
+  a { color: #2d6a17; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>A click on a list row shows its parts in the 3D view</h1>
+<p class="lead">Study 0476 · 3 Dec 2026 · pictures from the real app (Blender 5.2.3) at 2560 × 1440 on the test crane,
+the test mill and an invented 100k-part ship. Small pictures are 100 % crops of your screen size; click one for the
+whole screen where there is one. The ★ option is the recommendation – it is what happens if you leave a section empty.</p>
+
+<p><b>Today</b> only three lists show something on a click: the Structure tree (it selects), the clash rows (select,
+red, zoom) and the joints / mechanisms (a green picture over the view). About thirty other lists – paint groups,
+welds, hoses, cables, cuts, cylinders, labels … – show nothing. This page is about making every one of them do the
+same thing.</p>
+
+<p class="note">Times on this page were measured on a 4-core web machine <b>without a graphics card</b> (Blender draws in
+software there). On your RTX 3090 they will be much shorter – an expectation; the build task measures it on your PC
+with a PC-check Heavy line.</p>
+
+<!-- ============================================================== -->
+<h2>1. What a click does</h2>
+
+<div class="opt star"><b class="name">★ A green picture over the view</b> (like the joints today)
+<dl><dt>Pick if</dt><dd>you want to see which parts a row is, without changing what is selected.</dd>
+<dt>Leave empty if</dt><dd>– (this is the default)</dd></dl>
+<p class="why">Why ★: works in the Client view (parts cannot be selected there), works for a part inside a merged
+sub-assembly (Blender can only select whole objects), no clash with Blender's orange outline, and cheap on the 100k
+ship (clearing a selection there took ~4 s in software, a picture 0.2 s). The lists' "Select …" buttons stay for when
+you really want a selection.</p></div>
+
+<div class="opt"><b class="name">A real selection</b> (like the Structure tree today)
+<dl><dt>Pick if</dt><dd>you want the click to select the parts, ready to move, hide or delete them.</dd>
+<dt>Leave empty if</dt><dd>you mostly want to look.</dd></dl></div>
+
+<div class="opt"><b class="name">Both</b> – the picture and a selection
+<dl><dt>Pick if</dt><dd>you always want the parts selected too.</dd>
+<dt>Leave empty if</dt><dd>a click should not change the selection.</dd></dl></div>
+
+<div class="row">
+  <figure><a href="img/crane_outline_full.jpg"><img src="img/crane_outline.jpg" alt=""></a><figcaption class="star">Picture over the view (tint + edges)</figcaption></figure>
+  <figure><a href="img/crane_select_full.jpg"><img src="img/crane_select.jpg" alt=""></a><figcaption>Selection: Blender's orange outline – hard to see on orange paint</figcaption></figure>
+</div>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>2. The look</h2>
+
+<div class="opt star"><b class="name">★ Tint + edges</b> – a green tint and the parts' sharp edges as a green line on a
+thin dark edge, drawn through covers
+<dl><dt>Pick if</dt><dd>the parts must show on any paint, including green, and also inside the machine.</dd>
+<dt>Leave empty if</dt><dd>– (default)</dd></dl>
+<p class="why">Why ★: the only look that reads on orange, blue, grey <b>and green</b> paint, and that shows parts hidden
+behind covers (the mill's guides under its way covers). It costs the most to draw on very big rows – see section 4.</p></div>
+
+<div class="opt"><b class="name">Tint only</b> (the joints' look today)
+<dl><dt>Pick if</dt><dd>you prefer a calm look and the parts are rarely green or hidden.</dd>
+<dt>Leave empty if</dt><dd>your machines are painted green (the tint nearly vanishes) or have covers.</dd></dl></div>
+
+<div class="opt"><b class="name">See-through</b> – tint, plus the hidden share in a lighter green through covers
+<dl><dt>Pick if</dt><dd>you want hidden parts filled, not just outlined.</dd>
+<dt>Leave empty if</dt><dd>edges are enough to find them.</dd></dl></div>
+
+<div class="opt"><b class="name">Rest faded</b> – everything else dimmed
+<dl><dt>Pick if</dt><dd>you want the clearest look and do not mind that it is the lesson's look.</dd>
+<dt>Leave empty if</dt><dd>you want to tell a click apart from a lesson pointing at a part.</dd></dl></div>
+
+<div class="opt"><b class="name">Boxes</b> – a thin green box round each part
+<dl><dt>Pick if</dt><dd>speed matters most.</dd>
+<dt>Leave empty if</dt><dd>you want to see the parts' shapes (boxes are kept only for huge rows, section 4).</dd></dl></div>
+
+<h3>Crane – "Welded frames &amp; structures" (orange)</h3>
+<div class="row">
+  <figure><a href="img/crane_none_full.jpg"><img src="img/crane_none.jpg" alt=""></a><figcaption>Nothing shown</figcaption></figure>
+  <figure><a href="img/crane_outline_full.jpg"><img src="img/crane_outline.jpg" alt=""></a><figcaption class="star">Tint + edges</figcaption></figure>
+  <figure><img src="img/crane_tint.jpg" alt=""><figcaption>Tint only – olive on orange</figcaption></figure>
+  <figure><img src="img/crane_through.jpg" alt=""><figcaption>See-through</figcaption></figure>
+  <figure><img src="img/crane_faded.jpg" alt=""><figcaption>Rest faded (the lesson's look)</figcaption></figure>
+  <figure><img src="img/crane_boxes.jpg" alt=""><figcaption>Boxes</figcaption></figure>
+</div>
+
+<h3>Crane – "Covers &amp; panels" (a blue cover on the base)</h3>
+<div class="row">
+  <figure><img src="img/crane_blue_none.jpg" alt=""><figcaption>Nothing shown</figcaption></figure>
+  <figure><img src="img/crane_blue_outline.jpg" alt=""><figcaption class="star">Tint + edges</figcaption></figure>
+  <figure><img src="img/crane_blue_tint.jpg" alt=""><figcaption>Tint only</figcaption></figure>
+</div>
+
+<h3>The same crane painted green (RAL 6018) – the hard case</h3>
+<div class="row">
+  <figure><img src="img/green_none.jpg" alt=""><figcaption>Nothing shown</figcaption></figure>
+  <figure><a href="img/green_outline_full.jpg"><img src="img/green_outline.jpg" alt=""></a><figcaption class="star">Tint + edges – the edges carry it</figcaption></figure>
+  <figure><img src="img/green_tint.jpg" alt=""><figcaption>Tint only – almost invisible</figcaption></figure>
+  <figure><img src="img/green_faded.jpg" alt=""><figcaption>Rest faded</figcaption></figure>
+</div>
+
+<h3>Mill – "Linear guides &amp; ball screws" (under the way covers)</h3>
+<div class="row">
+  <figure><a href="img/mill_none_full.jpg"><img src="img/mill_none.jpg" alt=""></a><figcaption>Nothing shown</figcaption></figure>
+  <figure><a href="img/mill_outline_full.jpg"><img src="img/mill_outline.jpg" alt=""></a><figcaption class="star">Tint + edges – every guide shows</figcaption></figure>
+  <figure><img src="img/mill_tint.jpg" alt=""><figcaption>Tint only – only the bits you can see</figcaption></figure>
+  <figure><img src="img/mill_through.jpg" alt=""><figcaption>See-through</figcaption></figure>
+  <figure><img src="img/mill_faded.jpg" alt=""><figcaption>Rest faded</figcaption></figure>
+  <figure><img src="img/mill_select.jpg" alt=""><figcaption>Selection, for comparison</figcaption></figure>
+</div>
+
+<h3>Mill – "Motors &amp; gearboxes" (small parts)</h3>
+<div class="row">
+  <figure><img src="img/mill_motors_none.jpg" alt=""><figcaption>Nothing shown</figcaption></figure>
+  <figure><img src="img/mill_motors_outline.jpg" alt=""><figcaption class="star">Tint + edges</figcaption></figure>
+  <figure><img src="img/mill_motors_tint.jpg" alt=""><figcaption>Tint only</figcaption></figure>
+</div>
+
+<h3>Ship (100k parts) – "Signal towers &amp; lamps" (480 parts)</h3>
+<div class="row">
+  <figure><a href="img/ship_mid_none_full.jpg"><img src="img/ship_mid_none.jpg" alt=""></a><figcaption>Nothing shown</figcaption></figure>
+  <figure><a href="img/ship_mid_outline_full.jpg"><img src="img/ship_mid_outline.jpg" alt=""></a><figcaption class="star">Tint + edges</figcaption></figure>
+  <figure><img src="img/ship_mid_tint.jpg" alt=""><figcaption>Tint only</figcaption></figure>
+  <figure><img src="img/ship_mid_faded.jpg" alt=""><figcaption>Rest faded</figcaption></figure>
+</div>
+
+<h3>Ship – "Pipes" (3,800 parts)</h3>
+<div class="row">
+  <figure><img src="img/ship_pipes_none.jpg" alt=""><figcaption>Nothing shown</figcaption></figure>
+  <figure><img src="img/ship_pipes_outline.jpg" alt=""><figcaption class="star">Tint + edges</figcaption></figure>
+  <figure><img src="img/ship_pipes_tint.jpg" alt=""><figcaption>Tint only</figcaption></figure>
+  <figure><img src="img/ship_pipes_through.jpg" alt=""><figcaption>See-through</figcaption></figure>
+</div>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>3. How it appears</h2>
+
+<div class="opt star"><b class="name">★ A short pulse (0.6 s), then steady</b>
+<dl><dt>Pick if</dt><dd>you want the eye drawn to it once, on a big model too.</dd>
+<dt>Leave empty if</dt><dd>– (default)</dd></dl>
+<p class="why">Why ★: on a big model a small group is easy to miss; one pulse catches the eye and then it stays still,
+so it never distracts while you work.</p></div>
+<div class="opt"><b class="name">Steady at once</b>
+<dl><dt>Pick if</dt><dd>you find any movement distracting.</dd><dt>Leave empty if</dt><dd>you want the help to find it.</dd></dl></div>
+<div class="opt"><b class="name">Keeps pulsing</b>
+<dl><dt>Pick if</dt><dd>it should never be missed.</dd><dt>Leave empty if</dt><dd>a blinking view would bother you (it also keeps redrawing the view).</dd></dl></div>
+
+<div class="row">
+  <figure><video src="img/crane_outline_pulse.mp4" controls loop muted autoplay playsinline></video><figcaption class="star">Tint + edges, the pulse (2 s clip)</figcaption></figure>
+  <figure><video src="img/crane_tint_pulse.mp4" controls loop muted autoplay playsinline></video><figcaption>Tint only, the pulse</figcaption></figure>
+  <figure><video src="img/boom_outline_pulse.mp4" controls loop muted autoplay playsinline></video><figcaption>A joint row (Boom), tint + edges</figcaption></figure>
+  <figure><video src="img/blue_outline_pulse.mp4" controls loop muted autoplay playsinline></video><figcaption>"Covers &amp; panels" (blue), tint + edges</figcaption></figure>
+</div>
+<p class="note">At the top of the view a small label names the row: "&lt;row name&gt; · &lt;n&gt; parts · &lt;m&gt; hidden"
+(hidden parts are counted, not drawn).</p>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>4. Very big rows</h2>
+
+<div class="opt star"><b class="name">★ Simpler looks as the row grows</b>: tint + edges up to about 300,000 edge lines,
+tint alone up to 6 million triangles, boxes above that – the label says so
+<dl><dt>Pick if</dt><dd>the app must stay quick on the 100k ship.</dd><dt>Leave empty if</dt><dd>– (default)</dd></dl>
+<p class="why">Why ★: the largest Structure row on the ship (36,505 parts, 10.8 M triangles) took 0.5 s per redraw and
+827 MB tinted, 28 ms as boxes. The exact limits are set from your PC's numbers.</p></div>
+<div class="opt"><b class="name">Always the full look</b>
+<dl><dt>Pick if</dt><dd>you rarely click huge rows and accept a slow view when you do.</dd><dt>Leave empty if</dt><dd>you work on very big models.</dd></dl></div>
+
+<div class="row">
+  <figure><img src="img/ship_big_none.jpg" alt=""><figcaption>"Fasteners default", 21,568 parts – nothing shown</figcaption></figure>
+  <figure><img src="img/ship_big_outline.jpg" alt=""><figcaption>Tint + edges (2.4 million edge lines – above the ★ limit)</figcaption></figure>
+  <figure><a href="img/ship_big_tint_full.jpg"><img src="img/ship_big_tint.jpg" alt=""></a><figcaption class="star">Tint alone – what ★ draws at this size; small parts barely show</figcaption></figure>
+  <figure><a href="img/ship_big_boxes_full.jpg"><img src="img/ship_big_boxes.jpg" alt=""></a><figcaption>Boxes</figcaption></figure>
+</div>
+<p class="note">Seen here: on thousands of small parts (bolts) a tint is hard to see from afar; the edges show them, but
+cost the most. Where the limit lies is set from your PC's numbers – if your graphics card draws the edges fast enough,
+the limit goes up.</p>
+
+<table>
+<tr><th>Row (100k ship)</th><th>Look</th><th class="n">Parts</th><th class="n">Show</th><th class="n">Each redraw (ours)</th><th class="n">Memory</th></tr>
+<tr><td>Signal towers &amp; lamps</td><td>tint</td><td class="n">480</td><td class="n">10 ms</td><td class="n">3 ms</td><td class="n">3 MB</td></tr>
+<tr><td></td><td>tint + edges</td><td class="n">480</td><td class="n">14 ms</td><td class="n">130 ms</td><td class="n">2 MB</td></tr>
+<tr><td>Fasteners default</td><td>tint</td><td class="n">21,568</td><td class="n">0.37 s</td><td class="n">120 ms</td><td class="n">170 MB</td></tr>
+<tr><td></td><td>tint + edges</td><td class="n">21,568</td><td class="n">0.70 s</td><td class="n">4.6 s</td><td class="n">160 MB</td></tr>
+<tr><td></td><td>boxes</td><td class="n">21,568</td><td class="n">0.45 s</td><td class="n">21 ms</td><td class="n">7 MB</td></tr>
+<tr><td>Accommodation block (Structure)</td><td>tint</td><td class="n">36,505</td><td class="n">1.5 s</td><td class="n">489 ms</td><td class="n">827 MB</td></tr>
+<tr><td></td><td>boxes</td><td class="n">36,505</td><td class="n">1.1 s</td><td class="n">28 ms</td><td class="n">197 MB</td></tr>
+</table>
+<p class="note">Software drawing; the whole view took ~2.8 s per redraw there before anything was shown. On a graphics
+card the edges are expected to cost far less – the PC check on your PC sets the limits.</p>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>5. Zoom to the parts</h2>
+
+<div class="opt star"><b class="name">★ A Zoom button next to each list</b> (as the Structure tree has)
+<dl><dt>Pick if</dt><dd>you want the view to stay where you put it unless you ask.</dd><dt>Leave empty if</dt><dd>– (default)</dd></dl>
+<p class="why">Why ★: zooming on every click throws away your view while you go down a list. A double-click on a row
+cannot zoom – in Blender it renames the row.</p></div>
+<div class="opt"><b class="name">Zoom on every click</b>
+<dl><dt>Pick if</dt><dd>you mostly click a row to go and look at it.</dd><dt>Leave empty if</dt><dd>you click through lists to compare.</dd></dl></div>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>6. Several rows at once</h2>
+
+<div class="opt star"><b class="name">★ One row at a time</b>
+<dl><dt>Pick if</dt><dd>simple is better.</dd><dt>Leave empty if</dt><dd>– (default)</dd></dl>
+<p class="why">Why ★: Ctrl+click on a row is Blender's rename, so several rows would need a small tick per row –
+more to see in every list. It can come later if you miss it.</p></div>
+<div class="opt"><b class="name">A tick per row</b> to show several rows together
+<dl><dt>Pick if</dt><dd>you often want to compare groups (e.g. two paint colours) in one picture.</dd><dt>Leave empty if</dt><dd>one at a time is enough.</dd></dl></div>
+<p class="note">Showing parts when the mouse only <b>hovers</b> over a row is not possible: Blender's lists tell the app
+nothing about the mouse until a click (only a tooltip).</p>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>7. When it goes away</h2>
+
+<div class="opt star"><b class="name">★ At the next thing you do</b>: another row, Esc over the 3D view, a click in the
+3D view, folding the panel, playing the animation, starting a render, opening another project
+<dl><dt>Pick if</dt><dd>it should never stay in the way.</dd><dt>Leave empty if</dt><dd>– (default)</dd></dl>
+<p class="why">Why ★: the joints work this way today. It is never in a render, a video, the web 3D model, the guide
+pictures or the PC check's times.</p></div>
+<div class="opt"><b class="name">Stays until Esc</b>, also while you work in the view
+<dl><dt>Pick if</dt><dd>you want to keep a group shown while you move other parts.</dd><dt>Leave empty if</dt><dd>you would forget it is on.</dd></dl></div>
+<div class="pick">Your pick: ______</div>
+
+<!-- ============================================================== -->
+<h2>8. A click and a lesson look different</h2>
+<p>A lesson points at a part with "rest faded" plus a soft glow and its card beside the part; a click shows tint +
+edges and the small label at the top. Both use the highlight colour (Fresing Green), but the looks differ, so you can
+tell them apart. When a lesson starts pointing, the click picture goes away. Study 0477 works out how you choose the
+highlight colour in Settings.</p>
+
+</main>
+</body>
+</html>

@@ -116,9 +116,23 @@ def cases(scene):
                         "parts_in_group_middle_s": round(t_today_mid, 3), "huge_today_n": len(today),
                         "groups": len(idx)}
     small = [idx[middle][0]]
-    return [("small", f"{small[0].get('fr_name', small[0].name)}", small),
-            ("middle", middle, idx[middle]),
-            ("huge", huge, idx[huge])]
+    out = [("small", f"{small[0].get('fr_name', small[0].name)}", small),
+           ("middle", middle, idx[middle]),
+           ("huge", huge, idx[huge])]
+    if "sub" in OPTS:                                 # the biggest top-level subassembly as a Structure row would
+        build = mod("blender.build")                  # give it (tree.row_objects: the object and all below it)
+        t0 = time.perf_counter()
+        t = logic.Tree(scene)
+        roots = build.model_roots(scene)
+        best = None
+        for r in roots:
+            for c in t.children(r):
+                d = [o for o in t.descendants(c) if o.type == "MESH"]
+                if best is None or len(d) > len(best[1]):
+                    best = (c.get("fr_name", c.name), d)
+        R["sub_parts_s"] = round(time.perf_counter() - t0, 3)
+        out = [("sub", best[0], best[1])] if OPTS["sub"][0] == "only" else out + [("sub", best[0], best[1])]
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -167,6 +181,20 @@ def setup():
             mod("blender.logic").refresh_group_materials(scene)
     for p in OPTS.get("panel", []):
         mod("blender.panels").open_to(p)
+    # hide=<subassembly>: the subassembly and everything below it hidden for the pictures (0465's ship: its cable-lay
+    # spread must never be in a picture – CLAUDE.md section 6); rename_root=<name>: the model root's name in memory only
+    # (the 2 Structure / 1 Import headers show it). Nothing is saved.
+    for name in OPTS.get("hide", []):
+        tops = [o for o in bpy.data.objects if o.name == name or o.name.startswith(name + ".")
+                or o.name.startswith(name + " ")]
+        n = 0
+        for top in tops:                              # the app's own Hide (keeps its "fr_hidden" flag: a plain
+            mod("blender.logic").set_hidden(top, True)  # hide_set came back at the next case – seen in a picture)
+            n += 1 + len(top.children_recursive)
+        log("hidden", name, len(tops), "tops", n, "objects")
+    for name in OPTS.get("rename_root", []):
+        for r in mod("blender.build").model_roots(scene):
+            r.name = name
     with override():
         parts = [o for o in mod("blender.build").iter_parts(scene) if o.visible_get()]
         for o in bpy.context.selected_objects:
@@ -176,6 +204,7 @@ def setup():
         bpy.ops.view3d.view_selected(use_all_regions=False)
         for o in parts:
             o.select_set(False)
+        bpy.context.view_layer.objects.active = None
         if "zoom" in OPTS:
             region = ui()[2]
             region.data.view_distance *= float(OPTS["zoom"][0])
@@ -202,13 +231,19 @@ def measure_plan():
     for cid, label, obs in cs:
         for look in looks:
             def one(cid=cid, label=label, obs=obs, look=look):
+                P.clear()
+                bpy.context.view_layer.objects.active = None
+                for o in bpy.context.selected_objects:
+                    o.select_set(False)
+                redraw(1)
+                t_base = redraw(3)
                 m0 = rss_mb()
                 st = P.show(obs, look=look, label=label, pulse=False)
                 t_first = redraw(1)
                 t_red = redraw(3)
                 m1 = rss_mb()
                 rec = {"parts": len(obs), "label": label, "show_s": round(st["show_s"], 4),
-                       "make_s": round(st["make_s"], 4), "first_redraw_s": round(t_first, 4),
+                       "make_s": round(st["make_s"], 4), "first_redraw_s": round(t_first, 4), "base_redraw_s": round(t_base, 4),
                        "redraw_s": round(t_red, 4), "handler_s": round(P.STATS["draw_s"] / max(1, P.STATS["redraws"]), 4),
                        "rss_mb": round(m1 - m0), "tris": P.S["tris"], "lines": P.S.get("lines", 0), "fallback": P.STATS.get("fallback", "")}
                 P.clear()
@@ -246,6 +281,8 @@ def measure_plan():
 
 def grab(name, crop_at=None):
     win, area, region = ui()
+    with override():                                  # the screen must show THIS state: on the 100k ship one redraw
+        bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=2)   # takes 3-4 s, longer than a step's wait
     full = os.path.join(OUT, name + ".png")
     subprocess.run(["import", "-window", "root", full], check=False)
     if crop_at is not None:

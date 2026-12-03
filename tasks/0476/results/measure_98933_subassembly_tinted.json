@@ -1,0 +1,79 @@
+{
+ "cases": {
+  "sub": {
+   "tint": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.5368,
+    "make_s": 1.4747,
+    "first_redraw_s": 3.294,
+    "base_redraw_s": 2.7535,
+    "redraw_s": 3.2329,
+    "handler_s": 0.4888,
+    "rss_mb": 827,
+    "tris": 10797102,
+    "lines": 0,
+    "fallback": "",
+    "clear_s": 0.2528
+   },
+   "through": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.1927,
+    "make_s": 1.1328,
+    "first_redraw_s": 3.8263,
+    "base_redraw_s": 2.9369,
+    "redraw_s": 3.597,
+    "handler_s": 0.9205,
+    "rss_mb": 400,
+    "tris": 10797102,
+    "lines": 0,
+    "fallback": "",
+    "clear_s": 0.2599
+   },
+   "outline": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 1.9809,
+    "make_s": 1.9211,
+    "first_redraw_s": 13.5205,
+    "base_redraw_s": 2.896,
+    "redraw_s": 14.1227,
+    "handler_s": 11.2008,
+    "rss_mb": 620,
+    "tris": 10797102,
+    "lines": 6221940,
+    "fallback": "",
+    "clear_s": 0.2519
+   },
+   "faded": {
+    "parts": 36505,
+    "label": "ACCOMMODATION BLOCK",
+    "show_s": 3.6019,
+    "make_s": 3.5206,
+    "first_redraw_s": 4.0833,
+    "base_redraw_s": 2.7343,
+    "redraw_s": 3.6368,
+    "handler_s": 1.043,
+    "rss_mb": 1332,
+    "tris": 10797102,
+    "lines": 0,
+    "fallback": "",
+    "clear_s": 0.2791
+   }
+  }
+ },
+ "notes": [],
+ "group_parts": {
+  "index_once_s": 0.208,
+  "parts_in_group_huge_s": 0.277,
+  "parts_in_group_middle_s": 0.288,
+  "huge_today_n": 21568,
+  "groups": 88
+ },
+ "sub_parts_s": 0.512,
+ "parts": 98933,
+ "objects": 101782,
+ "baseline_redraw_s": 2.6459,
+ "rss_base_mb": 7181
+}
