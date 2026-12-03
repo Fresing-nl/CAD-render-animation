@@ -116,13 +116,17 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
   ui_test_sea 34/34 (1.3 min); PC-check line OK in 32 s.
 - Pictures (`tasks/img/0402-*.png`): demo "Vessel in a wind park", camera "Open sea", frame 1, Detailed surroundings,
   no cut-away, 2560 x 1440, Final settings stopped at 4 min of rendering each (CPU), ~4.5 min a picture.
+- Owner's feedback on the pictures (3 Dec): the storms' foam covered most of the sea as flat white sheets. Their Foam
+  amount is now 0.3 (Storm) and 0.2 (Severe storm): ~5 % and ~9 % of the sea under caps (was 16 % and 44 %); white in
+  the picture (brighter than 70 %, hull included) 50 % -> 16 %. Both storms rendered again; the contact sheet too.
 
 **Runs:** 1. full run red only on `test_every_line_is_complete` (the new lines said "since 0.2.335", newer than the
-app before the claim); 2. full run after that fix.
+app before the claim); 2. full run after that fix (green); 3. full run after the owner's foam feedback (the types'
+numbers changed after the green run).
 
 **Open points / follow-up tasks:**
 - In the two storms the waves run over the deck: the vessel does not ride the sea yet (0403).
-- Close up the storms' white caps are large flat sheets (the share over the whole sea is Monahan's; one patch of a
+- Close up the storms' white caps are still flat patches (fewer and smaller since the owner's feedback) (the share over the whole sea is Monahan's; one patch of a
   150 m wave fills the frame): fine structure and foam fade are 0404's.
 - Shots / start scenes store `sea_state` but not the ocean type (states.py WORLD_KEYS): a saved shot does not put a
   type back. Lane of 0403.
