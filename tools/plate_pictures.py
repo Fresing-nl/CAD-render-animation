@@ -2,6 +2,7 @@
 4 m long, its lugs with a bore) in bare "Steel, Mild" and a C45 pin, imported with the app's defaults.
 
     ~/venv/bin/python tools/plate_pictures.py --out tasks/img [--qualities preview,final] [--res 960]
+    (the owner's set, 3 Dec: --qualities final --res 2560 --close 1,0.3 --suffix -2560 --only boom)
 
 Writes ``0287-boom-<before|after>-<quality>.png`` (the whole boom; before = its group set to "Steel, machined", today's
 look for plain steel; after = the new default "Steel plate, bare"), ``0287-boom-closeup-<before|after>.png`` (1 m from
@@ -60,8 +61,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default="tasks/img")
     ap.add_argument("--qualities", default="preview,final")
     ap.add_argument("--res", type=int, default=960)
-    ap.add_argument("--only", default="", help="'pin': only the pin's picture")
+    ap.add_argument("--only", default="", help="'pin': only the pin's picture; 'boom': no pin")
     ap.add_argument("--light", default="SUN", help="the app's light look (SUN: outdoors, where a boom stands)")
+    ap.add_argument("--suffix", default="", help="added to every file name, e.g. '-2560'")
+    ap.add_argument("--close", default="1", help="close-up distances in m, e.g. '1,0.3' (1 m keeps the old name)")
     a = ap.parse_args(argv)
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -104,7 +107,7 @@ def main(argv=None) -> int:
         render.apply_quality(sc, quality, use_gpu=False)
         r.resolution_percentage = 100
         cameras.update_pixel_angle(sc)
-        r.filepath = os.path.join(out, name)
+        r.filepath = os.path.join(out, name.replace(".png", a.suffix + ".png"))
         t0 = time.time()
         bpy.ops.render.render(write_still=True)
         print(f"{name}: {time.time() - t0:.0f} s", flush=True)
@@ -118,20 +121,23 @@ def main(argv=None) -> int:
     half_w = (ext.y if ext.x >= ext.y else ext.x) / 2
     whole_eye = c + long * -2.2 + side * 4.2 + Vector((0, 0, 1.8))
     web = c + long * 0.3 + Vector((0, 0, ext.z / 2))                      # a point on the top plate
-    close_eye = web + long * -0.85 + side * 0.25 + Vector((0, 0, 0.45))   # 1 m from it: the plate mirrors the sky
-    close_target = web
+    close_dir = long * -0.85 + side * 0.25 + Vector((0, 0, 0.45))         # ~1 m from it: the plate mirrors the sky
+    close_dir.normalize()
     for label, look in () if a.only == "pin" else (("before", "steel_machined"), ("after", new_look)):
         bg.material = look
         logic.refresh_group_materials(sc)
         for q in [x for x in a.qualities.split(",") if x]:
             shoot(f"0287-boom-{label}-{q}.png", b, whole_eye, c, 35.0, q)
-        shoot(f"0287-boom-closeup-{label}.png", b, close_eye, close_target, 35.0, "final")
+        for d in [float(x) for x in a.close.split(",") if x]:
+            tag = "" if d == 1.0 else f"-{round(d * 100)}cm"
+            shoot(f"0287-boom-closeup{tag}-{label}.png", b, web + close_dir * d, web, 35.0, "final")
     bg.material = new_look
     logic.refresh_group_materials(sc)
     p = parts["BOOM PIN"]
     mn, mx = build.world_bounds([p])
     pc = (Vector(mn) + Vector(mx)) / 2
-    shoot("0287-pin-machined.png", p, pc + Vector((1.1, -1.3, 0.35)), pc, 50.0, "final")
+    if a.only != "boom":
+        shoot("0287-pin-machined.png", p, pc + Vector((1.1, -1.3, 0.35)), pc, 50.0, "final")
     print("look:", new_look, "pin:", pg.material)
     return 0
 
