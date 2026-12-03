@@ -3117,7 +3117,7 @@ def animation_clash_model(ctx):
     return f"{got[0]}; the arms' clash still 1 row"
 
 
-@line("animation.clash_helpers", "Clash check: pair tests in helper programs", "0.2.324",
+@line("animation.clash_helpers", "Clash check: pair tests in helper programs", "0.2.331",
       what="The clash test model's two animations checked twice: by this program alone, then with the pair tests in "
            "two helper programs (Blender started empty in the background, as on a big model). Both give the same rows; "
            "the helpers came up and did some of the work; the parts no moving part can reach were left out")

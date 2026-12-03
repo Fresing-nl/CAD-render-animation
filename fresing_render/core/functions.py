@@ -910,7 +910,7 @@ fn(id="animation.watermark", title="Watermark", family="video", panel="FRESING_P
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
-   since="0.2.53", changed="0.2.324",
+   since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
 fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
    panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),

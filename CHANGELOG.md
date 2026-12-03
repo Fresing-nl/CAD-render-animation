@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.331 – 3 Dec 2026 – Clash check on big models: all your cores, only what can touch (task 0474)
+
+- **The clash check of a big model is 2–3 times faster here (4 cores), more on a PC with many cores:** it first leaves
+  out every standing part that no moving part can come near anywhere in the animation (on an invented 50,000-part ship
+  with a moving crane: 46,800 parts), then shares the part pairs out over helper programs – Blender started empty in the
+  background, one per core but one, at most 8, only as many as the free memory holds. Measured on a 4-core machine:
+  the 11,000-part stress model 68 → 34 s, an invented ship of 11,000 parts 236 → 96 s, of 24,000 parts 310 → 118 s,
+  of 48,500 parts 397 → 174 s. The list is the same, row for row; **Cancel** stops the helpers at once.
+- **Less memory while it runs:** a part that never moves keeps its place once instead of at every frame (the 50,000-part
+  ship: the app's own peak 4.7 → 3.0 GB; each helper 0.3–1 GB while it works).
+- Rows exactly as deep from the same frame (copies of one bolt) are now listed by name.
+- **PC check:** a new line "Clash check: pair tests in helper programs"; the Stress line of the clash check also shows how
+  many parts were out of reach and how many helpers worked.
+
 ## 0.2.330 – 3 Dec 2026 – Pictures keep the model in view (task 0452)
 
 - **A new picture shape keeps the model in the picture:** pick Social story 9:16 (or another format, orientation or
