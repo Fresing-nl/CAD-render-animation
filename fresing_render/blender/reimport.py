@@ -29,7 +29,7 @@ from mathutils import Matrix, Vector
 
 from ..core import places
 from ..core.words import plural
-from . import build, faces, joints, logic, states
+from . import build, faces, joints, logic, states, tree_maps
 
 _VERSION_SUFFIX = re.compile(r"\s+v\d+$", re.I)       # Fusion: "Bracket v12"
 _COUNT_SUFFIX = re.compile(r"[:#]\d+$")               # Inventor: "Frame:1"
@@ -754,11 +754,6 @@ def _kept(pairs, old_root, root_node) -> dict:
     return out
 
 
-_SNAP_KEYS = (build.PROP_UID, build.PROP_NAME, build.PROP_KIND, build.PROP_COLOR, build.PROP_CAD_MATERIAL,
-              build.PROP_INSTANCE, build.PROP_MADE_NAME, build.PROP_CAD_BASIS, build.PROP_REST_BASIS,
-              build.PROP_LOCKED)
-
-
 def _plain(v):
     if hasattr(v, "to_dict"):
         return v.to_dict()
@@ -769,17 +764,18 @@ def _plain(v):
 
 class _Kept:
     """What a model update changes on the objects it keeps (task 0345), to put back when a later step fails: their
-    IDs, names, colour, CAD place and parent, locks – and every custom property of the model root (the build writes
-    the new revision's source, cache, stats on it; a copy its group's name)."""
+    names, parent, place, locks, visibility and selectability – and every custom property (IDs, colour, CAD place,
+    exclusion, a Place's file place …; on the model root the new revision's source, cache, stats; a copy its group's
+    name): whatever a step or another module's hook writes there. The review found two such keys outside a fixed
+    list (``fr_file_basis``, exclusion)."""
 
     def __init__(self, objs, root):
         self.rows = []
         for ob in objs:
-            keys = None if ob == root else _SNAP_KEYS          # None: every key, also those added later
-            props = {k: _plain(ob[k]) for k in (ob.keys() if keys is None else keys) if k in ob}
+            props = {k: _plain(ob[k]) for k in ob.keys()}
             self.rows.append((ob, ob.parent, ob.matrix_parent_inverse.copy(), ob.matrix_basis.copy(),
                               tuple(ob.lock_location), tuple(ob.lock_rotation), tuple(ob.lock_scale), props,
-                              keys, ob.name, ob.hide_render))
+                              (ob.hide_select, ob.hide_viewport), ob.name, ob.hide_render))
 
         self.by_ptr = {r[0].as_pointer(): r[7] for r in self.rows}
 
@@ -803,10 +799,10 @@ class _Kept:
         return build.list_to_mat(v) if v is not None and len(v) == 16 else None
 
     def restore(self) -> None:
-        for ob, parent, inv, basis, ll, lr, ls, props, keys, name, hidden in self.rows:
+        for ob, parent, inv, basis, ll, lr, ls, props, flags, name, hidden in self.rows:
             if not _alive(ob):
                 continue
-            for k in (list(ob.keys()) + [k for k in props if k not in ob]) if keys is None else keys:
+            for k in list(ob.keys()) + [k for k in props if k not in ob]:
                 if k in props:
                     if k not in ob or _plain(ob[k]) != props[k]:
                         ob[k] = props[k]
@@ -819,6 +815,8 @@ class _Kept:
             ob.lock_location, ob.lock_rotation, ob.lock_scale = ll, lr, ls
             if hidden is not None and ob.hide_render != hidden:
                 logic.set_visible_flags(ob, hidden)
+            if (ob.hide_select, ob.hide_viewport) != flags:
+                ob.hide_select, ob.hide_viewport = flags
             if ob.name != name:
                 ob.name = name
 
@@ -831,8 +829,9 @@ class _Gone:
 
     def __init__(self, objs):
         self.rows = []
+        maps = tree_maps.Maps()                         # one map of the file, not ``users_collection`` per object
         for ob in objs:
-            cols = list(ob.users_collection)
+            cols = maps.collections(ob)
             self.rows.append((ob, cols))
             for col in cols:
                 col.objects.unlink(ob)
@@ -842,7 +841,7 @@ class _Gone:
             if not _alive(ob):
                 continue
             for col in cols:
-                if _alive(col) and ob.name not in col.objects:
+                if _alive(col) and col.objects.get(ob.name) is None:
                     col.objects.link(ob)
         self.rows = []
 
@@ -1194,9 +1193,12 @@ def _roll_back(scene, st) -> None:
     bpy.context.view_layer.update()
     old = [ob for ob in st.old_objs]
     by_uid = joints.PartLookup()
+    old_of: dict = {}                                 # one look-up, not a search per entry (task 0345's review)
+    for x in old:
+        old_of.setdefault(x.get(build.PROP_UID), x)
     for o_uid, n_uid in st.mapping.items():          # settings that already took the new part's ID
         if not str(n_uid).startswith("gone:"):
-            ob = next((x for x in old if x.get(build.PROP_UID) == o_uid), None)
+            ob = old_of.get(o_uid)
             if ob is not None:
                 by_uid[n_uid] = ob
     for ob in old:
@@ -1382,7 +1384,8 @@ def _take_mesh_names(wanted, objs, before: set) -> int:
         if not _alive(ob):
             continue
         me = ob.data if ob.type == "MESH" else None
-        if me is not None and me.name not in before and _SUFFIX.search(me.name) and me.library is None:
+        if me is not None and me.name not in before and _SUFFIX.search(me.name) and me.library is None \
+                and _SUFFIX.sub("", me.name) == ob.get(build.PROP_NAME):    # never a CAD name's own ".000"
             meshes[me.as_pointer()] = me
     if not meshes:
         return n

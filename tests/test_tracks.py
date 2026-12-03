@@ -394,7 +394,7 @@ def test_model_update_keeps_the_tracks(made):
     assert bpy.ops.fresing.import_step(filepath=MODEL, quality="normal", update_root=root.name) == {"FINISHED"}
     update()
     assert [i.name for i in tracks.items(sc)] == list(tracks.TEST_TRACKS)
-    assert not [o for o in tracks.track_parts(sc) if "fr_test_old" in o]
+    assert all("fr_test_old" in o for o in tracks.track_parts(sc))     # the same file: every part kept (task 0345)
     assert old == {o.name for o in tracks.track_parts(sc)} and len(tracks.track_parts(sc)) == 146
     assert tracks.find(sc, "Belt").reverse and tracks.find(sc, "Belt").joint == "Track Belt"
     assert tracks.find(sc, "Bottom track").joint == cable_joint().name

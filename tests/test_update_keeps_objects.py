@@ -86,8 +86,9 @@ def named(sc, name):
 
 # ---- a small model written at test time ----------------------------------------------------------------------------
 
-def _write(path, block_h=20.0, screw_len=30.0, plate_at=200.0, extra=False):
-    """BLOCK, three SCREW M6 - 12.9 (a name Blender reads as "base.number"), PLATE in sub-assembly FRAME."""
+def _write(path, block_h=20.0, screw_len=30.0, plate_at=200.0, extra=False, plate_in_frame=True, rod=False):
+    """BLOCK, three SCREW M6 - 12.9 (a name Blender reads as "base.number"), PLATE in sub-assembly FRAME (or at the
+    top), RIB in FRAME; ``extra``: a COVER, ``rod``: a part whose CAD name ends in ".000"."""
     from fresing_render.demo_model import geom as G
     root = G.Asm("TEST.KEEP")
     root.add(G.Part("BLOCK", G.box(0, 0, 0, 100, 50, block_h), (0.8, 0.2, 0.2)), instance="BLOCK:1")
@@ -95,11 +96,15 @@ def _write(path, block_h=20.0, screw_len=30.0, plate_at=200.0, extra=False):
         root.add(G.Part("SCREW M6 - 12.9", G.cyl(3, screw_len), (0.3, 0.3, 0.3)), G.T(20 + 30 * k, 0, 60),
                  instance=f"SCREW M6 - 12.9:{k + 1}")
     frame = G.Asm("FRAME")
-    frame.add(G.Part("PLATE", G.box(0, 0, 0, 60, 60, 5), (0.2, 0.6, 0.2)), G.T(0, plate_at, 0), instance="PLATE:1")
+    plate = G.Part("PLATE", G.box(0, 0, 0, 60, 60, 5), (0.2, 0.6, 0.2))
+    (frame if plate_in_frame else root).add(plate, G.T(0, plate_at, 0), instance="PLATE:1")
     frame.add(G.Part("RIB", G.box(0, 0, 0, 10, 60, 30), (0.2, 0.6, 0.2)), G.T(70, plate_at, 0), instance="RIB:1")
     root.add(frame, instance="FRAME:1")
     if extra:
         root.add(G.Part("COVER", G.box(0, 0, 0, 40, 40, 2), (0.9, 0.9, 0.1)), G.T(300, 0, 0), instance="COVER:1")
+    if rod:
+        root.add(G.Part("ROD 20 x 300.000", G.cyl(10, 300), (0.5, 0.5, 0.5)), G.T(300, 100, 0),
+                 instance="ROD 20 x 300.000:1")
     G.write_step(root, str(path))
     return str(path)
 
@@ -112,6 +117,9 @@ def models(tmp_path_factory):
         "b": _write(d / "keep_b.step", block_h=25.0, plate_at=250.0, extra=True),   # BLOCK changed, FRAME's parts
         #                                                                             moved, COVER new
         "screws": _write(d / "keep_screws.step", screw_len=35.0),                     # the screws changed
+        "moved": _write(d / "keep_moved.step", plate_at=250.0),                       # only FRAME's parts moved
+        "out": _write(d / "keep_out.step", plate_in_frame=False),                     # PLATE at the top
+        "rod": _write(d / "keep_rod.step", rod=True),                                 # a new part "….000"
     }
 
 
@@ -331,3 +339,65 @@ def test_failed_update_leaves_the_project_as_it_was(tmp_path, models, monkeypatc
     monkeypatch.undo()
     update_to(sc, models["b"])                                 # and the update then works
     assert MARK in named(sc, "RIB")
+
+
+# ---- found by the independent review -------------------------------------------------------------------------------
+
+def _fail_once(monkeypatch):
+    """The tracks' hook fails at its first call (the update), works at the second (the way back)."""
+    from fresing_render.blender import tracks
+    calls = []
+    real = tracks.after_model_update
+
+    def boom(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("failed on purpose")
+        return real(*a, **k)
+    monkeypatch.setattr(tracks, "after_model_update", boom)
+
+
+def _keys(ob) -> dict:
+    return {k: (ob[k].to_list() if hasattr(ob[k], "to_list") else ob[k]) for k in ob.keys()}
+
+
+def test_way_back_restores_a_placed_kept_parts_file_place(tmp_path, models, monkeypatch):
+    """A part placed by hand (Place) whose CAD place moves in the new revision; the update fails later. The way back
+    puts its file place (``fr_file_basis``) back too, so the next update still adds the CAD move (review finding 1:
+    it kept the new revision's and the plate missed the move)."""
+    from fresing_render.blender import place
+    sc = load(tmp_path, models["a"])
+    plate = named(sc, "PLATE")
+    assert not place.move(sc, [plate], Matrix.Translation((0.0, 0.0, 0.1)))
+    bpy.context.view_layer.update()
+    keys = _keys(plate)
+    _fail_once(monkeypatch)
+    assert update_to(sc, models["moved"], ok=False) == {"CANCELLED"}
+    assert _keys(plate) == keys
+    monkeypatch.undo()
+    update_to(sc, models["moved"])
+    t = named(sc, "PLATE").matrix_world.translation
+    assert (t.y, t.z) == pytest.approx((0.25, 0.1), abs=1e-6)
+
+
+def test_way_back_keeps_a_kept_part_out_of_an_excluded_assembly(tmp_path, models, monkeypatch):
+    """PLATE moves into the excluded FRAME in the new revision; the update fails later: PLATE is not excluded after
+    the way back (review finding 2: the exclusion spread to it stayed)."""
+    sc = load(tmp_path, models["out"])
+    logic.exclude([named(sc, "FRAME")], True)
+    bpy.context.view_layer.update()
+    plate = named(sc, "PLATE")
+    was = (plate.get(build.PROP_EXCLUDED), plate.hide_select, plate.hide_render, plate.hide_viewport)
+    _fail_once(monkeypatch)
+    assert update_to(sc, models["a"], ok=False) == {"CANCELLED"}
+    assert (plate.get(build.PROP_EXCLUDED), plate.hide_select, plate.hide_render, plate.hide_viewport) == was
+
+
+def test_a_new_parts_mesh_keeps_a_cad_names_own_number(tmp_path, models):
+    """A part named "ROD 20 x 300.000" that comes with an update has the same object and mesh names as in a fresh
+    import (review finding 3: the mesh lost its ".000")."""
+    sc = load(tmp_path, models["rod"])
+    fresh = sorted((o.name, o.data.name) for o in build.iter_parts(sc))
+    sc = load(tmp_path, models["a"])
+    update_to(sc, models["rod"])
+    assert sorted((o.name, o.data.name) for o in build.iter_parts(sc)) == fresh
