@@ -424,8 +424,9 @@ def _draw():
             pw = ob.parent.matrix_world.to_3x3() if ob.parent else Matrix.Identity(3)
             dw = (pw @ d).normalized()
             c = Vector(pts.mean(axis=0).tolist()) if len(pts) else ob.matrix_world.translation
-            ext = float(np.abs((pts - np.array(c)) @ np.array(dw)).max()) if len(pts) else 0.1
-            a, b = c - dw * ext * 2.2, c + dw * ext * 2.2
+            ext = float(np.linalg.norm(pts.max(axis=0) - pts.min(axis=0))) if len(pts) else 0.1
+            ext = max(ext * 1.5, 0.3)              # long enough to read as "its way", whatever its size
+            a, b = c - dw * ext, c + dw * ext
             _DRAW["line"] = (gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR"),
                              [a[:], b[:]])
         else:
@@ -484,7 +485,25 @@ def _on_active():
         _DRAW["key"] = None
         _redraw()
         return None
-    bpy.app.timers.register(later, first_interval=0.0)
+    later()          # at once: a timer here ran only after the next Python timer of the test (measured)
+
+
+_LAST = {"key": None}
+
+
+@bpy.app.handlers.persistent
+def _on_depsgraph(scene, _dg=None):
+    """Second trigger, as the app's handlers.py: the bus is only read at the next input event; a click updates the
+    scene at once."""
+    try:
+        a = bpy.context.view_layer.objects.active
+        key = (a.name, a.select_get()) if a is not None else None
+    except (AttributeError, ReferenceError, RuntimeError):
+        return
+    if key != _LAST["key"]:
+        _LAST["key"] = key
+        if key is not None and key[1]:
+            _on_active()
 
 
 def _redraw():
@@ -840,6 +859,8 @@ def register(app: str):
     bpy.types.Scene.fr_xv = PointerProperty(type=FRXVScene)
     bpy.msgbus.subscribe_rna(key=(bpy.types.LayerObjects, "active"), owner=_OWNER, args=(), notify=_on_active,
                              options={"PERSISTENT"})
+    if _on_depsgraph not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_on_depsgraph)
     # the form window's inventory (0282) must name it; the prototype adds itself at run time
     fw = _app("blender.form_window")
     if "fresing.xv_window" not in fw.WINDOWS:
