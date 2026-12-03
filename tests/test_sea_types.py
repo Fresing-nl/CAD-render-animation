@@ -234,3 +234,8 @@ def test_every_types_numbers_fit_its_settings():
             p = (s_rna if k in T.SHARED else sea_rna)[k]
             if p.type in ("FLOAT", "INT"):
                 assert p.hard_min <= v <= p.hard_max, (tid, k, v)
+
+
+def test_a_types_white_caps_win_over_the_weathers_foam():
+    """The demo has Weather & time on: its foam channel took the Severe storm's white caps away (seen in a render)."""
+    assert surroundings._foam_threshold_socket(None, 11.0, True, 0.42) == pytest.approx(0.42)

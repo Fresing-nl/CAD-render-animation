@@ -4781,6 +4781,7 @@ only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Q
 A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
 still drawn as typed.
 
+An ocean type's white caps follow its own wind and sea, also while Weather & time is on (its foam is for Custom).
 Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.

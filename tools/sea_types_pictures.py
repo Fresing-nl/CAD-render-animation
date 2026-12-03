@@ -4,7 +4,7 @@
         [--limit <seconds per picture>]
 
 Opens the made demo project ("Vessel in a wind park", tests/demo_made.py), shows its sea scene from one camera at
-frame 1, picks each ocean type as the panel does and renders it at Final quality (Cycles, 2560 px wide); then a
+frame 1 with Detailed surroundings and no cut-away, picks each ocean type as the panel does and renders it at Final quality (Cycles, 2560 px wide); then a
 contact sheet of all of them with their names. Nothing of the private cable-lay equipment is in the public demo.
 """
 
@@ -55,6 +55,8 @@ def main() -> None:
     sc.camera = cam
     sc.frame_set(sc.frame_start)
     s.background = "SEA"
+    s.env_detail = "DETAILED"          # the waves' height drawn (Simple draws a flat sea with moving shading)
+    s.sea_cutaway = False
     render.apply_quality(sc, "final", use_gpu=False)
     if a.limit:
         sc.cycles.time_limit = a.limit

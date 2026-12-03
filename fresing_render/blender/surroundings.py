@@ -1663,9 +1663,11 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float) -> bp
 
 def _foam_threshold_socket(b: _NB, bft: float, weather: bool, own_th=None):
     """The white caps' threshold: the weather's ``foam`` channel (a View Layer attribute, so a Weather & time step
-    can key it) when Weather & time is on, else the sea state's own (``core/sea.foam_threshold``; an ocean type's:
-    ``own_th``, calibrated on its own sea – task 0402)."""
-    const = sea_core.foam_threshold(bft) if own_th is None else float(own_th)
+    can key it) when Weather & time is on, else the sea state's own (``core/sea.foam_threshold``). An ocean type's
+    ``own_th`` (calibrated on its own sea – task 0402) always: a storm keeps its white caps under a calm weather."""
+    if own_th is not None:            # an ocean type's caps follow its own sea, Weather & time on or off (0402)
+        return float(own_th)
+    const = sea_core.foam_threshold(bft)
     if not weather:
         return const
     at = b.new("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name=weather_core.prop("foam"))
