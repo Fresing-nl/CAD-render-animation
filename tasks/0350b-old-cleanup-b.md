@@ -1,6 +1,6 @@
 # 0350b – Old-project cleanup, round b: Import + Looks (and the spindle run-up step)
 
-**Who:** worker · **Status:** open – can start; **`build.py` only after 0345 has merged** (update your branch to `main`
+**Who:** worker · **Status:** running (branch `claude/friendly-goodall-shhp05`); **`build.py` only after 0345 has merged** (update your branch to `main`
 first) · **Branch:** `task/0350b-old-cleanup-b`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "brief it now" – a must before the baseline; rows from 0416 (c)
 and 0350a's open points) · **Model:** Opus · effort Medium (removal touches load paths – read before cutting)
