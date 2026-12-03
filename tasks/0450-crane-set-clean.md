@@ -1,6 +1,6 @@
 # 0450 – The Learning hub's crane is a clean customer project
 
-**Who:** worker · **Status:** open – can start (lead 2 Dec 15:xx: 0434 has merged) · **Branch:** `task/0450-crane-set-clean`
+**Who:** worker · **Status:** done – 0.2.335, merged 3 Dec · **Branch:** `task/0450-crane-set-clean`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 1: B2 G2; + wave 2: B4 row 5; B6 row 1) · **Model:** Sonnet · effort Medium
 **Area:** `blender/tour.py` – the crane set (`_fresh` ~6981, `_camera` ~270 / ~543, the brand contact ~587, the queue ~606–612), the tour fingerprints / versions, their tests; `tour._fresh` and `tour_of_file` for every set.
 **Not:** every other set's content (0434 owns the sets' framing; this task changes only the crane set's queue, folder, camera names and contact), `queue.py` (0445), `web3d.py`.
@@ -114,7 +114,8 @@ and lessons stops pass. GitHub: full run green (below).
 **Runs:** 4 lane/full runs. Red 1: lane run – `tour_versions.json` not recorded + the lessons check counted the queue
 step. Red 2: full run 46933454219 – real-app tour: the Start later stop needed a waiting job ("Nothing to render"),
 and test suite 2 hit the 40-min limit on slow tests of other tasks (lifting rigging, thor), not mine. Green: full run
-46953014546. Then the catch-up after the claim.
+46953014546. Then the claim (0.2.335): a full run (main had brought shared files, so no catch-up) green 47164547435, 35 min; main's newer
+docs-only commit fast-forwarded without another run of its own tests. 6 runs in all.
 
 **Owner's check:** open the Learning hub's crane (Fresing > Learn… > Crane > View): 7 Render queue shows an empty
 list; 5 Scene & Render > Web 3D model > Export… proposes a "Renders" folder next to the project, and the page's views are
