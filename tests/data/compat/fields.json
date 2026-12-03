@@ -10950,6 +10950,7 @@
   "fr_camera": {
    "files": [
     "blender/cameras.py",
+    "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/lessons/mill.py",
     "blender/sheet.py",
@@ -11908,6 +11909,7 @@
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
+    "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/ops_main.py",
     "blender/states.py",
@@ -12363,6 +12365,12 @@
    ],
    "kind": "name"
   },
+  "fr_learn_workspaces": {
+   "files": [
+    "blender/ops_learning.py"
+   ],
+   "kind": "name"
+  },
   "fr_len": {
    "files": [
     "blender/paths_riders.py"
@@ -12378,6 +12386,12 @@
    "kind": "derived"
   },
   "fr_lesson": {
+   "files": [
+    "blender/lesson.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_lesson_marks": {
    "files": [
     "blender/lesson.py"
    ],
@@ -12783,6 +12797,7 @@
     "blender/build.py",
     "blender/cameras.py",
     "blender/kinds.py",
+    "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
     "blender/ui_lifting.py",
