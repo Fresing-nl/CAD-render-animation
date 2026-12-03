@@ -918,7 +918,7 @@ fn(id="animation.clash_model", title="Clash check: overlaps in the model itself"
    since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
-   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.257",
+   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.336",
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 
 # ----- 7 Render queue -----

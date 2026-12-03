@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.336 – 3 Dec 2026 – The product video keeps your music and logo; list rows get plain names (task 0451)
+
+- **Make a product video** now takes the music, the logo (corner and size), the subtitle and the picture framing from the
+  animation you were working on, so the new video no longer comes out without them.
+- The line under the button gives the whole length with the cards: "31 s with title and end card".
+- Every list's selected-row setting has a plain name in tooltips and Undo History ("Structure row" instead of
+  "tree_index").
+
 ## 0.2.335 – 3 Dec 2026 – The Learning hub's crane is a clean project to show customers (task 0450)
 
 - **Empty render queue:** the crane opens with nothing waiting in 7 Render queue. The "Render queue" and "Start later"
