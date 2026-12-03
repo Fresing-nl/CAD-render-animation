@@ -133,6 +133,15 @@ pin, import detail Normal, Outdoor sun light, 960 px):
   the plate's soft grain
 - `0287-pin-machined.png` – the C45 pin: "Machined steel parts", still with its marks
 
+**Second set, 2560 px (lead 3 Dec: the 960 px set was too small to judge)**, Final quality, same boom and light
+(`tools/plate_pictures.py --qualities final --res 2560 --close 1,0.3 --suffix -2560 --only boom`; 1,226–1,336 s per
+whole-boom picture, 289–937 s per close-up, Cycles on the 4-core web machine):
+- `0287-boom-before-final-2560.png`, `0287-boom-after-final-2560.png` – the whole boom
+- `0287-boom-closeup-before-2560.png`, `0287-boom-closeup-after-2560.png` – the top plate from 1 m
+- `0287-boom-closeup-30cm-before-2560.png`, `0287-boom-closeup-30cm-after-2560.png` – the top plate from 0.3 m
+- `0287-closeup-1m-crop100-2560.png`, `0287-closeup-30cm-crop100-2560.png` – the middle 1280 px of each close-up at
+  100 % (no scaling), before on the left, after on the right
+
 **Open points / follow-up tasks:**
 - "Use the new Fresing looks" (0359) could offer the plate look to old projects' plain-steel groups (Assets lane).
 - Weldment detection is by the parent assembly's name; a weldment named only by a drawing number is not found.
