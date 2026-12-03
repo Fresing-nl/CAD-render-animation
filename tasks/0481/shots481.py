@@ -353,12 +353,27 @@ def _measure(which, n):
     L.stats(reset=True)
     tt = 0.0
     reg = {"UI": areas()[3], "TOOLS": areas()[4]}[which]
+    prof = None
+    if os.environ.get("P481_PY") and n > 5:      # the Python the redraws run (panel draws + overlay), profiled
+        import cProfile
+        prof = cProfile.Profile()
     with override(which):
         for _ in range(n):
             reg.tag_redraw()
             t0 = time.perf_counter()
+            if prof:
+                prof.enable()
             bpy.ops.wm.redraw_timer(type=os.environ.get("P481_KIND", "DRAW_SWAP"), iterations=1)
+            if prof:
+                prof.disable()
             tt += time.perf_counter() - t0
+    if prof:
+        import pstats
+        st = pstats.Stats(prof).stats
+        py = sum(v[2] for k, v in st.items()          # every Python and C call made from Python, not the op itself
+                 if "bpy/ops.py" not in k[0] and not (k[0] == "~" and "ops" in k[2]) and "disable" not in k[2])
+        own = sum(v[2] for k, v in st.items() if "look481" in k[0])
+        log("python", which, json.dumps(dict(py_ms=round(py / n * 1000, 2), look481_ms=round(own / n * 1000, 2))))
     st = L.stats()
     mine = st.get(which, {})
     own = st["highlight_own"]["side"]

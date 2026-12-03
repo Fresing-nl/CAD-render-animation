@@ -1,0 +1,179 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0481 the side-panel look on today's app</title><style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29;--warn:#b54708}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}}
+:root[data-theme="dark"]{--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:16px}h1{font-size:1.5rem}h2{margin-top:2.2rem;border-bottom:2px solid var(--acc)}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.pics figure{margin:0;flex:0 0 auto;max-width:100%}
+.pics img{max-width:100%;height:auto;border:1px solid var(--line);display:block}figcaption{font-size:.85rem;color:var(--mut);max-width:292px}
+.wide figure{flex:1 1 100%}.wide img{width:100%}.wide figcaption{max-width:none}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}.d{color:var(--mut);font-size:.85rem}label{display:block;margin:8px 0 0}.star{color:var(--acc)}
+.why{font-size:.85rem;color:var(--mut);margin:2px 0 0 24px}
+#bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--acc);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bar code{flex:1;min-width:240px;word-break:break-word}button{font:inherit;padding:8px 18px;background:var(--acc);color:#fff;border:0;border-radius:6px;cursor:pointer}
+</style></head><body><main>
+<h1>0481 – The side-panel look you chose (0244) on today's app – both panels, all 8 steps</h1>
+<p>This page <b>replaces 0244's page</b> (20 Nov): the app has changed a lot since then (two panels, the Make row, the
+section tabs, lessons, your app colour). All pictures are the <b>real app</b> (Blender 5.2.3 on the web test machine
+without a graphics card, a screen of 2560 × 1440, UI scale 100 %) with the <b>test crane</b> – nothing of yours. The
+look is switched by a prototype that loads into the app; nothing here is in the app yet. Pictures marked 100 % are
+shown at their real size: judge them at that size. Pick at the bottom, press <b>Copy</b> and paste the line to the lead.</p>
+
+<div class="card"><b>In short.</b> Your look of 20 Nov works on today's app, on all 8 steps and in both panels:
+lighter step bars with a green edge, darker indented function rows, green arrows, an open function framed with a green
+line. It costs about 2–3 ms each time a panel is drawn on this slow test machine (the panel itself takes 50–80 ms here
+in software; your graphics card is much faster). Lessons still find their buttons in the new rows – if the look and
+the lesson read the panel's picture <b>once together</b>, which the build does. The arrow colour comes from your app
+colour (0477 – not picked here). New choices: the left panel's look, and where the step's title text sits.</div>
+
+<h2>1 · The whole window, 2560 px</h2>
+<div class="pics wide">
+<figure><img src="img/new_cyl_2560.jpg" alt="new look"><figcaption>New look ★: step 4 open, Cylinders open with its
+set-up fold; left panel "quiet"</figcaption></figure>
+<figure><img src="img/today_cyl_2560.jpg" alt="today"><figcaption>Today, the same state</figcaption></figure>
+</div>
+
+<h2>2 · Steps 1–8 closed – 100 %</h2>
+<div class="pics">
+<figure><img src="img/today_closed_ui.png" alt="today"><figcaption>Today</figcaption></figure>
+<figure><img src="img/new_closed_ui.png" alt="new"><figcaption>New ★: lighter bars, green edge, green arrows; the steps
+sit a little closer together</figcaption></figure>
+<figure><img src="img/fallback_closed_ui.png" alt="fallback"><figcaption>Without the green line (fallback): boxes as
+today, green arrows. "5 Scene &amp; Render" is cut short here</figcaption></figure>
+</div>
+
+<h2>3 · Step 4 – one function open, a fold inside it – 100 %</h2>
+<div class="pics">
+<figure><img src="img/today_cyl_ui.png" alt="today"><figcaption>Today</figcaption></figure>
+<figure><img src="img/new_cyl_ui.png" alt="new"><figcaption>New ★: Cylinders open in a grey frame with the green
+line; its "Set-up" fold open with a dashed line</figcaption></figure>
+<figure><img src="img/new_step4_ui.png" alt="new step 4"><figcaption>All 11 functions of step 4 closed: darker,
+indented rows</figcaption></figure>
+<figure><img src="img/new_cnc_ui.png" alt="cnc"><figcaption>CNC machine open: its own sub-functions (Rotary axes,
+Tool changes …) sit inside the green line</figcaption></figure>
+<figure><img src="img/new_three_ui.png" alt="three"><figcaption>Three functions open (one open at a time switched
+off): a long scroll</figcaption></figure>
+</div>
+
+<h2>4 · Step 5, step 3 and a section tab – 100 %</h2>
+<div class="pics">
+<figure><img src="img/new_step5_ui.png" alt="step 5"><figcaption>Step 5 open: its parts (Light look, Background …)
+and the functions below them</figcaption></figure>
+<figure><img src="img/new_step3_ui.png" alt="step 3"><figcaption>Step 3 open: the rule set, the list of groups</figcaption></figure>
+<figure><img src="img/new_tab4_ui.png" alt="tab 4"><figcaption>Tab "4" picked at the top: only step 4 shows, its
+title row has no arrow (it cannot fold) but keeps the green edge</figcaption></figure>
+</div>
+
+<h2>5 · The left panel – 100 %</h2>
+<p>Today the left panel holds: Live preview / Build &amp; play, Workspace, the Learning hub, the test tour or the
+lesson when one runs, your favourites when you have some, and What's next.</p>
+<div class="pics">
+<figure><img src="img/today_closed_tools.png" alt="today"><figcaption>Today</figcaption></figure>
+<figure><img src="img/left_quiet_tools.png" alt="quiet"><figcaption>A · Quiet ★: green arrows only, no bars</figcaption></figure>
+<figure><img src="img/left_same_tools.png" alt="same"><figcaption>B · The same as the right panel: lighter bar with a
+green edge</figcaption></figure>
+<figure><img src="img/left_boxes_tools.png" alt="boxes"><figcaption>C · Boxes as today, green arrows</figcaption></figure>
+</div>
+
+<h2>6 · Your app colour: Blue (one of 0477's presets) – 100 %</h2>
+<div class="pics">
+<figure><img src="img/blue_ui.png" alt="blue"><figcaption>Blue as the app colour: arrows, lines, buttons</figcaption></figure>
+<figure><img src="img/green_accent_ui.png" alt="green"><figcaption>Fresing Green ★ as the app colour (buttons too)</figcaption></figure>
+<figure><img src="img/blue_tools.png" alt="blue left"><figcaption>Blue, left panel</figcaption></figure>
+</div>
+
+<h2>7 · Without the green line (fallback) – 100 %</h2>
+<div class="pics">
+<figure><img src="img/fallback_ui.png" alt="fallback"><figcaption>Step 4, Cylinders open: boxes, frame and green arrows,
+no lighter bar, no green line. Costs nothing extra.</figcaption></figure>
+<figure><img src="img/fallback_tools.png" alt="fallback left"><figcaption>Left panel in the fallback</figcaption></figure>
+</div>
+
+<h2>8 · A clicked row (0476) and a lesson over the new rows – 100 %</h2>
+<div class="pics">
+<figure><img src="img/clicked_row_ui.png" alt="clicked"><figcaption>The joint "Boom" clicked in its list (0476): the
+picked row in the app colour next to the green line – both read, neither overlay is fooled</figcaption></figure>
+<figure><img src="img/lesson_button_ui.png" alt="lesson button"><figcaption>A lesson pointing at "Add rotate joint"</figcaption></figure>
+<figure><img src="img/lesson_header_ui.png" alt="lesson header"><figcaption>A lesson pointing into step 4 while it is
+folded: the whole title row lights up</figcaption></figure>
+<figure><img src="img/lesson_header_two_reads_ui.png" alt="two reads"><figcaption>The same if the lesson read the
+panel on its own (as today's code would): the cyan marker stays and nothing lights up – so the build lets them share
+one read</figcaption></figure>
+<figure><img src="img/lesson_left_tools.png" alt="lesson left"><figcaption>A lesson pointing at a button in the left
+panel</figcaption></figure>
+</div>
+
+<h2>9 · "Show all of Blender" – 100 %</h2>
+<div class="pics">
+<figure><img src="img/blender_all_ui.png" alt="all right"><figcaption>Blender's own tabs come back on the right; the
+look stays</figcaption></figure>
+<figure><img src="img/blender_all_tools.png" alt="all left"><figcaption>Blender's tools come back on the left, under What's next</figcaption></figure>
+</div>
+<div class="pics wide"><figure><img src="img/blender_all_2560.jpg" alt="all window"><figcaption>The whole window</figcaption></figure></div>
+
+<h2>10 · Numbers</h2>
+<p class="d">Web test machine, 4 cores, software drawing (no graphics card), each value the mean of 2 rounds of 20
+redraws of one panel. Most of a redraw here is copying the 2560 px window in software (~45 ms even for an empty
+panel); compare the rows with each other, not with your PC.</p>
+<div class="scroll" id="numbers"><!-- NUMBERS --></div>
+
+<h2>11 · Your choices</h2>
+<p><b>Not asked here:</b> the colour of the arrows and lines – it is your app colour from 0477 (Fresing Green unless
+you pick another).</p>
+<div class="card">
+<b>1 · One function open at a time</b> (opening a function folds the others of its step; Ctrl+click as today)
+<label><input type="radio" name="one" value="on+pref" checked> On, with a setting in Settings &gt; Side panel to turn it off <span class="star">★</span></label>
+<div class="why">Pick if you want short lists by default but let experienced users keep several open. Why ★: step 4 has
+11 functions; one open is about one screen at 2560 × 1440, three open nearly two screens (2,395 px) and almost three at
+1920 × 1080.</div>
+<label><input type="radio" name="one" value="on"> On, always – no setting</label>
+<div class="why">Pick if you want the simplest Settings. Leave empty if you often compare two functions.</div>
+<label><input type="radio" name="one" value="off"> Off – as today</label>
+<div class="why">Pick if long scrolling does not bother you.</div>
+</div>
+<div class="card">
+<b>2 · The green line and the lighter / darker rows</b>
+<label><input type="radio" name="line" value="with" checked> With them (drawn over the panel, ~2–3 ms a redraw here) <span class="star">★</span></label>
+<div class="why">Pick if you want to see at a glance where a step or a function starts and ends – your choice of 20 Nov.
+Why ★: it is what you chose, and the cost is small.</div>
+<label><input type="radio" name="line" value="without"> Without (the fallback: boxes, frame, green arrows)</label>
+<div class="why">Pick if you prefer the plainer look or want nothing drawn over Blender's panel. Leave empty if the
+steps should stand out more than today.</div>
+</div>
+<div class="card">
+<b>3 · The left panel's look</b>
+<label><input type="radio" name="left" value="quiet" checked> A · Quiet: green arrows only <span class="star">★</span></label>
+<div class="why">Pick if the left panel should stay calm beside the 3D view. Why ★: it holds only 2–5 short parts, none of
+them a step; bars would make it look like a second list of steps.</div>
+<label><input type="radio" name="left" value="same"> B · The same as the right panel</label>
+<div class="why">Pick if both panels should look exactly alike.</div>
+<label><input type="radio" name="left" value="boxes"> C · Boxes as today, green arrows</label>
+<div class="why">Pick if you want each part of the left panel clearly separate.</div>
+</div>
+<div class="card">
+<b>4 · Where a title sits in its row</b> (new: since 0335 today's titles are centred so the whole row is one button)
+<label><input type="radio" name="title" value="left" checked> At the left, after the arrow and the number <span class="star">★</span></label>
+<div class="why">Pick if arrow, number and name should read as one line. The whole row stays clickable. Why ★: it is how
+0244's pictures looked, and it lines the names up under each other.</div>
+<label><input type="radio" name="title" value="centre"> Centred, as today</label>
+<div class="why">Pick if you liked today's look of the title rows.</div>
+</div>
+<div class="card">
+<b>5 · The few panels that draw their own arrows</b> (Make at the top, Workspace and What's next on the left)
+<label><input type="radio" name="own" value="green" checked> Green arrows too <span class="star">★</span></label>
+<div class="why">Why ★: one arrow colour everywhere. Leave empty only if you want them to stand apart.</div>
+<label><input type="radio" name="own" value="white"> Keep today's white arrows</label>
+</div>
+<div id="bar"><code id="line"></code><button id="copy">Copy</button></div>
+</main><script>
+function v(n){var e=document.querySelector('input[name='+n+']:checked');return e?e.value:'?'}
+function upd(){document.getElementById('line').textContent='0481 pick: one open at a time '+v('one')+' · green line '+v('line')+' · left panel '+v('left')+' · titles '+v('title')+' · own arrows '+v('own');}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=function(){var t=document.getElementById('line').textContent,b=this;
+function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb)}else fb()}catch(e){fb()}
+b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};
+</script></body></html>
