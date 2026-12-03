@@ -1,6 +1,6 @@
 # 0486 – Independent test of the cable-lay line round 2 (0408 sea side + 0409 drum side) – findings only
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0486-cable-line-independent`
+**Who:** worker · **Status:** running · **Branch:** `claude/beautiful-hawking-dulnw2` (the session's branch)
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "0409's independent tester now" – a session that did not write
 0408 / 0409 tries to break them in the real app) · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0486-cable-line-independent.md` (this file's report) and `tasks/0486/` (scripts,

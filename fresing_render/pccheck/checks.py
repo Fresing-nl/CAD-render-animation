@@ -3688,6 +3688,47 @@ def model_update(ctx):
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 
+@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.341",
+      what="The crane updated to the same file, then to revision B: every unchanged part keeps its object, the "
+           "changed and new ones are made, every part and mesh keeps its name (task 0345)")
+def model_update_keeps(ctx):
+    import bpy
+
+    from ..blender import build
+    mark = "pccheck_kept"                         # a mark (not saved data), not the address: Blender reuses those
+
+    def marked() -> dict:
+        return {o[mark]: (o.name, o.data.name) for o in build.iter_parts(scene) if mark in o}
+
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _update()
+    for i, o in enumerate(build.iter_parts(scene)):
+        o[mark] = i
+    names = marked()
+    n_obs = len(bpy.data.objects)
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft", update_root=root.name)
+    ctx.metric("update_same", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"the update to the same file returned {res}: {s.last_message}")
+    _update()
+    _check(marked() == names, f"{len(names) - len(marked())} of {len(names)} parts were made again in an update "
+                              "to the same file, or got another name")
+    _check(len(bpy.data.objects) == n_obs, f"{n_obs} objects before, {len(bpy.data.objects)} after the same file")
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=root.name)
+    ctx.metric("update", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"the update to revision B returned {res}: {s.last_message}")
+    _update()
+    _check(mark in _ob(scene, "BOOM"), "the unchanged boom was made again")
+    after = marked()
+    renamed = [f"{names[k][0]} → {v[0]}" for k, v in after.items() if v != names[k]]
+    _check(not renamed, f"kept parts or their meshes got another name in the update: {', '.join(sorted(renamed)[:5])}")
+    return f"{len(names)} parts kept on the same file; revision B: {s.last_message}"
+
+
 @line("model.update_safe", "Model update across two models, labels, all or nothing", "0.2.41",
       what="The crane's boom turns on the machine's frame and has a label: updating either model keeps both; "
            "an update from a damaged file changes nothing")

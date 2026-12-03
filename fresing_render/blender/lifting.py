@@ -1109,7 +1109,8 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     way), the CoG marker rides on the new first part, a CoG set by hand stays at its place. Parts that are gone in the
     new revision are named in the update's report."""
     notes = []
-    for ld in plan(scene).loads:
+    kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept (their
+    for ld in plan(scene).loads:                                       # ID may be the new one already)
         if ld.kind != "PARTS":
             continue
         hand = cog_by_hand(ld)
@@ -1122,6 +1123,9 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
         for i in reversed(range(len(ld.parts))):
             ob = ld.parts[i].obj
             if ob is None:
+                continue
+            if ob.as_pointer() in kept:
+                moved = True                         # the same object, perhaps in a new place: measure again
                 continue
             uid = ob.get(build.PROP_UID)
             new = by_uid.get(uid) if uid is not None else None

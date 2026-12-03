@@ -1,6 +1,6 @@
 # 0362 – Assets pack P9: surroundings, props and people plug-in (+ the Person prop's place and size)
 
-**Who:** worker · **Status:** open – can start with `props_scale.py`, `people.py`, `person_rig.py`; **`surroundings.py`
+**Who:** worker · **Status:** running (branch `claude/laughing-curie-f3o8hn`) – starts with `props_scale.py`, `people.py`, `person_rig.py`; **`surroundings.py`
 only after 0402 has merged** (update your branch to `main` first) · **Branch:** `task/0362-assets-surroundings-props`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "0362 now"; 0344 plan row P9; 0355 and 0361 done) · **Model:**
 Opus · effort High

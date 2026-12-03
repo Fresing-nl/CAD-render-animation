@@ -46,6 +46,14 @@ time (colours equal to the part colour are skipped) and are sorted by the rules 
 no face list: faces are found as connected pieces (two CAD faces never share vertices).
 A model update keeps sets of parts whose per-face triangle counts are unchanged.
 
+**Model update keeps objects** (task 0345, `blender/reimport.py`): the new revision's nodes are matched to the old
+objects as stand-ins (`_NodeOb`) before any object is made; a part whose mesh is reused as it is, and a plain empty on
+both sides, keeps its object (`build.make_objects(keep=…)` sets its ID, CAD place and properties); only new and
+changed parts get objects; the rest are taken out of the scene (`_Gone`) and deleted in one batch. A failed update
+puts the kept objects back from `_Kept`. Measured (web machine, 4 cores, warm cache, Normal; `tools/update_timing.py`,
+`--new-objects` = the path before): stress model 11,228 parts, A → B 74.5 s → 17.0 s, peak 1.54 → 1.24 GB; A → A
+74.2 s → 12.6 s; 0465's 100k ship A → B 248 s in Blender (+ 222 s reading B), 6.9 GB peak.
+
 **Rule sets** (task 0015, `core/rule_sets.py` file format and library, `blender/rule_sets.py`
 project side, `blender/ops_rule_sets.py` operators): a rule set = name + rules + group looks
 (group -> material, colour) + group renames (rule name -> shown name). Files: one JSON per rule
