@@ -147,7 +147,7 @@ class FRESING_OT_person_add(_ClickTool, bpy.types.Operator):
         if not self.at:
             props_place.place(scene, ob)
         else:
-            props_place.frame_in(scene, [ob])
+            props_place.frame_in(scene, [ob], partly=True)
         _select(context, ob)
         people.forget()
         self.report({"INFO"}, f"Added '{ob.name}': now draw its path and add what it does")

@@ -96,18 +96,33 @@ def spot(scene, ob):
     return first
 
 
-def frame_in(scene, obs) -> bool:
+def movable(cam) -> bool:
+    """A camera Add prop may move: not keyed (a built animation's camera), not riding on a parent or a constraint
+    (a turntable, a camera ride) – those would be put back or thrown off."""
+    ad = cam.animation_data
+    return not ((ad is not None and (ad.action is not None or len(ad.drivers))) or cam.parent is not None
+                or len(cam.constraints))
+
+
+def frame_in(scene, obs, partly: bool = False) -> bool:
     """When a prop is not whole in the active camera's picture, the camera moves along its own direction until the
-    model and the props fit (the Space around of 5 Scene & Render). Returns whether the camera moved."""
+    model and the props fit (the Space around of 5 Scene & Render). ``partly``: only when some of it is in the picture
+    already (a person clicked wholly outside it walks in later). Returns whether the camera moved."""
+    from bpy_extras.object_utils import world_to_camera_view
+
     from . import cameras
     cam = scene.camera
-    if cam is None or cam.type != "CAMERA":
+    if cam is None or cam.type != "CAMERA" or not movable(cam):
         return False
     bpy.context.view_layer.update()
     pts = [_corners(ob, ob.matrix_world) for ob in obs]
     pts = np.concatenate(pts) if pts else np.zeros((0, 3))
     if not len(pts) or in_frame(scene, cam, pts):
         return False
+    if partly:
+        seen = [world_to_camera_view(scene, cam, Vector(p)) for p in pts]
+        if not any(v.z > 0 and 0 <= v.x <= 1 and 0 <= v.y <= 1 for v in seen):
+            return False
     model = cameras.frame_points(scene, "MODEL")[0]
     margin = cameras.SPACE.get(scene.fresing.view_space, 1.06)
     cameras.fit(cam, scene, margin=margin, points=np.concatenate([model, pts]))

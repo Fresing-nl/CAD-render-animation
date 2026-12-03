@@ -15,7 +15,7 @@ Python module or a background Blender) to write the ``.blend`` files; everything
     props/PALLET.blend            object "FRP PALLET": both levels in one mesh (face attribute fr_lod 1 / 2)
     environments/FACTORY.blend    collection "FRP FACTORY": a bench module and a floor tile with its own floor
                                   material "FRP FACTORY floor" (fr_env "floor"), and a swatch whose material is keyed
-                                  "wall_panel" (task 0362: a code layout's wall takes it by its key)
+                                  "line_yellow" (task 0362: the code floor's lines take it by its key)
     people/WORKSHOP.blend         collection "FRP person WORKSHOP": a figure on the rig contract (task 0362) – one box
                                   per bone, the 17 bones and parents, a vertex group each, Basis + 6 finger shape keys,
                                   1.7835 m tall on z = 0
@@ -365,11 +365,11 @@ def factory(mk: _Maker, floor_picture: str):
     steel["fr_env"] = "bench"
     bench = [((-1.0, -0.4, 0.86), (1.0, 0.4, 0.9))] + [((x, y, 0.0), (x + 0.05, y + 0.05, 0.86))
                                                        for x in (-1.0, 0.95) for y in (-0.4, 0.35)]
-    wall = _plain_material(mk, "FRP FACTORY wall", WALL_RGB, 0.7)
-    wall["fr_env"] = "wall_panel"                     # task 0362: today's wall key – the code walls take it
+    line = _plain_material(mk, "FRP FACTORY line", LINE_RGB, 0.7)
+    line["fr_env"] = "line_yellow"                    # task 0362: today's floor-line key – the code lines take it
     for name, boxes, mat, module in (("FRP FACTORY bench", bench, steel, "bench"),
                                      ("FRP FACTORY floor tile", [((-2, -2, -0.02), (2, 2, 0.0))], floor, "floor"),
-                                     ("FRP FACTORY wall swatch", [((-0.1, -0.01, 0.0), (0.1, 0.0, 0.2))], wall, "")):
+                                     ("FRP FACTORY line swatch", [((-0.1, -0.01, 0.0), (0.1, 0.0, 0.2))], line, "")):
         ob = mk.new("objects", name, _mesh(mk, name, boxes, mat))
         if module:
             ob["fr_module"] = module
@@ -378,7 +378,7 @@ def factory(mk: _Maker, floor_picture: str):
     return col
 
 
-WALL_RGB = (0.9, 0.15, 0.1)              # the swatch's wall colour (a test sees the code wall take it)
+LINE_RGB = (0.9, 0.15, 0.1)              # the swatch's colour (a test sees the code floor lines take it)
 PERSON_RGB = (0.1, 0.6, 0.2)             # the test person's colour
 
 

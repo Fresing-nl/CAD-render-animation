@@ -124,7 +124,7 @@ def keep_moved(scene) -> int:
     f = scene.frame_current + scene.frame_subframe
     for ob in people(scene) + items(scene):
         h = ob.get(HOME)
-        if h is None or len(h) != 4:
+        if h is None or len(h) != 4 or ob.parent is not None:     # (an item in a hand: its keys are the hand's)
             continue
         keyed = _keyed_at(ob, f)
         if keyed is None:

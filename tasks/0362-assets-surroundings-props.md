@@ -140,7 +140,9 @@ small calls: the contract checks, the "keyed material" look-up and the kind hook
   newer pack swaps them; nothing happens by itself.
 - **Point 1 – materials by key:** `surroundings.material(key, of=)`, `props_scale.material(key)`, `people.material(key)`
   take the pack material whose `fr_env` is that key – only inside the project's own copy of a pack item (a pack hall's
-  walls, a pack prop / figure); everywhere else today's `FR_env <key>`. 0355 has no separate "env material" kind, so the
+  floor role, a pack prop / figure); everywhere else today's `FR_env <key>`. Never for the hall's walls, roof, doors and
+  windows (one-sided: a hall is seen into from outside) nor for the cut-away roles – the app's own nodes do both
+  (`surroundings.PACK_ROLES`, `ONE_SIDED`; review finding 1). 0355 has no separate "env material" kind, so the
   key lives on the materials inside the items (0344 2.3). Stamps are 0355's `fr_asset`; the meshes made from a pack item
   carry `fr_pack_src` ("id@version"), the surroundings root `fr_env_pack` (both "stamp" in `fields.json`).
 - **Point 2 – environment modules:** `core/surroundings.Layout.modules` records the code modules where they stand (the
@@ -161,26 +163,37 @@ small calls: the contract checks, the "keyed material" look-up and the kind hook
   0455 row 26: Build keeps a person moved by hand (`people.keep_moved`, first thing in `animation._bake`: the move from
   the keyed place goes into the person's start); **Tab** in Edit points leaves it like **Done editing** (the swallowed
   key in `lock.FRESING_OT_blender_key`); Done editing was already there.
-- Test pack (`pccheck/assets_test_pack.py`): a red wall swatch keyed `wall_panel` in FACTORY and a figure
+- Test pack (`pccheck/assets_test_pack.py`): a red swatch keyed `line_yellow` (the floor lines) in FACTORY and a figure
   `person:WORKSHOP` on the rig contract (a box per bone, weights, the 6 keys).
 - Guide: Fresing assets pack (surroundings, props, people from the pack), Props for scale (where it stands, Fit),
   People (Tab, moving the start).
 
 **Tested and measured** (web machine, 4 cores, no graphics card):
-- `tests/test_assets_scene.py` (new, 19 tests): without the pack everything is today's and nothing is stamped; a project
+- `tests/test_assets_scene.py` (new, 23 tests): without the pack everything is today's and nothing is stamped; a project
   made before the pack stays as it is with the pack there (and `assets.changes` lists `prop:PALLET` and
   `environment:FACTORY`); pack prop / person / hall / keyed wall; a broken prop falls back with one line; five broken
   person rigs refused; a pack project complete on a client (saved project opened alone, pack hidden) and again in the
   app without a pack; a code project renders the same with the pack beside it (pixel for pixel); the person beside a
   0.3 m and a 3 m product, facing the camera, whole in the frame, not in the first person; Fit counts shown props only;
-  no camera → today's spot; Build keeps a moved person, Tab leaves Edit points.
+  no camera → today's spot; Build keeps a moved person, Tab leaves Edit points; a T-posed figure refused; Use the new
+  Fresing looks turns a code project's pallet, person and hall to the pack; a newer pack's person and hall are built
+  from the NEW copy; a keyed camera is not moved, a person clicked outside the picture leaves the camera alone.
 - Neighbours, all green: test_props_scale, test_assets_test_pack / _check / _bring / _keep / _light / _use / _view /
   _small, test_old_cleanup_a, test_people, test_people_blender_independent, test_studio_cameras,
-  test_client_view_lock3, test_surroundings, test_tc_person_blender (+ independent), test_weather_look (397 tests).
-- **Halls' render time** (FACTORY, Detailed, 2 m model, 320 x 180, 16 samples, CPU, best of 3): `main` 1.203 s, this
-  branch without a pack 1.200 s, with the test pack 1.198 s. The picture without a pack is the same as `main`'s
+  test_client_view_lock3, test_surroundings, test_tc_person_blender (+ independent), test_weather_look.
+- Real app locally: `ui_test_surroundings.py` 23/23, `ui_test_studio.py` 21/21.
+- **Halls' render time** (FACTORY, Detailed, 2 m model, 320 x 180, 16 samples, CPU, best of 3, web machine): round 1
+  `main` 1.203 s, branch without a pack 1.200 s, with the test pack 1.198 s; round 2 (after the review fixes) 1.33 /
+  1.32 / 1.21 s – the same within the machine's noise. The picture without a pack is the same as `main`'s
   (ImageMagick: 0 pixels differ).
-- RUNS_AND_REALAPP
+- **Independent review** (a subagent that did not write the code, read the diff against the brief and CLAUDE.md
+  section 6): 2 bugs, 5 risks, 2 nits. Fixed: pack materials made the hall walls solid (now never one-sided / cut-away
+  roles); a newer pack rebuilt people and halls from the OLD copy (the swap now hands the new copy over); the scaled
+  person copy kept the pack stamp; Add prop moved a keyed / parented camera and Add person moved it for a person clicked
+  outside the picture; the person check did not compare bone positions (now ≤ 2 cm from the app's rest pose); the
+  material cache is dropped in the swap hooks; an item held in a hand is left to its hand in `keep_moved`; `add_prop`
+  passes its scene. Left as they are (below): the Person prop of Add prop stays the code figure; Tab in Full access is
+  Blender's own; pack benches are not cut away.
 
 **Runs:** RUNS
 
@@ -190,7 +203,13 @@ small calls: the contract checks, the "keyed material" look-up and the kind hook
   0402's (ensure 183–240, the sea ~1211–1890, ~2417); git merged them without a conflict in a trial merge.
 - Only the hall floor and the factory's benches are modules today; more (quay pieces, racks, cabinets) are one line each
   in `core/surroundings.py` (`lay.module(...)`) when 0365 makes their pack pieces.
-- A camera that is keyed by a built animation is moved by Add prop but Build puts it back: add the prop, then Build.
+- A keyed (built), parented or constrained camera is not moved by Add prop / Add person: there the prop is placed on
+  the camera's side but may be outside the picture until the next Build / Fit.
+- The **Person prop** of Props for scale (a static pose, no rig) stays the code figure in a pack project; only
+  **Add person** (6 Animation > People, rigged) wears the pack figure. The pack has no posed figure yet (0365 / 0303).
+- In **Full access** Tab is Blender's own: it leaves Edit points too, but the person is not selected again.
+- Pack benches (contents) are not cut away when they stand between the camera and the machine (they are placed by the
+  code layout's `put`, which keeps the view free).
 - No PC-check line / tour stop / function entry: no new button or setting (as 0361); the new place of a prop is checked
   by the tests above and by the real-app surroundings test.
 - `tests/test_old_cleanup_a.py` still asserts `fr_prop_ver` is absent after an open – now always true (0350's test,

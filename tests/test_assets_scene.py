@@ -184,7 +184,7 @@ def test_a_prop_that_breaks_the_contract_falls_back_with_one_line(pack, use, cap
     assert len(lines) == 1 and "floor" in lines[0], lines
 
 
-@pytest.mark.parametrize("break_it", ["bone", "parent", "group", "key", "height"])
+@pytest.mark.parametrize("break_it", ["bone", "parent", "group", "key", "height", "pose"])
 def test_the_person_contract(pack, use, break_it):
     use(pack["pack"])
     new_project()
@@ -205,6 +205,14 @@ def test_the_person_contract(pack, use, break_it):
         ob.vertex_groups.remove(ob.vertex_groups[rigc.BONES[3]])
     elif break_it == "key":
         ob.shape_key_remove(ob.data.shape_keys.key_blocks[person_rig.FINGER_KEYS[0]])
+    elif break_it == "pose":                          # a T-pose: the arms' bones stand out sideways
+        bpy.context.scene.collection.objects.link(arm)
+        bpy.context.view_layer.objects.active = arm
+        arm.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = arm.data.edit_bones["l_arm"]
+        eb.tail = eb.head + (eb.tail - eb.head).length * __import__("mathutils").Vector((1.0, 0.0, 0.0))
+        bpy.ops.object.mode_set(mode="OBJECT")
     else:
         ob.data.transform(__import__("mathutils").Matrix.Scale(1.2, 4))
     assert assets_scene.check_person(fig), break_it
@@ -263,9 +271,12 @@ def test_a_pack_hall_takes_its_modules_and_its_keyed_wall(pack, use):
     assert not any(m.get("fr_env") == "floor_epoxy" for m in code_floor.data.materials)
     contents = next(o for n, o in obs.items() if n.endswith(": contents"))
     assert "FR_env bench_top" not in {m.name for m in contents.data.materials}
+    names = {m.name for m in code_floor.data.materials}
+    assert "FRP FACTORY line" in names and "FR_env line_yellow" not in names
+    # the walls keep today's one-sided material (a hall is seen into from outside), the cut-away roles theirs
     walls = next(o for n, o in obs.items() if n.endswith(": shell"))
-    names = {m.name for m in walls.data.materials}
-    assert "FRP FACTORY wall" in names and "FR_env wall_panel" not in names
+    assert {m.name for m in walls.data.materials} >= {"FR_env wall_panel", "FR_env roof"}
+    assert all(m.name.startswith("FR_env") for m in walls.data.materials)
     # another kind the pack does not have: today's hall
     obs = hall(sc, "ASSEMBLY")
     assert surroundings.root_object().get("fr_env_pack") is None
@@ -276,9 +287,17 @@ def test_the_same_material_key_stays_todays_outside_its_pack_item(pack, use):
     use(pack["pack"])
     new_project()
     hall(bpy.context.scene)
-    assert surroundings.material("wall_panel").name == "FR_env wall_panel"
-    assert surroundings.material("wall_panel", of="environment:FACTORY").name == "FRP FACTORY wall"
-    assert surroundings.material("wall_panel", of="environment:QUAY").name == "FR_env wall_panel"
+    assert surroundings.material("line_yellow").name == "FR_env line_yellow"
+    assert surroundings.material("line_yellow", of="environment:FACTORY").name == "FRP FACTORY line"
+    assert surroundings.material("line_yellow", of="environment:QUAY").name == "FR_env line_yellow"
+    pack_wall = bpy.data.materials["FRP FACTORY line"]
+    pack_wall["fr_env"] = "wall_panel"                 # a one-sided key never takes a pack material
+    try:
+        assets_scene.forget()
+        assert surroundings.material("wall_panel", of="environment:FACTORY").name == "FR_env wall_panel"
+    finally:
+        pack_wall["fr_env"] = "line_yellow"
+        assets_scene.forget()
 
 
 def test_a_pack_project_is_complete_on_a_client(pack, use, tmp_path):
@@ -424,3 +443,87 @@ def test_build_keeps_a_person_moved_by_hand_and_tab_leaves_edit_points(pack, use
     finally:
         lock._SHOWN[0] = old
     assert bpy.context.mode == "OBJECT" and bpy.context.view_layer.objects.active == anna
+
+
+# ---------------------------------------------------------------------------
+# 0355's update engine: Use the new Fresing looks, and a newer pack (the hooks of assets_scene)
+# ---------------------------------------------------------------------------
+
+def test_use_the_new_looks_turns_a_code_projects_props_people_and_hall_to_the_pack(pack, use, tmp_path):
+    use(pack["none"])
+    sc = new_project(size=2.0)
+    hall(sc)
+    prop = surroundings.add_prop(sc, "PALLET")
+    anna = people.add_person(sc, (2.5, 0.0, 0.0), "Anna")
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "code.blend"))
+    reg = use(pack["pack"])
+    sc = bpy.context.scene
+    sc.fresing.assets_source = "code"
+    assert not assets_scene.is_pack(prop.data) and not assets_scene.is_pack(anna.data)   # nothing by itself
+    res = assets.apply(sc, reg)
+    assert {"prop:PALLET", "person:WORKSHOP", "environment:FACTORY"} <= {c.id for c in res.done}, res
+    prop, anna = bpy.data.objects[prop.name], bpy.data.objects[anna.name]
+    assert assets_scene.is_pack(prop.data) and anna.data.get(assets_scene.SRC) == "person:WORKSHOP@1.0.0"
+    assert surroundings.root_object()["fr_env_pack"] == "environment:FACTORY"
+    assert assets.changes(sc, reg) == []
+
+
+def _newer(item, tag):
+    """A copy of a brought pack item as a newer version would bring it (stamped 1.1.0, its meshes marked ``tag``)."""
+    new = bpy.data.collections.new(item.name + " 1.1")
+    objs = {}
+    for ob in item.all_objects:
+        c = ob.copy()
+        if ob.data is not None:
+            c.data = ob.data.copy()
+            if ob.type == "MESH":
+                c.data["tag"] = tag
+        objs[ob] = c
+        new.objects.link(c)
+    for ob, c in objs.items():
+        if ob.parent in objs:
+            c.parent = objs[ob.parent]
+        for m in c.modifiers:
+            if getattr(m, "object", None) in objs:
+                m.object = objs[m.object]
+    new[assets.STAMP] = {**assets.stamp_of(item), "version": "1.1.0"}
+    return new
+
+
+def test_a_newer_pack_person_and_hall_are_built_from_the_new_copy(pack, use):
+    use(pack["pack"])
+    sc = new_project(size=2.0)
+    hall(sc)
+    anna = people.add_person(sc, (2.5, 0.0, 0.0), "Anna")
+    fig = next(c for c in bpy.data.collections if assets.stamp_of(c).get("id") == "person:WORKSHOP")
+    env = next(c for c in bpy.data.collections if assets.stamp_of(c).get("id") == "environment:FACTORY")
+    new_fig, new_env = _newer(fig, "v2"), _newer(env, "v2")
+    assets_scene._swap_person(fig, new_fig)
+    assert anna.data.get(assets_scene.SRC) == "person:WORKSHOP@1.1.0", anna.data.get(assets_scene.SRC)
+    assert assets.STAMP not in anna.data                       # a person's own copy is not a pack datablock
+    assets_scene._swap_environment(env, new_env)
+    mods = [o for o in surroundings._objects(sc) if ": floor " in o.name or ": bench " in o.name]
+    assert mods and all(o.data.get("tag") == "v2" for o in mods)
+    assert not assets_scene._PREFER
+
+
+# ---------------------------------------------------------------------------
+# the camera Add prop may move (review finding 4)
+# ---------------------------------------------------------------------------
+
+def test_a_keyed_camera_is_not_moved_and_a_person_clicked_outside_the_picture_stays_there(pack, use):
+    use(pack["none"])
+    sc = new_project(size=0.3)
+    cam = sc.camera
+    cam.keyframe_insert("location", frame=1)
+    before = cam.location.copy()
+    bpy.ops.fresing.prop_add(kind="PERSON")
+    assert (cam.location - before).length < 1e-9
+    cam.animation_data_clear()
+    # Add person, clicked far outside the picture: the camera stays (she walks in later)
+    loc = cam.location.copy()
+    bpy.ops.fresing.person_add(location=(40.0, 40.0, 0.0), at=True)
+    assert (cam.location - loc).length < 1e-9
+    # clicked half in the picture: the camera moves back
+    bpy.ops.fresing.person_add(location=(0.3, 0.0, 0.0), at=True)
+    assert (cam.location - loc).length > 0.1

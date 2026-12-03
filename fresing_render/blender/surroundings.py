@@ -47,6 +47,10 @@ PROP_TAG = "fr_prop"               # on props (value: prop kind)
 MAT_VERSION = 5                    # 4: the new sea (task 0109); 5: vessel at work (task 0154)
 TRANSPARENT_STEPS = 128
 CUT_ROLES = ("structure", "high", "lights", "contents")   # halls: what may stand in the camera's way
+# task 0362: the roles whose code shapes a pack environment's keyed materials may dress – never the walls and roof
+# (one-sided: a hall is seen into from outside) nor what is cut away (the app's own nodes do both)
+PACK_ROLES = ("floor",)
+ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # materials of floors and walls: never between the camera and the machine (both are inside the hall,
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
@@ -343,7 +347,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
             if gone:
                 shapes = [sh for i, sh in enumerate(shapes) if i not in gone]
             if shapes:
-                made.append(_shapes_object(f"FR {S.KIND[kind].label}: {role}", role, shapes, col, root, of=pack))
+                made.append(_shapes_object(f"FR {S.KIND[kind].label}: {role}", role, shapes, col, root,
+                                           of=pack if role in PACK_ROLES else ""))
         count: dict = {}
         for m, src in used:
             count[m.key] = count.get(m.key, 0) + 1
@@ -1231,8 +1236,8 @@ def _make(key: str, mat, nt=None) -> None:
 
 def material(key: str, of: str = "") -> bpy.types.Material:
     """Today's ``FR_env <key>`` material; built from the assets pack's environment ``of`` (task 0362): that item's
-    material keyed ``key`` (``fr_env``), when it has one."""
-    if of:
+    material keyed ``key`` (``fr_env``), when it has one – never for a one-sided key (``ONE_SIDED``)."""
+    if of and key not in ONE_SIDED:
         from . import assets_scene
         pack = assets_scene.keyed_material(None, key, ("environment",), of=of)
         if pack is not None:
@@ -3399,7 +3404,8 @@ def add_prop(scene, kind: str) -> bpy.types.Object:
     """Put a prop next to the machine (in a row along its right-hand side, on the floor)."""
     from . import logic, props_scale
     label = S.PROPS[kind][0]
-    me = props_scale.make_mesh(kind, label, dict(props_detail.PERSON_DEFAULTS) if kind == "PERSON" else {})
+    me = props_scale.make_mesh(kind, label, dict(props_detail.PERSON_DEFAULTS) if kind == "PERSON" else {},
+                               scene=scene)
     ob = bpy.data.objects.new(label, me)
     _collection(scene, PROPS_COLLECTION).objects.link(ob)
     ob[PROP_TAG] = kind

@@ -37,9 +37,11 @@ FLOOR_TOL = 1e-3                    # m: a prop's / module's lowest point at z =
 SIZE_RATIO = (0.5, 2.0)             # a pack prop's largest size against its code twin's: metres, not mm or inches
 HEIGHT_TOL = 0.02                   # a pack person's height against REST_HEIGHT
 FEET_TOL = 0.01
+BONE_TOL = 0.02                     # m: a pack figure's bone head / tail from the app's rest pose
 
 _ONCE: set = set()                  # (id, version, why) logged this session
 _KEYED: dict = {"sig": None, "map": {}}
+_PREFER: dict = {}                  # full id -> the new copy, while 0355's update swaps it in (review finding 2)
 
 
 def _scene(scene=None):
@@ -70,6 +72,8 @@ def _keep(idb) -> None:
 
 
 def _ask(scene, full_id: str):
+    if full_id in _PREFER:                  # a swap rebuilds from the NEW copy (the project's version is still old)
+        return _PREFER[full_id]
     sc = _scene(scene)
     if sc is None:
         return None
@@ -257,6 +261,22 @@ def check_person(item) -> list:
             wrong = [b for b in rigc.BONES if bones[b] != (rigc.PARENT[b] or "")]
             if wrong:
                 bad.append(f"bones with another parent: {', '.join(wrong)}")
+            # the app drives the figure with ITS rig at its rest pose: the figure's bones must stand there (review 5)
+            fig = rigc.Figure(P.REST_HEIGHT)
+            to_mesh = np.array(mesh.matrix_world.inverted() @ arm.matrix_world)
+            off = []
+            for b in rigc.BONES:
+                head, B, ln = fig.rest_matrix(b)
+                bone = arm.data.bones[b]
+                for got, want in ((bone.head_local, np.asarray(head, float)),
+                                  (bone.tail_local, np.asarray(head, float) + np.asarray(B)[:, 1] * ln)):
+                    g = to_mesh[:3, :3] @ np.array(got[:]) + to_mesh[:3, 3]
+                    if float(np.linalg.norm(g - want)) > BONE_TOL:
+                        off.append(b)
+                        break
+            if off:
+                bad.append(f"bones not in the app's rest pose (more than {BONE_TOL * 100:.0f} cm off): "
+                           f"{', '.join(off)}")
     groups = {g.name for g in mesh.vertex_groups}
     if not set(rigc.BONES) <= groups:
         bad.append(f"no vertex group for {', '.join(sorted(set(rigc.BONES) - groups))}")
@@ -286,8 +306,9 @@ def person_figure(scene, outfit: str):
             return None
         _keep(item)
         mesh, _arm = _figure_parts(item)
-        if not mesh.get(SRC):
-            mesh[SRC] = _src(item)
+        src = _src(item)
+        if mesh.get(SRC) != src:                    # (a copy of an older figure carries the older one's)
+            mesh[SRC] = src
         return mesh
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render (assets): person", outfit, "–", exc)
@@ -302,6 +323,8 @@ def person_mesh(figure, name: str, height: float):
     from ..core import props_detail as P
     me = figure.data.copy()
     me.name = name
+    if assets.STAMP in me:                  # a person's own scaled copy is not a pack datablock (review finding 3)
+        del me[assets.STAMP]
     me.transform(Matrix.Scale(float(height) / P.REST_HEIGHT, 4), shape_keys=True)
     me[SRC] = figure.get(SRC) or _src(figure)
     return me
@@ -351,6 +374,7 @@ def modules(col) -> dict:
 
 def _swap_prop(old, new) -> bool:
     """A newer pack prop: every placed prop showing the old mesh takes the new one (where it stands)."""
+    forget()
     if old.data is not None and new.data is not None and old.data != new.data:
         new.data[SRC] = _src(new)
         old.data.user_remap(new.data)
@@ -364,13 +388,18 @@ def _swap_person(old, new) -> bool:
     from . import person_rig, props_scale
     _keep(new)
     old.use_fake_user = False
+    forget()
     was = {_src(old)}
-    for ob in [o for o in bpy.data.objects if props_scale.is_person(o) and o.data is not None
-               and o.data.get(SRC) in was]:
-        try:
-            person_rig.ensure(ob, rebuild=True)
-        except Exception as exc:  # noqa: BLE001
-            print("Fresing Render (assets): person", ob.name, "–", exc)
+    _PREFER[item_id(new)] = new
+    try:
+        for ob in [o for o in bpy.data.objects if props_scale.is_person(o) and o.data is not None
+                   and o.data.get(SRC) in was]:
+            try:
+                person_rig.ensure(ob, rebuild=True)
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render (assets): person", ob.name, "–", exc)
+    finally:
+        _PREFER.clear()
     return False
 
 
@@ -379,15 +408,20 @@ def _swap_environment(old, new) -> bool:
     _keep(new)
     old.use_fake_user = False
     old.user_remap(new)
+    forget()
     from . import surroundings
-    for sc in bpy.data.scenes:
-        root = surroundings.root_object()
-        if root is not None and root.get("fr_kind"):
-            root["fr_key"] = ""                         # stale: the next look builds the modules again
-            try:
-                surroundings.ensure(sc, sc.fresing)
-            except Exception as exc:  # noqa: BLE001
-                print("Fresing Render (assets): surroundings –", exc)
+    root = surroundings.root_object()
+    if root is None or root.get("fr_env_pack") != item_id(new):
+        return False
+    sc = _scene(None)
+    _PREFER[item_id(new)] = new
+    try:
+        root["fr_key"] = ""                             # stale: built again with the new modules
+        surroundings.ensure(sc, sc.fresing)
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render (assets): surroundings –", exc)
+    finally:
+        _PREFER.clear()
     return False
 
 
