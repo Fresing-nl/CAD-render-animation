@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.339 – 3 Dec 2026 – The highlight keeps up with the mouse on very big models (task 0475)
+
+- **Picking on a big model:** while you pick a hole, shaft or spot (Add joint, a cylinder's pins, labels, decals, the
+  sharp spot …), the face under the mouse now lights up without lag on very big models. The app only looks at the parts
+  near the mouse's line of sight instead of every part. Measured on a test machine with an invented 100,000-part ship:
+  3 ms a mouse move instead of 175 ms (25,000 parts: 1.5 instead of 37), always the same part and spot as before. The
+  first move right after something changed (a joint moved, another frame, a part hidden) may take a moment longer.
+- **One object per sub-assembly:** the note next to the mouse names the part inside the object you point at.
+- **PC check (stress):** a new line "hover on a big model, ms a mouse move" (before and after).
+
 ## 0.2.338 – 3 Dec 2026 – Small points for engineers (task 0453)
 
 - **Add track** only takes a wheel that is round all the way: a click through a pulley's hole that lands on the plate behind it is refused, with the reason.
