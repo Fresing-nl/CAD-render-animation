@@ -1,6 +1,6 @@
 # 0479 – Lifting G1: the gear core – a set as a graph, ratings, snapping and fit, gear shapes, hoists, library 1.1 (0458)
 
-**Who:** worker · **Status:** open – can start (brief 3 Dec 2026) · **Branch:** your own (Claude Code on the web names it)
+**Who:** worker · **Status:** running (3 Dec 2026) · **Branch:** `claude/admiring-planck-u0q1vv`
 **Started by:** lead, 3 Dec 2026 (owner's picks of 0458, 22:34) · **Model:** Opus · effort High (+ an independent tester)
 **Area (Lifting lane):** new `fresing_render/core/lifting_set.py`, `core/lifting_snap.py`, `core/lifting_shapes.py`,
 `core/lifting_hoist.py`; **additive only** in `core/lifting_gear.py`, `core/lifting_library.py`, `core/lifting_hang.py`
