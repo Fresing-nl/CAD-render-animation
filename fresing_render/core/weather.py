@@ -95,10 +95,11 @@ class State:
 
 
 # the presets of the panel: (id, label, tooltip, what differs from State())
+# task 0452 (B4 row 19): the name is the ONE word of a preset – under its picture, in the lists, in a step's name
 PRESETS = {
     "CLEAR_DAY": ("Clear day", "Late morning sun, a few clouds, a light breeze: clear air to the horizon",
                   dict(hour=11.0, clouds=0.1, low_clouds=0.0, visibility=40000.0, wind=3.0)),
-    "GREY_NORTH_SEA": ("Grey North Sea", "Overcast early afternoon, a strong breeze (Bft 6), drizzle and haze; "
+    "GREY_NORTH_SEA": ("Grey sea", "Grey North Sea: overcast early afternoon, a strong breeze (Bft 6), drizzle and haze; "
                        "the machine is wet",
                        dict(hour=13.0, clouds=0.9, low_clouds=0.35, visibility=8000.0, rain=0.15, drop_size=1.0,
                             wet=0.7, wind=6.0)),
@@ -106,7 +107,7 @@ PRESETS = {
               "air closes in at 2.5 km",
               dict(hour=15.0, clouds=1.0, low_clouds=0.8, visibility=2500.0, rain=0.85, drop_size=3.0, wet=1.0,
                    wind=9.0)),
-    "SNOW_QUAY": ("Snow at the quay", "Grey winter morning, snow falling in a light wind; a snow layer lies on "
+    "SNOW_QUAY": ("Snow", "Snow at the quay: a grey winter morning, snow falling in a light wind; a snow layer lies on "
                   "everything under the open sky",
                   dict(hour=10.0, clouds=0.95, low_clouds=0.5, visibility=3000.0, snow=0.55, snow_cover=0.7,
                        wind=3.0, wet=0.2)),
@@ -118,7 +119,7 @@ PRESETS = {
                      "in the distance and flashes that light the whole scene",
                      dict(hour=16.0, clouds=1.0, low_clouds=0.95, visibility=4000.0, rain=1.0, drop_size=4.0,
                           wet=1.0, wind=7.0, lightning=0.7)),
-    "SEA_MIST": ("Fog / sea mist", "Thick mist lying on the water and drifting with a light air: about 200 m "
+    "SEA_MIST": ("Sea mist", "Fog: thick mist lying on the water and drifting with a light air: about 200 m "
                  "visibility, the machine fades in and out",
                  dict(hour=9.0, clouds=0.7, low_clouds=0.3, visibility=1500.0, wet=0.4, wind=1.0, mist=0.75)),
     "SUNRISE": ("Sunrise", "The sun just up in the east: golden low light, long shadows, a few clouds lit from "

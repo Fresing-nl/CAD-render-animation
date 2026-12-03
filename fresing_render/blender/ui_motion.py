@@ -790,8 +790,8 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         s = context.scene.fresing
-        hint(layout, context, "Colours, pose, visibility, camera and background under one name. "
-                              "+ saves how it looks now.")
+        hint(layout, context, "Colours, pose, visibility, camera, background, weather and the picture's size and "
+                              "quality under one name. + saves how it looks now; Use sets all of it.")
         gap(layout)
         n = sum(1 for sh in s.shots if not sh.get("fr_queue_only"))
         row = layout.row()
@@ -814,6 +814,13 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             wrap(info, context, f"Colours: {what(shot.scheme)}", inset=12)
             wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
             wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
+            from . import states                               # task 0452: Use sets these too – say so
+            picture = states.shot_picture_words(shot)
+            if picture:
+                wrap(info, context, f"Picture: {picture}", inset=12)
+            surroundings = states.shot_weather_words(shot)
+            if surroundings:
+                wrap(info, context, f"Background, weather: {surroundings}", inset=12)
         gap(layout)
         row = big_row(layout, MEDIUM)
         op = row.operator("fresing.queue_add", text="Queue this", icon="ADD")
@@ -879,6 +886,20 @@ _KIND_ICON = {"JOINT": "CON_PIVOT", "POSE": "ARMATURE_DATA", "CAMERA": "VIEW_CAM
               "GCODE": "FILE_SCRIPT", "FADE_OUT": "MOD_OPACITY", "FADE_IN": "MATSHADERBALL",
               "SEQUENCE": "MOD_EXPLODE", "WEATHER": "OUTLINER_DATA_LIGHTPROBE", "CAD": "LOOP_BACK",
               "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION"}
+
+
+def _beyond_limits(j, b) -> str:
+    """Task 0460 (B4 row 24): '' when a Move joint step's To (and From, unless From where it is) lie inside the joint's
+    limits; else what Build does about it ("To 400° is beyond them: it stops at 38°")."""
+    a, z = animation._block_values(j, b)
+    unit = joints.unit_label(j.kind)
+    unit = unit if unit == "°" else " " + unit
+    out = []
+    for word, v in (("To", z),) + ((("From", a),) if not b.use_from else ()):
+        if joints.outside_limits(j, v):
+            out.append(f"{word} {joints.to_display(j.kind, v):.0f}{unit} is beyond them: it stops at "
+                       f"{joints.to_display(j.kind, joints.clamp(j, v)):.0f}{unit}")
+    return "; ".join(out)
 
 
 def _follower_note(context, box, scene, j) -> bool:
@@ -1181,8 +1202,15 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                         sub.prop(b, "to_dist", text="To")
                     if j.use_limits:
                         lo, hi = joints.limits(j)
-                        box.label(text=f"Limits {joints.to_display(j.kind, lo):.0f} … "
-                                       f"{joints.to_display(j.kind, hi):.0f} {joints.unit_label(j.kind)}")
+                        unit = joints.unit_label(j.kind)
+                        text = (f"Limits {joints.to_display(j.kind, lo):.0f} … "
+                                f"{joints.to_display(j.kind, hi):.0f} {unit}")
+                        # task 0460 (B4 row 24): a To (or From) beyond the limits is said on this line, which is
+                        # always there; Build stops the joint at the limit
+                        beyond = _beyond_limits(j, b)
+                        if beyond:
+                            text += f" – {beyond}"
+                        wrap(box, context, text, icon="ERROR" if beyond else "NONE", alert=bool(beyond), inset=12)
             elif b.kind == "CYLINDER":
                 col.prop_search(b, "cylinder", s, "cylinders", text="Cylinder", icon="CON_STRETCHTO")
                 c = s.cylinders.get(b.cylinder)

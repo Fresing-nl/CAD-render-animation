@@ -1,6 +1,6 @@
 # 0469 – "What this joint moves" without whole-file searches (0468 T1)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0469-joint-show-what-it-moves`
+**Who:** worker · **Status:** done 2 Dec (0.2.324) · **Branch:** `task/0469-joint-show-what-it-moves`
 **Started by:** lead, 1 Dec 2026 (0468 study, fix A; owner 1 Dec 00:26: "an action works only on the parts it affects or
 nearby") · **Model:** Sonnet · effort Medium
 **Area:** `blender/joint_show.py` (`_objects` ~196, `_draw` ~258, `_arrow` ~221, `_fill` ~242, `hidden_count` ~83,
@@ -102,3 +102,38 @@ points (`ui_web3d.py`, `web/fr_page.js`, `demo_park.py`, `ops_demo.py`, `usage.p
 Area.
 
 ## Report (filled in by the chat that did the task)
+
+**Done (2 Dec 2026, Sonnet, one session, no subagents).** `blender/joint_show.py`: the parts are held as objects (no
+`bpy.data.objects.get` at a redraw); one name map (`_name_map`, `NAME_SCANS` counts its passes) is used only when the
+file changed under them (undo, new file, object count) and notices a stale or renamed entry; the arrow's size once per
+show; `hidden_count` counts from the held lists while the joint is shown (a changed count makes the batch again);
+the parts a joint moves by itself are ONE merged batch in the joint's frame, drawn with `joint.motion.matrix_world`
+(`merged_points`; above `MAX_TRIS` = 2.5 M triangles, and for mechanisms, part by part as before). Riders stay part by
+part (few). Look unchanged (same shader, colours, alpha, arrow); no saved data. Row 8 (the show path's one children
+map) left as it was.
+
+**Tests.** New `tests/test_joint_show_lookups.py` (7): no lookup / name-map pass per redraw (counts `objects.get`;
+fails on old `main`), arrow size once, rename, undo/file change, merged points follow the joint when it turns, the
+size cap, hide makes the batch again. `test_cylinder_parts.py` and `test_stress.py` pass. GitHub: lane run green, then
+`[full run]` 46778073359 green.
+
+**Numbers** (invented scene of identical cubes, 4-core web machine, CPU part only – no graphics card here, so GPU
+drawing time not measured): redraw = `_arrow` + `hidden_count` + held parts.
+
+| Parts moved / in file | before (`main`) | after |
+| --- | --- | --- |
+| 8,000 / 11,000 | 6.2 s per redraw | 9 ms (first 0.1 s) |
+| 36,000 / 100,000 | no result in 9 min (2 redraws) | 58 ms (first 0.33 s); merged picture 0.28 s once, 1.3 M triangles |
+
+Show (click until the overlay is set) 0.14 s at 100k here; 0468 measured 301 s → 11 s with its prototype for the real
+ship. **Not done:** the before/after picture `tasks/img/0469_*.png` (no graphics card here; the look is the same code
+path with the same colours – please eyeball on the PC). A part hidden/shown while the overlay is on is picked up at the
+next redraw of the joint's panel (batch made again).
+
+**PC check:** Stress line `stress.joint_show` "Stress model: what a joint moves" (click time, ms per redraw, merged
+picture once); added to the guide's Stress paragraph; the line count in `tests/test_stress.py`. Runs: lane 1, full 1
+(green), plus the catch-up / full after the merge of `main`.
+
+**Owner's check:** open 0465's 100k ship on the new version, click the wheel, Add rotate joint, hover the hub, click –
+the overlay should show within seconds (it was ~7 min); then turn the view: no white window. Also check the tint looks
+as before (green parts, lighter riders, yellow arrow).

@@ -1125,12 +1125,17 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         for look, (label, icon, _tip) in studio.LOOKS.items():
             grid.operator("fresing.light_look", text=label, icon=icon,
                           depress=studio.look_matches(look, s)).look = look
+        from .ops_scene import draw_start_scene             # Build puts the start scene's light back (task 0452)
+        from .states import LOOK_KEYS
+        draw_start_scene(layout, context, list(LOOK_KEYS))
         gap(layout)
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
         col = split_props(layout)
         col.prop(s, "background", text="Background")
+        from .ops_scene import draw_start_scene             # ... and its background (task 0452)
+        draw_start_scene(col, context, ["background"])
         if bg == "COLOR":
             col.prop(s, "background_color", text="Colour")
         elif bg == "HDRI":
