@@ -1891,6 +1891,10 @@ the release → Delete); the next run on `main` publishes it again.
   mean + 6.5 standard deviations.
 - Blender's `nodes.new` slows as a tree grows (6 ms a node at ~2,000 nodes): the hull foam's three steps to its rest
   point written out took 36–43 s to build. One node group called four times (`surroundings._surface_group`) took 10.
+- A `depsgraph_update_post` handler that reads `u.id` of `depsgraph.updates` can segfault: after
+  `bpy.data.objects.remove` / `meshes.remove` and a `view_layer.update()` (a model update's weld carry-over) the list
+  still names the freed meshes (task 0475's first run: two crashes on GitHub, none on the web machine). A handler that
+  only needs "something changed" asks `depsgraph.id_type_updated("MESH")` etc., never the single IDs.
 - `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
   (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:

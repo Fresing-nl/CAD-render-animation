@@ -819,18 +819,15 @@ def _before_load(_dummy=None):
 @persistent
 def _on_update(_scene=None, depsgraph=None):
     """Task 0475: any change the depsgraph saw (a move, a joint, hide / show, an object added or removed, a mesh
-    edited) makes the boxes stale; an edited mesh's own box is read again."""
+    edited) makes the boxes stale; when a mesh changed, the meshes' own boxes are read again. Never looks at the
+    single updates' IDs (a model update frees many while this runs)."""
+    stale()
     try:
-        ups = depsgraph.updates if depsgraph is not None else ()
-        changed = False
-        for u in ups:
-            changed = True
-            if u.is_updated_geometry and isinstance(u.id, bpy.types.Mesh):
-                _MBOX.pop(u.id.original.session_uid, None)
-    except (AttributeError, ReferenceError, RuntimeError):
-        changed = True
-    if changed:
-        stale()
+        mesh = depsgraph is None or depsgraph.id_type_updated("MESH")
+    except (AttributeError, ReferenceError, RuntimeError, TypeError):
+        mesh = True
+    if mesh:
+        _MBOX.clear()
 
 
 @persistent

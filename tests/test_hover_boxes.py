@@ -246,3 +246,26 @@ def test_a_merged_object_names_the_part_under_the_mouse(tmp_path):
     # a plain part has no member
     plain = next(o for o in parts(sc) if not merged.is_merged(o))
     assert hover.member_at(plain, 0) == (-1, None)
+
+
+def test_the_change_handler_never_reads_the_updates_ids():
+    """A model update's weld carry-over freed IDs while the depsgraph handler ran: reading ``depsgraph.updates`` there
+    crashed Blender on GitHub's runners (task 0475's first run). The handler only asks which kinds of data changed."""
+
+    class Graph:
+        def __init__(self, mesh):
+            self.mesh = mesh
+
+        @property
+        def updates(self):
+            raise AssertionError("the handler read depsgraph.updates")
+
+        def id_type_updated(self, kind):
+            return self.mesh and kind == "MESH"
+
+    hover._MBOX["x"] = (1, None, None)
+    gen = hover._B["gen"]
+    hover._on_update(None, Graph(False))
+    assert hover._B["gen"] == gen + 1 and "x" in hover._MBOX        # a move: boxes stale, the meshes' own boxes kept
+    hover._on_update(None, Graph(True))
+    assert hover._B["gen"] == gen + 2 and "x" not in hover._MBOX    # a mesh changed: read again
