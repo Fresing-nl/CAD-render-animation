@@ -140,6 +140,12 @@ class FRESING_UL_lead_rows(bpy.types.UIList):
             sub.label(text=f"{a} → {b}   {item.start:.0f}–{item.end:.0f} %   stage {item.stage}")
 
 
+def test_text(scene) -> str:
+    """The editor's Test button: it says first when it will take a built animation off (task 0460, B4 row 24)."""
+    from . import animation
+    return "Test (takes the Build off)" if animation.has_keys(scene) else "Test"
+
+
 def draw_editor(layout, context) -> None:
     from . import joints
     scene = context.scene
@@ -164,7 +170,9 @@ def draw_editor(layout, context) -> None:
     r = box.row(align=True)
     r.prop(lm, "seconds", text="Seconds for ▶")
     r.prop(lm, "position", text="Now", slider=True)
-    r.operator("fresing.lead_test", text="Test", icon="PLAY").index = s.lead_index
+    r = box.row(align=True)                # its own row: the longer text when a Build stands fits
+    # task 0460 (B4 row 24): Test moves the model, so a built animation comes off – the button says so first
+    r.operator("fresing.lead_test", text=test_text(scene), icon="PLAY").index = s.lead_index
 
     # the three ways to give it its joints
     col.separator()
@@ -257,6 +265,11 @@ def draw_step(context, box, scene, a, b) -> None:
     bad = [r.joint or "?" for r in lm.rows if lead_motions.row_problem(scene, r)]
     if names:
         wrap(box, context, "Moves " + ", ".join(dict.fromkeys(names)), icon="CON_PIVOT", inset=12)
+        # task 0460 (B4 row 3): where the step starts and which earlier step it takes over – always this line, so
+        # the panel stays still and the note is there before Build
+        text, warn = lead_motions.start_note(scene, a, b)
+        if text:
+            wrap(box, context, text, icon="ERROR" if warn else "TRACKING_FORWARDS", alert=warn, inset=12)
     if bad:
         wrap(box, context, "Left out (missing or following another joint): " + ", ".join(bad), icon="ERROR",
              alert=True, inset=12)

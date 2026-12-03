@@ -385,7 +385,7 @@ fn(id="import.leave_out", short="Import options", title="Import options: leave o
    "sub-assemblies, simple bolts, on the floor, use these next time without asking; for very large models one object "
    "per sub-assembly and parts hidden inside left out", family="import",
    panel="FRESING_PT_import", button="fresing.import_settings", guide="import-options", tour=("leave_out",),
-   pccheck=("import.leave_out", "import.speed"), since="0.2.316", changed="0.2.324")   # tasks 0342, 0341
+   pccheck=("import.leave_out", "import.speed"), since="0.2.316", changed="0.2.333")   # tasks 0342, 0341
 fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after the import", family="import",
    panel="FRESING_PT_import", button="fresing.model_up_axis", guide="up-axis-after-import",
    tour=("import_again",), pccheck=("import.up_axis",), since="0.2.218",
@@ -660,7 +660,7 @@ fn(id="milling.toolpath", title="Make a toolpath", family="milling", panel="FRES
 fn(id="looks.light_look", title="Light look", family="scene", panel="FRESING_PT_scene", button="fresing.light_look",
    text="Product studio", guide="light-look", tour=("looks",), pccheck=("scene.looks",), lesson="crane:2", since="0.2.17")
 fn(id="scene.surroundings", title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
-   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall"), since="0.2.12")
+   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.light", title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    since="0.2.12")
 fn(id="scene.props", title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -682,17 +682,17 @@ fn(id="scene.weather", title="Weather & time", family="scene", panel="FRESING_PT
 fn(id="scene.weather_presets", short="Weather presets", title="Weather presets with pictures", family="scene",
    panel="FRESING_PT_weather", fold="fr_weather_presets", button="fresing.weather_preset", guide="weather-presets",
    tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:3", since="0.2.228",
-   workspaces=("offshore", "education"))
+   changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: one name each, the picture clicks
 fn(id="animation.weather_change", short="Change weather", title="Change the weather at the playhead",
    family="animation", panel="FRESING_PT_weather", button="fresing.weather_change", guide="weather-change",
    tour=("wx_thunder",), pccheck=("weather.thunderstorm",), lesson="weather:4", since="0.2.228",
-   workspaces=("offshore", "education"))
+   changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: overlapping changes are named
 fn(id="scene.lightning", title="Thunderstorm and lightning", family="scene", panel="FRESING_PT_weather",
    prop="lightning", guide="weather-lightning", tour=("wx_thunder",), pccheck=("weather.thunderstorm",), since="0.2.228",
    workspaces=("offshore", "education"))
 fn(id="scene.sea_mist", title="Fog and sea mist", family="scene", panel="FRESING_PT_weather", prop="mist",
    guide="weather-mist", tour=("wx_mist",), pccheck=("weather.mist",), since="0.2.228",
-   workspaces=("offshore", "education"))
+   changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: says when the air hides the model
 fn(id="scene.hail", title="Hail and sleet", family="scene", panel="FRESING_PT_weather", prop="hail",
    guide="weather-hail", tour=("wx_hail",), pccheck=("weather.hail",), since="0.2.228",
    workspaces=("offshore", "education"))
@@ -701,6 +701,7 @@ fn(id="scene.heat", title="Hot and calm: heat haze", family="scene", panel="FRES
    workspaces=("offshore", "education"))
 fn(id="scene.start_scene_save", short="Save start scene", title="Save into start scene", family="scene", panel="FRESING_PT_weather",
    button="fresing.save_into_start_scene", guide="start-scene", tour=("start_scene",), since="0.2.125",
+   changed="0.2.330",                                  # task 0452: the background and the light look too
    workspaces=("offshore", "education"))
 fn(id="scene.night", short="Night shift", title="Night shift and work lights", family="scene", panel="FRESING_PT_weather",
    button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
@@ -719,9 +720,11 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
                                                   "render.stop"),
    since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="scene.shapes", title="Upright 9:16 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
-   prop="out_orientation", guide="image-size", tour=("shapes",), since="0.2.23")
+   prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
+   changed="0.2.330")                                  # task 0452: a new shape keeps the model in the picture
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
-   guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12")
+   guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
+   changed="0.2.330")                                  # task 0452: the box says the picture and weather Use sets
 
 # ----- House, web 3D -----
 # ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
@@ -761,14 +764,15 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.325", workspaces=_LIFT)
 fn(id="lifting.data_box", short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
 
 fn(id="lifting.clearance", short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
    "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
-   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.325",
+   workspaces=_LIFT)
 fn(id="lifting.zones", short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
    tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
@@ -795,7 +799,7 @@ fn(id="house.import", short="House import", title="House from House Planner", fa
    button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), since="0.2.92", changed="0.2.318")
 fn(id="house.toolbox", short="House alone", title="A house from House Planner by itself (Bake now, sent back)", family="house",
    panel="FRESING_PT_house", button="fresing.toolbox_start", guide="house-toolbox", tour=("house_toolbox",),
-   pccheck=("house.toolbox",), since="0.2.173")
+   pccheck=("house.toolbox",), since="0.2.173", changed="0.2.326")
 fn(id="web.export", title="Web 3D model", family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export",
    guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.296",
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
@@ -868,7 +872,7 @@ fn(id="animation.vessel_step", title="Vessel at work step", family="animation", 
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion",), lesson="crane:12", since="0.2.236", changed="0.2.247",
+   tour=("lead_motions",), pccheck=("motion.lead_motion",), lesson="crane:12", since="0.2.236", changed="0.2.328",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
@@ -891,7 +895,7 @@ fn(id="import.export_mesh", short="Export mesh", title="Export mesh: STL, OBJ or
    manual_estimate=("use", 300, "open the model in another program and export it from there"))
 fn(id="animation.lead_motion_step", short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
-   pccheck=("motion.lead_motion",), since="0.2.236", workspaces=_WORK + ("lifting",))
+   pccheck=("motion.lead_motion",), since="0.2.236", changed="0.2.328", workspaces=_WORK + ("lifting",))
 fn(id="animation.finishing", title="Video finishing: title, end card, captions", family="video",
    panel="FRESING_PT_finishing", prop="fin_title_on", guide="finishing", tour=("finishing",), since="0.2.23")
 fn(id="animation.cards", short="Picture cards", title="Picture cards in a video", family="video", panel="FRESING_PT_cards",
@@ -906,8 +910,8 @@ fn(id="animation.brand", title="Brand kit & logo", family="video", panel="FRESIN
 fn(id="animation.watermark", title="Watermark", family="video", panel="FRESING_PT_watermark", prop="wm_on",
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING_PT_clash",
-   button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash",), since="0.2.53",
-   changed="0.2.285",
+   button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
+   since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
 fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
    panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),
@@ -943,8 +947,8 @@ fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", 
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
    guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.212")
 fn(id="help.demo", title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_help",
-   button="fresing.demo_make", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
-   changed="0.2.188")
+   button="fresing.demo_project", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
+   changed="0.2.329")
 fn(id="help.demo_kits", title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
    panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app

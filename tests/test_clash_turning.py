@@ -256,7 +256,7 @@ def test_far_pairs_need_no_moments_between_frames(sc, monkeypatch):
     """A fast-turning arm (2 turns in 40 frames) inside a fence well clear of it: the boxes meet, the surfaces are
     far apart: no extra moments, and (looking for a gap first, as for big parts) no narrow test. A fence the arm
     reaches is found."""
-    monkeypatch.setattr(clash, "SEP_TRIS", 0)
+    monkeypatch.setattr("fresing_render.core.clash_pairs.SEP_TRIS", 0)
     arm = part(sc, "ARM", box((0.0, -0.02, -0.02), (0.6, 0.02, 0.02)))
     fence = part(sc, "FENCE", _fence(1.0))
     keys(arm, "rotation_euler", [(0, 0, math.pi / 4), (0, 0, 4.25 * math.pi)])     # starts along the diagonal
@@ -322,5 +322,5 @@ def test_a_gap_in_a_big_mesh_does_not_make_a_far_point_inside(monkeypatch):
     p = (np.zeros(3) - m.c).tolist()                                   # (the rays work round the mesh's centre)
     assert not m._inside_by_rays(p, dist=1.0)
     assert m._inside_by_rays(p, dist=0.001 * MM)                       # near a face: the three rays decide
-    monkeypatch.setattr(clash, "RAY_CONFIRM", math.inf)             # only the three rays (before task 0092)
+    monkeypatch.setattr("fresing_render.core.clash_pairs.RAY_CONFIRM", math.inf)             # only the three rays (before task 0092)
     assert m._inside_by_rays(p, dist=1.0)

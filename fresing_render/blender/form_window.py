@@ -79,6 +79,8 @@ POPUPS = {
     "fresing.whats_new": "What's new after an update – welcome.py belongs to task 0276",
     "fresing.gpu_notice": "task 0296: the calm graphics-card notice at the start – Use the graphics card / not now",
     "fresing.gpu_how": "task 0296: Show me how – steps to read, with two buttons",
+    "fresing.toolbox_arrived": "task 0472: a job that just arrived – the side panel's box (Import now / Not now) "
+                               "in the middle of the window",
 }
 
 _FORMS: dict = {}                   # idname -> {"cls", "title", "confirm", "icon", "extra": {...}, "error": str}

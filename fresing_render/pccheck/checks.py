@@ -480,7 +480,7 @@ def import_leave_out(ctx):
             f"triangles instead of {full}; on the floor")
 
 
-@line("import.speed", "Import speed options: one object per sub-assembly, parts hidden inside left out", "0.2.324",
+@line("import.speed", "Import speed options: one object per sub-assembly, parts hidden inside left out", "0.2.333",
       what="The test crane imported with One object per sub-assembly (level 1): its three sub-assemblies are one object "
            "each, every part still counted in its group and shown in its look, a joint moves a whole one; a model update "
            "with the switch off gives the parts back, none missing. The sequence model (two bearings and a spacer in a "
@@ -3190,6 +3190,46 @@ def animation_clash_model(ctx):
     return f"{got[0]}; the arms' clash still 1 row"
 
 
+@line("animation.clash_helpers", "Clash check: pair tests in helper programs", "0.2.331",
+      what="The clash test model's two animations checked twice: by this program alone, then with the pair tests in "
+           "two helper programs (Blender started empty in the background, as on a big model). Both give the same rows; "
+           "the helpers came up and did some of the work; the parts no moving part can reach were left out")
+def animation_clash_helpers(ctx):
+    from ..blender import animation, clash, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+    animation.bake(scene, a)
+
+    class Alone(clash.Check):
+        helpers = 0
+
+    class Helped(clash.Check):
+        helpers, pool_min, pool_near, pool_work, wait_helpers = 2, 0, 0, 0, True
+
+    def rows(run):
+        return sorted((r.kind, r.a, r.b, r.frame_from, r.frame_to, round(r.depth, 9)) for r in run.rows)
+    alone = Alone(scene)
+    for _p in alone.steps():
+        pass
+    t0 = time.time()
+    helped = Helped(scene)
+    for _p in helped.steps():
+        pass
+    ctx.metric("clash check, 2 helpers", time.time() - t0, "s")
+    st = helped.stats
+    pool = st.get("pool") or {}
+    if pool.get("start_s") is not None:
+        ctx.metric("helpers up after", pool["start_s"], "s")
+    _check(st["helpers"] >= 1, "no helper program came up: " + "; ".join(pool.get("errors", [])[:2]))
+    _check(pool.get("by_helpers", 0) >= 1, "the helpers did none of the work")
+    _check(rows(helped) == rows(alone), f"with helpers {len(helped.rows)} rows, alone {len(alone.rows)}: not the same")
+    _check(len(alone.rows) >= 1, "the arms' clash was not found")
+    return f"{st['helpers']} helpers, {st['jobs']} jobs, {len(helped.rows)} rows as alone; {st['left_out']} parts left out"
+
+
 @line("animation.sequence", "Assembly sequence: take apart, put together", "0.2.79",
       what="A spindle unit of 12 parts is taken apart along its own axis (bolts and nut first, staggered, trail "
            "lines) and put together again: every part ends within 0.01 mm of its place, and nothing runs into "
@@ -3417,7 +3457,8 @@ def view_size_export(ctx):
 
 @line("motion.lead_motion", "Lead motions: one slider per function", "0.2.236",
       what="A lead motion of two joints in two stages: its slider at 50 % gives the joints the values the plan says, "
-           "the slider is quick, and a Lead motion step gives the same values half way through")
+           "the slider is quick, a Lead motion step gives the same values half way through, and a step From where it "
+           "is after a Move joint step starts where the boom is (no jump; task 0460)")
 def lead_motion(ctx):
     import time
 
@@ -3457,7 +3498,25 @@ def lead_motion(ctx):
     want = core.values(lead_motions.to_core(lm), p)
     err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
     _check(err < 1e-5, f"half way through the step the joints are {err:.6f} off the slider's values")
-    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %"
+    # task 0460 (B4 row 3): after a Move joint step that takes the boom past the lead motion (33°, it goes to 30°), a
+    # step From where it is starts where the joints are – no jump – and the line under it names that step
+    j = a.blocks.add()
+    j.kind, j.joint, j.start, j.duration, j.to_angle = "JOINT", "Boom", 0.0, 2.0, math.radians(33)
+    b.start = 2.0
+    b.lead_use_from = True
+    note, warn = lead_motions.start_note(scene, a, b)
+    _check(warn and animation.block_label(j) in note, f"the step's line does not name the earlier step: {note!r}")
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play failed (with the Move joint step)")
+    f0 = animation.frame_of(a, b.start)
+    boom = joints.find(scene, "Boom")
+    scene.frame_set(f0)
+    at0 = joints.get_value(boom)
+    scene.frame_set(f0 + 1)
+    step = abs(joints.get_value(boom) - at0)
+    _check(abs(at0 - math.radians(33)) < 1e-5 and step < math.radians(1),
+           f"the boom jumped when the step started: {math.degrees(at0):.1f}° then a step of "
+           f"{math.degrees(step):.1f}°")
+    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %; from where it is: no jump"
 
 
 @line("animation.user_keys", "Build keeps your own keys and steps", "0.2.247",
@@ -3961,6 +4020,78 @@ def scene_sea(ctx):
     _small_output(s)
     info = _cpu_still(ctx, scene, "sea", "Open sea (processor, draft)", model_check=False)
     return f"rendered in {info['seconds']} s"
+
+
+@line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.332",
+      what="Task 0401: the crane on the open sea (Detailed, moving) drawn from the sea's one description – the North "
+           "Sea of study 0396 (64 waves with their own periods, 35 m deep, a 0.6 m/s current, an old swell, sharp "
+           "crests): its Hs and Tp measured back from the drawn water as wave buoys would, the drawn waves compared "
+           "with the numbers, and the time a frame takes next to today's Calm sea")
+def scene_sea_spec(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import surroundings, world
+    from ..core import sea as sea_core
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.sea_moving = "SEA", "DETAILED", "CALM", True
+
+    def ms_a_frame(frames=40):
+        best = 1e9
+        for _ in range(2):
+            t0 = _time.perf_counter()
+            for f in range(1, frames + 1):
+                scene.frame_set(f)
+            best = min(best, (_time.perf_counter() - t0) / frames * 1000.0)
+        return best
+
+    world.apply(scene, s)
+    _update()
+    calm = ms_a_frame()
+    spec = sea_core.study_sea("NORTH_SEA")
+    drawn = sea_core.drawn(spec)
+    try:
+        with surroundings.spec_sea(spec):
+            world.apply(scene, s)
+        _update()
+        sea_ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(sea_ob is not None and sea_ob.modifiers, "the 64-wave sea was not built")
+        geo = sea_core.Drawn(tuple(sea_core.geometry_rows(drawn.rows)), drawn.lam)
+        worst = 0.0
+        for frame in (1, 25):
+            scene.frame_set(frame)
+            dg = bpy.context.evaluated_depsgraph_get()
+            ev = sea_ob.evaluated_get(dg)
+            me = ev.to_mesh()
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            ev.to_mesh_clear()
+            co = co.reshape(-1, 3)
+            near = np.hypot(co[:, 0], co[:, 1]) < 5.0
+            _check(near.sum() > 100, "the sea has too few points near the model")
+            t = frame / (scene.render.fps / scene.render.fps_base)
+            worst = max(worst, float(np.abs(co[near, 2] - geo.height(co[near, 0], co[near, 1], t)).max()))
+        _check(worst < 0.005, f"the drawn waves are {worst * 1000:.1f} mm away from the sea's numbers")
+        spec_ms = ms_a_frame()
+    finally:
+        world.apply(scene, s)                  # today's Calm again (nothing of the 64-wave sea is kept)
+        _update()
+        scene.frame_set(1)
+    m = sea_core.measure(drawn)
+    hs, tp = sea_core.hs_total(spec), spec.tp
+    tp_read = sea_core.measure(sea_core.as_drawn(sea_core.rows_by_system(spec)[0], current=drawn.current))["tp"]
+    tp_want = sea_core.expected_tp(spec, 0)
+    ctx.metric("64-wave sea: Hs measured back", round(m["hs"], 2), "m")
+    ctx.metric("64-wave sea: Tp measured back", round(tp_read, 2), "s")
+    ctx.metric("64-wave sea, Detailed, moving", round(spec_ms, 1), "ms/frame")
+    ctx.metric("today's Calm sea, Detailed, moving", round(calm, 1), "ms/frame")
+    _check(abs(m["hs"] / hs - 1.0) < 0.05, f"Hs measured back {m['hs']:.2f} m, typed {hs:.2f} m")
+    _check(abs(tp_read / tp_want - 1.0) < 0.05, f"Tp measured back {tp_read:.2f} s, typed {tp:.2f} s")
+    return (f"North Sea, 64 waves: Hs {m['hs']:.2f} m (typed {hs:.2f}), Tp {tp_read:.1f} s (typed {tp:.1f}); drawn "
+            f"within {worst * 1000:.2f} mm of its numbers; {spec_ms:.1f} ms a frame (Calm {calm:.1f})")
 
 
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
@@ -5323,6 +5454,29 @@ def scene_views(ctx):
             bad.append(view)
     _check(not bad, f"these views cut the model off: {', '.join(bad)}")
     return f"{len(cameras.STANDARD_VIEWS)} views"
+
+
+@line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",
+      what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
+           "a saved scene's Use says its picture size and weather")
+def scene_format_fit(ctx):
+    import bpy
+
+    from ..blender import cameras, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.out_format, s.out_resolution = "presentation", "preview"
+    _check(bpy.ops.fresing.camera_add(view="ISO") == {"FINISHED"}, "no camera was made")
+    _update()
+    shot = states.save_shot(scene, "Wide")
+    s.out_format = "social"
+    _update()
+    reach = cameras.reach(scene.camera, cameras.aspect_of(scene), cameras._points(scene))
+    _check(reach <= 1.001, f"the crane reaches {reach:.2f} x out of the 9:16 picture (cut off)")
+    _check(reach > 0.8, f"the crane fills only {reach:.0%} of the 9:16 picture")
+    words = states.shot_picture_words(shot)
+    _check(words.startswith("Presentation 16:9"), f"the saved scene's box says '{words}'")
+    return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
 
 
 @line("scene.blur", "Background blur + sharp spot", "0.2.17", what="Blur on, a sharp spot on the trolley")

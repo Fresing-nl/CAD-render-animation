@@ -10406,6 +10406,7 @@
    "files": [
     "blender/animation.py",
     "blender/camera_path.py",
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_motion.py",
     "blender/ops_scene.py",
@@ -10921,6 +10922,12 @@
     "blender/ui_machining.py"
    ],
    "kind": "name"
+  },
+  "fr_chop": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
   },
   "fr_clarity": {
    "files": [
@@ -11475,6 +11482,12 @@
    "files": [
     "blender/ops_setup.py",
     "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fitted_at": {
+   "files": [
+    "blender/cameras.py"
    ],
    "kind": "derived"
   },
@@ -12924,6 +12937,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_pushed": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pv_sig": {
    "files": [
     "blender/product_video.py"
@@ -13015,6 +13034,12 @@
    "kind": "choice"
   },
   "fr_replayed": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rest": {
    "files": [
     "blender/surroundings.py"
    ],

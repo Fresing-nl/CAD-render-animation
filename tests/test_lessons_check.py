@@ -437,9 +437,9 @@ def test_build_it_yourself_after_show_me_says_where_it_goes_on_and_can_start_aga
 # ---------------------------------------------------------------------------
 
 def test_the_weather_step_points_at_grey_sea(les):
-    from fresing_render.blender import ui_weather
     from fresing_render.blender.lessons import weather
+    from fresing_render.core import weather as wcore
     st = weather.WEATHER.steps[weather.WEATHER.index_of("scene.weather_presets")]
     assert st.point.get("button") == "fresing.weather_preset"
-    assert st.point.get("text") == ui_weather.SHORT[weather.PRESET] == "Grey sea"
+    assert st.point.get("text") == wcore.PRESETS[weather.PRESET][0] == "Grey sea"      # task 0452: one name each
     assert "Grey sea" in st.say

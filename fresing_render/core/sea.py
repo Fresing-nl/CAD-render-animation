@@ -38,6 +38,48 @@ At Calm (Beaufort 3, 4.4 m/s) this gives Hs 0.43 m and 17 m waves (the sea is fu
 (Beaufort 6, 12.3 m/s) Hs 2.4 m and 66 m waves – today's Rough sea had Hs ~2.3 m and 70 m waves; Beaufort 9 gives
 Hs 4.2 m. (The WMO's "probable" heights for open ocean are 0.6, 3 and 7 m: a 100 km fetch is a smaller sea.)
 
+**One description of a sea (task 0401, study 0396's S1).** A :class:`Spec` holds everything a sea can be set to –
+the wind sea's significant height ``hs`` (0 … 20 m), peak period ``tp`` and peakedness ``gamma``, its direction and
+crest length (``spread``), up to two swells (:class:`Swell`), the water depth, a current, the sharp crests
+(``chop``), the seed and the look's numbers. ``sines(spec)`` makes its rows – ``N_SPEC`` = 64 travelling sine waves,
+each row ``(amp, dx, dy, k, phase, omega)``: **the row carries its own frequency**, so a row's phase is
+``k (dx x + dy y) + phase - omega t``. Today's Calm / Rough / From the wind stay the 28 rows of ``components`` (five
+numbers; their omega is sqrt(g k)) – every reader takes both (``row_omega``).
+
+* Spectrum: JONSWAP from Hs, Tp, gamma (the shape above, scaled so 4 sqrt(m0) = Hs exactly), times the TMA factor
+  phi = tanh^2(kh) / (1 + 2kh / sinh 2kh) in water of depth h (Bouws et al. 1985, "Similarity of the wind wave
+  spectrum in finite depth water", J. Geophys. Res. 90(C1); Kitaigorodskii et al. 1975) – the typed Hs is kept.
+  The app's own wind sea typed back as Hs + Tp + gamma (``wind_sea``) is the same spectrum.
+* Finite depth: omega^2 = g k tanh(k h) (``k_of`` by Newton, ``omega_of``): in 8 m of water an 8 s wave is ~65 m long
+  instead of 100 m.
+* Current U: omega = omega(k) + k (d . U) (Doppler; a uniform current, no refraction): a 5.5 s wave seen from a fixed
+  point lasts 4.7 s on a 1.5 m/s current with it, 6.7 s against it.
+* Swells: their own rows (``SWELL_ROWS`` each), a narrow spectrum (gamma 5) and long crests (cos-2s, s ~ 60).
+* Directions: the cos-2s spreading above with ``spread`` as s at the peak (10 = a wind sea, 2 = very confused, 25 and
+  more = long crests).
+
+**Sharp crests (the crest push).** The drawn surface moves each point of the still water sideways towards the crests
+(Gerstner, Tessendorf 2001): a rest point (x0, y0) is drawn at::
+
+    (x0, y0) + D,  D = -lam sum amp (dx, dy) cos(phase),  height h(x0, y0, t)
+
+``lam`` = ``chop`` x ``chop_limit(rows)`` – the largest push for which the surface never folds (the push's strain
+sum amp k sin(phase) (d d^T) times lam stays below 0.85 at its worst – the largest of many points and moments, or
+its mean + 6.5 standard deviations: the Jacobian of the drawn surface stays above 0.15).
+
+**Height, slope and the water's speed at a world point exactly as drawn** (:class:`Drawn`): the rest point whose
+drawn place is (x, y) is found by Newton steps on x0 + D(x0) = x (its 2 x 2 Jacobian I + dD/dx0; 4 steps reach
+micrometres), then read there. The slope is the drawn surface's own (the cross product of its two tangents); the
+water's speed is the linear orbital velocity (amp omega' cosh(k(z + h)) / sinh(kh), omega' = omega - k (d . U) the
+frequency in the water; deep: amp omega' e^(kz)) plus the current. The geometry draws the waves of 1 m and longer
+(``DRAWN_FROM``); the shader the rest (millimetres).
+
+**The three ways of naming a sea.** Beaufort (``wind_sea``: Hs, Tp, gamma of the app's wind spectrum over a fetch;
+``beaufort_of`` back), the WMO / Douglas sea state 0 … 9 (``WMO``, ``sea_state_code``, ``from_sea_state``: the middle
+of its Hs range, Tp = 4.5 sqrt(Hs), DNV-RP-C205's range is 3.6 … 5 sqrt(Hs)), and Hs + Tp typed in. A typed Hs / Tp
+steeper than a sea can be (2 pi Hs / (g Tp^2) above 1/15 at Tp <= 8 s … 1/25 from 15 s, DNV-RP-C205) gets a warning
+(``steepness_warning``), never a refusal.
+
 **White caps.** The share of the sea covered by white caps follows Monahan & O'Muircheartaigh (1980, "Optimal
 power-law description of oceanic whitecap coverage dependence on wind speed", J. Phys. Oceanogr. 10(12),
 2094-2099): W = 3.84e-6 U10^3.41 (W as a fraction; about 0.06 % at Beaufort 3, 2 % at Beaufort 6, 16 % at
@@ -100,6 +142,18 @@ STREAK_MEANDER = (45.0, 90.0)              # m: a streak wanders sideways over t
 STREAK_MAX = 0.6                           # the streaks' weight in F at full strength
 STREAK_FROM, STREAK_FULL = 6.5, 8.0        # Beaufort
 THRESHOLD_MAX = 8.0                        # no white caps at all
+
+# one description of a sea (task 0401)
+N_SPEC = 64                                # rows of a Spec's sea (the wind sea + its swells)
+SWELL_ROWS = 12                            # rows per swell (a narrow spectrum: 12 carry it within 5 %)
+HS_MAX = 20.0                              # m: WMO sea state 9 "Phenomenal" (14–20 m), Beaufort 12
+TP_RANGE = (0.5, 25.0)                     # s
+DRAWN_FROM = 1.0                           # m: the geometry draws waves this long and longer (the shader the rest)
+SWELL_RANGE = (0.7, 2.5)                   # a swell's rows: x its peak frequency
+JITTER = (0.4, 0.6)                        # a Spec's wave sits in the middle fifth of its band (its band's energy)
+MEASURE_SMOOTH = 0.06                      # measuring Tp back: the spectrum smoothed over 6 % of the frequency
+CHOP_SIGMAS = 6.5                          # … or its mean + this many standard deviations, if larger
+CHOP_SAFETY = 0.85                         # the push's largest strain at full chop (Jacobian >= 0.15: no fold)
 
 # colours (linear RGB)
 DEEP = (0.0045, 0.020, 0.028)              # deep water seen from above: dark blue-green (the North Sea)
@@ -221,14 +275,20 @@ def of_state(state: str, wind_bft: float | None = None, toward_deg: float | None
 
 def correlation(comps, lag_x: float, lag_y: float) -> float:
     """The sea's height correlated with itself ``(lag_x, lag_y)`` metres away (same moment): 1 = the same."""
-    e = sum(a * a for a, *_ in comps)
+    e = sum(c[0] * c[0] for c in comps)
     if e <= 0.0:
         return 0.0
-    return sum(a * a * math.cos(k * (dx * lag_x + dy * lag_y)) for a, dx, dy, k, _ph in comps) / e
+    return sum(c[0] * c[0] * math.cos(c[3] * (c[1] * lag_x + c[2] * lag_y)) for c in comps) / e
 
 
 def omega(k: float) -> float:
     return math.sqrt(G * k)
+
+
+def row_omega(row) -> float:
+    """The frequency (rad/s) a row's phase turns at: its own (a ``Spec``'s rows: depth, current) or, for the five
+    numbers of ``components``, deep water's sqrt(g k) – the same expression as always (Calm / Rough unchanged)."""
+    return float(row[5]) if len(row) > 5 else math.sqrt(G * row[3])
 
 
 def hs(comps) -> float:
@@ -240,14 +300,14 @@ def peak_wavelength(comps) -> float:
     """Wavelength (m) of the component with the most energy."""
     if not comps:
         return 0.0
-    a, _dx, _dy, k, _ph = max(comps, key=lambda c: c[0] * c[0] / max(c[3], 1e-9) ** 0.5)
+    k = max(comps, key=lambda c: c[0] * c[0] / max(c[3], 1e-9) ** 0.5)[3]
     return 2.0 * math.pi / k
 
 
 def mean_direction(comps) -> tuple[float, float]:
     """Energy-weighted direction the waves run in (unit x, y); +x without waves."""
-    vx = sum(a * a * dx for a, dx, dy, k, ph in comps)
-    vy = sum(a * a * dy for a, dx, dy, k, ph in comps)
+    vx = sum(c[0] * c[0] * c[1] for c in comps)
+    vy = sum(c[0] * c[0] * c[2] for c in comps)
     n = math.hypot(vx, vy)
     return (vx / n, vy / n) if n > 1e-12 else (1.0, 0.0)
 
@@ -257,8 +317,7 @@ def mean_direction(comps) -> tuple[float, float]:
 # ---------------------------------------------------------------------------
 
 def _phase(x, y, t, c):
-    a, dx, dy, k, ph = c
-    return k * (dx * x + dy * y) + ph - math.sqrt(G * k) * t
+    return c[3] * (c[1] * x + c[2] * y) + c[4] - row_omega(c) * t
 
 
 def height(x, y, t, comps):
@@ -276,10 +335,9 @@ def slope(x, y, t, comps):
     sx = np.zeros(np.broadcast(x, y, t).shape)
     sy = np.zeros_like(sx)
     for c in comps:
-        a, dx, dy, k, ph = c
-        cs = a * k * np.cos(_phase(x, y, t, c))
-        sx += cs * dx
-        sy += cs * dy
+        cs = c[0] * c[3] * np.cos(_phase(x, y, t, c))
+        sx += cs * c[1]
+        sy += cs * c[2]
     return sx, sy
 
 
@@ -289,8 +347,623 @@ def acceleration(x, y, t, comps):
     x, y, t = (np.asarray(v, float) for v in (x, y, t))
     out = np.zeros(np.broadcast(x, y, t).shape)
     for c in comps:
-        out += c[0] * G * c[3] * np.sin(_phase(x, y, t, c))
+        w2 = c[5] * c[5] if len(c) > 5 else G * c[3]
+        out += c[0] * w2 * np.sin(_phase(x, y, t, c))
     return out
+
+
+# ---------------------------------------------------------------------------
+# one description of a sea (task 0401): Spec -> rows that carry omega, the crest push, the sea as drawn
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Swell:
+    """A swell from a far storm: its own rows, a narrow spectrum and long crests."""
+    hs: float                                  # m
+    tp: float                                  # s
+    toward: float                              # degrees from +x the swell runs towards
+    spread: float = 60.0                       # cos-2s s at the peak: 60–80 = long crests
+    gamma: float = 5.0                         # a swell's spectrum is narrow
+
+
+@dataclass(frozen=True)
+class Spec:
+    """Everything a sea can be set to (study 0396's controls). ``hs`` / ``tp`` / ``gamma`` / ``toward`` / ``spread``:
+    the wind sea (``hs`` 0 = swell only); ``swells``: up to two :class:`Swell`; ``depth`` m (0 = deep water);
+    ``current`` (m/s, degrees from +x it flows towards); ``chop`` 0 … 1 = the share of the largest crest push that
+    never folds; ``height_scale`` a look (every drawn height x this; the numbers shown stay the real ones); ``ripples``
+    and ``foam`` the shader's small ripples and white caps x this; ``wind_bft`` the wind the sea came from (the white
+    caps, the spray; None = worked out from Hs); ``rogue`` stays None (one bigger wave: task 0406). Hs past
+    ``HS_MAX`` or a period outside ``TP_RANGE`` is brought into range (``warnings`` says so); a steep Hs / Tp is
+    kept and warned about."""
+    hs: float = 1.0
+    tp: float = 5.5
+    toward: float = DEFAULT_TOWARD
+    spread: float = S_MAX
+    gamma: float = GAMMA_J
+    swells: tuple = ()
+    depth: float = 0.0
+    current: tuple = (0.0, 0.0)
+    chop: float = 0.0
+    seed: int = SEED
+    height_scale: float = 1.0
+    ripples: float = 1.0
+    foam: float = 1.0
+    wind_bft: float | None = None
+    rogue: tuple | None = None
+
+    def __post_init__(self):
+        put = object.__setattr__
+        put(self, "hs", min(max(float(self.hs), 0.0), HS_MAX))
+        put(self, "tp", min(max(float(self.tp), TP_RANGE[0]), TP_RANGE[1]))
+        put(self, "gamma", min(max(float(self.gamma), 1.0), 10.0))
+        put(self, "spread", min(max(float(self.spread), 0.5), 150.0))
+        put(self, "depth", max(float(self.depth), 0.0))
+        put(self, "chop", min(max(float(self.chop), 0.0), 1.0))
+        put(self, "swells", tuple(self.swells)[:2])
+        put(self, "current", (float(self.current[0]), float(self.current[1])))
+
+
+def systems(spec: Spec) -> list[tuple[float, float, float, float, float]]:
+    """The sea's wave systems: (hs, tp, gamma, toward deg, spread) of the wind sea and each swell."""
+    out = []
+    if spec.hs > 0.0:
+        out.append((spec.hs, spec.tp, spec.gamma, spec.toward, spec.spread))
+    for sw in spec.swells:
+        if sw.hs > 0.0:
+            out.append((min(float(sw.hs), HS_MAX), min(max(float(sw.tp), *TP_RANGE[:1]), TP_RANGE[1]),
+                        float(sw.gamma), float(sw.toward), float(sw.spread)))
+    return out
+
+
+def hs_total(spec: Spec) -> float:
+    """Significant wave height of the whole sea (wind sea and swells): sqrt of the sum of squares."""
+    return math.sqrt(sum(h * h for h, *_ in systems(spec)))
+
+
+def current_vector(spec: Spec) -> tuple[float, float]:
+    u, d = spec.current
+    return u * math.cos(math.radians(d)), u * math.sin(math.radians(d))
+
+
+def k_of(omega_, depth: float = 0.0):
+    """Wave number (1/m) of a wave of frequency ``omega_`` (rad/s, in the water) in water ``depth`` m deep (0: deep):
+    omega^2 = g k tanh(k h), solved by Newton from the larger of the deep and the shallow answer."""
+    w = np.asarray(omega_, float)
+    k = w * w / G
+    if depth and depth > 0.0:
+        k = np.maximum(k, w / math.sqrt(G * depth))
+        for _ in range(40):
+            th = np.tanh(k * depth)
+            f = G * k * th - w * w
+            df = G * th + G * k * depth * (1.0 - th * th)
+            step = f / df
+            k = k - step
+            if np.all(np.abs(step) <= 1e-13 * np.maximum(k, 1e-12)):
+                break
+    return k if k.ndim else float(k)
+
+
+def omega_of(k, depth: float = 0.0):
+    """Frequency (rad/s, in the water) of a wave of wave number ``k`` in water ``depth`` m deep (0: deep)."""
+    k = np.asarray(k, float)
+    w = np.sqrt(G * k * (np.tanh(k * depth) if depth and depth > 0.0 else 1.0))
+    return w if w.ndim else float(w)
+
+
+def wavelength(tp: float, depth: float = 0.0) -> float:
+    """Length (m) of a wave of period ``tp`` s in water ``depth`` m deep."""
+    return 2.0 * math.pi / float(k_of(2.0 * math.pi / float(tp), depth))
+
+
+def tma(omega_, depth: float):
+    """The TMA factor phi(omega, h) = tanh^2(kh) / (1 + 2kh / sinh 2kh): 1 in deep water."""
+    w = np.asarray(omega_, float)
+    if not depth or depth <= 0.0:
+        return np.ones_like(w)
+    kh = np.asarray(k_of(w, depth), float) * depth
+    return np.tanh(kh) ** 2 / (1.0 + 2.0 * kh / np.sinh(np.minimum(2.0 * kh, 700.0)))
+
+
+def _jonswap_shape(w, wp: float, gamma: float):
+    sig = np.where(w <= wp, 0.07, 0.09)
+    return w ** -5 * np.exp(-1.25 * (wp / w) ** 4) * gamma ** np.exp(-((w - wp) ** 2) / (2.0 * sig * sig * wp * wp))
+
+
+@functools.lru_cache(maxsize=256)
+def _jonswap_m0(tp: float, gamma: float, depth: float) -> float:
+    wp = 2.0 * math.pi / tp
+    ww = np.geomspace(0.25 * wp, 30.0 * wp, 8000)
+    return float(np.trapezoid(_jonswap_shape(ww, wp, gamma) * tma(ww, depth), ww))
+
+
+def jonswap(omega_, hs: float, tp: float, gamma: float = GAMMA_J, depth: float = 0.0):
+    """S(omega) m^2 s: JONSWAP with peak period ``tp`` and peakedness ``gamma``, times the TMA factor in water
+    ``depth`` m deep, scaled so that 4 sqrt(m0) = ``hs`` (a typed Hs stays the sea's Hs in any depth)."""
+    w = np.maximum(np.asarray(omega_, float), 1e-6)
+    wp = 2.0 * math.pi / float(tp)
+    s = _jonswap_shape(w, wp, float(gamma)) * tma(w, depth)
+    return s * (float(hs) / 4.0) ** 2 / _jonswap_m0(round(float(tp), 9), round(float(gamma), 9),
+                                                   round(float(depth), 9))
+
+
+def _s_at(omega_: float, wp: float, s_peak: float) -> float:
+    r = omega_ / wp
+    return s_peak * (r ** 5 if r < 1.0 else r ** -2.5)
+
+
+def _cumulative(y, w):
+    return np.concatenate([[0.0], np.cumsum((y[1:] + y[:-1]) / 2.0 * np.diff(w))])
+
+
+def _system_rows(rng: random.Random, n: int, hs: float, tp: float, gamma: float, toward: float, s_peak: float,
+                 depth: float, ux: float, uy: float, scale: float, swell: bool = False) -> list[tuple]:
+    """``n`` rows of one wave system. A wind sea: bands between 0.6 and 5 x its peak frequency (70 % sqrt(S), 30 % even
+    in log, as ``_bands``: short waves for the slopes); a swell: between 0.7 and 2.5 x (sqrt(S) only: its narrow peak
+    gets the rows). Each band's wave carries the band's whole energy (amp = sqrt(2 x the band's integral of S): the
+    rows' Hs is the spectrum's) and sits in the middle fifth of its band at random (so the rows' spectrum has its peak
+    where the typed one has it); a direction from cos-2s, a random
+    phase."""
+    wp = 2.0 * math.pi / tp
+    lo_f, hi_f, even = (SWELL_RANGE[0], SWELL_RANGE[1], 0.0) if swell else (OMEGA_LO, OMEGA_HI, EVEN_SHARE)
+    w = np.geomspace(lo_f * wp, hi_f * wp, 6000)
+    spec_w = jonswap(w, hs, tp, gamma, depth)
+    d1 = np.sqrt(spec_w)
+    d2 = 1.0 / w
+    d = (1.0 - even) * d1 / np.trapezoid(d1, w) + even * d2 / np.trapezoid(d2, w)
+    cdf = _cumulative(d, w)
+    edges = np.interp(np.linspace(0.0, 1.0, n + 1), cdf / cdf[-1], w)
+    energy = np.interp(edges, w, _cumulative(spec_w, w))
+    base = math.radians(toward)
+    rows = []
+    for i in range(n):
+        lo, hi = float(edges[i]), float(edges[i + 1])
+        wi = lo + (hi - lo) * (JITTER[0] + (JITTER[1] - JITTER[0]) * rng.random())
+        amp = math.sqrt(2.0 * max(float(energy[i + 1] - energy[i]), 0.0)) * scale
+        ang = base + _draw_direction(rng, _s_at(wi, wp, s_peak))
+        ph = rng.uniform(0.0, 2.0 * math.pi)
+        k = float(k_of(wi, depth))
+        dx, dy = math.cos(ang), math.sin(ang)
+        rows.append((amp, dx, dy, k, ph, wi + k * (dx * ux + dy * uy)))
+    return rows
+
+
+def _row_counts(spec: Spec, n: int) -> list[int]:
+    sy = systems(spec)
+    if not sy:
+        return []
+    if spec.hs <= 0.0:                         # swell only: the rows shared between the swells
+        return [n // len(sy) + (1 if i < n % len(sy) else 0) for i in range(len(sy))]
+    m = min(SWELL_ROWS, max(n // 4, 1))
+    return [n - m * (len(sy) - 1)] + [m] * (len(sy) - 1)
+
+
+@functools.lru_cache(maxsize=64)
+def _sines(spec: Spec, n: int) -> tuple:
+    rng = random.Random(spec.seed)
+    ux, uy = current_vector(spec)
+    rows = []
+    for j, ((hs_, tp_, gamma, toward, s_peak), m) in enumerate(zip(systems(spec), _row_counts(spec, n))):
+        rows += _system_rows(rng, m, hs_, tp_, gamma, toward, s_peak, spec.depth, ux, uy, spec.height_scale,
+                             swell=j > 0 or spec.hs <= 0.0)
+    return tuple(rows)
+
+
+def sines(spec: Spec, n: int | None = None) -> list[tuple[float, float, float, float, float, float]]:
+    """The rows of a sea: ``n`` tuples (amp m, dx, dy, k 1/m, phase rad, omega rad/s) – the wind sea's first (longest
+    first), then each swell's (``SWELL_ROWS`` each). omega is the frequency seen from a fixed point (depth and the
+    current in it). Amplitudes include ``height_scale``. The same Spec gives the same rows."""
+    return list(_sines(spec, N_SPEC if n is None else int(n)))
+
+
+def rows_by_system(spec: Spec, n: int | None = None) -> list[list[tuple]]:
+    """``sines(spec, n)`` split per wave system (wind sea first, then each swell), in the order of ``systems``."""
+    n = N_SPEC if n is None else int(n)
+    rows, out, i = sines(spec, n), [], 0
+    for m in _row_counts(spec, n):
+        out.append(rows[i:i + m])
+        i += m
+    return out
+
+
+def seen_period(spec: Spec, tp: float, toward: float) -> float:
+    """The period (s) a wave system of peak period ``tp`` running towards ``toward`` shows at a fixed point: its peak
+    wave's frequency plus k (d . U) of the current (Doppler)."""
+    w = 2.0 * math.pi / float(tp)
+    k = float(k_of(w, spec.depth))
+    ux, uy = current_vector(spec)
+    d = math.radians(toward)
+    return 2.0 * math.pi / (w + k * (math.cos(d) * ux + math.sin(d) * uy))
+
+
+# ---- the crest push ------------------------------------------------------------------------------------------------
+
+def _strain(x, y, t, rows):
+    """The push's strain per unit lam: sum amp k sin(phase) (dx dx, dx dy, dy dy)."""
+    x, y, t = (np.asarray(v, float) for v in (x, y, t))
+    jxx = np.zeros(np.broadcast(x, y, t).shape)
+    jxy, jyy = np.zeros_like(jxx), np.zeros_like(jxx)
+    for c in rows:
+        sn = c[0] * c[3] * np.sin(_phase(x, y, t, c))
+        jxx += sn * c[1] * c[1]
+        jxy += sn * c[1] * c[2]
+        jyy += sn * c[2] * c[2]
+    return jxx, jxy, jyy
+
+
+def _chop_limit(rows: tuple, samples: int = 50000, seed: int = 3) -> float:
+    if not rows:
+        return 0.0
+    r = np.random.default_rng(seed)
+    x, y, t = r.uniform(0.0, 3000.0, samples), r.uniform(0.0, 3000.0, samples), r.uniform(0.0, 600.0, samples)
+    jxx, jxy, jyy = _strain(x, y, t, rows)
+    eig = (jxx + jyy) / 2.0 + np.sqrt(((jxx - jyy) / 2.0) ** 2 + jxy * jxy)
+    worst = max(float(eig.max()), float(eig.mean() + CHOP_SIGMAS * eig.std()))
+    return CHOP_SAFETY / worst if worst > 0.0 else 0.0
+
+
+@functools.lru_cache(maxsize=64)
+def _chop_limit_cached(rows: tuple) -> float:
+    return _chop_limit(rows)
+
+
+def chop_limit(rows) -> float:
+    """The largest crest push lam for which the drawn surface never folds: the push's largest stretch – the larger of
+    its largest over 50,000 random points and moments (3 km x 3 km, 10 minutes) and its mean + ``CHOP_SIGMAS``
+    standard deviations (a sea's rare worst moment lies beyond any sample: 300,000 other points went 33 % past the
+    sample's largest on the Lake) – times lam stays at ``CHOP_SAFETY`` (Jacobian >= 0.15)."""
+    return _chop_limit_cached(tuple(tuple(float(v) for v in r) for r in rows))
+
+
+def push(x, y, t, rows, lam: float):
+    """The sideways push (m) of the drawn surface at the rest point (x, y): -lam sum amp (dx, dy) cos(phase)."""
+    x, y, t = (np.asarray(v, float) for v in (x, y, t))
+    px = np.zeros(np.broadcast(x, y, t).shape)
+    py = np.zeros_like(px)
+    if lam:
+        for c in rows:
+            cs = c[0] * np.cos(_phase(x, y, t, c))
+            px -= lam * cs * c[1]
+            py -= lam * cs * c[2]
+    return px, py
+
+
+def rest_point(x, y, t, rows, lam: float, steps: int = 4):
+    """The rest point (x0, y0) whose drawn place is the world point (x, y) at time t: Newton on x0 + D(x0) = x with
+    the 2 x 2 Jacobian I + lam * strain (never singular: the push stays below the fold)."""
+    x, y, t = (np.asarray(v, float) for v in (x, y, t))
+    shape = np.broadcast(x, y, t).shape
+    x0, y0 = np.broadcast_to(x, shape).copy(), np.broadcast_to(y, shape).copy()
+    if not lam:
+        return x0, y0
+    for _ in range(steps):
+        px, py = push(x0, y0, t, rows, lam)
+        jxx, jxy, jyy = _strain(x0, y0, t, rows)
+        a, b, d = 1.0 + lam * jxx, lam * jxy, 1.0 + lam * jyy
+        rx, ry = x0 + px - x, y0 + py - y
+        det = a * d - b * b
+        x0 = x0 - (d * rx - b * ry) / det
+        y0 = y0 - (a * ry - b * rx) / det
+    return x0, y0
+
+
+@dataclass(frozen=True)
+class Drawn:
+    """A sea as it is drawn: its rows, the crest push ``lam``, the depth and the current. Every reader of the water
+    (floaters, vessel motion, cables, the PC check) asks one of these at a world point (x, y) in the sea's own
+    coordinates (m) and a time t (s): the answers are the drawn surface's own."""
+    rows: tuple
+    lam: float = 0.0
+    depth: float = 0.0
+    current: tuple = (0.0, 0.0)              # (ux, uy) m/s
+
+    def rest(self, x, y, t, steps: int = 4):
+        return rest_point(x, y, t, self.rows, self.lam, steps)
+
+    def height(self, x, y, t):
+        """The water's height (m) at the world point (x, y) at time t, exactly as drawn."""
+        x0, y0 = self.rest(x, y, t)
+        return height(x0, y0, t, self.rows)
+
+    def slope(self, x, y, t):
+        """(dh/dx, dh/dy) of the drawn surface at the world point (x, y): from its two tangents (the push sharpens the
+        crests and flattens the troughs)."""
+        x0, y0 = self.rest(x, y, t)
+        sx, sy = slope(x0, y0, t, self.rows)
+        if not self.lam:
+            return sx, sy
+        jxx, jxy, jyy = (self.lam * v for v in _strain(x0, y0, t, self.rows))
+        a, b, d = 1.0 + jxx, jxy, 1.0 + jyy
+        det = a * d - b * b                  # the drawn slope = J^-T (sx, sy)
+        return (d * sx - b * sy) / det, (a * sy - b * sx) / det
+
+    def normal(self, x, y, t):
+        """Unit normal (nx, ny, nz) of the drawn surface at the world point (x, y)."""
+        sx, sy = self.slope(x, y, t)
+        n = np.sqrt(sx * sx + sy * sy + 1.0)
+        return -sx / n, -sy / n, 1.0 / n
+
+    def velocity(self, x, y, t, z: float = 0.0):
+        """The water's velocity (u, v, w) m/s at the world point (x, y), ``z`` m below the still water's level (z <= 0;
+        0 = at the surface): linear orbital velocity of every row (finite depth: cosh / sinh; deep: e^(kz)) at the
+        drawn surface's rest point, plus the current."""
+        x0, y0 = self.rest(x, y, t)
+        x0, y0, tt = (np.asarray(v, float) for v in (x0, y0, t))
+        u = np.zeros(np.broadcast(x0, y0, tt).shape) + self.current[0]
+        v = np.zeros_like(u) + self.current[1]
+        w = np.zeros_like(u)
+        z = min(float(z), 0.0)
+        for c in self.rows:
+            amp, dx, dy, k = c[:4]
+            wi = row_omega(c) - k * (dx * self.current[0] + dy * self.current[1])      # in the water
+            if self.depth and self.depth > 0.0:
+                kh = min(k * self.depth, 350.0)
+                kz = k * min(z + self.depth, self.depth)
+                horiz = math.cosh(min(kz, 350.0)) / math.sinh(kh) if kh > 1e-9 else 0.0
+                vert = math.sinh(min(kz, 350.0)) / math.sinh(kh) if kh > 1e-9 else 0.0
+            else:
+                horiz = vert = math.exp(k * z)
+            p = _phase(x0, y0, tt, c)
+            sn, cs = np.sin(p), np.cos(p)
+            u += amp * wi * horiz * dx * sn
+            v += amp * wi * horiz * dy * sn
+            w += -amp * wi * vert * cs
+        return u, v, w
+
+
+def as_drawn(rows, lam: float = 0.0, depth: float = 0.0, current=(0.0, 0.0)) -> Drawn:
+    """A :class:`Drawn` of given rows (today's Calm / Rough / From the wind: ``as_drawn(of_state(...))``)."""
+    return Drawn(tuple(tuple(float(v) for v in r) for r in rows), float(lam), float(depth),
+                 (float(current[0]), float(current[1])))
+
+
+@functools.lru_cache(maxsize=64)
+def _drawn(spec: Spec, n: int) -> Drawn:
+    rows = _sines(spec, n)
+    lam = spec.chop * chop_limit(rows) if spec.chop > 0.0 else 0.0
+    return Drawn(rows, lam, spec.depth, current_vector(spec))
+
+
+def drawn(spec: Spec, n: int | None = None) -> Drawn:
+    """The sea of a Spec as it is drawn: ``sines(spec, n)`` and the crest push ``chop x chop_limit``."""
+    return _drawn(spec, N_SPEC if n is None else int(n))
+
+
+def geometry_rows(rows) -> list:
+    """The rows the geometry draws (``DRAWN_FROM`` and longer; the shader draws the shorter ones as normals)."""
+    return [r for r in rows if 2.0 * math.pi / r[3] >= DRAWN_FROM]
+
+
+# ---- the three ways of naming a sea: Beaufort, sea state, Hs + Tp ----------------------------------------------
+
+# WMO sea state code (Douglas sea scale): (name, Hs from, Hs to) m
+WMO = (("Calm (glassy)", 0.0, 0.0), ("Calm (rippled)", 0.0, 0.1), ("Smooth (wavelets)", 0.1, 0.5),
+       ("Slight", 0.5, 1.25), ("Moderate", 1.25, 2.5), ("Rough", 2.5, 4.0), ("Very rough", 4.0, 6.0),
+       ("High", 6.0, 9.0), ("Very high", 9.0, 14.0), ("Phenomenal", 14.0, HS_MAX))
+STEEP_SHORT, STEEP_LONG = 1.0 / 15.0, 1.0 / 25.0     # DNV-RP-C205: the steepest seas at Tp <= 8 s / >= 15 s
+
+
+@functools.lru_cache(maxsize=512)
+def _wind_sea(bft: float, fetch: float | None) -> tuple[float, float, float]:
+    u = max(bft_to_ms(bft), 0.3)
+    wp, _alpha, gamma = peak(u, fetch)
+    return hs_spectrum(u, fetch), 2.0 * math.pi / wp, gamma
+
+
+def wind_sea(bft: float, fetch: float | None = FETCH) -> tuple[float, float, float]:
+    """(Hs m, Tp s, gamma) of the app's wind sea at Beaufort ``bft`` over ``fetch`` m (None = fully developed): the
+    spectrum of ``peak`` / ``spectrum`` – typed back in as Hs + Tp + gamma it is the same spectrum."""
+    b = round(min(max(float(bft), 0.0), 12.0), 4)
+    if b <= 0.0:
+        return 0.0, TP_RANGE[0], 1.0
+    return _wind_sea(b, None if fetch is None else float(fetch))
+
+
+def beaufort_of(hs: float, fetch: float | None = FETCH) -> float:
+    """The Beaufort force whose wind sea over ``fetch`` has this Hs (0 … 12; a sea higher than Beaufort 12's: 12)."""
+    hs = max(float(hs), 0.0)
+    if hs <= 0.0:
+        return 0.0
+    if hs >= wind_sea(12.0, fetch)[0]:
+        return 12.0
+    lo, hi = 0.0, 12.0
+    for _ in range(40):
+        mid = (lo + hi) / 2.0
+        if wind_sea(mid, fetch)[0] < hs:
+            lo = mid
+        else:
+            hi = mid
+    return round((lo + hi) / 2.0, 3)
+
+
+def sea_state_code(hs: float) -> int:
+    """WMO sea state 0 … 9 of a sea with this Hs (m)."""
+    hs = max(float(hs), 0.0)
+    for i, (_n, _lo, hi) in enumerate(WMO):
+        if hs <= hi:
+            return i
+    return len(WMO) - 1
+
+
+def sea_state_name(code: int) -> str:
+    return WMO[int(min(max(int(code), 0), len(WMO) - 1))][0]
+
+
+def tp_typical(hs: float) -> float:
+    """A typical peak period (s) for an Hs when only the sea state is given: 4.5 sqrt(Hs) (between a young North Sea
+    wind sea, ~4.0 sqrt(Hs), and a fully developed one, 4.94 sqrt(Hs))."""
+    return min(max(4.5 * math.sqrt(max(float(hs), 0.0)), TP_RANGE[0]), TP_RANGE[1])
+
+
+def from_sea_state(code: int) -> tuple[float, float]:
+    """(Hs, Tp) of a WMO sea state: the middle of its Hs range, a typical Tp."""
+    _n, lo, hi = WMO[int(min(max(int(code), 0), len(WMO) - 1))]
+    hs_ = (lo + hi) / 2.0
+    return hs_, tp_typical(hs_)
+
+
+def sea_state_of_beaufort(bft: float, fetch: float | None = FETCH) -> int:
+    return sea_state_code(wind_sea(bft, fetch)[0])
+
+
+def beaufort_of_sea_state(code: int, fetch: float | None = FETCH) -> float:
+    return beaufort_of(from_sea_state(code)[0], fetch)
+
+
+def steepness(hs: float, tp: float) -> float:
+    """The sea's steepness 2 pi Hs / (g Tp^2) = Hs / its peak wavelength in deep water."""
+    return 2.0 * math.pi * max(float(hs), 0.0) / (G * max(float(tp), 1e-3) ** 2)
+
+
+def steepness_limit(tp: float) -> float:
+    """The steepest a sea of peak period ``tp`` can be (DNV-RP-C205): 1/15 at Tp <= 8 s, 1/25 from 15 s, straight
+    between."""
+    tp = float(tp)
+    if tp <= 8.0:
+        return STEEP_SHORT
+    if tp >= 15.0:
+        return STEEP_LONG
+    return STEEP_SHORT + (STEEP_LONG - STEEP_SHORT) * (tp - 8.0) / 7.0
+
+
+def steepness_warning(hs: float, tp: float) -> str | None:
+    """A plain line when a typed Hs / Tp is steeper than a sea can be (the panel shows it; nothing is refused), else
+    None."""
+    sp, lim = steepness(hs, tp), steepness_limit(tp)
+    if sp <= lim + 1e-12:
+        return None
+    return (f"Hs {float(hs):.1f} m with Tp {float(tp):.1f} s is steeper than a real sea (1/{1 / sp:.0f}; waves break "
+            f"from about 1/{1 / lim:.0f}) – the sea is drawn as typed")
+
+
+def warnings(spec: Spec, typed_hs: float | None = None, typed_tp: float | None = None) -> list[str]:
+    """Plain lines about a Spec the panel can show: a typed Hs or Tp brought into range, a sea too steep."""
+    out = []
+    if typed_hs is not None and float(typed_hs) > HS_MAX:
+        out.append(f"Hs {float(typed_hs):.1f} m is higher than the highest sea (WMO 9, {HS_MAX:.0f} m): {HS_MAX:.0f} m "
+                   f"is used")
+    if typed_tp is not None and not TP_RANGE[0] <= float(typed_tp) <= TP_RANGE[1]:
+        out.append(f"Tp {float(typed_tp):.1f} s is outside {TP_RANGE[0]:g} … {TP_RANGE[1]:g} s: "
+                   f"{spec.tp:.1f} s is used")
+    for hs_, tp_, *_r in systems(spec):
+        w = steepness_warning(hs_, tp_)
+        if w:
+            out.append(w)
+    return out
+
+
+def from_wind(bft: float, fetch: float | None = FETCH, **kw) -> Spec:
+    """A Spec of the app's wind sea at Beaufort ``bft`` over ``fetch`` (its Hs, Tp, gamma) with ``wind_bft`` set;
+    ``kw``: any other field."""
+    hs_, tp_, gamma = wind_sea(bft, fetch)
+    kw.setdefault("wind_bft", float(bft))
+    return Spec(hs=hs_, tp=tp_, gamma=gamma, **kw)
+
+
+def from_beaufort_scale(bft: float, fetch: float | None = FETCH) -> tuple[float, float, int]:
+    """Beaufort -> (Hs, Tp, WMO sea state)."""
+    hs_, tp_, _g = wind_sea(bft, fetch)
+    return hs_, tp_, sea_state_code(hs_)
+
+
+def spec_bft(spec: Spec) -> float:
+    """The wind of a Spec's sea for its white caps and spray: ``wind_bft`` or the Beaufort of its Hs."""
+    if spec.wind_bft is not None:
+        return float(spec.wind_bft)
+    return beaufort_of(spec.hs if spec.hs > 0.0 else 0.0)
+
+
+def peak_period(spec: Spec) -> float:
+    """Tp of the whole sea: the period of the highest point of the summed spectra (wind sea and swells)."""
+    w = np.linspace(0.15, 12.0, 30000)
+    tot = np.zeros_like(w)
+    for hs_, tp_, gamma, *_r in systems(spec):
+        tot += jonswap(w, hs_, tp_, gamma, spec.depth)
+    return float(2.0 * math.pi / w[int(np.argmax(tot))]) if tot.any() else 0.0
+
+
+def measure(drawn_: Drawn, points=16, seconds: float = 1800.0, dt: float | None = None, seed: int = 3,
+            drift: bool = True) -> dict:
+    """Hs and Tp measured back from the drawn sea, as a wave buoy would: the height at ``points`` points over
+    ``seconds`` (every ``dt``; None: 0.2 s, or a quarter of the shortest wave's period); Hs = 4 x the standard
+    deviation, Tp = the peak of the averaged periodogram (Hann window) smoothed over ``MEASURE_SMOOTH`` of the
+    frequency (a sum of sines is a spectrum of lines: its highest line alone wanders ±10 % round a broad peak).
+    ``drift``: the buoys drift with the current – they read the periods
+    in the water, the typed Tp; moored (False) they read the period the current's Doppler gives at a fixed point,
+    which with a spread sea differs from row to row (a few rows near the peak: ±8 % on 0.6 m/s)."""
+    r = np.random.default_rng(seed)
+    pts = r.uniform(0.0, 3000.0, (int(points), 2))
+    rows = drawn_.rows
+    if dt is None:
+        fastest = max((abs(row_omega(c)) for c in rows), default=1.0)
+        dt = min(0.2, 2.0 * math.pi / fastest / 4.0)
+    t = np.arange(0.0, float(seconds), float(dt))
+    ux, uy = drawn_.current if drift else (0.0, 0.0)
+    ser = np.array([height(px + ux * t, py + uy * t, t, rows) if not drawn_.lam else
+                    drawn_.height(px + ux * t, py + uy * t, t) for px, py in pts])
+    s = ser - ser.mean(axis=1, keepdims=True)
+    n = s.shape[1]
+    p = (np.abs(np.fft.rfft(s * np.hanning(n), axis=1)) ** 2).mean(axis=0)
+    f = np.fft.rfftfreq(n, dt)
+    f, p = f[1:], p[1:]
+    lf = np.log(f)
+    g = np.linspace(lf[0], lf[-1], 2000)
+    kern = np.exp(-0.5 * ((g[:, None] - lf[None, :]) / MEASURE_SMOOTH) ** 2)
+    sm = (kern @ p) / np.maximum(kern.sum(axis=1), 1e-300)        # the periodogram's average round each frequency
+    return {"hs": 4.0 * float(s.std()), "tp": float(np.exp(-g[int(np.argmax(sm))]))}
+
+
+def expected_tp(spec: Spec, system: int = 0, drift: bool = True) -> float:
+    """The Tp :func:`measure` reads from a sea with the typed spectrum of wave system ``system`` (0 = the wind sea, or
+    the first swell when there is none): the spectrum spread over its directions (cos-2s) – moored buoys
+    (``drift`` False): moved by the current's Doppler to the frequency seen at a fixed point – and smoothed as
+    ``measure`` smooths: the typed Tp as a buoy reads it."""
+    hs_, tp_, gamma, toward, s_peak = systems(spec)[system]
+    wp = 2.0 * math.pi / tp_
+    w = np.geomspace(0.3 * wp, 6.0 * wp, 1200)
+    th = np.linspace(-math.pi, math.pi, 181)
+    ux, uy = (0.0, 0.0) if drift else current_vector(spec)
+    k = np.asarray(k_of(w, spec.depth), float)
+    e = jonswap(w, hs_, tp_, gamma, spec.depth) * np.gradient(w)
+    s_w = np.array([max(_s_at(float(v), wp, s_peak), 0.05) for v in w])
+    d = np.cos(th[None, :] / 2.0) ** (2.0 * s_w[:, None])
+    d /= d.sum(axis=1, keepdims=True)
+    ang = math.radians(toward) + th
+    wa = w[:, None] + k[:, None] * (np.cos(ang) * ux + np.sin(ang) * uy)[None, :]
+    wt = e[:, None] * d
+    ok = wa > 1e-3
+    lf = np.log(wa[ok] / (2.0 * math.pi))
+    step = MEASURE_SMOOTH / 20.0
+    edges = np.arange(lf.min() - 4 * MEASURE_SMOOTH, lf.max() + 4 * MEASURE_SMOOTH + step, step)
+    hist, _ = np.histogram(lf, edges, weights=wt[ok])
+    g = (edges[:-1] + edges[1:]) / 2.0
+    kern = np.exp(-0.5 * (np.arange(-80, 81) * step / MEASURE_SMOOTH) ** 2)
+    sm = np.convolve(hist / np.exp(g), kern, mode="same")      # energy per log f -> per f (a periodogram), smoothed
+    return float(np.exp(-g[int(np.argmax(sm))]))
+
+
+# the ten seas the owner picked in study 0396 (29 Nov 2026) in numbers: task 0402 makes them the ocean types (with their
+# look, clarity and weather); here they are the test seas. (Beaufort, fetch m, swells, depth m, current, spread, chop)
+STUDY_SEAS = {
+    "NORTH_SEA": (5, 150_000, (Swell(0.6, 9.0, -60.0, 40),), 35.0, (0.6, 30.0), 10, 0.5),
+    "ATLANTIC": (4, 200_000, (Swell(2.5, 13.0, 20.0, 60), Swell(0.8, 9.5, -50.0, 35)), 120.0, (0.0, 0.0), 10, 0.4),
+    "BALTIC": (5, 60_000, (), 25.0, (0.0, 0.0), 8, 0.6),
+    "HARBOUR": (3, 1_500, (Swell(0.08, 6.0, 90.0, 4),), 12.0, (0.0, 0.0), 2, 0.3),
+    "FJORD": (2, 4_000, (), 200.0, (0.0, 0.0), 6, 0.2),
+    "TROPICAL": (4, 300_000, (Swell(1.0, 11.0, 30.0, 50),), 30.0, (0.0, 0.0), 10, 0.4),
+    "STORM": (9, 200_000, (Swell(2.0, 12.0, -30.0, 40),), 45.0, (0.8, 10.0), 8, 0.9),
+    "GLASSY": (1, 10_000, (Swell(1.4, 12.0, 0.0, 75),), 80.0, (0.0, 0.0), 10, 0.2),
+    "LAKE": (3, 3_000, (), 15.0, (0.0, 0.0), 8, 0.4),
+    "SHALLOW": (5, 80_000, (Swell(0.6, 9.0, -60.0, 40),), 8.0, (0.4, 90.0), 8, 0.6),
+}
+
+
+def study_sea(name: str, **kw) -> Spec:
+    """One of ``STUDY_SEAS`` as a Spec (``kw``: change any field)."""
+    bft, fetch, swells, depth, current, spread, chop = STUDY_SEAS[name]
+    base = dict(swells=swells, depth=depth, current=current, spread=spread, chop=chop)
+    base.update(kw)
+    return from_wind(bft, fetch, **base)
 
 
 # ---------------------------------------------------------------------------
@@ -356,15 +1029,16 @@ def foam_field(comps, wind_bft: float, toward=None, seed: int = SEED) -> FoamFie
         tx, ty = toward[0] / n, toward[1] / n
     sig = math.sqrt(sum(a * a for a, *_ in comps) / 2.0) or 1.0
     k_cap = (CREST_CAP ** 2) * 2.0 * math.pi / max(peak_wavelength(comps), 0.1)      # (2.5 omega_p)^2 / g
-    sharp = [G * min(k, k_cap) for _a, _dx, _dy, k, _ph in comps]                      # omega^2, capped
-    sig_c = math.sqrt(sum((a * w2) ** 2 for (a, *_), w2 in zip(comps, sharp)) / 2.0) or 1.0
-    cov = sum(a * a * w2 for (a, *_), w2 in zip(comps, sharp)) / 2.0 / (sig * sig_c)
+    sharp = [G * min(c[3], k_cap) for c in comps]                                         # omega^2, capped
+    sig_c = math.sqrt(sum((c[0] * w2) ** 2 for c, w2 in zip(comps, sharp)) / 2.0) or 1.0
+    cov = sum(c[0] * c[0] * w2 for c, w2 in zip(comps, sharp)) / 2.0 / (sig * sig_c)
     ws = streak_weight(wind_bft)
     norm = math.sqrt(W_Q * W_Q + W_C * W_C + 2.0 * W_Q * W_C * cov + W_P * W_P + ws * ws)
     terms = []
-    for (a, dx, dy, k, ph), w2 in zip(comps, sharp):
+    for c, w2 in zip(comps, sharp):
+        a, dx, dy, k, ph = c[:5]
         e = a * (W_Q / sig + W_C * w2 / sig_c) / norm
-        terms.append(Term(k * dx, k * dy, -math.sqrt(G * k), ph, e, 0.0))
+        terms.append(Term(k * dx, k * dy, -row_omega(c), ph, e, 0.0))
     u = bft_to_ms(wind_bft)
     vx, vy = DRIFT * u * tx, DRIFT * u * ty
     lam = max(peak_wavelength(comps), 4.0)
