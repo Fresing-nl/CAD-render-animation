@@ -1,6 +1,6 @@
 # 0474 – Clash check: pair tests in helper processes, only moving parts and their neighbours (0468 T5)
 
-**Who:** worker · **Status:** open – can start (lead 2 Dec 17:xx: 0425 has merged; no running task holds the clash files) · **Branch:** `task/0474-clash-helpers`
+**Who:** worker · **Status:** done 3 Dec 2026 – 0.2.331 · **Branch:** `task/0474-clash-helpers`
 **Started by:** lead, 2 Dec 2026 (study 0468 fix 6 / T5; 0465 row 8) · **Model:** Opus · effort High
 **Area:** `blender/clash.py`, `core/clash.py`, new `core/clash_pool.py` (built like `core/weld_pool.py` / `liquid_pool.py`
 – task 0368), their tests, guide, PC-check / Stress line.
@@ -105,12 +105,75 @@ the answers are the same however they are shared out.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 2 Dec 2026, branch `claude/tender-meitner-1k1k5q`.
 
 **What changed:**
+- **Only what can touch (1):** `Check._plan` – the biggest body (the standing model) is the base; a base part whose box
+  over the whole animation meets no other body's box over the whole animation (same margin as the loop) is left out
+  before the loop. Exact (every box the loop makes lies inside those boxes). Stress 11k: 10,860 of 11,228 parts left
+  out; ship 50k: 46,818 of 48,503. (A plain box sweep over the union boxes, not a tree: 0.1–0.3 s at 11k–50k.)
+- **Pair tests in helpers (2):** the pair tests and the loop moved unchanged to `core/clash_pairs.py` (`Pairs`;
+  `blender/clash.Check` is one). New `core/clash_pool.py` (0368's pool: its messages and Windows parts). A helper is
+  **Blender's own program started empty** (`--background --factory-startup`, no project, no add-ons): the BVH trees the
+  pair tests use (`mathutils`) exist only there – a plain Python cannot run them and a NumPy copy would not give the same
+  depths. Tests: this Python with `bpy`. Helpers start when a big check starts and come up while the master reads the
+  motion (0.6 s here, real Blender). The pairs are shared out by a fixed hash of the two part numbers (`owner`): every
+  shard gets about the same work (the first split, by standing part, put 133 of 198 s into one shard – one long part
+  meets most moving parts). Each shard runs the whole loop for its own pairs, also the "checked once per turn"
+  set-up (`_still_pairs`: 21–60 s on the ship was serial). Every pair is worked out on its own, so the rows do not depend
+  on the number of helpers. A helper that fails, stops or hangs only costs time; Stop / Esc kills them at once.
+- **Memory (3):** `core.Motion` keeps every part's place at every moment, a part that never moves once, the read
+  places as float32 (Blender's own numbers: exact): 361 → 6 MB on the stress model, 1.55 GB → 25 MB at 50k. Meshes
+  are sent once per helper (their numbers, 3 MB at 25k). Helpers only as many as the free memory holds (estimate per
+  helper from the kept meshes, 1 GB left for the app; `FRESING_CLASH_FREE_MB` for tests). No project per helper.
+- **Stop and progress (4):** the progress line counts every shard's moments (never goes back when a helper's job is
+  worked again); Stop closes the generator and kills the helpers (test: < 1 s).
+- Rows exactly as deep from the same frame (copies of one bolt) are now ordered by name (`core.sort_rows`), so the order
+  is the same however the pairs were shared out (before: the order they were found).
+- PC-check line **`animation.clash_helpers`** (Full; Linux + Windows CI): same rows alone and with 2 helpers, helpers
+  up and working. Stress line `stress.clash`: new metrics (parts left out, helpers, reading time, motion MB; the
+  memory watch already counts helper programs). Guide: "Big models use all your cores" under the clash check.
+  Function `animation.clash` `changed=`. Tests: `tests/test_clash_pool.py` (14: Motion = the array for every index
+  form, rigid groups the same, pool with 0/1/2 helpers, a helper that fails / stops / hangs, Blender's start-up lines
+  skipped, Stop, the same rows bit for bit with every part in one process and near-only with 0–3 helpers, too little
+  memory); the other clash tests now patch constants in `core/clash_pairs`.
+- Independent review (subagent, did not write the code): exactness of the plan and the sharding checked and found
+  right; found 4 faults, all fixed: a float32 column could round a later float64 value, the progress could go back when
+  a helper was lost, `_union_boxes` used ~1 GB on an 8,000-moment G-code animation (now a budget per moment), answers
+  not tagged per call. Windows paths reviewed by reading (cannot run here); the Windows CI job ran the new PC-check line
+  with Blender helpers: OK.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, 15 GB; 3 helpers + the app itself; rows compared with today's `main` in
+a worktree, `tasks/0474/measure.py`):
+
+| Model | Parts | `main` | 0474 | Left out | Main program's peak | Same rows |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stress model (0315) | 11,228 | 68.0 s | **34.3 s** (27.7 s with the helpers started early) | 10,860 | 1.56 → 1.20 GB | 42 = 42 |
+| 0465's ship 11k | 10,633 | 236.3 s | **96.0 s** (alone: 222.9 s) | 9,290 | 1.91 → 1.63 GB | 35 = 35 |
+| 0465's ship 25k | 23,840 | 309.9 s | **117.8 s** | 22,312 | 2.87 → 2.21 GB | 35 = 35 |
+| 0465's ship 50k | 48,503 | 397.3 s | **173.5 s** | 46,818 | 4.70 → 3.00 GB | 35 = 35 |
+
+The ships were measured with the helpers started while the motion was read; the final code starts them after the
+plan, only when the check is worth it (kept parts x moments ≥ 40,000; the first `[full run]` hit GitHub's 40-minute limit
+in a group with many small checks of 2,000-part cranes, each starting and ending 3 helpers): ~5 s later here (a Python
+with `bpy` takes ~5 s to start next to a busy master; Blender's own program 0.6 s). Each helper peaked at 0.66–0.92 GB (its own peak, VmHWM; ~0.28 GB of that is the empty program). What is left in the
+app itself at 50k: reading the motion 53 s (Blender, one thread, as before), overlaps of parts that turn in place 25 s
+(`_model_rows`), its own shard. Runs on GitHub: 1 lane run (green, Windows included; the new PC-check line ran on Windows with 2 Blender helpers: OK), 2 `[full run]`s (the first hit the 40-minute job limit: helpers started and thrown away for every small check of a 2,000-part crane – fixed; the second green), the catch-up after the claim ran full (0.2.331; `main` and this task both changed shared files): one failure in `test_lifting_drawing_independent.py::test_app_7_pdf…` – its PDF reader's pattern `\r?\nendstream` cuts a compressed stream that ends in a CR byte (the page holds the time it was made, so it comes and goes); passed on re-running that job. Subagents: one independent reviewer (read-only, its own scripts) – its 4 faults fixed by me.
 
 **Open points / follow-up tasks:**
+- Reading the motion (53 s at 50k) and `_model_rows` (25 s at 50k, turning parts against their carriers) stay on the
+  main thread – next candidates (the reading is Blender's own: a frame set per moment).
+- Milling (a cut workpiece) and checks a test changed run in the app alone, as before.
+- The private demo kit's own copies of `tests/clash_windows_child.py` (if it has them) need the same two small changes
+  as here (`near_only = False`, `helpers = 0`; `full.mats[:, :]`, `full.turning` in `hold_whole`): the lead may want
+  the owner to run the kit's clash tests by hand once.
+- Lifting lane: `tests/test_lifting_drawing_independent.py` `_check_content` reads a page stream with `\r?\nendstream` – a stream whose last byte is 0x0D is cut short (flaky on GitHub, which has no pdftoppm). Small fix: take the stream's /Length.
+- Total memory goes up while the helpers work (25k: 2.2 GB + 3 × 0.9 GB here, before 2.9 GB); the free-memory budget
+  limits the number of helpers.
 
-**Owner's check:**
+**Owner's check:** on your PC, open a big model with an animation (your largest, or the Stress model of the PC check:
+Help > Fresing Render PC check… > Stress), **Build & play**, then 6 Animation > Clash check > **Check for clashes**.
+Expected on your 24 cores: about 9 workers instead of 1 – a check that took ~6 minutes should take ~1.5–2 minutes
+(expectation, not measured: here 4 cores gave 2.3×). While it runs, Task Manager shows up to 8 extra "Blender"
+processes of 0.3–1 GB each; they disappear when the check ends or when you press Cancel. Send the time from the
+message line and the Stress run's text block.
