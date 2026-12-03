@@ -58,6 +58,9 @@ STAGE_OF_FAMILY = {
     "queue": "render", "web": "render",
 }                                  # help and panel: no stage of their own (the time stays with the last one)
 
+# task 0454 (B2 row 22): the render buttons sit in the scene family but their time belongs to "Render & export"
+STAGE_OF_FUNCTION = {"scene.still": "render", "scene.render_view": "render"}
+
 # A button that adds different things by its kind: (operator, property) -> {value: function id}.
 BY_PROP = {
     ("fresing.block_add", "kind"): {
@@ -68,7 +71,7 @@ BY_PROP = {
     ("fresing.queue_add", "kind"): {"STILL": "queue.still", "ANIMATION": "queue.video", "TEST": "queue.time_test"},
 }
 # Buttons no function names that still count for one (the section's main button does the function's work).
-ALSO = {"fresing.apply_rules": "looks.materials"}
+ALSO = {"fresing.apply_rules": "looks.materials", "fresing.demo_make": "help.demo", "fresing.demo_open": "help.demo"}
 # Buttons that are not a use of anything: opening and folding is counted as a panel opening; the tracker's own buttons
 # and the test tour's would count themselves.
 NOT_COUNTED = {"fresing.presence", "fresing.panel_toggle", "fresing.panel_tab", "fresing.usage_go", "fresing.usage_pin",
@@ -244,6 +247,8 @@ def function_for(op: str, panel: str = "", props: dict | None = None, funcs=None
 def stage_of(fid: str, funcs=None) -> str:
     funcs = F.FUNCTIONS if funcs is None else funcs
     f = funcs.get(fid)
+    if fid in STAGE_OF_FUNCTION:
+        return STAGE_OF_FUNCTION[fid]
     return STAGE_OF_FAMILY.get(f.family, "") if f is not None else ""
 
 

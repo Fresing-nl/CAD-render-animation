@@ -135,7 +135,7 @@ def test_include_animation_says_why_and_offers_build():
     sc = fresh()
     items = draw()
     assert not [x for x in items if x[0] == "prop" and x[1] == "animation"]
-    (build,) = ops(items, "fresing.anim_build")
+    (build,) = ops(items, "fresing.web3d_build")
     assert build[2] == "Build & play first"
     k = items.index(build)
     assert items[k - 1][0] == "label" and items[k - 1][2] == "Animation"
@@ -144,7 +144,36 @@ def test_include_animation_says_why_and_offers_build():
     assert bpy.ops.fresing.anim_build() == {"FINISHED"}
     items = draw()
     assert [x for x in items if x[0] == "prop" and x[1] == "animation" and x[3]]
-    assert not ops(items, "fresing.anim_build")
+    assert not ops(items, "fresing.web3d_build")
+
+
+def test_film_tick_grey_line_says_what_to_do():
+    """0454 row 15: a built animation whose camera does not move: the line says what to pick and do."""
+    sc = fresh()
+    from fresing_render.blender import turntable
+    turntable.make(sc)
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    from fresing_render.blender import web3d_film
+    real = web3d_film.camera
+    web3d_film.camera = lambda scene: None            # a built animation whose camera stands still
+    try:
+        items = draw()
+    finally:
+        web3d_film.camera = real
+    text = " ".join(str(x[2]) for x in items if x[0] == "label")
+    assert "pick an animation whose camera moves (6 Animation), then Build & play first" in text
+
+
+def test_web3d_build_button_builds_or_says_why():
+    """0454 / 0457 row 6: the page window's Build & play first builds (in the main window), or says why not."""
+    sc = fresh()
+    from fresing_render.blender import animation, turntable
+    assert bpy.ops.fresing.web3d_build() in ({"CANCELLED"}, {"FINISHED"})
+    turntable.make(sc)
+    animation.clear_keys(sc)
+    assert not animation.has_keys(sc)
+    assert bpy.ops.fresing.web3d_build() == {"FINISHED"}
+    assert animation.has_keys(sc)
 
 
 def test_app_cameras_are_off_by_default_and_ticks_choose_the_views(tmp_path):
@@ -210,3 +239,13 @@ def test_export_is_above_the_settings_whatever_the_panel_holds(monkeypatch, n_mo
     if n_motions:
         assert any(x[0] == "prop" and x[1] == "lead_sliders" and x[2] == "Motion sliders" for x in items)
     assert all(len(t) <= 20 for t in texts if t in ("Animation", "Motion sliders"))
+
+
+def test_phone_sheets_leave_the_model_in_view():
+    """0454 (B2 row 23): on a phone the Motions and Saved views sheets are at most ~40 % of the height."""
+    import os
+    src = open(os.path.join(os.path.dirname(__file__), "..", "fresing_render", "web", "fr_player.js"),
+               encoding="utf-8").read()
+    assert "max-height: min(40%, 420px); border-radius: 14px 14px 0 0; padding-bottom: var(--sa-b);" in src
+    assert "max-height: min(40%, 420px); background: rgba(20,28,34,.97)" in src
+    assert "min(55%, 520px)" not in src and "min(62%, 560px)" not in src

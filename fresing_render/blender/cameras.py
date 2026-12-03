@@ -176,6 +176,93 @@ def fit(ob: bpy.types.Object, scene, direction=None, margin: float = 1.06, point
         cam.dof.focus_distance = dist
 
 
+# ---------------------------------------------------------------------------
+# task 0452 (B2 row 8): a new picture shape keeps the model in the picture
+# ---------------------------------------------------------------------------
+
+PROP_FITTED = "fr_fitted_at"     # on a camera: where keep_in_view put it (moved since: the user's place, kept)
+_HOLD = [0]          # > 0: a saved scene puts back its own camera and size together – no fitting in between
+
+
+class hold_still:
+    """``with cameras.hold_still():`` – a change of the picture's shape inside it does not fit the camera."""
+
+    def __enter__(self):
+        _HOLD[0] += 1
+
+    def __exit__(self, *_exc):
+        _HOLD[0] -= 1
+
+
+def reach(ob, aspect: float, points) -> float:
+    """How far the model's corners ``points`` reach in the picture of camera ``ob`` when the picture's width / height
+    is ``aspect``: the largest of |x| / half the width and |y| / half the height (1: on the picture's edge, above 1:
+    cut off). Infinite when a corner lies behind the camera."""
+    cd = ob.data
+    pts = np.asarray(points, dtype=float)
+    if not len(pts):
+        return 0.0
+    inv = np.array(ob.matrix_world.normalized().inverted())
+    loc = pts @ inv[:3, :3].T + inv[:3, 3]
+    if cd.type == "ORTHO":
+        half_long = cd.ortho_scale / 2.0
+        u, v = loc[:, 0], loc[:, 1]
+    else:
+        if (loc[:, 2] > -1e-6).any():
+            return float("inf")
+        u, v = loc[:, 0] / -loc[:, 2], loc[:, 1] / -loc[:, 2]
+        fit_ = cd.sensor_fit
+        if fit_ == "AUTO":
+            half_long = cd.sensor_width / (2.0 * cd.lens)
+        elif fit_ == "HORIZONTAL":
+            half_long = cd.sensor_width / (2.0 * cd.lens) * (1.0 if aspect >= 1.0 else 1.0 / aspect)
+        else:
+            half_long = cd.sensor_height / (2.0 * cd.lens) * (aspect if aspect >= 1.0 else 1.0)
+    hx, hy = (half_long, half_long / aspect) if aspect >= 1.0 else (half_long * aspect, half_long)
+    cu, cv = cd.shift_x * 2.0 * half_long, cd.shift_y * 2.0 * half_long
+    return float(max(np.max(np.abs(u - cu)) / hx, np.max(np.abs(v - cv)) / hy))
+
+
+def aspect_of(scene) -> float:
+    r = scene.render
+    return r.resolution_x * r.pixel_aspect_x / max(1.0, r.resolution_y * r.pixel_aspect_y)
+
+
+def can_refit(ob) -> bool:
+    """A still camera of the user's: not the animation's, not moved by keys, a parent or a constraint."""
+    if ob is None or ob.type != "CAMERA" or ob.get("fr_anim_camera") or ob.parent is not None or len(ob.constraints):
+        return False
+    ad = ob.animation_data
+    return not (ad is not None and (ad.action is not None or len(ad.drivers)))
+
+
+def keep_in_view(scene, old_aspect: float) -> str:
+    """After the picture's shape changed from ``old_aspect`` (a new Format or Orientation): when the whole model was in
+    the active camera's picture and now is not, move the camera back along its view (same direction and lens) until it
+    is – a camera that showed only part of the model on purpose is left as it is. Returns the message ('' when
+    nothing moved)."""
+    if _HOLD[0]:
+        return ""
+    ob = scene.camera
+    new_aspect = aspect_of(scene)
+    if not can_refit(ob) or abs(new_aspect - old_aspect) < 1e-6 or not any(True for _ in build.iter_parts(scene)):
+        return ""
+    bpy.context.view_layer.update()
+    pts = _points(scene)
+    was = ob.get(PROP_FITTED)
+    ours = was is not None and len(was) == 3 and (Vector(was) - ob.location).length < 1e-5
+    if not ours and (reach(ob, old_aspect, pts) > 1.0 + 1e-3 or reach(ob, new_aspect, pts) <= 1.0 + 1e-3):
+        return ""
+    # (a camera this did fit and nobody moved since: fitted again for every new shape, closer or further – typing
+    # a Custom width before its height made a picture 64 x 1080 for a moment)
+    before = ob.location.copy()
+    fit(ob, scene, points=pts)
+    ob[PROP_FITTED] = list(ob.location)
+    if (ob.location - before).length < 1e-6:
+        return ""
+    return f"Camera '{ob.name}' moved so the whole model fits the new picture shape"
+
+
 def display_size(scene) -> float:
     """Camera gizmo size in the viewport: small next to the model (Blender's default is 1 m)."""
     pts = _points(scene)

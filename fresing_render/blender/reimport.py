@@ -76,6 +76,7 @@ def records(objs) -> list[dict]:
             "key_a": tuple(inst) if all(inst) else None,
             "made": any(c.get(build.PROP_MADE_NAME) for c in chain),     # a name the mesh reader made (task 0139)
             "made_self": bool(ob.get(build.PROP_MADE_NAME)),
+            "merged": bool(ob.get("fr_merged")),            # task 0341: a sub-assembly made one object
             "key_b": tuple(_norm(c.get(build.PROP_NAME, c.name)) for c in chain),
             "leaf": _norm(ob.get(build.PROP_NAME, ob.name)),
             "pos": cad_matrix(ob).translation.copy(),
@@ -212,7 +213,34 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     _made_assemblies(old, new, pairs, take, used_old, used_new, move_tolerance)
     if _groups_by_place(old, new, pairs, take, used_old, used_new):
         _made_assemblies(old, new, pairs, take, used_old, used_new, move_tolerance)
+    _merged_pairs(old, new, take, used_old, used_new)
     return pairs
+
+
+def _merged_pairs(old, new, take, used_old, used_new) -> None:
+    """Task 0341: a sub-assembly made one object ("One object per sub-assembly") pairs with that sub-assembly when a
+    model update has the switch the other way (by its occurrence names, else its name path) – what was on the object
+    (a joint, a place) goes to the assembly, and the other way round. Both records become "assembly" pairs, so nothing
+    a part carries (painted faces, logos) is handed between a part and an assembly."""
+    def free(recs, used, merged):
+        return [r for r in recs if id(r) not in used and (bool(r.get("merged")) if merged else r["kind"] == "assembly")]
+    for olds, news, swap in ((free(old, used_old, True), free(new, used_new, False), False),
+                             (free(old, used_old, False), free(new, used_new, True), True)):
+        if not olds or not news:
+            continue
+        by_a = {r["key_a"]: r for r in news if r["key_a"]}
+        by_b: dict = {}
+        for r in news:
+            by_b.setdefault(r["key_b"], []).append(r)
+        for o in olds:
+            n = by_a.get(o["key_a"]) if o["key_a"] else None
+            if n is None:
+                cands = [r for r in by_b.get(o["key_b"], []) if id(r) not in used_new]
+                n = cands[0] if len(cands) == 1 else None
+            if n is None or id(n) in used_new:
+                continue
+            o["kind"] = n["kind"] = "assembly"
+            take(o, n)
 
 
 def _leaf_counts(recs) -> dict:
@@ -722,8 +750,11 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         # the new revision keeps the old one's part-ID scope (task 0056: the second copy of a STEP stays itself)
         from ..importer.runner import update_full
         pool = None if update_full() else build.mesh_pool(_model_objects_of(old_root, logic.Tree(scene)))
+        from . import hidden_check, import_settings
+        hidden_check.confirm(cache_dir)          # task 0341: parts hidden inside others (once per stored import)
         new_root = build.build(cache_dir, scope=build.uid_scope(old_root), taken=build.used_uids(but=old_root),
-                               reuse=pool, link=False)     # in the scene once the old model is taken apart (0324)
+                               reuse=pool, link=False,     # in the scene once the old model is taken apart (0324)
+                               merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)))
     except Exception as exc:
         _remove_new(before)
         raise UpdateFailed(f"the new revision could not be built ({exc or type(exc).__name__}). "
@@ -790,6 +821,30 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         s.report_title = title
         out["notes"].append(n)
     return out
+
+
+def _merge_report(old_recs, new_recs, new_parts, missing) -> tuple:
+    """Task 0341: parts that went into a merged object (or came out of one) are neither missing nor new: one note
+    each way instead. Returns (new parts, missing, notes)."""
+    from . import merged
+    from ..core.words import plural
+    old_members = {build.unscoped(u) for r in old_recs if r.get("merged") for u in merged.member_uids(r["ob"])}
+    new_members = {build.unscoped(u) for r in new_recs if r.get("merged") for u in merged.member_uids(r["ob"])}
+    notes = []
+    if new_members:
+        before = len(missing)
+        missing = [(name, uid) for name, uid in missing if build.unscoped(uid) not in new_members]
+        n_obj = sum(1 for r in new_recs if r.get("merged"))
+        if before != len(missing):
+            notes.append(f"{plural(before - len(missing), 'part')} now inside {plural(n_obj, 'object')} (One object "
+                         "per sub-assembly)")
+    if old_members:
+        before = len(new_parts)
+        new_parts = [ob for ob in new_parts if build.unscoped(ob.get(build.PROP_UID, "")) not in old_members]
+        if before != len(new_parts):
+            notes.append(f"{plural(before - len(new_parts), 'part')} came out of the merged sub-assemblies: each is an "
+                         "object of its own again")
+    return new_parts, missing, notes
 
 
 def _set_up_hooks():
@@ -1113,6 +1168,7 @@ def _carry_over(context, st) -> dict:
     new_parts = [r["ob"] for r in new_recs if id(r) not in matched_new and r["kind"] == "part"]
     missing = [(r["ob"].get(build.PROP_NAME, r["ob"].name), r["ob"].get(build.PROP_UID, ""))
                for r in old_recs if id(r) not in matched_old and r["kind"] == "part"]
+    new_parts, missing, merge_notes = _merge_report(old_recs, new_recs, new_parts, missing)   # task 0341
 
     # 5. joints, mechanisms, cylinders and the rest of the set-up on the new model (the old one is still
     #    there: when this fails, it gets its set-up back)
@@ -1197,6 +1253,8 @@ def _carry_over(context, st) -> dict:
     for n in decal_notes:
         s.report_notes.add().text = n
     for n in weld_notes:
+        s.report_notes.add().text = n
+    for n in merge_notes:                        # task 0341
         s.report_notes.add().text = n
     finish = getattr(import_settings.settings(new_root), "finish", "PAINT")
     for n in import_settings.colour_notes(new_colours, finish):      # task 0340: colours this revision brings

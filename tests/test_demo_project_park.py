@@ -206,6 +206,17 @@ def test_shots(made):
     assert not [b for b in a.blocks if b.kind == "JOINT" and b.joint == demo_park.SHIFT]       # the park stays put
 
 
+def test_park_at_night_is_saved_at_night(made):
+    """0454 (B2 row 12): the saved scene "Park at night" holds the night weather; the scene the animation starts
+    from (and the project's own weather) stay by day."""
+    import json
+    sc = _scene()
+    shot = sc.fresing.shots[demo_park.PARK_NIGHT]
+    wx = json.loads(shot.world)["weather"]
+    assert wx["enabled"] and (wx["hour"] >= 21.0 or wx["hour"] <= 4.0), wx
+    assert 7.0 <= sc.fresing.weather.hour <= 19.0, sc.fresing.weather.hour
+
+
 def test_the_park_keeps_clear_of_the_vessel(made):
     """The park is left out of the demo's clash check (its stored tag: it made the check 3–5 x slower), so its
     clearances are checked here, every 20th frame: every part of the ship's model (her crane's boom and hook too) stays

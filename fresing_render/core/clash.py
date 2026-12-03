@@ -102,21 +102,24 @@ def _still(flat: np.ndarray, tol: float) -> np.ndarray:
 DELTA_CHUNK = 512             # parts whose motion is worked out at a time by ``rigid_groups_of`` (task 0327)
 
 
-def rigid_groups_of(mats: np.ndarray, reach: float = 0.0, tol: float = RIGID_TOL,
+def rigid_groups_of(mats, reach: float = 0.0, tol: float = RIGID_TOL,
                     chunk: int = DELTA_CHUNK) -> np.ndarray:
     """``rigid_groups(deltas(mats), tol, reach)`` – the same numbers – without holding every part's motion at once
     (task 0327: (P, T, 12) float64 and its copies were 1.5 GB on 11,228 parts x 251 frames). The motion is worked out
-    ``chunk`` parts at a time for the tolerance and the parts that never move; only the moving parts' motion is kept."""
+    ``chunk`` parts at a time for the tolerance and the parts that never move; only the moving parts' motion is kept.
+    ``mats``: a (T, P, 4, 4) array or a ``Motion`` (task 0474: a part whose place never changes is still, its motion
+    the identity to the last bit – nothing to work out)."""
     T, p = mats.shape[:2]
     if p == 0:
         return np.zeros(0, dtype=np.int64)
     far = float(reach)
-    dev = np.empty(p)                                    # how far each part's motion leaves the identity
-    for a in range(0, p, chunk):
-        b = min(p, a + chunk)
-        d = deltas(mats[:, a:b])
+    dev = np.zeros(p)                                    # how far each part's motion leaves the identity
+    todo = mats.changing() if isinstance(mats, Motion) else np.arange(p)
+    for a in range(0, len(todo), chunk):
+        sel = todo[a:a + chunk]
+        d = deltas(mats[:, sel] if isinstance(mats, Motion) else mats[:, sel[0]:sel[-1] + 1])
         far = max(far, float(np.abs(d[:, :, (3, 7, 11)]).max()))
-        dev[a:b] = _deviation(d.reshape(b - a, -1))
+        dev[sel] = _deviation(d.reshape(len(sel), -1))
         del d
     tol = max(tol, RIGID_ULPS * float(np.finfo(np.float32).eps) * far)
     still = dev <= tol
@@ -162,6 +165,181 @@ def _group_moving(flat: np.ndarray, rest: np.ndarray, labels: np.ndarray, nxt: i
             rep_key.append(float(k))
             rep_label.append(found)
         labels[i] = found
+
+
+class Motion:
+    """Every checked part's world matrix at every moment (task 0474) – what was one (T, P, 4, 4) float64 array (361 MB
+    on the stress model's 11,228 parts x 251 frames, 1.6 GB on a 50,000-part ship), indexed the same way, giving the
+    same float64 numbers:
+
+    - a part whose matrix never changes, bit for bit (most of a big model), is kept once (``const``);
+    - a part whose matrix changes, as read from Blender, is kept at every moment as float32 (``s32``): Blender keeps
+      matrices as float32, so the numbers read are float32 numbers and nothing is lost;
+    - a part whose places the check sets itself (``__setitem__``: parts held still, ``Check._hold_still``) at every moment
+      as float64 (``s64``).
+
+    ``m[k]`` (P, 4, 4), ``m[k, p]``, ``m[0, idx]``, ``m[a:b, idx]``, ``m[:, idx]`` …: as the array. Matrices are stored by
+    columns as the check reads them (``Check._read``)."""
+
+    def __init__(self, T: int, P: int):
+        self.T, self.P = int(T), int(P)
+        self.const = np.zeros((self.P, 4, 4))
+        self.kind = np.zeros(self.P, dtype=np.int8)      # 0 const, 1 s32, 2 s64
+        self.pos = np.zeros(self.P, dtype=np.int64)       # column in s32 / s64
+        self.s32 = np.zeros((self.T, 0, 4, 4), dtype=np.float32)
+        self.s64 = np.zeros((self.T, 0, 4, 4))
+        self.n32 = self.n64 = 0
+        self._next = 0                                    # moments ``add`` has been given
+
+    # -- making ---------------------------------------------------------------------------------------------------
+    @classmethod
+    def of(cls, mats: np.ndarray) -> "Motion":
+        """From a (T, P, 4, 4) array (tests; a window of the demo's check)."""
+        m = cls(mats.shape[0], mats.shape[1])
+        for k in range(mats.shape[0]):
+            m.add(mats[k])
+        return m
+
+    def add(self, mk: np.ndarray) -> None:
+        """The next moment's matrices (P, 4, 4) float64, in order from moment 0."""
+        k = self._next
+        if k == 0:
+            self.const[:] = mk
+        else:
+            new = np.flatnonzero((self.kind == 0) & np.any(mk.view(np.int64) != self.const.view(np.int64),
+                                                             axis=(1, 2)))           # (bit for bit: -0.0 too)
+            if len(new):
+                exact = np.all(mk[new].astype(np.float32).astype(np.float64) == mk[new], axis=(1, 2)) & \
+                    np.all(self.const[new].astype(np.float32).astype(np.float64) == self.const[new], axis=(1, 2))
+                for kind, sel in ((1, new[exact]), (2, new[~exact])):
+                    if len(sel):
+                        self._grow(kind, sel)        # earlier moments: the constant place
+            ch = np.flatnonzero(self.kind == 1)
+            if len(ch):
+                off = ~np.all(mk[ch].astype(np.float32).astype(np.float64) == mk[ch], axis=(1, 2))
+                for q in ch[off]:                    # not a float32 number any more: a float64 column, from now on
+                    full = self[:, int(q)]
+                    self._grow(2, np.array([q]))
+                    self.s64[:, self.pos[q]] = full
+                ch = ch[~off]
+                self.s32[k, self.pos[ch]] = mk[ch]
+            ch = np.flatnonzero(self.kind == 2)
+            if len(ch):
+                self.s64[k, self.pos[ch]] = mk[ch]
+        self._next = k + 1
+
+    def _grow(self, kind: int, sel: np.ndarray) -> None:
+        """Give parts ``sel`` (constant so far) a column of their own, filled with their constant place."""
+        arr = self.s32 if kind == 1 else self.s64
+        used = self.n32 if kind == 1 else self.n64
+        need = used + len(sel)
+        if need > arr.shape[1]:
+            bigger = np.zeros((self.T, max(need, 2 * arr.shape[1], 16), 4, 4), dtype=arr.dtype)
+            bigger[:, :used] = arr[:, :used]
+            arr = bigger
+        arr[:, used:need] = self.const[sel][None]
+        self.pos[sel] = np.arange(used, need)
+        self.kind[sel] = kind
+        if kind == 1:
+            self.s32, self.n32 = arr, need
+        else:
+            self.s64, self.n64 = arr, need
+
+    # -- reading ----------------------------------------------------------------------------------------------------
+    @property
+    def shape(self) -> tuple:
+        return (self.T, self.P, 4, 4)
+
+    @property
+    def size(self) -> int:
+        return self.T * self.P * 16
+
+    @property
+    def nbytes(self) -> int:
+        return self.const.nbytes + self.s32[:, :self.n32].nbytes + self.s64[:, :self.n64].nbytes
+
+    def changing(self) -> np.ndarray:
+        """The parts whose matrix is not the same at every moment."""
+        return np.flatnonzero(self.kind != 0)
+
+    def reach(self) -> float:
+        """The largest coordinate of any part's place at any moment (``np.abs(mats[..., :3, 3]).max()``)."""
+        out = float(np.abs(self.const[:, :3, 3]).max()) if self.P else 0.0
+        if self.n32:
+            out = max(out, float(np.abs(self.s32[:, :self.n32, :3, 3]).max()))
+        if self.n64:
+            out = max(out, float(np.abs(self.s64[:, :self.n64, :3, 3]).max()))
+        return out
+
+    def _keys(self, key) -> tuple:
+        if not isinstance(key, tuple):
+            key = (key,)
+        if len(key) > 2:
+            raise IndexError("Motion takes a moment and a part")
+        tk = key[0]
+        pk = key[1] if len(key) > 1 else slice(None)
+        t = np.arange(self.T)[tk]
+        p = np.arange(self.P)[pk]
+        return t, p
+
+    def __getitem__(self, key) -> np.ndarray:
+        t, p = self._keys(key)
+        st, sp = np.ndim(t) == 0, np.ndim(p) == 0
+        t, p = np.atleast_1d(t), np.atleast_1d(p)
+        out = np.empty((len(t), len(p), 4, 4))
+        out[:] = self.const[p][None]
+        kind = self.kind[p]
+        for k, arr in ((1, self.s32), (2, self.s64)):
+            sel = np.flatnonzero(kind == k)
+            if len(sel):
+                out[:, sel] = arr[np.ix_(t, self.pos[p[sel]])]
+        if sp:
+            out = out[:, 0]
+        if st:
+            out = out[0]
+        return out
+
+    def __setitem__(self, key, value) -> None:
+        """Set places (the check's own: a part held still). The parts set get float64 columns."""
+        t, p = self._keys(key)
+        st, sp = np.ndim(t) == 0, np.ndim(p) == 0
+        t, p = np.atleast_1d(t), np.atleast_1d(p)
+        value = np.asarray(value, dtype=np.float64)
+        if sp:
+            value = value[..., None, :, :] if not st else value[None]
+        if st:
+            value = value[None]
+        value = np.broadcast_to(value, (len(t), len(p), 4, 4))
+        for i, q in enumerate(p):
+            if self.kind[q] != 2:
+                full = self[:, int(q)]
+                self._grow(2, np.array([q]))
+                self.s64[:, self.pos[q]] = full
+            self.s64[t, self.pos[q]] = value[:, i]
+
+    def take(self, idx: np.ndarray) -> "Motion":
+        """The motion of parts ``idx`` only (in that order)."""
+        idx = np.asarray(idx, dtype=np.int64)
+        m = Motion(self.T, len(idx))
+        m.const = self.const[idx].copy()
+        m._next = self._next
+        for k, arr in ((1, self.s32), (2, self.s64)):
+            sel = np.flatnonzero(self.kind[idx] == k)
+            if len(sel):
+                cols = arr[:, self.pos[idx[sel]]]
+                m.kind[sel] = k
+                m.pos[sel] = np.arange(len(sel))
+                if k == 1:
+                    m.s32, m.n32 = cols, len(sel)
+                else:
+                    m.s64, m.n64 = cols, len(sel)
+        return m
+
+    def __getstate__(self):
+        d = dict(self.__dict__)
+        d["s32"], d["s64"] = self.s32[:, :self.n32], self.s64[:, :self.n64]       # the used columns only
+        return d
+
 
 
 PIECES = 60_000               # a mesh's triangles are cut into about this many pieces at most for its box tree
@@ -1193,9 +1371,10 @@ KIND_ORDER = {"CLASH": 0, "NEAR": 1, "MODEL": 2}
 
 def sort_rows(rows: list) -> list:
     """Clashes first, deepest first; then near misses, closest first; then overlaps in the model itself, deepest
-    first."""
+    first. Rows exactly as deep from the same frame (copies of one bolt) by their parts' names (task 0474: the same
+    order however the pairs were shared out over helpers)."""
     return sorted(rows, key=lambda r: (KIND_ORDER.get(r.kind, 3), r.depth if r.kind == "NEAR" else -r.depth,
-                                       r.frame_from))
+                                       r.frame_from, r.a, r.b, tuple(r.names)))
 
 
 def group_name(label: str) -> str:
