@@ -90,14 +90,40 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 2–3 Dec 2026
 
-**What changed:**
+**What changed:** (all in `blender/tour.py` unless named)
+- Row 6: the crane's build leaves the queue empty; the "queue" and "startlater" stops add their two jobs when Go is
+  pressed (`_queue_jobs`, adds nothing the second time). The lessons stop's check leaves the lesson's queue step out
+  (the hub opens with an empty queue on purpose).
+- Row 7 + B4 row 5 (every learning set and lesson project): `_fresh` stores no output folder (`out_folder` empty), so
+  `locations.output_dir` decides ("Renders" next to the saved project). `lesson.py` still passes its `Lessons/Renders`
+  argument – now ignored; that line is left for 0446. The 3D page's Export… asks before it overwrites (`check_existing`
+  on the operator, `ops_web3d.py`) – the file browser's own warning; not tried in a real window here.
+- Row 16: the crane's cameras are "Three-quarter view", "Exploded", "Soft background", "Upright" (`CRANE_CAMERAS`).
+- Row 17: the crane's brand contact is empty.
+- B6 row 1: `tour_of_file` keeps the tour folder only when the file still lies where the tour made it; a copy saved
+  elsewhere uses the standard Learning hub folder. `ops_tour.py` needed no change.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux, bpy): new tests in `tests/test_tour.py` that fail on today's main:
+`test_the_crane_opens_clean_for_a_customer` (rows 6, 16, 17), `test_the_queue_stop_adds_its_jobs_at_go`,
+`test_no_learning_project_stores_an_absolute_output_folder` (row 7, B4 row 5),
+`test_a_hub_project_saved_elsewhere_keeps_the_hub_folder` (B6 row 1). The Go tests of the queue, startlater, schemes
+and lessons stops pass. GitHub: full run green (below).
 
-**Runs:**
+**Runs:** 4 lane/full runs. Red 1: lane run – `tour_versions.json` not recorded + the lessons check counted the queue
+step. Red 2: full run 46933454219 – real-app tour: the Start later stop needed a waiting job ("Nothing to render"),
+and test suite 2 hit the 40-min limit on slow tests of other tasks (lifting rigging, thor), not mine. Green: full run
+46953014546. Then the catch-up after the claim.
 
-**Owner's check:**
+**Owner's check:** open the Learning hub's crane (Fresing > Learn… > Crane > View): 7 Render queue shows an empty
+list; 5 Scene & Render > Web 3D model > Export… proposes a "Renders" folder next to the project, and the page's views are
+"Three-quarter view / Exploded / Soft background / Upright"; the brand kit's Contact is empty. Press Go on the
+"Render queue: picture + video" stop: two jobs appear.
 
 **Open points:**
+- Row 7 second half (asks before overwriting) is Blender's own file-browser warning; check once on your PC.
+- Saved-scene names stay "Tour view" in every set (many stops use the name); other sets' cameras are still named
+  "Tour view" / "Tour …" – the same line of `tour.py` per set, left for a follow-up with 0434's framing.
+- The hub file is still called "Test tour <version>" (row 16's file name): the Learning hub's, 0447's.
+- `lesson.py` ~1049 still passes `Lessons/Renders` (ignored now): 0446 can drop it.
