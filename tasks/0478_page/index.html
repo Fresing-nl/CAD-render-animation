@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifting gear – the node maker in Blender's node editor</title>
+<style>
+  :root { --bg: #f6f6f4; --fg: #1d1f22; --muted: #5d636b; --card: #ffffff; --line: #d9dbde; --star: #1f7a3a;
+          --pick: #e8f4ec; --red: #c53030; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #16181b; --fg: #e8e9eb; --muted: #a2a7ae; --card: #1f2226; --line: #30343a;
+      --star: #5fd08a; --pick: #1c2f24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1150px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 18px; }
+  p.lead, .muted { color: var(--muted); }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: .88rem; color: var(--muted); padding: 6px 10px; }
+  .grid { display: grid; gap: 12px; margin: 8px 0 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g5 { grid-template-columns: repeat(5, 1fr); }
+  @media (max-width: 760px) { .g2, .g5 { grid-template-columns: 1fr; } }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 20px; font-size: .92rem; }
+  td, th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .short { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; }
+  .short li { margin: 3px 0; }
+  .choice { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 14px 0; }
+  .choice h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .opt { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+  .opt.star { border-color: var(--star); background: var(--pick); }
+  .opt b.n { display: inline-block; min-width: 2.2em; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 2px 10px; font-size: .9rem; margin-top: 4px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+<h1>Lifting gear – the node maker</h1>
+<p class="lead">Study 0478 · 3 Dec 2026 · a working prototype in the real app (Blender 5.2.3, the web test machine: no
+graphics card, 4 cores, a 2560 × 1440 screen). The gear, the load (a 2.4 t pump skid) and the numbers on the nodes are
+invented stand-ins – the real ratings come from task 0479 (G1).</p>
+
+<div class="short">
+<b>In short</b>
+<ul>
+<li><b>It works.</b> A node canvas "Lifting gear" in Blender's own node editor, in a gear window with the 5 template
+cards on top and the load's 3D view beside it. All 20 checks in the real app passed.</li>
+<li>You start from a card, then add hooks, shackles, master links, legs, spreaders, hoists and lift points from the
+Add menu (Shift+A) and connect them. Several hooks and several end points are fine.</li>
+<li>Each node shows a green / amber / red dot and its use %, worked out again after every change – <b>13 ms with
+200 nodes</b>, 3 ms with 40.</li>
+<li>Links that make no sense turn <b>red with a plain message</b> (a leg into a leg, a loop, two hooks on one
+fitting, a set that splits and joins again). Nothing crashes.</li>
+<li>Ctrl+Z, Ctrl+Shift+Z, copy / paste, X, zoom, pan, Home and box select all work. Blender's own Ctrl+G does not
+(it refuses Python node trees); our own "Save as a group node" does.</li>
+<li>Your Shader and Geometry node editors are not touched: "Lifting gear" shows only in the gear window.</li>
+<li>Two limits of Blender: every node's <b>title bar is the same dark red</b> (only the body can be tinted), and at
+100 % the text of a full set is small – a compact node look (choice 3) helps.</li>
+</ul>
+</div>
+
+<h2>A · The pictures (the gear window, part of the 2560 px screen; click for full size)</h2>
+<p class="muted">The window: cards on top, the canvas below left, the load below right. The first picture of each pair is
+the whole window, the second a 100 % crop of the canvas – what you would see on your screen at scale 1.</p>
+
+<h3>(a) 4-leg set with a master link</h3>
+<div class="grid g2">
+<figure><a href="img/a_4leg_master_link_screen.jpg"><img src="img/a_4leg_master_link_window.jpg" alt=""></a><figcaption>The window: card "4 legs + master link" used, the set on the skid on the right.</figcaption></figure>
+<figure><a href="img/a_4leg_master_link_100.png"><img src="img/a_4leg_master_link_100.png" alt=""></a><figcaption>100 %: crane hook → master link + quad set → 4 chain legs → 4 shackles → lift points A–D.</figcaption></figure>
+</div>
+
+<h3>(b) The lead's mock-up: hook → shackle → chain hoist → master link → 2 legs + a spreader with 2 round slings</h3>
+<div class="grid g2">
+<figure><a href="img/b_hoist_spreader_screen.jpg"><img src="img/b_hoist_spreader_window.jpg" alt=""></a><figcaption>Read as: the master link has 3 legs – two go to A and B, the third carries a short spreader whose 2 round slings go to C and D.</figcaption></figure>
+<figure><a href="img/b_hoist_spreader_100.png"><img src="img/b_hoist_spreader_100.png" alt=""></a><figcaption>100 %: full nodes, every value on the node. 16 nodes fill the canvas; the text is small (~7 px high).</figcaption></figure>
+</div>
+<div class="grid g2">
+<figure><a href="img/b2_compact_look_screen.jpg"><img src="img/b2_compact_look_window.jpg" alt=""></a><figcaption>The same set in the compact look: on each node only its name, the dot and the use %.</figcaption></figure>
+<figure><a href="img/b2_compact_look_100.png"><img src="img/b2_compact_look_100.png" alt=""></a><figcaption>100 %: the clicked node's values go to a "Gear" side panel on the right of the canvas.</figcaption></figure>
+</div>
+
+<h3>(c) Two hoists in tandem on one load</h3>
+<div class="grid g2">
+<figure><a href="img/c_tandem_screen.jpg"><img src="img/c_tandem_window.jpg" alt=""></a><figcaption>Two fixed points, each with a hoist and its own legs. Shown and stored; the share between the two hooks is solved later (amber: "shown, solved later").</figcaption></figure>
+<figure><a href="img/c_tandem_100.png"><img src="img/c_tandem_100.png" alt=""></a><figcaption>100 %.</figcaption></figure>
+</div>
+
+<h3>(d) A group node "4-leg 10 mm" inside a bigger set</h3>
+<div class="grid g2">
+<figure><a href="img/d_group_node_screen.jpg"><img src="img/d_group_node_window.jpg" alt=""></a><figcaption>A saved 4-leg set used as ONE node under a hoist, with 4 ends to the lift points.</figcaption></figure>
+<figure><a href="img/g_saved_group_100.png"><img src="img/g_saved_group_100.png" alt=""></a><figcaption>Made with our "Save as a group node": 9 selected nodes became one node with 4 ends (14 → 6 nodes); Ctrl+Z gives the 9 back.</figcaption></figure>
+</div>
+
+<h3>(e) A refused link</h3>
+<div class="grid g2">
+<figure><a href="img/e_refused_loop_screen.jpg"><img src="img/e_refused_loop_window.jpg" alt=""></a><figcaption>Two legs that join again in an equaliser plate: the link is drawn red, the message is on the node and in the canvas header.</figcaption></figure>
+<figure><a href="img/e_refused_loop_100.png"><img src="img/e_refused_loop_100.png" alt=""></a><figcaption>"The load path splits and joins again here: such sets (an equaliser plate under two legs) are not solved yet – take one leg off, or use a master link."</figcaption></figure>
+</div>
+
+<h3>More</h3>
+<div class="grid g2">
+<figure><a href="img/h_add_menu_screen.jpg"><img src="img/h_add_menu_100.png" alt=""></a><figcaption>Shift+A: only our 6 groups of gear (Start, Connectors, Legs, Frames, End, Group) + Search.</figcaption></figure>
+<figure><a href="img/f_200_nodes_screen.jpg"><img src="img/f_200_nodes_window.jpg" alt=""></a><figcaption>200 nodes (a test of speed, not a real set): built in 0.16 s, one change + redraw 13 ms.</figcaption></figure>
+<figure><a href="img/k_client_view_screen.jpg"><img src="img/k_client_view_100.png" alt=""></a><figcaption>The Client view: the set is shown; a change is put back at once (header: "Client view: the set is shown, not changed").</figcaption></figure>
+<figure><a href="img/i_editor_type_menu_gear_window_screen.jpg"><img src="img/i_editor_type_menu_gear_window_100.png" alt=""></a><figcaption>Blender's editor menu in the gear window lists "Lifting gear"; in the main window and your other node editors it does not appear.</figcaption></figure>
+</div>
+
+<h3>The 5 cards (drawn by the prototype)</h3>
+<div class="grid g5">
+<figure><img src="img/card_1_leg.png" alt=""><figcaption>1 leg</figcaption></figure>
+<figure><img src="img/card_2_legs.png" alt=""><figcaption>2 legs</figcaption></figure>
+<figure><img src="img/card_4_legs_and_master_link.png" alt=""><figcaption>4 legs + master link</figcaption></figure>
+<figure><img src="img/card_spreader_and_4.png" alt=""><figcaption>Spreader + 4</figcaption></figure>
+<figure><img src="img/card_hoist_and_2_legs.png" alt=""><figcaption>Hoist + 2 legs</figcaption></figure>
+</div>
+
+<h2>B · What was measured (real app, web test machine, software drawing)</h2>
+<table>
+<tr><th>What</th><th>13 nodes</th><th>38 nodes</th><th>200 nodes</th></tr>
+<tr><td>Build the canvas from the set's text</td><td>4 ms</td><td>56 ms</td><td>159 ms</td></tr>
+<tr><td>Work the dots out again (stand-in solver)</td><td>0.5 ms</td><td>0.8 ms</td><td>5.5 ms</td></tr>
+<tr><td>Work out + redraw the canvas</td><td>2.6 ms</td><td>3.2 ms</td><td>12.6 ms</td></tr>
+<tr><td>The set's text in the project</td><td>1.4 KB</td><td>3.7 KB</td><td>20 KB</td></tr>
+</table>
+<p class="muted">G1's real solver takes 33–110 ms per set; while you drag a value it waits 0.12 s after the last step
+(60 steps of a drag: 1 solve instead of 60). Opening and laying out the window: 2.8 s. On your PC with the RTX 3090 the
+drawing will be faster – not measured.</p>
+
+<h2>C · Your choices</h2>
+
+<div class="choice" id="c1"><h3>1 · Where the set is kept</h3>
+<div class="opt star"><b class="n">★ A</b> As a short text on the load (your choices only); the canvas is drawn from it when the window opens and every change is written back at once.
+<div class="kv"><span>Pick if</span><span>you want the project to keep only what you chose, so a later app version can read your sets without converting anything.</span>
+<span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>the project rule (keep choices, rebuild the rest). Measured: Ctrl+Z brings canvas and text back together, Save + reopen gives the same set, an older project without the text simply has no set. A set is 1–20 KB of text.</span></div></div>
+<div class="opt"><b class="n">B</b> The canvas itself is saved in the project as Blender's node tree.
+<div class="kv"><span>Pick if</span><span>you want Blender's own node data to be the record.</span><span>Leave empty if</span><span>you want old projects to keep opening for years: every node setting then becomes saved project data that must be upgraded when it changes.</span></div></div>
+</div>
+
+<div class="choice" id="c2"><h3>2 · Where the canvas sits in the gear window</h3>
+<div class="opt star"><b class="n">★ A</b> Cards along the top; canvas below left (60 %); the load's 3D view below right (as in the pictures).
+<div class="kv"><span>Pick if</span><span>you want to see the cards, the set and the load at once.</span>
+<span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>on 2560 × 1440 the window (1715 × 978) gives the canvas 1026 × 761 px and the load 682 × 761 px; the cards need only one strip of 210 px.</span></div></div>
+<div class="opt"><b class="n">B</b> Canvas on top over the whole width, the load's view below it.
+<div class="kv"><span>Pick if</span><span>your sets are long chains (hoists, spreaders under spreaders) that need width.</span><span>Leave empty if</span><span>you mostly build 1–4-leg sets.</span></div></div>
+<div class="opt"><b class="n">C</b> Canvas and load side by side, the cards in a narrow column on the left.
+<div class="kv"><span>Pick if</span><span>you would rather have more height than a strip of cards.</span><span>Leave empty if</span><span>you like big card pictures.</span></div></div>
+</div>
+
+<div class="choice" id="c3"><h3>3 · How a node looks</h3>
+<div class="opt star"><b class="n">★ A</b> Compact: name, dot and use % on the node; the clicked node's values in a "Gear" panel on the right of the canvas.
+<div class="kv"><span>Pick if</span><span>you want a 15-node set readable at 100 % on your screen.</span>
+<span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>the app's rule (details of the selected item beside it) and the text size: 16 full nodes fill the canvas with ~7 px text; the compact nodes are much smaller (compare pictures b and b2).</span></div></div>
+<div class="opt"><b class="n">B</b> Full: every value (WLL, length, angle …) on the node itself.
+<div class="kv"><span>Pick if</span><span>you like Blender's shader-node look and zoom in anyway.</span><span>Leave empty if</span><span>you want to see the whole set without zooming.</span></div></div>
+</div>
+
+<div class="choice" id="c4"><h3>4 · The Client view (the locked app)</h3>
+<div class="opt star"><b class="n">★ A</b> The gear window opens and shows the set; any change is put back at once.
+<div class="kv"><span>Pick if</span><span>you want to show a customer how the load hangs.</span>
+<span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>measured: X deleted nothing, a changed value was put back from the text (1 put-back, the set unchanged).</span></div></div>
+<div class="opt"><b class="n">B</b> The gear window is not offered in the Client view.
+<div class="kv"><span>Pick if</span><span>a customer should only see the finished pictures and animations.</span><span>Leave empty if</span><span>you show lifting plans live.</span></div></div>
+</div>
+
+<div class="choice" id="c5"><h3>5 · Colours</h3>
+<div class="opt star"><b class="n">★ A</b> Title bars Blender's dark red (fixed); the node's body tinted by kind (start, connector, leg, frame, end); the hook nodes in your app colour (0477).
+<div class="kv"><span>Pick if</span><span>you want to tell kinds apart at a glance.</span>
+<span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>Blender does not let a Python node colour its title bar (measured); the body tint works and can follow a user colour. The meaning colours (green / amber / red dots) stay fixed.</span></div></div>
+<div class="opt"><b class="n">B</b> No tints: all nodes plain grey, only the dots in colour.
+<div class="kv"><span>Pick if</span><span>you find the tints busy.</span><span>Leave empty if</span><span>you build mixed sets with many kinds.</span></div></div>
+</div>
+
+<h2>D · The fallback</h2>
+<p>If you do not like the node canvas when you try it: the tree list of study 0458 (layout A) with the same 5 cards. It
+reads the same set text, so nothing is lost by switching. Choose it if the dark-red title bars or the small text at
+100 % bother you, or if you never build sets with more than one hook or a spreader in the middle.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+PASS the extension is on
+PASS the gear window opened and was laid out (6 steps)
+window [2, 435, 1715, 978] [['NODE_EDITOR', 'FRLiftingGearTree', 2, 2, 1026, 761], ['VIEW_3D', 'VIEW_3D', 2, 766, 1711, 210], ['VIEW_3D', 'VIEW_3D', 1031, 2, 682, 761]]
+picture a_4leg_master_link
+picture b_hoist_spreader
+picture c_tandem
+picture d_group_node
+picture e_refused_loop
+PASS (e) the join is refused, its link red, the message in the header (The load path splits and joins again here: such sets (an equaliser plate under two legs) are not solved yet – take one leg off, or use a master link.)
+picture b2_compact_look
+timing 13 {'build_canvas_ms': 4.4, 'redraw_canvas_ms': 1.5, 'solve_ms': 0.48, 'solve_and_redraw_ms': 2.6, 'canvas_px': [1026, 761]}
+timing 38 {'build_canvas_ms': 55.5, 'redraw_canvas_ms': 2.4, 'solve_ms': 0.83, 'solve_and_redraw_ms': 3.2, 'canvas_px': [1026, 761]}
+timing 200 {'build_canvas_ms': 158.5, 'redraw_canvas_ms': 5.4, 'solve_ms': 5.47, 'solve_and_redraw_ms': 12.6, 'canvas_px': [1026, 761]}
+picture f_200_nodes
+drag 0.0 {'changes': 60, 'solves': 60, 'writes': 60, 'seconds_for_60_changes': 14.99}
+drag 0.12 {'changes': 60, 'solves': 1, 'writes': 60, 'seconds_for_60_changes': 13.94}
+click at 642 497 canvas 2 2 1026 761 view (-62, -669, 1303, 308)
+after click: selected True active Shackle
+PASS a click on a node reaches the 0476 hook (clicks [('n3', ['Chain hoist (stand-in part)']), ('n4', ['Shackle 4.75 t (stand-in part)'])], draw-watch hits 1)
+PASS X in the canvas deletes the node and the text follows (nodes 8→7, text 8→7)
+PASS Ctrl+Z in the canvas brings the node back, canvas and text together (nodes 8, text 8)
+PASS Ctrl+Shift+Z deletes it again (nodes 7, text 7)
+PASS Ctrl+Z after Put on the load takes the preview away, the canvas stays (preview before True, after False, nodes 8, objects 2 → 1)
+PASS Ctrl+C / Ctrl+V copies a node in the canvas with its own id (nodes 8→9, ids unique True)
+PASS Blender's Ctrl+G does not make a group in a Python tree (measured) (nodes 9 → 9; group_make.poll() = False)
+PASS our Save as a group node: 9 nodes become one group node with 4 ends (nodes 14→6)
+picture g_saved_group
+PASS Ctrl+Z after Save as a group node gives the 9 nodes back (nodes 14)
+PASS the wheel zooms the canvas ((-281, -1008, 1522, 282) → (-518, -1178, 1760, 452))
+PASS the middle mouse pans ((-518, -1178, 1760, 452) → (-851, -1178, 1427, 452))
+PASS Home frames all nodes ((-851, -1178, 1427, 452) → (-281, -1008, 1522, 282))
+PASS B + drag box-selects nodes (6 of 14)
+PASS a node dragged with the mouse moves (positions reach the text by update or at save) (writes during the drag: 0)
+picture h_add_menu
+PASS our Add-menu kinds stay out of the Shader editor ([('FRGEAR_START', False), ('FRGEAR_CONN', False), ('FRGEAR_LEGS', False), ('FRGEAR_FRAME', False), ('FRGEAR_END', False), ('FRGEAR_GROUP', False)])
+set ui_type with poll off: refused: bpy_struct: item.attr = val: enum "FRLiftingGearTree" not found in ('VIEW_3D', 'IMAGE_EDITOR', 'UV', 'GeometryNodeTree', 'CompositorNodeTree', 'ShaderNodeTree', 'TextureNodeTree', 'SEQUENCE_EDITOR', 'CLIP_EDITOR', 'DOPESHEET', 'TIMELINE', 'FCURVES', 'DRIVERS', 'NLA_EDITOR', 'TEXT_EDITOR', 'CONSOLE', 'INFO', 'OUTLINER', 'PROPERTIES', 'FILES', 'ASSETS', 'SPREADSHEET', 'PREFERENCES')
+picture i_editor_type_menu_gear_window
+PASS Client view: X in the canvas changes nothing (the canvas is built again from the text) ({'nodes': 8, 'before': 8, 'text_unchanged': True})
+picture k_client_view
+picture l_unregistered
+PASS unregister → register with the window open: the canvas comes back ({'tree': 'FRLiftingGearTree', 'area': 'FRLiftingGearTree', 'nodes': 8})
+FAILS: []
+done

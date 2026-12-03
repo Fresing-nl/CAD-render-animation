@@ -1,0 +1,79 @@
+{
+ "checks": [
+  [
+   "the extension is on",
+   true,
+   ""
+  ],
+  [
+   "the gear window opened and was laid out",
+   true,
+   "6 steps"
+  ],
+  [
+   "Client view: X in the canvas changes nothing (the canvas is built again from the text)",
+   true,
+   "{'nodes': 8, 'before': 8, 'text_unchanged': True}"
+  ],
+  [
+   "Client view: a value changed on a node is put back from the text",
+   true,
+   "{'reverts': 1, 'value_now': '4.75', 'was': '4.75', 'text_unchanged': True}"
+  ]
+ ],
+ "times": {
+  "open_and_lay_out_s": 2.81
+ },
+ "ui_scale": 1.0416666269302368,
+ "screen": [
+  2560,
+  1440
+ ],
+ "window": [
+  2,
+  435,
+  1715,
+  978
+ ],
+ "areas": [
+  [
+   "NODE_EDITOR",
+   "FRLiftingGearTree",
+   2,
+   2,
+   1026,
+   761
+  ],
+  [
+   "VIEW_3D",
+   "VIEW_3D",
+   2,
+   766,
+   1711,
+   210
+  ],
+  [
+   "VIEW_3D",
+   "VIEW_3D",
+   1031,
+   2,
+   682,
+   761
+  ]
+ ],
+ "client_view_lock_on": true,
+ "gear_window_still_open_in_client_view": true,
+ "client_view_after_X": {
+  "nodes": 8,
+  "before": 8,
+  "text_unchanged": true
+ },
+ "client_view_reverts_after_X": 0,
+ "client_view_value_change": {
+  "reverts": 1,
+  "value_now": "4.75",
+  "was": "4.75",
+  "text_unchanged": true
+ },
+ "solve_count": 3
+}

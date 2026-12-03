@@ -1,0 +1,251 @@
+{
+ "checks": [
+  [
+   "round trip '1 leg'",
+   true,
+   "5 nodes, 4 links"
+  ],
+  [
+   "'1 leg': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip '2 legs'",
+   true,
+   "8 nodes, 7 links"
+  ],
+  [
+   "'2 legs': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip '4 legs + master link'",
+   true,
+   "14 nodes, 13 links"
+  ],
+  [
+   "'4 legs + master link': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip 'spreader + 4'",
+   true,
+   "13 nodes, 13 links"
+  ],
+  [
+   "'spreader + 4': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip 'hoist + 2 legs'",
+   true,
+   "9 nodes, 8 links"
+  ],
+  [
+   "'hoist + 2 legs': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip 'b'",
+   true,
+   "16 nodes, 15 links"
+  ],
+  [
+   "'b': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip 'c'",
+   true,
+   "14 nodes, 12 links"
+  ],
+  [
+   "'c': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip 'd'",
+   true,
+   "8 nodes, 7 links"
+  ],
+  [
+   "'d': no refusal",
+   true,
+   ""
+  ],
+  [
+   "round trip 'e'",
+   true,
+   "6 nodes, 6 links"
+  ],
+  [
+   "e: the join is refused",
+   true,
+   "The load path splits and joins again here: such sets (an equaliser plate under two legs) are not solved yet \u2013 take one leg off, or use a master link."
+  ],
+  [
+   "leg into a leg is refused",
+   true,
+   "A chain leg cannot hang straight from a chain leg: put a shackle or a master link between them."
+  ],
+  [
+   "\u2026 and its link is drawn red (is_valid False after our solve)",
+   true,
+   ""
+  ],
+  [
+   "\u2026 is_valid stays False after Blender's own update",
+   true,
+   "is_valid=False"
+  ],
+  [
+   "a loop is refused (ours)",
+   true,
+   "This link makes a loop: the load path must run fro; This link makes a loop: the load path must run fro; This link makes a loop: the load path must run fro"
+  ],
+  [
+   "two hooks into one fitting is refused",
+   true,
+   "Two hooks pull on one fitting: in a tandem lift each hook takes its own lift points (two hooks on one fitting cannot be solved yet)."
+  ],
+  [
+   "a smaller shackle re-solves at once (background: no debounce)",
+   true,
+   "120 % of 1 t"
+  ],
+  [
+   "\u2026 and the text follows the canvas",
+   true,
+   ""
+  ],
+  [
+   "unregister \u2192 register \u00d73: the canvas comes back the same",
+   true,
+   "{'tree_still_there': True, 'bl_idname': 'NodeTreeUndefined', 'nodes': 16, 'node_idnames': ['NodeUndefined']}"
+  ],
+  [
+   "no class left after unregister",
+   true,
+   ""
+  ]
+ ],
+ "refusal_e": "The load path splits and joins again here: such sets (an equaliser plate under two legs) are not solved yet \u2013 take one leg off, or use a master link.",
+ "is_valid_after_update": false,
+ "blender_marks_cycle": [
+  false,
+  false,
+  true,
+  true,
+  true,
+  true,
+  false
+ ],
+ "refusal_loop": "This link makes a loop: the load path must run from the hook down to the lift points and never come back up.",
+ "refusal_two_starts": "Two hooks pull on one fitting: in a tandem lift each hook takes its own lift points (two hooks on one fitting cannot be solved yet).",
+ "move_fires_update_from_python": true,
+ "times": {
+  "13": {
+   "build_ms": 4.5,
+   "solve_ms": 0.32,
+   "read_canvas_ms": 0.108,
+   "check_same_ms": 0.46,
+   "value_step_ms": 0.54,
+   "text_bytes": 1365
+  },
+  "38": {
+   "build_ms": 16.01,
+   "solve_ms": 0.75,
+   "read_canvas_ms": 0.332,
+   "check_same_ms": 1.25,
+   "value_step_ms": 1.29,
+   "text_bytes": 3741
+  },
+  "200": {
+   "build_ms": 229.49,
+   "solve_ms": 4.68,
+   "read_canvas_ms": 1.313,
+   "check_same_ms": 5.83,
+   "value_step_ms": 7.52,
+   "text_bytes": 20116
+  }
+ },
+ "unregistered": [
+  {
+   "tree_still_there": true,
+   "bl_idname": "NodeTreeUndefined",
+   "nodes": 16,
+   "node_idnames": [
+    "NodeUndefined"
+   ]
+  },
+  {
+   "tree_still_there": true,
+   "bl_idname": "NodeTreeUndefined",
+   "nodes": 16,
+   "node_idnames": [
+    "NodeUndefined"
+   ]
+  },
+  {
+   "tree_still_there": true,
+   "bl_idname": "NodeTreeUndefined",
+   "nodes": 16,
+   "node_idnames": [
+    "NodeUndefined"
+   ]
+  }
+ ],
+ "registered_again": [
+  {
+   "bl_idname": "FRLiftingGearTree",
+   "nodes": 16,
+   "same": true
+  },
+  {
+   "bl_idname": "FRLiftingGearTree",
+   "nodes": 16,
+   "same": true
+  },
+  {
+   "bl_idname": "FRLiftingGearTree",
+   "nodes": 16,
+   "same": true
+  }
+ ],
+ "reopen_text": {
+  "tree_saved": true,
+  "users": 0,
+  "file_kb": 84,
+  "fake_user": false,
+  "same": true,
+  "rebuilt_same": true
+ },
+ "reopen_tree": {
+  "tree_saved": true,
+  "users": 1,
+  "file_kb": 86,
+  "fake_user": true,
+  "same": true
+ },
+ "update_errors_while_loading": "see the log: AttributeError in update() while a file is read",
+ "open_without_types": {
+  "tree": true,
+  "bl_idname": "NodeTreeUndefined",
+  "nodes": 8,
+  "links": 7
+ },
+ "saved_without_then_with": {
+  "tree": true,
+  "bl_idname": "FRLiftingGearTree",
+  "nodes": 8,
+  "same": true
+ },
+ "menu_categories": 6
+}

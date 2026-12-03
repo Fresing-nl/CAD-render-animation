@@ -1,0 +1,217 @@
+{
+ "checks": [
+  [
+   "the extension is on",
+   true,
+   ""
+  ],
+  [
+   "the gear window opened and was laid out",
+   true,
+   "6 steps"
+  ],
+  [
+   "(e) the join is refused, its link red, the message in the header",
+   true,
+   "The load path splits and joins again here: such sets (an equaliser plate under two legs) are not solved yet \u2013 take one leg off, or use a master link."
+  ],
+  [
+   "a click on a node reaches the 0476 hook",
+   true,
+   "clicks [('n3', ['Chain hoist (stand-in part)']), ('n4', ['Shackle 4.75 t (stand-in part)'])], draw-watch hits 1"
+  ],
+  [
+   "X in the canvas deletes the node and the text follows",
+   true,
+   "nodes 8\u21927, text 8\u21927"
+  ],
+  [
+   "Ctrl+Z in the canvas brings the node back, canvas and text together",
+   true,
+   "nodes 8, text 8"
+  ],
+  [
+   "Ctrl+Shift+Z deletes it again",
+   true,
+   "nodes 7, text 7"
+  ],
+  [
+   "Ctrl+Z after Put on the load takes the preview away, the canvas stays",
+   true,
+   "preview before True, after False, nodes 8, objects 2 \u2192 1"
+  ],
+  [
+   "Ctrl+C / Ctrl+V copies a node in the canvas with its own id",
+   true,
+   "nodes 8\u21929, ids unique True"
+  ],
+  [
+   "Blender's Ctrl+G does not make a group in a Python tree (measured)",
+   true,
+   "nodes 9 \u2192 9; group_make.poll() = False"
+  ],
+  [
+   "our Save as a group node: 9 nodes become one group node with 4 ends",
+   true,
+   "nodes 14\u21926"
+  ],
+  [
+   "Ctrl+Z after Save as a group node gives the 9 nodes back",
+   true,
+   "nodes 14"
+  ],
+  [
+   "the wheel zooms the canvas",
+   true,
+   "(-281, -1008, 1522, 282) \u2192 (-518, -1178, 1760, 452)"
+  ],
+  [
+   "the middle mouse pans",
+   true,
+   "(-518, -1178, 1760, 452) \u2192 (-851, -1178, 1427, 452)"
+  ],
+  [
+   "Home frames all nodes",
+   true,
+   "(-851, -1178, 1427, 452) \u2192 (-281, -1008, 1522, 282)"
+  ],
+  [
+   "B + drag box-selects nodes",
+   true,
+   "6 of 14"
+  ],
+  [
+   "a node dragged with the mouse moves (positions reach the text by update or at save)",
+   true,
+   "writes during the drag: 0"
+  ],
+  [
+   "our Add-menu kinds stay out of the Shader editor",
+   true,
+   "[('FRGEAR_START', False), ('FRGEAR_CONN', False), ('FRGEAR_LEGS', False), ('FRGEAR_FRAME', False), ('FRGEAR_END', False), ('FRGEAR_GROUP', False)]"
+  ],
+  [
+   "Client view: X in the canvas changes nothing (the canvas is built again from the text)",
+   true,
+   "{'nodes': 8, 'before': 8, 'text_unchanged': True}"
+  ],
+  [
+   "unregister \u2192 register with the window open: the canvas comes back",
+   true,
+   "{'tree': 'FRLiftingGearTree', 'area': 'FRLiftingGearTree', 'nodes': 8}"
+  ]
+ ],
+ "times": {
+  "open_and_lay_out_s": 2.78,
+  "nodes_13": {
+   "build_canvas_ms": 4.4,
+   "redraw_canvas_ms": 1.5,
+   "solve_ms": 0.48,
+   "solve_and_redraw_ms": 2.6,
+   "canvas_px": [
+    1026,
+    761
+   ]
+  },
+  "nodes_38": {
+   "build_canvas_ms": 55.5,
+   "redraw_canvas_ms": 2.4,
+   "solve_ms": 0.83,
+   "solve_and_redraw_ms": 3.2,
+   "canvas_px": [
+    1026,
+    761
+   ]
+  },
+  "nodes_200": {
+   "build_canvas_ms": 158.5,
+   "redraw_canvas_ms": 5.4,
+   "solve_ms": 5.47,
+   "solve_and_redraw_ms": 12.6,
+   "canvas_px": [
+    1026,
+    761
+   ]
+  },
+  "value_drag_debounce_0.0": {
+   "changes": 60,
+   "solves": 60,
+   "writes": 60,
+   "seconds_for_60_changes": 14.99
+  },
+  "value_drag_debounce_0.12": {
+   "changes": 60,
+   "solves": 1,
+   "writes": 60,
+   "seconds_for_60_changes": 13.94
+  },
+  "unregister_ms": 1.9,
+  "register_ms": 3.7
+ },
+ "ui_scale": 1.0416666269302368,
+ "screen": [
+  2560,
+  1440
+ ],
+ "window": [
+  2,
+  435,
+  1715,
+  978
+ ],
+ "areas": [
+  [
+   "NODE_EDITOR",
+   "FRLiftingGearTree",
+   2,
+   2,
+   1026,
+   761
+  ],
+  [
+   "VIEW_3D",
+   "VIEW_3D",
+   2,
+   766,
+   1711,
+   210
+  ],
+  [
+   "VIEW_3D",
+   "VIEW_3D",
+   1031,
+   2,
+   682,
+   761
+  ]
+ ],
+ "click_hook_by": "draw handler",
+ "ctrl_g_poll": false,
+ "ctrl_g_result": "nodes 9 \u2192 9; group_make.poll() = False",
+ "node_drag": {
+  "moved": true,
+  "writes_during_drag": 0
+ },
+ "main_window_can_show_gear_with_poll_off": "refused: bpy_struct: item.attr = val: enum \"FRLiftingGearTree\" not found in ('VIEW_3D', 'IMAGE_EDITOR', 'UV', 'GeometryNodeTree', 'CompositorNodeTree', 'ShaderNodeTree', 'TextureNodeTree', 'SEQUENCE_EDITOR', 'CLIP_EDITOR', 'DOPESHEET', 'TIMELINE', 'FCURVES', 'DRIVERS', 'NLA_EDITOR', 'TEXT_EDITOR', 'CONSOLE', 'INFO', 'OUTLINER', 'PROPERTIES', 'FILES', 'ASSETS', 'SPREADSHEET', 'PREFERENCES')",
+ "client_view_lock_on": true,
+ "gear_window_still_open_in_client_view": true,
+ "client_view_after_X": {
+  "nodes": 8,
+  "before": 8,
+  "text_unchanged": true
+ },
+ "client_view_reverts": 0,
+ "lock_after_client": false,
+ "unregistered_window": {
+  "tree": "NodeTreeUndefined",
+  "area": "",
+  "space_tree": "FR gear canvas"
+ },
+ "registered_again_window": {
+  "tree": "FRLiftingGearTree",
+  "area": "FRLiftingGearTree",
+  "nodes": 8
+ },
+ "saved_kb": 100,
+ "solve_count": 99
+}
