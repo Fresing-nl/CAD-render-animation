@@ -68,6 +68,9 @@ def stub(monkeypatch):
     monkeypatch.setattr(ti, "_headless", lambda: False)
     monkeypatch.setattr(ti, "modal_tools", lambda w: list(rec["modal"]))
     monkeypatch.setattr(ti, "open_box", lambda jid, warp=True: rec["boxes"].append((jid, warp)) and None or "popup")
+    # the last job's line ("The house could not be imported …") of a test file run before this one would show in the
+    # side panel and not in the popup (task 0477a's run: test_toolbox_blender.py ran first in the same group)
+    monkeypatch.setitem(ti._S, "last", None)
     rec["handle"] = 4242
     rec["win"] = win
     return rec
