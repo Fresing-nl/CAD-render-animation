@@ -4212,7 +4212,7 @@ def scene_sea_spec(ctx):
             f"within {worst * 1000:.2f} mm of its numbers; {spec_ms:.1f} ms a frame (Calm {calm:.1f})")
 
 
-@line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.333",
+@line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
       what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
            "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
            "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
