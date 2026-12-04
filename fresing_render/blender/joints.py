@@ -1091,10 +1091,27 @@ def chain_world(ob) -> Matrix:
 
 
 def _place(scene, ob) -> Matrix:
-    """World place of ``ob`` in the CAD pose in force: from the parent chain in a chain pose, ``world_of`` otherwise."""
+    """World place of ``ob`` in the CAD pose in force. In a chain pose nothing on the chains changed since the last
+    update, so it is Blender's own (``logic.world``: also for a part disabled in viewports) – the same numbers the axis
+    was picked with; else ``world_of``."""
     if chained():
-        return chain_world(ob)
+        from . import logic
+        return logic.world(ob)
     return world_of(scene, ob)
+
+
+def _evaluated(objs) -> str:
+    """'' when Blender's places of ``objs`` are those their chains give now (the scene was updated since the last
+    change); else why not – then the old way updates it."""
+    from . import logic
+    for ob in objs:
+        if ob is None:
+            continue
+        a, b = logic.world(ob), chain_world(ob)
+        tol = 1e-5 * (1.0 + a.translation.length)
+        if any(abs(a[r][c] - b[r][c]) > (tol if c == 3 else 1e-5) for r in range(3) for c in range(4)):
+            return f"'{ob.name}' was not updated yet"
+    return ""
 
 
 def _settle(ob, world: Matrix) -> None:
@@ -1116,7 +1133,7 @@ def cad_pose(scene, objs=None):
     with ``_place``. Otherwise (or with no ``objs``) the whole model goes into its CAD pose."""
     if objs is not None and not in_batch(scene):
         on = chain_objects(objs)
-        why = chain_reason(scene, on)
+        why = chain_reason(scene, on) or _evaluated(objs)
         CHAIN_STATS.append({"chain": len(on), "fast": not why, "why": why})
         del CHAIN_STATS[:-20]
         if not why:
@@ -1302,7 +1319,11 @@ def _attach(ob, motion, motion_world: Matrix, world: Matrix | None = None) -> No
     """Make ``ob`` move with ``motion`` (call in the CAD pose). ``world``: ``ob``'s place in it (default: read now;
     in a chain pose from its parent chain)."""
     if world is None:
-        world = chain_world(ob) if chained() else ob.matrix_world.copy()
+        if chained():                   # Blender's place, read before a re-parent changes nothing of it
+            from . import logic
+            world = logic.world(ob)
+        else:
+            world = ob.matrix_world.copy()
     if not isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object):
         if ob.parent is None or ob.parent.get(build.PROP_KIND) in build.JOINT_KINDS:
             raise RuntimeError(f"{ob.name} has no CAD parent")
