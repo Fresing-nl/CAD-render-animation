@@ -426,7 +426,7 @@ fn(id="structure.visibility", title="Visibility sets", family="import", panel="F
 # ----- 3 Looks -----
 fn(id="looks.materials", short="Materials", title="Material groups and their materials", family="looks", panel="FRESING_PT_looks",
    button="fresing.materials", guide="looks", tour=("materials",), pccheck=("looks.materials", "looks.plain_steel"),
-   lesson="mill:6", since="0.2.8", changed="0.2.324", manual_estimate=("part", 5, "pick the part and give it its material"))
+   lesson="mill:6", since="0.2.8", changed="0.2.357", manual_estimate=("part", 5, "pick the part and give it its material"))
 fn(id="looks.marine", title="Marine looks: growth, streaks, concrete", family="looks", panel="FRESING_PT_looks",
    button="fresing.materials", guide="looks", tour=("marine",), pccheck=("looks.marine",), since="0.2.94",
    changed="0.2.237")
@@ -479,7 +479,7 @@ fn(id="looks.cutaway", title="Slice", family="looks", panel="FRESING_PT_cutaway"
 fn(id="looks.find", short="Find & sort", title="Find & sort parts", family="looks", panel="FRESING_PT_find", button="fresing.find_word",
    guide="find", since="0.2.8")
 fn(id="looks.rules", title="Sorting rules", family="looks", panel="FRESING_PT_rules", button="fresing.rule_add",
-   guide="rules", since="0.2.8", changed="0.2.324")
+   guide="rules", since="0.2.8", changed="0.2.357")
 fn(id="looks.schemes", short="Paint schemes", title="Paint schemes & templates", family="looks", panel="FRESING_PT_schemes",
    button="fresing.scheme_save", guide="schemes", lesson="ws_sales:2", since="0.2.13")
 

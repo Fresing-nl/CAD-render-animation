@@ -1241,7 +1241,7 @@ def looks_materials(ctx):
     return f"{len(materials_lib.MATERIALS)} materials; render {info['seconds']} s on the {info['device']}"
 
 
-@line("looks.plain_steel", "Plain steel: bare plate, one look per weldment, no second group", "0.2.324",
+@line("looks.plain_steel", "Plain steel: bare plate, one look per weldment, no second group", "0.2.357",
       what="Plain steel (S355J2) comes in as bare rolled plate, a machined face keeps its milled marks, one weldment's "
            "steel parts share one group, and a part without a CAD colour gets its own group name")
 def looks_plain_steel(ctx):

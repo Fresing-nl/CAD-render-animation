@@ -1986,7 +1986,7 @@ of a **weldment** (an assembly named "… weldment", "welded …", "Lasconstruct
 one group and one look for one colour or material, never a shaft's look for its post. A part without a CAD colour in a
 part type whose other parts are painted in their CAD colour gets a group of its own, **No CAD colour – …** (for example
 **No CAD colour – Welded frames & structures** beside **Welded frames & structures #F9A800**). Groups made before
-version 0.2.325 keep their looks.
+version 0.2.357 keep their looks.
 
 Faces painted in CAD come in painted: a face with its own colour or appearance in Inventor or Fusion
 keeps it, and the rest of the part gets the part's material (see [Paint faces](#faces)).

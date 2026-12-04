@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.357 – 4 Dec 2026 – Plain steel comes in as bare plate (task 0287)
+
+- **Plain steel now gets a look of its own: "Steel plate, bare (rolled)".** Steel, Steel Mild, S235, S355, C45, St37,
+  St52, 42CrMo4 and Iron come in as satin rolled plate with a soft, even grain – no milling swirls, no seams, at any
+  part size. It renders as fast as the machined look.
+- **Milled marks only on machined parts:** shafts, pins, spacers and blocks, and parts whose name says machined,
+  milled or gefräst, go to a new group **Machined steel parts** with "Steel, machined". Turned, ground and polished
+  steel keep their own looks.
+- **One weldment, one look:** the plates, tubes, posts and gussets of an assembly named as a weldment come in as one
+  group.
+- **A part without a CAD colour** gets its own group, "No CAD colour – …", instead of a second group with the same
+  name as the painted ones. The test tour's group names did not change.
+- The material picker's title names a colour group's colour in words, e.g. "Colour #333333 (RAL 9004 Signal black)".
+- Projects you already made keep their looks.
+- PC check: a new line, "Plain steel: bare plate, one look per weldment, no second group".
+
 ## 0.2.356 – 4 Dec 2026 – Lifting: the plan sheet's words (task 0500)
 
 - The plan sheet (PDF) names the **boom and chart row** of the worst moment and of every step, shows the **measured

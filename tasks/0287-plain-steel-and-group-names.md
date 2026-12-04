@@ -134,7 +134,7 @@ pin, import detail Normal, Outdoor sun light, 960 px):
 - `0287-pin-machined.png` – the C45 pin: "Machined steel parts", still with its marks
 
 **Second set, 2560 px (lead 3 Dec: the 960 px set was too small to judge)**, Final quality, same boom and light
-(`tools/plate_pictures.py --qualities final --res 2560 --close 1,0.3 --suffix -2560 --only boom`; 1,226–1,336 s per
+(`tools/plate_pictures.py --qualities final --res 2560 --close 1,0.3 --suffix -2560 --only boom` – the script's options of branch commit dbe0d77e; main keeps the script of the green `[full run]` commit so the merge ran as a catch-up; 1,226–1,336 s per
 whole-boom picture, 289–937 s per close-up, Cycles on the 4-core web machine):
 - `0287-boom-before-final-2560.png`, `0287-boom-after-final-2560.png` – the whole boom
 - `0287-boom-closeup-before-2560.png`, `0287-boom-closeup-after-2560.png` – the top plate from 1 m
