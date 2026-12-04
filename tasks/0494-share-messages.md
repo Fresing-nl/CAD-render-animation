@@ -1,6 +1,6 @@
 # 0494 – Shared projects: plain messages when a project is in use (B9 rows 3, 4, 28)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0494-share-messages`
+**Who:** worker · **Status:** done (0.2.348) · **Branch:** `task/0494-share-messages`
 **Started by:** lead, 4 Dec 2026 03:0x (0485 = AI user tests B9, fix group F2) · **Model:** Sonnet · effort Medium
 **Area:** `blender/project_lock.py` (`_say` ~202, `_guard` ~238, its save handlers), `blender/project_name.py`
 (the Save As folder field), their tests.
@@ -98,7 +98,7 @@ before writing with the file's size + mtime unchanged and no `<file>@` folder; t
 message stays; two "PCs" on one folder – Ctrl+S refused, Blender's save fails, the colleague leaves, Ctrl+S saves);
 `test_project_name.py` green. GitHub full run green (run 47251724954, 30 jobs).
 
-**Runs:** 1 lane run, 1 `[full run]` (green); catch-up after the claim.
+**Runs:** 1 lane run, 1 `[full run]` (green, run 47251724954); after a 3 h wait for the version claim (0496, 0493 ahead) the merge of `main` + version 0.2.348 ran full (green, 47282504630); `main` then moved by task files only, so the fast-forward ran in docs mode (green) and published v0.2.348.
 
 **Open points / follow-up tasks:** Row 28 is not reproducible without a screen: the redraw is a best-effort timer; the
 owner should look at it. A save made in Blender's own file browser over an open project still shows Blender's raw
