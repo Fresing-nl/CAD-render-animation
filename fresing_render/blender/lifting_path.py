@@ -120,7 +120,65 @@ _LIVE: dict = {"key": None, "rows": None, "at": 0.0, "timer": False, "count": 0}
 
 
 def _live_key(scene, crane, load):
-    return (lifting._key(scene, crane, load), _plan_key(scene, crane, load))
+    return (lifting._key(scene, crane, load), _plan_key(scene, crane, load), _ground_key(scene, load))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0490 (0483 B7 row 1): a load in the ground (or set down in the air) – a red row, only when it is
+
+GROUND = "GND"
+_GROUND: dict = {"key": None, "row": None, "base_key": None, "base": None}
+
+
+def _ground_base(scene, load):
+    """(rest points, ignored names) of the live row, kept while the load's parts, rigging and the scene's objects
+    stay the same: only the hang's place changes while a joint is dragged."""
+    from . import lifting_rig as RG
+    k = (scene.name, load.name, load.rig_state, len(load.parts), load.kind, len(scene.objects))
+    if _GROUND["base_key"] != k:
+        _GROUND.update(base_key=k, base=(RG.load_points(load, rest=True), RG.ignored(scene, load)))
+    return _GROUND["base"]
+
+
+def _ground_key(scene, load):
+    if load is None or load.rig_state == "NONE":
+        return None
+    from . import lifting_rig as RG
+    E = tuple(round(float(x), 4) for x in RG.rest_matrix(load).ravel())
+    return (load.name, load.rig_state, E)
+
+
+def ground_row(scene, load, force: bool = False):
+    """The red row of a rigged load whose lowest point is in the ground or in a surface (or, set down, above it):
+    a ``P.Row`` – None when it stands or hangs clear (the row is shown only when it is red). Cached on the hang's
+    place, so a redraw costs nothing."""
+    key = _ground_key(scene, load)
+    if key is None:
+        return None
+    if not force and _GROUND["key"] == key:
+        return _GROUND["row"]
+    if force:
+        _GROUND["base_key"] = None
+    from . import lifting_rig as RG
+    row = None
+    try:
+        g = RG.ground_gap(scene, load, base=_ground_base(scene, load), most=RG.LIVE_MOST)
+    except Exception:  # noqa: BLE001 - no row rather than no panel
+        g = None
+    if g is not None:
+        where = RG.where_words(g)
+        if g["gap"] < -RG.GROUND_TOL:
+            row = P.Row(GROUND, "Load above the ground", core.RED, value=f"{-g['gap']:.2f} m in {where}",
+                        limit="on or above it",
+                        words=f"{load.name} hangs {-g['gap']:.2f} m into {where}: hoist the hook up (the plan is not "
+                              "right while it does).")
+        elif load.rig_state == "DOWN" and g["gap"] > RG.GROUND_TOL:
+            row = P.Row(GROUND, "Load set down", core.RED, value=f"{g['gap']:.2f} m above {where}",
+                        limit="on it",
+                        words=f"{load.name} is set down {g['gap']:.2f} m above {where}: it stands on nothing – hang it "
+                              "and Set down again.")
+    _GROUND.update(key=key, row=row)
+    return row
 
 
 def live_rows(scene, crane=None, load=None, force: bool = False):
@@ -149,6 +207,9 @@ def live_rows(scene, crane=None, load=None, force: bool = False):
         rows = checks(scene, crane, load, clearance=False).at(lifting.values(scene, crane))
         from . import lifting_zones                  # task 0349: once the pose stands still
         rows.append(lifting_zones.live_row(scene, crane, load, key, force=force))
+        gnd = ground_row(scene, load, force=force)   # task 0490: only when red
+        if gnd is not None:
+            rows.append(gnd)
         rows = P.ordered({r.id: r for r in rows})
     except lifting.LR.ReachError as exc:
         rows = str(exc)
@@ -181,6 +242,7 @@ def _redraw() -> None:
 def forget() -> None:
     _LIVE.update(key=None, rows=None, at=0.0)
     _CHECKS.clear()
+    _GROUND.update(key=None, row=None, base_key=None, base=None)
 
 
 def forget_live() -> None:
@@ -385,6 +447,7 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     if a is None:
         raise ValueError("No lift path yet: Propose the steps, or pick one of your animations.")
     lifting.check_joints(scene, crane)
+    gnd = ground_row(scene, load, force=True)       # task 0490: the load at the pick, before the path is built
     t_build = 0.0
     if build or scene.fresing.anim_baked != a.name:
         t0 = time.perf_counter()
@@ -406,7 +469,7 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     out = {"key": _key_now(scene, crane, load, a), "keys": keys_print(scene, crane), "anim": a.name,
            "crane": crane.name,
            "load": load.name if load is not None else "", "frames": [f0, f1],
-           "rows": [r.to_dict() for r in P.ordered(found.worst)],
+           "rows": [r.to_dict() for r in P.ordered(found.worst)] + ([gnd.to_dict()] if gnd is not None else []),
            "moments": [[round(t, 3), st] for t, st in found.moments],
            "evaluations": found.evaluations, "seconds": round(t_search, 4), "build_seconds": round(t_build, 3)}
     try:
@@ -599,6 +662,57 @@ TITLE_SHORT = {"C5": "outriggers", "C6": "tracks", "SETUP": "set-up", "BACK": "b
                "C2": "sling legs", "C3": "sling legs", "C4": "gear"}
 
 
+MARK_R = 0.6                         # m: the set-down marker's ring (task 0490, 0483 B7 row 4)
+MARK_RGB = (1.0, 0.55, 0.05, 0.95)
+
+
+def set_down_marker(scene) -> dict | None:
+    """The set-down point's marker (world, m): a ring on the point, a cross in it and a post 1.5 m up – None when
+    no point was clicked."""
+    L = lifting.plan(scene)
+    if not L.has_set_down:
+        return None
+    c = np.array(tuple(L.set_down), float)
+    ring = [tuple(c + MARK_R * np.array([math.cos(a), math.sin(a), 0.0]))
+            for a in np.linspace(0.0, 2 * math.pi, 33)]
+    k = MARK_R * 0.7
+    cross = [[tuple(c + np.array([-k, -k, 0.0])), tuple(c + np.array([k, k, 0.0]))],
+             [tuple(c + np.array([-k, k, 0.0])), tuple(c + np.array([k, -k, 0.0]))]]
+    post = [tuple(c), tuple(c + np.array([0.0, 0.0, 1.5]))]
+    return {"point": tuple(c), "ring": ring, "cross": cross, "post": post}
+
+
+def _draw_marker(scene, region, rv3d) -> None:
+    m = set_down_marker(scene)
+    if m is None:
+        return
+    import blf
+    import gpu
+    from bpy_extras.view3d_utils import location_3d_to_region_2d
+    from gpu_extras.batch import batch_for_shader
+
+    def flat(pts):
+        out = [location_3d_to_region_2d(region, rv3d, Vector(p)) for p in pts]
+        return [(q.x, q.y) for q in out if q is not None]
+    sh = gpu.shader.from_builtin("UNIFORM_COLOR")
+    gpu.state.blend_set("ALPHA")
+    gpu.state.line_width_set(2.5)
+    for pts in [m["ring"], m["post"]] + m["cross"]:
+        xy = flat(pts)
+        if len(xy) >= 2:
+            b = batch_for_shader(sh, "LINE_STRIP", {"pos": xy})
+            sh.uniform_float("color", MARK_RGB)
+            b.draw(sh)
+    gpu.state.line_width_set(1.0)
+    top = location_3d_to_region_2d(region, rv3d, Vector(m["post"][1]))
+    if top is not None:
+        blf.size(0, 12)
+        blf.color(0, *MARK_RGB)
+        blf.position(0, top.x + 6, top.y, 0)
+        blf.draw(0, "Set-down point")
+    gpu.state.blend_set("NONE")
+
+
 def _draw_bar():
     ctx = bpy.context
     scene = getattr(ctx, "scene", None)
@@ -609,6 +723,10 @@ def _draw_bar():
         return
     if not lifting.cog_shown(scene) or not lifting.understood():
         return
+    try:
+        _draw_marker(scene, region, rv3d)
+    except Exception:  # noqa: BLE001 - a drawing never stops the view
+        pass
     got = bar_numbers(scene)
     if got is None:
         return

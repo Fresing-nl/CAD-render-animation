@@ -83,14 +83,32 @@ the axis pickers in `ops_cylinders.py` / `ops_motion.py` (how they pick the part
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 4 Dec 2026
 
-**What changed:**
+**What changed:** Cylinders (4 Motion) and the Set-up window's picks: (1) **Pick in the view…** under Barrel and Rod
+(`fresing.cylinder_pick_view`, modal, like the axis pickers): each click adds the **part under the mouse**, not its
+sub-assembly (`ops_cylinders.pick_part`); Esc / right-click / Enter ends. (2) The check's text is now under **Add
+cylinder** in a line that is always drawn (grey hint when a pick is missing, red when it is a conflict, "Ready: …"
+otherwise) – `ops_cylinders.add_reason`. (3) **Also take the N parts fixed to the barrel?** (`cylinders.fixed_parts`:
+small siblings of the barrel pick in its sub-assembly that touch it, not on a joint / cylinder / mechanism, not
+touching the rod; button `fresing.cylinder_take_fixed`). Guide lines added. No subagents.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Blender 5.2.3): `tests/test_cylinder_parts.py` 21 passed (3 new: part not
+subassembly, reason text, fixed parts offered and taken); real-app `cylinder` 22/22 (34 s). The modal click itself is
+not simulated in a real-app test (only its work, `pick_part`, is tested) – the owner's check below covers it.
 
-**Runs:**
+**Runs:** 1 `[full run]` (47249626142) green, 51.9 min (queued behind other tasks).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the A7b arm of 0485 needs another run by the tester. `changed=` of
+`machines.cylinder` is set at the version claim.
 
-**Owner's check:**
+**Owner's check:** an arm with a cylinder: 4 Motion > Cylinders > **Pick in the view…** under Rod, click the rod – the
+rod (not the whole arm) appears in the list. Pick the barrel tube the same way: the panel asks "Also take the 2 parts
+fixed to the barrel?" – press it, then Add cylinder and click the 2 pins; move the arm: nothing is left behind.
+
+**Released as 0.2.352** (claim taken 4 Dec 13:26 after a long queue). Runs: one `[full run]` (green, 51.9 min), then the
+version push (a full run, green), then a push of `main`'s task-list changes onto the green commit (docs run on `main`,
+release jobs green). The first claim (0.2.349) ran out while the branch waited for a docs run that never started (the
+merge brought only task files) and went to task 0304; the second claim fixed this by pushing `main` right after the
+check. Merge conflicts at the second claim: version lines, CHANGELOG, and `machines.cylinder`'s entry (task 0304 added
+`lesson=`) – settled by hand.

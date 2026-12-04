@@ -69,22 +69,22 @@ def test_new_materials_build_in_blender(scene):
         assert mat["fr_material"] == mat_id and mat.node_tree.nodes
 
 
-def test_untouched_old_rules_become_the_new_defaults_on_open(scene, tmp_path):
+def test_a_project_without_a_rule_set_opens_with_its_rules_untouched(scene, tmp_path):
+    """Task 0350b: no load-time upgrade of the rules any more – a project without a rule set opens as it was saved
+    and gets its rule set at its next Sort (``rule_sets.ensure``)."""
     s = scene.fresing
     logic.load_rules_into_scene(s, R.old_default_rules())
-    s.rule_set, s.rule_set_data = "", ""          # a project of before 0.2.13 has no rule set
+    s.rule_set, s.rule_set_data = "", ""
+    s.last_message = ""
     path = str(tmp_path / "old.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     s = bpy.context.scene.fresing
-    assert logic.rules_from_scene(s) == R.default_rules()
-    assert "new defaults" in s.last_message
-    assert s.rule_set == "Standard"               # the new defaults are the built-in rule set (0.2.13)
-    # rules the user changed are left alone
+    assert logic.rules_from_scene(s) == R.old_default_rules() and s.rule_set == ""
+    assert "new defaults" not in s.last_message
     rules = R.old_default_rules()
     rules[0].target = "My stainless bolts"
     logic.load_rules_into_scene(s, rules)
-    s.rule_set = ""
     assert not logic.ensure_default_rules(s) and logic.rules_from_scene(s)[0].target == "My stainless bolts"
 
 

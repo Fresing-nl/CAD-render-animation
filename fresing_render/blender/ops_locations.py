@@ -314,9 +314,14 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
                 locations.install(path, e.get("mode") or "", auto=e.get("auto", False))
             except (L.SetupError, OSError) as exc:
                 self.report({"WARNING"}, f"Saved, but not taken in: {exc}")
-        self.report({"INFO"}, f"Set-up saved: {os.path.basename(path)} ({s.title()})")
+        self.report({"INFO"}, saved_text(path, s))
         _redraw()
         return {"FINISHED"}
+
+
+def saved_text(path: str, s) -> str:
+    """Task 0496 (0483 B7 row 18): the message after "Save as a set-up file…" says where the file went."""
+    return f"Set-up saved: {os.path.basename(path)} ({s.title()}). Saved to {path}"
 
 
 def build_setup(op, path: str) -> L.Setup:
@@ -504,6 +509,12 @@ class FRESING_OT_loc_show(bpy.types.Operator):
 
     path: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
+    @classmethod
+    def description(cls, context, props):
+        """Task 0496 (0483 B7 row 18): the whole path – the Settings window cuts long ones in its rows."""
+        path = getattr(props, "path", "") or ""
+        return f"Shows this folder in Explorer. The whole path: {path}" if path else cls.__doc__
+
     def execute(self, context):
         from . import files
         try:
@@ -547,6 +558,9 @@ class FRESING_OT_loc_place_add(bpy.types.Operator, ImportHelper):
                                                               "\"Marketing share\". Empty: the folder's name")
     project_sub: BoolProperty(name="A folder per project", default=True,
                               description="Each project's outputs go into a sub-folder named after the project")
+    make_default: BoolProperty(name="Use it as my default place", default=False, options={"SKIP_SAVE", "HIDDEN"},
+                               description="Task 0496: the first-start set-up's \"Choose a folder…\" makes the new "
+                                           "place the one renders go to")
 
     def draw(self, context):
         self.layout.prop(self, "name")
@@ -562,6 +576,8 @@ class FRESING_OT_loc_place_add(bpy.types.Operator, ImportHelper):
             self.report({"ERROR"}, f"There is a place called '{name}' already: give another name")
             return {"CANCELLED"}
         own.append({"name": name, "path": folder, "project_sub": bool(self.project_sub)})
+        if self.make_default:
+            locations.state()["exports"]["default"] = "mine:" + name
         locations.save_state()
         _redraw()
         return {"FINISHED"}

@@ -416,7 +416,7 @@ def s_hook_done():
     ld = L().active_load(sc)
     got = L()._hook_block_world(sc, c)
     check("Above the load: the hook 2 m above the load's top, over its CoG",
-          res == {"FINISHED"} and np.linalg.norm(got - L().above_load(sc, ld)) < 0.005)
+          res == {"FINISHED"} and np.linalg.norm(got - L().above_load(sc, ld, rigging=True)) < 0.005)
     ro = L().readout(sc, c, ld)
     core = mod("core.lifting")
     ref = core.crane_use(1200.0 * ld.contingency, ro.radius, ro.chart, hook_block=L().hook_block_kg(c))

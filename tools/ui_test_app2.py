@@ -254,7 +254,9 @@ def s_joint_undo():
         bpy.context.view_layer.objects.active = boom
     globals()["tip0"] = tip().copy()
     r = op("fresing.joint_add", kind="ROTATE", axis="Y", origin="CENTER")
-    check("joint added (button)", r == {"FINISHED"} and len(s.joints) == 1, r)
+    chain = mod("blender.joints").CHAIN_STATS[-1:]          # task 0488: the boom's chain only, no scene update
+    check("joint added (button)", r == {"FINISHED"} and len(s.joints) == 1 and chain and chain[0]["fast"],
+          f"{r} {chain}")
     j = s.joints[0]
     j.motion["fr_value"] = math.radians(30)
     j.motion.update_tag()

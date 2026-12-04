@@ -145,9 +145,11 @@ def test_lebus_climb_keys_are_read_at_1000_and_all_kept(lebus):
     assert path.spool.groove == S.LEBUS and np.any(path.kind == S.CROSSOVER)
     first_climb = np.nonzero((path.layer == 0) & (path.kind == S.CLIMB))[0]
     lengths = path.L1[first_climb] - path.L0[first_climb]
-    # (task 0409: a climb also moves over half a pitch and is cut where the layers below cross: its pieces are 2 … 8.5 mm
-    # long, all below KEY_GAP; were 7 … 8.5 mm)
-    assert len(first_climb) > 10 and 0.0015 <= lengths.min() and lengths.max() <= 0.0085, lengths
+    # (task 0409: a climb also moves over half a pitch and is cut where the layers below cross: its pieces are
+    # 2 … 8.5 mm long, all below KEY_GAP; were 7 … 8.5 mm; task 0489: 1.7 … 11.7 mm – cut where they bend, still all
+    # below KEY_GAP)
+    assert len(first_climb) > 10 and 0.0015 <= lengths.min() and lengths.max() <= 0.012, lengths
+    assert lengths.max() < joints.KEY_GAP
     j = joints.find(sc, sp.joint)
     assert j.couple_table == "spool:Drum"
     xs, ys = joints.table_of(j)

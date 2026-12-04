@@ -432,6 +432,17 @@ def draw_cyl_picks(layout, context) -> None:
                   ("fresing.cylinder_pick_parts", {"role": role}),
                   ("fresing.cylinder_pick_parts", {"role": role, "action": "DROP"}),
                   ("fresing.cylinder_pick_parts", {"role": role, "action": "CLEAR"}))
+        row = layout.row()
+        row.separator(factor=2.0)
+        row.operator("fresing.cylinder_pick_view", text="Pick in the view…", icon="EYEDROPPER").role = role
+        if role == "BARREL" and coll:                     # task 0495: a ring or fitting fixed to the barrel
+            extra = cylinders.fixed_parts(context.scene, [r.obj for r in coll if r.obj is not None],
+                                     [r.obj for r in s.cyl_pick_rod if r.obj is not None])
+            if extra:
+                col = layout.column(align=True)
+                wrap(col, context, f"Also take the {plural(len(extra), 'part')} fixed to the barrel?", icon="INFO",
+                     inset=12)
+                col.operator("fresing.cylinder_take_fixed", text=f"Also take {_names(extra)}", icon="ADD")
 
 
 class FRESING_UL_cylinders(bpy.types.UIList):
@@ -476,6 +487,15 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
         draw_cyl_picks(layout, context)
         gap(layout)
         big(layout, "fresing.cylinder_add", "Add cylinder (then click the 2 pins)", "CON_STRETCHTO")
+        # task 0495: the reason sits next to the button, in a row that is always there (the panel stays still)
+        from .ops_cylinders import add_reason
+        why = add_reason(context)
+        if why:
+            both = bool(s.cyl_pick_barrel and s.cyl_pick_rod)      # missing a pick is a hint, a conflict a problem
+            wrap(layout, context, why, icon="ERROR" if both else "INFO", inset=12, alert=both)
+        else:
+            hint(layout, context, "Ready: press Add cylinder, then click the barrel's pin and the rod's pin",
+                 inset=12)
 
         if not s.cylinders:
             return
@@ -742,8 +762,8 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         gap(layout, line=True)
         layout.label(text="Exploded view", icon="FULLSCREEN_EXIT")
         box = layout.box()
-        from .ops_motion import _target_subassembly
-        target = _target_subassembly(context)
+        from . import panel_cache
+        target = panel_cache.explodes_target(context)             # task 0482: the kept part tree, not a new one
         wrap(box, context, f"Explodes: {target.get(build.PROP_NAME, target.name) if target else '-'}",
              icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
         col = split_props(box)
