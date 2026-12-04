@@ -320,13 +320,28 @@ def selection_points(scene) -> np.ndarray | None:
     return np.concatenate(pts) if pts else None
 
 
+def prop_points(scene) -> np.ndarray:
+    """Task 0362 (0440 row 9): box corners of the props for scale that are shown (Fit and a new camera count them)."""
+    from . import surroundings
+    pts = []
+    for ob in surroundings.props(scene):
+        if ob.type != "MESH" or ob.data is None or ob.hide_render or not ob.visible_get():
+            continue
+        mw = np.array(ob.matrix_world)
+        bb = np.array([list(c) + [1.0] for c in ob.bound_box])
+        pts.append((mw @ bb.T).T[:, :3])
+    return np.concatenate(pts) if pts else np.zeros((0, 3))
+
+
 def frame_points(scene, frame: str = "MODEL"):
-    """(points, framed the selection?) for the Frame setting: the whole model or the selection."""
+    """(points, framed the selection?) for the Frame setting: the whole model (and the props shown, task 0362) or
+    the selection."""
     if frame == "SELECTION":
         pts = selection_points(scene)
         if pts is not None:
             return pts, True
-    return _points(scene), False
+    pts, props = _points(scene), prop_points(scene)
+    return (np.concatenate([pts, props]) if len(props) else pts), False
 
 
 def add_from_view(context, name: str = "View") -> bpy.types.Object | None:

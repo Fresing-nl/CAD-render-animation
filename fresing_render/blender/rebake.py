@@ -287,9 +287,15 @@ def steps(scene, todo: dict, notes: list | None = None):
     been removed"): a setting changed during the job can make objects it reads again (the sea, the vessel rig); the
     job then starts over (a newer change asks for another re-bake anyway)."""
     notes = [] if notes is None else notes
+    from . import animation
+    try:
+        mine = set(animation.edited_keys(scene))    # the user's own edits before the re-bake: Build still names them
+    except Exception:  # noqa: BLE001
+        mine = set()
     for attempt in range(TRIES):
         try:
             yield from _steps_once(scene, todo, notes)
+            animation.refresh_prints(scene, skip=mine)     # task 0493: the re-bake's keys are Build's, not an edit
             return
         except flex.ReadLost as exc:
             flex.drop_read()

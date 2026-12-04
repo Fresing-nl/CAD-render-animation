@@ -33,9 +33,10 @@ def _set(node, name, value):
             pass
 
 
-# Raise when the node trees change: materials built by an older version are rebuilt (also on load), keeping
-# every group's material, colour and wear. 1 = up to 0.2.38, 2 = task 0046 (marks, peel, sheen, wear), 3 = task 0098
-# (shine across the marks), 4 = task 0318 (one rust look, the Rust slider, improved existing looks).
+# The node trees' version, stamped on every material built (``PROP_LOOK``). 1 = up to 0.2.38, 2 = task 0046 (marks,
+# peel, sheen, wear), 3 = task 0098 (shine across the marks), 4 = task 0318 (one rust look, the Rust slider, improved
+# existing looks). Task 0350b: no longer compared – a material built by an older version keeps its look until its group
+# changes (a project never changes its look by itself; new looks come through "Use the new Fresing looks", 0359).
 LOOK_VERSION = 4
 PROP_LOOK = "fr_look_version"
 # a part's own axes, stored on its mesh (every copy shares it): read by the shader's machining marks
@@ -669,7 +670,6 @@ def is_current(mat, material_id: str, color_text: str = "", wear: float = 0.0, f
                 material_id, fin_core.parse(material_id, finish) if fin_core.get(material_id) else {}) else 0.0)) < 1e-4
             and mat.get("fr_finish_set", "") == want
             and mat.get("fr_adjust", "") == LA.key(LA.effective(material_id, LA.parse(adjust)))
-            and int(mat.get(PROP_LOOK, 1)) >= LOOK_VERSION
             and mat.node_tree is not None and bool(mat.node_tree.nodes))
 
 

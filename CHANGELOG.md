@@ -5,6 +5,86 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
+
+- **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and
+  swapping two stacked joints now only touch the parts the joint is about – before, every one of these put the whole
+  model into its CAD pose first. Measured on the 100,000-part test ship: adding the joint 11.6 s → 0.25 s, each of
+  the five edits 4–14 s → about a thousandth of a second. From click to the window answering again: 20 s → 10 s on
+  the 4-core test machine; what is left is mostly Blender's own drawing.
+- Nothing changes in how a joint looks or moves; when a part of the chain is not in its CAD pose (a joint on it not at
+  0, a part moved by hand, a cylinder in Drive mode, a built animation), the app still takes the old, careful way.
+- PC check (Stress): a new line "joint on a sub-assembly: create s".
+
+## 0.2.349 – 4 Dec 2026 – Learn: Basics first, a lesson per workspace (task 0304)
+
+- **Basics in Fresing > Learn…:** the Learn window now starts with seven short lessons on the test crane – how the app
+  works, move the view, select parts, move and turn a model, a camera and a saved view, animate a camera, render a
+  picture. Each has View, Show me and Build it yourself.
+- **Move the view watches the view itself:** turn, slide, zoom, look from the front and frame what is selected – with
+  the mouse, a touchpad, the gizmo or the View menu; each step goes on by itself once the view moved.
+- **Got it:** a step that only shows you something (a part of the screen glows) waits in Build it yourself until you
+  press Got it in the Lesson panel.
+- **Workspaces:** a folded chapter with one short lesson per workspace – switch to it, see what it is for, switch back
+  to All functions.
+- Test tour: a new set "Basics" with two stops (the crane moved and turned, the camera flying a path).
+
+## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
+
+- **Save As onto a project a colleague has open now says so, and nothing more.** You get the one note "In use by … –
+  not saved: use Save As… to keep your changes". No more "Is a directory" and no second window. Their file is never touched.
+- **The red "not saved" line goes away after a good save.** Once your colleague has closed the project and you save,
+  the line says "Saved".
+- **The Save As box shows the folder you just picked** straight away.
+
+## 0.2.347 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
+
+- **A cable or camera that follows the ship no longer makes Build say you changed its keys.** When you switched
+  Vessel motion on, changed its Strength or the sea state, the app worked the keys out again for the new sea; the next
+  Build then took them for your own edit and said "Build replaced your own change to the keys of …". Now only keys you
+  really changed are named.
+
+## 0.2.346 – 4 Dec 2026 – After an update the questions come one at a time (task 0496)
+
+- **One question at a time after an update:** the question about work that was never saved comes first; What's new
+  opens only after you answered it. The "What's new" fold in the left panel starts folded, so it no longer pushes the
+  panel down.
+- **Check now says where the switch is:** when Blender's online access is off, the app tells you to open Full access,
+  then Edit > Preferences > System > Network > Allow Online Access. The tooltip is whole now.
+- **First start:** step 4 has **Choose a folder…** for where renders go; "Save as a set-up file…" says "Saved to …"; the
+  folder buttons in Settings show the whole path as a tooltip; step 2 names each kind of work's own chapter (Lifting
+  plans: Motion, the Lifting stops).
+
+## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
+
+- **Opening a project does less:** five upgrades that only served projects made by early test versions no longer run
+  at every open (new looks for materials from before 0.2.237, a rule set for projects from before 0.2.13, the CAD places
+  of projects from before 0.2, part IDs of a model imported twice before 0.2.44, the spindle run-up of projects from
+  before 0.2.303). On the 11,000-part stress model the app's own open work went from about 110 to 70 ms.
+- **What an older project loses:** nothing you made. Its materials keep the look they were saved with until you change
+  that group (they are no longer rebuilt by themselves); a project without a rule set gets one at its next *Sort parts
+  into groups*; a project with a CNC machine saved before 0.2.303 now has the normal 3 s spindle run-up – set it to 0 in
+  4 Motion > CNC machine if you want the old timing.
+
+## 0.2.344 – 4 Dec 2026 – Props and people from the Fresing assets pack; a Person stands in the picture (task 0362)
+
+- In a project that uses the Fresing assets pack, the built-in halls, the props for scale and the people take the
+  pack's own pieces where the pack has them (floor tiles, benches, a pallet, a person's figure on the app's own
+  skeleton – poses and walking work as before). Everything else stays the app's own. Without the pack, or in a project
+  made before it, nothing changes; **Use the new Fresing looks** lists what the pack would change.
+- **Props for scale > Person** (and every other prop) now stands next to the model on the camera's side, facing the
+  camera and whole in the picture: beside a small product the camera moves back instead of the person filling the
+  picture. **Fit model in frame** counts the props that are shown.
+- **People**: a person you moved with G after Build & play keeps that place at the next Build; **Tab** leaves
+  **Edit points** like **Done editing**.
+
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
+
 ## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
 
 - Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing

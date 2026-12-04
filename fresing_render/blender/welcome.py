@@ -220,6 +220,15 @@ def show_popup(kind: str) -> bool:
         return False
 
 
+def _question_first() -> bool:
+    """Task 0496 (0483 B7 row 17): the work-never-saved question is answered before this start's windows open."""
+    try:
+        from . import backups
+        return backups.question_open()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _tick():
     """Timer after the start: decide, then leave it to the splash or show the window."""
     try:
@@ -239,6 +248,9 @@ def _tick():
                 return 0.5 if _RUN["waits"] < 120 else None
             show_popup(kind)
             return None
+        if _question_first():              # task 0496: the backup question first, What's new / welcome after it
+            _RUN["waits"] += 1
+            return 1.0 if _RUN["waits"] < 600 else None
         if _RUN["splash"]:                 # the splash drew it: the user answers there
             return None
         if _splash_expected() and _RUN["waits"] < 8:      # give the splash a moment to draw

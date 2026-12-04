@@ -1,6 +1,6 @@
 # 0491 – Sea cable: the lay-down after the let-go lays a bight, not a fold (0486 F5 + 0408's open point 2)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0491-sea-cable-lay-down`
+**Who:** worker · **Status:** running · **Branch:** `task/0491-sea-cable-lay-down`
 **Started by:** lead, 4 Dec 2026 03:0x (0486's proposed fix task 3; the cable-lay line is the owner's main goal) ·
 **Model:** Opus · effort High
 **Area:** `blender/paths.py` (`_lay_down` ~2391, `_refresh_let_go` ~2683), `blender/paths_sea.py` if needed,
