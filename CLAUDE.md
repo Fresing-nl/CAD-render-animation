@@ -472,6 +472,10 @@ fresing_render/            the Blender extension (Python package)
                            generation; `drop()` on house changes): `model_roots`, `part_count` (2 Structure header), the house
                            walk, `explodes_target` (the "Explodes:" line on `logic.cached_tree`); never a pass over the scene
                            per redraw (`tests/test_panel_cache.py`, Stress line `stress.panel`)
+    own_chain.py           task 0488a: `cad_pose(scene, objs)` = 0488's `joints.cad_pose(objs=)` for the callers outside joints.py
+                           (cylinders, mechanisms, Place, copy, the crane set-up) – `objs` names every object read (parts, not
+                           only the sub-assembly above them: `parts_below`); hidden parts on the chains are woken; `ensure_bases`
+                           once per project
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -1909,6 +1913,11 @@ the release → Delete); the next run on `main` publishes it again.
   `ob.matrix_basis = B` again (`joints._settle`; the setter alone works the numbers out from a parent's stale place).
   The part tree needs nothing from a joint (it follows CAD parents), but `handlers.py` drops it at every transform
   update anyway (0.08 / 0.3 s at 25k / 100k for the next click).
+- What a depsgraph update says (Blender 5.2.3, measured in task 0488a): a re-parent, a new / removed / linked object and
+  a hide update the SCENE and its COLLECTIONs (`depsgraph.id_type_updated`) – Blender rebuilds its relations and lists
+  every object, without flags; a move lists only objects, each with `is_updated_transform` (a dragged joint: all its
+  parts, ~3 ms a pass over 10,000); a rename lists its object with no flag; a custom property set lists nothing. The kept
+  part tree goes by these (`handlers._keep_or_drop`) and never reads `u.id`.
 - `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
   (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:

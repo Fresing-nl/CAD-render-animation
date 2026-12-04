@@ -27,7 +27,7 @@ import numpy as np
 from mathutils import Vector
 
 from ..core.words import plural
-from . import build, joints, logic, ui
+from . import build, joints, logic, own_chain, ui
 
 SEP = " | "                  # between names in a parts field
 KIND_OF = {"CRANE_MOBILE": "mobile_crane", "CRANE_CRAWLER": "crawler_crane", "CRANE_KNUCKLE": "knuckle_boom_crane",
@@ -1438,7 +1438,7 @@ def set_hook_point(scene, block) -> None:
     """The hook point (model frame, m) found on the plumb line under the head sheave, in the CAD pose."""
     cs = settings(scene)
     root = model_root(scene)
-    with joints.cad_pose(scene):
+    with own_chain.cad_pose(scene, own_chain.parts_below([block])):     # task 0488a: the block's chains only
         p = find_hook_point(scene, block, Vector(cs.sheave))
         if p is None:
             mn, _mx = build.world_bounds(parts_of([block]))

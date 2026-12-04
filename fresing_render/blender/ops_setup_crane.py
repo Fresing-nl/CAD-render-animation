@@ -12,7 +12,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 from mathutils import Vector
 
-from . import joints, setup_crane as SC
+from . import joints, own_chain, setup_crane as SC
 
 ROLE_ITEMS = [(k, w, "") for k, w in SC.ROLE_WORDS.items()]
 
@@ -541,7 +541,9 @@ class FRESING_OT_crane_group_work(bpy.types.Operator):
         cs = SC.settings(scene)
         groups = [g for g in cs.groups if g.key == self.key or not self.key]
         notes = []
-        with joints.cad_pose(scene):
+        # task 0488a: the picked parts' chains only
+        objs = own_chain.parts_below([o for g in groups if g.parts for o in SC.objects_of(scene, g.parts)[0]])
+        with own_chain.cad_pose(scene, objs):
             for g in groups:
                 if g.parts:
                     n = SC.work_out(scene, g)

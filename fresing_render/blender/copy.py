@@ -45,7 +45,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
 from ..core.words import plural
-from . import build, joints, logic
+from . import build, joints, logic, own_chain
 
 CLIP = {"names": [], "uids": [], "scene": ""}   # what Copy remembered (object names, their part IDs)
 LAST: dict = {}                        # the last paste's result (tests, the PC check, the Place window's note)
@@ -290,7 +290,7 @@ def _cable_stays(it, uids: set):
 
 def plan(scene, objs) -> dict:
     """What a paste of ``objs`` makes: per copy its name, parts and set-up, and the lines of what is left out."""
-    tree = logic.Tree(scene)
+    tree = logic.cached_tree(scene)                # task 0488a: the kept part tree (no walk of the whole scene)
     out = {"copies": [], "left": [], "parts": 0, "joints": 0, "cylinders": 0, "mechanisms": 0, "way_covers": 0,
            "hoses": 0, "labels": 0, "welds": 0, "cables": 0, "drums": 0}
     for g in groups(scene, objs):
@@ -554,19 +554,36 @@ def _roll_back(scene, before: dict) -> None:
     _tidy(scene)
 
 
+def _pose_objs(scene, p):
+    """Task 0488a: what step 1 of a paste reads – every copied object and the arrows of the joints that come along –
+    for ``own_chain.cad_pose``; None (the whole model) when a cylinder or a mechanism comes along (their empties carry
+    the parts; their own code poses the whole model to build them again anyway)."""
+    objs = []
+    for one in p["copies"]:
+        if one["_cylinders"] or one["_mechanisms"]:
+            return None
+        objs += [bpy.data.objects[n] for n in one["objects"]]
+        for n in one["_joints"]:
+            j = joints.find(scene, n)
+            if j is not None:
+                objs += [j.motion, j.frame]
+    return objs
+
+
 def _paste(scene, p, at) -> dict:
     from . import animation, cylinders, linkages, sequence, vessel_motion
     s = scene.fresing
     sequence.end_preview(scene)
     p["built"] = animation.has_keys(scene)
     animation.clear_keys(scene)
-    build.ensure_bases(scene)
-    tree = logic.Tree(scene)
+    own_chain.ensure_bases(scene)
     values = {j.name: joints.get_value(j) for j in s.joints}
     with vessel_motion.at_rest(scene):
-        # 1. in the CAD pose: where the tops stand and the set-up as plain data
-        with joints.cad_pose(scene):
-            bpy.context.view_layer.update()
+        # 1. in the CAD pose: where the tops stand and the set-up as plain data (task 0488a: only the chains of what is
+        # copied – a copy with a cylinder or a mechanism, or on a joint not at 0 …, goes the old whole-model way)
+        with own_chain.cad_pose(scene, _pose_objs(scene, p)) as chained:
+            if not chained:
+                bpy.context.view_layer.update()
             for one in p["copies"]:
                 one["_worlds"] = {n: bpy.data.objects[n].matrix_world.copy() for n in one["objects"]}
                 one["_cspecs"] = [cylinders.to_spec(cylinders.find(scene, n)) for n in one["_cylinders"]]
@@ -596,7 +613,8 @@ def _paste(scene, p, at) -> dict:
             # 2. joints, mechanisms, cylinders on the copy (the model update's own code)
             jspecs, names_j = _joint_specs(scene, one, uids)
             one["names_j"] = names_j
-            notes += joints.rebuild_from_specs(scene, jspecs, by_uid)
+            if jspecs:                      # (its batch poses the whole model: only when there are joints to copy)
+                notes += joints.rebuild_from_specs(scene, jspecs, by_uid)
             taken = {m.name for m in s.mechanisms}
             mspecs = []
             for sp in one["_mspecs"]:
