@@ -310,6 +310,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0495 | Cylinders: pick the rod itself (0485 B9 row 5) – a picker that takes the part under the mouse, the reason next to Add cylinder, the parts fixed to the barrel offered | 0.2.352 |
 | 0489 | Drum maths (0486 F1, F2, F3, F7, F9): every drum layer keeps d from the layer below in 3D (120 drums: 0.872 d → 0.9995 d), Lebus crossovers eased (corners up to 35.6° → ≤ 2.1° over d/8), the carousel climb clear of the turn below (0.894 → 0.996 d), pitch < d / wider than the drum / r1 < d / 2 refused in words; frame cost unchanged within noise | 0.2.351 |
 | 0494 | Shared projects, plain messages: Save As onto a colleague's open project is refused with the app's one note before Blender writes (no "Is a directory"), the red "not saved" line becomes "Saved" after a good save, the Save As folder field redraws (best effort) | 0.2.348 |
 | 0493 | A re-bake keeps Build's key prints: no false "Build replaced your own change" after a vessel-motion or sea change (`animation.refresh_prints`, called by `rebake.steps`; the user's own edits still named) | 0.2.347 |
@@ -638,6 +639,5 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0049 | Tool library fixes: BT30 holder, G43 lengths tip to gauge line (Gauge length field), tool tip kept on the turning spindle's axis (0.065 mm → < 0.01), milling samples at the program's corners, manufacturer STEPs along X; owner tested on his PC 9 Nov: the different tools work with manual tool change | 0.2.38 |
 | 0046 | Better materials: machining marks (ground, turned, milled, brushed), anodising sheen, cast iron (as cast, painted), hydraulic chrome rod, orange peel, rubber sheen, glass in EEVEE, Wear slider per group, CAD names, old projects get the new looks, material sheet + PC check line | 0.2.39 |
 | 0053 | Safe updates: Update now refuses a colleague's (or a second window's) open project and waits for every Fresing Render of the install; a failed swap puts the old version back; a killed update no longer blocks Update now; two-window project lock; PC check line "Safe updates" (bug hunt rows 4, 12, 14, 19b–d) | 0.2.42 |
-| 0495 | **Cylinders: pick the rod itself** (0485 B9 row 5) – a picker that takes the part under the mouse, the reason next to Add cylinder, the parts fixed to the barrel offered | worker | Sonnet · Medium | done in 0.2.352 | tasks/0495-cylinder-picking.md |
 
 Details per version: `CHANGELOG.md`.

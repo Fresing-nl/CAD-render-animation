@@ -17,7 +17,7 @@ installer of that version was built from.
   before it throws a check away; How it works lists Hook before Rigging.
 - Clearer words: the SAMPLE line names its crane, "Chain 4-leg, X t per leg", Make a crane's name follows Start from,
   a new crane is reeved, the data box is "in the finished video", a hint when an estimate has contingency 1.00.
-- PC check: new line "Lifting sample: the hung load is above the ground".
+- PC check: a new line, "Lifting sample: the hung load is above the ground".
 
 ## 0.2.353 – 4 Dec 2026 – A let-go sea cable lies down in a smooth bight (task 0491)
 
