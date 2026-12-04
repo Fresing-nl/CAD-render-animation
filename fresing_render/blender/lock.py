@@ -512,7 +512,7 @@ def keys_quiet() -> bool:
     return _SHOWN[0] is False
 
 
-TEXT_AREAS = ("FILE_BROWSER", "TEXT_EDITOR", "CONSOLE", "PREFERENCES", "INFO")
+TEXT_AREAS = ("FILE_BROWSER", "TEXT_EDITOR")
 
 
 def typing_place(context) -> bool:
