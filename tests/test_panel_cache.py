@@ -1,0 +1,170 @@
+"""Task 0482 (0468 rows 9-11): what the side panel asks at every redraw is kept per file state – the same answer as
+the uncached one after add / remove / rename / undo-like drops / load, and no whole-scene pass at a redraw."""
+
+import time
+
+import pytest
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+
+import fresing_render  # noqa: E402
+from fresing_render.blender import build, logic, panel_cache, workspaces  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def addon():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+def _model(n_parts=60, per_asm=10, name="Model"):
+    """A root, sub-assemblies and parts as an import makes them; returns (root, assemblies, parts)."""
+    sc = bpy.context.scene
+    me = bpy.data.meshes.get("pc_m") or bpy.data.meshes.new("pc_m")
+    root = bpy.data.objects.new(name, None)
+    root[build.PROP_ROOT] = 1
+    root[build.PROP_KIND] = "assembly"
+    sc.collection.objects.link(root)
+    asms, parts = [], []
+    for i in range(max(1, n_parts // per_asm)):
+        a = bpy.data.objects.new(f"{name} ASM {i}", None)
+        a[build.PROP_KIND] = "assembly"
+        a.parent = root
+        sc.collection.objects.link(a)
+        asms.append(a)
+    for i in range(n_parts):
+        o = bpy.data.objects.new(f"{name} P {i}", me)
+        o[build.PROP_KIND] = "part"
+        o.parent = asms[i % len(asms)]
+        sc.collection.objects.link(o)
+        parts.append(o)
+    bpy.context.view_layer.update()
+    return root, asms, parts
+
+
+def _fresh():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    panel_cache.drop()
+    logic.drop_tree_cache()
+    return bpy.context.scene
+
+
+def _same(scene):
+    assert [o.name for o in panel_cache.model_roots(scene)] == [o.name for o in build.model_roots(scene)]
+    assert panel_cache.part_count(scene) == sum(1 for _ in build.iter_parts(scene))
+
+
+def test_roots_and_part_count_equal_the_uncached_ones_after_every_change():
+    sc = _fresh()
+    _same(sc)
+    assert panel_cache.model_roots(sc) == [] and panel_cache.part_count(sc) == 0
+    root, asms, parts = _model(40)
+    _same(sc)
+    assert panel_cache.part_count(sc) == 40
+    root2, _a2, parts2 = _model(20, name="Second")                   # a second model
+    _same(sc)
+    assert len(panel_cache.model_roots(sc)) == 2 and panel_cache.part_count(sc) == 60
+    bpy.data.objects.remove(parts[0], do_unlink=True)                # a part removed
+    _same(sc)
+    assert panel_cache.part_count(sc) == 59
+    root.name = "Renamed"                                            # a rename: the root's name is read live
+    assert "Renamed" in [o.name for o in panel_cache.model_roots(sc)]
+    _same(sc)
+    bpy.data.objects.remove(root2, do_unlink=True)                   # a root removed
+    _same(sc)
+    assert len(panel_cache.model_roots(sc)) == 1
+    del root[build.PROP_ROOT]                                        # a state change that only a drop sees (undo)
+    logic.drop_tree_cache()
+    _same(sc)
+    assert panel_cache.model_roots(sc) == []
+
+
+def test_a_removed_root_never_gives_a_freed_object():
+    sc = _fresh()
+    root, _a, parts = _model(10)
+    assert panel_cache.model_roots(sc) == [root]
+    other = bpy.data.objects.new("Other", None)                      # same count after: one out, one in
+    sc.collection.objects.link(other)
+    bpy.data.objects.remove(root, do_unlink=True)
+    other[build.PROP_ROOT] = 1
+    other[build.PROP_KIND] = "assembly"
+    logic.drop_tree_cache()                                          # as undo / load / import / place do
+    assert [o.name for o in panel_cache.model_roots(sc)] == ["Other"]
+
+
+def test_a_redraw_makes_no_pass_over_the_scene():
+    sc = _fresh()
+    _model(300)
+    panel_cache.model_roots(sc)
+    panel_cache.part_count(sc)
+    made = panel_cache.STATS["made"]
+    for _ in range(50):                                              # 50 redraws, nothing changed
+        panel_cache.model_roots(sc)
+        panel_cache.part_count(sc)
+    assert panel_cache.STATS["made"] == made
+    _model(5, name="New")                                            # something was added: made again, once
+    panel_cache.part_count(sc)
+    panel_cache.part_count(sc)
+    assert panel_cache.STATS["made"] > made and panel_cache.part_count(sc) == 305
+
+
+def test_the_explodes_line_equals_the_uncached_target_and_uses_the_kept_tree(monkeypatch):
+    from fresing_render.blender import ops_motion
+    sc = _fresh()
+    root, asms, parts = _model(60)
+    s = sc.fresing
+    ctx = bpy.context
+
+    def both():
+        a, b = panel_cache.explodes_target(ctx), ops_motion._target_subassembly(ctx)
+        assert (a.name if a else None) == (b.name if b else None)
+        return b
+
+    assert both() is not None                                        # nothing selected: the model
+    for o in parts[:3] + asms[:2]:
+        for x in bpy.context.view_layer.objects:
+            x.select_set(False)
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        for mode in ("PART", "SUBASSEMBLY"):
+            s.pick_mode = mode
+            both()
+    built = []
+    real = logic.Tree.__init__
+    monkeypatch.setattr(logic.Tree, "__init__", lambda self, *a, **k: (built.append(1), real(self, *a, **k))[1])
+    logic.cached_tree(sc)
+    n = len(built)
+    for _ in range(20):                                              # 20 redraws: no new part tree
+        panel_cache.explodes_target(ctx)
+    assert len(built) == n
+
+
+def test_a_house_found_by_a_walk_is_kept_per_file_state():
+    from fresing_render.blender import house_import
+    sc = _fresh()
+    r = bpy.data.objects.new("House", None)
+    r[house_import.TAG] = "root"
+    sc.collection.objects.link(r)
+    assert house_import.has_house(sc)                                # no mark: one walk
+    made = panel_cache.STATS["made"]
+    for _ in range(20):
+        assert house_import.has_house(sc)
+    assert panel_cache.STATS["made"] == made
+    bpy.data.objects.remove(r, do_unlink=True)                       # the house goes (count changes)
+    assert not house_import.has_house(sc)
+
+
+def test_hidden_in_use_makes_no_whole_scene_pass():
+    sc = _fresh()
+    _model(200)
+    workspaces.hidden_in_use(sc)
+    made = panel_cache.STATS["made"]
+    t0 = time.perf_counter()
+    for _ in range(20):
+        workspaces.hidden_in_use(sc)
+    assert panel_cache.STATS["made"] == made
+    assert (time.perf_counter() - t0) / 20 < 0.05

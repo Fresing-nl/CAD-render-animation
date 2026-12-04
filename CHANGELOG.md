@@ -5,6 +5,33 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.344 – 4 Dec 2026 – Props and people from the Fresing assets pack; a Person stands in the picture (task 0362)
+
+- In a project that uses the Fresing assets pack, the built-in halls, the props for scale and the people take the
+  pack's own pieces where the pack has them (floor tiles, benches, a pallet, a person's figure on the app's own
+  skeleton – poses and walking work as before). Everything else stays the app's own. Without the pack, or in a project
+  made before it, nothing changes; **Use the new Fresing looks** lists what the pack would change.
+- **Props for scale > Person** (and every other prop) now stands next to the model on the camera's side, facing the
+  camera and whole in the picture: beside a small product the camera moves back instead of the person filling the
+  picture. **Fit model in frame** counts the props that are shown.
+- **People**: a person you moved with G after Build & play keeps that place at the next Build; **Tab** leaves
+  **Edit points** like **Done editing**.
+
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
+
+## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
+
+- Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing
+  changes on screen yet. Behind it: a set of slings, shackles, a spreader or a chain hoist is now one drawing of linked
+  items; the app rates it by the usual tables (2 legs ×1.4 up to 45°, 4 legs ×2.1, nothing above 60°) and says which
+  item limits it, finds the smallest shackle that fits a padeye, and checks chain and lever hoists. The lifting
+  equipment files gain the new kinds (format 1.1); files of before read as they did.
+
 ## 0.2.341 – 3 Dec 2026 – A model update keeps the parts that did not change (task 0345)
 
 - **Parts that did not change stay as they are:** a model update now keeps every unchanged part in the project and only

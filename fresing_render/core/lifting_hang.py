@@ -51,10 +51,19 @@ class Body:
     name: str = "load"
 
 
+FIXED = -1           # task 0479: a leg's top (FIXED, world point) is a fixed point – a hoist's hook, a second crane's
+
+
+def fixed(point) -> tuple:
+    """A fixed top for a leg (task 0479, kept ready for tandem lifts): ``Leg(name, fixed(p), (0, q), L)``."""
+    return (FIXED, np.asarray(point, float))
+
+
 @dataclass
 class Leg:
-    """A leg of fixed ``length`` (m) from ``top`` to ``bottom``. ``top``: None = the hook point, or (body index, point);
-    ``bottom``: (body index, point). Points are world coordinates of the body at rest (m)."""
+    """A leg of fixed ``length`` (m) from ``top`` to ``bottom``. ``top``: None = the hook point, (body index, point), or
+    ``fixed(point)`` = a fixed world point (task 0479); ``bottom``: (body index, point). Points are world coordinates of
+    the body at rest (m)."""
     name: str
     top: tuple | None
     bottom: tuple
@@ -142,6 +151,8 @@ class _System:
         if end is None:
             return self.hook
         b, p = end
+        if b == FIXED:
+            return np.asarray(p, float)
         if x is not None:
             Rb = _rot(x[6 * b + 3:6 * b + 6]) @ self.R[b]
             cb = self.c[b] + x[6 * b:6 * b + 3]
@@ -176,7 +187,7 @@ class _System:
                 continue
             f = STIFF * s * d / L                     # dE/dP; dE/dQ = -f
             for end, sign, X in ((lg.top, 1.0, P), (lg.bottom, -1.0, Q)):
-                if end is None:
+                if end is None or end[0] == FIXED:
                     continue
                 b = end[0]
                 cb = self.c[b] + x[6 * b:6 * b + 3]
@@ -222,7 +233,7 @@ def _start(sys: _System) -> None:
     while left:                                       # bodies hung from the hook first, then those under them
         for b in list(left):
             tops = [lg.top for lg in sys.legs if lg.bottom[0] == b]
-            if all(t is None or t[0] in known for t in tops):
+            if all(t is None or t[0] == FIXED or t[0] in known for t in tops):
                 order.append(b)
                 known.add(b)
                 left.remove(b)
