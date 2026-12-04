@@ -7239,7 +7239,9 @@ or File > Save – does not write over their project. A small window says "In us
 saved: use Save As… to keep your changes", with a **Save As…** button: your changes go into a project of your own, and
 nothing is lost on either side. Blender's own "Save changes?" question when you close the app (its blue **Save**) is
 refused the same way: the app stays open so you can press **Save As…**, or **Don't Save**. Blender writes a red line
-"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken.
+"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken. **Save As…** with the
+name of the colleague's project is refused with the same note before anything is written. When the colleague has
+closed the project and you save again, the red line is replaced by "Saved".
 
 A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
 was left by your own window that crashed is saved as always.
