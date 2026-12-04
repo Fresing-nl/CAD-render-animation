@@ -6184,6 +6184,8 @@ def _check_basics_place(scene):
 
 
 def _check_basics_flight(scene):
+    import math
+
     from mathutils import Vector
 
     from . import animation
@@ -6206,6 +6208,17 @@ def _check_basics_flight(scene):
     end = cam.matrix_world.translation.copy()
     _check((start - pts[0]).length < 0.05, f"the flight starts {(start - pts[0]).length:.2f} m from the first camera")
     _check((end - pts[-1]).length < 0.05, f"the flight ends {(end - pts[-1]).length:.2f} m from the last camera")
+    _check(fly.path_look == "MODEL", f"the flight looks {fly.path_look}, not at the model")
+    from . import place
+    root = _ob(scene, "TEST.CRANE")
+    mid = place.pivot(scene, [root])
+    worst = 0.0
+    for f in range(int(f0), int(f1) + 1, 5):           # the crane stays in the picture all the way
+        scene.frame_set(f)
+        m = cam.matrix_world
+        ahead = -(m.to_3x3() @ Vector((0.0, 0.0, 1.0)))
+        worst = max(worst, ahead.angle(mid - m.translation, 0.0))
+    _check(worst < 0.35, f"the camera looks {math.degrees(worst):.0f}° away from the crane's middle during the flight")
     return f"{len(pts)} points through the saved cameras, start and end on them"
 
 

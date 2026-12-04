@@ -390,6 +390,7 @@ def _fly(scene):
     b = a.blocks[len(a.blocks) - 1]
     a.blocks_index = len(a.blocks) - 1
     b.camera_mode, b.start, b.duration, b.easing = "PATH", 0.0, 4.0, "SMOOTH"
+    b.path_look = "MODEL"                         # (Ahead looks along the path: between cameras, past the crane)
     b.name = "The camera flies past the crane"
 
 
@@ -432,7 +433,8 @@ lesson(Lesson(
              more="An animation can hold joint motion, camera moves, labels and more – each a step on its own row.",
              do=_new_anim, done=lambda sc: len(sc.fresing.animations) > 0),
         Step("animation.camera_path", "A camera step: fly a path",
-             "Add step > Camera, and set it to Fly a path: the camera will travel along points you give it.",
+             "Add step > Camera, set it to Fly a path and Look to At the model: the camera will travel along points "
+             "you give it and keep the crane in the picture.",
              more="Ride along puts the camera on a moving part; Watch a part keeps a part in the middle while the "
                   "camera stands still.",
              do=_fly, done=lambda sc: _path_step(sc)[1] is not None),
