@@ -1,6 +1,6 @@
 # 0499 – Learning hub fixes: the tester's way in from Help, tour stops that match their cards, a learning project saved as your own (B8 F2 row 2, B9 F7, B7 H-F3, 0496's open point)
 
-**Who:** worker · **Status:** open – can start; `ops_tour.py` only after 0497 has merged (update your branch to `main`
+**Who:** worker · **Status:** done in 0.2.361 – `ops_tour.py` only after 0497 has merged (update your branch to `main`
 first) · **Branch:** `task/0499-learning-hub-fixes`
 **Started by:** lead, 4 Dec 2026 15:4x (0484 F2 row 2, 0485 F7, 0483 H-F3, 0496's open point; after 0304) ·
 **Model:** Sonnet · effort Medium
@@ -97,14 +97,27 @@ folders of a saved learning project only), `blender/ops_toolbox.py` (~91, the "n
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet, effort Medium), 4 Dec 2026, branch `claude/cool-mayer-fj9w25`.
 
-**What changed:**
+**What changed** (the tester's stop numbers are 2 lower than today's: 87 = `atc`, 91 = `toolpath`, 100 = `liquid_tilt`):
+- B8 row 2: "Open it now" after a make from Help (or the stops panel) passes `test=True` (`ops_tour.HELP`, `hub_progress.STATE["test"]`); the learner's entries stay the learner's face. Only the way in; no renames.
+- B9 row 11 (toolpath): fixed the stop – Go hides the program's lines; the card names "Show toolpath".
+- B9 row 12 (atc): fixed the stop – Go shows the first tool change under way (`OWN_TIME`, like `hand`), camera 0.9 -> 0.55 m round the carousel; `_check_atc` checks the carousel has turned and tools stand in it at that frame.
+- B9 row 20: fixed the cards – the liquid checks' number is in the tester's results; `where` says they are stand-alone rigs.
+- B9 row 21: popup says "Done – sent back to House Planner" / "Started – progress is in 5 Scene & Render > …".
+- B9 row 22: fixed the cards for 117 (house: Live preview), 89 (rotary4: colours need Live preview), 104 (set-up: the test gantry has no spindle, step 2 empty); fixed the stop for 99 (each liquid check shows only its own rig, `_lab_only`).
+- B7 row 5: Save As on a hub project proposes its title in Documents; saved under a new name (the app's Save As), cameras and saved scenes "Tour ..." become "<name> – ...", the project stops being a hub project (`tour.make_own`, `TAG_OWN`; `is_tour` is False). Inside the hub nothing changes; never on open.
+- 0496's open point: the progress box hides while the backup question is on screen (20 s after it was shown).
+- Guide: Open it now, the backup wait, saving a learning project as your own.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Cycles CPU): new tests in `tests/test_tour.py` (own name, atc / toolpath, lab rigs, Open it now) and `tests/test_toolbox_forward.py` (popup) pass; contact sheet `tasks/img/0499-contact-sheet.jpg` (rows: stop 87, 91, 100; left before, right after; 2560 px renders, full-size files not committed). Stop 91's render looks the same before and after – the lines are viewport-only (not in renders); the change shows in the viewport.
 
-**Runs:**
+**Runs:** 3 full runs + 1 reuse. Run 1 red: tour-versions record and the compat field `fr_tour_own` (marked derived) forgotten; run 2 red once: the render-stop test's 3 s limit read 3.34 s on a busy runner (job 30 min instead of 11) – re-run of that job green; run 3 (merge + 0.2.361) green; main's fast-forward ran as reuse and published v0.2.361. Claim waited ~1.5 h behind 0487 and 0402.
 
 **Open points / follow-up tasks:**
+- Stop 100 (tilted plate): the staircase pattern ("zebra") of the thin liquid film at the last frame is still there – it is how the liquid sheet is drawn (`liquid.SHOW` cells), not the stop. Needs a liquid-lane task.
+- A project saved through Blender's own browser (not the app's Save As) is renamed in memory only after the fact – not done: only the app's Save As renames.
+- The "Learning hub stops" lines go with `is_tour` (no stops panel in an own project); the left panel's lesson box is unchanged.
+- The backup wait is the 20 s after the question appears; a slower answer lets the box back.
 
-**Owner's check:**
+**Owner's check:** Help > Make the Learning hub… > Make it > Open it now: OK / Problem show. Stop 93 (toolpath): Go shows the part without lines. Open the Lifting plan sample > File > Save As: it proposes "Lifting plan" in Documents; save it as "My lift": its cameras say "My lift – …" and renders go to `Exports/My lift/`.

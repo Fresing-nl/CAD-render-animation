@@ -1,6 +1,6 @@
 # 0476c – A zoom icon on the clicked row: shows the parts again and zooms to them
 
-**Who:** worker · **Status:** waits – after **0476b** has merged; then can start · **Branch:** `task/0476c-row-zoom`
+**Who:** worker · **Status:** waits – after **0476b** and **0481a** have merged (0481a changes `ui.py`'s `fold`); then can start · **Branch:** `task/0476c-row-zoom`
 **Started by:** lead, 4 Dec 2026 17:2x (study 0476; the owner's picks 17:20 – zoom by a button, never on a click) ·
 **Model:** Sonnet · effort Medium
 **Area:** the `ui_*.py` that draw the lists in `blender/part_rows.py`'s table (`ui.py`, `ui_motion.py`,

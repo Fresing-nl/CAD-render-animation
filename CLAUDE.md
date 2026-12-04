@@ -156,7 +156,7 @@ The owner's AI usage is limited; every chat works economically:
 ### Working efficiently with the automatic tests (owner's request, 6 Nov 2026)
 
 GitHub's minutes are free (public repository); the owner's *waiting time* and AI usage are not. Since task 0108
-a full run takes about 12 minutes alone (parallel jobs, task 0108; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
+a full run takes 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
 and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (since 1 Dec 2026 the organization `Fresing-nl` is on GitHub Team: 60, task 0470). With ≤ 6 tasks a full run took 30–35 min; with more,
 55–75 min, and its jobs waited ~10 min on average (up to 24) for a runner. That day: 31 green, 9 red, **14
 cancelled** runs. Every wasted full run costs every other task's waiting time. So:
@@ -306,6 +306,9 @@ fresing_render/            the Blender extension (Python package)
                            current, swells), the crest push (``chop_limit``), ``Drawn`` = height / slope / water speed
                            at a world point as drawn, Beaufort ↔ WMO sea state ↔ Hs + Tp, ``measure``; Calm / Rough /
                            From the wind stay the 28 rows of ``components``; the drawn sea: ``surroundings.spec_sea``),
+                           sea_types.py (task 0402: the 11 ocean types – North Sea … Severe North Sea storm – as
+                           values of the sea's controls, Simple 7 / More 18 (``CONTROLS``), ``spec_of`` = the Spec drawn,
+                           "(changed)", white caps calibrated on the Spec's own foam field, Sea presets ``.frsea``),
                            machining.py (milling: bit shapes, straight segments, Manifold booleans, tiles),
                            decal_geometry.py (where a decal lies: flat or wrapped round a cylinder),
                            decal_art.py (text, CE mark, warning signs, arrows, type plate drawn as masks),
@@ -450,6 +453,10 @@ fresing_render/            the Blender extension (Python package)
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
+    sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
+                           Custom = the older ``sea_state``, drawn as before), a type switch rebuilds only the sea's own
+                           objects (``surroundings._sea_only`` / ``_rebuild_sea``); the rows in Background & surroundings,
+                           the fold More, Sea presets (Locations kind ``sea_presets``)
     queue.py               render queue: background Blender runs queue_runner.py; a job's paint scheme is set only in
                            the background copy (task 0074, ops_queue_schemes.py: 7 Render queue > Every paint scheme)
     project_lock.py        "in use by" lock for shared projects
@@ -935,8 +942,11 @@ cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --
 `.github/workflows/tests.yml` runs at every push (any branch) and pull request – except a push that
 changes only the task list (`TASKS.md`, `tasks/`): that starts no run, and `ci_status.py` says so –, on GitHub's
 free runners (4 cores, no graphics card). A newer push to the same branch cancels the older
-run; runs on `main` always finish. Since task 0036 the tests run as parallel jobs: a full run takes about
-12 minutes when it runs alone (task 0108, 13 Nov 2026: 12.4 min, run 43476950544; before it 15–20 min, the demo project's clash check alone 13 min; task 0063: 8.8–11.9;
+run; runs on `main` always finish. Since task 0036 the tests run as parallel jobs: a full run takes 25–34
+minutes when it runs alone (task 0487, 4 Dec 2026, runs 47334448838 / 47338739326 / 47349269623 / 47361630445: 25.3 / 34.4 / 37.8 / 33.6 – each
+run is as long as its slowest job, and the same job takes ~1.4 x longer on an AMD EPYC 7763 runner than on an Intel Xeon
+6975P (PC check 33 vs 23.5 min, ±0.5 min per kind of machine; every test file of a slow job ~1.8 x slower at once): the
+swings are the runner, not a test. The PC check names its processor in its log. Task 0108, 13 Nov 2026: 12.4 min, run 43476950544; before it 15–20 min, the demo project's clash check alone 13 min; task 0063: 8.8–11.9;
 task 0036: median 12.8; before that 24–50; 28 Nov 2026 with ~5 tasks at once: 30–75 min). Task 0383: a full run starts
 at most 20 test jobs at once (task 0386: 10 pytest + 1 demo + 8 real-app + the build; then 2 Windows), so two full runs fit the
 organization's GitHub Team limit of 60 jobs at a time (Pro 40, Free 20); every matrix starts with its slowest group
@@ -1019,7 +1029,7 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 | Job | What it does | Time (run 42261621440) |
 | --- | --- | --- |
 | Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); `MIN_CHECKS` names every real-app test, `MIN_LINES_FULL` ≥ the PC check's Full lines; every test in exactly one group; `TASKS.md` tables parse; picks the mode and the groups | 0.1 min |
-| Linux - test suite 1 … 10 | pytest, the `tests/test_*.py` files split in 10 groups (`PYTEST_GROUPS`, task 0108; 8 since task 0383, 10 since 0386 – with 8 group 3 hit the 40-min job limit twice) balanced by `tools/ci_times.json` – the slowest of each file's last 3 recorded runs (`tools/ci_groups.py`, a new file joins by itself); one group also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | 16–30 min with 9 groups (28 Nov, run 46173220142), 18–38 with 8, ~23 planned with 10; `test_air.py`'s queued render varies most |
+| Linux - test suite 1 … 10 | pytest, the `tests/test_*.py` files split in 10 groups (`PYTEST_GROUPS`, task 0108; 8 since task 0383, 10 since 0386 – with 8 group 3 hit the 40-min job limit twice) balanced by `tools/ci_times.json` – the slowest of each file's last 3 recorded runs (`tools/ci_groups.py`, a new file joins by itself); one group also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | 16–30 min with 9 groups (28 Nov, run 46173220142), 18–38 with 8, ~23 planned with 10; 4 Dec (task 0487): 16–33 with 10 (median 21, run 47361630445), 16–28 with 12 (run 47368326927) – 12 kept out: the run's slowest job stayed the PC check (33 min on an EPYC 7763), +34 job-minutes per run, and a work-in-progress run of 22 jobs queued up to 38 min; times recorded 4 Dec from 3 green full runs; `test_air.py`'s queued render varies most |
 | Linux - test suite demo 1 | task 0145: the files that open the made demo project (they import `tests/demo_made.py`: `test_demo_project*.py`; task 0247: one group) run in `DEMO_GROUPS` groups of their own (`tools/ci_groups.py`). Each demo job first makes the demo (`python tests/demo_made.py <dir>`, ~1.5 min) and sets `FRESING_DEMO_MADE` (task 0383: the separate make job and its artifact were one more job for one group). On a chat machine the first demo file of a pytest session makes it, the others reuse it. A new demo check: a `test_demo_project_<topic>.py` with `from demo_made import made`, not a longer file | ~4 min (make ~1.5 + checks; the cable-lay demo took 3.7 + 4 x 6–10) |
 | Linux - real app pccheck / pccheck-b / tour / tour-b / ui / scenes / motion / machines (task 0386: 8 groups; paths-heavy's PC check Heavy is in pccheck, its other tests in ui, callouts in machines) | `tools/ci_real_app.py --group <name>`, groups in `GROUPS` next to `MIN_CHECKS`: pccheck + pccheck-b = the PC check (Full, from the installed launcher, judged by `tools/ci_check_pccheck.py`) in two halves – `pccheck2` runs `video.labels`, `queue.time_test`, `render.eevee` and `queue.eevee` (+ `import.crane` they need; task 0108), `pccheck` all other Full lines (`tools/ci_pccheck_lines.py`; the precheck fails when they stop adding up to every Full line); machines = milling, cylinder, linkage, waycover, gcode, tourui, doublearm (`ui_test_doublearm.py`, task 0064) … and `paths_test_blender.py` (task 0108); callouts = `ui_test_callouts.py` (its queued video takes 5–10 min, so alone); paths-heavy = the PC check Heavy (scaled down, task 0033); tour + tour-b = the automatic test tour in two halves, every other stop each, both make the tour projects first (`tools/ci_pccheck_lines.py tour1` / `tour2`, task 0108; mode Tour,
 task 0059; its own group since task 0060); the other groups' tests: `GROUPS` in `tools/ci_real_app.py` (`python tools/ci_groups.py` prints every group; task 0108 moved ui2 + faces to motion, rulesets + decals to scenes, paths to machines); Blender 5.2.3 under xvfb, each group installs the extension itself; each test must report at least its number of checks (`MIN_CHECKS`) | pccheck 11–12.4, callouts 5.7–13.8 (with paths), ui 6.5–9.7, scenes 8.2, motion 7.5–9.6 min |

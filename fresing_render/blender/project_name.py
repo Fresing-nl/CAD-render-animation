@@ -244,6 +244,10 @@ class FRESING_OT_save_as(bpy.types.Operator):
             return _invoke_browser(proposed_path(context.scene))
         self.name = save_as_proposal()
         self.folder = os.path.dirname(bpy.data.filepath)
+        from . import tour
+        own_name, own_folder = tour.save_as_defaults(context.scene)       # task 0499: a Learning hub project: its
+        if own_name:                                                    # title, in Documents (not "Test tour … files")
+            self.name, self.folder = core.next_free_in(own_folder, own_name), own_folder
         _SHOWN["folder"] = None
         return context.window_manager.invoke_props_dialog(self, width=460, title="Save as a new project",
                                                           confirm_text="Save")
@@ -278,6 +282,9 @@ class FRESING_OT_save_as(bpy.types.Operator):
         if os.path.exists(path):         # never over another file without a question: Blender's browser asks
             self.report({"WARNING"}, f"{os.path.basename(path)} is there already: pick a name in the file browser")
             return _invoke_browser(path)
+        from . import tour
+        if tour.is_tour(context.scene):
+            tour.make_own(context.scene, os.path.splitext(os.path.basename(path))[0])   # task 0499: his names now
         try:
             bpy.ops.wm.save_as_mainfile("EXEC_DEFAULT", filepath=path)
         except RuntimeError as exc:

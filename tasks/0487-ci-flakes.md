@@ -1,6 +1,6 @@
 # 0487 – CI flakes: the weldment / decals fast update, the render-stop timing, the material picker's "Mine" picture
 
-**Who:** worker · **Status:** running (4 Dec; the lead lifted the wait on 0385 – none of its files are this task's; 0345 has merged) · **Branch:**
+**Who:** worker · **Status:** done (4 Dec 2026, 0.2.359)
 `task/0487-ci-flakes`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "the CI flakes task now"; three flakes seen in a dozen tasks' runs) · **Model:** Opus · effort Medium
 **Area:** `tests/test_update_reuse.py`, `tools/ui_test_material_picker.py`, `tools/ui_test_render_stop.py` (after 0467
@@ -62,12 +62,12 @@ keep coming back:
 
 ## Done when
 
-- [ ] Each flake: cause named; fixed in the test or the app, or reported with numbers if the fix belongs to a busy file
-- [ ] 50 × green locally per case; **one `[full run]`** green; version claim (`--no-version` if only tests and tools
+- [x] Each flake: cause named; fixed in the test or the app, or reported with numbers if the fix belongs to a busy file
+- [x] 50 × green locally per case; **one `[full run]`** green; version claim (`--no-version` if only tests and tools
       changed); merged (CLAUDE.md section 2); report with the runs
-- [ ] Point 5: times recorded from 3 green full runs (run ids); the swings' cause named; 10 vs 12 pytest groups measured
+- [x] Point 5: times recorded from 3 green full runs (run ids); the swings' cause named; 10 vs 12 pytest groups measured
       and the choice written with the numbers; CLAUDE.md section 5's CI lines match
-- [ ] TASKS.md: this row done; the "moving the user-test driver to `tools/`" task named as next in the lane
+- [x] TASKS.md: this row done; the "moving the user-test driver to `tools/`" task named as next in the lane
 
 **Running beside it now (lead 3 Dec 23:4x – one owner per file; replaces any older block in this file; check
 `git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
@@ -101,14 +101,66 @@ keep coming back:
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 4 Dec 2026 (branch `task/0487-ci-flakes`).
 
 **What changed:**
+- **Flake 1 (`test_update_reuse[weldment]` / `[decals]`, "4 vs 2") – an app fault, fixed in `blender/decals.py`.** In the
+  GitHub logs it is always the decal object's triangle count, either way round (weldment full 4 / fast 2; decals full
+  2 / fast 4). `decals._mesh_arrays` kept a part's triangles 5 s, keyed by the mesh's **memory address** + counts. Both
+  models have several boxes with the same counts (24 points, 12 triangles: FIN, GUSSET, EXTENSION PLATE; PANEL, BOX),
+  and BOX changes size in revision B: a model update frees the old mesh, the new one often lands at the same address,
+  and within 5 s the decal was cut to the old box. A user can hit it too (a decal on a changed part after an update).
+  Now keyed by `session_uid` and checked against the points and corners as they are; `_WRAPS` by `session_uid` (it was
+  keyed by the mesh's name). New `tests/test_decals_cache_0487.py`: 2 of its 3 tests fail on the old code.
+- **Flake 2 (`renderstop` control, 3.3–3.9 s) – the runner, not the app.** Timed the render stats in the child: at Final
+  on a CPU runner ONE Cycles sample takes ~3 s (2.6–3.4 s measured, here and on GitHub), and Blender stops at the end
+  of the sample in progress: the Esc arrives at once, the sample ends 0.3–1.8 s later, the job ends 0.13–0.4 s after
+  that. The check now passes when the stop is within 3 s **or** no new sample began after the event and Blender ended
+  the job within 1 s of the sample in progress (`stop_split`); every line names the runner's sample time, the sample's
+  end and Blender's own stop. An event that comes late (a second sample after it) still fails. The failing logs were
+  always the first case (the control's Esc) – the longest sample of the session.
+- **Flake 3 (picker "Mine" picture empty) – an app race, reported (not my file).** `material_picker._watch_jobs` puts
+  the picture on the entries in `_S["own"]` when the job ends; a folder read started in a helper thread *before*
+  `picture.png` existed is taken afterwards (`_take_own`) and replaces the entry without its picture. A user sees a plain
+  swatch until the picker reads the folders again (`OWN_TTL` 30 s). 0451's failure: entry ('Mine', '') 6.4 s after
+  Save. The test now waits for the picker's own entry as the window's draw asks it (`own_entries` + `find`), at most
+  OWN_TTL + 15 s. Fix for the picker's lane (0287 / 0360): in `_take_own`, keep a picture a finished job set (or set
+  `e.picture` when `picture.png` is there) for entries whose read found none.
+- **Point 5:** `tools/ci_times.json` recorded from 3 green full runs of 4 Dec (47334448838, 47338739326, 47349269623):
+  81 test files had no time, now 1 (this task's new test). `PYTEST_GROUPS` stays 10. CLAUDE.md section 5's run-time
+  lines rewritten with the numbers below.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Blender 5.2.3 / bpy; the test models of `tests/data/`):
+- 50 x in a row, all green: the two update cases (`-k "weldment or decals"`), `ui_test_render_stop.py` (13 of 250 stops
+  took 3.0–4.3 s with two loops on the machine – each the sample in progress, failed before), `ui_test_material_picker.py`
+  (29/29 each, picture listed 7.6–15.8 s after Save). `test_decals.py`, `test_decals_core.py`, `test_ci_tools.py` green.
+- **Why the runs swing (5b):** queue waits ~0 in all 6 runs looked at (3 Dec 47205398503 / 47211979051 / 47216254896,
+  4 Dec 47334448838 / 47338739326 / 47349269623); the job's own time swings. In suite 7, 36.5 vs 22.9 min, every big
+  file was slower at once (median 1.84 x: `test_video_labels.py` 424 vs 220 s, `test_idprops.py` 294 vs 157 s). The PC
+  check names its processor: over 18 green full runs of 3–4 Dec, `pccheck` took 23.0–24.4 min on Intel Xeon 6975P (13
+  runs) and 32.9–33.3 on AMD EPYC 7763 (3); `pccheck-b` 15.4–16.2 on the Xeon, 21.5–21.9 on the EPYC 7763, 17.9–21.5 on
+  EPYC 9V74, 14.8 on 9V45. Each kind of machine is steady to ±0.5 min: **the swings are which runner GitHub gives a
+  job**; no single file varies by itself.
+- **10 vs 12 groups (5c):** 10 = run 47361630445 (green, 33.6 min, pytest jobs 16.4–32.7, median 21.3; 399 job-min);
+  12 = run 47368326927 (pytest jobs 15.9–27.9, median 19.5; 433 job-min; its 22-jobs-at-once check red as expected). The
+  pytest max fell 4.8 min, but the run's slowest job did not (PC check 33.1 min on an EPYC 7763 vs 32.7), every run
+  pays +34 job-minutes, and as a work-in-progress run it waited up to 38 min for runners (61 min end to end). Two full
+  runs would fit: 22 + 22 + the claim's reserve 16 = 60 (no `ci_precheck.share` change needed). **Kept 10.** No
+  real-app group was slowest in all three of the brief's runs (suite 7 / suite 3 / pccheck): nothing to move.
+- **Aim ≤ 25 min:** reached only when no long job draws an EPYC 7763 (47334448838: 25.3 min). The floor is the PC check
+  (23.5 min on the Xeon) – shortening it is its lane's work.
 
-**Runs:**
+**Runs:** `[full run]` 47361630445 green (33.6 min, first try); trial 47368326927 (commit 944b461e, 12 groups, timing only) – red on purpose: its only failing test was `test_ci_tools.py`'s `test_matrices_start_with_the_slowest_and_one_full_run_takes_at_most_20_jobs_at_once` (22 jobs at once > 20 with 12 groups); no flake, gone with the return to 10 groups in 798bedf5; a second `[full run]` on the final code (10 groups) after it, at the owner's request; merge: claim 0.2.359 at 19:49 (the claim came free from 0497 before 0385 claimed; the owner's later message said to claim once free), main merged once – it brought core shared files, so run 47401933677 ran full: green, 33.5 min, 412 job-minutes on 30 jobs; main fast-forwarded to 52e49739, claim given back. 0493's drum test did not fail in any of these runs. Runs in all: 5 (full, the 12-group trial, docs, the merge's full run, plus the lane runs while building).
+
+**Subagents:** none (the work was mostly measuring).
 
 **Open points / follow-up tasks:**
+- Picker lane (0287 / 0360): the `_take_own` race above (a plain swatch up to 30 s after Save as my material…).
+- The PC check (`pccheck` group) sets a full run's floor at ~23.5 min and is the slowest job whenever it draws an EPYC
+  7763: splitting it a third way would bring a full run nearer 25 min.
+- `tests/test_ci_tools.py`'s "a full run starts at most 20 jobs at once" still holds the 40-slot rule; with 60 slots the
+  room is (60 − 16) / 2 = 22 – say so if a task ever wants 12 groups.
+- 0493's drum test (`test_drum_side_0409_independent`) did not fail in my runs.
 
-**Owner's check:**
+**Owner's check:** nothing to do on the PC – these are test-machine fixes (a decal on a part whose shape changed in a
+model update is now cut to the new shape).
