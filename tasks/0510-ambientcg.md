@@ -1,46 +1,47 @@
-# 0510 – Asset libraries 5: ambientCG inside the picker – after their written OK
+# 0510 – Asset libraries 5: ambientCG inside the picker – gentle on a one-person server
 
-**Who:** worker · **Status:** waits – after **0509** has merged **and** the owner has ambientCG's written answer (paste it
-into this brief's "Their answer" before the start) · **Branch:** `task/0510-ambientcg`
-**Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick ambientcg – "after their written OK") · **Model:** Sonnet
-· effort Medium
+**Who:** worker · **Status:** waits – after **0509** has merged · **Branch:** `task/0510-ambientcg`
+**Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick ambientcg; owner 21:1x: no permission mail needed – a
+heads-up mail when the app goes public) · **Model:** Sonnet · effort Medium
 **Area:** new `core/ambientcg.py`, new `blender/lib_ambientcg.py` (0508's source hook), `__init__.py` (one line),
 `docs/COMPANY-USE.md` (a network row), guide; tests with recorded answers.
 **Not:** 0509's files (copy its shape; a shared helper only if both need it – then say so).
 
-## Why it waits
+## What ambientCG says (read by the owner and the lead 4 Dec 2026)
 
-All ambientCG assets are CC0, but ambientCG publishes **no API terms** (rate limits, User-Agent, caching) – the study
-(23 Nov) and the lead (29 Nov, 4 Dec: `docs.ambientcg.com/api/v3/` lists the endpoints only) found none. The owner sends
-the e-mail below and pastes their answer here.
-
-**E-mail for the owner to send** (contact on ambientcg.com):
-> Subject: Fresing Render – using the ambientCG API in a free Blender app
->
-> Hello, I make Fresing Render, a free, open-source (GPL) Blender app for rendering machines from CAD files
-> (github.com/Fresing-nl/CAD-render-animation). We would like to show ambientCG materials and HDRIs in the app's
-> picker, with "ambientCG" named on every item, and download them on the user's click through API v3.
-> 1. Is that fine for a free app that companies also use?
-> 2. Any conditions – User-Agent, rate limits, caching of the asset list and previews, a credit line?
-> 3. May the app keep a downloaded asset in the user's own library folder for offline use?
-> Thank you – Sebastian, Fresing
-
-**Their answer:** _(owner pastes it here)_
+- **License** (`docs.ambientcg.com/license/`): every asset is CC0 1.0 – copy, change, share, also commercially, raw
+  files inside a project, no permission needed. Credit not required, appreciated; their suggested line: "Created using
+  <asset name> from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License." Short links
+  `https://ambientcg.com/a/<id>`.
+- **API** (`docs.ambientcg.com/api/`, v3 = `https://ambientCG.com/api/v3/<endpoint>`, GET only: `/assets`,
+  `/categories`, `/collections`, `/rss`, `/user`): no API terms; a Patreon supporter's own token goes in an
+  `Authorization: Bearer <token>` header, and third-party apps are invited to support that.
+- **Their warning:** the site is run and filled by **one person**, built for hobbyists and educators; the API may be
+  less reliable or stable than an "enterprise-level" application needs. **So this task is built gently** (below).
+- The owner sends ambientCG a short heads-up **when the app goes public** (owner's "before the public release" list,
+  with the Blendkit mail) – nothing here waits for it.
 
 ## Do
 
-1. Like 0509: API v3 (`https://ambientCG.com/api/v3/assets` …), whatever their answer asks (User-Agent, limits,
-   caching), the asset list fetched whole and filtered on the PC, pictures lazily, files on Use / Keep; Materials (their
-   maps on the pack's tri-planar mapping) and 360° photos; `fr_lib` source `ambientcg`, licence CC0; "from ambientCG"
-   on the item (+ their suggested credit line in the guide if they ask for it).
-2. COMPANY-USE row, tests (recorded answers, User-Agent, no search words sent, company switch), PC-check line, guide,
-   function entries.
+1. Like 0509, and **gentle on their server:** the asset list fetched whole **at most once a day** and kept on the PC,
+   filtered on the PC (no search words sent); pictures only for visible tiles, cached for good; files only on Use /
+   Keep, never prefetched; one request at a time; time-outs and a back-off after a failure (no retry storm); our
+   User-Agent `FresingRender/<version> (asset library)` on every request. **Down or slow:** one plain line ("ambientCG
+   cannot be reached right now – what is on this PC still works"), the source's "On this PC" items stay usable; never a
+   hang, never an error box.
+2. Materials (their maps on the pack's box- / tri-planar mapping at real size – STEP parts have no UVs) and 360° photos;
+   `fr_lib` source `ambientcg`, licence CC0, the short link as `source_url`; "from ambientCG" on the picked item; their
+   credit line offered in the guide (optional for the user).
+3. **Not now:** the Patreon token field (later, if users ask – a line in the report).
+4. COMPANY-USE row (`ambientcg.com`, when, the User-Agent, how to switch it off); tests without the network (recorded
+   answers, the User-Agent, no search words sent, once-a-day list, a down server gives the plain line, the company
+   switch); PC-check line (offline-safe); guide; function entries.
 
 ## Done when
 
-- [ ] ambientCG's materials and photos in the picker; their conditions met and quoted in the report
-- [ ] tests; **one `[full run]`** green; merged; released; "Owner's check" line (a floor material from ambientCG on a
-      hall floor); TASKS.md row done
+- [ ] ambientCG's materials and photos in the picker; a down server costs nothing but one line
+- [ ] tests; **one `[full run]`** green; merged; released; report with an **"Owner's check"** line (a floor material
+      from ambientCG on a hall floor); TASKS.md row done
 
 **Running beside it now (lead 4 Dec 21:0x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
