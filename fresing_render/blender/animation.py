@@ -653,6 +653,37 @@ def edited_keys(scene) -> dict:
     return {k: v for k, v in _built_curves(scene).items() if k in old and _print_of(_keys_of(v[1])) != old[k]}
 
 
+def refresh_prints(scene, skip=()) -> None:
+    """A re-bake (task 0493: the sea / vessel motion changed) wrote new keys on curves Build keyed: take them as the
+    built keys, so the next Build does not read them as the user's own change (0422's rule). Curves in ``skip`` (the
+    user's edits found before the re-bake) keep their old print: Build still names them."""
+    old = _read_print(scene)
+    if not old or not has_keys(scene):
+        return
+    try:
+        per_key = json.loads(scene.get(KEY_PRINTS) or "{}")
+    except (TypeError, ValueError):
+        per_key = {}
+    changed = False
+    for k, (_i, fc) in _built_curves(scene).items():
+        if k not in old or k in skip:
+            continue
+        keys = _keys_of(fc)
+        p = _print_of(keys)
+        if p == old[k]:
+            continue
+        old[k] = p
+        if keys["n"] <= KEY_PRINT_MAX:
+            per_key[k] = _prints_text(_key_prints(keys))
+        else:
+            per_key.pop(k, None)
+        changed = True
+    if changed:
+        scene[PRINT] = json.dumps(old)
+        scene[KEY_PRINTS] = json.dumps(per_key)
+        _EDITED_NOW.clear()
+
+
 _EDITED_NOW: dict = {}             # (scene, animation) -> (time, answer): the panel asks at every redraw
 
 
@@ -1354,6 +1385,8 @@ def bake(scene, anim) -> dict:
 
 def _bake(scene, anim) -> dict:
     s = scene.fresing
+    from . import people
+    people.keep_moved(scene)             # a built person moved by hand keeps the move (0455 row 12, task 0362)
     # Build reads everything at the animation's first frame, whatever frame is shown (task 0138): let go and the
     # clock (vessel motion, a seabed that sails) follow the frame even after Clear keys. Build ends there anyway.
     if scene.frame_current != 1 or scene.frame_subframe:

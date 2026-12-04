@@ -1,7 +1,6 @@
 # 0487 – CI flakes: the weldment / decals fast update, the render-stop timing, the material picker's "Mine" picture
 
-**Who:** worker · **Status:** waits – **after 0385 has merged** (same Quality & delivery lane) and **after 0345 has
-merged** (it changes `decals.py` and the model update the first flake tests); then can start · **Branch:**
+**Who:** worker · **Status:** running (4 Dec; the lead lifted the wait on 0385 – none of its files are this task's; 0345 has merged) · **Branch:**
 `task/0487-ci-flakes`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "the CI flakes task now"; three flakes seen in a dozen tasks' runs) · **Model:** Opus · effort Medium
 **Area:** `tests/test_update_reuse.py`, `tools/ui_test_material_picker.py`, `tools/ui_test_render_stop.py` (after 0467

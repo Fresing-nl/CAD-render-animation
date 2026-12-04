@@ -966,9 +966,190 @@ def _update(scene) -> None:
         pass
 
 
+# ---------------------------------------------------------------------------
+# the CAD pose of the touched chains only (task 0488)
+# ---------------------------------------------------------------------------
+#
+# A joint's place depends only on the parts it touches (its moving parts, the part it sits on, the clicked part) and
+# on what carries them: their parent chains (Blender's parents and the CAD parents). When nothing on those chains is
+# out of its CAD place – every joint on them at 0 and leading itself, no free move, no mechanism link, no cylinder,
+# no constraint below a model's top, no keys – the model already stands in its CAD pose there: nothing is changed,
+# nothing is updated, and places are worked out from the chains (``_place``). Otherwise the whole model goes into its
+# CAD pose the old way (study 0468 row 6: 12 s at 100k parts, 0.4 s this way).
+
+BASES_OK = "fr_bases_ok"  # on a scene: ``build.ensure_bases`` ran (every model object has its CAD matrices; an import
+#                           stores them itself), so a new joint does not walk every object again
+_CHAIN = [0]            # > 0 while a chain pose is in force: places come from the parent chains, no scene update
+CHAIN_STATS: list = []  # the last chain poses: {"chain": n objects, "fast": bool, "why": reason} (tests, PC check)
+
+
+def chain_objects(objs) -> dict:
+    """{name: object} of ``objs`` and everything that carries them: Blender's parents and the CAD parents (a part a
+    joint moves keeps its CAD parent; when the joint lets it go, it goes back there)."""
+    on: dict = {}
+    todo = [ob for ob in objs if ob is not None]
+    while todo:
+        x = todo.pop()
+        try:
+            name = x.name
+        except ReferenceError:
+            continue
+        if name in on:
+            continue
+        on[name] = x
+        if x.parent is not None:
+            todo.append(x.parent)
+        cad = x.get(build.PROP_CAD_PARENT)
+        if isinstance(cad, bpy.types.Object):
+            todo.append(cad)
+    return on
+
+
+_TRANSFORM = ("location", "rotation_euler", "rotation_quaternion", "rotation_axis_angle", "scale", "delta_location",
+              "delta_rotation_euler", "delta_rotation_quaternion", "delta_scale")
+
+
+def _moves_by_itself(ob) -> bool:
+    """True when keys or drivers set ``ob``'s place (a joint's own motion driver is not counted here)."""
+    ad = ob.animation_data
+    if ad is None:
+        return False
+    if ad.action is not None:
+        return True
+    return any(fc.data_path in _TRANSFORM for fc in ad.drivers)
+
+
+def chain_reason(scene, on: dict) -> str:
+    """'' when the chains ``on`` (``chain_objects``) already stand in their CAD pose and their places can be worked out
+    from the parent chains; else why the whole model has to go into its CAD pose."""
+    s = scene.fresing
+    if s.anim_baked:
+        return "a built animation"
+    for a in s.animations:
+        for b in a.blocks:
+            if getattr(b, "seq_preview", 0.0) != 0.0:
+                return "an assembly sequence preview"
+    for x in on.values():
+        kind = x.get(build.PROP_KIND)
+        if kind == "joint":
+            j = find(scene, x.get("fr_joint", ""))
+            if j is None or j.motion is None or j.motion.name != x.name:
+                return f"'{x.name}' belongs to no joint"
+            if j.follows:
+                return f"'{j.name}' follows another joint"
+            if abs(get_value(j)) > 1e-9:
+                return f"'{j.name}' is not at 0"
+            if any(fc.data_path not in (f'["{VALUE}"]', "rotation_euler", "location") for fc in
+                   (x.animation_data.drivers if x.animation_data is not None else ())):
+                return f"'{j.name}' has other drivers"
+            if x.animation_data is not None and x.animation_data.action is not None:
+                return f"'{j.name}' has keys"
+        elif kind in build.JOINT_KINDS and kind != "joint_frame":
+            return f"'{x.name}' is part of a cylinder or a mechanism"
+        elif _moves_by_itself(x):
+            return f"'{x.name}' has keys or drivers"
+        if x.parent is not None and x.parent_type != "OBJECT":
+            return f"'{x.name}' hangs on a bone or a vertex"
+        if any(c.enabled for c in x.constraints):
+            if x.parent is not None:
+                return f"'{x.name}' has a constraint"
+            if x.hide_viewport:
+                return f"'{x.name}' is hidden and has a constraint"
+        if kind in build.MODEL_KINDS and not x.get(build.PROP_ROOT):
+            if not _same(x.matrix_basis, build.rest_basis(x)):
+                return f"'{x.name}' was moved by hand"
+    for m in s.mechanisms:
+        for ln in m.links:
+            if ln.empty is not None and ln.empty.name in on:
+                return f"mechanism '{m.name}'"
+    return ""
+
+
+def chained() -> bool:
+    """True inside a chain pose: nothing was updated, read places with ``_place``."""
+    return _CHAIN[0] > 0
+
+
+def chain_world(ob) -> Matrix:
+    """``ob``'s world place in the CAD pose of its chain, worked out from its parent chain (no scene update needed).
+    A joint's motion sits on its frame (value 0); a model's top takes its evaluated place (vessel motion's Child Of on
+    a model root, task 0085) when a constraint moves it, else its own matrix."""
+    xs = []
+    x = ob
+    while x.parent is not None:
+        xs.append(x)
+        x = x.parent
+    if any(c.enabled for c in x.constraints):
+        M = x.matrix_world.copy()
+    else:
+        M = x.matrix_basis.copy()
+    for y in reversed(xs):
+        M = M @ y.matrix_parent_inverse
+        if not _is_motion(y):
+            M = M @ y.matrix_basis
+    return M
+
+
+def _place(scene, ob) -> Matrix:
+    """World place of ``ob`` in the CAD pose in force. In a chain pose nothing on the chains changed since the last
+    update, so it is Blender's own (``logic.world``: also for a part disabled in viewports) – the same numbers the axis
+    was picked with; else ``world_of``."""
+    if chained():
+        from . import logic
+        return logic.world(ob)
+    return world_of(scene, ob)
+
+
+def _evaluated(objs) -> str:
+    """'' when Blender's places of ``objs`` are those their chains give now (the scene was updated since the last
+    change); else why not – then the old way updates it."""
+    from . import logic
+    for ob in objs:
+        if ob is None:
+            continue
+        a, b = logic.world(ob), chain_world(ob)
+        tol = 1e-5 * (1.0 + a.translation.length)
+        if any(abs(a[r][c] - b[r][c]) > (tol if c == 3 else 1e-5) for r in range(3) for c in range(4)):
+            return f"'{ob.name}' was not updated yet"
+    return ""
+
+
+def _settle(ob, world: Matrix) -> None:
+    """In a chain pose: ``ob`` (a joint empty just made or moved) answers ``matrix_world`` with its new place at once,
+    as after a scene update (its own numbers are already set; Blender works the rest out at its next update)."""
+    if not chained():
+        return
+    basis = ob.matrix_basis.copy()
+    ob.matrix_world = world             # the runtime place (also sets the numbers from a parent that may be stale …)
+    ob.matrix_basis = basis             # … which are put back exactly
+
+
 @contextlib.contextmanager
-def cad_pose(scene):
-    """Temporarily put the model in its CAD pose; restore joint values and free moves after."""
+def cad_pose(scene, objs=None):
+    """Temporarily put the model in its CAD pose; restore joint values and free moves after.
+
+    ``objs`` (task 0488): the parts an edit touches (members, base, clicked part, the joint's motion). When their
+    chains already stand in the CAD pose, nothing is changed or updated and ``chained()`` is True inside: read places
+    with ``_place``. Otherwise (or with no ``objs``) the whole model goes into its CAD pose."""
+    if objs is not None and not in_batch(scene):
+        on = chain_objects(objs)
+        why = chain_reason(scene, on) or _evaluated(objs)
+        CHAIN_STATS.append({"chain": len(on), "fast": not why, "why": why})
+        del CHAIN_STATS[:-20]
+        if not why:
+            _CHAIN[0] += 1
+            try:
+                yield
+            finally:
+                _CHAIN[0] -= 1
+            return
+    with _whole_cad_pose(scene):
+        yield
+
+
+@contextlib.contextmanager
+def _whole_cad_pose(scene):
+    """The whole model in its CAD pose: every joint at 0, no free move, every mechanism link on its CAD place."""
     from . import animation
     animation.clear_keys(scene)            # baked keys would fight the pose; rebuilt on demand
     values = {j.name: get_value(j) for j in scene.fresing.joints if not j.follows}
@@ -1134,9 +1315,15 @@ def driver_biased(j) -> bool:
     return any(m.type == "GENERATOR" and abs(m.coefficients[0] + BIAS) < 1e-9 for m in fc.modifiers)
 
 
-def _attach(ob, motion, motion_world: Matrix) -> None:
-    """Make ``ob`` move with ``motion`` (call in the CAD pose)."""
-    world = ob.matrix_world.copy()
+def _attach(ob, motion, motion_world: Matrix, world: Matrix | None = None) -> None:
+    """Make ``ob`` move with ``motion`` (call in the CAD pose). ``world``: ``ob``'s place in it (default: read now;
+    in a chain pose from its parent chain)."""
+    if world is None:
+        if chained():                   # Blender's place, read before a re-parent changes nothing of it
+            from . import logic
+            world = logic.world(ob)
+        else:
+            world = ob.matrix_world.copy()
     if not isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object):
         if ob.parent is None or ob.parent.get(build.PROP_KIND) in build.JOINT_KINDS:
             raise RuntimeError(f"{ob.name} has no CAD parent")
@@ -1244,7 +1431,9 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
     if not objs and base is None:
         raise RuntimeError("A joint that moves nothing needs something to sit on")
     s = scene.fresing
-    build.ensure_bases(scene)
+    if not scene.get(BASES_OK):                 # task 0488 (study 0468 row 5): a pass over every object, once
+        build.ensure_bases(scene)
+        scene[BASES_OK] = True
     label = objs[0].get(build.PROP_NAME, objs[0].name) if objs else (name or "Joint")
     name = unique_name(scene, name or f"{label} {'rotate' if kind == 'ROTATE' else 'slide'}")
     size = _model_size(scene) * 0.08
@@ -1257,13 +1446,14 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         local = ref_world.inverted() @ frame_world if ref is not None else frame_world.copy()
     else:
         local = _local_axis(ref_world, origin, direction)
-    with contextlib.nullcontext() if batch else cad_pose(scene):
+    touched = [*objs, base, ref if isinstance(ref, bpy.types.Object) else None]
+    with contextlib.nullcontext() if batch else cad_pose(scene, objs=touched):
         for ob in objs:                         # an object is moved directly by one joint only
             other = joint_of_object(scene, ob)
             if other is not None:
                 _remove_member(other, ob)
                 _detach(ob)                     # (in the CAD pose its world place does not change)
-        if not batch:
+        if not batch and not chained():
             _update(scene)
         frame = _new_empty(f"Joint {name}", "joint_frame", collection, size, "SINGLE_ARROW")
         motion = _new_empty(f"Joint {name} (motion)", "joint", collection, size * 0.4, "PLAIN_AXES")
@@ -1271,8 +1461,8 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
             _BATCH[scene.name].update((frame.name, motion.name))
         frame.parent = base
         frame.matrix_parent_inverse = Matrix.Identity(4)
-        world = _world_axis(world_of(scene, ref) if ref is not None else None, local)
-        base_world = world_of(scene, base) if base is not None else Matrix.Identity(4)
+        world = _world_axis(_place(scene, ref) if ref is not None else None, local)
+        base_world = _place(scene, base) if base is not None else Matrix.Identity(4)
         frame.matrix_basis = base_world.inverted() @ world
         motion.parent = frame
         motion.matrix_parent_inverse = Matrix.Identity(4)
@@ -1292,6 +1482,8 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         j.motion = motion
         frame["fr_joint"] = name
         motion["fr_joint"] = name
+        _settle(frame, world)
+        _settle(motion, world)
         for ob in objs:
             _attach(ob, motion, world)
             m = j.members.add()
@@ -1350,14 +1542,15 @@ def add_members(scene, j, objs) -> int:
             # would lose that move
             raise RuntimeError(f"'{ob.get(build.PROP_NAME, ob.name)}' already moves with this joint, through "
                                f"'{other.name}' on top of it")
-    with cad_pose(scene):
+    with cad_pose(scene, objs=[*objs, j.motion]):
         for ob in objs:
             other = joint_of_object(scene, ob)
             if other is not None:
                 _remove_member(other, ob)
                 _detach(ob)
-        _update(scene)
-        world = j.motion.matrix_world.copy()
+        if not chained():
+            _update(scene)
+        world = _place(scene, j.motion)
         for ob in objs:
             _attach(ob, j.motion, world)
             j.members.add().obj = ob
@@ -1371,8 +1564,9 @@ def _release(scene, below, objs) -> None:
         _detach(ob)
     if below is None or not objs:
         return
-    _update(scene)
-    world = below.motion.matrix_world.copy()
+    if not chained():
+        _update(scene)
+    world = _place(scene, below.motion)
     for ob in objs:
         _attach(ob, below.motion, world)
         below.members.add().obj = ob
@@ -1380,7 +1574,7 @@ def _release(scene, below, objs) -> None:
 
 def remove_members(scene, j, objs) -> int:
     objs = [ob for ob in objs if ob in members(j)]
-    with cad_pose(scene):
+    with cad_pose(scene, objs=[*objs, j.motion]):
         below = rides_on(scene, j)
         for ob in objs:
             _remove_member(j, ob)
@@ -1495,19 +1689,32 @@ def set_axis(scene, j, origin, direction, ref=None) -> None:
     """Move the joint axis (world space, current pose); the moving parts stay where they are."""
     ref = ref if ref is not None else j.frame.parent
     local = _local_axis(ref, origin, direction)
-    with cad_pose(scene):
-        worlds = {ob.name: ob.matrix_world.copy() for ob in members(j)}
-        above = [(r.frame, r.frame.matrix_world.copy()) for r in riders(scene, j)]
-        new_world = _world_axis(ref, local)
-        _set_world(j.frame, new_world)
+    above_js = riders(scene, j)
+    with cad_pose(scene, objs=[j.motion, ref, *members(j), *(r.frame for r in above_js)]):
+        worlds = {ob.name: _place(scene, ob) for ob in members(j)}
+        above = [(r.frame, _place(scene, r.frame)) for r in above_js]
+        new_world = _world_axis(_place(scene, ref) if ref is not None else None, local)
+        seat = j.frame.parent
+        seat_world = (_place(scene, seat) @ j.frame.matrix_parent_inverse if seat is not None
+                      else Matrix.Identity(4))
+        _set_world(j.frame, new_world, seat_world)
         for ob in members(j):
             ob.matrix_basis = new_world.inverted() @ worlds[ob.name]
             build.set_mat(ob, build.PROP_REST_BASIS, ob.matrix_basis)
         for frame, world in above:                  # joints riding on it stay where they are too
             frame.matrix_basis = new_world.inverted() @ world
+        fast = chained()
+        _settle(j.frame, new_world)
+        _settle(j.motion, new_world)
     from . import cylinders
-    _update(scene)
+    if not fast or _drives(scene):
+        _update(scene)
     cylinders.joint_changed(scene, j)              # a cylinder driving it: limits for the new direction
+
+
+def _drives(scene) -> bool:
+    """True when a cylinder drives a joint (its limits are worked out from the evaluated scene)."""
+    return any(c.mode == "DRIVE" for c in scene.fresing.cylinders)
 
 
 def swap_check(scene, j) -> str:
@@ -1536,13 +1743,14 @@ def swap(scene, j) -> None:
     if reason:
         raise RuntimeError(reason)
     below = rides_on(scene, j)
-    with cad_pose(scene):
+    above_js = riders(scene, j)
+    with cad_pose(scene, objs=[j.motion, below.motion, *members(j), *(r.frame for r in above_js)]):
         seat = below.frame.parent
-        seat_world = seat.matrix_world.copy() if seat is not None else Matrix.Identity(4)
-        wj = j.frame.matrix_world.copy()           # in the CAD pose a motion sits exactly on its frame
-        wb = below.frame.matrix_world.copy()
-        objs = [(ob, ob.matrix_world.copy()) for ob in members(j)]
-        above = [(r.frame, r.frame.matrix_world.copy()) for r in riders(scene, j)]
+        seat_world = _place(scene, seat) if seat is not None else Matrix.Identity(4)
+        wj = _place(scene, j.frame)                # in the CAD pose a motion sits exactly on its frame
+        wb = _place(scene, below.frame)
+        objs = [(ob, _place(scene, ob)) for ob in members(j)]
+        above = [(r.frame, _place(scene, r.frame)) for r in above_js]
         # j goes down onto the seat, the other joint onto j's motion
         j.frame.parent = seat
         j.frame.matrix_parent_inverse = Matrix.Identity(4)
@@ -1575,16 +1783,18 @@ def set_kind(scene, j, kind: str) -> None:
     """Switch between rotate and slide. Couplings of this joint (as follower or leader) start again
     from the usual ratio of the new combination: the old number meant something else."""
     old_kind = j.kind
-    with cad_pose(scene):
+    with cad_pose(scene, objs=[j.motion]):
         j.kind = kind
         _add_driver(j.motion, kind)
         j.motion.matrix_basis = Matrix.Identity(4)
+        fast = chained()
     if kind != "ROTATE":
         _set_raw(j, is_motor=False)
     set_value(j, 0.0, use_limits=False)
     apply_limits(j, _model_size(scene))
     from . import cylinders
-    _update(scene)
+    if not fast or _drives(scene):
+        _update(scene)
     cylinders.joint_changed(scene, j)
     if old_kind != kind:
         touched = ([j] if j.follows else []) + followers(scene, j)

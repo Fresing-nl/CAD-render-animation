@@ -164,7 +164,7 @@ def test_the_skid_hangs_follows_the_hook_sets_down_and_survives_build_and_reopen
     assert ro.rigging == pytest.approx(RG.rigging_mass(ld)) and ro.rigging > 0
     # Hook to here: the load comes along, rigid
     cog0, hook0 = BL.cog_world(ld), BL._hook_block_world(sc, c)
-    p = BL.above_load(sc, ld) + np.array([1.0, -1.0, 0.0])
+    p = BL.above_load(sc, ld, rigging=True) + np.array([1.0, -1.0, 0.0])   # task 0490: from where it rests
     assert BL.hook_to(sc, c, p, ld).ok
     _update()
     d = BL._hook_block_world(sc, c) - hook0
@@ -187,10 +187,16 @@ def test_the_skid_hangs_follows_the_hook_sets_down_and_survives_build_and_reopen
     ld.leg_length = 4.5
     assert RG.stale(sc, ld)
     ld.leg_length = 4.0
-    # Set down: stays where it is; the slings are hidden, the shackles stay
+    # Set down (task 0490): the hook lowers it onto the floor under it, then it stays there; the slings are hidden,
+    # the shackles stay
+    hung = BL.cog_world(ld)
+    assert RG.ground_gap(sc, ld)["gap"] > 0.5
+    words = RG.set_down(sc, ld)
+    _update()
+    assert "set down on the ground" in words and "went down" in words
+    assert abs(RG.ground_gap(sc, ld)["gap"]) <= RG.GROUND_TOL
     here = BL.cog_world(ld)
-    RG.set_down(sc, ld)
-    assert np.allclose(BL.cog_world(ld), here, atol=1e-6)
+    assert here[2] < hung[2] - 0.5 and np.allclose(here[:2], hung[:2], atol=0.05)
     assert BL.hook_to(sc, c, BL.above_load(sc, ld) + np.array([0, 0, 3.0]), ld).ok
     _update()
     assert np.allclose(BL.cog_world(ld), here, atol=1e-6)

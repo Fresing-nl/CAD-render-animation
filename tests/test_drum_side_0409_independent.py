@@ -426,7 +426,9 @@ def test_spiral_crosses_twice_per_turn_crest_d_valley_d_cos30():
     for k in (1, 2):
         h = S.ride_radius(path, k, phi) - S.ride_radius(path, k - 1, phi)
         assert abs(h.max() - D) < 1e-7, h.max()
-        assert abs(h.min() - D * COS30) < 1e-6, h.min()
+        # task 0489 (0486 F1): the layer keeps d in 3D from the turns below at the angles beside it too, which lifts
+        # the valley by up to 0.0014 d (0.03 mm here) – never lower than d cos 30
+        assert -1e-6 < h.min() - D * COS30 < 0.002 * D, h.min()
         # two crests per turn
         g = np.concatenate([h, h[:1]])
         peaks = np.sum((h > np.roll(h, 1)) & (h >= np.roll(h, -1)) & (h > D * 0.99))
@@ -482,15 +484,21 @@ def test_lebus_parallel_zones_lie_in_the_valleys(kw):
         assert not _in_zone(0.5 * (path.phi0[par] + path.phi1[par]), zones, slack=-1e-6).any()
         if k == 0:
             continue
-        assert np.abs(path.r0[par] - float(S.layer_radius(path, k))).max() < 1e-9
-        assert np.abs(path.r1[par] - float(S.layer_radius(path, k))).max() < 1e-9
+        # (task 0489, 0486 F1 / F2: next to a crossover zone of the layer below, a parallel run keeps d in 3D from that
+        # zone too, and it bridges down from the zone's crest instead of dropping at once, so just after a zone it lies
+        # a little higher – never lower; measured 0.0014 d, and 0.062 d on layer 4 after a narrow 20° zone)
+        for rr in (path.r0[par], path.r1[par]):
+            lift = rr - float(S.layer_radius(path, k))
+            assert lift.min() > -1e-7 and lift.max() < 0.1 * D, (lift.min(), lift.max() / D)
         # exactly in a valley: half a pitch from the turns of the layer below at that angle
         _, phib, ab, _ = layer_samples(path, k - 1, D / 8.0)
         for i in np.nonzero(par)[0]:
             ph = 0.5 * (path.phi0[i] + path.phi1[i])
             tr = turns_at(phib, ab, ph)
             x = np.abs(tr - path.a0[i]).min()
-            assert abs(x - pitch / 2) < 1e-6, (k, i, x / pitch)
+            # (task 0489: the layer below is read straight between samples d/8 apart, and in a zone its move now
+            # starts and stops evenly – a curve: within 1e-5 m beside a zone's edge)
+            assert abs(x - pitch / 2) < 1e-5, (k, i, x / pitch)
 
 
 @pytest.mark.parametrize("kw", LEBUS_CASES[:3], ids=["0", "1", "2"])

@@ -694,6 +694,12 @@ class FRESING_OT_blender_key(bpy.types.Operator):
 
     def execute(self, context):
         LAST_KEY[0] = self.key
+        ob = context.active_object
+        if (self.key == "Tab" and context.mode == "EDIT_CURVE" and ob is not None and ob.get("fr_person_path")
+                and not ON[0]):
+            # 0455 row 26 (task 0362): Tab leaves a person's Edit points, as its Done button does
+            bpy.ops.fresing.person_path_edit()
+            return {"FINISHED"}
         if ON[0]:                                # the Client view keeps its own, stricter message
             SWALLOWED[0] += 1
             self.report({"WARNING"}, MESSAGE)

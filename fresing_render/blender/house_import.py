@@ -44,7 +44,11 @@ def settings(scene):
 
 
 MARK = "fr_house_root"          # on the scene: the house's root object (task 0423: has_house at every redraw)
-_WALKED: dict = {}               # scene name -> bool, for a project that came without the mark (one walk, then kept)
+
+
+def _forget() -> None:
+    from . import panel_cache                      # task 0482: the walk's answer is kept per file state
+    panel_cache.drop()
 
 
 def has_house(scene) -> bool:
@@ -57,9 +61,8 @@ def has_house(scene) -> bool:
     if name:
         ob = bpy.data.objects.get(str(name))
         return ob is not None and ob.get(TAG) == "root" and ob.name in scene.objects
-    if scene.name not in _WALKED:
-        _WALKED[scene.name] = root(scene) is not None
-    return _WALKED[scene.name]
+    from . import panel_cache                      # task 0482: once per file state (a loaded file may be another one)
+    return panel_cache.house_walked(scene)
 
 
 def root(scene):
@@ -118,7 +121,7 @@ def remove(scene) -> int:
     datas = [ob.data for ob in obs if ob.data is not None]
     n = len(obs)
     scene.pop(MARK, None)
-    _WALKED.pop(scene.name, None)
+    _forget()
     if obs:
         bpy.data.batch_remove(obs)
     orphans = [d for d in datas if d.users == 0]
@@ -176,7 +179,7 @@ def import_scene(scene, path: str, folder: str | None = None) -> dict:
         r[TAG] = "root"
         col.objects.link(r)
         scene[MARK] = r.name
-        _WALKED.pop(scene.name, None)
+        _forget()
         for ob in top:
             mw = ob.matrix_world.copy()
             ob.parent = r

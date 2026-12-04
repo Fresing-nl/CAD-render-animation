@@ -282,7 +282,8 @@ def test_has_house_reads_a_mark_not_the_objects(tmp_path):
     assert scene[house_import.MARK] == house_import.root(scene).name
     assert house_import.has_house(scene)
     del scene[house_import.MARK]                          # a project saved before the mark: found once by a walk
-    house_import._WALKED.clear()
+    from fresing_render.blender import panel_cache
+    panel_cache.drop()
     assert house_import.has_house(scene)
     house_import.remove(scene)
     assert not house_import.has_house(scene) and scene.get(house_import.MARK) is None

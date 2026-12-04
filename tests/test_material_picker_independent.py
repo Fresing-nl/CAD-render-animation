@@ -772,7 +772,6 @@ def test_project_opened_after_its_frm_material_was_deleted(scene, loc, tmp_path)
     g = sc.fresing.groups[0]
     assert g.material == "blender_material"
     logic.refresh_group_materials(sc)
-    logic.upgrade_looks(sc)
     gm = bpy.data.materials["FR " + g.name]
     assert gm.node_tree is not None
     assert all(ob.material_slots[0].material == gm for ob in _parts(sc, g.name))

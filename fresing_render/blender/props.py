@@ -3475,7 +3475,10 @@ class FRSpool(bpy.types.PropertyGroup):
     r1: FloatProperty(name="First layer radius", unit="LENGTH", default=0.1, min=0.001, precision=4,
                       update=_spool_changed,
                       description="Drum: from the axis to the middle of the cable on the first layer, in mm. Read "
-                                  "from the barrel")
+                                  "from the barrel; a new cable diameter moves it with the barrel. It cannot be "
+                                  "smaller than half the cable's diameter")
+    barrel: FloatProperty(default=0.0)                     # the barrel's surface radius (task 0492; 0 = not stored yet)
+    r1_was: FloatProperty(default=0.0)                     # the r1 the barrel was stored for (a typed r1 differs)
     a_lo: FloatProperty(default=-0.2)
     a_hi: FloatProperty(default=0.2)
     r_max: FloatProperty(default=1.0)
@@ -3516,7 +3519,7 @@ class FRSpool(bpy.types.PropertyGroup):
     fleet_limit: FloatProperty(
         name="Fleet angle warning", subtype="ANGLE", default=0.02617994, min=0.0, max=0.5, update=_spool_changed,
         description="A warning when the cable runs to its first sheave at more than this angle from square to the "
-                    "drum, at either flange (1.5° is a usual limit for grooved drums)")
+                    "drum, at either flange (1.5° is a usual limit for grooved drums). 0 = no warning")
     followers: CollectionProperty(type=FRSpoolFollower)
     followers_index: IntProperty(name="Follower row", default=0,
         description="Which row of the follower list is selected")
@@ -4574,7 +4577,9 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                    description="The worked-out centre of gravity in the carrier's coordinates")
     marker: PointerProperty(type=bpy.types.Object, description="The CoG marker (an empty that rides on the load)")
     clearance: FloatProperty(name="Above the load", default=2.0, min=0.0, soft_max=20.0, unit="LENGTH",
-                             description="How far above the load's top Above the load puts the hook, m")
+                             description="How far above where it rests the load hangs after Above the load and Hang "
+                                         "on the hook, m: Above the load adds the rigging's height (legs, shackles, "
+                                         "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
     points_index: IntProperty(name="Point row", default=0,
@@ -4648,8 +4653,9 @@ class FRLifting(bpy.types.PropertyGroup):
     path_result: StringProperty(default="", description="The checks along the path (JSON): each check's worst moment")
     data_box: BoolProperty(
         name="Lift data box", default=False, update=_lift_data_box,
-        description="A box of the lift's numbers in renders and videos: the load, the radius, the crane use and the "
-                    "worst status so far, at every frame. It is a label on the hook block (5 Scene & Render > Labels)")
+        description="A box of the lift's numbers in the finished video: the load, the radius, the crane use and the "
+                    "worst status so far, at every frame (not in a still picture or a time test). It is a label on the "
+                    "hook block (5 Scene & Render > Labels)")
     # ---- clearances, reach envelope, exclusion zone, ground footprint (task 0349) ----
     clearance_m: FloatProperty(
         name="Clearance needed", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",

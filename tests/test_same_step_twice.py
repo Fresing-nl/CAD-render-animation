@@ -13,7 +13,7 @@ import addon_utils  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import animation, build, handlers, joints, logic, states  # noqa: E402
+from fresing_render.blender import animation, build, joints, logic, states  # noqa: E402
 
 HERE = os.path.join(os.path.dirname(__file__), "data")
 CRANE_A = os.path.join(HERE, "test_crane_a.step")
@@ -216,44 +216,17 @@ def test_one_copy_update_keeps_plain_ids(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# projects made before 0056
+# saved and opened again
 # ---------------------------------------------------------------------------
 
-def _make_old(sc):
-    """Make the project look like one made before 0056: both copies with the same IDs, no scope."""
-    for ob in sc.objects:
-        if ob.get(build.PROP_UID):
-            ob[build.PROP_UID] = build.unscoped(ob[build.PROP_UID])
-        if build.PROP_UID_SCOPE in ob:
-            del ob[build.PROP_UID_SCOPE]
-
-
-def test_old_project_with_two_copies_is_repaired_on_open(tmp_path):
+def test_ids_are_kept_through_save_and_open(tmp_path):
+    """Two copies keep their own part IDs through a save and an open (task 0350b: no repair at the open any more)."""
     sc = load(tmp_path, CRANE_A, CRANE_A)
-    _make_old(sc)
-    first_cover = states.by_uid(sc)["TEST.CRANE#1/COVER#1"]      # the copy old lookups landed on
-    first_name = first_cover.name
-    logic.set_hidden(first_cover, True)
-    states.save_visibility(sc, "Old set")
-    states.show_all(sc)
-    path = str(tmp_path / "old.blend")
+    before = {o.name: o.get(build.PROP_UID) for o in sc.objects}
+    path = str(tmp_path / "saved.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
-    every = [o.get(build.PROP_UID) for o in sc.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS]
-    assert len(every) == len(set(every)), "opened: every part has its own ID"
-    one, two = roots(sc)
-    assert part(sc, "COVER", one).name == first_name, "the copy old lookups found keeps its IDs"
-    assert build.uid_scope(two) == "~2/"
-    states.apply_visibility(sc, "Old set")                        # still hides what it hid before
-    assert logic.is_hidden(part(sc, "COVER", one)) and not logic.is_hidden(part(sc, "COVER", two))
-    assert build.repair_uids(sc) == 0                             # once only
-
-
-def test_repair_leaves_unique_ids_alone(tmp_path):
-    sc = load(tmp_path, CRANE_A, MACHINE)
-    before = {o.name: o.get(build.PROP_UID) for o in sc.objects}
-    assert build.repair_uids(sc) == 0
-    for _step, fn in handlers._upgrade_steps():
-        fn(sc)
     assert {o.name: o.get(build.PROP_UID) for o in sc.objects} == before
+    every = [o.get(build.PROP_UID) for o in sc.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS]
+    assert len(every) == len(set(every))
