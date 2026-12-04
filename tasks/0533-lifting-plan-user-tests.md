@@ -54,6 +54,38 @@ task that has merged frees its files):**
   `__init__.py` module lines, `props.py` additions, `blender/tour.py` new stops): add only; whoever merges second adds one
   more to `MIN_LINES_FULL`.
 
+## Design (worker, 4 Dec)
+
+Names checked on `main` (cd1de76): every file of the Area line exists; the chart button is `fresing.lifting_chart_csv`
+(`ops_lifting_make.py`), the crane form is Make a crane… (`lifting_model/params.py` + `ui_lifting_make.py`), the marks'
+draw handlers are `lifting._draw_cog`, `lifting_path._draw_bar`, `lifting_zones._draw` (each returned early in a camera
+view). 0522's CSV separator helper is not merged: this task reads Windows' list separator itself (`core/lifting_library.
+list_separator`, the registry's `sList` / `sDecimal`; elsewhere `;` and `,`).
+
+1. **Chart** – `core/lifting_library.chart_template(charts, sep, decimal)`: a CSV with one configuration line per chart of
+   the picked crane (boom, counterweight, outriggers as in its file) and its radii with the capacity cells empty (an
+   unfilled template is refused by the reader: "has no capacity at all"); `FORMAT_LINES` = the format in words. Operator
+   `fresing.lifting_chart_template` ("Save an empty chart (CSV for Excel)…", a save window in Documents). Both file
+   windows draw `FORMAT_LINES` in their side region (`draw`).
+2. **Boom length** – `FRLiftCrane.boom_m` (0 = shortest that reaches) + `boom_pick` (an enum with get / set, not stored:
+   the chart's boom lengths). `core/lifting_reach.hook_to(boom_m=)` keeps the telescope at that length (bisection of
+   `Plane.boom_m`), `core/lifting_path.propose(boom_m=)` passes it on; out of reach names the boom.
+3. **Crane form** – fields `pad` (AT, KB: square pad side, m; `classes.Mobile/Knuckle.pad`, None = the class rule as
+   before, so the built-in files do not change), the tail swing as a worked-out line (`params.tail_swing(kind, values)`
+   = the counterweight's rear corner from the maker's own formulas), the Masses fold's line "without counterweight"
+   (`params.mass_words`), a picture `fresing_render/icons/outrigger_words.png` (made by `tools/make_outrigger_picture.py`,
+   ImageMagick) in the Outriggers / Stabilisers fold.
+4. **Clearances** – three distances on the plan: `clearance_m` (power lines, its meaning kept), new
+   `clear_machine_m`, `clear_structure_m` (defaults 3.05 m: today's numbers). Obstacle kinds `power` / `machine` /
+   `structure`: an object's own `fr_clear_kind` (set with "Mark as …" in Clearance & zones), else another crane's part =
+   machine, a power-line name = power, else structure. `core/lifting_zones.Clearances` = one `Clearance` per kind on its
+   obstacles, the same methods; the row names the kind and its distance.
+5. **Sign-off** – `FRLifting.prepared_by / prepared_on / checked_by / checked_on / approved_by / approved_on` (text),
+   typed under Plan and drawings; the PDF's title block and page 1 have three boxes (name · date · signature).
+6. **Camera view** – the three draw handlers draw in a camera view too (renders never run viewport draw handlers).
+7. Function entries, guide, PC-check line `lifting.user_tests`, tour stop changed, compat fields, tests
+   (`tests/test_lifting_user_tests.py` pure Python + the existing app tests).
+
 ---
 
 ## Report (filled in by the chat that did the task)
