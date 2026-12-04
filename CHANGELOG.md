@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it.
+
 ## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
 
 - Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing
