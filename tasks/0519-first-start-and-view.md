@@ -1,6 +1,6 @@
 # 0519 – First start, the view and the set-up windows
 
-**Who:** worker · **Status:** open – can start; `ui_top.py` (the Workspace part's button) after **0481a**; the Settings switch for zoom is **0525** – this task only sets the default · **Branch:** `task/0519-first-start-and-view`
+**Who:** worker · **Status:** running (4 Dec) · **Branch:** `claude/admiring-bell-gvs5es`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/first_setup.py`, `blender/ops_setup.py` (the CNC set-up window's Done), `blender/ui_setup.py` if it draws the pages, `blender/workspaces.py` + `core/workspaces.py` + `blender/ops_workspace.py` (joined workspaces), `core/usage.py` + `blender/ui_usage.py` (`THRESHOLD_DEFAULT`, the button), `blender/ui_header.py` (Show the whole model), the CNC panel's "Still to set up" list (find where the CNC step draws – not `ui_gcode.py` while **0480a** runs); tests.
 **Not:** `prefs.py` / `ui_settings.py` (0477a chain; 0525 adds the zoom switch); the window place on big screens (B9 F5 – after the owner's PC check).
