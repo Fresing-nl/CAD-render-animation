@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.349 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
+
+- **"Pick in the view…" under Barrel and Rod.** Click the part you mean in the 3D view and you get that part, not its
+  whole sub-assembly. Esc, right-click or Enter ends it.
+- **The panel says why Add cylinder does not work yet.** A line under the button is always there: grey when a pick is
+  missing, red when the picks clash, and "Ready" when you can go on.
+- **Parts fixed to the barrel are offered.** After you pick the barrel, one button takes the small parts that sit on it
+  (rings, fittings) along, so nothing stays behind when it moves.
+
 ## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
 
 - **Save As onto a project a colleague has open now says so, and nothing more.** You get the one note "In use by … –
