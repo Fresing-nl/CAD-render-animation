@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
+
+- **Opening a project does less:** five upgrades that only served projects made by early test versions no longer run
+  at every open (new looks for materials from before 0.2.237, a rule set for projects from before 0.2.13, the CAD places
+  of projects from before 0.2, part IDs of a model imported twice before 0.2.44, the spindle run-up of projects from
+  before 0.2.303). On the 11,000-part stress model the app's own open work went from about 110 to 70 ms.
+- **What an older project loses:** nothing you made. Its materials keep the look they were saved with until you change
+  that group (they are no longer rebuilt by themselves); a project without a rule set gets one at its next *Sort parts
+  into groups*; a project with a CNC machine saved before 0.2.303 now has the normal 3 s spindle run-up – set it to 0 in
+  4 Motion > CNC machine if you want the old timing.
+
 ## 0.2.344 – 4 Dec 2026 – Props and people from the Fresing assets pack; a Person stands in the picture (task 0362)
 
 - In a project that uses the Fresing assets pack, the built-in halls, the props for scale and the people take the
