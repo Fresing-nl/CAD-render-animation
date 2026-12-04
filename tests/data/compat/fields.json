@@ -11420,6 +11420,7 @@
   },
   "fr_env": {
    "files": [
+    "blender/assets_scene.py",
     "blender/lifting_zones.py",
     "blender/paths_sea.py",
     "blender/people.py",
@@ -11434,6 +11435,13 @@
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
+  },
+  "fr_env_pack": {
+   "files": [
+    "blender/assets_scene.py",
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
   },
   "fr_env_version": {
    "files": [
@@ -12299,6 +12307,7 @@
   },
   "fr_key": {
    "files": [
+    "blender/assets_scene.py",
     "blender/coolant.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -12309,6 +12318,7 @@
   },
   "fr_kind": {
    "files": [
+    "blender/assets_scene.py",
     "blender/build.py",
     "blender/fade.py",
     "blender/lock.py",
@@ -12546,6 +12556,7 @@
   },
   "fr_lod": {
    "files": [
+    "blender/assets_scene.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py"
    ],
@@ -12764,6 +12775,7 @@
   },
   "fr_module": {
    "files": [
+    "blender/assets_scene.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
@@ -12906,6 +12918,13 @@
    ],
    "kind": "derived"
   },
+  "fr_pack_src": {
+   "files": [
+    "blender/assets_scene.py",
+    "blender/person_rig.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_page": {
    "files": [
     "blender/house_bake.py"
@@ -12963,6 +12982,7 @@
   },
   "fr_person_path": {
    "files": [
+    "blender/lock.py",
     "blender/people.py",
     "blender/tc_person.py"
    ],
@@ -13242,12 +13262,6 @@
    "files": [
     "blender/coolant.py",
     "blender/liquid.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_runup_v": {
-   "files": [
-    "blender/gcode.py"
    ],
    "kind": "derived"
   },

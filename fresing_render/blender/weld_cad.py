@@ -117,12 +117,13 @@ def _cad_welds_of(scene, root) -> list:
 
 
 @logic.reads_hidden        # task 0381a: hidden parts' places too
-def detect(scene, root, progress=None, include=(), budget=cad.SHAPE_BUDGET, pool=None) -> tuple:
+def detect(scene, root, progress=None, include=(), budget=cad.SHAPE_BUDGET, pool=None, again=()) -> tuple:
     """(found, {key: object}, named keys, meshes) of one model (``budget``: seconds for the search by shape). The other
     parts' meshes are read only when there is a body to look at (an import without welds costs next to nothing)."""
     objs = _parts_of(root, include)
     obs = {o.name: o for o in objs}
     done = {it.cad_source.name for it in _cad_welds_of(scene, root) if it.cad_source is not None}
+    done -= set(again)                      # task 0345: weld bodies a model update kept are looked at again
     tables: dict = {}
     named_obs = [o for o in objs if o.name not in done and cad.weld_name(o.get(build.PROP_NAME, o.name))]
     named = {o.name for o in named_obs}
@@ -525,7 +526,8 @@ def carry_over(scene, pairs, new_root) -> tuple:
 
 def _carry_over_found(scene, pool, include, new_root, old_items, by_name) -> tuple:
     """``carry_over``'s work on the new model: (report lines, keys of the new welds)."""
-    found, obs, _named, ms = detect(scene, new_root, include=include, pool=pool)
+    found, obs, _named, ms = detect(scene, new_root, include=include, pool=pool,
+                                    again={n.name for o, n in by_name.items() if n.name == o})
     with welds.indexed():
         return _carry_over_rows(scene, pool, found, obs, ms, old_items, by_name, [])
 

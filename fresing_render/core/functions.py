@@ -369,7 +369,7 @@ fn(id="import.mesh", short="Import mesh", title="Import a mesh model (glTF, OBJ,
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
 fn(id="import.update", short="Update revision", title="Model update to a new revision", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", text="Update to new revision…", guide="update-model", tour=("update",),
-   pccheck=("model.update", "model.update_safe"), since="0.2.0", changed="0.2.305",
+   pccheck=("model.update", "model.update_keeps", "model.update_safe"), since="0.2.0", changed="0.2.341",
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44")
@@ -667,10 +667,11 @@ fn(id="scene.surroundings", title="Background & surroundings", family="scene", p
 fn(id="scene.light", title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
-   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17",
+   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="animation.people", title="People walk, carry and meet", family="animation", panel="FRESING_PT_people",
-   button="fresing.person_add", guide="people", tour=("people",), pccheck=("people.walk",), since="0.2.128")
+   button="fresing.person_add", guide="people", tour=("people",), pccheck=("people.walk",), since="0.2.128",
+   changed="0.2.344")
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

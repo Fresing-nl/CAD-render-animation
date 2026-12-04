@@ -5,6 +5,83 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
+
+- **Save As onto a project a colleague has open now says so, and nothing more.** You get the one note "In use by … –
+  not saved: use Save As… to keep your changes". No more "Is a directory" and no second window. Their file is never touched.
+- **The red "not saved" line goes away after a good save.** Once your colleague has closed the project and you save,
+  the line says "Saved".
+- **The Save As box shows the folder you just picked** straight away.
+
+## 0.2.347 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
+
+- **A cable or camera that follows the ship no longer makes Build say you changed its keys.** When you switched
+  Vessel motion on, changed its Strength or the sea state, the app worked the keys out again for the new sea; the next
+  Build then took them for your own edit and said "Build replaced your own change to the keys of …". Now only keys you
+  really changed are named.
+
+## 0.2.346 – 4 Dec 2026 – After an update the questions come one at a time (task 0496)
+
+- **One question at a time after an update:** the question about work that was never saved comes first; What's new
+  opens only after you answered it. The "What's new" fold in the left panel starts folded, so it no longer pushes the
+  panel down.
+- **Check now says where the switch is:** when Blender's online access is off, the app tells you to open Full access,
+  then Edit > Preferences > System > Network > Allow Online Access. The tooltip is whole now.
+- **First start:** step 4 has **Choose a folder…** for where renders go; "Save as a set-up file…" says "Saved to …"; the
+  folder buttons in Settings show the whole path as a tooltip; step 2 names each kind of work's own chapter (Lifting
+  plans: Motion, the Lifting stops).
+
+## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
+
+- **Opening a project does less:** five upgrades that only served projects made by early test versions no longer run
+  at every open (new looks for materials from before 0.2.237, a rule set for projects from before 0.2.13, the CAD places
+  of projects from before 0.2, part IDs of a model imported twice before 0.2.44, the spindle run-up of projects from
+  before 0.2.303). On the 11,000-part stress model the app's own open work went from about 110 to 70 ms.
+- **What an older project loses:** nothing you made. Its materials keep the look they were saved with until you change
+  that group (they are no longer rebuilt by themselves); a project without a rule set gets one at its next *Sort parts
+  into groups*; a project with a CNC machine saved before 0.2.303 now has the normal 3 s spindle run-up – set it to 0 in
+  4 Motion > CNC machine if you want the old timing.
+
+## 0.2.344 – 4 Dec 2026 – Props and people from the Fresing assets pack; a Person stands in the picture (task 0362)
+
+- In a project that uses the Fresing assets pack, the built-in halls, the props for scale and the people take the
+  pack's own pieces where the pack has them (floor tiles, benches, a pallet, a person's figure on the app's own
+  skeleton – poses and walking work as before). Everything else stays the app's own. Without the pack, or in a project
+  made before it, nothing changes; **Use the new Fresing looks** lists what the pack would change.
+- **Props for scale > Person** (and every other prop) now stands next to the model on the camera's side, facing the
+  camera and whole in the picture: beside a small product the camera moves back instead of the person filling the
+  picture. **Fit model in frame** counts the props that are shown.
+- **People**: a person you moved with G after Build & play keeps that place at the next Build; **Tab** leaves
+  **Edit points** like **Done editing**.
+
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
+
+## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
+
+- Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing
+  changes on screen yet. Behind it: a set of slings, shackles, a spreader or a chain hoist is now one drawing of linked
+  items; the app rates it by the usual tables (2 legs ×1.4 up to 45°, 4 legs ×2.1, nothing above 60°) and says which
+  item limits it, finds the smallest shackle that fits a padeye, and checks chain and lever hoists. The lifting
+  equipment files gain the new kinds (format 1.1); files of before read as they did.
+
+## 0.2.341 – 3 Dec 2026 – A model update keeps the parts that did not change (task 0345)
+
+- **Parts that did not change stay as they are:** a model update now keeps every unchanged part in the project and only
+  sets its place from the new file; it makes only the new and changed parts and deletes only the missing ones. Your work
+  on a kept part (joints, looks, painted faces, logos, welds, places, lead motions) simply stays where it is. On a big
+  model with a few changed parts the update is much quicker – measured on the 4-core test machine: the 11,228-part
+  stress model with 103 changed parts 74 s → 17 s, memory peak 1.54 → 1.24 GB.
+- **No more ".001":** after an update the parts and their meshes keep their names. Copies of a standard part keep the
+  CAD name in front: "ISO 4762 M24 x 60 - 12.9.001", no longer "ISO 4762 M24 x 60 - 12.001" (also in a fresh import).
+- **An update that fails half-way** still puts the project back exactly as it was.
+- **PC check:** a new line "Model update keeps the parts that did not change" (with the update time) – please send it
+  after this update.
+
 ## 0.2.340 – 3 Dec 2026 – Render this view asks first; Render image says which settings it uses (task 0467)
 
 - **Render this view** opens a small window first: Quality, Size (as the Picture, or HD / 4K …), Shape (the view's or

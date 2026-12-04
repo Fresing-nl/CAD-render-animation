@@ -79,14 +79,113 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 3 Dec 2026. Branch `claude/cad-render-animation-0345-nez2dl`; released as 0.2.341.
 
 **What changed:**
+- **Point 1 – keep, create, delete (`blender/reimport.py`, `blender/build.py`).** The build is split in two: `build.prepare`
+  (the meshes, reusing unchanged ones as since 0324) and `build.make_objects(prep, keep=…)`. An update first matches the
+  new revision's nodes – as stand-ins (`_NodeOb`), before any object exists – to the old objects with the same match as
+  before, then keeps every old object whose mesh is reused as it is (a part) or that is a plain empty on both sides (a
+  sub-assembly, the root). A kept object gets the new revision's ID, CAD place and properties in place; only new and
+  changed parts get new objects; the old objects not kept are taken out of the scene at once (`_Gone`) and deleted in
+  one batch at the end. Identical copies whose meshes the pool handed out in another order swap back first
+  (`_same_meshes`), so all copies are kept. The old path stays for `FRESING_UPDATE_FULL=1`, for a revision that merges
+  sub-assemblies, for a linked model and for the hidden switch `FRESING_UPDATE_NEW_OBJECTS=1` (measuring, a way out).
+- **Point 2 – names.** Meshes and objects are named by `build._Names`: a CAD name Blender would read as "base.number"
+  ("SCREW M6 - 12.9") gets its copy number behind it ("…12.9.001"), never in its place ("…12.001") – also in a fresh
+  import. After an update a changed part's mesh takes the old mesh's name (`_wanted_mesh_names`, `_take_mesh_names`),
+  so no ".001" either. Export mesh (OBJ / glTF) writes the CAD names as before: checked on the crane, the same names
+  before and after an update ("ISO 4762 M24 x 60 - 12.9 2" …), none with ".001".
+- **Point 3 – hooks.** Every `after_model_update` hook gets (old, new) pairs with old = new for a kept part. Checked
+  one by one; fixed where a hook assumed two objects: Place (`place.carry_over` takes the kept part's old CAD place),
+  logos (`decals.carry_over` makes a kept part's decal objects again), welds from the CAD file (`weld_cad.detect`
+  looks at kept weld bodies again), lifting points and rigs (a kept part stays where it is). Joints, cylinders,
+  mechanisms, cables, hoses, drums, tracks, way covers, milling, coolant, lead motions, labels and the rest work on IDs
+  and work unchanged.
+- **Point 4 – the way back.** A failed update now undoes the in-place changes (`_Kept`: every kept object's custom
+  properties, parent, place, locks, visibility, selectability and name; `_Gone.put_back`; the new objects removed) and
+  then runs the old way back for the settings.
+- **Point 5 – big models.** No pass over the whole file per part: one map of the file's collections for the objects
+  that go (`tree_maps.Maps`), one look-up table of old IDs on the way back. Deleting the old model's objects – 49 s of
+  the 73 s on the stress model – is now only the few that changed.
+- **Visible:** guide "Update to a new revision" (points 1 and 4), function list `import.update` `changed="0.2.341"`,
+  PC-check line **model.update_keeps** (crane A → A and A → B: every unchanged part keeps its object and its name;
+  metrics `update_same`, `update`), `MIN_LINES_FULL` 188. No new buttons or settings, so no new tooltips.
+- **Tools:** `tools/update_timing.py` also prints objects / meshes before and after, objects kept and the memory while
+  the update runs; `--new-objects` measures the path before this task.
 
-**Tested and measured** (name the machine and the model):
+**Tests that fail on `main` (points 1–4)** – `tests/test_update_keeps_objects.py`:
+- point 1: `test_a_to_a_keeps_every_object`, `test_a_to_b_keeps_unchanged_and_makes_changed`;
+- point 2: `test_import_copies_keep_the_cad_name`, `test_no_suffix_names_after_an_update`;
+- point 3: `test_kept_part_keeps_joint_paint_logo_and_place`, `test_kept_unlocked_assembly_stays_unlocked`,
+  `test_lead_motion_drives_the_kept_part`;
+- point 4: `test_failed_update_leaves_the_project_as_it_was` (a hook fails half-way on purpose);
+- the review's: `test_way_back_restores_a_placed_kept_parts_file_place`,
+  `test_way_back_keeps_a_kept_part_out_of_an_excluded_assembly`, `test_a_new_parts_mesh_keeps_a_cad_names_own_number`
+  (all three fail without the fixes).
+- found by the first full run: `test_changed_weld_parts_keep_every_weld` (the Heavy weld frame, two fins changed:
+  36 welds kept, none twice – fails without the fix).
+- Guards that pass on `main` too: `test_full_switch_makes_every_object_new`, `test_crane_update_has_no_suffix_names`,
+  `test_copy_keeps_its_name`, `test_kept_weld_bodies_keep_their_welds`.
+- Four older tests said "every part is a new object after an update" and now say the opposite for an unchanged part:
+  `test_flex.py` (hoses, chains), `test_tracks.py`, `test_paths.py` (the rope).
 
-**Independent review:**
+**Tested and measured** (this web machine: 4-core Intel Xeon, 16 GB, no graphics card; Blender 5.2.3 as a Python
+module; cache warm, Normal quality):
+
+| Stress model, 11,228 parts (B: 103 changed) | before (as on `main`) | this task |
+| --- | --- | --- |
+| A → B: update time | 74.5 s (of which deleting the old objects 49 s) | **17.0 s** (deleting 1.4 s) |
+| A → B: objects before / after / kept | 11,558 / 11,558 / 2 | 11,558 / 11,558 / **11,439** |
+| A → B: memory peak (start 1.03 GB) | 1.54 GB | **1.24 GB** |
+| A → A: update time | 74.2 s | **12.6 s** |
+| A → A: objects kept / memory peak | 2 / 1.53 GB | **11,542** / **1.20 GB** |
+
+On A → A the 16 objects not kept are the 8 joints' own frame and motion empties, made again by the joint step as
+before (checked on the crane: only joint and cylinder empties are new). The **100k ship** of 0465 (`ship_scene.py --size 100k`, 98,933 parts, revision B ~1 % changed), A → B with this
+task, cold cache for B: **470 s**, of which reading B 222 s and Blender's part **248 s** (deleting the old objects 67 s,
+taking the old tree apart 53 s, faces / logos / welds 37 s, the kept objects' properties ~80 s); objects 101,806 before
+and after, **101,021 kept**; memory 5.1 GB before, **6.9 GB peak**. 0465 measured the old path on 0.2.300: 2,002 s
+(deleting 1,356 s) and 11.1 GB – older code, not the same baseline; the old path on today's code was not run at 100k
+(about half an hour and near this machine's 16 GB). The report said "504 new, 504 missing" there; on the **11k ship** both paths
+say the same ("80 new, 80 missing" – the made-up revision B, not this task), and its update took **12.8 s** in
+Blender against **67.5 s** the old way (peak 1.20 against 1.48 GB, 11,081 objects kept).
+
+Locally: the 15 tests above; about 1,690 tests of the files that update a model (two runs, 33 and 50 min): the only
+failures were the four old tests named above. The PC-check lines `model.update`, `model.update_keeps`,
+`model.update_safe` pass. GitHub: run 1 (`[full run]`, 47166651949) red – the PC-check line's `since=` above the branch's version, its part
+mark an `fr_` key (the saved-fields check), and a real fault: the parts about to be deleted still hung from the kept
+assemblies, so the weld finder saw old and new fins (Heavy welds: 38, 2 lost – on Linux and Windows) and the update
+oracle's decals case counted decal objects twice. Fixed in one push (the gone parts come off in their world place,
+keep their CAD parent for `model_root_of`, go back on the way back). Run 2 (`[full run]`, 47182782591) green. Version claim 0.2.341 (waited ~2 h behind 0453 and 0467), merge of `main` once: run 3 (47219728628) ran **full**, not a catch-up – `main` brought shared files (`props.py` …) and `MIN_LINES_FULL` had to go to 189 (`main` and this task each added a Full line). Run 3 green (31 min, 30 jobs). The first fast-forward of `main` was refused – `main` had moved by task-list files only (the lead's briefs, tasks starting); git's refusal: `! [rejected]          HEAD -> main (non-fast-forward)` / `error: failed to push some refs to 'https://github.com/Fresing-nl/CAD-render-animation'` / `hint: Updates were rejected because a pushed branch tip is behind its remote counterpart.` Merged `main` once more (task files only, no branch run), fast-forwarded `main` to 6a7902b7: its docs run 47225143772 green, release **v0.2.341** published, the old-version update check on Windows green, offered to the apps. 3 full runs in all: 1 red (real fault + 2 version / field slips), 2 green.
+
+**Independent review:** a subagent that had not seen the work read the brief, the diff and the tests and tried to
+break it (its scripts reproduced every finding). Findings and answers:
+1. A failed update left a placed kept part's file place (`fr_file_basis`) on the new revision's value – the next update
+   then missed the CAD move. **Fixed:** the way back restores every custom property of a kept object, not a list. Test.
+2. Same for an exclusion spread to a kept part that moved into an excluded assembly. **Fixed** (all properties, plus
+   `hide_select` / `hide_viewport`). Test.
+3. A new part named "ROD 20 x 300.000" lost its mesh's ".000" after an update. **Fixed:** a mesh name is shortened only
+   back to its part's CAD name. Test.
+4. `_Gone` asked `users_collection` per object (10,000 of 20,000 gone: 15 s). **Fixed:** one map of the file.
+5. `tests/test_tracks.py` still expected new objects. **Fixed** (also `test_paths.py`, `test_flex.py`).
+6. After updating a model that has a whole-model copy, the original's changed mesh keeps ".001" and the two stop
+   sharing it – **the same on `main`** (checked with the old path): left open, below.
+7. The PC-check line compared object addresses (Blender reuses them). **Fixed:** it marks the parts.
+8. The way back searched the old objects once per ID (N², on a failed update only; already on `main`). **Fixed:** a
+   table.
+It found fine: a part moving to another sub-assembly (kept, new parent, the way back right), a kept part leaving a
+hidden assembly, all ID-based hooks, `_Names` with long names, a whole-model copy's root name, the switches to the old
+path.
 
 **Open points / follow-up tasks:**
+- Review finding 6 (already on `main`): updating a model that has a whole-model copy leaves the original's changed mesh
+  "….001" and unshared with the copy.
+- The update still loops over every kept object once (setting its properties: ~6 s of the 17 s on the stress model)
+  and the joint step makes the joints' empties again; both are candidates if the 100k numbers ask for more.
+- `place.py` (0453) and `lifting*.py` (0424) had a few lines each from this task – merged with theirs.
 
-**Owner's check:**
+**Owner's check:** after the update, open a project of one of your own Inventor models, click **Update to new
+revision…** with a new STEP of it (or the same file), and note: the time in the status line, the report's "… parts
+kept", and that the parts in 2 Structure have the same names as before (no ".001"); send the PC check's text block
+(the new line "Model update keeps the parts that did not change").

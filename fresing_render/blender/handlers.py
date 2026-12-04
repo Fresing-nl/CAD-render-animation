@@ -150,22 +150,9 @@ def _upgrade_steps():
     def faces_off(sc):
         sc.fresing.face_painting = False         # 'Paint faces' does not survive a reload
 
-    def looks(sc):
-        from . import logic
-        logic.upgrade_looks(sc)                  # before 0.2.39: materials get the new looks (0046)
-
-    def rules(sc):
-        from . import rule_sets
-        if rule_sets.on_load(sc):        # no rule set yet (before 0.2.13); untouched rules of before 0.2.8
-            sc.fresing.last_message = ("The sorting rules are now the new defaults (part types, "
-                                       "CAD materials): press 'Sort parts into groups' to use them")
-
-    def runup(sc):
-        from . import gcode
-        gcode.upgrade_runup(sc)          # older projects: a CNC machine keeps a spindle run-up of 0 s (0433)
-
-    return (("spindle run-up", runup), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids),
-            ("paint faces", faces_off), ("looks", looks), ("rule set", rules))
+    # task 0350b: the old-project upgrades of Import and Looks are gone ("spindle run-up", "matrices", "part IDs",
+    # "looks", "rule set"): before the baseline an older project only has to open (CLAUDE.md section 6)
+    return (("paint faces", faces_off),)
 
 
 @persistent
@@ -174,7 +161,7 @@ def _on_load(_dummy=None):
     logic.drop_driven()
     _IGNORE.clear()
     _subscribe()
-    for sc in bpy.data.scenes:               # projects from before 0.2: store the CAD matrices once
+    for sc in bpy.data.scenes:               # what a reload does not keep (Paint faces is off after an open)
         if hasattr(sc, "fresing") and sc.fresing.model_count:
             for step, fn in _upgrade_steps():
                 try:                         # 0055: one failing step never skips the others
@@ -258,11 +245,6 @@ def _before_save(_dummy=None):
     try:
         from . import queue
         queue.warn_busy_save(bpy.context.scene)   # Ctrl+S during a House bake / web 3D export / clash check (0118)
-    except Exception:
-        pass
-    try:
-        from . import gcode
-        gcode.stamp_runup()                      # a new project saves its spindle run-up as known (task 0433)
     except Exception:
         pass
     try:

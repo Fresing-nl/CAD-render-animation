@@ -3,14 +3,16 @@ app under a virtual screen (each step in its own timer call, so the app's event 
 when the owner clicks: Blender clears its queue of notices there, and a model update's clean-up depends on it).
 
     ~/venv/bin/python tools/update_timing.py <revision A .step> <revision B .step> <work folder> [--quality normal]
-        [--joints <A's .joints.json>] [--fresh] [--full] [--profile <file>]
+        [--joints <A's .joints.json>] [--fresh] [--full] [--new-objects] [--profile <file>]
     xvfb-run -a <blender> --factory-startup --python tools/update_timing.py -- <same arguments>
 
 Imports revision A (a fresh read into a cache of its own under the work folder), makes the joints of the stress
 model's sheet when given, then updates to revision B with the import button's own call and prints, as JSON: the
 reader's wall time and its own stages (from B's ``tree.json``), the build's meshes / objects, and every stage of the
 update (``reimport``'s clock). ``--fresh`` also times a fresh import of B for comparison; ``--full`` sets
-FRESING_UPDATE_FULL=1 (today's full path: every part read and built again).
+FRESING_UPDATE_FULL=1 (today's full path: every part read and built again); ``--new-objects`` sets
+FRESING_UPDATE_NEW_OBJECTS=1 (the path before task 0345: unchanged meshes reused, every object made again). The output
+also has the objects and meshes before and after, how many objects were kept and the memory while it ran (task 0345).
 """
 
 from __future__ import annotations
@@ -25,6 +27,38 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, ROOT)
 
 
+class _Peak:
+    """The process's resident memory while the update runs (task 0345): its start and its highest, read 20 times a
+    second from /proc (Linux) in a thread of its own."""
+
+    def __init__(self):
+        import threading
+        self.start_mb = self.peak_mb = self._rss()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    @staticmethod
+    def _rss() -> float:
+        try:
+            with open("/proc/self/status", encoding="ascii") as fh:
+                for row in fh:
+                    if row.startswith("VmRSS:"):
+                        return round(int(row.split()[1]) / 1024, 1)
+        except OSError:
+            pass
+        return 0.0
+
+    def _run(self):
+        while not self._stop.wait(0.05):
+            self.peak_mb = max(self.peak_mb, self._rss())
+
+    def stop(self):
+        self._stop.set()
+        self._thread.join()
+        self.peak_mb = max(self.peak_mb, self._rss())
+
+
 def main(argv=None) -> int:
     if argv is None and "--" in sys.argv:
         argv = sys.argv[sys.argv.index("--") + 1:]
@@ -36,10 +70,13 @@ def main(argv=None) -> int:
     ap.add_argument("--joints", default="")
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--full", action="store_true")
+    ap.add_argument("--new-objects", action="store_true")
     ap.add_argument("--profile", default="", help="write a cProfile of the update's Blender part to this file")
     a = ap.parse_args(argv)
     if a.full:
         os.environ["FRESING_UPDATE_FULL"] = "1"
+    if a.new_objects:
+        os.environ["FRESING_UPDATE_NEW_OBJECTS"] = "1"
     import bpy
     import addon_utils
 
@@ -116,9 +153,21 @@ def main(argv=None) -> int:
                 finally:
                     prof.dump_stats(a.profile)
             reimport.update_model = profiled
+        out["objects before"] = len(bpy.data.objects)
+        out["meshes before"] = len(bpy.data.meshes)
+        before = {ob.as_pointer() for ob in bpy.data.objects}
+        peak = _Peak()
         t0 = time.time()
-        yield from wait(bpy.ops.fresing.import_step(filepath=a.b, quality=a.quality, update_root=root.name))
+        try:
+            yield from wait(bpy.ops.fresing.import_step(filepath=a.b, quality=a.quality, update_root=root.name))
+        finally:
+            peak.stop()
         out["update"] = round(time.time() - t0, 1)
+        out["objects after"] = len(bpy.data.objects)
+        out["meshes after"] = len(bpy.data.meshes)
+        out["objects kept"] = sum(1 for ob in bpy.data.objects if ob.as_pointer() in before)       # task 0345
+        out["memory before MB"] = peak.start_mb
+        out["memory peak MB"] = peak.peak_mb
         root = build.model_roots(scene)[0]
         assert root.get("fr_update_stats"), scene.fresing.last_message
         stages = json.loads(root.get("fr_update_stats", "{}"))

@@ -7,7 +7,10 @@ merged** (it changes `decals.py` and the model update the first flake tests); th
 **Area:** `tests/test_update_reuse.py`, `tools/ui_test_material_picker.py`, `tools/ui_test_render_stop.py` (after 0467
 has merged); app code only if a flake is a real fault: `blender/decals.py` / `reimport.py` (after 0345),
 `blender/ui_material_picker.py` / `material_pictures.py` (only after 0287 **and** 0360 have merged – else report it).
-**Not:** `tools/ci_*.py` beyond the one timing value in point 2's control; any other test.
+Point 5 (added by the lead 4 Dec 00:0x): `tools/ci_times.json`, `PYTEST_GROUPS` in `tools/ci_groups.py`, the CI
+lines of CLAUDE.md section 5 (additively).
+**Not:** any other `tools/ci_*.py` change beyond the one timing value in point 2's control and point 5 (if 12
+groups need `ci_precheck.py`'s share changed: report it, don't change it here); any other test.
 
 ## Why
 
@@ -20,6 +23,14 @@ keep coming back:
    3.86 s, 0.3–0.5 s over** on busy runners (0401, 0409, 0447, 0461, 0464).
 3. `ui_test_material_picker.py` "it is listed under Mine with its picture" – picture empty right after the background
    render (0451 run 46901635384).
+4. **(lead 4 Dec 00:0x, owner: "some tests take double the time of the rest?")** Job times of the three full runs
+   of 3 Dec evening – 0475 run 47205398503, 0467 run 47211979051, 0479 run 47216254896: most jobs 18–24 min, but
+   each run lasted as long as its slowest job: **33, 31, 33 min**, and the slowest was a different job each time
+   (suite 7 · suite 3 · pccheck). The same job swings 10–15 min between runs (suite 7: 33 / 22 / 20; pccheck: 19 /
+   25 / 33); quickest real-app jobs (tour, ui) 13–14 min. On paper the 10 pytest groups are even (25.7 min each).
+   Likely cause: slow runners – in `tools/ci_times.json`'s history one recorded run has nearly every big file 1.5–2 x
+   slower at once (`test_tour_clash.py` 539 → 829 s, `test_render_kit.py` 227 → 439 s). The times were last recorded
+   29 Nov (run 46216801134); **61 of 485 test files have no recorded time** (counted as `NEW_FILE_SECS` = 30 s).
 
 ## Do
 
@@ -35,12 +46,28 @@ keep coming back:
 3. **Flake 3:** wait for the picture by the picker's own "ready" signal (or a bounded poll), not a fixed sleep; if the
    picker shows an empty picture to a user too, that is an app fault – report it (0287 / 0360 own that file now).
 4. Prove it: each fixed case passes **50 times in a row** locally and in one GitHub `[full run]` (name the run).
+5. **Job times (Why 4) – after the flakes are fixed:**
+   a. Record the test times from three green full runs of today's `main` (`python3 tools/ci_status.py --run <id>
+      --record`, one run at a time; the pytest split takes the slowest of each file's last 3) – no file left on the
+      30 s guess.
+   b. Name the cause of the swings: per job, the slowest files in the slow run vs the quick run (`ci_status.py --run
+      <id> --log …`), and whether the runner was slower across the board (the same files all slower) or one file
+      varied (a queued render, a wait). A file that varies by itself goes in the report with numbers – fixing it
+      belongs to its owner's lane.
+   c. Try `PYTEST_GROUPS = 12` in one `[full run]` against 10 (same commit otherwise): keep 12 only if the run's
+      slowest job drops by ≥ 4 min **and** two full runs still fit the 60 slots with the claim's reserve (count the
+      jobs; `ci_precheck.share`'s widths). The real-app groups (`GROUPS` in `tools/ci_real_app.py`) stay as they are
+      unless one is slowest in all three runs – then say which test to move, don't move it here.
+   d. Aim: a full run usually ≤ 25 min (today ~31–33). Update CLAUDE.md section 5's test-suite line and "about 12
+      minutes" sentence with the measured numbers and the run ids.
 
 ## Done when
 
 - [ ] Each flake: cause named; fixed in the test or the app, or reported with numbers if the fix belongs to a busy file
 - [ ] 50 × green locally per case; **one `[full run]`** green; version claim (`--no-version` if only tests and tools
       changed); merged (CLAUDE.md section 2); report with the runs
+- [ ] Point 5: times recorded from 3 green full runs (run ids); the swings' cause named; 10 vs 12 pytest groups measured
+      and the choice written with the numbers; CLAUDE.md section 5's CI lines match
 - [ ] TASKS.md: this row done; the "moving the user-test driver to `tools/`" task named as next in the lane
 
 **Running beside it now (lead 3 Dec 23:4x – one owner per file; replaces any older block in this file; check

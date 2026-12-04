@@ -641,6 +641,13 @@ it was made with whatever the switch says; under the switch the page names what 
 With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
 the facts only; the switch and **Check the pack** are greyed.
 
+**Surroundings, props and people from the pack.** In a project that uses the pack, a hall the pack has takes the pack's
+floor tiles, benches and wall finish in the app's own layout (sized to your machine as before); a prop the pack has (a
+pallet, for example) is the pack's model, and a person wears the pack's figure on the app's own skeleton – poses,
+heights, walking and hands work the same. What the pack does not have stays the app's own. The project keeps its own copy
+of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
+Fresing looks** lists the halls, props and people the pack would change.
+
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
 without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
@@ -944,7 +951,8 @@ in **Fresing > Settings…**.
    own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
    empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
-   chapter of your work (CNC opens Machining). Your ticks stay on this PC. **Back** and **Next** stay at the same
+   chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
+   chapter says which ones (Lifting plans: Motion, the Lifting stops). Your ticks stay on this PC. **Back** and **Next** stay at the same
    place on every step, also when you tick a box.
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
@@ -962,7 +970,8 @@ in **Fresing > Settings…**.
    colleague: one your IT put next to the approved version is found by itself; else **Open set-up file…** or drop
    it on the window. With one, **Different from standard** lists what it sets. Then your **STEP models** folder
    (**Add my STEP models folder…**: it goes above the ready-made, empty Library folder, so **Import STEP…** opens
-   there) and **where renders go** (standard: next to the project, in a folder Renders).
+   there) and **where renders go** (standard: next to the project, in a folder Renders; **Choose a folder…** makes a folder of
+   your own – a team share – the place renders go to).
 
    <img class="panel" src="img/first_setup_company.png" alt="Step 4 Your company and your folders: the set-up file in use and what it sets, your STEP models folder, where renders go">
 
@@ -1406,6 +1415,10 @@ a newer version. When there is one, **Update available** appears at the top of t
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
+- If **Check now** says Blender's online access is off: it is Blender's own switch. Open **Fresing > Show all of Blender**
+  (Full access), then **Edit > Preferences > System > Network > Allow Online Access**.
+- After an update's restart the questions come one at a time: first the one about work that was never saved
+  (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.
 - The check needs internet access to github.com. Switch it off in **Fresing > Settings… > Updates > Check for
   updates at start-up**.
 - After an update, run the **PC check** once: it tests every main function of the new version on your PC
@@ -1645,7 +1658,10 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
    are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
    an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
-   imported with an older version reads every part once.)
+   imported with an older version reads every part once.) A part that did not change stays the very same part in the
+   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
+   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
+   only missing ones are deleted.
 2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
@@ -1655,7 +1671,9 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
    again). × closes the report.
-4. The model and its parts keep their names: a part is called the same after the update as before it.
+4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+   never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
+   "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
 5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
@@ -4371,8 +4389,7 @@ next to its field (**Reverse**).
   tick it.
 - **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
   changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
-  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
-  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
+  changes runs shorter in the app than on the machine. 0 = no wait. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
@@ -5072,8 +5089,11 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
 brand names or logos anywhere.
 
-1. Click one: it stands next to the machine on the floor and is selected.
-2. Move it with the arrows in the view (or press G); R turns it, X deletes it.
+1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+   When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
+   person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
+2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
+   Render > Camera) counts the props that are shown.
 3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
 
 <img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
@@ -6099,13 +6119,15 @@ it says where the step starts – before you build: "Starts at 45 % – where th
 People who walk along a path and do things: carry a toolbox in, put it down, shake hands, talk, point at the
 machine, work at a panel. **Build** turns it into keys like the rest of the animation.
 
-1. **Add person** and click on the floor (or the deck) where the person stands. Its **name**, height, clothes,
+1. **Add person** and click on the floor (or the deck) where the person stands (when the person would be cut off in the
+   camera's picture, the camera moves back – the person keeps its real size). Its **name**, height, clothes,
    helmet, gloves and look are in the box below the list. **Example: two people meet** sets up a ready example
    beside the machine (Anna with a toolbox and Ben) – a quick way to see how it works.
 2. **Draw path**: click the points the person walks through, then **Enter** (or right-click); **Backspace** takes
    the last point back. The points are numbered in the view: **0** is where the person starts. **Edit points**
    lets you drag points (**G**), add one between two (right-click > **Subdivide**) or delete one (**X**); click
-   **Done editing** when finished. Corners are walked round smoothly.
+   **Done editing** (or press **Tab**) when finished. Corners are walked round smoothly. To move the start (**0**),
+   move the person with **G** – also after **Build**: the next Build keeps the new start.
 3. **Steps** (the person does them from top to bottom; **+** adds one after the selected step):
    - **Walk** to a point or to the path's end with a **gait**: **Stroll**, **Walk**, **Brisk**, **Carry-walk**
      (something heavy in both hands; a plain Walk becomes it by itself) or **Run**. The step length goes with the
@@ -7128,7 +7150,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 
 | Field | What |
 | --- | --- |
-| `format`, `format_version` | always `"fresing-lifting-equipment"` and `"1.0"` |
+| `format`, `format_version` | always `"fresing-lifting-equipment"`; `"1.0"`, or `"1.1"` for the kinds format 1.1 added (`rigging_set`, `lever_hoist`, `beam_clamp`, `eye_bolt`, `swivel_point`, `hook`, `master_link`, `quad_set`) |
 | `kind`, `class`, `name` | what it is (`mobile_crane`, `crawler_crane`, `forklift`, `sling`, `shackle` …), its size class, its name |
 | `units` | `{"mass": "t", "length": "m"}` – masses t, kg or lb; lengths m, mm or ft |
 | `mass`, `cog` | mass and centre of gravity `[x, y, z]` per moving group (`{"carrier": 30.0, "upper": 8.0}`) |
@@ -7136,6 +7158,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 | `hook_blocks` | `[{"name": "main", "mass": 0.85}]` |
 | `outriggers`, `tracks`, `axles` | the footprint for the ground-pressure checks |
 | `wll` | rigging gear: the working load limit, or one per way of use (`{"straight": 8.0, "choke": 6.4}`) |
+| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the coming Lifting gear window writes it |
 | `rig`, `limits` | the joints of the model (each with its `role`: `slew`, `luff`, `telescope`, `jib`, `knuckle`, `extension`, `hoist`, `swing`, `outrigger`, `jack`, `track`, `travel` – [Set up your own crane](#lifting-own-crane) writes it), the hook point and its falls; slew range and angles |
 | `footprint` | an own crane without outriggers or tracks: the corners of the area it stands on (m) |
 | `sample`, `derived_from` | set by the app for samples and their copies |
@@ -7268,7 +7291,9 @@ or File > Save – does not write over their project. A small window says "In us
 saved: use Save As… to keep your changes", with a **Save As…** button: your changes go into a project of your own, and
 nothing is lost on either side. Blender's own "Save changes?" question when you close the app (its blue **Save**) is
 refused the same way: the app stays open so you can press **Save As…**, or **Don't Save**. Blender writes a red line
-"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken.
+"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken. **Save As…** with the
+name of the colleague's project is refused with the same note before anything is written. When the colleague has
+closed the project and you save again, the red line is replaced by "Saved".
 
 A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
 was left by your own window that crashed is saved as always.

@@ -327,10 +327,13 @@ def test_counts_of_one_are_singular_in_panels_1_to_3(scene, monkeypatch):
     text = _drawn(ui.FRESING_PT_import, ui.FRESING_PT_structure, ui.FRESING_PT_visibility, ui.FRESING_PT_looks,
                   ui.FRESING_PT_faces, ui.FRESING_PT_find)
     with monkeypatch.context() as m:                     # a model of one part: the 2 Structure header
+        from fresing_render.blender import panel_cache
         m.setattr(build, "iter_parts", lambda scene: iter([object()]))
+        panel_cache.drop()                               # task 0482: the count is kept per file state
         out = []
         ui.FRESING_PT_structure.draw_header_preset(type("P", (), {"layout": _Texts(out)})(), bpy.context)
         assert out == ["1 part"], out
+    panel_cache.drop()
     assert not ONE_MANY.search(text), ONE_MANY.search(text).group(0)
     for expect in ("1 part, 1 different", "on 1 core", "(1 part)", "One hidden: 1 part hidden",
                    "1 part matches no rule: it is in 'Unsorted'", "1 part and 1 painted face set",

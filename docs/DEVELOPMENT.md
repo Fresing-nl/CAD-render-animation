@@ -46,6 +46,14 @@ time (colours equal to the part colour are skipped) and are sorted by the rules 
 no face list: faces are found as connected pieces (two CAD faces never share vertices).
 A model update keeps sets of parts whose per-face triangle counts are unchanged.
 
+**Model update keeps objects** (task 0345, `blender/reimport.py`): the new revision's nodes are matched to the old
+objects as stand-ins (`_NodeOb`) before any object is made; a part whose mesh is reused as it is, and a plain empty on
+both sides, keeps its object (`build.make_objects(keep=…)` sets its ID, CAD place and properties); only new and
+changed parts get objects; the rest are taken out of the scene (`_Gone`) and deleted in one batch. A failed update
+puts the kept objects back from `_Kept`. Measured (web machine, 4 cores, warm cache, Normal; `tools/update_timing.py`,
+`--new-objects` = the path before): stress model 11,228 parts, A → B 74.5 s → 17.0 s, peak 1.54 → 1.24 GB; A → A
+74.2 s → 12.6 s; 0465's 100k ship A → B 248 s in Blender (+ 222 s reading B), 6.9 GB peak.
+
 **Rule sets** (task 0015, `core/rule_sets.py` file format and library, `blender/rule_sets.py`
 project side, `blender/ops_rule_sets.py` operators): a rule set = name + rules + group looks
 (group -> material, colour) + group renames (rule name -> shown name). Files: one JSON per rule
@@ -61,9 +69,9 @@ its own copy); the working state stays in `rules`, `group_aliases` and `groups`.
 starts with the saved copy's look for its name, else the built-in one (`logic.start_look`).
 Switching (`rule_sets.switch`): load rules/renames, sort, set looks (the set's, else built-in for
 rule-filled groups, hand-only groups keep theirs), remove groups left empty; `preview` runs the
-same sort without writing (`logic.sort_plan`, `faces.plan`). Projects saved before 0.2.13 get
-their rule set on open (`rule_sets.on_load` -> `adopt`: "Standard" when the rules are the
-untouched defaults, else "From this project"; nothing is re-sorted). Templates carry
+same sort without writing (`logic.sort_plan`, `faces.plan`). A project without a rule set gets
+one at its next Sort (`rule_sets.ensure` -> `adopt`: "Standard" when the rules are the untouched
+defaults, else "From this project"); nothing happens at the open (task 0350b). Templates carry
 `rule_set` (name + copy): the library version wins, the copy is the fallback; templates without
 it load as before (rule set "From template '<name>'").
 Files: a new file never replaces another (`free_path`: 'A/B' and 'A_B' both want `A_B.json`, the
