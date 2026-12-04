@@ -1899,6 +1899,16 @@ the release → Delete); the next run on `main` publishes it again.
   `bpy.data.objects.remove` / `meshes.remove` and a `view_layer.update()` (a model update's weld carry-over) the list
   still names the freed meshes (task 0475's first run: two crashes on GitHub, none on the web machine). A handler that
   only needs "something changed" asks `depsgraph.id_type_updated("MESH")` etc., never the single IDs.
+- A joint edit needs only the CAD pose of the chains it touches (task 0488): `joints.cad_pose(scene, objs=…)` checks
+  their parents and CAD parents (`chain_reason`: a joint not at 0 or following, a free move, a mechanism link, a
+  cylinder, a constraint below a model's top, keys or a built animation send it the old whole-model way) and then
+  changes and updates nothing – read places with `joints._place` (Blender's own evaluated place, `logic.world`) there,
+  never `matrix_world` after a re-parent. Places multiplied up the chain by hand (`chain_world`) differ from Blender's by
+  float32 noise (~1 µm at 75 mm: two tool-change tests failed); they only guard that the chain was evaluated
+  (`_evaluated`, else the old way). A new empty answers `matrix_world` before any update when you set `ob.matrix_world = W` and then
+  `ob.matrix_basis = B` again (`joints._settle`; the setter alone works the numbers out from a parent's stale place).
+  The part tree needs nothing from a joint (it follows CAD parents), but `handlers.py` drops it at every transform
+  update anyway (0.08 / 0.3 s at 25k / 100k for the next click).
 - `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
   (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:

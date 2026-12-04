@@ -35,9 +35,10 @@ runs until its rope reaches the other flange (every other layer is half a pitch 
 layer an Archimedean spiral from ``r_in + d/2`` to ``r_out - d/2`` (layer 0 from the inside out when ``start`` is +1)
 or back, the radius changing by ``d`` per turn. Spiral pieces are at most ``min(10°, SPIRAL_SHARE * pi * r / d)`` of
 turn each, so that the turn per metre is right to 0.1 % everywhere. The climb to the next layer takes the first
-``climb`` of the next layer's spiral (``r`` keeps changing as the spiral does, ``a`` rises by ``d``), so that every
-layer covers exactly the ring between the rope's innermost and outermost middle: a stack of k layers then holds the
-volume of a ring of that width and ``k * d`` high (``ring_volume``).
+``climb`` of the next layer's turn (``a`` rises by ``d``; task 0489: it rises steeply first and leaves the wall as it
+rises, to keep clear of the last turn of the layer below, which comes to meet it – ``_carousel_rise``; by its end it
+is where the spiral would be), so that every layer covers exactly the ring between the rope's innermost and outermost
+middle: a stack of k layers then holds the volume of a ring of that width and ``k * d`` high (``ring_volume``).
 
 A climb piece belongs to the layer it climbs **from** (``Path.layer``). ``layer_start(path, k)`` is where the climb
 into layer k begins (the end of layer k - 1's own pieces).
@@ -137,6 +138,7 @@ class Path:
     spool: Spool
     c: np.ndarray | None = None       # drum that rides (task 0409): per layer, a = c[k] + going[k] * hand * lattice(phi)
     going: np.ndarray | None = None   # … +1 / -1: the way each layer runs along the axis
+    ride: object | None = None        # … the _Ride that wound it (its layers' radius tables, task 0489)
 
     @property
     def layer_count(self) -> int:
@@ -167,8 +169,19 @@ def _check(spool: Spool) -> None:
             bad("The groove's pitch must be a number above 0.")
         if spool.a_hi - spool.a_lo - spool.d <= _TINY:
             bad("The drum is narrower between its flanges than one rope.")
+        # task 0489 (0486 F3, F7): numbers that would wind turns into each other or through the drum
+        if pitch < spool.d * (1.0 - 1e-9):
+            bad(f"The groove's pitch ({pitch * 1000:.1f} mm) is smaller than the rope ({spool.d * 1000:.1f} mm): "
+                "the turns would lie inside each other. Make the pitch at least the rope's diameter.")
+        if pitch > spool.a_hi - spool.a_lo + _TINY:
+            bad(f"The groove's pitch ({pitch * 1000:.1f} mm) is wider than the drum between its flanges "
+                f"({(spool.a_hi - spool.a_lo) * 1000:.1f} mm): not one whole turn fits.")
         if spool.r1 <= 0.0:
             bad("The rope's first layer must lie outside the axis.")
+        if spool.r1 < spool.d / 2.0 * (1.0 - 1e-9):
+            bad(f"The rope's first layer lies {spool.r1 * 1000:.1f} mm from the axis, less than half the rope "
+                f"({spool.d * 500:.1f} mm): the rope would run through the axis. The first layer's radius is the "
+                "drum's barrel radius plus half the rope.")
         if spool.r1 > spool.r_max:
             bad("The drum's first layer already lies beyond the largest radius allowed.")
         if spool.layers is None and not math.isfinite(spool.r_max):
@@ -303,6 +316,15 @@ RIDE_SHARE = 0.01                   # … and its radius changes by at most this
 RIDE_LEAST = math.radians(1.0)      # … but no piece is cut shorter than this for it
 RIDE_SAG = 0.005                    # … and its middle lies within this share of d of the straight between its ends
 CORNER = 2.0                        # degrees: the drawing keeps a point where the path turns more than this at once
+# task 0489 (0486 F1, F2): a layer keeps the true distance d from the layer below at every angle, and has no corners
+BLEND = 0.25                         # Lebus: the share of a crossover zone at each end over which the move along the
+#                                     axis starts and stops evenly (the rate grows from 0 – no corner at the zone's edge)
+BRIDGE = 6.0                        # rope diameters: a layer bridges every hollow of the layer below tighter than this
+#                                     (a stiff rope does not follow it down: it only ever lies further out)
+GRID = 32                           # a layer's radius is worked out at points this many to a rope diameter of turn …
+KINK = math.radians(1.0)            # … and drawn by pieces that meet at most at this angle (climbs left out) …
+KINK_LEAST = 1.0 / 16.0             # … but none cut shorter than this share of d for it
+FIX_LEAST = RIDE_STEP / 4.0         # rad: only pieces turning at least this much are made as long as their curve
 
 
 def ride_height(x, d: float, pitch: float):
@@ -338,7 +360,18 @@ class _Ride:
     The radius is worked out at the ends of the pieces and where any x reaches 0 or pitch / 2 (the crests and the
     valleys), and linear between, the pieces cut at most ``RIDE_STEP`` of turn and ``RIDE_SHARE`` change of radius where
     it changes (a climb: at most a ``SHARE`` change of radius in one piece, as before). A climb blends the radius of the layer below into the one above, the place along the axis
-    straight from where the layer ended to where the next begins."""
+    straight from where the layer ended to where the next begins.
+
+    **Task 0489 (0486 F1, F2).** The height over the turn below at the *same* drum angle is not enough: where the layer
+    below rises steeply (every Lebus layer crests in the same zones, so the ramps add up) the rope a degree on came to
+    0.95 d of it. A layer's radius is now worked out on a grid of drum angles (``GRID`` points to a rope diameter of
+    turn, half a turn – the pattern repeats every half turn): at each angle the smallest radius that keeps the true
+    3D distance d from the two nearest turns of the layer below at every angle a rope diameter round (``_table``), at
+    least the height over the turn at the same angle; then the hollows tighter than ``BRIDGE`` d are bridged (a
+    closing: the radius only grows). A Lebus crossover starts and ends its move along the axis evenly (``BLEND``), so
+    neither the move nor the ramps start with a corner; the pieces are cut until two of them meet at no more than
+    ``KINK`` (``_refine``). A layer then lies at least d from the one below at every angle and has no corner but at the
+    flanges (the climb, task 0409's known point 3, unchanged)."""
 
     def __init__(self, spool: Spool):
         self.s = spool
@@ -349,6 +382,10 @@ class _Ride:
         self.lo, self.hi = spool.a_lo + spool.d / 2.0, spool.a_hi - spool.d / 2.0
         self.c: list[float] = []
         self.going: list[int] = []
+        w = spool.crossover
+        self.b = BLEND * w if self.lebus else 0.0             # the zone's eased ends (rad of turn)
+        self.rate = 0.5 * self.p / (w - self.b) if self.lebus else 0.0     # m / rad in the zone's straight middle
+        self._tabs: dict = {}                                 # per layer: its radius on the grid (task 0489)
 
     # -- the lattice ---------------------------------------------------------------------------------------
 
@@ -358,10 +395,39 @@ class _Ride:
         phi = np.asarray(phi, dtype=np.float64)
         if not self.lebus:
             return self.p * phi / (2.0 * math.pi)
-        w = self.s.crossover
+        w, b, rho = self.s.crossover, self.b, self.rate
         x = phi - self.s.crossover_at
         whole = np.floor(x / math.pi)
-        return (0.5 * self.p / w) * (whole * w + np.minimum(x - whole * math.pi, w))
+        t = np.minimum(x - whole * math.pi, w)                # how far into this half turn's zone
+        if b <= 0.0:
+            m = rho * t
+        else:                                                 # the rate grows evenly from 0, stays, falls to 0
+            m = np.where(t < b, rho * t * t / (2.0 * b),
+                         np.where(t <= w - b, rho * (t - 0.5 * b), 0.5 * self.p - rho * (w - t) ** 2 / (2.0 * b)))
+        return 0.5 * self.p * whole + m
+
+    def lattice_to(self, v: float, phi: float, way: int) -> float:
+        """The drum angle where ``lattice`` reaches v first, going from phi the way ``way`` (+1: phi grows; the
+        lattice grows with phi). Lebus only (a spiral groove: straight)."""
+        half = 0.5 * self.p
+        if not self.lebus:
+            return phi + (v - float(self.lattice(phi))) * 2.0 * math.pi / self.p
+        w, b, rho = self.s.crossover, self.b, self.rate
+        whole = math.floor(v / half + 1e-12)
+        rem = v - whole * half
+        if rem <= 1e-12 * max(half, 1.0):                    # on a plateau (a parallel run): its near end
+            if way > 0:
+                return self.s.crossover_at + (whole - 1) * math.pi + w
+            return self.s.crossover_at + whole * math.pi
+        if b <= 0.0:
+            t = rem / rho
+        elif rem <= 0.5 * rho * b:
+            t = math.sqrt(2.0 * b * rem / rho)
+        elif rem <= half - 0.5 * rho * b:
+            t = rem / rho + 0.5 * b
+        else:
+            t = w - math.sqrt(max(2.0 * b * (half - rem) / rho, 0.0))
+        return self.s.crossover_at + whole * math.pi + min(max(t, 0.0), w)
 
     def edges(self, phi0: float, phi1: float) -> np.ndarray:
         """The Lebus zone edges strictly between two drum angles (none in a spiral groove)."""
@@ -372,6 +438,7 @@ class _Ride:
         n0 = math.floor((lo - base) / math.pi) - 1
         n1 = math.ceil((hi - base) / math.pi) + 1
         n = np.arange(n0, n1 + 1, dtype=np.float64)
+        # (not where the eased ends meet the straight middle: the move's rate runs on evenly there, no cut needed)
         e = np.concatenate([base + n * math.pi, base + n * math.pi + self.s.crossover])
         return np.sort(e[(e > lo + _TINY) & (e < hi - _TINY)])
 
@@ -383,38 +450,87 @@ class _Ride:
         D = (self.c[j] - self.c[j - 1]) + (self.going[j] - self.going[j - 1]) * self.hand * lat
         return np.abs(D - self.p * np.round(D / self.p))
 
-    def radius(self, k: int, phi):
-        """R(k, phi): the radius of layer k's rope middle at drum angle phi (layer 0: r1)."""
+    def meridian(self, k: int, phi):
+        """The radius of layer k at drum angle phi from the height over the turn below at the same angle only (task
+        0409's model): r1 + the sum over the layers 1 … k of ride_height. Since task 0489 ``radius`` lies at least
+        here, further out where the layer below rises steeply or hollows tightly."""
         phi = np.asarray(phi, dtype=np.float64)
         r = np.full(phi.shape, float(self.s.r1))
         for j in range(1, k + 1):
             r = r + ride_height(self.offsets(j, phi), self.d, self.p)
         return r
 
-    def events(self, top: int, phi0: float, phi1: float) -> np.ndarray:
-        """The drum angles strictly between phi0 and phi1 where some layer 1 … top reaches a crest or a valley
-        (x = 0 or pitch / 2: the radius has a corner there)."""
-        cuts = np.unique(np.concatenate([[phi0, phi1], self.edges(phi0, phi1)]))
-        out = []
-        for a, b in zip(cuts[:-1], cuts[1:]):           # the lattice is straight between zone edges
-            la, lb = float(self.lattice(a)), float(self.lattice(b))
-            if abs(lb - la) <= _TINY:
-                continue
-            for j in range(1, top + 1):
-                rate = (self.going[j] - self.going[j - 1]) * self.hand
-                if rate == 0:
-                    continue
-                base = self.c[j] - self.c[j - 1]
-                Da, Db = base + rate * la, base + rate * lb
-                half = 0.5 * self.p
-                m = np.arange(math.ceil(min(Da, Db) / half - 1e-12), math.floor(max(Da, Db) / half + 1e-12) + 1)
-                if len(m):
-                    out.append(a + (m * half - Da) / (Db - Da) * (b - a))
-        if not out:
-            return np.zeros(0)
-        e = np.concatenate(out)
-        lo, hi = min(phi0, phi1), max(phi0, phi1)
-        return e[(e > lo + 1e-9) & (e < hi - 1e-9)]
+    def _grid(self):
+        """(phi0, step, n): the grid of drum angles over half a turn the layers' radii are worked out on."""
+        if "grid" not in self._tabs:
+            reach = self.s.r1 + (len(self.c) + 1) * self.d
+            n = int(min(max(math.ceil(math.pi * reach * GRID / self.d), 256), 1 << 15))
+            self._tabs["grid"] = (float(self.s.crossover_at if self.lebus else 0.0), math.pi / n, n)
+        return self._tabs["grid"]
+
+    def _table(self, k: int) -> np.ndarray:
+        """Layer k's radius at the grid's angles (task 0489): the smallest radius at which its rope's middle lies at
+        least d from the middles of the two nearest turns of layer k - 1 at every angle round (their radius from
+        layer k - 1's own table, their place along the axis from its lattice), and at least the height over the turn
+        at the same angle (``meridian``'s step); then its hollows tighter than ``BRIDGE`` d bridged (``_close``)."""
+        hit = self._tabs.get(k)
+        if hit is not None:
+            return hit
+        phi0, step, n = self._grid()
+        ph = phi0 + step * np.arange(n)
+        below = np.full(n, float(self.s.r1)) if k == 1 else self._table(k - 1)
+        lat = self.lattice(ph)
+        gk, gb, hand, p, d = self.going[k], self.going[k - 1], self.hand, self.p, self.d
+        A = (self.c[k] - self.c[k - 1]) + gk * hand * lat
+        D0 = A - gb * hand * lat
+        r = below + ride_height(np.abs(D0 - p * np.round(D0 / p)), d, p)
+        lowest = float(below.min())
+        reach = math.pi / 2.0 if lowest <= d else min(math.asin(d / lowest) * 1.05, math.pi / 2.0)
+        for j in range(1, int(math.ceil(reach / step)) + 1):
+            for sgn in (1, -1):
+                dl = sgn * j * step
+                rb = np.roll(below, -sgn * j)                 # layer k - 1 at phi + dl (the grid is half a turn)
+                e = A - gb * hand * self.lattice(ph + dl)
+                e = e - p * np.round(e / p)
+                side = (rb * math.sin(dl)) ** 2
+                for ee in (e, e - np.where(e >= 0.0, p, -p)):  # the nearest turn and the one beyond on the other side
+                    arg = d * d - ee * ee - side
+                    ok = arg > 0.0
+                    if ok.any():
+                        r = np.where(ok, np.maximum(r, rb * math.cos(dl) + np.sqrt(np.where(ok, arg, 0.0))), r)
+        r = self._close(r, BRIDGE * d, float(r.min()) * step)
+        self._tabs[k] = r
+        return r
+
+    @staticmethod
+    def _close(r: np.ndarray, rho: float, ds: float) -> np.ndarray:
+        """A closing of the radius (the region under it, a disc of radius ``rho``, ``ds`` m of arc between grid
+        points, the grid round): hollows tighter than rho are bridged by an arc of rho, the rest stays. Never lower."""
+        m = int(min(math.floor(rho / ds), len(r) // 2))
+        if m < 1:
+            return r
+        w = np.sqrt(np.maximum(rho * rho - (ds * np.arange(1, m + 1)) ** 2, 0.0))
+        up = r + rho
+        for j in range(1, m + 1):
+            up = np.maximum(up, np.maximum(np.roll(r, j), np.roll(r, -j)) + w[j - 1])
+        out = up - rho
+        for j in range(1, m + 1):
+            out = np.minimum(out, np.minimum(np.roll(up, j), np.roll(up, -j)) - w[j - 1])
+        return np.maximum(out, r)
+
+    def radius(self, k: int, phi):
+        """R(k, phi): the radius of layer k's rope middle at drum angle phi (layer 0: r1). Task 0489: from the layer's
+        grid (``_table``), straight between its points."""
+        phi = np.asarray(phi, dtype=np.float64)
+        if k <= 0:
+            return np.full(phi.shape, float(self.s.r1))
+        tab = self._table(k)
+        phi0, step, n = self._grid()
+        x = (phi - phi0) / step
+        i = np.floor(x)
+        f = x - i
+        i = i.astype(np.int64) % n
+        return tab[i] * (1.0 - f) + tab[(i + 1) % n] * f
 
     @staticmethod
     def _shortfall(radius_at, a_at, ph, u, r, a) -> np.ndarray:
@@ -444,8 +560,11 @@ class _Ride:
         straight = _length(dphi, a[1:] - a[:-1], r[:-1], r[1:])
         turn = np.abs(dphi)
         bent = (np.ptp(np.concatenate([r_lo, r_hi], axis=1), axis=1) > 1e-12) & (turn > 1e-9)
-        # (a piece that hardly turns – a climb's sliver at a zone's edge – cannot make up length by its radius: none)
-        fixable = bent & (turn > 1e-3)
+        # (a piece that hardly turns – a climb's sliver at a zone's edge – cannot make up length by its radius: none;
+        # task 0489: nor one shorter than FIX_LEAST of turn – pieces are cut that short only where the radius bends,
+        # their shortfall is next to nothing, and there a shift of one of its ends bends the rope (a corner) or, on a
+        # steep ramp, changes its length far more than a shift of both: the fix ran away)
+        fixable = bent & (turn >= FIX_LEAST)
         out = np.where(fixable, (true - straight) / np.where(fixable, turn, 1.0), 0.0)
         return out, bent
 
@@ -481,10 +600,9 @@ class _Ride:
             a_to = self.hi if going > 0 else self.lo
             travel = abs(a_to - a)
             if self.lebus:
-                sub = _Pieces()
-                phi_end = _lebus_layer(sub, s, phi, a, going, travel, self.p, 0.0, k)
-                rows += [(dp, a0, a1, k, kind, 0.0, 0.0) for dp, a0, a1, _r0, _r1, _k, kind in sub.rows]
-                phi = phi_end
+                rows += self._lebus_rows(k, phi, a, a_to, travel)
+                if travel > _TINY:
+                    phi = self.lattice_to(float(self.lattice(phi)) + self.hand * travel, phi, self.hand)
             else:
                 dphi = self.hand * 2.0 * math.pi * travel / self.p
                 if abs(dphi) > _TINY:
@@ -510,12 +628,39 @@ class _Ride:
         # the climbs need the next layer's lattice: c and going of the layer above (the last layer has no climb)
         return rows
 
-    def _row_funcs(self, k, kind, a0, a1, b0, b1):
-        """(radius_at(phi, u), a_at(u)) along one row of the skeleton (u: 0 … 1 along it)."""
+    def _lebus_rows(self, k: int, phi: float, a: float, a_to: float, travel: float) -> list:
+        """One Lebus layer's rows from drum angle phi (place a) until it has moved over by ``travel`` to a_to: cut at
+        the zones' edges (``edges``); CROSSOVER where the lattice moves, PARALLEL where it stands (task 0489: the move
+        eased, ``lattice``)."""
+        if travel <= _TINY:
+            return []
+        end = self.lattice_to(float(self.lattice(phi)) + self.hand * travel, phi, self.hand)
+        cuts = np.unique(np.concatenate([[phi, end], self.edges(phi, end)]))
+        if self.hand < 0:
+            cuts = cuts[::-1]
+        lat = self.lattice(cuts)
+        places = self.c[k] + self.going[k] * self.hand * lat
+        places[0], places[-1] = a, a_to
+        rows = []
+        for i in range(len(cuts) - 1):
+            moves = abs(lat[i + 1] - lat[i]) > _TINY
+            rows.append((cuts[i + 1] - cuts[i], places[i], places[i + 1] if moves else places[i], k,
+                         CROSSOVER if moves else PARALLEL, 0.0, 0.0))
+        return rows
+
+    def _row_funcs(self, k, kind, a0, a1, b0, b1, p0=0.0, dphi=0.0):
+        """(radius_at(phi, u), a_at(u)) along one row of the skeleton (u: 0 … 1 along it; the row starts at drum
+        angle p0 and turns by dphi)."""
+        if kind == CROSSOVER:                           # task 0489: the lattice's eased move, ends exact
+            l0, l1 = float(self.lattice(p0)), float(self.lattice(p0 + dphi))
+            span = l1 - l0 if abs(l1 - l0) > _TINY else 1.0
+
         def a_at(uu):
             if kind == CLIMB:                           # over to the next layer's first valley once it has risen
                 blend = b0 + (b1 - b0) * np.asarray(uu)
                 return a0 + (a1 - a0) * blend * blend
+            if kind == CROSSOVER:
+                return a0 + (a1 - a0) * (self.lattice(p0 + dphi * np.asarray(uu, dtype=np.float64)) - l0) / span
             return a0 + (a1 - a0) * np.asarray(uu)
 
         def radius_at(ph, u):
@@ -532,46 +677,76 @@ class _Ride:
             return np.maximum(r, clear)
         return radius_at, a_at
 
-    def _nodes(self, row, p0: float, radius_at) -> np.ndarray:
-        """(n, 2): (phi, u) of the points of one row: its ends, its crests and valleys, and between them as many as
-        ``RIDE_STEP`` / ``RIDE_SHARE`` (a climb: ``SHARE``) ask."""
+    def _nodes(self, row, p0: float, radius_at, a_at) -> np.ndarray:
+        """(n, 2): (phi, u) of the points of one row: its ends, at most ``RIDE_STEP`` of turn apart, and between them
+        as many as ``RIDE_SHARE`` (a climb: ``SHARE``) and ``RIDE_SAG`` ask – of the radius, and (task 0489: a
+        crossover's eased move) of the place along the axis; no piece of at least ``RIDE_LEAST`` of turn is cut."""
         dphi, a0, a1, k, kind, _b0, _b1 = row
-        p1 = p0 + dphi
         top = k + 1 if kind == CLIMB else k
-        if top == 0:                                  # layer 0 lies in the barrel's groove: r1
-            return np.array([[p0, 0.0], [p1, 1.0]])
-        nodes = np.unique(np.concatenate([[p0, p1], self.events(top, p0, p1)]))
-        if dphi < 0:
-            nodes = nodes[::-1]
-        if abs(dphi) <= _TINY:
-            nodes = np.array([p0, p1])
-        span = dphi if abs(dphi) > _TINY else 1.0
-        fine = []
-        for q0, q1 in zip(nodes[:-1], nodes[1:]):
-            u0, u1 = (q0 - p0) / span, (q1 - p0) / span
-            if abs(dphi) <= _TINY:
-                u0, u1 = 0.0, 1.0
-            x3 = np.array([0.0, 0.5, 1.0])
-            r3 = radius_at(q0 + (q1 - q0) * x3, u0 + (u1 - u0) * x3)
-            if np.ptp(r3) <= 1e-12 and not (kind == CLIMB and a1 != a0):
-                m = 1
-            else:
-                m = max(int(math.ceil(abs(q1 - q0) / RIDE_STEP - 1e-9)), 1)
-                # finer until no piece changes its radius by more than RIDE_SHARE (a climb: SHARE, as before)
-                share = SHARE if kind == CLIMB else RIDE_SHARE
-                for _ in range(10):
-                    x = np.linspace(0.0, 1.0, 2 * m + 1)  # (the ends of the pieces and their middles)
-                    rr = radius_at(q0 + (q1 - q0) * x, u0 + (u1 - u0) * x)
-                    ends, mid = rr[0::2], rr[1::2]
-                    if np.all(np.abs(np.diff(ends)) <= share * np.minimum(ends[:-1], ends[1:])) and \
-                            np.all(np.abs(mid - 0.5 * (ends[:-1] + ends[1:])) <= RIDE_SAG * self.d):
-                        break
-                    if abs(q1 - q0) / m < RIDE_LEAST and abs(dphi) > _TINY:
-                        break                           # (a corner – where a climb meets the turn beside it)
-                    m *= 2
-            x = np.linspace(0.0, 1.0, m + 1)
-            fine.append(np.stack([q0 + (q1 - q0) * x, u0 + (u1 - u0) * x], axis=1)[(0 if not fine else 1):])
-        return np.concatenate(fine)
+        if top == 0 and kind != CROSSOVER:            # layer 0 lies in the barrel's groove: r1, a straight
+            return np.array([[p0, 0.0], [p0 + dphi, 1.0]])
+        u = np.linspace(0.0, 1.0, max(int(math.ceil(abs(dphi) / RIDE_STEP - 1e-9)), 1) + 1)
+        share = SHARE if kind == CLIMB else RIDE_SHARE
+        sag = RIDE_SAG * self.d
+        for _ in range(16):
+            ph = p0 + dphi * u
+            r, a = radius_at(ph, u), a_at(u)
+            um = 0.5 * (u[:-1] + u[1:])
+            rm, am = radius_at(p0 + dphi * um, um), a_at(um)
+            bad = (np.abs(np.diff(r)) > share * np.minimum(r[:-1], r[1:])) | \
+                (np.abs(rm - 0.5 * (r[:-1] + r[1:])) > sag)
+            if kind != CLIMB:
+                bad |= np.abs(am - 0.5 * (a[:-1] + a[1:])) > sag
+            if abs(dphi) > _TINY:
+                bad &= np.abs(dphi) * np.diff(u) >= RIDE_LEAST    # (a corner – where a climb meets the turn beside it)
+            if not bad.any():
+                break
+            u = np.sort(np.concatenate([u, um[bad]]))
+        return np.stack([p0 + dphi * u, u], axis=1)
+
+    def _refine(self, made: list) -> None:
+        """Task 0489 (0486 F2): cut the pieces of the layers' own rows (not the climbs) until two neighbours – also
+        across rows – meet at no more than ``KINK`` (none cut shorter than ``KINK_LEAST`` d). ``made``: per row
+        [row, phi, u, a, r, radius_at, a_at], changed in place."""
+        least = KINK_LEAST * self.d
+        own = [m_[0][4] != CLIMB for m_ in made]
+        for _ in range(12):
+            heads, tails, longs = [], [], []
+            for row, ph, u, a, r, _ra, _aa in made:
+                dp, da, dr = np.diff(ph), np.diff(a), np.diff(r)
+                t0 = np.stack([dr, r[:-1] * dp, da], axis=1)
+                t1 = np.stack([dr, r[1:] * dp, da], axis=1)
+                n0 = np.linalg.norm(t0, axis=1)
+                n1 = np.linalg.norm(t1, axis=1)
+                heads.append(t0 / np.maximum(n0, 1e-300)[:, None])
+                tails.append(t1 / np.maximum(n1, 1e-300)[:, None])
+                longs.append(np.minimum(n0, n1) > least)
+            split = [np.zeros(len(h), dtype=bool) for h in heads]
+            for j in range(len(made)):
+                if not own[j] or not len(heads[j]):
+                    continue
+                cos = np.einsum("ij,ij->i", tails[j][:-1], heads[j][1:])
+                sharp = cos < math.cos(KINK)
+                split[j][:-1] |= sharp
+                split[j][1:] |= sharp
+                if j + 1 < len(made) and own[j + 1] and len(heads[j + 1]):
+                    if float(tails[j][-1] @ heads[j + 1][0]) < math.cos(KINK):
+                        split[j][-1] = True
+                        split[j + 1][0] = True
+            any_cut = False
+            for j, m_ in enumerate(made):
+                cut = split[j] & longs[j]
+                if not cut.any():
+                    continue
+                any_cut = True
+                row, ph, u, _a, _r, radius_at, a_at = m_
+                um = 0.5 * (u[:-1] + u[1:])[cut]
+                u = np.sort(np.concatenate([u, um]))
+                p0, dphi = ph[0], row[0]
+                ph = p0 + dphi * u
+                m_[1], m_[2], m_[3], m_[4] = ph, u, a_at(u), radius_at(ph, u)
+            if not any_cut:
+                break
 
     def pieces(self) -> _Pieces:
         rows = self.skeleton()
@@ -580,11 +755,12 @@ class _Ride:
         made = []                                     # per row: (row, phi, u, a, r, funcs)
         for row in rows:
             dphi, a0, a1, k, kind, b0, b1 = row
-            radius_at, a_at = self._row_funcs(k, kind, a0, a1, b0, b1)
-            pts = self._nodes(row, phi, radius_at)
+            radius_at, a_at = self._row_funcs(k, kind, a0, a1, b0, b1, phi, dphi)
+            pts = self._nodes(row, phi, radius_at, a_at)
             ph, u = pts[:, 0], pts[:, 1]
             made.append([row, ph, u, a_at(u), radius_at(ph, u), radius_at, a_at])
             phi = phi + dphi
+        self._refine(made)
         # each piece as long as the curve it stands for (see _shortfall): the shortfalls of the pieces on both sides
         # of a point, over all rows at once (a row's last point is the next row's first); a point next to a piece on
         # one radius (layer 0, a parallel Lebus run in a valley) stays where it is
@@ -631,11 +807,49 @@ def _wind_carousel(spool: Spool) -> _Pieces:
         r_from = r_a if out > 0 else r_b
         a = spool.a_bot + d / 2.0 + k * d
         climb = 0.0 if k == 0 else min(spool.climb, turn_all)
-        if climb > 0.0:     # the first part of this layer's spiral, rising from the layer below
-            _spiral(pieces, spool, r_from, out, climb, a - d, a, k - 1, CLIMB)
+        if climb > 0.0:     # the first part of this layer's turn, rising from the layer below (task 0489: off the
+            turn, rise, off = _carousel_climb(climb)    # wall as it rises, see _carousel_rise)
+            for j in range(len(rise) - 1):
+                pieces.add(spool.hand * (turn[j + 1] - turn[j]), a - d + d * rise[j], a - d + d * rise[j + 1],
+                           r_from + out * d * off[j], r_from + out * d * off[j + 1], k - 1, CLIMB)
         r_climbed = r_from + out * d * climb / (2.0 * math.pi)
         _spiral(pieces, spool, r_climbed, out, turn_all - climb, a, a, k, FLAT)
     return pieces
+
+
+CLIMB_KNOTS = 33          # a carousel's climb: its rise is drawn by this many points …
+CLIMB_CLEAR = 0.996       # … and keeps this share of d from the turn below it (task 0489, 0486 F9)
+
+
+def _carousel_rise(climb: float) -> np.ndarray:
+    """Task 0489 (0486 F9): how far a carousel's climb has risen (share of d) at CLIMB_KNOTS evenly spread points of
+    its turn; it moves off the wall it starts at (core or rim) by ``rise`` times as much as a spiral would
+    (``_carousel_climb``). The last turn of the layer below comes nearer that wall by d per turn, a spiral leaving the
+    wall goes towards it as fast: a climb that spiralled off and rose evenly came to 0.894 d of that turn. Now it
+    starts along the wall and leaves it as it rises; the rise is 1 - (1 - t)^n (steep at the start, level at the top:
+    no kink into the layer), n the least that keeps CLIMB_CLEAR d from the turn below (the side gap: the nearest whole
+    turn below, at the same angle). Its own layer's next turn lies a whole turn further out: at least d beside it."""
+    t = np.linspace(0.0, 1.0, CLIMB_KNOTS)
+    fine = np.linspace(0.0, 1.0, 200 * CLIMB_KNOTS)
+    y = fine * climb / (2.0 * math.pi)            # turns since the wall
+    yk = t * climb / (2.0 * math.pi)
+    n = 1.0
+    while True:
+        rise = 1.0 - (1.0 - t) ** n
+        up = np.interp(fine, t, rise)             # (as drawn: straight between the points)
+        x = y + np.interp(fine, t, yk * rise)     # side gap to the turns below, in d: |1 - x + j|, j = 0, 1, …
+        side = np.where(x <= 1.0, 1.0 - x, np.abs(x - 1.0 - np.round(x - 1.0)))
+        if n >= 64.0 or np.min(side ** 2 + up ** 2) >= CLIMB_CLEAR ** 2:
+            return rise
+        n += 0.25
+
+
+def _carousel_climb(climb: float) -> tuple:
+    """(turn, rise, off) at the climb's points: turn (rad) from its start, the rise (share of d) and how far it has
+    moved off the wall (share of d: a spiral's d * turn / 2 pi, times the rise)."""
+    rise = _carousel_rise(climb)
+    turn = np.linspace(0.0, climb, len(rise))
+    return turn, rise, turn / (2.0 * math.pi) * rise
 
 
 def _spiral(pieces: _Pieces, spool: Spool, r: float, out: int, turn: float, a0: float, a1: float, layer: int,
@@ -663,7 +877,7 @@ def wind(spool: Spool) -> Path:
     if spool.kind == DRUM and spool.ride:
         ride = _Ride(spool)
         path = ride.pieces().path(spool)
-        path.c, path.going = ride.out_c, ride.out_going
+        path.c, path.going, path.ride = ride.out_c, ride.out_going, ride
         return path
     pieces = _wind_drum(spool) if spool.kind == DRUM else _wind_carousel(spool)
     return pieces.path(spool)
@@ -785,8 +999,11 @@ def ride_radius(path: Path, k, phi):
     phi = np.asarray(phi, dtype=np.float64)
     if path.c is None:
         return np.broadcast_to(np.asarray(layer_radius(path, k), dtype=np.float64), phi.shape).copy()
-    ride = _Ride(s)
-    ride.c, ride.going = list(path.c), [int(g) for g in path.going]
+    ride = path.ride
+    if ride is None:                                  # (a path made by hand: its tables once)
+        ride = _Ride(s)
+        ride.c, ride.going = list(path.c), [int(g) for g in path.going]
+        path.ride = ride
     return ride.radius(int(k), phi)
 
 
@@ -1001,12 +1218,67 @@ def tangency(rho, alpha, r, hand):
     return np.asarray(alpha, dtype=np.float64) - np.asarray(hand) * np.arccos(ratio)
 
 
+THIN_TURN = 3e-5        # rad: a riding drum's table leaves out a break where the turn …
+THIN_PLACE = RIDE_SAG       # share of d: … and the leave point's place along the axis and radius stay this near straight
+
+
 def breaks(path: Path, W0: float, p_lo: float, p_hi: float):
     """The payouts between p_lo and p_hi where the leave point (L = W0 - p) passes the start or end of a piece,
-    with p_lo and p_hi: sorted, each once. Between two neighbours phi(W0 - p) is linear in p (to about 1e-5 rad)."""
+    with p_lo and p_hi: sorted, each once. Between two neighbours phi(W0 - p) is linear in p (to about 1e-5 rad).
+    A drum whose layers ride (task 0489: its pieces are cut short where they bend) keeps only the breaks the table
+    needs: one is left out where phi, a and r at the breaks it stands for lie within ``THIN_TURN`` / ``THIN_PLACE``
+    (times d) of straight between the two kept on either side (``_thin``); where the pieces change kind one always
+    stays."""
     edges = W0 - np.concatenate([[0.0], path.L1])
     inside = edges[(edges > p_lo) & (edges < p_hi)]
-    return np.unique(np.concatenate([[p_lo, p_hi], inside]))
+    out = np.unique(np.concatenate([[p_lo, p_hi], inside]))
+    if path.c is not None and len(out) > 2:
+        phi, a, r, _k = at(path, W0 - out)
+        tol = THIN_PLACE * path.spool.d
+        # where the pieces change kind (a crossover zone's edges, a climb) a break always stays: a level wind
+        # stands exactly still in the parallel runs
+        L = W0 - out
+        last = len(path.L1) - 1
+        before = np.clip(np.searchsorted(path.L1, L, side="left"), 0, last)
+        after = np.clip(np.searchsorted(path.L1, L, side="right"), 0, last)
+        out = out[_thin(out, [(phi, THIN_TURN), (a, tol), (r, tol)], path.kind[before] != path.kind[after])]
+    return out
+
+
+def _thin(x: np.ndarray, rows: list, fixed: np.ndarray | None = None) -> np.ndarray:
+    """Bool mask of the points of (x, value) rows to keep so that every point left out lies within its row's
+    tolerance of the straight between the kept points on either side: the first and last kept; in passes, every
+    other point of a run that may go is taken out while all the points between its neighbours stay near their
+    straight."""
+    n = len(x)
+    keep = np.ones(n, dtype=bool)
+    for _ in range(64):
+        kept = np.flatnonzero(keep)
+        if len(kept) < 3:
+            break
+        left, mid, right = kept[:-2], kept[1:-1], kept[2:]
+        ok = np.ones(len(mid), dtype=bool)
+        # every original point between left and right against the straight left – right
+        span = right - left - 1
+        owner = np.repeat(np.arange(len(mid)), span)
+        idx = np.repeat(left + 1, span) + (np.arange(span.sum()) - np.repeat(np.cumsum(span) - span, span))
+        t = (x[idx] - x[left[owner]]) / np.maximum(x[right[owner]] - x[left[owner]], 1e-300)
+        for v, tol in rows:
+            v = np.asarray(v, dtype=np.float64)
+            dev = np.abs(v[idx] - (v[left[owner]] + t * (v[right[owner]] - v[left[owner]])))
+            worst = np.zeros(len(mid))
+            np.maximum.at(worst, owner, dev)
+            ok &= worst <= tol
+        # take out every other one of each run that may go (so no two neighbours go at once)
+        if fixed is not None:
+            ok &= ~fixed[mid]
+        go = ok.copy()
+        go[1:] &= ~(ok[:-1] & (np.arange(1, len(ok)) % 2 == 1))
+        go &= ~np.r_[False, go[:-1]]
+        if not go.any():
+            break
+        keep[mid[go]] = False
+    return keep
 
 
 def _psi(psi, p, psi0):

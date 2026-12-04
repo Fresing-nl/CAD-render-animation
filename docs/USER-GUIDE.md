@@ -1022,20 +1022,55 @@ It never shows after going back to an older version or installing the same versi
 <a id="learn"></a>
 ## Learn – lessons on the sample projects
 
-**Fresing > Learn…** opens a window with the app's sample projects (the projects of the [Learning hub](#tour), each one
-small model with its own surroundings). There are three ways to learn on each of them:
+**Fresing > Learn…** opens a window with the lessons, in three chapters: **Basics** first, then the **Sample
+projects** (the projects of the [Learning hub](#tour), each one small model with its own surroundings), then
+**Workspaces**. There are three ways to learn each lesson:
 
 - **View** – the finished project: the Learning hub opens at that sample, its first stop set up (when the Learning hub is not
   made yet, it is made first – a few minutes in the background – then press View again).
 - **Show me** – the app does each step itself while you watch.
 - **Build it yourself** – you do each step; the app shows you where and goes on once the project shows it is done.
 
-<img class="panel" src="img/learn_window.png" alt="The Learn window: Crane and Milling a slot with View, Show me and Build it yourself, the other samples with View">
+<img class="panel" src="img/learn_window.png" alt="The Learn window: Basics first with its seven lessons, then the sample projects, then the folded Workspaces chapter">
+
+<a id="learn-basics"></a>
+### Basics – how the app works
+
+Seven short lessons on the test crane, for your first hour with the app. Each one starts a new project with the plain
+crane:
+
+| Lesson | What you learn |
+| --- | --- |
+| How the app works | the left panel, the side panel's sections 1 to 8, workspaces, Make, saving and the backups |
+| Move the view | turn, slide and zoom the view with the mouse or a touchpad, look from the front, frame what is selected |
+| Select parts | click a part in the view, pick a subassembly in 2 Structure, hide what is in the way |
+| Move and turn a model | unlock the crane, move it 1 m and turn it a quarter turn with 2 Structure > Place, lock it again |
+| Place a camera and save a view | a camera from a ready-made side, then a saved scene to come back to |
+| Animate a camera | two more cameras, an animation whose camera flies a path through them, Build & play |
+| Render a picture | Render this view: a picture of what the 3D view shows |
+
+**Move the view** watches the view itself, not your keys: any way that turns, slides or zooms it counts (the mouse,
+a touchpad, the gizmo at the top right of the view, the View menu).
+
+Some steps only show you something – a part of the screen glows and the card says what it is for. In **Build it
+yourself** such a step waits as long as you like; press **Got it** in the Lesson panel when you have read it.
+
+<a id="learn-workspaces"></a>
+### Workspaces – one short lesson each
+
+The folded chapter **Workspaces** has a three-step lesson for every workspace (not All functions and not the Client
+view): switch to it, look at the one thing it is for, and switch back to All functions. It has no View: open the
+lesson with **Show me** or **Build it yourself**. Any way you switch counts – the Workspace switcher on the left panel,
+or a project that is already in that workspace.
+
+<a id="learn-samples"></a>
+### Sample projects
 
 **Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
-Build & play, an exploded view, a picture in the render queue and a lead motion) and **Milling a slot** (13 steps: three slide axes, the
-bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of the cut) have a
-lesson now. The other samples have **View**; their lessons follow with later updates.
+Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
+slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
+the cut) and **Weather and time of day** have a lesson now. The other samples have **View**; their lessons follow with
+later updates.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.
@@ -1085,7 +1120,7 @@ Then it waits for **Next** in the **Lesson** panel on the left panel.
 The app points the same way, but **you** press the button – or do the step your own way: any way that leaves the project
 showing the step done counts (a joint made from the list's **+**, a camera from another view, a scene under your own
 name). The card turns to **Done** and the next step follows by itself. **Do it for me** does the step for you, as Show me
-would.
+would. A step that only shows you something has **Got it** instead: press it when you have read the card.
 
 The lesson checks that what you made does what the step asks. A joint that points the wrong way is not accepted: the
 card says **Not yet:** and why – for example "'Boom' turns the boom down with a plus angle: click Flip" or "'Trolley'
@@ -3584,6 +3619,9 @@ crosses over a wrap of the layer below it rides up over it (a whole cable diamet
 the valley. On a spiral-groove drum the layers cross twice a turn, so the outer layers show a gentle ripple; on a
 **Lebus** drum each layer lies half a groove over the one below, steps over one wrap in each crossover zone and
 changes layer at the flange as a Lebus drum does – the crossovers build up into the low humps a full Lebus drum shows.
+Every layer keeps a whole cable diameter from the layer below also where it crosses at a slant (the
+outer layers no longer sink in there), a crossover eases in and out without a kink, and on a carousel the climb to
+the next layer stays clear of the turn below it.
 Where the rope leaves the drum, and where it runs onto a sheave at a fleet angle, it eases out of the groove over half
 the drum's or sheave's radius instead of bending there at once.
 
@@ -3600,7 +3638,8 @@ The line under the list says how much is on it now, on which layer the cable lea
   last – or **Lebus** – parallel grooves where each wrap steps half a groove sideways twice per turn (the
   crossovers; how much of a turn one crossover takes is **Crossover** in **More**, usually 30° to 40°).
 - **Groove pitch** (drum): from one wrap to the next along the drum, in mm. 0 = the cable's diameter × 1.06, a
-  usual spiral groove.
+  usual spiral groove. A pitch smaller than the cable, or wider than the drum between its flanges, is refused with a
+  line that says why.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
 - In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel),

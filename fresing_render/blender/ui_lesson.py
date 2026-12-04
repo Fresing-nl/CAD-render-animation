@@ -69,7 +69,8 @@ class FRESING_PT_lesson(LeftPanel, bpy.types.Panel):  # task 0260: on the left p
         sub = row.row(align=True)
         sub.enabled = st is not None
         if st is not None and lesson._S["mode"] == "BUILD" and not done:
-            sub.operator("fresing.lesson_do", text="Do it for me", icon="PLAY")
+            sub.operator("fresing.lesson_do", text="Got it" if st.read else "Do it for me",     # task 0304
+                         icon="CHECKMARK" if st.read else "PLAY")
         else:
             sub.operator("fresing.lesson_next", text="Next", icon="TRIA_RIGHT")
         if st is None:

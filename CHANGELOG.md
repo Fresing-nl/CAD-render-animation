@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.349 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
+## 0.2.352 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
 
 - **"Pick in the view…" under Barrel and Rod.** Click the part you mean in the 3D view and you get that part, not its
   whole sub-assembly. Esc, right-click or Enter ends it.
@@ -13,6 +13,42 @@ installer of that version was built from.
   missing, red when the picks clash, and "Ready" when you can go on.
 - **Parts fixed to the barrel are offered.** After you pick the barrel, one button takes the small parts that sit on it
   (rings, fittings) along, so nothing stays behind when it moves.
+
+## 0.2.351 – 4 Dec 2026 – Drum layers no longer sink in where they cross (task 0489)
+
+- **Drums and carousels:** every layer keeps a full rope diameter from the layer below, also where it crosses a wrap
+  at a slant – on a deep Lebus drum the outer layers sank up to 13 % of the rope into the layer below (20° crossover,
+  8 layers), now at most 0.05 % on every drum tried (spiral and Lebus, 1–8 layers, Ø 20–300 mm, crossover 20–40°).
+- **No kink at the crossovers:** a Lebus crossover now eases in and out; the corners at its start and end grew to
+  20–35° on the outer layers, now the rope bends at most about 2° over an eighth of its diameter.
+- **Carousels:** the climb to the next layer stays clear of the turn below it (it came to 0.89 of the rope's
+  diameter, now at least 0.996).
+- **Plain refusals:** a groove pitch smaller than the rope, wider than the drum between its flanges, or a first layer
+  nearer the axis than half the rope is refused with a line that says why.
+
+## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
+
+- **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and
+  swapping two stacked joints now only touch the parts the joint is about – before, every one of these put the whole
+  model into its CAD pose first. Measured on the 100,000-part test ship: adding the joint 11.6 s → 0.25 s, each of
+  the five edits 4–14 s → about a thousandth of a second. From click to the window answering again: 20 s → 10 s on
+  the 4-core test machine; what is left is mostly Blender's own drawing.
+- Nothing changes in how a joint looks or moves; when a part of the chain is not in its CAD pose (a joint on it not at
+  0, a part moved by hand, a cylinder in Drive mode, a built animation), the app still takes the old, careful way.
+- PC check (Stress): a new line "joint on a sub-assembly: create s".
+
+## 0.2.349 – 4 Dec 2026 – Learn: Basics first, a lesson per workspace (task 0304)
+
+- **Basics in Fresing > Learn…:** the Learn window now starts with seven short lessons on the test crane – how the app
+  works, move the view, select parts, move and turn a model, a camera and a saved view, animate a camera, render a
+  picture. Each has View, Show me and Build it yourself.
+- **Move the view watches the view itself:** turn, slide, zoom, look from the front and frame what is selected – with
+  the mouse, a touchpad, the gizmo or the View menu; each step goes on by itself once the view moved.
+- **Got it:** a step that only shows you something (a part of the screen glows) waits in Build it yourself until you
+  press Got it in the Lesson panel.
+- **Workspaces:** a folded chapter with one short lesson per workspace – switch to it, see what it is for, switch back
+  to All functions.
+- Test tour: a new set "Basics" with two stops (the crane moved and turned, the camera flying a path).
 
 ## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
 
