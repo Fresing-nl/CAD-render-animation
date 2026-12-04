@@ -411,6 +411,67 @@ def check_parts(scene, barrel, rod, stages=(), cylinder=None) -> str:
     return ""
 
 
+FIXED_GAP = 0.004          # m: a part this close to the barrel (boxes) counts as fixed to it
+FIXED_SMALL = 0.5          # a fixed part is at most this share of the barrel's own size (a ring, a fitting)
+
+
+def fixed_parts(scene, barrel, rod) -> list:
+    """Task 0495: the parts that sit fixed to the picked barrel in the same sub-assembly (a ring, a hose fitting) and
+    would stay behind when the arm moves. Siblings of a barrel pick that are small beside it, touch it (or each other
+    in a chain from it), are not picked, not on a joint, a cylinder or a mechanism, and not touching the rod."""
+    from . import linkages, logic, tree_maps
+    if not barrel:
+        return []
+    tree = logic.Tree()                                    # once: it walks the whole scene
+
+    def box(objs):
+        parts = []
+        for ob in objs:
+            if ob.get(build.PROP_KIND) == "part":
+                parts.append(ob)
+            parts += [d for d in tree.descendants(ob) if d.get(build.PROP_KIND) == "part"]
+        lo_, hi_ = build.world_bounds(parts) if parts else ((0, 0, 0), (0, 0, 0))
+        return Vector(lo_), Vector(hi_)
+
+    taken = {o.name for o in list(barrel) + list(rod)}
+    out: list = []
+    with tree_maps.operation():
+        for parent in {build.logical_parent(b) for b in barrel if build.logical_parent(b) is not None}:
+            sibs = [o for o in tree_maps.children_recursive(parent)
+                    if o.get(build.PROP_KIND) in build.MODEL_KINDS and build.logical_parent(o) is parent
+                    and o.name not in taken and o.type in {"MESH", "EMPTY"}]
+            mine = [b for b in barrel if build.logical_parent(b) is parent]
+            lo, hi = box(mine)
+            size = max((hi - lo).length, 1e-6)
+            rod_box = box(list(rod)) if rod else None
+            boxes = {}
+            for o in sibs:
+                boxes[o.name] = box([o])
+            reach = [(lo, hi)]
+            todo = list(sibs)
+            grew = True
+            while grew:
+                grew = False
+                for o in list(todo):
+                    a, b = boxes[o.name]
+                    if (b - a).length > FIXED_SMALL * size or not any(_touch(a, b, r0, r1) for r0, r1 in reach):
+                        continue
+                    if rod_box is not None and _touch(a, b, rod_box[0], rod_box[1]):
+                        continue
+                    if (joints.joint_of_object(scene, o) is not None or cylinder_of_object(scene, o) is not None
+                            or linkages.mechanism_of_object(scene, o) is not None):
+                        continue
+                    todo.remove(o)
+                    reach.append((a, b))
+                    out.append(o)
+                    grew = True
+    return out
+
+
+def _touch(a0, a1, b0, b1) -> bool:
+    return all(a0[i] <= b1[i] + FIXED_GAP and b0[i] <= a1[i] + FIXED_GAP for i in range(3))
+
+
 # ---------------------------------------------------------------------------
 # building
 # ---------------------------------------------------------------------------

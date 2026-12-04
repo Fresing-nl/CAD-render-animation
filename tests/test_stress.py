@@ -175,7 +175,7 @@ def test_the_stress_lines_are_registered_complete_and_only_in_stress():
     lines = [ln for ln in _checks().LINES if "stress" in ln.modes]
     ids = [ln.id for ln in lines]
     assert len(ids) >= 15 and ids[0] == "stress.model" and ids[-1] == "stress.update"    # the update changes the model
-    for need in ("stress.import_draft", "stress.import_normal", "stress.lists", "stress.select", "stress.hover",
+    for need in ("stress.import_draft", "stress.import_normal", "stress.lists", "stress.select", "stress.hover", "stress.panel",
                  "stress.solid",
                  "stress.orbit", "stress.live", "stress.build", "stress.sea", "stress.drag", "stress.drag_hidden", "stress.joint_show", "stress.clash", "stress.save", "stress.backup",
                  "stress.undo", "stress.render", "stress.web3d"):

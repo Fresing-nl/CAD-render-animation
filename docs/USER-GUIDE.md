@@ -641,6 +641,13 @@ it was made with whatever the switch says; under the switch the page names what 
 With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
 the facts only; the switch and **Check the pack** are greyed.
 
+**Surroundings, props and people from the pack.** In a project that uses the pack, a hall the pack has takes the pack's
+floor tiles, benches and wall finish in the app's own layout (sized to your machine as before); a prop the pack has (a
+pallet, for example) is the pack's model, and a person wears the pack's figure on the app's own skeleton – poses,
+heights, walking and hands work the same. What the pack does not have stays the app's own. The project keeps its own copy
+of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
+Fresing looks** lists the halls, props and people the pack would change.
+
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
 without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
@@ -944,7 +951,8 @@ in **Fresing > Settings…**.
    own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
    empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
-   chapter of your work (CNC opens Machining). Your ticks stay on this PC. **Back** and **Next** stay at the same
+   chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
+   chapter says which ones (Lifting plans: Motion, the Lifting stops). Your ticks stay on this PC. **Back** and **Next** stay at the same
    place on every step, also when you tick a box.
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
@@ -962,7 +970,8 @@ in **Fresing > Settings…**.
    colleague: one your IT put next to the approved version is found by itself; else **Open set-up file…** or drop
    it on the window. With one, **Different from standard** lists what it sets. Then your **STEP models** folder
    (**Add my STEP models folder…**: it goes above the ready-made, empty Library folder, so **Import STEP…** opens
-   there) and **where renders go** (standard: next to the project, in a folder Renders).
+   there) and **where renders go** (standard: next to the project, in a folder Renders; **Choose a folder…** makes a folder of
+   your own – a team share – the place renders go to).
 
    <img class="panel" src="img/first_setup_company.png" alt="Step 4 Your company and your folders: the set-up file in use and what it sets, your STEP models folder, where renders go">
 
@@ -1013,20 +1022,55 @@ It never shows after going back to an older version or installing the same versi
 <a id="learn"></a>
 ## Learn – lessons on the sample projects
 
-**Fresing > Learn…** opens a window with the app's sample projects (the projects of the [Learning hub](#tour), each one
-small model with its own surroundings). There are three ways to learn on each of them:
+**Fresing > Learn…** opens a window with the lessons, in three chapters: **Basics** first, then the **Sample
+projects** (the projects of the [Learning hub](#tour), each one small model with its own surroundings), then
+**Workspaces**. There are three ways to learn each lesson:
 
 - **View** – the finished project: the Learning hub opens at that sample, its first stop set up (when the Learning hub is not
   made yet, it is made first – a few minutes in the background – then press View again).
 - **Show me** – the app does each step itself while you watch.
 - **Build it yourself** – you do each step; the app shows you where and goes on once the project shows it is done.
 
-<img class="panel" src="img/learn_window.png" alt="The Learn window: Crane and Milling a slot with View, Show me and Build it yourself, the other samples with View">
+<img class="panel" src="img/learn_window.png" alt="The Learn window: Basics first with its seven lessons, then the sample projects, then the folded Workspaces chapter">
+
+<a id="learn-basics"></a>
+### Basics – how the app works
+
+Seven short lessons on the test crane, for your first hour with the app. Each one starts a new project with the plain
+crane:
+
+| Lesson | What you learn |
+| --- | --- |
+| How the app works | the left panel, the side panel's sections 1 to 8, workspaces, Make, saving and the backups |
+| Move the view | turn, slide and zoom the view with the mouse or a touchpad, look from the front, frame what is selected |
+| Select parts | click a part in the view, pick a subassembly in 2 Structure, hide what is in the way |
+| Move and turn a model | unlock the crane, move it 1 m and turn it a quarter turn with 2 Structure > Place, lock it again |
+| Place a camera and save a view | a camera from a ready-made side, then a saved scene to come back to |
+| Animate a camera | two more cameras, an animation whose camera flies a path through them, Build & play |
+| Render a picture | Render this view: a picture of what the 3D view shows |
+
+**Move the view** watches the view itself, not your keys: any way that turns, slides or zooms it counts (the mouse,
+a touchpad, the gizmo at the top right of the view, the View menu).
+
+Some steps only show you something – a part of the screen glows and the card says what it is for. In **Build it
+yourself** such a step waits as long as you like; press **Got it** in the Lesson panel when you have read it.
+
+<a id="learn-workspaces"></a>
+### Workspaces – one short lesson each
+
+The folded chapter **Workspaces** has a three-step lesson for every workspace (not All functions and not the Client
+view): switch to it, look at the one thing it is for, and switch back to All functions. It has no View: open the
+lesson with **Show me** or **Build it yourself**. Any way you switch counts – the Workspace switcher on the left panel,
+or a project that is already in that workspace.
+
+<a id="learn-samples"></a>
+### Sample projects
 
 **Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
-Build & play, an exploded view, a picture in the render queue and a lead motion) and **Milling a slot** (13 steps: three slide axes, the
-bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of the cut) have a
-lesson now. The other samples have **View**; their lessons follow with later updates.
+Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
+slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
+the cut) and **Weather and time of day** have a lesson now. The other samples have **View**; their lessons follow with
+later updates.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.
@@ -1076,7 +1120,7 @@ Then it waits for **Next** in the **Lesson** panel on the left panel.
 The app points the same way, but **you** press the button – or do the step your own way: any way that leaves the project
 showing the step done counts (a joint made from the list's **+**, a camera from another view, a scene under your own
 name). The card turns to **Done** and the next step follows by itself. **Do it for me** does the step for you, as Show me
-would.
+would. A step that only shows you something has **Got it** instead: press it when you have read the card.
 
 The lesson checks that what you made does what the step asks. A joint that points the wrong way is not accepted: the
 card says **Not yet:** and why – for example "'Boom' turns the boom down with a plus angle: click Flip" or "'Trolley'
@@ -1371,6 +1415,10 @@ a newer version. When there is one, **Update available** appears at the top of t
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
+- If **Check now** says Blender's online access is off: it is Blender's own switch. Open **Fresing > Show all of Blender**
+  (Full access), then **Edit > Preferences > System > Network > Allow Online Access**.
+- After an update's restart the questions come one at a time: first the one about work that was never saved
+  (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.
 - The check needs internet access to github.com. Switch it off in **Fresing > Settings… > Updates > Check for
   updates at start-up**.
 - After an update, run the **PC check** once: it tests every main function of the new version on your PC
@@ -2748,9 +2796,16 @@ the arm moves, the barrel turns about its pin and the rod slides in or out.
    Shift+click or Ctrl+click selects several, and Add selected adds to what is already there. Each pick shows
    as a row with **×** to drop it; the bin icon empties the item. A part is never in both: adding it to the
    rod takes it off the barrel.
+   Under each item **Pick in the view…** takes the **part under the mouse** (a rod, not the whole arm it sits
+   in): click as many parts as you need, <kbd>Esc</kbd> or a right-click ends. When parts sit fixed to the barrel
+   (a ring, a hose fitting), the panel asks **Also take the parts fixed to the barrel?**; press the button so
+   nothing stays behind when the arm moves.
 3. Press **Add cylinder** and click the **barrel's pin** (on the machine side), then the **rod's pin**
    (on the moving part). Click the pin itself or the hole it sits in; the line at the bottom of the
    window says which one is next. <kbd>Esc</kbd> cancels.
+
+If **Add cylinder** is grey or refuses, the line under it says why (for example a part that already moves
+with a joint: remove it from that joint first).
 
 Move the arm: the cylinder goes along (**Follows the arm**). Two cylinders side by side on one arm each
 get their own entry. The list shows how far each rod is out.
@@ -3564,6 +3619,9 @@ crosses over a wrap of the layer below it rides up over it (a whole cable diamet
 the valley. On a spiral-groove drum the layers cross twice a turn, so the outer layers show a gentle ripple; on a
 **Lebus** drum each layer lies half a groove over the one below, steps over one wrap in each crossover zone and
 changes layer at the flange as a Lebus drum does – the crossovers build up into the low humps a full Lebus drum shows.
+Every layer keeps a whole cable diameter from the layer below also where it crosses at a slant (the
+outer layers no longer sink in there), a crossover eases in and out without a kink, and on a carousel the climb to
+the next layer stays clear of the turn below it.
 Where the rope leaves the drum, and where it runs onto a sheave at a fleet angle, it eases out of the groove over half
 the drum's or sheave's radius instead of bending there at once.
 
@@ -3580,7 +3638,8 @@ The line under the list says how much is on it now, on which layer the cable lea
   last – or **Lebus** – parallel grooves where each wrap steps half a groove sideways twice per turn (the
   crossovers; how much of a turn one crossover takes is **Crossover** in **More**, usually 30° to 40°).
 - **Groove pitch** (drum): from one wrap to the next along the drum, in mm. 0 = the cable's diameter × 1.06, a
-  usual spiral groove.
+  usual spiral groove. A pitch smaller than the cable, or wider than the drum between its flanges, is refused with a
+  line that says why.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
 - In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel),
@@ -4341,8 +4400,7 @@ next to its field (**Reverse**).
   tick it.
 - **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
   changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
-  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
-  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
+  changes runs shorter in the app than on the machine. 0 = no wait. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
@@ -5042,8 +5100,11 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
 brand names or logos anywhere.
 
-1. Click one: it stands next to the machine on the floor and is selected.
-2. Move it with the arrows in the view (or press G); R turns it, X deletes it.
+1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+   When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
+   person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
+2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
+   Render > Camera) counts the props that are shown.
 3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
 
 <img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
@@ -6069,13 +6130,15 @@ it says where the step starts – before you build: "Starts at 45 % – where th
 People who walk along a path and do things: carry a toolbox in, put it down, shake hands, talk, point at the
 machine, work at a panel. **Build** turns it into keys like the rest of the animation.
 
-1. **Add person** and click on the floor (or the deck) where the person stands. Its **name**, height, clothes,
+1. **Add person** and click on the floor (or the deck) where the person stands (when the person would be cut off in the
+   camera's picture, the camera moves back – the person keeps its real size). Its **name**, height, clothes,
    helmet, gloves and look are in the box below the list. **Example: two people meet** sets up a ready example
    beside the machine (Anna with a toolbox and Ben) – a quick way to see how it works.
 2. **Draw path**: click the points the person walks through, then **Enter** (or right-click); **Backspace** takes
    the last point back. The points are numbered in the view: **0** is where the person starts. **Edit points**
    lets you drag points (**G**), add one between two (right-click > **Subdivide**) or delete one (**X**); click
-   **Done editing** when finished. Corners are walked round smoothly.
+   **Done editing** (or press **Tab**) when finished. Corners are walked round smoothly. To move the start (**0**),
+   move the person with **G** – also after **Build**: the next Build keeps the new start.
 3. **Steps** (the person does them from top to bottom; **+** adds one after the selected step):
    - **Walk** to a point or to the path's end with a **gait**: **Stroll**, **Walk**, **Brisk**, **Carry-walk**
      (something heavy in both hands; a plain Walk becomes it by itself) or **Run**. The step length goes with the
@@ -7239,7 +7302,9 @@ or File > Save – does not write over their project. A small window says "In us
 saved: use Save As… to keep your changes", with a **Save As…** button: your changes go into a project of your own, and
 nothing is lost on either side. Blender's own "Save changes?" question when you close the app (its blue **Save**) is
 refused the same way: the app stays open so you can press **Save As…**, or **Don't Save**. Blender writes a red line
-"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken.
+"Cannot open file … for writing" in the status bar then – that is the refusal, nothing is broken. **Save As…** with the
+name of the colleague's project is refused with the same note before anything is written. When the colleague has
+closed the project and you save again, the red line is replaced by "Saved".
 
 A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
 was left by your own window that crashed is saved as always.

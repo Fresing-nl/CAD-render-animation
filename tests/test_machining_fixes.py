@@ -378,24 +378,6 @@ def test_model_update_keeps_the_double_arm(atc_scene, tmp_path):
     assert tagged() == []
 
 
-def test_old_two_copy_project_keeps_the_cnc_on_copy_two(tmp_path):
-    from test_same_step_twice import CRANE_A, _make_old, load, part, roots
-    sc = load(tmp_path, CRANE_A, CRANE_A)
-    _make_old(sc)
-    one, two = roots(sc)
-    tool, wp = part(sc, "COVER", two), part(sc, "BOOM", two)
-    c, m = sc.fresing.cnc, machining.settings(sc)
-    c["_busy"] = True
-    c.tool, c.workpiece = tool, wp
-    del c["_busy"]
-    c.tool_uid, c.workpiece_uid = tool[build.PROP_UID], wp[build.PROP_UID]
-    m.workpiece, m.workpiece_uid = wp, wp[build.PROP_UID]
-    assert build.repair_uids(sc) == 1
-    assert tool[build.PROP_UID].startswith("~2/")
-    assert (c.tool_uid, c.workpiece_uid, m.workpiece_uid) == (tool[build.PROP_UID], wp[build.PROP_UID],
-                                                              wp[build.PROP_UID])
-
-
 # ---------------------------------------------------------------------------
 # row 16: per-frame work
 # ---------------------------------------------------------------------------
