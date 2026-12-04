@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.362 – 4 Dec 2026 – Big models: Build, Stop, the lead slider and a Structure row faster (task 0498)
+## 0.2.364 – 4 Dec 2026 – Big models: Build, Stop, the lead slider and a Structure row faster (task 0498)
 
 - **Build animation** remembers which parts it keyed. **Stop animation** and **Build again** now put back only
   those parts instead of going over the whole model. On the 100,000-part test ship: Build of one step 14.4 → 10.6 s,
@@ -15,6 +15,24 @@ installer of that version was built from.
   ship. A **row click in 2 Structure** uses the part tree the panel already has: 1.6 → 1.1 s. The rest is Blender's own
   selection time.
 - A new PC check Stress line times Build again and Stop.
+## 0.2.363 – 4 Dec 2026 – A 20 s product video, and the G-code step asks for a tool's part (task 0480a)
+
+- **Product video: About 20 s.** The Length list now starts with a short clip of about 20 seconds (cards included),
+  made for social media. 30, 60 and 90 seconds are as before.
+- **The G-code step asks for a tool's part.** When a program's tool is in the tool list but has no part of the model,
+  the Run G-code program step says "T3 has no part in the model" and gives a button **Which part is T3? Click it**.
+  Click the tool's part in the 3D view and you are done – no trip to 4 Motion any more.
+
+## 0.2.362 – 4 Dec 2026 – Materials and finishes from the Fresing assets pack (task 0360)
+
+- **Nothing changes on your PC yet:** without the Fresing assets pack every material and finish looks exactly as before.
+- **With the pack** (once it is released): a new project's paints, metals and finishes (knurls and the like) take their
+  look from the pack; your colour, wear, rust, Adjust sliders and finish settings stay as they are. Such a look is kept
+  as it is when you open the project again – also on a PC without the pack.
+- **An existing project never changes by itself:** Fresing > **Use the new Fresing looks…** now also lists the groups
+  whose material the pack has, and changes them only when you press OK (Ctrl+Z gives the old ones back).
+- **Materials window:** a look that comes from the pack shows the pack's picture and a small chequered ball with
+  "Fresing" next to its name.
 
 ## 0.2.361 – 4 Dec 2026 – Learning hub fixes (task 0499)
 

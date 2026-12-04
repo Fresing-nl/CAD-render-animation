@@ -420,6 +420,65 @@ class FRESING_OT_cnc_tool_part(_CncOp, bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_cnc_tool_part_click(_CncOp, bpy.types.Operator):
+    """Click the part of the model that is this tool (for example the tool standing in the carousel). At a tool
+    change it disappears from there and shows in the spindle. Esc cancels"""
+
+    bl_idname = "fresing.cnc_tool_part_click"
+    bl_label = "Which part is this tool? Click it"
+
+    number: IntProperty(name="T", default=1, min=1, options={"SKIP_SAVE"}, description="The tool number")
+
+    def invoke(self, context, event):
+        from . import tools
+        if context.area is None or context.area.type != "VIEW_3D":
+            self.report({"WARNING"}, "Use this from the 3D view")
+            return {"CANCELLED"}
+        if tools.row_of(context.scene, self.number) is None:
+            self.report({"WARNING"}, f"T{self.number} is not in the tool list")
+            return {"CANCELLED"}
+        context.window.cursor_modal_set("EYEDROPPER")
+        hover.start(context, self, f"Click the part that is T{self.number}.  Esc / right-click: cancel.  "
+                                   "Middle mouse / scroll: move the view")
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def _end(self, context):
+        hover.end(self, context)
+        context.window.cursor_modal_restore()
+        context.workspace.status_text_set(None)
+
+    def modal(self, context, event):
+        from .ops_motion import over_panel
+        hover.on_event(self, context, event)
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            self._end(context)
+            return {"CANCELLED"}
+        if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
+            return {"PASS_THROUGH"}
+        res = hover.pick(context, event)
+        if res is None or res[0].get(build.PROP_KIND) != "part":
+            hover.prompt(context, "Missed: click on the tool's part. Esc: cancel")
+            return {"RUNNING_MODAL"}
+        self._end(context)
+        return self.set_part(context, res[0])
+
+    def set_part(self, context, ob):
+        """The clicked part becomes this tool's shape (also what the real-app test calls)."""
+        from . import tools
+        row = tools.row_of(context.scene, self.number)
+        if row is None:
+            return {"CANCELLED"}
+        try:
+            tools.use_part(context.scene, row, ob)
+        except RuntimeError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        gcode._INFO.clear()
+        self.report({"INFO"}, f"T{row.number}: {gcode.label(ob)}, read as {tools.label(row)} - check the sizes")
+        return {"FINISHED"}
+
+
 class FRESING_OT_cnc_tools_from_program(_CncOp, bpy.types.Operator):
     """Adds every tool the selected step's program uses to the tool list, with the sizes from the
     program's tool comments (Fusion writes them) or the tool table"""
@@ -921,7 +980,7 @@ class FRESING_OT_cnc_rotary_check(_CncOp, bpy.types.Operator):
 CLASSES = (FRESING_OT_cnc_rotary_check, FRESING_OT_cnc_air_nozzle, FRESING_OT_cnc_air_click, FRESING_OT_cnc_air_aim, FRESING_OT_cnc_find_axes, FRESING_OT_cnc_use_tool, FRESING_OT_cnc_use_workpiece, FRESING_OT_cnc_zero_click,
            FRESING_OT_cnc_home, FRESING_OT_cnc_tool_add, FRESING_OT_cnc_tool_add_missing, FRESING_OT_cnc_tool_remove,
            FRESING_OT_cnc_tool_copy, FRESING_OT_cnc_tool_sort, FRESING_OT_cnc_tool_read, FRESING_OT_cnc_read_ini, FRESING_OT_cnc_tool_step,
-           FRESING_OT_cnc_tool_flip, FRESING_OT_cnc_tool_part,
+           FRESING_OT_cnc_tool_flip, FRESING_OT_cnc_tool_part, FRESING_OT_cnc_tool_part_click,
            FRESING_OT_cnc_tools_from_program, FRESING_OT_gcode_toolpath, FRESING_OT_gcode_report,
            FRESING_OT_gcode_reload, FRESING_OT_gcode_go_line, FRESING_OT_cnc_change_here, FRESING_OT_cnc_pocket_click,
            FRESING_OT_cnc_fill_carousel, FRESING_OT_cnc_pocket_remove)

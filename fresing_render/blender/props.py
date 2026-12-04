@@ -5392,8 +5392,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- one-click product video (task 0101) ----
     pv_seconds: EnumProperty(
         name="Length", default="60",
-        items=[("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart"),
-               ("60", "About 60 s", "A full first video"), ("90", "About 90 s", "A long video with time for each piece")],
+        items=[("20", "About 20 s", "A very short clip for social media: one turn, one or two motions, a quick "
+                                    "take-apart. Cards included, so less is left out when you switch the cards off", "", 3),
+               ("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart", "", 0),
+               ("60", "About 60 s", "A full first video", "", 1),
+               ("90", "About 90 s", "A long video with time for each piece", "", 2)],
         description="About how long the video is, cards included. The steps share the time between them")
     pv_sub: EnumProperty(
         name="Take apart", default="AUTO",

@@ -88,6 +88,10 @@ def through(b, grp, color, x: float = 0.0, y: float = 0.0, name: str = ""):
 
 def forget() -> None:
     _ONCE.clear()
+    _PICS.clear()
+
+
+_PICS: dict = {}            # task 0360: (pack version, picture path) -> the file is there (the picker's draw asks)
 
 
 # ---------------------------------------------------------------------------
@@ -204,6 +208,208 @@ def _light_apply(scene, reg) -> list:
     have = {assets.stamp_of(getattr(n, "image", None)).get("id") for n in (nt.nodes if nt is not None else ())
             if getattr(n, "image", None) is not None}
     return [c.id for c in todo if c.id in have]
+
+
+# ---------------------------------------------------------------------------
+# the library materials and the finishes (task 0360, study 0344 P7)
+# ---------------------------------------------------------------------------
+#
+# ``materials.build_nodes`` asks ``material:<id>`` for its base-look block (variation, marks, bump, orange peel) and
+# ``finishes.apply`` asks ``finish:<finish id>``; colour, wear, rust, Adjust and the tool marks stay the app's own
+# around them. A marine look asks its own id in ``marine_looks`` (0363). A material whose tree holds a pack group is
+# stamped ``fr_look_src = pack:<version>``; a code material carries no stamp (``materials.look_src_of`` reads it as
+# ``code``), so a project without the pack keeps exactly today's data.
+
+LOOK_NODE = "FR pack look"            # the group node of a material's base look
+FINISH_NODE = "FR pack finish"        # the group node of a finish
+
+
+def look_ids(material_id: str) -> list:
+    """The pack ids the look of library material ``material_id`` asks for (in ``build_nodes`` / ``finishes.apply``):
+    a finish material its finish, a marine look nothing here (``_marine_ids``), any other its own material id."""
+    from ..core import materials_lib
+    if not material_id or material_id == "blender_material":
+        return []
+    try:
+        spec = materials_lib.get(material_id)
+    except Exception:  # noqa: BLE001 - an unknown id: nothing of the pack
+        return []
+    if not isinstance(spec, dict) or spec.get("marine"):
+        return []
+    if spec.get("finish"):
+        return [f"finish:{spec['finish']}"]
+    return [f"material:{material_id}"]
+
+
+def _look_ids(g) -> list:
+    return look_ids(getattr(g, "material", ""))
+
+
+GROUP_IDS.append(_look_ids)
+
+
+def _wire_optional(b, bsdf, node, coat: bool = False, coat_from_normal: bool = True) -> None:
+    """A pack group's optional outputs (0344 2.3) into the app's own BSDF. ``coat``: the material has a clear coat –
+    its normal is the group's "Coat Normal", else (``coat_from_normal``) the group's Normal, as the code looks do."""
+    outs = node.outputs
+    if "Tangent" in outs:
+        b.nt.links.new(outs["Tangent"], bsdf.inputs["Tangent"])
+    if "Anisotropic" in outs:
+        b.nt.links.new(outs["Anisotropic"], bsdf.inputs["Anisotropic"])
+    if "Alpha" in outs:
+        b.nt.links.new(outs["Alpha"], bsdf.inputs["Alpha"])
+        mat = b.nt.id_data if isinstance(b.nt.id_data, bpy.types.Material) else None
+        if mat is not None and hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "DITHERED"
+    if coat and "Coat Normal" in outs:
+        b.nt.links.new(outs["Coat Normal"], bsdf.inputs["Coat Normal"])
+    if coat and coat_from_normal and "Coat Normal" not in outs and "Normal" in outs:
+        # one rule with the code looks (review of 0360): a clear coat lies over the look's own bumps – a paint's orange
+        # peel shows in the coat's reflection – unless the group gives the coat a normal of its own
+        b.nt.links.new(outs["Normal"], bsdf.inputs["Coat Normal"])
+
+
+def material_look(b, bsdf, material_id: str, color, coat: bool = False):
+    """The base look of a library material from the pack: (Colour, Metallic, Roughness, Normal) sockets, or None
+    when the code builds it (no pack, a code project, a group that does not fit – ``group`` decides)."""
+    if not look_ids(material_id) or look_ids(material_id)[0] != f"material:{material_id}":
+        return None
+    grp = group(f"material:{material_id}")
+    if grp is None:
+        return None
+    out = through(b, grp, color, -250, -100, name=LOOK_NODE)
+    _wire_optional(b, bsdf, out[0].node, coat)
+    return out
+
+
+def _number_key(name: str) -> str:
+    return name.strip().lower().replace(" ", "_")
+
+
+def finish_look(b, bsdf, finish_id: str, numbers: dict, color, metallic, rough, coat: bool = False,
+                smooth_coat: bool = False):
+    """A finish from the pack: ``Colour`` / ``Roughness`` / ``Metallic`` in (what the material worked out), every other
+    input by name from the finish's pattern numbers (``core.finishes.pattern``: "Pitch" ← ``pitch``, "Angle" ←
+    ``angle`` in degrees …; an input no number names keeps the group's own default). ``coat``: the material has a
+    clear coat (``smooth_coat``: the code look keeps it smooth over the finish). Returns the four sockets, or None
+    when the code builds the finish."""
+    grp = group(f"finish:{finish_id}")
+    if grp is None:
+        return None
+    col, met, rgh, nrm = through(b, grp, color, -250, -100, name=FINISH_NODE)
+    node = col.node
+    b.put(node.inputs["Roughness"], rough)
+    b.put(node.inputs["Metallic"], metallic)
+    for sock in node.inputs:
+        if sock.name in ("Colour", "Roughness", "Metallic"):
+            continue
+        v = numbers.get(_number_key(sock.name))
+        if isinstance(v, bool):
+            v = float(v)
+        if isinstance(v, (int, float)) and hasattr(sock, "default_value"):
+            try:
+                sock.default_value = float(v)
+            except (TypeError, ValueError):
+                pass
+    # a clear coat: the group's Coat Normal, else its Normal – unless the code look keeps that coat smooth (carbon)
+    _wire_optional(b, bsdf, node, coat, coat_from_normal=not smooth_coat)
+    return col, met, rgh, nrm
+
+
+def pack_trees(mat) -> list:
+    """(node tree, its ``fr_asset`` stamp) of every pack group a material's own tree holds (its base look, its finish,
+    a marine look, the tool marks)."""
+    nt = getattr(mat, "node_tree", None)
+    out = []
+    for n in (nt.nodes if nt is not None else ()):
+        tree = getattr(n, "node_tree", None)
+        if tree is None or n.bl_idname != "ShaderNodeGroup":
+            continue
+        st = assets.stamp_of(tree)
+        if st.get("id") and st.get("version") and (tree, st) not in out:
+            out.append((tree, st))
+    return out
+
+
+def stamp_material(mat) -> None:
+    """``fr_look_src`` after a build: ``pack:<version>`` when the material holds a pack group, else no stamp (code –
+    the same data as before the pack)."""
+    from . import materials
+    have = pack_trees(mat)
+    if have:
+        materials.set_look_src(mat, have[0][1]["version"])
+    elif materials.PROP_LOOK_SRC in mat:
+        del mat[materials.PROP_LOOK_SRC]
+
+
+def restamp_materials() -> int:
+    """After ``assets._restamp`` (an update whose file of an item did not change: only its version moved on): a pack
+    material whose groups now all carry one newer version takes that version in ``fr_look_src`` – else
+    ``look_src_current`` would see the old stamp and build the unchanged look again (review of 0360). Returns how many."""
+    from . import materials
+    from ..core import assets_keep
+    n = 0
+    for mat in bpy.data.materials:
+        if getattr(mat, "library", None) is not None:
+            continue
+        src, ver = assets_keep.parse_look_src(mat.get(materials.PROP_LOOK_SRC))
+        if src == assets_keep.CODE:
+            continue
+        vers = {st.get("version") for _t, st in pack_trees(mat)}
+        if len(vers) == 1 and None not in vers and vers != {ver}:
+            materials.set_look_src(mat, vers.pop())
+            n += 1
+    return n
+
+
+def look_src_current(mat, scene=None) -> bool:
+    """For ``materials.is_current``: a code material is current (the pack never takes its place by itself – only "Use
+    the new Fresing looks"); a pack material is current while every pack group in it is still the copy that answers
+    for its id in this project, of the stamped version. From memory: nothing is brought or read."""
+    from . import materials
+    from ..core import assets_keep
+    src, ver = assets_keep.parse_look_src(mat.get(materials.PROP_LOOK_SRC) if mat is not None else None)
+    if src == assets_keep.CODE:
+        return True
+    try:
+        have = pack_trees(mat)
+        if not have:
+            return False
+        sc = _scene(scene)
+        for tree, st in have:
+            if st.get("version") != ver or (sc is not None and assets.own_copy(sc, st["id"]) != tree):
+                return False
+        return True
+    except Exception as exc:  # noqa: BLE001 - when in doubt the material is built again (the same answer)
+        print("Fresing Render (assets): look stamp –", exc)
+        return False
+
+
+def picker_look(scene, material_id: str) -> tuple:
+    """For the Materials window (no datablock is made): (``True`` when this project's look of ``material_id`` is the
+    pack's – its own copy, or the pack's item a new build would take –, the pack's 256 px picture of it or "")."""
+    ids = look_ids(material_id)
+    if not ids or scene is None:
+        return False, ""
+    full = ids[0]
+    try:
+        ans = assets.get(scene, full, bring=False)
+        reg = assets.registry()
+        if ans.source == "project":
+            is_pack = True
+        else:
+            is_pack = reg.resolve(full, assets.source(scene), assets.use_pack()).source == "pack"
+        if not is_pack:
+            return False, ""
+        a = reg.usable.get(full)
+        pic = reg.pack.path(a.picture) if a is not None and a.picture and reg.pack is not None else ""
+        if pic and (reg.version, pic) not in _PICS:     # the disk is asked once per picture and pack version (review)
+            import os
+            _PICS[(reg.version, pic)] = os.path.isfile(pic)
+        return True, (pic if pic and _PICS.get((reg.version, pic)) else "")
+    except Exception as exc:  # noqa: BLE001 - the built-in picture
+        print("Fresing Render (assets): picker look –", exc)
+        return False, ""
 
 
 def register() -> None:
