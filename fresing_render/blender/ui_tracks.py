@@ -118,9 +118,22 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         # -- its speed
         gap(layout)
         col = split_props(layout)
-        col.prop_search(it, "joint", s, "joints", text="Speed")
+        sub = col.row()
+        sub.active = not it.drive                      # (kept for when Follows is cleared)
+        sub.prop_search(it, "joint", s, "joints", text="Speed")
+        col.prop_search(it, "drive", s, "joints", text="Follows")
+        dj = joints.find(scene, it.drive) if it.drive else None
+        if dj is not None and dj.kind == "ROTATE":     # task 0529: chain = radius x turn
+            w = tracks.drive_wheel(it, dj)
+            row = col.row(align=True)
+            if w is not None:
+                row.label(text=f"Turns '{w.name}': its teeth set the chain's run")
+            else:
+                row.prop(it, "drive_radius", text="Radius")
+                row.operator("fresing.track_drive_radius", text="From wheel")
         layout.prop(it, "reverse", text="Runs the other way")
-        if it.joint and joints.find(scene, it.joint) is not None:
+        lead = tracks.lead_name(it)
+        if lead and joints.find(scene, lead) is not None:
             layout.operator("fresing.track_motor_step", text="Add a Run motor step", icon="ADD")
         # -- its wheels
         gap(layout)
@@ -137,8 +150,9 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
             if w.joint:
                 wrap(c, context, f"Turns on '{w.joint}'" + (" (made by the app)" if w.made_joint else ""), inset=12)
             if w.ratio:
-                c.label(text=f"{abs(w.ratio):.4f}° per mm" if joints.find(scene, it.joint) is not None
-                        and joints.find(scene, it.joint).kind == "SLIDE" else f"{abs(w.ratio):.4f} turns per turn")
+                lj = joints.find(scene, tracks.lead_name(it))
+                c.label(text=f"{abs(w.ratio):.4f}° per mm" if lj is not None and lj.kind == "SLIDE"
+                        else f"{abs(w.ratio):.4f} turns per turn")
             if w.note:
                 wrap(box, context, w.note, icon="ERROR", inset=12, alert=True)
         for note in [n for n in it.notes.split("\n") if n][:3]:

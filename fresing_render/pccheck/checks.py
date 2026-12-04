@@ -2158,7 +2158,7 @@ def motion_drawn(ctx):
       what="Task 0298: on the avoid model (a block in a Ø20 hose's way, a lift that goes 400 mm down) the hose with "
            "'Avoid other parts' on stays out of the block at five lift heights (without it, it sags 85 mm into it), "
            "and in a built animation at every frame. Then a via point is set beside the block: the hose runs through "
-           "it and it rides with the lift; the clash check with 'Check hoses that avoid parts' lists nothing for it")
+           "it and it rides with the lift; the clash check with 'Check hoses' lists nothing for it")
 def motion_flex_avoid(ctx):
     import numpy as np
 
@@ -2203,7 +2203,7 @@ def motion_flex_avoid(ctx):
         scene.frame_set(f)
         built = min(built, gap())
     _check(built > -0.0025, f"in the built animation the hose goes {-built * 1000:.1f} mm into the block")
-    scene.fresing.clash.hoses = True
+    scene.fresing.clash.check_hoses = True
     run = clash.check(scene, store=False)
     _check(not [x for x in run.rows if it.part.name in x.names], "the clash check lists the hose that avoids parts")
     tour._route_on(scene)
@@ -2544,6 +2544,77 @@ def motion_tracks(ctx):
     render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "tracks", "The tensioner with its pads running and the top track lifted, the belt behind "
                                 "(processor, draft)")
+    return note
+
+
+@line("motion.track_drive", "A belt that follows a motor", "0.2.363",
+      what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
+           "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
+           "of chain) is built: the belt runs radius x the motor's turn at every frame, pulley A turns as the motor, "
+           "every link's hinges on its loop; cleared, the belt runs on its own speed joint again")
+def motion_track_drive(ctx):
+    import bpy
+
+    from ..blender import animation, joints, ops_tracks, tour, tracks
+    scene = ctx.fresh(TRACKS)
+    s = scene.fresing
+    tracks.set_up_test_model(scene)
+    tracks.add_test_motor(scene)
+    it = tracks.find(scene, "Belt")
+    own = it.joint
+    it.drive = tracks.TEST_MOTOR
+    it = tracks.find(scene, "Belt")
+    s.tracks_index = list(s.tracks).index(it)
+    it.wheels_index = next(k for k, w in enumerate(it.wheels) if w.name == "BELT PULLEY A")
+    with bpy.context.temp_override(scene=scene):
+        _check(bpy.ops.fresing.track_drive_radius() == {"FINISHED"}, "From wheel did not take pulley A's radius")
+    it = tracks.find(scene, "Belt")
+    text, level = tracks.status(scene, it)
+    _check(level == "OK", f"the belt: {text}")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.TRACK_DRIVE_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    _a, b = ops_tracks.add_motor_step(scene, it)
+    _check(b.joint == tracks.TEST_MOTOR, f"the Run motor step is on '{b.joint}', not on the motor")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build a belt that follows a motor", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_track_drive(scene)
+    animation.clear_keys(scene)
+    joints.set_value(joints.find(scene, tracks.TEST_MOTOR), 0.0)
+    tracks.find(scene, "Belt").drive = ""
+    it = tracks.find(scene, "Belt")
+    _check(tracks.lead_name(it) == own and tracks.status(scene, it)[1] == "OK",
+           "cleared, the belt does not run on its own speed joint again")
+    return note
+
+
+@line("motion.hose_clash", "Every hose in the clash check", "0.2.363",
+      what="Task 0529: on the avoid model the hose with 'Avoid other parts' off sags through the block while the lift "
+           "is down; the built animation's clash check (Check hoses ticked) lists one row, hose × BLOCK, with the "
+           "frames, not its fittings. With Avoid on and built again, nothing is listed for the hose")
+def motion_hose_clash(ctx):
+    from ..blender import animation, clash, flex, tour
+    scene = ctx.fresh(FLEX_AVOID)
+    made = flex.set_up_test_avoid(scene, avoid=False)
+    it = flex.find(scene, made["items"][0])
+    a = scene.fresing.animations.add()
+    a.name, a.tail, a.fps = tour.AVOID_ANIM, 0.0, "25"
+    tour.avoid_motion(a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    _check(clash.settings(scene).check_hoses, "'Check hoses' is not on by default")
+    t0 = time.time()
+    run = clash.check(scene)
+    ctx.metric("clash check with the hose", time.time() - t0, "s")
+    ctx.metric("the hose's part of it", float(run.stats.get("hoses", {}).get("seconds", 0.0)), "s")
+    note = tour.check_hose_clash(scene)
+    it = flex.find(scene, made["items"][0])
+    it.avoid = True
+    animation.bake(scene, a)
+    run = clash.check(scene, store=False)
+    _check(not [r for r in run.rows if it.part.name in r.names], "with 'Avoid other parts' the hose is still listed")
     return note
 
 

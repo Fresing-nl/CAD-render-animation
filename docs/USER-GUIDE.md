@@ -3165,9 +3165,8 @@ the parts near it – it **lies on them and slides along** while you move the ma
 - It costs time: on the test model about 0.1–0.15 s per pose while the hose lies on a part (while it is clear of
   them, as before: under 20 ms) and about 4 s for a 4-second animation. Switch it on only for the hoses that need it.
 - A wall about as thin as the hose (a sheet-metal guard) can still be crossed where the hose sags into it.
-- A hose that **must** go into a part (its fittings, clips or via points force it) shows where in the clash check:
-  tick **Check hoses that avoid parts** in 6 Animation > Clash check. Other hoses and cables bend on purpose and stay
-  out of the clash check, as before.
+- A hose that **must** go into a part (its fittings, clips or via points force it) shows where in the clash check
+  (6 Animation > Clash check, **Check hoses**, on at first) – as every other hose does.
 
 <a id="flex-route"></a>
 #### Shape the route between the ends
@@ -3742,9 +3741,28 @@ grip the cable without slipping. With no cable the app makes a slide joint "Trac
 metres of chain that have gone round.
 
 - **Speed**: change the joint that drives the track: any slide joint, or the joint of one of its own wheels.
+- **Follows**: let the track follow a joint of the machine itself – see below.
 - **Runs the other way**: turns the direction round.
-- **Add a Run motor step**: adds a step on the speed joint to the animation in 6 Animation, 10 m/min for 5 s.
-  Change it there as any step.
+- **Add a Run motor step**: adds a step on the joint the track runs on to the animation in 6 Animation, 10 m/min of
+  chain for 5 s (for a turning joint: the turns per minute that give 10 m/min). Change it there as any step.
+
+<a id="track-drive"></a>
+**Follows: a track driven by the machine's own drive**
+
+A real track is driven: a motor turns the drive sprocket, or the cable it grips pulls it along. Pick that joint in
+**Follows** and the track runs with it – in the 3D view, in Build & play and in the video – and its wheels turn with
+it, one tooth per link.
+
+- **A turning joint** (a motor, a gearbox shaft): the chain runs the sprocket's radius times the turn.
+  - Is it the joint of one of the track's own wheels? Then the panel says "Turns '…': its teeth set the chain's run"
+    and nothing more is needed.
+  - Otherwise type its sprocket's **Radius**, or select the wheel of the same size in the list under **Wheels** and
+    press **From wheel**.
+- **A cable's joint**: the chain runs as far as the cable pays out, the way the cable passes it.
+- **Any slide joint**: one metre of chain per metre.
+
+Its own speed joint is kept (greyed): clear **Follows** and the track runs on it again. Tick **Runs the other way**
+when it runs the wrong way round (a wheel's own joint always turns the chain the way that wheel turns).
 
 A track carried by joints – the top track of a tensioner sits on a lift and a tilt – moves with them, and its pads
 keep running.
@@ -6233,7 +6251,7 @@ detail switch of props for scale (light far from the camera).
 <a id="clash"></a>
 **Clash check: parts that run into each other**
 
-<img class="panel" src="img/panel_6_clash.png" alt="Clash check: ARM.A × ARM.B, frames 49–51, 6.0 mm; a near miss with the block 2.0 mm; In the model itself: 1"> <img class="panel" src="img/view_clash.png" alt="The two arms drawn red in the view">
+<img class="panel" src="img/panel_6_clash.png" alt="Clash check with Check hoses ticked: ARM.A × ARM.B, frames 49–51, 6.0 mm; a near miss with the block 2.0 mm; In the model itself: 1"> <img class="panel" src="img/view_clash.png" alt="The two arms drawn red in the view">
 
 A part that drives through another one ruins a video, and can hide a real design fault. The **Clash check**
 fold goes through the built animation and lists every two parts that run into each other.
@@ -6299,6 +6317,22 @@ What counts:
   makes the check a little slower. **Cancel** stops the helpers at once.
 - **Warn about near misses** (off at first): also list parts that come closer than the distance under it
   (5 mm) without touching, when they were further apart at the first frame.
+
+<a id="clash-hoses"></a>
+**Hoses in the clash check.** With **Check hoses** ticked (on at first) every hose and cable of 4 Motion > **Hoses and
+drag chains** is checked too, with the shape it has in the built animation at every frame. A hose that goes further
+into a part than the clash depth gets a row – "Hydraulic hose × BLOCK", the frames and how deep – like two parts do;
+click it to see both red.
+
+- It is checked against every part **except the ones its ends and clips sit on** (and what those hang in): a hose goes
+  into its fittings and lies in its clips on purpose. The short stretch where it leaves each fitting (one and a half
+  times its diameter) is not checked either: it sits in the fitting's direction.
+- On a big model only the parts that come near the hose somewhere in the animation are looked at, so it costs little:
+  the places the check reads anyway tell which parts those are.
+- A hose with **Avoid other parts** on keeps out of parts by itself; a row for it shows where its fittings, clips or
+  via points force it in.
+- Drag chains, tracks and the cables of **Cables and paths** are not checked as hoses.
+- Untick **Check hoses** to leave every hose out, then press **Check for clashes** again.
 
 <a id="clash-model"></a>
 **In the model itself.** Parts that stand still against each other but are drawn into each other in the CAD model are

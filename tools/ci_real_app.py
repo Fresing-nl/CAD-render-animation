@@ -71,14 +71,14 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 29,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 139, "tour2": 2, "tourui": 31, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 141, "tour2": 2, "tourui": 31, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "sea": 34, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 46,
-              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17}
+              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17, "trackdrive": 23}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -101,7 +101,7 @@ MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "studio": 20, "video": 9, "ca
 GROUPS = {
     "pccheck": ["pccheck", "pccheckheavy"],   # task 0386: + the PC check Heavy (scaled down, ~8 min; lane runs skip both)   # the PC check (Full) in two halves, task 0063: lines of tools/ci_pccheck_lines.py
     "pccheck-b": ["pccheck2", "lock", "clientkeys", "keys", "demokits", "drawn", "quiet", "lesson", "move", "jointfold"],   # jointfold: task 0290 (~40 s)   # move: task 0307 (~40 s)   # lesson: task 0230 (~1.5 min)   # quiet: task 0241 (~40 s)   # drawn: task 0240 (~0.5 min); demokits: task 0228 (~1 min)   # lock: task 0213 (~1 min); clientkeys: task 0227 (~40 s)          # task 0108: + the two EEVEE lines (~495 s); its small tests moved below
-    "tour": ["tour", "toolbox", "forms", "welds"],   # welds: task 0319 (~40 s)     # forms: task 0282 (~1 min); toolbox: task 0217 (~2 min: two small house bakes); the automatic test tour (task 0060: with paths-heavy it took 18 min);
+    "tour": ["tour", "toolbox", "forms", "welds", "trackdrive"],   # trackdrive: task 0529 (~1 min)   # welds: task 0319 (~40 s)     # forms: task 0282 (~1 min); toolbox: task 0217 (~2 min: two small house bakes); the automatic test tour (task 0060: with paths-heavy it took 18 min);
     "tour-b": ["tour2", "highlight", "start", "route", "workspaces2"],   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
     "ui": ["ui1", "spool", "layout", "left", "settings", "locations",
            "panel", "setup", "firstsetup"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
@@ -116,6 +116,11 @@ GROUPS = {
 }
 
 TESTS = {
+    "trackdrive": ("Real app: a track follows a joint – Follows set to a motor, the radius asked for, From wheel grey "
+                   "until a wheel is selected, then the wheel's radius; Add a Run motor step on the motor, Build & play: "
+                   "the belt runs with it; cleared: its own speed joint again. Hoses in the clash check – a hose "
+                   "through a block found (Check hoses on by default), none with it off (ui_test_track_drive.py)",
+                   "ui_test_track_drive.py", True),
     "renderview": ("Real app: Render this view opens its settings window with the Picture's settings; Quality changed to "
                    "Draft and a folder picked, Return renders: Draft at the view's shape in that folder, the Picture's "
                    "settings, light and cameras unchanged; opened again it shows Draft; Esc renders nothing "

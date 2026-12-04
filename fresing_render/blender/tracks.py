@@ -20,6 +20,11 @@ app finds their copies, reads the chain's pins from the links' round hinge faces
 * **The speed** is a joint: by default the cable of 4 Motion > Cables and paths that runs nearest the track's runs,
   in the direction that moves the pads on that run with the cable; any slide joint (metres) or a rotate joint of one
   of the track's wheels. Without a cable the app makes a slide joint "Track <name>".
+* **Follows** (task 0529, ``FRTrack.drive``): the track can follow another joint the user picks – a turning joint
+  (a drive sprocket's motor: metres of chain = angle x radius, the radius of the wheel it turns, else the one typed,
+  ``drive_radius``), a cable's joint (its pay-out, the direction read from where the cable passes the loop,
+  ``drive_flip``) or any slide joint. Its own speed joint (``joint``) stays and is used again when Follows is
+  cleared. ``lead_name`` is the joint the track runs on now.
 
 A track keeps its parts by part ID (model updates: ``after_model_update``) and is left out of the clash check (its
 parts are moved by their modifiers, which the check does not see: ``_clash_hook``).
@@ -114,6 +119,8 @@ def joint_renamed(scene, old: str, new: str) -> None:
     for it in scene.fresing.tracks:
         if it.joint == old:
             it["joint"] = new
+        if it.drive == old:
+            it["drive"] = new
         for w in it.wheels:
             if w.joint == old:
                 w["joint"] = new
@@ -903,22 +910,50 @@ def _dense(pts: np.ndarray, step: float) -> np.ndarray:
     return np.concatenate(out)
 
 
+def lead_name(item) -> str:
+    """The joint the track runs on now: the one it follows (task 0529), else its own speed joint."""
+    return item.drive or item.joint
+
+
+def drive_wheel(item, j):
+    """The wheel of this track that joint ``j`` turns (its own joint), or None."""
+    return next((w for w in item.wheels if j is not None and w.joint == j.name and w.rate != 0.0), None)
+
+
+def _metres_per(scene, item, j) -> tuple:
+    """(metres of chain per unit of joint ``j``'s own value, a reason when it cannot). A slide joint: 1 (its direction:
+    "Runs the other way" and, for the track's own default cable or a followed cable, the way it passes the loop). A
+    rotate joint of one of its wheels: 1 / the wheel's rate, the way that wheel turns. Another rotate joint: its radius
+    (``drive_radius``), the way the joint turns about the loop's normal."""
+    rev = -1.0 if item.reverse else 1.0
+    if j.kind == "SLIDE":
+        flip = (item.drive_flip or 1.0) if item.drive and j.name == item.drive else (item.flip or 1.0)
+        return rev * flip, ""
+    w = drive_wheel(item, j)
+    if w is not None:                  # a wheel's own turn: the chain runs the way that wheel turns (no reverse)
+        return _axis_sign(scene, item, j) / float(w.rate), ""
+    if item.drive and j.name == item.drive and item.drive_radius > 0.0:
+        return rev * _axis_sign(scene, item, j) * float(item.drive_radius), ""
+    if item.drive and j.name == item.drive:
+        return 0.0, f"'{j.name}' turns none of its wheels: type the radius of its sprocket"
+    return 0.0, f"'{j.name}' turns none of its wheels: pick a slide joint or a wheel's joint"
+
+
 def speed_map(scene, item):
     """(top joint, K, C): metres of chain the track has run = K x top's value + C (None when it has no usable
     speed joint), and a reason when not."""
-    j = joints.find(scene, item.joint) if item.joint else None
+    name = lead_name(item)
+    j = joints.find(scene, name) if name else None
     if j is None or j.motion is None:
+        if item.drive:
+            return None, 1.0, 0.0, f"the joint it follows, '{item.drive}', is gone"
         return None, 1.0, 0.0, f"its speed joint '{item.joint}' is gone" if item.joint else "it has no speed joint"
     top, k, c = joints.chain_affine(scene, j)
     if top is None or top.motion is None:
         return None, 1.0, 0.0, f"'{j.name}' follows another joint by a table: pick a joint with a plain speed"
-    if j.kind == "SLIDE":
-        g = (-1.0 if item.reverse else 1.0) * (item.flip or 1.0)
-    else:                              # a wheel's own turn: the chain runs the way that wheel turns (no reverse)
-        w = next((w for w in item.wheels if w.joint == j.name), None)
-        if w is None or w.rate == 0.0:
-            return None, 1.0, 0.0, f"'{j.name}' turns none of its wheels: pick a slide joint or a wheel's joint"
-        g = _axis_sign(scene, item, j) / float(w.rate)
+    g, why = _metres_per(scene, item, j)
+    if why:
+        return None, 1.0, 0.0, why
     return top, g * k, g * c, ""
 
 
@@ -926,24 +961,25 @@ def wheel_ratio(scene, item, w) -> float:
     """The ratio (as typed in the joints panel) a wheel's joint follows the track's speed joint with: ° per mm for
     a slide speed joint, turns per turn for a rotate one. 0.0 when it cannot."""
     j = joints.find(scene, w.joint) if w.joint else None
-    lead = joints.find(scene, item.joint) if item.joint else None
+    name = lead_name(item)
+    lead = joints.find(scene, name) if name else None
     if j is None or lead is None or j.frame is None or w.rate == 0.0:
         return 0.0
     s_w = _axis_sign(scene, item, j)
-    if lead.kind == "SLIDE":
-        sign = (-1.0 if item.reverse else 1.0) * (item.flip or 1.0)
-        return math.degrees(sign * w.rate * s_w) / 1000.0
-    lw = next((x for x in item.wheels if x.joint == lead.name), None)
-    if lw is None or lw.rate == 0.0:
+    g, why = _metres_per(scene, item, lead)            # metres of chain per unit of the lead (m, or rad)
+    if why or g == 0.0:
         return 0.0
-    return (w.rate * s_w) / (lw.rate * _axis_sign(scene, item, lead))
+    if lead.kind == "SLIDE":
+        return math.degrees(g * w.rate * s_w) / 1000.0
+    return w.rate * s_w * g
 
 
 def couple(scene, item) -> list[str]:
     """The wheels' joints follow the speed joint at their ratios (the ones the app made or coupled; a wheel joint that
     moves by itself is coupled; one that follows the speed joint at another ratio is reported and kept)."""
     notes = []
-    lead = joints.find(scene, item.joint) if item.joint else None
+    lname = lead_name(item)
+    lead = joints.find(scene, lname) if lname else None
     todo = []
     for w in item.wheels:
         j = joints.find(scene, w.joint) if w.joint else None
@@ -958,27 +994,27 @@ def couple(scene, item) -> list[str]:
             w.ratio = ratio
         want = bool(item.enabled and lead is not None and ratio != 0.0)
         if not want:
-            if (w.coupled or w.made_joint) and j.follows == item.joint:
+            if (w.coupled or w.made_joint) and j.follows in (item.joint, item.drive):
                 todo.append((j.name, "", None))
             continue
-        if j.follows == item.joint and not j.couple_table:
+        if j.follows == lname and not j.couple_table:
             if abs(j.couple_ratio - ratio) <= RATIO_TOL * abs(ratio):
                 continue
             if not (w.coupled or w.made_joint):
-                text = (f"'{w.name}' follows '{item.joint}' at {j.couple_ratio:.5g} by its own coupling, the chain "
+                text = (f"'{w.name}' follows '{lname}' at {j.couple_ratio:.5g} by its own coupling, the chain "
                         f"needs {ratio:.5g}: kept (its teeth will drift through the links)")
                 with flex._quiet(w):
                     w.note = text
                 notes.append(text)
                 continue
-            todo.append((j.name, item.joint, ratio))
+            todo.append((j.name, lname, ratio))
         elif j.follows and not (w.coupled or w.made_joint):
             text = f"'{w.name}' follows '{j.follows}' by its own coupling: kept"
             with flex._quiet(w):
                 w.note = text
             notes.append(text)
         else:
-            todo.append((j.name, item.joint, ratio))
+            todo.append((j.name, lname, ratio))
             with flex._quiet(w):
                 w.coupled = True
     for name, follows, ratio in todo:
@@ -1035,10 +1071,43 @@ def changed(scene, item) -> None:
             mod = ob.modifiers.get(MOD)
             if mod is not None and (mod.show_viewport != bool(item.enabled) or mod.show_render != bool(item.enabled)):
                 mod.show_viewport = mod.show_render = bool(item.enabled)
+        _find_drive_flip(scene, item)
         couple(scene, item)
         _write_drivers(scene, item)
     finally:
         _STATE["busy"] -= 1
+
+
+def _find_drive_flip(scene, item) -> None:
+    """Task 0529: a followed cable's joint pays out along the cable; the chain on the run it passes moves with it.
+    The sign is read from the loop table (points in the order of growing travel) against the cable's shape now."""
+    flip = 1.0
+    j = joints.find(scene, item.drive) if item.drive else None
+    if j is not None and j.kind == "SLIDE":
+        from . import paths
+        cab = next((c for c in paths.items(scene) if c.joint == j.name), None)
+        ob = loop_object(scene, item)
+        if cab is not None and ob is not None and _alive(scene, item.carrier):
+            try:
+                pts = np.asarray(paths.shape_now(scene, cab), dtype=float)
+            except Exception:                              # noqa: BLE001 - a cable that cannot be read: +1
+                pts = np.zeros((0, 3))
+            if len(pts) >= 2:
+                A = table_of(scene, item)[0]
+                C = _np(joints.world_of(scene, item.carrier))
+                Aw = A @ C[:3, :3].T + C[:3, 3]
+                pts = _dense(pts, 0.02)
+                d = np.linalg.norm(pts[:, None, :] - Aw[None, ::max(1, len(Aw) // 400), :], axis=2)
+                k, m = np.unravel_index(int(np.argmin(d)), d.shape)
+                m *= max(1, len(Aw) // 400)
+                t_loop = Aw[(m + 1) % len(Aw)] - Aw[m]
+                k2 = min(k + 1, len(pts) - 1)
+                k1 = max(k2 - 1, 0)
+                cdir = (pts[k2] - pts[k1]) * (-1.0 if cab.reverse else 1.0)
+                flip = 1.0 if float(cdir @ t_loop) >= 0.0 else -1.0
+    if float(item.drive_flip) != flip:
+        with flex._quiet(item):
+            item.drive_flip = flip
 
 
 def remove(scene, index: int) -> None:
@@ -1180,13 +1249,15 @@ def status(scene, item) -> tuple[str, str]:
     if loop_object(scene, item) is None or not _alive(scene, item.run) or not _alive(scene, item.carrier):
         return "Its loop is gone: remove it and add it again", "ERROR"
     if any(w.note for w in item.wheels):
-        return f"{plural(item.parts, 'part')} on {item.joint}; see the notes", "WARN"
+        return f"{plural(item.parts, 'part')} on {lead_name(item)}; see the notes", "WARN"
+    if item.drive:
+        return f"{plural(item.parts, 'part')} follow '{item.drive}'", "OK"
     return f"{plural(item.parts, 'part')} run on '{item.joint}'", "OK"
 
 
 def summary(scene, item) -> str:
     return (f"{label(item)}: {plural(item.links, 'link')} of {_mm(item.pitch)} mm, {plural(item.parts, 'part')} "
-            f"moving, {plural(len(item.wheels), 'wheel')}, loop {item.length:.3f} m, speed '{item.joint}'")
+            f"moving, {plural(len(item.wheels), 'wheel')}, loop {item.length:.3f} m, speed '{lead_name(item)}'")
 
 
 # ---------------------------------------------------------------------------
@@ -1204,7 +1275,8 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
     for it in s.tracks:
         keep.append({"name": it.name, "key": key_of(it), "joint": it.joint, "reverse": bool(it.reverse),
                      "flip": float(it.flip), "enabled": bool(it.enabled),
-                     "made_joint": bool(it.made_joint),
+                     "made_joint": bool(it.made_joint), "drive": it.drive,
+                     "drive_radius": float(it.drive_radius),
                      "wheels": [w.part_uid for w in it.wheels], "chain": it.chain_uid,
                      "coupled": [w.part_uid for w in it.wheels if w.coupled],
                      "riders": [u for u in it.rider_uids.split("\n") if u]})
@@ -1238,6 +1310,8 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
             it.flip = k["flip"] if joint == k["joint"] else it.flip
             it.enabled = k["enabled"]
             it.made_joint = it.made_joint or (k["made_joint"] and joint == k["joint"])
+            it.drive = k["drive"] if joints.find(scene, k["drive"]) is not None else ""
+            it.drive_radius = k["drive_radius"]
         coupled = {mapping.get(u, u) for u in k["coupled"]}      # (the wheels' new IDs)
         for w in it.wheels:
             if w.part_uid in coupled:
@@ -1301,6 +1375,23 @@ TEST_LIFT = "Top track lift"
 TEST_TILT = "Tensioner tilt"            # task 0229: the whole tensioner tilts on a hinge, a cylinder pushes it
 TEST_TILT_CYL = "Tilt cylinder"
 TEST_TILT_DEG = 6.0
+
+
+TEST_MOTOR = "Belt motor"               # task 0529: a motor on a shaft of its own the belt can follow
+
+
+def add_test_motor(scene):
+    """Task 0529: a rotate joint "Belt motor" that turns none of the belt's pulleys (a motor on a shaft of its own,
+    parallel to them, 0.5 m above the first pulley), no limits. Returns the joint."""
+    it = find(scene, "Belt")
+    C = _np(joints.world_of(scene, it.carrier))
+    n = C[:3, :3] @ np.array(it.normal)
+    with joints._batch(scene):
+        joints.create(scene, "ROTATE", [], Vector(C[:3, 3]) + Vector((0.0, 0.0, 0.5)), Vector(n), name=TEST_MOTOR,
+                      base=build.model_roots(scene)[0], allow_empty=True)
+    j = joints.find(scene, TEST_MOTOR)
+    j.use_limits = False
+    return j
 
 
 def set_up_test_model(scene) -> dict:

@@ -3564,6 +3564,19 @@ def _track_joints(self, context, edit_text):
     return out
 
 
+def _track_drives(self, context, edit_text):
+    """The joints a track can follow (task 0529): every turning and slide joint but its own speed joint."""
+    scene = context.scene if context is not None else None
+    if scene is None:
+        return []
+    out = []
+    for j in scene.fresing.joints:
+        if j.kind in ("ROTATE", "SLIDE") and j.name != self.joint:
+            if not edit_text or edit_text.lower() in j.name.lower():
+                out.append(j.name)
+    return out
+
+
 class FRTrackWheel(bpy.types.PropertyGroup):
     """One wheel of a track: a sprocket, idler or roller. See blender/tracks.py."""
     name: StringProperty(name="Name", description="The wheel's part")
@@ -3595,6 +3608,17 @@ class FRTrack(bpy.types.PropertyGroup):
                     "joint, for example with a Run motor step in 6 Animation")
     made_joint: BoolProperty(default=False)                # the app made the speed joint (removed with the track)
     flip: FloatProperty(default=1.0)                       # +1 / -1: the way that moves the pads with the cable (found)
+    drive: StringProperty(
+        name="Follows", update=_track_changed, search=_track_drives,
+        description="A joint the track follows instead of its speed joint: a drive sprocket's motor or any turning "
+                    "joint (the chain runs its radius times the turn), a cable's joint (the chain runs with its "
+                    "pay-out) or a slide joint. Empty: the track runs on its speed joint")
+    drive_radius: FloatProperty(
+        name="Radius", unit="LENGTH", default=0.0, min=0.0, soft_max=2.0, precision=1, update=_track_changed,
+        description="The radius of the sprocket on the joint it follows, used when that joint turns none of the "
+                    "track's own wheels: the chain runs this far for each radian of turn. Press 'From wheel' to take "
+                    "the selected wheel's")
+    drive_flip: FloatProperty(default=1.0)                 # +1 / -1: a followed cable's way past the loop (found)
     reverse: BoolProperty(
         name="Runs the other way", default=False, update=_track_changed,
         description="Off: the pads on the run nearest the cable move with the cable (or along the slide joint). "
@@ -3709,11 +3733,11 @@ class FRClash(bpy.types.PropertyGroup):
         name="Closer than", unit="LENGTH", default=0.005, min=0.0001, soft_max=0.05, precision=1,
         description="A near miss: two parts come closer than this without touching. Used when 'Warn about near "
                     "misses' is ticked")
-    hoses: BoolProperty(
-        name="Check hoses that avoid parts", default=False,
-        description="Also list a hose or cable with 'Avoid other parts' on (4 Motion > Hoses and drag chains) when it "
-                    "goes further into one of those parts than the clash depth – where its ends or clips force it "
-                    "in. Other hoses bend on purpose and stay out of the check. Then press Check for clashes again")
+    check_hoses: BoolProperty(
+        name="Check hoses", default=True,
+        description="Also list a hose or cable of 4 Motion > Hoses and drag chains that goes further into a part than "
+                    "the clash depth, with the frames. Every hose is checked against the parts near it, except the "
+                    "parts its ends and clips sit on. Then press Check for clashes again")
     model_overlaps: BoolProperty(
         name="Overlaps in the model itself", default=False,
         description="Also list parts that stand still against each other but are drawn into each other in the CAD "

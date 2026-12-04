@@ -2148,7 +2148,7 @@ def avoid_motion(a) -> None:
 
 
 @tour_set("flex_avoid", "Hose around a block", "test_flex_avoid_a.step", added="0.2.225",
-          changed="0.2.225")
+          changed="0.2.363")
 def build_flex_avoid(b: Build):
     """Task 0298: the hose of the avoid model (a block in its way, a lift that goes down) with Avoid other parts on."""
     from . import flex
@@ -2170,9 +2170,53 @@ def _avoid_hose(scene):
     return it
 
 
-def _route_off(scene) -> None:
+def _avoid_on(scene, on: bool = True) -> None:
+    """Avoid other parts on (the avoid and route stops) or off (the hose clash stop); the animation is built again
+    when it changed (the hose's built shapes follow it)."""
+    from . import animation
+    it = _avoid_hose(scene)
+    if bool(it.avoid) == on:
+        return
+    it.avoid = on
+    a = scene.fresing.animations.get(AVOID_ANIM)
+    if a is not None:
+        animation.bake(scene, a)
+
+
+def _hose_clash_setup(scene) -> None:
+    """Task 0529: the hose without Avoid (no via point) sags through the block; the clash check lists it and its row
+    is clicked."""
+    from . import clash
+    _route_off(scene, avoid=False)
+    clash.check(scene)
+    c = clash.settings(scene)
+    k = next((i for i, r in enumerate(c.rows) if r.kind == "CLASH"), -1)
+    if k >= 0:
+        c.rows_index = k
+
+
+def check_hose_clash(scene):
+    """One clash row: the hose × BLOCK, a few cm deep, while the lift is down (not at the first frame)."""
+    from . import clash
+    c = clash.settings(scene)
+    if not c.checked:
+        clash.check(scene)
+    it = _avoid_hose(scene)
+    rows = [r for r in c.rows if r.kind == "CLASH"]
+    _check(len(rows) == 1, f"{len(rows)} clashes found, not 1: " + "; ".join(f"{r.label_a} × {r.label_b}"
+                                                                           for r in rows[:3]))
+    r = rows[0]
+    _check("BLOCK" in (r.label_a, r.label_b) and it.part.name in (r.part_a, r.part_b),
+           f"the clash is {r.label_a} × {r.label_b}, not the hose and the block")
+    _check(r.depth > 0.03, f"the hose is only {r.depth * 1000:.1f} mm in the block")
+    _check(r.frame_from > scene.frame_start, "the hose is in the block at the first frame already")
+    return f"{r.label_a} × {r.label_b}, frames {r.frame_from}–{r.frame_to}, {r.depth * 1000:.0f} mm"
+
+
+def _route_off(scene, avoid: bool = True) -> None:
     """The avoid stop shows the hose without via points (the route stop's one taken off again)."""
     from . import flex_route
+    _avoid_on(scene, avoid)
     it = _avoid_hose(scene)
     if flex_route.count(it):
         flex_route.clear(scene, it)
@@ -2183,6 +2227,7 @@ def _route_on(scene) -> None:
     import numpy as np
 
     from . import flex, flex_route
+    _avoid_on(scene)
     it = _avoid_hose(scene)
     if not flex_route.count(it):
         flex.refresh(scene, force=True)
@@ -3150,7 +3195,7 @@ def _check_swivel(scene):
 TRACKS_ANIM = "Tracks"
 
 
-@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.177")
+@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.363")
 def build_tracks(b: Build):
     from . import tracks
     sc = b.scene
@@ -3166,6 +3211,73 @@ def build_tracks(b: Build):
     a = sc.fresing.animations[made["animation"]]
     a.start_shot = shot.name
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+    tracks.add_test_motor(sc)       # task 0529: a motor on a shaft of its own for the stop "track_drive"
+    m = _animation(b, TRACK_DRIVE_ANIM, shot.name)
+    blk = m.blocks.add()
+    blk.kind, blk.joint, blk.start, blk.duration, blk.easing = "MOTOR", TRACK_MOTOR, 0.0, 4.0, "LINEAR"
+    blk.speed_rpm = TRACK_MOTOR_RPM
+
+
+TRACK_MOTOR = "Belt motor"               # task 0529: a joint the belt follows in the stop "track_drive" (tracks.TEST_MOTOR)
+TRACK_DRIVE_ANIM = "Belt on its motor"
+TRACK_MOTOR_RPM = 30.0
+
+
+def _belt_on_motor(scene, on: bool) -> None:
+    """The stop "track_drive" makes the belt follow the motor (its radius taken from pulley A); every other stop of
+    the set runs it on its own speed joint. Changing it changes the wheels' couplings, so the stop's animation is built
+    again."""
+    from . import animation, tracks
+    it = tracks.find(scene, "Belt")
+    want = TRACK_MOTOR if on else ""
+    if it is None or it.drive == want:
+        return
+    it.drive = want
+    it = tracks.find(scene, "Belt")
+    if on:
+        wa = next(w for w in it.wheels if w.name == "BELT PULLEY A")
+        it.drive_radius = 1.0 / float(wa.rate)
+    a = scene.fresing.animations.get(TRACK_DRIVE_ANIM if on else TRACKS_ANIM)
+    if a is not None and scene.fresing.anim_baked != a.name:
+        animation.bake(scene, a)
+        scene.frame_set(scene.frame_start)
+
+
+def _belt_own_speed(scene) -> None:
+    _belt_on_motor(scene, False)
+
+
+def _belt_follows_motor(scene) -> None:
+    _belt_on_motor(scene, True)
+
+
+def _check_track_drive(scene):
+    """Along "Belt on its motor": the belt ran radius x the motor's turn (round the loop), its hinges on the loop,
+    pulley A turned exactly as the motor."""
+    from . import joints, tracks
+    it = tracks.find(scene, "Belt")
+    _check(it is not None and it.drive == TRACK_MOTOR, "the belt does not follow the motor")
+    mot = joints.find(scene, TRACK_MOTOR)
+    wa = next(w for w in it.wheels if w.name == "BELT PULLEY A")
+    pa = joints.find(scene, wa.joint)
+    off = slip = turn = 0.0
+    for f in sorted(set(range(scene.frame_start, scene.frame_end + 1, 20)) | {scene.frame_end}):
+        scene.frame_set(f)
+        _update()
+        x = joints.get_value(mot) * it.drive_radius
+        t = tracks.travel_now(scene, it)
+        slip = max(slip, min(abs(t - x % it.length), abs(t - (-x) % it.length), it.length - abs(t - x % it.length)))
+        turn = max(turn, abs(abs(joints.get_value(pa)) - abs(joints.get_value(mot))))
+        for ob in [o for o in tracks.parts_of(scene, it) if o.get(tracks.ROLE) == "link"][::3]:
+            a, b = tracks.hinge_world(scene, it, ob)
+            off = max(off, float(tracks.off_loop(scene, it, [a, b]).max()))
+    ran = abs(joints.get_value(mot)) * it.drive_radius
+    _check(ran > 0.5, f"the motor ran the belt only {ran:.2f} m")
+    _check(slip < 1e-4, f"the belt is {slip * 1000:.2f} mm off radius x the motor's turn")
+    _check(turn < 1e-4, "pulley A does not turn as the motor")
+    _check(off < 1e-4, f"a link's hinge is {off * 1000:.2f} mm off its loop")
+    return (f"the motor turned {math.degrees(abs(joints.get_value(mot))):.0f}°, the belt ran {ran:.3f} m with it "
+            f"(to {slip * 1000:.3f} mm), hinges on the loop to {off * 1000:.3f} mm")
 
 
 def _check_tracks(scene):
@@ -5899,6 +6011,12 @@ stop("flex_route", MOTION, "flex_avoid", "A route shaped by a via point",
      "at every frame, and the point rides down and up with the lift, part of the way, as the end it is nearer to.",
      where="4 Motion > Hoses and drag chains > Shape the route", animation=AVOID_ANIM, at=0.4, since="0.2.225",
      check=check_flex_route, setup=_route_on, auto="clip")
+stop("hose_clash", MOTION, "flex_avoid", "A hose through a block in the clash check",
+     "The same hose with 'Avoid other parts' off and no via point: as the lift goes down it sags through the grey "
+     "block. 6 Animation > Clash check (Check hoses ticked) lists the hose × BLOCK with the frames the lift is low; "
+     "the row is clicked: the hose and the block are selected and drawn red. Its fittings are not listed.",
+     where="6 Animation > Clash check > Check hoses", animation=AVOID_ANIM, at=0.5, since="0.2.363",
+     check=check_hose_clash, setup=_hose_clash_setup)
 stop("drawn_hose", MOTION, "flex_drawn", "A drawn hose through two clips",
      "Front: a hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the "
      "arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both "
@@ -5951,7 +6069,13 @@ stop("tracks", MOTION, "tracks", "Tensioner tracks and a belt",
      "cylinder under its deck: the tracks, their pads and the cable go with it and keep running. Behind, a belt of "
      "separate links runs round three pulleys of different size; all wheels turn with the chain.",
      where="4 Motion > Tracks and belts", animation=TRACKS_ANIM, play=True, since="0.2.87", check=_check_tracks,
-     auto="clip", changed="0.2.177")
+     auto="clip", changed="0.2.177", setup=_belt_own_speed)
+stop("track_drive", MOTION, "tracks", "A belt that follows a motor",
+     "The belt now follows a motor on a shaft of its own (Follows: 'Belt motor', its radius taken from pulley A): the "
+     "motor turns at 30 rpm for 4 s and the belt's links run round the three pulleys with it, exactly as far as pulley "
+     "A's radius times the motor's turn. Pulley A turns exactly as the motor; the cable and the tensioner stand "
+     "still.", where="4 Motion > Tracks and belts > Follows", animation=TRACK_DRIVE_ANIM, play=True, since="0.2.363",
+     check=_check_track_drive, setup=_belt_follows_motor, auto="clip")
 stop("sea_cable", MOTION, "sea_cable", "Cable into the sea",
      "The cable runs over the rollers and the horn at the stern and hangs in a curve down to the seabed 15 m below, "
      "seen through the cut-away behind the stern. It pays out at 60 m/min: its stripes run down the curve but stand "

@@ -61,8 +61,14 @@ def add_motor_step(scene, item):
     motors = [b.start for b in a.blocks if b.kind == "MOTOR"]
     start = min(motors) if motors else max((animation.block_end(b) for b in a.blocks), default=0.0)
     b = a.blocks.add()
-    b.kind, b.joint, b.start, b.duration, b.easing = "MOTOR", item.joint, round(start, 2), MOTOR_TIME, "LINEAR"
-    b.speed_mmin = MOTOR_SPEED
+    lead = tracks.lead_name(item)
+    b.kind, b.joint, b.start, b.duration, b.easing = "MOTOR", lead, round(start, 2), MOTOR_TIME, "LINEAR"
+    j = joints.find(scene, lead)
+    if j is not None and j.kind == "ROTATE":            # task 0529: a followed drive turns as fast as gives 10 m/min
+        g, _why = tracks._metres_per(scene, item, j)
+        b.speed_rpm = round(MOTOR_SPEED / (joints.TURN * abs(g)), 2) if g else 12.0
+    else:
+        b.speed_mmin = MOTOR_SPEED
     a.blocks_index = len(a.blocks) - 1
     return a, b
 
@@ -272,14 +278,39 @@ class FRESING_OT_track_motor_step(_NeedsItem, bpy.types.Operator):
         if not super().poll(context):
             return False
         item = _item(context)
-        return bool(item.joint) and joints.find(context.scene, item.joint) is not None
+        lead = tracks.lead_name(item)
+        return bool(lead) and joints.find(context.scene, lead) is not None
 
     def execute(self, context):
         item = _item(context)
         a, b = add_motor_step(context.scene, item)
-        _say(context, self, f"Step 'Run motor' added to animation '{a.name}': '{item.joint}' runs at "
-             f"{MOTOR_SPEED:.0f} m/min for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
+        _say(context, self, f"Step 'Run motor' added to animation '{a.name}': '{tracks.lead_name(item)}' runs the "
+             f"chain at {MOTOR_SPEED:.0f} m/min for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step)
+class FRESING_OT_track_drive_radius(_NeedsItem, bpy.types.Operator):
+    """Takes the radius of the wheel selected in the list below as the radius of the joint the track follows. Use it
+    when that joint turns a sprocket of the same size as this wheel (a motor on another shaft)"""
+
+    bl_idname = "fresing.track_drive_radius"
+    bl_label = "From wheel"
+
+    @classmethod
+    def poll(cls, context):
+        if not super().poll(context):
+            return False
+        item = _item(context)
+        return bool(item.drive) and 0 <= item.wheels_index < len(item.wheels) \
+            and item.wheels[item.wheels_index].rate > 0.0
+
+    def execute(self, context):
+        item = _item(context)
+        w = item.wheels[item.wheels_index]
+        item.drive_radius = 1.0 / float(w.rate)          # (one tooth per link: the chain's run per radian)
+        _say(context, self, f"Radius {item.drive_radius * 1000.0:.1f} mm, from '{w.name}'")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step,
+           FRESING_OT_track_drive_radius)

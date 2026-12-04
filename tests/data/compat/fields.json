@@ -1801,6 +1801,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRClash.check_hoses": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRClash.checked": {
    "default": false,
    "file": "blender/props.py",
@@ -1818,12 +1824,6 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
-  },
-  "FRClash.hoses": {
-   "default": false,
-   "file": "blender/props.py",
-   "kind": "choice",
-   "type": "BOOLEAN"
   },
   "FRClash.in_model": {
    "default": 0,
@@ -8972,6 +8972,24 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRTrack.drive": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrack.drive_flip": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrack.drive_radius": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRTrack.enabled": {
    "default": true,
    "file": "blender/props.py",
@@ -13564,7 +13582,8 @@
   },
   "fr_sea_more": {
    "files": [
-    "blender/ui_sea.py"
+    "blender/ui_sea.py",
+    "core/functions.py"
    ],
    "kind": "name"
   },
@@ -14255,7 +14274,8 @@
   },
   "fr_waves": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },

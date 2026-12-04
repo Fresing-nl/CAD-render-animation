@@ -12,7 +12,9 @@ tool, its holder and the spindle do. With milling on, the workpiece is checked a
 
 **Hook for later tasks** (hoses and cables, task 0058): ``HOOKS`` holds functions ``fn(scene) -> (add, leave_out)``,
 two lists of objects: objects to check as well (they must be meshes) and objects to leave out. A hose that bends
-along with the parts it joins should be left out (it touches them on purpose).
+along with the parts it joins should be left out (it touches them on purpose). Task 0529: every hose is checked
+anyway, by a ROW_HOOK (``flex.clash_rows``, 6 Animation > Clash check > Check hoses): its baked shape at the check's
+moments against the parts near it, its end parts and their parents left out.
 
 **Left out by a tag** (task 0247): ``leave_out(ob)`` stores ``NO_CLASH`` on an object (a model root, a part, an
 empty) and its part ID in the scene's list ``NO_CLASH``: every part under it is left out of the check. Both are custom
@@ -43,8 +45,8 @@ from . import build
 MARK = "Clash: "                        # timeline markers this check makes start with it
 RED = (1.0, 0.08, 0.05, 0.5)
 HOOKS: list = []                        # fn(scene) -> (objects to add, objects to leave out); see the docstring
-ROW_HOOKS: list = []                    # fn(check) -> [core Row]: rows another module works out itself (task 0298: hoses
-#                                         that avoid parts, blender/flex.py ``clash_rows``)
+ROW_HOOKS: list = []                    # fn(check) -> [core Row]: rows another module works out itself (task 0298; since
+#                                         task 0529 every hose, blender/flex.py ``clash_rows``)
 CLASH_MESH = "fr_clash_mesh"            # on an object: a mesh the check uses instead of its own (task 0156)
 NO_CLASH = "fr_no_clash"                # on an object: it and everything under it is left out (task 0247)
 _RUNTIME: dict = {}                     # per scene: the signature cache, the parts shown red, the progress
@@ -982,7 +984,7 @@ class Check(pairs.Pairs):
                           "memory": getattr(self, "memory_note", {}),
                           "job_info": [{k: r.get(k) for k in ("peak_mb", "made", "made_tris", "memo", "rels", "rss")}
                                        for r in results],
-                          "motion_mb": self.mats.nbytes / 1e6}
+                          "motion_mb": self.mats.nbytes / 1e6, "hoses": getattr(self, "stats_hoses", {})}
         finally:
             if self.pool is not None:
                 self.pool.close()

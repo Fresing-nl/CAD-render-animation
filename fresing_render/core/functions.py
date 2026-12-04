@@ -563,6 +563,9 @@ fn(id="flex.chain_fill", title="Cables drawn inside an open drag chain", family=
 fn(id="machines.tracks", title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
    button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87",
    changed="0.2.338")
+fn(id="machines.track_drive", title="A track that follows a joint (a motor, a cable)", family="machines",
+   panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
+   pccheck=("motion.track_drive",), since="0.2.363")
 
 # ----- 4 Motion: cables, drums; the sea -----
 fn(id="offshore.cables", title="Cables and paths", family="offshore", panel="FRESING_PT_cables",
@@ -928,6 +931,9 @@ fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
+fn(id="animation.clash_hoses", title="Clash check: every hose", family="animation", panel="FRESING_PT_clash",
+   prop="check_hoses", text="Check hoses", guide="clash-hoses", tour=("hose_clash",), pccheck=("motion.hose_clash",),
+   since="0.2.363")
 fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
    panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),
    since="0.2.285", changed="0.2.301")

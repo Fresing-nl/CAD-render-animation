@@ -249,7 +249,7 @@ def test_avoid_at_every_frame_of_a_build(model):
     worst = min((sc.frame_set(f), hose_gap(sc, it))[1] for f in range(sc.frame_start, sc.frame_end + 1))
     assert worst > -TOL
     # no clash row for it: it stays out
-    sc.fresing.clash.hoses = True
+    sc.fresing.clash.check_hoses = True
     run = clash.check(sc, store=False)
     assert not [r for r in run.rows if it.part.name in r.names]
 
@@ -324,9 +324,9 @@ def test_a_via_point_in_the_block_is_a_clash_row(model):
     b.kind, b.joint, b.start, b.duration, b.easing = "JOINT", "Lift", 0.0, 1.0, "LINEAR"
     b.use_from, b.to_dist = True, -0.1
     assert not animation.bake(sc, a)["warnings"]
-    sc.fresing.clash.hoses = False
+    sc.fresing.clash.check_hoses = False
     assert not [r for r in clash.check(sc, store=False).rows if it.part.name in r.names]
-    sc.fresing.clash.hoses = True
+    sc.fresing.clash.check_hoses = True
     run = clash.check(sc)
     rows = [r for r in run.rows if it.part.name in r.names]
     assert rows and rows[0].kind == "CLASH" and named(sc, "BLOCK").name in rows[0].names
