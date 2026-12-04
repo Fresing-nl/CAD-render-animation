@@ -12,8 +12,8 @@
    "fp": "7830f99c30017193"
   },
   "basics": {
-   "added": "0.2.342",
-   "changed": "0.2.342",
+   "added": "0.2.349",
+   "changed": "0.2.349",
    "fp": "b576886cebf9a215"
   },
   "cables": {
@@ -48,7 +48,7 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.340",
+   "changed": "0.2.349",
    "fp": "25356a5c509962d5"
   },
   "crane_setup": {
@@ -208,7 +208,7 @@
   },
   "place": {
    "added": "0.2.219",
-   "changed": "0.2.219",
+   "changed": "0.2.349",
    "fp": "c40f2e5481d95746"
   },
   "productvideo": {

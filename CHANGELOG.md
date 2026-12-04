@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.349 – 4 Dec 2026 – Learn: Basics first, a lesson per workspace (task 0304)
+
+- **Basics in Fresing > Learn…:** the Learn window now starts with seven short lessons on the test crane – how the app
+  works, move the view, select parts, move and turn a model, a camera and a saved view, animate a camera, render a
+  picture. Each has View, Show me and Build it yourself.
+- **Move the view watches the view itself:** turn, slide, zoom, look from the front and frame what is selected – with
+  the mouse, a touchpad, the gizmo or the View menu; each step goes on by itself once the view moved.
+- **Got it:** a step that only shows you something (a part of the screen glows) waits in Build it yourself until you
+  press Got it in the Lesson panel.
+- **Workspaces:** a folded chapter with one short lesson per workspace – switch to it, see what it is for, switch back
+  to All functions.
+- Test tour: a new set "Basics" with two stops (the crane moved and turned, the camera flying a path).
+
 ## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
 
 - **Save As onto a project a colleague has open now says so, and nothing more.** You get the one note "In use by … –

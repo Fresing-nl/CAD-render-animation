@@ -547,7 +547,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.340")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.349")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6001,7 +6001,7 @@ stop("people", MOTION, "people", "People walk, carry and meet",
 # task 0292: Place and Remove
 # ---------------------------------------------------------------------------
 
-@tour_set("place", "Place and remove", "test_crane_a.step", added="0.2.219", changed="0.2.219")
+@tour_set("place", "Place and remove", "test_crane_a.step", added="0.2.219", changed="0.2.349")
 def build_place(b: Build):
     """The crane with the crane lesson's joints, cylinder and animation, placed 1 m along X and turned a quarter turn
     with 2 Structure > Place; its trolley removed with Remove… (the trolley's joint went with it)."""
@@ -6138,7 +6138,7 @@ BASICS_LESSONS = ("basics_app", "basics_view", "basics_select", "basics_place", 
                   "basics_render")
 
 
-@tour_set("basics", "Basics", "test_crane_a.step", added="0.2.342", changed="0.2.342")
+@tour_set("basics", "Basics", "test_crane_a.step", added="0.2.349", changed="0.2.349")
 def build_basics(b: Build):
     """Every Basics lesson's recipe on one crane (``lessons/basics.py``; View, Show me and Build it yourself make the
     same project): the view lessons leave only their marks, the crane is selected, unlocked, moved 1 m along X, turned
@@ -6226,13 +6226,13 @@ stop("basics_place", MOTION, "basics", "Basics: crane moved and turned",
      "The Basics chapter of Fresing > Learn… made this project, lesson by lesson: the crane was moved 1 m along X and "
      "then turned a quarter turn about its middle (Move and turn a model: 2 Structure > Place shows Turn Z 90 with "
      "Model axes; X and Y show where its origin ended up after the turn) and is locked in place again. 5 Scene & Render > Saved scenes has 'My view'; Cameras has three cameras.",
-     where=places.where("FRESING_PT_place"), since="0.2.342", select=("TEST.CRANE",), check=_check_basics_place,
+     where=places.where("FRESING_PT_place"), since="0.2.349", select=("TEST.CRANE",), check=_check_basics_place,
      setup=_place_setup)
 stop("basics_flight", MOTION, "basics", "Basics: the camera flies a path",
      "The animation 'Camera flight' (lesson Animate a camera) plays: the camera flies smoothly through the three "
      "saved cameras in the order of their list – Iso front-right, 3/4 hero, high, then Front – and stops on the "
      "front view. The crane stands still; the thin line in the view is the path (never in renders).",
-     where="6 Animation (Camera step: Fly a path > Make path from saved cameras)", since="0.2.342",
+     where="6 Animation (Camera step: Fly a path > Make path from saved cameras)", since="0.2.349",
      animation=BASICS_ANIM, play=True, check=_check_basics_flight, auto="clip")
 
 stop("operator", MACH, "operator", "A person changes the tool",
@@ -7219,7 +7219,7 @@ stop("lessons", OUT, HUB_SET, "Learn: Show me, Build it",
      "coming'. Learn… is a window of its own: click in the main window and it stays open, drag it onto another "
      "screen, close it with Close or its X.",
      where="Fresing menu > Learn…; the Learning hub switch and the Lesson panel on the left panel",
-     since="0.2.189", changed="0.2.342", shot="Tour view", check=_check_lessons, auto=lambda ctx, scene, st: "")
+     since="0.2.189", changed="0.2.349", shot="Tour view", check=_check_lessons, auto=lambda ctx, scene, st: "")
 
 
 
