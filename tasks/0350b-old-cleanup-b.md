@@ -1,7 +1,6 @@
 # 0350b – Old-project cleanup, round b: Import + Looks (and the spindle run-up step)
 
-**Who:** worker · **Status:** running (branch `claude/friendly-goodall-shhp05`); **`build.py` only after 0345 has merged** (update your branch to `main`
-first) · **Branch:** `task/0350b-old-cleanup-b`
+**Who:** worker · **Status:** done – released in **0.2.345** (4 Dec 2026, branch `claude/friendly-goodall-shhp05`) · **Branch:** `task/0350b-old-cleanup-b`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "brief it now" – a must before the baseline; rows from 0416 (c)
 and 0350a's open points) · **Model:** Opus · effort Medium (removal touches load paths – read before cutting)
 **Area:** the load-time upgrade code of the Import and Looks lanes only: `blender/build.py` (`ensure_bases` ~82,
@@ -43,7 +42,7 @@ points"), CLAUDE.md section 6 ("Old projects – the baseline", "Keep saved data
 ## Done when
 
 - [ ] Every row removed or kept with a reason; no new load-time message
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report with the load-time numbers and an **"Owner's check"** line (open an older project of
       his: it opens; nothing he sees changed)
 - [ ] TASKS.md: this row done, the 0350 row's next round (0350c, Sea – after 0402) named
@@ -118,7 +117,10 @@ points"), CLAUDE.md section 6 ("Old projects – the baseline", "Keep saved data
   objects, `pccheck/stress`'s topside imported at Draft) all handlers **110 → 70 ms**, `handlers._on_load` **91 → 34 ms**
   (the steps alone before: part IDs 22 ms, matrices 19 ms, looks 3 ms).
 
-**Runs:** one `[full run]`, green – run 47225401402 on `d8e6ec2` (30 jobs, 37 min). No subagents (removal of small,
+**Runs:** 3, all green – the `[full run]` 47225401402 on `d8e6ec2` (30 jobs, 37 min); after the claim the merge of
+`main` + version ran **full**, not catch-up (`main` had brought core shared files), run 47258179170 (30 jobs, 35 min);
+the first fast-forward was refused (another task's report had reached `main` meanwhile), so a second claim + a
+task-files-only merge, and `main`'s run 47262744959 ran docs mode and published **0.2.345** (6.5 min). No subagents (removal of small,
 separate functions; no Windows code).
 
 **Open points / follow-up tasks:**
