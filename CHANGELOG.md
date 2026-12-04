@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.351 – 4 Dec 2026 – Drum layers no longer sink in where they cross (task 0489)
+
+- **Drums and carousels:** every layer keeps a full rope diameter from the layer below, also where it crosses a wrap
+  at a slant – on a deep Lebus drum the outer layers sank up to 13 % of the rope into the layer below (20° crossover,
+  8 layers), now at most 0.05 % on every drum tried (spiral and Lebus, 1–8 layers, Ø 20–300 mm, crossover 20–40°).
+- **No kink at the crossovers:** a Lebus crossover now eases in and out; the corners at its start and end grew to
+  20–35° on the outer layers, now the rope bends at most about 2° over an eighth of its diameter.
+- **Carousels:** the climb to the next layer stays clear of the turn below it (it came to 0.89 of the rope's
+  diameter, now at least 0.996).
+- **Plain refusals:** a groove pitch smaller than the rope, wider than the drum between its flanges, or a first layer
+  nearer the axis than half the rope is refused with a line that says why.
+
 ## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
 
 - **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and
