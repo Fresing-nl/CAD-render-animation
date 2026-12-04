@@ -665,10 +665,11 @@ fn(id="scene.surroundings", title="Background & surroundings", family="scene", p
 fn(id="scene.light", title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    since="0.2.12")
 fn(id="scene.props", title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
-   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17",
+   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="animation.people", title="People walk, carry and meet", family="animation", panel="FRESING_PT_people",
-   button="fresing.person_add", guide="people", tour=("people",), pccheck=("people.walk",), since="0.2.128")
+   button="fresing.person_add", guide="people", tour=("people",), pccheck=("people.walk",), since="0.2.128",
+   changed="0.2.344")
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

@@ -357,6 +357,22 @@ def prop_spot(index: int, machine: tuple, sizes: list[tuple[float, float]]) -> t
 
 
 @dataclass
+class Module:
+    """Task 0362: a piece of the layout an assets pack may replace under the same key (0344 2.3) – ``place``d at its
+    spot (a bench), or ``tile``d over its size (a floor). Its code shapes are ``parts[role][first:first + count]``."""
+    key: str
+    role: str
+    x: float
+    y: float
+    z: float
+    turn: float
+    size: tuple                                   # (x, y, z) m of the code module
+    tile: bool = False
+    first: int = 0
+    count: int = 0
+
+
+@dataclass
 class Layout:
     kind: str
     # role -> shapes. floor; shell (walls and roof, seen from inside only); structure; high (roof
@@ -368,9 +384,24 @@ class Layout:
     hall: tuple | None = None                    # (half x, half y, height) of a hall
     view_radius: float = 0.0                     # the default camera's side stays open this far
     roof_z: float = 0.0                          # halls: lowest point of the light lines (0 = no hall)
+    modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
 
     def add(self, role: str, shapes) -> None:
         self.parts.setdefault(role, []).extend(shapes)
+
+    def module(self, key: str, role: str, shapes, x: float, y: float, z: float, turn: float, size: tuple,
+               tile: bool = False, put: bool = False) -> bool:
+        """Add a module's code shapes (``put`` = only if they keep the machine's space and the view free) and
+        remember where it stands. Returns whether it was added."""
+        first = len(self.parts.get(role, []))
+        if put:
+            if not self.put(role, shapes):
+                return False
+        else:
+            self.add(role, shapes)
+        self.modules.append(Module(key, role, float(x), float(y), float(z), float(turn),
+                                   tuple(float(v) for v in size), tile, first, len(shapes)))
+        return True
 
     def put(self, role: str, shapes) -> bool:
         """Add a group of shapes (one rack bay, one machine...) only if it keeps the machine's space and
@@ -596,7 +627,8 @@ def _hall(lay: Layout, kind: str, w, d, h, detailed, rng) -> None:
     hx, hy, hh = hall_size(kind, w, d, h)
     lay.hall = (hx, hy, hh)
     lay.extent = max(hx, hy, hh) * 1.5
-    lay.add("floor", [Box(HALL_FLOORS[kind], 0.0, 0.0, -0.2, 2 * hx, 2 * hy, 0.2)])
+    lay.module("floor", "floor", [Box(HALL_FLOORS[kind], 0.0, 0.0, -0.2, 2 * hx, 2 * hy, 0.2)], 0.0, 0.0, 0.0, 0.0,
+               (2 * hx, 2 * hy, 0.2), tile=True)
 
     # walls and roof: panels facing inwards (seen from outside they are see-through)
     def wall(x0, y0, x1, y1, z0, z1, mat, inset=0.0):
@@ -764,7 +796,8 @@ def _factory(lay, hx, hy, hh, detailed, rng) -> None:
                                    Box("machine_dark", 0.0, -0.31, 1.2, 0.25, 0.02, 0.35)], x, y, 0.0, rot))
     if detailed:
         for x, y, rot in _wall_slots(hx, hy, lay.keepout, 0.8, 2.0, 1.5, sides=("-y",))[:4]:
-            lay.put("contents", place(_bench(rng), x, y, 0.0, rot))
+            lay.module("bench", "contents", place(_bench(rng), x, y, 0.0, rot), x, y, 0.0, rot, (2.0, 0.8, 1.05),
+                       put=True)
         # cable trays along both long walls
         for y in (-hy + 0.5, hy - 0.5):
             lay.add("high", [Box("galvanized", 0.0, y, 4.0, 2 * hx - 1.0, 0.3, 0.06)])

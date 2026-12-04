@@ -80,7 +80,8 @@ def rest_basis(ob) -> Matrix:
 
 
 def ensure_bases(scene) -> int:
-    """Projects made before version 0.2 have no stored CAD matrices: store the current ones.
+    """Store the current matrices as the CAD ones for model objects that have none yet (joints, cylinders, copies
+    and model updates call it before they need them; task 0350b: no longer run at every open).
 
     Only for objects that are still in their CAD parent (no joint was ever added)."""
     n = 0
@@ -740,68 +741,6 @@ def model_root_of(ob, memo: dict | None = None):
         for c in chain:
             memo[c.name] = root
     return root
-
-
-def repair_uids(scene) -> int:
-    """Projects made before task 0056 with the same STEP imported twice: the copies share their part IDs. Every
-    copy after the first gets its own scope (the first keeps its IDs, so what was saved still points where it
-    did). Returns the number of models changed; 0 at once when every ID is unique (the usual case)."""
-    objs = [ob for ob in scene.objects if ob.get(PROP_KIND) in MODEL_KINDS]
-    uids = [ob.get(PROP_UID, "") for ob in objs]
-    if len(set(uids)) == len(uids):
-        return 0
-    memo: dict = {}
-    by_root: dict = {}
-    for ob in objs:
-        root = model_root_of(ob, memo)
-        if root is not None:
-            by_root.setdefault(root.name, (root, []))[1].append(ob)
-    used: set = set()
-    every = set(uids)
-    changed = 0
-    for root, members in by_root.values():              # scene order: the copy that won lookups so far stays
-        ids = [ob.get(PROP_UID, "") for ob in members]
-        scope = free_scope(ids, used | every) if not used.isdisjoint(ids) else ""
-        if scope:
-            for ob in members:
-                ob[PROP_UID] = scoped(ob.get(PROP_UID, ""), scope)
-            root[PROP_UID_SCOPE] = scope + uid_scope(root)
-            changed += 1
-        used.update(ob.get(PROP_UID, "") for ob in members)
-    if changed:
-        _uid_strings_again(scene)
-    return changed
-
-
-def _uid_strings_again(scene) -> None:
-    """After ``repair_uids``: the part IDs the CNC machine, its tools and pockets, the air nozzle, the coolant nozzles
-    and milling keep as text are taken again from the objects they point at (task 0071, bug hunt 0068 row 15: a CNC
-    set up on copy 2 jumped to copy 1 at the next model update)."""
-    s = scene.fresing
-    pairs = []
-    cnc = getattr(s, "cnc", None)
-    if cnc is not None:
-        pairs += [(cnc, "tool", "tool_uid"), (cnc, "workpiece", "workpiece_uid"), (cnc, "air_nozzle", "air_nozzle_uid")]
-        pairs += [(t, "obj", "uid") for t in getattr(cnc, "tools", ())]
-        pairs += [(p, "obj", "uid") for p in getattr(cnc, "pockets", ())]
-    mill = getattr(s, "milling", None)
-    if mill is not None:
-        pairs += [(mill, "workpiece", "workpiece_uid"), (mill, "finished", "finished_uid")]
-        pairs += [(b, "obj", "uid") for b in getattr(mill, "bits", ())]
-    cool = getattr(s, "coolant", None)
-    if cool is not None:
-        pairs += [(n, "obj", "uid") for n in getattr(cool, "nozzles", ())]
-    for owner, ptr, key in pairs:
-        ob = getattr(owner, ptr, None)
-        if ob is None or not hasattr(owner, key):
-            continue
-        uid = ob.get(PROP_UID, "")
-        if uid and getattr(owner, key) != uid:
-            owner["_busy"] = True
-            try:
-                setattr(owner, key, uid)
-            finally:
-                del owner["_busy"]
 
 
 BOUNDS_CAD = "fr_bounds_cad"           # on a part: the model's size counts its CAD shape, not what is drawn (0081)

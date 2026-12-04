@@ -79,14 +79,23 @@ the keys the user changed – the prints); 0387's (Graph-Editor edits kept).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 4 Dec 2026
 
-**What changed:**
+**What changed:** `animation.refresh_prints(scene, skip)` – after a re-bake (`rebake.steps`, every trigger: sea state,
+vessel motion on / Strength, cables, cameras) the prints of the curves the re-bake rewrote (`PRINT` and `KEY_PRINTS`)
+are taken from the new keys, so the next Build does not read them as the user's own change. A curve the user had
+edited before the re-bake (`edited_keys` taken at the start of the job) keeps its old print: Build still names it
+(0422 unchanged). One call in `rebake.steps`, after the job succeeded; a cancelled job takes the animation off as before.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured:** web machine (4 cores, bpy module). `tests/test_camera_ride_rebake.py::test_a_rebake_keeps_builds_key_prints_task_0493`
+(Sea state CALM -> ROUGH after Build: no edited keys; a real key edit is found; an edit before a re-bake of a curve it
+rewrites is still named) – fails without the fix, passes with it; with `test_camera_rebake_steps`, `test_anim_edits_2`,
+`test_user_keys`: 33 passed. Undo: the prints are scene properties, they go back with the keys.
 
-**Runs:**
+**Runs:** one `[full run]` (47249017284): red once on `test_drum_side_0409_independent` (a drum wind-speed number 1.543 > 1.5;
+passes locally with and without my change, a runner-dependent flake, not my area) – the failed job re-run: green.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the drum test above may fail on some runners (lead: look at 0409's tolerance).
 
-**Owner's check:**
+**Owner's check:** build the moving-part set with the cable that Winch keeps tight; Build; switch 5 Scene & Render >
+Vessel motion on; press Build again – no "Build replaced your own change …" line appears.

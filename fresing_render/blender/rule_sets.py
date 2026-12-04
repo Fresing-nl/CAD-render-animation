@@ -242,8 +242,8 @@ def take_notice() -> str:
 
 def ensure(scene) -> None:
     """Every project uses a rule set. A new project gets the default one (preferences; Standard if
-    it is not in the library); a project made before rule sets keeps its rules, as a rule set of
-    its own ("From this project", or "Standard" when they are the untouched defaults)."""
+    it is not in the library); a project without one keeps its rules, as a rule set of its own
+    ("From this project", or "Standard" when they are the untouched defaults)."""
     s = scene.fresing
     if s.rule_set:
         return
@@ -263,7 +263,7 @@ def adopt(scene, name: str | None = None) -> RS.RuleSet:
     ``name``: the name to give it (default "From this project"); the untouched defaults are Standard."""
     s = scene.fresing
     s.rule_set = ""
-    logic.ensure_default_rules(s)               # untouched rules of before 0.2.8 -> the new defaults
+    logic.ensure_default_rules(s)               # no rules at all -> the default ones
     rules = logic.rules_from_scene(s)
     renames = {a.source: a.target for a in s.group_aliases if a.source != a.target}
     by_rules = logic.sort_plan(scene, rules, renames)["by_rules"]
@@ -278,17 +278,6 @@ def adopt(scene, name: str | None = None) -> RS.RuleSet:
         rs = RS.standard()
     set_saved(s, rs)
     return rs
-
-
-def on_load(scene) -> bool:
-    """A project opened: one made before rule sets gets its rule set. True if its rules were the
-    untouched defaults of before 0.2.8 and became the new defaults."""
-    s = scene.fresing
-    if s.rule_set:
-        return False
-    upgraded = logic.ensure_default_rules(s)
-    adopt(scene)
-    return upgraded
 
 
 def _target_look(g, rs: RS.RuleSet, by_rules: bool):
