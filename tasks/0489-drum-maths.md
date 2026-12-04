@@ -1,6 +1,6 @@
 # 0489 – Drum maths: no layer sinks into the one below, no corners at the crossovers (0486 F1, F2, F3, F7, F9)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0489-drum-maths`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0489-pfa3zn`
 **Started by:** lead, 4 Dec 2026 03:0x (0486's independent test of the cable-lay line, proposed fix task 1; the cable-lay
 line is the owner's main goal) · **Model:** Opus · effort High
 **Area:** `core/spool.py` (`_Ride.radius` ~386, `_Ride.lattice` ~355, `ride_height` ~308, `_check` ~150,
