@@ -5,12 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.346 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
+## 0.2.347 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
 
 - **A cable or camera that follows the ship no longer makes Build say you changed its keys.** When you switched
   Vessel motion on, changed its Strength or the sea state, the app worked the keys out again for the new sea; the next
   Build then took them for your own edit and said "Build replaced your own change to the keys of …". Now only keys you
   really changed are named.
+
+## 0.2.346 – 4 Dec 2026 – After an update the questions come one at a time (task 0496)
+
+- **One question at a time after an update:** the question about work that was never saved comes first; What's new
+  opens only after you answered it. The "What's new" fold in the left panel starts folded, so it no longer pushes the
+  panel down.
+- **Check now says where the switch is:** when Blender's online access is off, the app tells you to open Full access,
+  then Edit > Preferences > System > Network > Allow Online Access. The tooltip is whole now.
+- **First start:** step 4 has **Choose a folder…** for where renders go; "Save as a set-up file…" says "Saved to …"; the
+  folder buttons in Settings show the whole path as a tooltip; step 2 names each kind of work's own chapter (Lifting
+  plans: Motion, the Lifting stops).
 
 ## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
 

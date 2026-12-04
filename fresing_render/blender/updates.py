@@ -122,12 +122,16 @@ def _redraw() -> None:
                 area.tag_redraw()
 
 
+# Row 16 of 0483 B7: says where the switch is, in words (a button waits for the owner's pick P8).
+ONLINE_OFF = ("Blender's online access is off. Switch it on in Full access (Fresing > Show all of Blender): "
+              "Edit > Preferences > System > Network > Allow Online Access")
+
+
 def check_now(manual: bool = False, timeout: float = core.TIMEOUT) -> dict:
     """Look for a newer version now (waits for the answer)."""
     global _check
     if not bpy.app.online_access:
-        _check = {"state": "off", "message": "Blender's online access is off (switch it on in Full access: Edit > "
-                                             "Preferences > System > Network > Allow Online Access)"}
+        _check = {"state": "off", "message": ONLINE_OFF}
         return _check
     url, _src = index_url()
     _check = core.check(url, INSTALLED, tuple(bpy.app.version), timeout=timeout)
@@ -680,8 +684,7 @@ def _draw_changes(layout, context, entries: list, limit: int = 40) -> None:
 
 
 class FRESING_OT_update_check(bpy.types.Operator):
-    """Look on GitHub for a newer version of Fresing Render now. If there is one, the Fresing tab shows
-    "Update available" with what's new and an Update now button"""
+    """Looks on GitHub for a newer Fresing Render now. If there is one, the Fresing tab shows "Update available" with what's new and an Update now button. Needs Blender's online access: Full access > Edit > Preferences > System > Network"""
 
     bl_idname = "fresing.update_check"
     bl_label = "Check for Fresing Render updates"
@@ -962,7 +965,7 @@ class FRESING_PT_update(bpy.types.Panel):
                 text = _status.get("message", "") + f" You are still on {INSTALLED}; it works as before."
             wrap(box, context, text, inset=12)
             if _status.get("ok"):
-                body = fold(layout, "fresing_update_new", "What's new", icon="INFO", closed=False)
+                body = fold(layout, "fresing_update_new", "What's new", icon="INFO", closed=True)
                 if body is not None:
                     if _status.get("changes"):
                         _draw_changes(body, context, _status["changes"])
