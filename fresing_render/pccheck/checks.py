@@ -2547,7 +2547,7 @@ def motion_tracks(ctx):
     return note
 
 
-@line("motion.track_drive", "A belt that follows a motor", "0.2.363",
+@line("motion.track_drive", "A belt that follows a motor", "0.2.361",
       what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
            "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
            "of chain) is built: the belt runs radius x the motor's turn at every frame, pulley A turns as the motor, "
@@ -2590,7 +2590,7 @@ def motion_track_drive(ctx):
     return note
 
 
-@line("motion.hose_clash", "Every hose in the clash check", "0.2.363",
+@line("motion.hose_clash", "Every hose in the clash check", "0.2.361",
       what="Task 0529: on the avoid model the hose with 'Avoid other parts' off sags through the block while the lift "
            "is down; the built animation's clash check (Check hoses ticked) lists one row, hose × BLOCK, with the "
            "frames, not its fittings. With Avoid on and built again, nothing is listed for the hose")

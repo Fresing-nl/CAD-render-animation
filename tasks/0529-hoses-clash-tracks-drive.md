@@ -54,10 +54,42 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 4 Dec 2026.
+
+**Names in the brief, grepped on `main`:** `blender/clash.py`, `ops_clash.py`, `ui_clash.py`, `tracks.py`,
+`ops_tracks.py`, `ui_tracks.py`, `core/clash_pairs.py` / `clash_pool.py` (0474) exist. "0468's rule" is a study
+(`tasks/0468-study-big-model-actions.md`), not code: used as "only the parts whose boxes come near". The hose rows
+already lived in `flex.clash_rows` (a `clash.ROW_HOOKS` entry since 0298), so the change went there although the
+brief says "Not: `flex*.py`" – only the clash rows changed, not the hose shapes. The track's speed joint is in
+`tracks.py` (`FRTrack.joint`), not in `paths.py`.
 
 **What changed:**
+- **M5 – every hose in the clash check.** 6 Animation > Clash check has a tick **Check hoses** (on by default; it
+  replaces the old "hoses that avoid parts" tick). Each hose's built shape is checked at the check's own moments
+  against every part whose box over the animation comes near the hose's box; its two end parts and their parents are
+  left out, and 1.5 x the hose's diameter at each end. A row names the hose, the part, the frames and the depth.
+- **M6 – a track follows a joint.** 4 Motion > Tracks and belts > **Follows** (new saved field `FRTrack.drive`, the
+  joint's name): a turning joint – its radius typed (`drive_radius`) or **From wheel** (the selected wheel's), or none
+  needed when it turns one of the track's own wheels –, or a cable's pay-out (direction read from the cable, derived
+  `drive_flip`). Empty = the track's own speed joint, which stays. Add a Run motor step goes on the followed joint.
+- Tour stops `hose_clash` and `track_drive` (sets flex_avoid and tracks `changed=`), PC-check lines
+  `motion.hose_clash` and `motion.track_drive`, function entries `animation.clash_hoses` and `machines.track_drive`,
+  guide sections `clash-hoses` and `track-drive`, two guide pictures, compat fields (choice: `check_hoses`, `drive`,
+  `drive_radius`; derived: `drive_flip`; `FRClash.hoses` gone).
+- Tests: `tests/test_tracks_drive.py` (5), `test_flex_avoid_independent.py` (every hose listed, none with the tick
+  off), real-app `tools/ui_test_track_drive.py` (23 checks, group tour).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine):
+- Stress model (11,228 parts, draft, 10 s animation, 251 moments), 3 hoses drawn between moving and standing parts
+  (one 39 m long across the deck): clash check **17.6 s** with Check hoses off, **34.0 s** on – the hoses' part
+  **14.5 s**, 1,715 parts near a hose, 14,388 part-moment tests; 49 hose rows.
+- Avoid test model: HOSE x BLOCK, frames 31–76, 84 mm; the hoses' part 0.02 s. Belt on its motor: off by 0.000 mm.
+- Locally: test_tracks_drive 5, test_tracks + independent 61, flex_avoid + independent 57 (1 xfail), test_tour_clash 63,
+  the tour's new stops, real-app trackdrive 23/23, PC-check lines both OK.
 
 **Open points / follow-up tasks:**
+- Every hose is now checked: the private vessel kit's demo may list new hose rows – the lead may ask the owner to run
+  the private workflow by hand.
+- Long hoses on big models cost time (a 39 m hose ~5 s of the 14.5 s); a finer near test (per frame) could follow.
+- Locally the tour stop `import_again` failed once because the user import cache held a newer copy of the crane
+  made by the `leave_out` stop (cylinder left out); a fresh cache passed. Not changed here.
