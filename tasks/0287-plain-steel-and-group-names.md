@@ -1,6 +1,6 @@
 # 0287 – Plain steel plate look; one look per steel weldment; group names people read
 
-**Who:** worker · **Status:** running · **Branch:** `claude/pensive-hypatia-k56umk` (the web session's branch)
+**Who:** worker · **Status:** done, 0.2.357 · **Branch:** `claude/pensive-hypatia-k56umk` (the web session's branch)
 **Started by:** lead, 25 Nov 2026 (hunt 0328 F8), brief 2 Dec 2026 · **Model:** Opus · effort Medium
 **Area:** `core/cad_materials.py`, `core/part_types_data.py`, `core/rules.py`, `core/colour_words.py`,
 `core/materials_lib.py`, `core/toolmarks.py`, `blender/materials.py`, `blender/material_pictures.py`, their tests, the
@@ -146,4 +146,18 @@ whole-boom picture, 289–937 s per close-up, Cycles on the 4-core web machine):
 - "Use the new Fresing looks" (0359) could offer the plate look to old projects' plain-steel groups (Assets lane).
 - Weldment detection is by the parent assembly's name; a weldment named only by a drawing number is not found.
 
-**Owner's check:**
+**GitHub runs:** 3 needed. `[full run]` on e0207e70 green (46942890145); catch-up push 50a7d7a6 (merge of main + 0.2.357) ran
+**full** (main brought shared files), green in 24.7 min (47386262835); the first fast-forward was refused –
+`! [rejected] HEAD -> main (non-fast-forward)` / `hint: Updates were rejected because a pushed branch tip is behind its
+remote` – main had moved by task files only (0503, 0504); merged once more (no run: task files only), fast-forward
+`f324de35..4aad5ba7`, main's docs run green (47392504709): release v0.2.357 published, the old-version update on Windows
+green, offered to the apps. Lane run of the picture script (92e40ebd) green. Main contains 4aad5ba7. The claim was
+waited for ~2.5 h (0492, then 0497 held it). The 2560 px picture options (branch commit dbe0d77e) were set back on the
+merge commit so the push could be a catch-up; it ran full all the same.
+
+**Subagents:** none.
+
+**Owner's check:** (after installing 0.2.357) Import one of your own plain-steel assemblies (a boom or a frame in
+"Steel, Mild" / S355): its plates show the new satin "Steel plate, bare" with no swirls in 3 Looks; shafts and pins
+are in "Machined steel parts" with the milled marks; a weldment is one group. Then run the PC check: the new line
+"looks.plain_steel" must say OK.
