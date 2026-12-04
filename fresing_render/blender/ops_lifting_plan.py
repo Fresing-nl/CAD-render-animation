@@ -37,7 +37,7 @@ class FRESING_OT_lifting_plan_dxf(bpy.types.Operator):
         LAST.update(dxf=got["folder"], files=len(got["files"]))
         n = len(got["files"])
         lifting.plan(context.scene).message = (f"Drawings: {n} DXF file{'s' if n != 1 else ''} "
-                                               f"({got['steps']} step{'s' if got['steps'] != 1 else ''}) in {got['folder']}")
+                                               f"({lifting_plan.count_words(got)}) in {got['folder']}")
         if self.show and not bpy.app.background:
             files.show_in_folder(got["files"][0] if got["files"] else got["folder"])
         self.report({"INFO"}, f"{n} DXF drawings written to {os.path.basename(got['folder'])}")

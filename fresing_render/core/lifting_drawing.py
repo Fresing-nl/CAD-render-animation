@@ -88,6 +88,8 @@ class Step:
     obstacles: list = field(default_factory=list)
     nearest: dict | None = None        # {"distance", "a" (moving part's point), "b" (obstacle's point), "body", "obstacle"}
     required: float | None = None      # the clearance needed, m
+    searched: float | None = None      # m: obstacles were looked for out to this far (no nearest = none within it)
+    kind: str = "step"                 # "pick", "step" or "pose" (the pose shown, no path)
     pads: list = field(default_factory=list)       # core.lifting_zones.Patch dicts, corners world x-y
     zone: list = field(default_factory=list)       # [(x, y)]
     rings: list = field(default_factory=list)      # [(radius, status)]
@@ -403,6 +405,10 @@ def measures(step: Step) -> dict:
     else:
         out["clearance"], out["nearest"] = None, ""
     out["required"] = step.required
+    out["searched"] = step.searched
+    out["kind"] = step.kind
+    out["chart"] = ro.get("chart")
+    out["row"] = ro.get("row")
     return out
 
 
@@ -439,6 +445,30 @@ def plan_view(step: Step, box=(200.0, 150.0), units: str = "m") -> Drawing:
 def side_view(step: Step, box=(200.0, 150.0), units: str = "m") -> Drawing:
     """The side view of ``step`` in the boom's plane, its scale picked for a paper box ``box`` (mm)."""
     return _settle(lambda sc: _side(step, sc, units), box, units)
+
+
+def _box(e: Ent) -> tuple:
+    """A text's box (x0, y0, x1, y1) in the drawing's metres, from its height and length (about 0.55 h a letter)."""
+    x, y = e.pts[0]
+    w = 0.55 * e.h * len(e.text)
+    x0 = x - w / 2.0 if e.align == "center" else x - w if e.align == "right" else x
+    return x0, y, x0 + w, y + e.h
+
+
+def declutter(ents: list) -> None:
+    """Labels that would sit on each other are moved up or down by a line each until they stand apart (0483 B7 row 6:
+    the plan view's labels overlapped). The first label of a place keeps its spot; the order is the drawing order."""
+    placed: list = []
+    for e in ents:
+        if e.kind != "text" or not e.pts or not e.text:
+            continue
+        x, y = e.pts[0]
+        for step in [0.0] + [d * i * 1.25 * e.h for i in range(1, 9) for d in (1.0, -1.0)]:
+            e.pts = ((x, y + step),) + tuple(e.pts[1:])
+            x0, y0, x1, y1 = _box(e)
+            if not any(x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1 for b in placed):
+                break
+        placed.append(_box(e))
 
 
 def _plan(step: Step, scale: int, units: str) -> Drawing:
@@ -571,6 +601,7 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
                          name="clearance"))
             E.append(Ent("text", "DIMENSIONS", ((a[0] + 1.5 * k, a[1] + 1.5 * k),),
                          text=f"clear {length_text(m['clearance'], units)}", h=DIM_TEXT * k, name="clearance"))
+    declutter(E)
     _north(dr, k)
     return dr
 

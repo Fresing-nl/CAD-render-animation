@@ -379,6 +379,27 @@ def group_for_type(tid: str, color: str = "") -> str:
     return group
 
 
+_MACHINED_NAME = re.compile(r"\b(MACHINED|MILLED|GEFREEST|GEFRAEST|BEARBEITET|VERSPAAND)\b|"
+                            r"(BLOCK|BLOK)(?![A-Z])")
+_WELDMENT_NAME = re.compile(D.WELDMENT_NAMES)
+
+
+def machined(name: str, tid: str | None = None) -> bool:
+    """True when a part's name or type says it is machined (task 0287): a shaft, pin, spacer, collar, sleeve (the type
+    "rod"), a block ("BLOCK", "KLEMBLOK", "Stellblock"), or "machined" / "milled" in the name."""
+    if tid == "rod":
+        return True
+    return bool(_MACHINED_NAME.search(_norm(name)))
+
+
+@lru_cache(maxsize=4096)
+def in_weldment(path: str = "", assembly: str = "") -> bool:
+    """True when the part's parent assembly is a weldment by its name ("TEST.WELDMENT", "Frame weldment",
+    "Lasconstructie", "Schweißbaugruppe") – a welded piece of steel, not an assembly of machined parts."""
+    parents = ancestors_of(path, assembly)
+    return bool(parents) and bool(_WELDMENT_NAME.search(_norm(parents[0])))
+
+
 @lru_cache(maxsize=65536)
 def classify(name: str, path: str = "", assembly: str = "", cad_material: str = "", color: str = "") -> str:
     """Material group for a part from the library, or "" when the library does not know it.
@@ -388,8 +409,22 @@ def classify(name: str, path: str = "", assembly: str = "", cad_material: str = 
     info = analyse(name)
     tid = type_of(name, path, assembly)
     cad_known = bool(cad_material) and cad_materials.lookup(cad_material) is not None
+    if tid is not None and in_weldment(path, assembly) and (TYPES[tid].level == "shape" or tid in D.WELDMENT_PIECES):
+        # task 0287 (hunt 0328 row 20): the plates, tubes, posts and gussets of one weldment are one piece of steel –
+        # its material and colour decide for all of them alike, never a shaft's or a bracket's look for one of them
+        if info.material:
+            return material_group(info.material, info.colour, color)
+        if cad_known or _hex(color):
+            return ""
+        return group_for_type("frame_weld")
     if tid is not None and TYPES[tid].level != "shape":
         return group_for_type(tid, color)
+    # task 0287: plain steel shows the tool marks of a milled face only where the part is plainly machined
+    # (steel named in the part's name with a CAD colour is painted steel: "Steel parts #RRGGBB", as before)
+    steel = ((info.material == "steel" and not _hex(color))
+             or (not info.material and cad_known and cad_materials.is_plain_steel(cad_material)))
+    if steel and machined(name, tid):
+        return D.MACHINED_STEEL
     # a generic shape, or nothing: a material in the name, then the CAD material decide
     if info.material:
         return material_group(info.material, info.colour, color)
@@ -400,8 +435,19 @@ def classify(name: str, path: str = "", assembly: str = "", cad_material: str = 
     return ""
 
 
+def paints_cad_colour(group: str) -> bool:
+    """True for a group of the library that paints its parts in their CAD colour ("Welded frames & structures #F9A800")."""
+    return group in D.GROUPS and bool(D.GROUPS[group][2])
+
+
+_NO_COLOUR = re.compile(r"No CAD colour – (.*)")
+
+
 def look_for_group(group: str):
     """(material id, colour) for a group the library makes, or None."""
+    m = _NO_COLOUR.fullmatch(group)              # task 0287: a part type's parts without a CAD colour
+    if m and m.group(1) in D.GROUPS:
+        group = m.group(1)
     if group in D.GROUPS:
         m, c, _ = D.GROUPS[group]
         return m, c

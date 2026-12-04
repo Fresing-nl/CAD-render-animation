@@ -8520,6 +8520,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSpool.barrel": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRSpool.cable": {
    "default": "",
    "file": "blender/props.py",
@@ -8732,6 +8738,12 @@
    "default": 0.1,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSpool.r1_was": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRSpool.r_in": {

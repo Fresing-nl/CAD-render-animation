@@ -1706,7 +1706,7 @@ _MILLED = dict(kind="milled", scale=1500.0, rough=0.04, bump=0.008)
 
 _CUT_ALU = ("aluminium_machined", "aluminium_anodized", "aluminium_anodized_color", "aluminium_anodized_black",
             "aluminium_profile", "aluminium_sawn")
-_CUT_STEEL = ("steel_raw", "steel_machined", "steel_ground", "steel_turned", "zinc_plated", "zinc_yellow",
+_CUT_STEEL = ("steel_raw", "steel_machined", "steel_plate", "steel_ground", "steel_turned", "zinc_plated", "zinc_yellow",
               "zinc_flake", "galvanized", "black_oxide", "chrome", "chrome_rod")
 _CUT_BRIGHT = ("brass", "bronze", "copper", "zinc_diecast")
 _CUT_PLASTIC = ("pom_white", "pom_black", "plastic_gloss", "plastic_matte")

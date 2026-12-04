@@ -54,6 +54,14 @@ MATERIALS: dict[str, dict] = {
     # ---- metals --------------------------------------------------------------
     "steel_machined": dict(label="Steel, machined", category="Metal", base_color=(0.63, 0.63, 0.64), metallic=1.0,
                            roughness=0.24, marks=dict(kind="milled", scale=1500.0, rough=0.035, bump=0.008)),
+    # task 0287: plain steel plate as it comes from the mill and the burner (S235 / S355 … with no finish named): a
+    # satin bare plate with a soft, even grain – blotches of a slightly different sheen and a very fine relief, both
+    # 3-D noise in the part's own space (no UVs, no tiles, no seam), and no tool marks: a milled face's arcs on a 4 m
+    # boom read as swirls (owner, 30 Nov 2026)
+    "steel_plate": dict(label="Steel plate, bare (rolled)", category="Metal", base_color=(0.56, 0.565, 0.57),
+                        metallic=1.0, roughness=0.36,
+                        variation=dict(scale=9.0, roughness_min=0.31, roughness_max=0.42, color_amount=0.05),
+                        bump=dict(scale=1800.0, strength=0.025)),
     "steel_raw": dict(label="Steel, raw / mill scale", category="Metal", base_color=(0.30, 0.30, 0.31), metallic=0.85,
                       roughness=0.52, variation=dict(scale=12.0, roughness_min=0.4, roughness_max=0.65, color_amount=0.25)),
     "stainless_brushed": dict(label="Stainless, brushed", category="Metal", base_color=(0.72, 0.72, 0.73), metallic=1.0,
@@ -393,6 +401,7 @@ UIDS: dict[str, int] = {
     "carbon_fibre": 85,
     "perlage": 86,
     "blender_material": 87,
+    "steel_plate": 88,
 }
 
 DEFAULT_COLOR = "RAL 7035"
@@ -471,7 +480,7 @@ def items_by_category():
 
 # ---- task 0318: where a group's Rust slider is logical ------------------------------------------------------------
 #: bare carbon steel and cast iron: they rust all over
-RUST_BARE = {"steel_machined", "steel_raw", "steel_ground", "steel_turned", "cast_iron", "black_oxide", "shot_blasted"}
+RUST_BARE = {"steel_machined", "steel_plate", "steel_raw", "steel_ground", "steel_turned", "cast_iron", "black_oxide", "shot_blasted"}
 #: zinc on steel: red rust only where the zinc is worn, white rust on the zinc
 #: (``wire_rope``: its wires are bright galvanised, see its entry; ``wire_rope_galv`` the duller, heavier coat)
 RUST_ZINC = {"galvanized", "zinc_plated", "zinc_yellow", "zinc_flake", "spangle", "wire_rope", "wire_rope_galv"}
@@ -564,6 +573,7 @@ TAGS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "powder_coat": ("Paint", "any", ("satin", "textured")),
     "paint_marine": ("Paint", "any", ("satin",)),
     "steel_machined": ("Steel", "metal", ("satin", "machined")),
+    "steel_plate": ("Steel", "metal", ("satin",)),
     "steel_raw": ("Steel", "grey", ("matte", "weathered")),
     "stainless_brushed": ("Stainless", "metal", ("satin", "brushed")),
     "stainless_polished": ("Stainless", "metal", ("gloss", "polished")),
@@ -653,7 +663,9 @@ DESCRIPTIONS: dict[str, str] = {
     "paint_matte": "Flat paint with almost no shine in the group's colour: dull covers, primer, military looks",
     "powder_coat": "Powder coating with a fine orange-peel structure: cabinets, guards, frames",
     "paint_marine": "Tough glossy epoxy / polyurethane paint system: ship hulls, decks, offshore steelwork",
-    "steel_machined": "Bright milled steel with fine tool lines: machined blocks, plates, brackets",
+    "steel_machined": "Bright milled steel with fine tool lines: machined blocks, shafts, milled faces",
+    "steel_plate": "Bare rolled steel plate, satin with a soft even grain and no tool marks: welded frames, booms, "
+                   "burnt plates",
     "steel_raw": "Dark steel with mill scale and a little rust-brown: raw plate, welded frames before painting",
     "stainless_brushed": "Stainless steel with long brushed lines: covers, kitchen and food machines, trim",
     "stainless_polished": "Mirror-like stainless steel: shafts, hygienic parts, decorative trim",

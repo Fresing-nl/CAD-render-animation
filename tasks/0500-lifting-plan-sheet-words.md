@@ -1,7 +1,6 @@
 # 0500 – Lifting L-F2: the plan sheet's words and the chart file window (0483 B7 rows 6, 9 + row 5's chart window)
 
-**Who:** worker · **Status:** waits – after 0490 has merged (it holds `ops_lifting_make.py` and the Lifting lane);
-then can start · **Branch:** `task/0500-lifting-plan-sheet-words`
+**Who:** worker · **Status:** running · **Branch:** `task/0500-lifting-plan-sheet-words`
 **Started by:** lead, 4 Dec 2026 15:4x (0483's L-F2) · **Model:** Sonnet · effort Medium
 **Area:** `blender/lifting_zones.py` (`plan_sheet` ~669 and its words), `blender/lifting_plan.py` (the PDF's title /
 metadata), `core/lifting_zones.py` (`REQUIRED_SOURCE` ~42 – words per obstacle kind), `blender/ops_lifting_make.py`
@@ -82,14 +81,27 @@ changed in the lane just before you); `tasks/0412-lifting-l7.md` (the printed pl
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker (web, Sonnet), 4 Dec 2026
 
-**What changed:**
+**What changed:** (row 6) PDF header "Chart" = the chart, boom and chart row of the worst crane-use moment; every step has a
+"Boom, chart row" column and line; the clearance is the measured gap, or "more than X m (nothing nearer)" with X the search
+distance (it was "–" whenever nothing lay within it – the likely reason for the dashes); whole frames; one step count: the pick
+is page 1 of the path and no step, "Step n of N" counts steps only, and the panel's "Propose steps" message now counts a long
+luff / telescope in pieces as ONE step (was 9 vs 4); rigging named as in the panel ("Sling …", "Shackle 4.75 t"); plan-view labels
+moved apart (`lifting_drawing.declutter`); the PDF title / subject are UTF-16 text strings (the en dash was cp1252 byte 0x96,
+read as "Œ"); the file messages say "4 steps and the pick". (Row 9) `Z.required_words`: power lines keep the OSHA line, a machine /
+crane / structure says "set for this plan … no standard distance is built in" (same number; the app knows kinds only by name).
+(Row 5) the chart CSV window starts in Documents with no file name. Guide updated.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, real bpy): new `tests/test_lifting_sheet_words.py` (5) and `test_the_sheet_words_0500`; the
+lifting plan / zones / ground / 0380 / library tests green locally. Page 1 of the PDF rendered at 2560 px wide for the pump
+skid example looked right (not committed). A learning set with two cranes was not built: only the wall case ran.
 
-**Runs:**
+**Runs:** one `[full run]` green (33 min, run 47362200153), then claim.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the "boom" in the chart's own name is the chart entry's boom, the step's is the real one – both
+shown. Owner's pick P4 (a machine distance) still open. Row 6's "C3 / C4" panel wording not touched.
 
-**Owner's check:**
+**Owner's check:** Lifting plan → Plan sheet (PDF)… : the title in the PDF reader's title bar reads "Lift plan – <load>" with a
+dash; page 1 "Chart" names a boom and chart row, the steps table has a Boom column and no "–" in Clearance; "Step 1 of N" starts
+at the first move after the pick.

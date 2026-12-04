@@ -1977,6 +1977,17 @@ into groups by itself, with the project's **rule set** (at the top of 3 Looks, s
 
 A part that fits nothing goes to **Unsorted**; the header then says "… unsorted" in red.
 
+**Plain steel** (S235, S355, C45, St37, 42CrMo4, "Steel", "Steel, Mild" in the CAD file, or in the part's name) comes
+in as **Steel plate, bare (rolled)**: satin bare plate with a soft, even grain and no tool marks – it looks right on a
+4 m boom as on a small bracket. Only parts the app can tell are machined keep **Steel, machined** with its milled
+marks: shafts, pins, spacers, collars and blocks, and every part whose CAD material says "machined" or "milled" (group
+**Machined steel parts**); turned, ground and polished steel keep their own looks. The plates, tubes, posts and gussets
+of a **weldment** (an assembly named "… weldment", "welded …", "Lasconstructie", "Schweißbaugruppe" …) come in alike:
+one group and one look for one colour or material, never a shaft's look for its post. A part without a CAD colour in a
+part type whose other parts are painted in their CAD colour gets a group of its own, **No CAD colour – …** (for example
+**No CAD colour – Welded frames & structures** beside **Welded frames & structures #F9A800**). Groups made before
+version 0.2.357 keep their looks.
+
 Faces painted in CAD come in painted: a face with its own colour or appearance in Inventor or Fusion
 keeps it, and the rest of the part gets the part's material (see [Paint faces](#faces)).
 
@@ -3642,7 +3653,9 @@ The line under the list says how much is on it now, on which layer the cable lea
   line that says why.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
-- In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel),
+- In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel: a
+  new cable **Diameter** moves it with the barrel, and it cannot go below half the diameter; a cable too thick for the
+  drum says so in red – set a smaller Diameter),
   **Inner radius** and **Outer radius** (carousel), **Fleet warning** (below), and **Read it again**: reads the
   drum or carousel and the CAD cable again, after you changed them in the CAD file (a length you typed is kept).
 
@@ -3670,7 +3683,9 @@ A problem shows in red under the list, as "check" in the list line and in the pa
 - **"Fleet angle 13.8° at the other flange (more than 1.5°)"**: the rope runs from the drum to its first sheave at
   more than 1.5° from square to the drum, at one of the flanges – the rope may not spool well. The panel also
   shows the angle at both flanges. Add a level wind (**This joint follows the layer**), or move the sheave further
-  away. 1.5° is a usual limit for grooved drums; change it with **Fleet warning** in **More**.
+  away. 1.5° is a usual limit for grooved drums; change it with **Fleet warning** in **More** (0 = no warning).
+- **"The Build was taken off: Build again"** (message line): changing a setting that moves the drum's joints (for
+  example **Grooves**) takes a built animation off. Press **Build & play** again.
 - **"Runs empty: 3.20 m more is paid out than it held"**: the cable's joint pays out more than is on the drum or
   carousel. Type a bigger **On it at start (m)**, or pay out less.
 - **"Overfills: … m more than it holds"**: hauling in winds more onto it than fits between the flanges or in the
@@ -6845,7 +6860,9 @@ against the real crane or ground: the lift must be checked and approved by a com
   rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
   (what lies below the crane's base, under its carrier and outriggers). Type the
   **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
-  – set what your site, the line's owner or the lift plan's author asks for. The panel says the clearance **now**
+  – set what your site, the line's owner or the lift plan's author asks for. The plan sheet says what the number
+  stands on by kind of obstacle: for a power line the OSHA line; for a machine, another crane or a structure "set for
+  this plan" – the app has no separate machine distance yet, so the same number is used. The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
   gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
   amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
@@ -6880,10 +6897,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, chart, load, rigging, clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
+  clearance needed, ground), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
-  frame, the **steps** in one table (radius, hook and tip height, tail swing, crane use, clearance, the most loaded
-  pad) and the notes. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
+  frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
+  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
+  **pick** is page 1 of the path; the steps are counted from 1 (a long luff or telescope in pieces is one step), the
+  same number the panel says after **Propose steps**. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
   plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
   the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
