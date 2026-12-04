@@ -2748,9 +2748,16 @@ the arm moves, the barrel turns about its pin and the rod slides in or out.
    Shift+click or Ctrl+click selects several, and Add selected adds to what is already there. Each pick shows
    as a row with **×** to drop it; the bin icon empties the item. A part is never in both: adding it to the
    rod takes it off the barrel.
+   Under each item **Pick in the view…** takes the **part under the mouse** (a rod, not the whole arm it sits
+   in): click as many parts as you need, <kbd>Esc</kbd> or a right-click ends. When parts sit fixed to the barrel
+   (a ring, a hose fitting), the panel asks **Also take the parts fixed to the barrel?**; press the button so
+   nothing stays behind when the arm moves.
 3. Press **Add cylinder** and click the **barrel's pin** (on the machine side), then the **rod's pin**
    (on the moving part). Click the pin itself or the hole it sits in; the line at the bottom of the
    window says which one is next. <kbd>Esc</kbd> cancels.
+
+If **Add cylinder** is grey or refuses, the line under it says why (for example a part that already moves
+with a joint: remove it from that joint first).
 
 Move the arm: the cylinder goes along (**Follows the arm**). Two cylinders side by side on one arm each
 get their own entry. The list shows how far each rod is out.
