@@ -1,6 +1,6 @@
 # 0504 – Study: slings round a part – choke, basket, double wrap, several slings on one part (round, web and chain slings)
 
-**Who:** worker · **Status:** open – can start · **Branch:** (your session's own)
+**Who:** worker · **Status:** running · **Branch:** `claude/fervent-newton-9wkhb2`
 **Started by:** lead, 4 Dec 2026 (owner 17:50: "lifting slings that can be used standard between shackles and such and
 easily wrap around a part"; his picks 18:0x below) · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0504-study-slings-round-a-part.md` (this file's report), `tasks/0504/` (prototype code,
