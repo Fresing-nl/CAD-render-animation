@@ -403,6 +403,10 @@ def _go_pending():
             _show_tab()
             from . import learning
             learning.keep_education(bpy.context.scene)       # task 0521 (P5): Education stays Education
+            folder, version = tour.tour_of_file(bpy.context.scene)
+            st = tour.find(tour.load_results(folder, version).get("current", "")) if folder else None
+            if st is not None:                                # Find stop no. shows the picked stop, not 0
+                _show_number(bpy.context, st.number)
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render (Learning hub):", exc)
     stop_id = _PENDING.pop("stop", "")

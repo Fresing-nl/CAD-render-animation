@@ -4654,12 +4654,28 @@ WEATHER_ANIM = "Weather changes"
 # ----- props for scale in detail (task 0155) -----
 
 
-@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.203")
+@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.361")
 def build_props(b: Build):
+    import bpy
+    from mathutils import Vector
+
     from . import cameras, props_scale
+    from . import surroundings as sur
     _look("PRODUCT")
-    _surround(b, "WAREHOUSE")                  # task 0233: real-size things belong in a warehouse (or on a quay)
     obs = props_scale.line_up(b.scene)
+    # task 0521 (B8 F1 row 15): the container stood between the camera and the row and hid the pallet, barrier, IBC,
+    # gas rack and trolley – it goes to the far end of the row
+    box = next((o for o in obs if o.get(sur.PROP_TAG) == "CONTAINER"), None)
+    rest = [o for o in obs if o is not box]
+    if box is not None and rest:
+        far = max((o.matrix_world @ Vector(c)).y for o in rest for c in o.bound_box)
+        box.location.y += far + 1.0 - min((box.matrix_world @ Vector(c)).y for c in box.bound_box)
+        box.location.x -= max(0.0, min((box.matrix_world @ Vector(c)).x for c in box.bound_box) -
+                              min((o.matrix_world @ Vector(c)).x for o in rest for c in o.bound_box))
+        bpy.context.view_layer.update()
+    # task 0233: real-size things belong in a hall; task 0521 (B8 F1 row 15): the warehouse's racks stood among the
+    # row of props (it keeps only 2 m round the crane clear) – the clean factory hall leaves the floor open
+    _surround(b, "FACTORY")
     cameras.add_camera(b.scene, "ISO", 50.0, "Tour props", points=props_scale.corners(obs))
     _shot(b, "@props")
 
@@ -5017,7 +5033,7 @@ def _check_mesh(scene):
     return f"ring Ø{dia:.1f} mm, axis {off:.2f}° off vertical"
 
 
-@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.218")
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.361")
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
     copy, nothing read), moved aside and turned to Y up on its line – it lies on its side, as a Y-up file would."""
@@ -5027,9 +5043,14 @@ def build_import(b: Build):
     from ..core import import_cache
     sc = b.scene
     _look("PRODUCT")
-    src = os.path.normcase(os.path.abspath(build.model_roots(sc)[0].get(build.PROP_SOURCE, "")))
-    e = next((x for x in import_cache.entries(ops_import.cache_root())
-              if os.path.normcase(os.path.abspath(x.source)) == src), None)
+    first = build.model_roots(sc)[0]
+    src = os.path.normcase(os.path.abspath(first.get(build.PROP_SOURCE, "")))
+    own = os.path.normcase(os.path.abspath(str(first.get("fr_cache", "") or "")))
+    stored = import_cache.entries(ops_import.cache_root())
+    # task 0521 (B8 F1 row 15): the crane's OWN stored import – the cache can hold the same file read with other
+    # settings (other sets), and such a copy had 18 parts instead of 20
+    e = next((x for x in stored if os.path.normcase(os.path.abspath(x.folder)) == own), None) or \
+        next((x for x in stored if os.path.normcase(os.path.abspath(x.source)) == src), None)
     _check(e is not None, "the crane's import is not in the cache")
     res = bpy.ops.fresing.import_step("EXEC_DEFAULT", again=e.id)
     _check(res == {"FINISHED"}, f"Import again returned {res}")
@@ -5117,7 +5138,7 @@ def _check_leave_out(scene):
     return f"cylinder left out, 8 simple bolts (at most {tris} triangles each), {len(lines)} report line(s)"
 
 
-IMPORT_ASIDE = 5.0                   # m: the second copy stands this far along +X
+IMPORT_ASIDE = 10.0                  # m: the second copy stands this far along +X (the crane is 8 m long; task 0521)
 
 
 def _check_import(scene):
@@ -5835,13 +5856,13 @@ stop("wx_heat", LOOK, "weather", "Hot and calm",
      "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot and calm); Heat",
      since="0.2.228", changed="0.2.330", check=_check_preset("HOT_CALM", _heat_on))
 stop("props", LOOK, "props", "Props for scale and people",
-     "In a warehouse, beside the crane: three people – one standing in navy overalls and a yellow helmet, one pointing in an orange "
+     "In a factory hall, beside the crane: three people – one standing in navy overalls and a yellow helmet, one pointing in an orange "
      "offshore coverall with reflective bands and gloves, one with both hands forward in office clothes and a "
-     "yellow vest – then a container with ribbed walls, a pallet of taped boxes, a red and white barrier, an IBC "
-     "tank in its cage, a rack of four gas bottles and a red tool trolley. Faces, fingers and shoe soles show close "
+     "yellow vest – then a pallet of taped boxes, a red and white barrier, an IBC tank in its cage, a rack of four "
+     "gas bottles, a red tool trolley and, at the far end, a container with ribbed walls. Faces, fingers and shoe soles show close "
      "up; nothing floats or sinks into the floor.",
      where="5 Scene & Render > Props for scale (click a person for its pose and clothes)", since="0.2.124",
-     check=_check_props, changed="0.2.199")
+     check=_check_props, changed="0.2.361")
 stop("looks", LOOK, HUB_SET, "Light looks",
      "The Dark studio look: a dark background with rim lights. The other looks are one click each in 5 Scene & Render > Light look.",
      where="5 Scene & Render > Light look", check=_check_looks, since="0.2.47")

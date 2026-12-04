@@ -170,7 +170,8 @@ def controls(layout, context, st, state: str, note: str, testing: bool) -> None:
     row = box.row(align=True)
     sub = row.row(align=True)
     sub.scale_y = 1.3
-    sub.operator("fresing.tour_go", text=f"Go: {st.number}. {st.title}", icon="PLAY", depress=True).stop = st.id
+    # only the numbers: a long title squeezed Next out of a narrow left panel; the title is in the box under the list
+    sub.operator("fresing.tour_go", text=f"Go: {st.number}", icon="PLAY", depress=True).stop = st.id
     #     (blue, as ui.primary: the panel's one main button)
     nxt = next((s for s in tour.STOPS if s.number == st.number + 1), None)
     nx = row.row(align=True)

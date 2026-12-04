@@ -7073,7 +7073,7 @@ bolts and screws – and the crane has a luffing cylinder that follows its boom 
 Only one group of stops is open at a time: opening a group closes the other, and picking a stop in another group
 opens that group.
 
-<img class="panel" src="img/panel_tour.png" alt="The Learning hub panel: the stops in four groups, the stop picked with Go, OK, Problem and a note">
+<img class="panel" src="img/panel_tour.png" alt="The Learning hub stops on the left panel: Go and Next, OK, Problem and Change note…, Find stop no., the stops in four groups">
 
 **Make it (once per version)**
 1. **Fresing > Open the Learning hub** (or **Help > Make the Learning hub…**, then **Make it**). A card in the middle

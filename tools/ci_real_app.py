@@ -453,12 +453,20 @@ def main(argv=None) -> int:
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)
             shutil.copytree(user_res, first, symlinks=True)
-            for name in ("userpref.blend", "fresing_start.json"):
+            config = os.path.join(first, "config")
+            # task 0521: a new user has none of the app's own files either – the tests before it in the same job left
+            # their settings file (a workspace chosen) and the start file; and a Documents folder of its own: "start"
+            # makes this version's whole Learning hub in the shared one, and the set-up then found it made
+            for name in ["userpref.blend"] + [n for n in os.listdir(config) if n.startswith("fresing_")
+                                              and n.endswith(".json")] if os.path.isdir(config) else []:
                 try:
-                    os.remove(os.path.join(first, "config", name))
+                    os.remove(os.path.join(config, name))
                 except OSError:
                     pass
-            env.update(FRESING_WELCOME_TEST="1", BLENDER_USER_RESOURCES=first,
+            home = os.path.join(work, "first setup home é")
+            shutil.rmtree(home, ignore_errors=True)
+            os.makedirs(os.path.join(home, "Documents"), exist_ok=True)
+            env.update(FRESING_WELCOME_TEST="1", BLENDER_USER_RESOURCES=first, HOME=home,
                        FRESING_SETUP_PROBE_LINES="app.start,gpu.device")
         if key == "backups":                         # task 0246: backups and the start question with simulated events
             env.update(FRESING_BACKUP_TEST="1")

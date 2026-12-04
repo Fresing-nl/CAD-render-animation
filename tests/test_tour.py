@@ -531,6 +531,60 @@ def test_the_buttons_stay_in_one_place():
     assert [i for i, _t in log] == ["fresing.tour_go", "fresing.tour_go"]     # a learner: no OK / Problem
 
 
+def test_the_props_stop_sees_every_prop(built):
+    """B8 F1 row 15 (stop 27): the camera sees every prop – a ray from the camera to each prop's middle meets that
+    prop first (the container and the warehouse racks hid five of them)."""
+    bpy, folder, _out = built
+    from mathutils import Vector
+
+    from fresing_render.blender import surroundings as sur
+    tour.open_set(folder, "9.9.9", "props")
+    sc = bpy.context.scene
+    assert tour.apply(tour.find("props"), sc) == []
+    bpy.context.view_layer.update()
+    eye = sc.camera.matrix_world.translation
+    dg = bpy.context.evaluated_depsgraph_get()
+    hidden = []
+    def first_hit(mid):
+        start, way = eye.copy(), (mid - eye).normalized()
+        for _k in range(6):                       # the hall's shell is cut away towards the camera: look through it
+            hit, at, _n, _i, got, _m = sc.ray_cast(dg, start, way, distance=(mid - start).length + 1.0)
+            if not (hit and got is not None and got.original.name.endswith(": shell")):
+                break
+            start = at + way * 1e-3
+        return got.original if hit and got is not None else None
+
+    for ob in sur.props(sc):
+        lo = Vector(min(c[i] for c in ob.bound_box) for i in range(3))
+        hi = Vector(max(c[i] for c in ob.bound_box) for i in range(3))
+        aims = [ob.matrix_world @ Vector((lo.x + (hi.x - lo.x) * fx, lo.y + (hi.y - lo.y) * fy, lo.z + (hi.z - lo.z) * fz))
+                for fz in (0.5, 0.7, 0.85, 0.3) for fx, fy in ((0.5, 0.5), (0.4, 0.4), (0.6, 0.6))]
+        got = [first_hit(m) for m in aims]        # a person's middle can lie between arm and body: a few aims
+        if ob not in got:
+            hidden.append((ob.name, [g.name if g is not None else None for g in got][:3]))
+    assert not hidden, hidden
+
+
+def test_the_import_again_copies_stand_apart(built):
+    """B8 F1 row 15 (stop 29): the two copies do not overlap, and the second is the crane's own stored import."""
+    bpy, folder, _out = built
+    import numpy as np
+    from mathutils import Vector
+
+    from fresing_render.blender import build
+    tour.open_set(folder, "9.9.9", "import")
+    sc = bpy.context.scene
+    assert tour.apply(tour.find("import_again"), sc) == []
+    boxes = []
+    for r in build.model_roots(sc):
+        pts = np.array([tuple(o.matrix_world @ Vector(c)) for o in build.iter_parts(sc) if tour._root_is(o, r)
+                        for c in o.bound_box])
+        boxes.append((pts.min(0), pts.max(0)))
+    (a0, a1), (b0, b1) = boxes
+    assert a1[0] < b0[0] or b1[0] < a0[0] or a1[1] < b0[1] or b1[1] < a0[1], boxes
+    assert "2 copies of" in tour.find("import_again").check(sc)
+
+
 def test_each_weld_stop_shows_only_its_own_weldment(built):
     """B8 F1 row 8: the welds stop hides the CAD weldment (its symbols too), the CAD stop the first one."""
     bpy, folder, _out = built

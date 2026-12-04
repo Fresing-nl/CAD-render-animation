@@ -1855,7 +1855,7 @@ elif MODE == "tour":
             if os.path.isfile(p):
                 os.remove(p)
         with override():
-            bpy.ops.fresing.tour_open(filepath=tour.hub_path(folder, version))
+            bpy.ops.fresing.tour_open(filepath=tour.hub_path(folder, version), test=True)   # the tester's face (0521)
         return 3.0
     step(_tour_make)
 
@@ -1871,6 +1871,8 @@ elif MODE == "tour":
         tour.save_results(folder, version, data)
         all_functions()
         # task 0260 moved the stops into the LEFT panel (the 3D view's toolbar region): the picture is that region
+        win, area, region, sb = areas()
+        mod("blender.ui_left").set_width(area, 300)          # task 0521: wide enough to read the stops
         wiggle()
         return 3.0
     step(_tour_marks)
@@ -1882,12 +1884,13 @@ elif MODE == "tour":
             log("PICTURE WRONG panel_tour no left panel")
             BAD.append("panel_tour")
             return 0.5
-        im = trim_sidebar(crop_region(grab_screen(), left, win.height))
-        bad = picture_problem(im)
+        im = crop_region(grab_screen(), left, win.height)   # (no trim_sidebar: the left panel has no tab strip, and
+        bad = picture_problem(im)                       # a column of the long list was taken for one; judged on the
+        im = im[:1700]                                  # whole region) task 0521: the list, the stop's box, buttons
         if bad:
             log("PICTURE WRONG panel_tour", bad)
             BAD.append("panel_tour")
-        else:
+        if not bad or os.environ.get("GUIDE_KEEP_WRONG") == "1":
             save_png(im, "panel_tour")
         return 0.5
     step(_tour_shoot)
