@@ -82,6 +82,8 @@ class FRESING_PT_cnc(_Panel, bpy.types.Panel):
               key="fr_how_cnc", used=not why)
         if hasattr(bpy.types, "FRESING_OT_setup_window"):       # the same steps one at a time, in a window of its own
             layout.operator("fresing.setup_window", text="Set-up window…", icon="WINDOW").kind = "CNC"
+            from . import ui_setup                              # task 0519 (C6): what is still open, each a link
+            ui_setup.draw_still(layout, context, "CNC")
         gap(layout)
         big(layout, "fresing.cnc_find_axes", "Find the axes", "VIEWZOOM")
 

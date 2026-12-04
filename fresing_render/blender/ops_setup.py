@@ -659,6 +659,10 @@ class FRESING_OT_setup_window(bpy.types.Operator):
         name="Set-up", default="", options={"SKIP_SAVE"},
         description="Which set-up the window shows: CNC (a CNC mill) or MECH (a mechanism). Empty: the one the "
                     "project was on")
+    step: IntProperty(
+        name="Step", default=-1, options={"SKIP_SAVE"},
+        description="The step the window opens on, counted from 0 (task 0519: a \"Still to set up\" button). -1: "
+                    "where the project was")
 
     @classmethod
     def description(cls, context, properties):
@@ -666,6 +670,10 @@ class FRESING_OT_setup_window(bpy.types.Operator):
         if entry is None:
             return " ".join(cls.__doc__.split())
         title, steps = entry
+        k = getattr(properties, "step", -1)
+        if 0 <= k < len(steps):                 # task 0519: a "Still to set up" button
+            return (f"Opens the Set-up window on '{title}' at step {k + 1}: {steps[k][0]} – not set up yet. The "
+                    "window shows the same buttons as the side panel")
         return (f"Opens the Set-up window on '{title}': " + ", ".join(t for t, _fn in steps) + ", one step at a "
                 "time with the same buttons as the side panel. Drag the window where it suits you and click "
                 "parts in the main window as usual")
@@ -688,6 +696,8 @@ class FRESING_OT_setup_window(bpy.types.Operator):
                 self.report({"ERROR"}, f"No set-up is called '{self.kind}'")
                 return {"CANCELLED"}
             set_kind(scene, self.kind)
+            if self.step >= 0:
+                go(scene, self.step)
         if bpy.app.background:
             self.report({"INFO"}, "The Set-up window opens only in the app's own window, not in a background run")
             return {"CANCELLED"}
@@ -737,8 +747,8 @@ class FRESING_OT_setup_go(bpy.types.Operator):
                       description="The step to show, counted from 0. A number outside the set-up's steps goes to "
                                   "its first or last step")
     done: BoolProperty(name="Done", default=False, options={"SKIP_SAVE", "HIDDEN"},
-                       description="The Done button of the last step: stays on the step and says in the status "
-                                   "bar which steps are still open")
+                       description="The Done button of the last step: closes the Set-up window; what is not set up "
+                                   "yet shows as \"Still to set up\" in the side panel")
 
     @classmethod
     def description(cls, context, properties):
@@ -747,8 +757,8 @@ class FRESING_OT_setup_go(bpy.types.Operator):
             return " ".join(cls.__doc__.split())
         _kind, k, steps = ui_setup.current(scene)
         if getattr(properties, "done", False):
-            return ("Ends this set-up: when every step is done the Set-up window closes; otherwise it stays open and "
-                    "says which steps are still open")
+            return ("Ends this set-up and closes the Set-up window. What you skipped shows as \"Still to set up\" in "
+                    "the side panel, each a button back to its step")
         to = max(0, min(int(getattr(properties, "step", 0) or 0), len(steps) - 1))
         name = f"step {to + 1} of {len(steps)}: {steps[to][0]}"
         if to == k:
@@ -761,15 +771,14 @@ class FRESING_OT_setup_go(bpy.types.Operator):
         go(scene, self.step)
         redraw_all()
         if self.done:
-            kind, _k, steps = ui_setup.current(scene)
-            left = [steps[i][0] for i in range(len(steps)) if ui_setup.CHECKS[kind][i] is not None
-                    and not ui_setup.is_done(context, kind, i)]
-            if left:
-                self.report({"INFO"}, f"Still open in '{SETUPS[kind][0]}': " + ", ".join(left) +
-                            ". Close the Set-up window closes it all the same")
+            kind, _k, _steps = ui_setup.current(scene)
+            left = [t for _i, t in ui_setup.still_open(context, kind)]
+            if left:                           # task 0519 (C6): Done always closes; the rest stays in the side panel
+                self.report({"INFO"}, f"Still to set up in '{SETUPS[kind][0]}': " + ", ".join(left) +
+                            ". The side panel lists them, each a button back to its step")
             else:
                 self.report({"INFO"}, f"'{SETUPS[kind][0]}': every step is done")
-                close_from(context)            # task 0448 (0441 row 3): Done closes the window when all is done
+            close_from(context)
         return {"FINISHED"}
 
 

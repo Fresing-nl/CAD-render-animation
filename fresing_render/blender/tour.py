@@ -605,7 +605,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.349")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.361")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6528,7 +6528,9 @@ stop("setup", MACH, "gantry", "Set-up window: step by step",
      "green tick). Next goes through the spindle (this test gantry has none, so that step is empty), the tool and "
      "the workpiece (picked), the work zero and the G-code program; "
      "the buttons are the same as in the side panel. Drag the window anywhere, also onto a second screen, and click "
-     "parts in the main window while it is open. The drop-down at its top switches to 'Set up a mechanism'.",
+     "parts in the main window while it is open. The drop-down at its top switches to 'Set up a mechanism'. Done, on "
+     "the last step, always closes the window; the steps not done yet show as \"Still to set up\" in the side panel, "
+     "each a button that opens the window at that step.",
      where="Set-up window… under the section tabs; 4 Motion > CNC machine; 4 Motion > Mechanisms", since="0.2.152",
      changed="0.2.361",
      animation="G-code", check=_check_setup, setup=_setup_first_step, auto=lambda ctx, scene, st: "")
@@ -6975,6 +6977,32 @@ stop("panel_back", OUT, HUB_SET, "Fresing panel always back",
      where="The 3D view's header (right end) while the side panel is hidden", since="0.2.150", changed="0.2.197",
      shot="Tour view", check=_check_panel_back, auto=lambda ctx, scene, st: "")
 
+def _check_whole_model(scene):
+    """Task 0519 (P11, P10): Show the whole model frames the model and leaves the surroundings out."""
+    import bpy
+
+    from . import ui_header
+    _check(hasattr(bpy.ops.fresing, "view_whole"), "the button Show the whole model is missing")
+    _check(ui_header._draw_header in bpy.types.VIEW3D_HT_header._dyn_ui_initialize(),
+           "the 3D view's header has no Show the whole model")
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs), "the crane's parts are not found")
+    _check(not any(o.name.startswith("FR ") for o in objs), "the surroundings are framed with the model")
+    lo, hi = ui_header.frame_box(objs)
+    size = max(hi - lo)
+    _check(0.5 < size < 200, f"the crane's box is {size:.1f} m")
+    return f"{len(objs)} parts framed, {size:.1f} m across"
+
+
+stop("whole_model", OUT, HUB_SET, "Show the whole model",
+     "Turn and zoom the view far away from the crane, then click the button with the magnifier at the right end of "
+     "the 3D view's header (Show the whole model): the view looks at the whole crane again, filling the view – the "
+     "floor and props around it are left out. Zoom with the mouse wheel over the tip of the boom: the view zooms "
+     "towards where the mouse points (Zoom to Mouse Position, switched on once by the app).",
+     where="The 3D view's header, right end", since="0.2.361", shot="Tour view", check=_check_whole_model,
+     auto=lambda ctx, scene, st: "")
+
+
 def _check_start_here(scene):
     import bpy
 
@@ -7052,8 +7080,12 @@ def _check_usage(scene):
            f"the bar of a made-up user is {s['bar']['order']}")
     s["sessions"] = core.THRESHOLD_DEFAULT
     panel = core.declutter_candidate(s, set(core.F.FUNCTIONS), set(), titles=set(places.PLACES))
-    _check(bool(panel), "no unused panel is offered after 10 starts")
-    return f"bar of 3 favourites; after 10 starts '{places.PLACES[panel][1]}' would be offered for hiding"
+    _check(bool(panel), f"no unused panel is offered after {core.THRESHOLD_DEFAULT} starts")
+    _check(hasattr(bpy.ops.fresing, "usage_tidy"), "Hide what I don't use… is missing")          # task 0519 (P3)
+    tidy = core.tidy_candidates(s, set(core.F.FUNCTIONS), set(), titles=list(places.PLACES))
+    _check(panel in tidy, "Hide what I don't use… does not list the panel the question asks about")
+    return (f"bar of 3 favourites; after {core.THRESHOLD_DEFAULT} starts '{places.PLACES[panel][1]}' would be offered "
+            f"for hiding; Hide what I don't use… lists {len(tidy)} panels")
 
 
 stop("usage", OUT, HUB_SET, "Favourites bar and My usage",
@@ -7062,9 +7094,11 @@ stop("usage", OUT, HUB_SET, "Favourites bar and My usage",
      "(bars; only while you use the app – a played animation with nobody at the mouse adds nothing), and the "
      "time saved, marked as an estimate with how it is worked out. Use a button a few times (for example Render image "
      "twice): at the next start of the app it is on the favourites bar on the left panel; a click on it opens "
-     "its section and points at the button. After 10 starts a panel you never used gets one quiet question at the "
-     "top: Hide / Not now / Don't ask again.",
-     where="Fresing menu > My usage…; the favourites bar on the left panel", since="0.2.158", changed="0.2.201",
+     "its section and points at the button. After 3 starts a panel you never used gets one quiet question at the "
+     "top: Hide / Not now / Don't ask again. Any time: Workspace (open it) > Hide what I don't use… lists the panels "
+     "you did not use in your last 3 starts, all ticked – untick what you keep, press Hide.",
+     where="Fresing menu > My usage…; the favourites bar on the left panel; Workspace > Hide what I don't use…",
+     since="0.2.158", changed="0.2.361",
      shot="Tour view", check=_check_usage, auto=lambda ctx, scene, st: "")
 
 

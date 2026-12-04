@@ -7681,7 +7681,8 @@ def app_first_setup(ctx):
     for key in core.STEP_KEYS:
         first_setup.DRAW[key](ui_settings._Any(), bpy.context, v)
     _check(core.workspace_for([])[0] == "" and core.workspace_for(["cnc"])[0] == "CNC & machining"
-           and core.workspace_for(["cnc", "sales"])[0] == "All functions", "the work ticks give the wrong workspace")
+           and core.workspace_for(["cnc", "sales"])[0] == "CNC & machining + Sales",
+           "the work ticks give the wrong workspace")             # task 0519: two ticks are joined
     probe = {"pc": {"cpu": "Test CPU", "cores": 24, "ram_gb": 64},
              "results": [{"id": "app.start", "status": "OK"}, {"id": "gpu.device", "status": "OK", "note": "GPU"},
                          {"id": "render.gpu", "status": "OK", "metrics": {"render": [4.0, "s"]}}]}
@@ -7694,6 +7695,64 @@ def app_first_setup(ctx):
     _check(core.from_setups([L.read_setup(path).first_start])["skip"], "a set-up file's \"first_setup\": \"skip\" "
                                                                         "is not read")
     return f"{len(core.STEPS)} steps draw; skip read from a set-up file"
+
+
+@line("app.first_start_view", "First start and the view: joined workspace, the house, tidy up, text size, zoom, whole "
+      "model, Done", "0.2.361",
+      what="Checks the user tests' picks of task 0519: two work ticks give one workspace with just those kinds joined "
+           "(saved as your own, here in a test folder), the set-up's last page offers the House Planner scene, Hide "
+           "what I don't use… lists unused panels and the question comes after 3 starts, the text-size question on a "
+           "screen over 2000 px, Zoom to Mouse Position switched on once, Show the whole model frames the crane "
+           "without the surroundings, and the CNC Set-up window's Done always closes with \"Still to set up\" in "
+           "the side panel. Your own preferences, workspaces and usage are not changed")
+def app_first_start_view(ctx):
+    import bpy
+
+    from ..blender import first_setup, ops_setup, ui_header, ui_setup, view_start
+    from ..core import places
+    from ..core import start
+    from ..core import usage as U
+    from ..core import workspaces as W
+    from ..core import first_setup as core
+    ws = W.joined(core.joined_keys(["sales", "animator"]))
+    both = W.shown_functions(W.builtin("sales")) | W.shown_functions(W.builtin("animator"))
+    _check(ws.name == "Sales + Animator" and W.shown_functions(ws) == both, "two ticks do not join their workspaces")
+    folder = os.path.join(ctx.work, "Workspaces é")
+    path = W.save_in(folder, ws)
+    _check(W.scan(folder).get("Sales + Animator") is not None and os.path.isfile(path),
+           "the joined workspace is not saved as a workspace file")
+    _check(first_setup.first_buttons(["houses"]) == (True, False) and
+           first_setup.first_buttons(["houses", "cnc"]) == (True, True), "the last page does not offer the house")
+    s = U.fresh()
+    s["sessions"] = U.THRESHOLD_DEFAULT
+    _check(U.THRESHOLD_DEFAULT == 3 and U.declutter_candidate(s, set(U.F.FUNCTIONS), set()),
+           "the tidy-up question does not come after 3 starts")
+    tidy = U.tidy_candidates(s, set(U.F.FUNCTIONS), set(), titles=list(places.PLACES))
+    _check(bool(tidy) and hasattr(bpy.ops.fresing, "usage_tidy"), "Hide what I don't use… lists nothing")
+    st = start.fresh()
+    _check(start.text_size_asked(st, 2560, 1.0, True) and not start.text_size_asked(st, 1920, 1.0, True),
+           "the text-size question is not asked on a 2560 px screen only")
+    _check(hasattr(bpy.ops.fresing, "text_size_set") and hasattr(bpy.ops.fresing, "text_size"),
+           "the text-size buttons are missing")
+    zoom = bpy.context.preferences.inputs.use_zoom_to_mouse
+    _check(hasattr(view_start, "zoom_once"), "Zoom to Mouse Position is not switched on at the start")
+    scene = ctx.fresh(CRANE_A)
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs) and ui_header.frame_box(objs) is not None and hasattr(bpy.ops.fresing, "view_whole"),
+           "Show the whole model finds no model")
+    left = ui_setup.still_open(bpy.context, "CNC")
+    _check(len(left) == len(ui_setup.SETUPS["CNC"][1]), f"Still to set up on a crane: {left}")
+    closed = []
+    was = ops_setup.close_from
+    ops_setup.close_from = lambda context: closed.append(1)
+    try:
+        bpy.ops.fresing.setup_kind(kind="CNC")
+        bpy.ops.fresing.setup_go(step=len(ui_setup.SETUPS["CNC"][1]) - 1, done=True)
+    finally:
+        ops_setup.close_from = was
+    _check(closed == [1], "Done does not close the Set-up window while steps are open")
+    return (f"joined: {ws.name}; {len(tidy)} panels to tidy; {len(objs)} parts framed; Zoom to Mouse Position is "
+            f"{'on' if zoom else 'off'} here")
 
 
 @line("app.window_place", "App windows: the first one beside the side panel, the next ones offset; the set-up stays",

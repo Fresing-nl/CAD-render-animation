@@ -7,12 +7,15 @@ FRESING_SETUP_PROBE_LINES (the PC check's lines shortened):
 * the first start: Blender's preferences are saved by the app before its splash (so Blender's quick set-up cannot
   come), the splash is left out on this start, the set-up opens in a window of its own;
 * the whole way with real clicks on Next (the blue button at the bottom of the page): language, the work ticks and
-  their workspace (none = Essentials, one = its workspace, two = All functions), the PC lines in plain words, a
+  their workspace (none = Essentials, one = its workspace, two = the two joined, saved as the user's own – task 0519), the PC lines in plain words, a
   company's set-up file shown with what it sets, the Learning hub started and cancelled, Close at the end – the start
   file says "done" with the ticks, and the next start shows nothing;
 * Set up again… from the Fresing menu, and **Skip set-up** clicked (top right): "skipped", the window closes;
 * a company's set-up file with "first_setup": "skip": a new user starts straight in; an update from 0.2.195 shows
   What's new, not the set-up; the Client view never opens it.
+* task 0519: Zoom to Mouse Position switched on at the first start; on this 1800 px screen no text-size question; at
+  2560 px (``FRESING_SCREEN_WIDTH``) the Welcome page asks it and 125 % sets Blender's Resolution Scale; an older user
+  on such a screen is asked once in a window of its own; the last page's buttons with and without House Planner.
 
     FRESING_WELCOME_TEST=1 xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_render \\
         --enable-event-simulate --python tools/ui_test_first_setup.py
@@ -254,7 +257,46 @@ def s_page_only():
     check("... on step 1 Welcome", values().step == "welcome", values().step)
     langs = [k for k, _t, _d in fs().languages_here()]
     check("the languages offered: English first", langs and langs[0] == "en_US", langs)
+    vs = mod("blender.view_start")
+    check("task 0519: Zoom to Mouse Position on after the first start",
+          bpy.context.preferences.inputs.use_zoom_to_mouse and state().get("view", {}).get("zoom"), state().get("view"))
+    check("task 0519: on this screen (not over 2000 px) no text-size question",
+          not vs.wide() and not vs.asked_in_setup(), vs.screen_width())
+    os.environ[vs.ENV_WIDTH] = "2560"                         # a 2560 x 1440 screen
+    redraw()
     return 1.0
+
+
+@step
+def s_text_size():
+    vs = mod("blender.view_start")
+    check("task 0519: at 2560 px the Welcome page asks the text size", vs.asked_in_setup(), vs.screen_width())
+    check("... remembered in the start file", state().get("view", {}).get("text_size"), state().get("view"))
+    S["scale"] = bpy.context.preferences.view.ui_scale
+    with main_override():
+        res = bpy.ops.fresing.text_size_set("EXEC_DEFAULT", size="125")
+    check("... 125 % sets Blender's Resolution Scale", res == {"FINISHED"} and
+          abs(bpy.context.preferences.view.ui_scale - 1.25) < 1e-4, (res, bpy.context.preferences.view.ui_scale))
+    redraw()
+    return 1.0
+
+
+@step
+def s_text_size_shot():
+    shot("01b_text_size_125")
+    with main_override():
+        bpy.ops.fresing.text_size_set("EXEC_DEFAULT", size="100")
+    check("... and back to 100 %", abs(bpy.context.preferences.view.ui_scale - 1.0) < 1e-4,
+          bpy.context.preferences.view.ui_scale)
+    core = mod("core.start")
+    old = dict(core.fresh(), last_run="0.2.360")
+    check("... a user who had the app before is asked once (2560 px, scale never changed)",
+          core.text_size_asked(old, 2560, 1.0, new_user=False) and
+          not core.text_size_asked(old, 2560, 1.25, new_user=False) and
+          not core.text_size_asked(old, 1920, 1.0, new_user=False))
+    os.environ.pop(mod("blender.view_start").ENV_WIDTH, None)
+    redraw()
+    return 0.5
 
 
 @step
@@ -276,11 +318,20 @@ def s_work():
     one = p.default_workspace
     v.work_sales = True
     two = p.default_workspace
+    made = fs()._S.get("joined")
+    made_there = bool(made) and os.path.exists(made[1])
     v.work_sales = False
     cnc = mod("core.workspaces").NAMES["cnc"]
     check("one tick: its workspace", one == cnc, one)
-    check("two ticks: All functions", two == "All functions", two)
+    joined = mod("core.workspaces").joined_name(["cnc", "sales"])
+    check("task 0519: two ticks: the two joined", two == joined, (two, joined))
+    check("... saved as an own workspace", made_there, made)
     check("back to one tick", p.default_workspace == cnc, p.default_workspace)
+    check("... the joined workspace it made is gone again", bool(made) and not os.path.exists(made[1]) and
+          not fs()._S.get("joined"), (made, fs()._S.get("joined")))
+    check("task 0519: the last page offers STEP only (no House Planner tick)", fs().first_buttons(["cnc"]) == (False, True))
+    check("... House Planner alone: the house scene only", fs().first_buttons(["houses"]) == (True, False))
+    check("... both: both", fs().first_buttons(["houses", "cnc"]) == (True, True))
     ws = mod("blender.workspaces")
     scene = bpy.context.window_manager.windows[0].scene
     check("task 0448: the open, untouched start project follows the ticks (one tick: its workspace)",

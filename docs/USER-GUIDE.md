@@ -434,7 +434,8 @@ while you click parts in the main window.
 
 The step you are on is saved with the project: the window opens where you left off, and a project saved
 with the window open brings it back. **Close the Set-up window** (under Back / Next, on every step) closes it; on the
-last step **Done** closes it when every step is done, else it says which steps are still open and stays. In the **Client view** the project is
+last step **Done** always closes it. Steps that are not done yet show in 4 Motion > CNC machine as **Still to set up:**
+with a button per step (Axes, Tool, Program …); a button opens the Set-up window at that step. In the **Client view** the project is
 locked against changes, so the window's buttons are grey: its last line says so (**Workspace > Full access** unlocks
 them).
 
@@ -944,13 +945,19 @@ in **Fresing > Settings…**.
 
 1. **Welcome** – what the app is for, and the **language**. Fresing Render's own buttons and texts are in English;
    Nederlands or Deutsch changes only Blender's own menus under them.
+   <a id="text-size"></a>On a screen **wider than 2000 px** it also asks the **text size**: **100 %**, **125 %** or
+   **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale (change it
+   later in Blender's Preferences > Interface > Resolution Scale). If you had the app before, a small window asks this
+   once after the update – only on such a screen and only if you never changed the scale yourself.
 
    <img class="panel" src="img/first_setup_welcome.png" alt="Set up Fresing Render, step 1 Welcome: what the app is, the language, Back and Next">
 
 2. **Your work** – tick what you do (CNC & machining, Offshore & cable laying, Product design & R&D, Lifting plans,
    Education & training, Sales / presentations, Animation, Just pictures of my models, Looking at models others
-   made, Welding and fabrication, Making machines move, Videos of machines, Houses from House Planner). It sets the **workspace new projects start in**: no tick – **Essentials**; one tick – that kind of work's
-   own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
+   made, Welding and fabrication, Making machines move, Videos of machines, Houses from House Planner).
+   <a id="joined-workspace"></a>It sets the **workspace new projects start in**: no tick – **Essentials**; one tick – that kind of work's
+   own workspace; two or more – **one workspace with just those kinds joined**, named after them ("Sales + Animator") and
+   saved as your own workspace (change it later with the Workspace switcher). The project that is open switches with it while it is still the
    empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
    chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
@@ -982,11 +989,16 @@ in **Fresing > Settings…**.
 
    <img class="panel" src="img/first_setup_hub.png" alt="Step 5 Learning hub: Making the Learning hub, project 1 of 54, go on with Next meanwhile">
 
-6. **Done** – **Import your first STEP…**, **Open the Learning hub** (greyed while it is being made) or **Open the
+6. **Done** – with **Houses from House Planner** ticked, **Open a House Planner scene** (blue; with other ticks too,
+   **Import your first STEP…** under it), else **Import your first STEP…**, **Open the Learning hub** (greyed while it is being made) or **Open the
    demo project** (**Make the demo project…** when it is not made yet), each closing the set-up. **Save my set-up as
    a file…** writes your folders and settings into one `.frsetup` file for a colleague. **Close** just closes it.
 
    <img class="panel" src="img/first_setup_done.png" alt="Step 6 Done: Import your first STEP, Open the Learning hub, Make the demo project, Save my set-up as a file, Close">
+
+**Zoom where the mouse points.** The app switches on Blender's **Zoom to Mouse Position** once (at the first start, and
+once after the update for an older install): the mouse wheel zooms towards the part under the mouse. If you switch it
+off again in Blender's Preferences > Navigation, it stays off.
 
 The window stays open until you press **Next** to the end, **Skip set-up** or **Close** (or its own ×). **Fresing >
 Set up again…** runs it again any time. Closed with the window's own X or by opening a project, it opens
@@ -1204,7 +1216,7 @@ title row says **1 question** when a question below is waiting.
 <a id="declutter"></a>
 ### A panel you never use: learn it or hide it
 
-When you have not used a panel in **10 app starts** (a setting in Settings > Side panel), a quiet question appears at the top of
+When you have not used a panel in **3 app starts** (a setting in Settings > Side panel), a quiet question appears at the top of
 the Fresing tab: *"You haven't used Way covers recently. Maybe you do not know it yet?"* – with what the function does
 in one line, and:
 
@@ -1222,6 +1234,11 @@ in one line, and:
 
 A panel that **What's new** has just listed is not asked about until 10 app starts have passed: you cannot have used
 what you have not seen yet. A panel you hid shows again by itself when the project starts using it.
+
+<a id="tidy-up"></a>
+**Tidy up at any time:** **Hide what I don't use…** in the Workspace part (top of the Fresing tab) opens a window
+listing the panels you have not used lately, each with a tick. Tick the ones to hide and press **Hide**; they go out of
+your side panel in every workspace except **Full access**, just like **Hide it** above.
 
 The three **Show me** buttons leave the question open and do not put the function on your learning list: **Add to my
 learning list** does that. At most one question per start, each panel once.
@@ -7535,6 +7552,13 @@ your PC.
   Pictures\Fresing Render. Unless a **Folder** is set (Image size & render > Files & graphics card).
 - Videos: an MP4 file and a folder with the single frames. Time-test frames: in `Renders\_time_tests`.
 - Quickest: **Show in folder** under Render image, or on a finished job in the queue.
+
+<a id="whole-model"></a>
+### Show the whole model
+
+The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
+**the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
+props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd>) frames everything, the sea too.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone
