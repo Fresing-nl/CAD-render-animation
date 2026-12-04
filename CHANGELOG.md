@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
+
+- **Save As onto a project a colleague has open now says so, and nothing more.** You get the one note "In use by … –
+  not saved: use Save As… to keep your changes". No more "Is a directory" and no second window. Their file is never touched.
+- **The red "not saved" line goes away after a good save.** Once your colleague has closed the project and you save,
+  the line says "Saved".
+- **The Save As box shows the folder you just picked** straight away.
+
 ## 0.2.347 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
 
 - **A cable or camera that follows the ship no longer makes Build say you changed its keys.** When you switched
