@@ -73,7 +73,7 @@ list_separator`, the registry's `sList` / `sDecimal`; elsewhere `;` and `,`).
 3. **Crane form** – fields `pad` (AT, KB: square pad side, m; `classes.Mobile/Knuckle.pad`, None = the class rule as
    before, so the built-in files do not change), the tail swing as a worked-out line (`params.tail_swing(kind, values)`
    = the counterweight's rear corner from the maker's own formulas), the Masses fold's line "without counterweight"
-   (`params.mass_words`), a picture `fresing_render/icons/outrigger_words.png` (made by `tools/make_outrigger_picture.py`,
+   (`params.mass_words`), a picture `fresing_render/data/lifting_pictures/outrigger_words.png` (made by `tools/make_outrigger_picture.py`,
    ImageMagick) in the Outriggers / Stabilisers fold.
 4. **Clearances** – three distances on the plan: `clearance_m` (power lines, its meaning kept), new
    `clear_machine_m`, `clear_structure_m` (defaults 3.05 m: today's numbers). Obstacle kinds `power` / `machine` /
@@ -81,7 +81,7 @@ list_separator`, the registry's `sList` / `sDecimal`; elsewhere `;` and `,`).
    machine, a power-line name = power, else structure. `core/lifting_zones.Clearances` = one `Clearance` per kind on its
    obstacles, the same methods; the row names the kind and its distance.
 5. **Sign-off** – `FRLifting.prepared_by / prepared_on / checked_by / checked_on / approved_by / approved_on` (text),
-   typed under Plan and drawings; the PDF's title block and page 1 have three boxes (name · date · signature).
+   typed under Plan and drawings; page 1 of the PDF has three boxes (name · date · signature) in its bottom band, every page's title block names who approved it.
 6. **Camera view** – the three draw handlers draw in a camera view too (renders never run viewport draw handlers).
 7. Function entries, guide, PC-check line `lifting.user_tests`, tour stop changed, compat fields, tests
    (`tests/test_lifting_user_tests.py` pure Python + the existing app tests).

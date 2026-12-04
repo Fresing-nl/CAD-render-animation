@@ -776,20 +776,47 @@ def line_pull(scene, crane, gross: float):
     return lifting.hoist_line_pull(gross, falls, None if mx is None else float(mx) * fm, k=k)
 
 
+def boom_choices(crane) -> list:
+    """The boom lengths (m) a plan may keep (task 0533, user tests L2): the chart's boom lengths the crane's telescope
+    reaches, rising; [] when the boom does not telescope (a crawler's lattice boom: its one model boom)."""
+    rig = rig_of(crane)
+    rng = LR.boom_range(rig)
+    if rng is None:
+        return []
+    out = set()
+    for c in charts_of(crane):
+        b = (c.config or {}).get("boom")
+        if isinstance(b, (int, float)) and rng[0] - LR.BOOM_TOL <= float(b) <= rng[1] + LR.BOOM_TOL:
+            out.add(round(float(b), 3))
+    return sorted(out)
+
+
+def boom_kept(crane) -> float | None:
+    """The boom length the plan keeps for this crane (m), or None: the shortest that reaches."""
+    b = float(getattr(crane, "boom_m", 0.0) or 0.0)
+    return b if b > 0.0 else None
+
+
+def boom_words(crane) -> str:
+    b = boom_kept(crane)
+    return f"boom kept at {b:g} m (your choice)" if b else "the shortest boom that reaches"
+
+
 def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
-    """Put the hook (plumb) on a world point: the answer; the crane moves only when it is ok."""
+    """Put the hook (plumb) on a world point: the answer; the crane moves only when it is ok. The boom length is the
+    plan's choice (``crane.boom_m``, task 0533) or the shortest that reaches."""
     check_joints(scene, crane)
     rig = rig_of(crane)
     m = load_mass(scene, load) if load is not None else (0.0, "")
     contingency = float(load.contingency) if load is not None else 1.0
     a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
-                   load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane))
+                   load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
     if a.ok:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
         where = "above" if a.height >= 0 else "below"
         msg = (f"Hook to here: radius {a.radius:.2f} m, hook {abs(a.height):.2f} m {where} the crane's base, boom "
-               f"{a.boom:.2f} m")
+               f"{a.boom:.2f} m" + (" (kept)" if boom_kept(crane) else ""))
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
             use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
@@ -1408,7 +1435,7 @@ def _draw_cog():
     if scene is None or not hasattr(scene, "fresing") or not scene.fresing.lifting.loads:
         return
     region, rv3d = ctx.region, ctx.region_data
-    if region is None or rv3d is None or rv3d.view_perspective == "CAMERA":     # not in a camera's picture (row 33)
+    if region is None or rv3d is None:          # task 0533 (T3): drawn in a camera view too; a render never draws it
         return
     if not cog_shown(scene):
         return

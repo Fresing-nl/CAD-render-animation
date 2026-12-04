@@ -11,6 +11,7 @@ import bpy
 
 from ..core import lifting as core
 from ..core import lifting_gear as GEAR
+from ..core import lifting_zones as Z
 from ..core.words import plural
 from . import lifting
 from .ui import _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
@@ -275,6 +276,12 @@ def _draw_library(layout, context, L):
             layout.template_icon(icon_value=icon, scale=6.0)
         if picked.sample:
             wrap(layout, context, core.SAMPLE_PAGE_MARK, icon="ERROR", alert=True)
+        if not picked.builtin:                        # task 0533 (user tests L1): the chart of your own crane
+            col = layout.column(align=True)
+            col.operator("fresing.lifting_chart_template", text="Save an empty chart (CSV for Excel)…",
+                         icon="EXPORT").item = picked.path or ""
+            col.operator("fresing.lifting_chart_csv", text="Enter your chart…", icon="SPREADSHEET").item = \
+                picked.path or ""
         big(layout, "fresing.lifting_place", f"Place {picked.name}…", icon="IMPORT")
         hint(layout, context, "Click where it stands (ground, deck or any surface); the mouse wheel turns it; Esc "
                               "cancels.")
@@ -543,6 +550,11 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
             wrap(layout, context, "No crane yet: place one under Equipment.", icon="INFO")
             return
         ld = lifting.active_load(scene)
+        col = split_props(layout)                     # task 0533 (user tests L2): the boom length of this plan
+        if lifting.boom_choices(c):
+            col.prop(c, "boom_pick", text="Boom length")
+        else:
+            col.label(text="Boom length: the model's boom (it does not telescope)")
         row = layout.row(align=True)
         row.scale_y = 1.3
         row.operator("fresing.lifting_hook_here", text="Hook to here", icon="TRACKER")
@@ -560,7 +572,7 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         col = box.column(align=True)
         col.label(text=f"{c.name}")
         col.label(text=f"Radius {ro.radius:.2f} m · hook height {ro.height:.2f} m")
-        line = f"Boom {ro.boom:.2f} m at {ro.boom_angle:.1f}°"
+        line = f"Boom {ro.boom:.2f} m{' (kept)' if lifting.boom_kept(c) else ''} at {ro.boom_angle:.1f}°"
         if ro.jib:
             line += f" · jib {ro.jib:g} m at {ro.second_angle:.1f}° to the boom"
         elif ro.second_angle is not None:
@@ -724,21 +736,32 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         if lifting.active_crane(scene) is None:
             missing(layout, context, "No crane yet: place one under Equipment.")
             return
-        steps(layout, context, ["Clearance needed: how far the boom, the load and the rigging stay from everything "
-                                "else in the project – checked now and along the path",
+        steps(layout, context, ["Clearance needed: how far the boom, the load and the rigging stay from power "
+                                "lines, other machines and structures – each kind its own distance, checked now and "
+                                "along the path",
                                 "On the ground: the reach rings, the exclusion zone and the outrigger mats or tracks "
                                 "coloured by the ground pressure",
                                 "Outlines: the crane and the obstacles near it seen from above, as the plan view draws "
                                 "them"],
               key="fr_how_lifting_zones", used=bool(L.path_result))
         gap(layout)
+        layout.label(text="Clearance needed", icon="MOD_LENGTH")      # task 0533 (user tests L4): three kinds
         col = split_props(layout)
-        col.prop(L, "clearance_m", text="Needed")
+        col.prop(L, "clearance_m", text="Power lines")
+        col.prop(L, "clear_machine_m", text="Machines")
+        col.prop(L, "clear_structure_m", text="Structures")
+        hint(layout, context, Z.voltage_line())
+        counts = LZ.kind_counts(scene, lifting.active_crane(scene), lifting.active_load(scene))
+        hint(layout, context, "Near the lift: " + ", ".join(plural(counts[k], Z.KIND_WORDS[k]) for k in Z.KINDS)
+             + ". A part's kind: by its name, another crane is a machine – or mark it:")
+        row = layout.row(align=True)
+        for k, t, _d in (("power", "Power line", ""), ("machine", "Machine", ""), ("structure", "Structure", ""),
+                         ("AUTO", "By name", "")):
+            row.operator("fresing.lifting_clear_kind", text=t).kind = k
         live = LP.live_rows(scene)
         row = next((r for r in live if r.id == "CLR"), None) if isinstance(live, list) else None
         if row is not None:
             wrap(layout, context, row.words, icon=STATUS_ICON[row.status], alert=row.status == core.RED)
-        hint(layout, context, "Default: OSHA's 10 ft (3.05 m) from power lines up to 50 kV – set what your site asks.")
         gap(layout)
         layout.label(text="On the ground", icon="MESH_GRID")
         col = layout.column(align=True)
@@ -813,6 +836,17 @@ class FRESING_PT_lifting_plan(_Panel, bpy.types.Panel):
                  icon="INFO")
         row = layout.row(align=True)
         row.prop(L, "sheet_paper", expand=True)
+        body = fold(layout, "fr_lifting_signoff", "Sign-off on the sheet", icon="GREASEPENCIL",
+                    closed=not (L.prepared_by or L.checked_by or L.approved_by))
+        if body is not None:                          # task 0533 (user tests L5): three boxes on page 1
+            for k, title in (("prepared", "Prepared by"), ("checked", "Checked by"), ("approved", "Approved by")):
+                col = body.column(align=True)
+                col.prop(L, f"{k}_by", text=title)
+                r = col.row(align=True)
+                r.prop(L, f"{k}_on", text="Date")
+                r.operator("fresing.lifting_signoff_today", text="Today").role = k
+            hint(body, context, "Empty boxes stay on the sheet to fill in by hand. The app signs nothing: each box "
+                                "is a person's signature.")
         gap(layout)
         big(layout, "fresing.lifting_plan_sheet", "Plan sheet (PDF)…", icon="DOCUMENTS")
         big(layout, "fresing.lifting_plan_dxf", "Drawings (DXF)…", icon="FILE_BLANK")

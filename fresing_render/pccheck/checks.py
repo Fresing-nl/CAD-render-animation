@@ -1032,7 +1032,7 @@ def lifting_plan(ctx):
                    for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
     from ..core import lifting as core
     _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
-    _check(text.count("Checked by") == got["pages"], "a page without its title block")
+    _check(text.count("Prepared with") == got["pages"], "a page without its title block")
     dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
     ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
@@ -1050,6 +1050,90 @@ def lifting_plan(ctx):
         worst = max(worst, abs(LD.measures(s)["radius"] - r))
     _check(worst < 1e-3, f"a step's radius is {worst * 1000:.1f} mm off the readout")
     return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
+
+
+@line("lifting.user_tests", "Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form", "0.2.362",
+      what="Task 0533 (the owner's user tests): the AT-40 lifts the pump skid with its boom kept at a chart length "
+           "(Hook to here keeps it); a wall marked as a power line is judged against the power-line distance and a "
+           "machine distance changes nothing for it; the plan sheet prints the boom, the three distances and the "
+           "three sign-off boxes with their names; the empty chart (CSV) of the AT-40 reads back with its radii; "
+           "Make a crane's tail swing and pad size come from its numbers")
+def lifting_user_tests(ctx):
+    import re
+    import zlib
+
+    import bpy
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_zones as LZ, logic
+    from ..core import lifting as core
+    from ..core import lifting_library as LL
+    from ..lifting_model import params as P
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    booms = lifting.boom_choices(c)
+    _check(len(booms) >= 2, f"the AT-40 offers {len(booms)} boom lengths")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    target = lifting.above_load(scene, ld)
+    free = lifting.hook_to(scene, c, target, ld)
+    _check(free.ok, f"Hook to here: {free.reason}")
+    longer = [b for b in booms if b > free.boom + 0.5]
+    _check(bool(longer), f"no chart boom longer than {free.boom:.2f} m")
+    c.boom_m = longer[0]
+    kept = lifting.hook_to(scene, c, target, ld)
+    _check(kept.ok and abs(kept.boom - longer[0]) < 0.02, f"the kept boom: {kept.reason or kept.boom}")
+    # clearance by kind: a wall beside the hook block marked as a power line
+    import numpy as np
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    me = bpy.data.meshes.new("PC CHECK LINE")
+    x0, x1 = hi[0] + 2.0, hi[0] + 2.3
+    me.from_pydata([(x, y, z) for x in (x0, x1) for y in (lo[1] - 2, hi[1] + 2) for z in (lo[2] - 1, hi[2] + 1)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    wall = bpy.data.objects.new("PC CHECK LINE", me)
+    scene.collection.objects.link(wall)
+    wall[LZ.KIND_TAG] = "power"
+    L = lifting.plan(scene)
+    L.clearance_m, L.clear_machine_m, L.clear_structure_m = 3.05, 1.0, 1.0
+    bpy.context.view_layer.update()
+    LZ.forget()
+    LP.forget()
+    clr = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr is not None and "PC CHECK LINE" in clr.words and "power line" in clr.words and clr.status == core.RED,
+           f"2 m from a power line with 3.05 m needed: {clr.words if clr else 'no row'}")
+    L.clearance_m = 1.0
+    LZ.forget()
+    LP.forget()
+    clr2 = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr2 is not None and clr2.status != core.RED,
+           f"2 m from a power line with 1 m needed: {clr2.words if clr2 else 'no row'}")
+    L.prepared_by, L.prepared_on = "PC check", "2026-12-04"
+    L.checked_by, L.approved_by = "Second person", "Third person"
+    got = PL.write_pdf(scene, os.path.join(ctx.work, "user tests plan.pdf"))
+    data = open(got["path"], "rb").read()
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    for w in ("Sign-off", "Prepared by", "PC check", "Second person", "Third person",
+              LZ.needed_line(scene, PL.units(scene)), f"boom kept at {longer[0]:g} m"):
+        _check(w in text, f"the plan sheet lacks '{w}'")
+    item = LL.read_item(os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE))
+    path = LL.write_chart_template(os.path.join(ctx.work, "AT-40 chart.csv"), LL.charts_of(item), "AT-40", ";", ",")
+    raw = open(path, encoding="utf-8-sig", newline="").read()
+    _check(raw.count("\r\n") > 5 and "radius (m);capacity (t)" in raw, "the empty chart is not a CSV for Excel")
+    radii = sum(len(ch.radius) for ch in LL.charts_of(item))
+    empty_rows = sum(1 for ln in raw.splitlines() if re.match(r"^\d+(,\d+)?;$", ln))
+    _check(empty_rows == radii, f"{empty_rows} empty rows for {radii} radii of the chart")
+    v = P.of_class("AT-40")
+    tail = P.tail_swing("AT", v)
+    _check(tail is not None and 2.0 < tail < 8.0, f"tail swing {tail}")
+    v["pad"] = 1000.0
+    _check(P.validate("AT", v, charts=False) == [], "a 1 m pad is refused")
+    return (f"boom kept {kept.boom:.2f} m (shortest {free.boom:.2f} m); clearance {clr.value} from a power line; "
+            f"{got['pages']} pages with the sign-off; {empty_rows} empty chart rows; tail swing {tail:.2f} m")
 
 
 @line("lifting.make", "Lifting plan: make a crane from numbers", "0.2.159",

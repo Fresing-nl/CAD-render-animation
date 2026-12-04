@@ -5189,7 +5189,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.309")
+          changed="0.2.362")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -5414,7 +5414,7 @@ def _check_crane_setup(scene):
     _check(not red, "Check: " + "; ".join(red[:2]))
     return f"{len(js)} joints with {len(roles)} roles, hook point set, Check: nothing wrong"
 @tour_set("lifting_make", "Lifting plan, crane from numbers", "test_loads.step", added="0.2.159",
-          changed="0.2.301")
+          changed="0.2.362")
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
     to the tour, placed on mats beside the yard's container and set up; its boom stands out, slewed over the yard (pose 'Working' + slew 90°) and
@@ -6015,8 +6015,9 @@ stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "Above the skid: the AT-40 slewed, luffed and telescoped so its hook block hangs plumb 2 m above the skid's "
      "top, over the CoG. Hook & capacity shows the radius, the hook height, the boom, the chart row (next longer "
      "radius), the gross load (6 t + the rigging picked for it + the 0.45 t hook block), the crane use in % with "
-     "'Within entered limits' and the hoist line pull on its 4 falls.",
-     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.192", check=_check_lifting_hook,
+     "'Within entered limits' and the hoist line pull on its 4 falls. Boom length above the buttons says 'Shortest "
+     "that reaches'; its list offers the chart's boom lengths to keep for the plan.",
+     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.362", check=_check_lifting_hook,
      setup=_lift_rest)
 stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "The pump skid hangs on the AT-40's hook on a 4-leg grade 8 chain set (4 m legs, a 4.75 t bow shackle in each "
@@ -6045,17 +6046,21 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "The same lift seen from above. On the ground: a red dashed outline – the exclusion zone round the crane's tail "
      "swing, its outriggers and the skid's path, 1 m wider; two rings round the slew axis – red where the chart still "
      "carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan "
-     "> Clearance & zones shows the clearance now (3.05 m needed) and the table of Lift path & checks has its row "
-     "'Clearance'. Plan sheet… opens the plan view, the range diagram and the checks to print.",
-     where="8 Lifting plan > Clearance & zones", since="0.2.275", check=_check_lifting_zones, setup=_lift_zones)
+     "> Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m "
+     "each, the OSHA voltage table under them), the Mark as buttons and how many obstacles of each kind the lift has "
+     "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera "
+     "view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to "
+     "print.",
+     where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.362", check=_check_lifting_zones, setup=_lift_zones)
 stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
      "The same lift from above, now with the outlines of the crane (carrier, outriggers, superstructure, "
      "counterweight, boom, hook block) and of the skid on the ground, as the printed plan draws them. 8 Lifting plan > "
      "Plan and drawings: Plan sheet (PDF)… opens the lift plan – page 1 with every check and the steps, then a page "
      "per step (the pick, hoist clear, slew, luff / telescope, lower) with a plan and a side view to scale, the "
-     "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block to "
-     "sign; Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
-     where="8 Lifting plan > Plan and drawings", since="0.2.309", check=_check_lifting_plan, setup=_lift_plan)
+     "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block "
+     "naming who approved it; the fold Sign-off on the sheet takes Prepared by, Checked by and Approved by with their "
+     "dates (page 1 prints three boxes); Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
+     where="8 Lifting plan > Plan and drawings", since="0.2.309", changed="0.2.362", check=_check_lifting_plan, setup=_lift_plan)
 stop("crane_setup", MOTION, "crane_setup", "Set up a crane: KB-20 rigged",
      "The built-in KB-20's bare STEP made a lifting-plan crane through Set up a crane (8 Lifting plan > Equipment > Set "
      "up a crane… > Knuckle-boom crane): its slew, main boom, knuckle, five extensions, hoist with two hook swings and "
@@ -6068,8 +6073,10 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      "mats, its boom raised, slewed over the yard and telescoped out; the panel shows its radius and chart. Its boom "
      "has 5 sections (joints Telescope … Telescope 5) and the panel shows the SAMPLE line: its chart is invented. "
      "Make a crane… opens its form in a window of its own: it stays open while you click in the main window, can be "
-     "dragged onto another screen and opens again where it was.",
-     where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.217",
+     "dragged onto another screen and opens again where it was. Its Outriggers fold has Pad size and a small drawing "
+     "of the words, Counterweight the tail swing radius, Masses the line 'without the counterweight'. Under the crane "
+     "Equipment offers Save an empty chart (CSV for Excel)….",
+     where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.362",
      check=_check_lifting_make)
 
 stop("clash", MOTION, "clash", "Clash check: two arms meet",

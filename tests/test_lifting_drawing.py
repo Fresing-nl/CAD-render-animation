@@ -254,7 +254,7 @@ def test_sheet_pages(paper, box, tmp_path):
               "radius " + LD.length_text(LD.measures(steps[1])["radius"]), "1:"):
         assert w in s, w
     for w in lifting.FORBIDDEN_WORDS:
-        assert w.lower() not in s.lower()
+        assert w.lower() not in lifting.without_signoff(s).lower()
     if shutil.which("pdftoppm"):
         f = tmp_path / "s.pdf"
         f.write_bytes(data)

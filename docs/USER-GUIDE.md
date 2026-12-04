@@ -6682,6 +6682,13 @@ the marker by hand (move the mouse, click to drop): it is then marked **set by h
 
 <img class="panel" src="img/panel_8_lifting_hook.png" alt="Hook & capacity: radius, hook height, boom, the chart row, capacity, gross load and the crane use">
 
+<a id="lifting-boom-length"></a>
+- **Boom length** (above the buttons): **Shortest that reaches** (the first choice) lets Hook to here, Above the load
+  and Propose steps pick the boom as below. Pick one of the lengths in your crane's chart (24 m, 30 m …) and the boom
+  **stays at that length** for this plan: only the slew, the luff and the hoist move. When that boom cannot reach, the
+  message says so ("With the boom kept at 24 m: 1.20 m further out than the hook reaches … Pick a longer boom or
+  'Shortest that reaches'."). The readout and the plan sheet name the boom at every step, with "(kept)" when you chose
+  it. A crane whose boom does not telescope (a crawler's lattice boom) shows "the model's boom".
 - **Hook to here** (also the blue button of the section): click a point in the 3D view. The crane slews, luffs and
   telescopes (a crawler with a luffing jib keeps its boom at the jib charts' angle and luffs the jib; a knuckle-boom
   crane folds its booms and runs its extensions) and pays out the hoist so the hook hangs **plumb** on that point,
@@ -6860,14 +6867,25 @@ against the real crane or ground: the lift must be checked and approved by a com
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
   other models, a second crane as it stands, props, a hall's walls, a mast. Not counted: the crane's own parts, its
   rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
-  (what lies below the crane's base, under its carrier and outriggers). Type the
-  **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
-  – set what your site, the line's owner or the lift plan's author asks for. The plan sheet says what the number
-  stands on by kind of obstacle: for a power line the OSHA line; for a machine, another crane or a structure "set for
-  this plan" – the app has no separate machine distance yet, so the same number is used. The panel says the clearance **now**
+  (what lies below the crane's base, under its carrier and outriggers).
+  <a id="lifting-clearance-kinds"></a>
+  **Clearance needed** has three numbers, one per **kind of obstacle**:
+  - **Power lines** – default **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft for lines up to 50 kV. The grey line
+    under it gives the table for higher voltages (to 200 kV 4.60 m, to 350 kV 6.10 m, to 500 kV 7.62 m, to 750 kV
+    10.67 m, to 1,000 kV 13.72 m) – type the one for your line, or what the line's owner asks for.
+  - **Machines** (machine to machine) – another crane of the plan (it counts as a machine by itself), or any part you mark as a
+    machine. Default 3.05 m; set what your site asks for.
+  - **Structures** (load to structure) – buildings, halls, masts, props and every other obstacle. Default 3.05 m.
+
+  **Mark as**: select parts in the 3D view and click **Power line**, **Machine** or **Structure** (or **By name** to let
+  the app decide again: a part whose name says power line, cable, conductor or pylon is a power line, the other
+  cranes are machines, the rest structures). The grey line under the buttons counts the obstacles of each kind. The
+  plan sheet lists the three numbers and what each stands on; every clearance row names the kind ("… from a power
+  line", "(machines)"). The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
   gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
-  amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
+  amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – each obstacle
+  against the number of its kind; the row shows the one that comes nearest to its limit – for example
   *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
   2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* What the load stands on where the lift starts and
   ends does not count for it. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
@@ -6882,8 +6900,11 @@ against the real crane or ground: the lift must be checked and approved by a com
   pieces – coloured by the **ground pressure** under them at the frame shown: green, amber, red against the allowable
   pressure entered under Lift path & checks (grey when none is entered). The panel names the most loaded one.
 
-The rings, the zone and the footprint are drawn in the 3D view only – never in a render; untick any of them. They
-show where the Lifting plan's load shows.
+The rings, the zone and the footprint – like the CoG symbol and the outlines – are drawn in the 3D view, also when
+you look **through the camera** (Numpad 0), so you can frame a picture with them; they are never in a render. Untick
+any of them. They show where the Lifting plan's load shows.
+
+<img src="img/lifting_marks_camera.png" alt="The camera view of the AT-40 lift: reach rings, exclusion zone, coloured mats and the CoG symbol drawn over it">
 
 The rings, the zone and the footprint – and, with **Outlines from above** ticked, the crane's outline seen from
 above (carrier, outriggers, superstructure, counterweight, boom, hook block) and the outlines of the obstacles near the
@@ -6911,8 +6932,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
   "(3D)" where the view shows the gap at a slant), the exclusion zone, the reach rings and the hook's path; under the
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
-  lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and a free **Checked by**
-  box to sign. A SAMPLE chart prints its mark on every page.
+  lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
+  name. A SAMPLE chart prints its mark on every page.
+<a id="lifting-signoff"></a>
+- **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
+  name and a date (**Today** fills in today's date). Page 1 prints three boxes with the names, the dates and a line to
+  sign; empty boxes stay empty to fill in by pen. The names are only printed: the app checks nothing about who
+  signs.
 - **Paper: A4 / A3** – landscape; each view picks the largest standard scale (1:100, 1:200, 1:250, 1:500 …) that
   fits.
 - **Drawings (DXF)…** writes the same views as DXF files (AutoCAD R12, the oldest DXF every CAD program reads – it
@@ -7029,9 +7055,15 @@ numbers, and lands in your library like any other item.
    wind speed), **Boom** (sections, retracted and fully out lengths, section sizes, boom angles; a crawler's chart
    boom lengths typed as a list like `24, 30, 36`, and an optional luffing jib), **Carrier** / **Tracks** /
    **Truck** (axles, wheels, width; a crawler's track pitch, links, shoes and gauge), **Outriggers** /
-   **Stabilisers** (spreads full, middle, narrow; front to rear), **Counterweight** (the steps of the charts, how far
-   behind the slew axis), **Hoist & hook** (falls, line pull, hook block) and **Masses**. Lengths are in m (small
-   sizes in mm), masses in t. **Masses from the class rule** works the masses out again from the start class, scaled
+   **Stabilisers** (spreads full, middle, narrow; front to rear; the **Pad size**), **Counterweight** (the steps of
+   the charts, how far behind the slew axis), **Hoist & hook** (falls, line pull, hook block) and **Masses**. Lengths
+   are in m (small sizes in mm), masses in t.
+   <a id="lifting-make-form"></a>
+   Three helps in the folds: the **Outriggers** / **Stabilisers** fold shows a small drawing of the words (spread
+   across, front to rear pads, pad size – an invented crane seen from above); the **Counterweight** fold gives the
+   **tail swing radius** your numbers make (the counterweight's rear corner from the slew axis: keep that much room
+   behind the crane); the **Masses** fold says the masses are **without the counterweight**, with the crane's mass
+   without it and with its largest counterweight. **Masses from the class rule** works the masses out again from the start class, scaled
    by the sizes you changed – type your own if you know them.
 4. The line under the folds says **Fits** – or, in red, the first rule your numbers break, in plain words:
    sections that do not fit inside each other or keep too little of themselves in the one below, a boom fully out
@@ -7058,6 +7090,14 @@ CSV table: a line per configuration (`boom 30.4 m`, `counterweight 40 t`, `outri
 rows. The app reads it with the rules of the [equipment file](#lifting-equipment) and names a row it cannot read. Once
 the charts are your own (they differ from the sample's), the SAMPLE mark comes off; a built-in class always stays a
 sample.
+
+<a id="lifting-chart-template"></a>
+**Save an empty chart (CSV for Excel)…** (beside Enter your chart…, and under your own crane in the library) writes
+a CSV with your crane's configurations and radii and an **empty capacity column**: open it in Excel, type the
+capacities from your crane's real chart, save it as CSV and read it with **Enter your chart…**. It uses the list
+separator and decimal sign of your Windows settings (Dutch and German Windows: `;` and `,`; English: `,` and `.`),
+so Excel opens it in columns. The lines starting with `//` explain the format; Enter your chart… skips them. The
+Enter your chart… window shows the same format on its left.
 
 <a id="tour"></a>
 ## Learning hub – see every function work

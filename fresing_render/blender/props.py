@@ -4596,6 +4596,41 @@ def _lift_mass_changed(self, context):
     lifting.load_changed(context.scene if context else None, recompute=False)
 
 
+_BOOM_ITEMS: list = []       # kept: Blender needs the strings to live (task 0533)
+
+
+def _boom_items(self, context):
+    from . import lifting
+    try:
+        got = lifting.boom_choices(self)
+    except Exception:  # noqa: BLE001 - a crane without its file: the first item only
+        got = []
+    items = [("SHORTEST", "Shortest that reaches", "Hook to here, Above the load and Propose take the shortest boom "
+                                                     "that reaches (the lowest crane use first)", 0)]
+    for k, b in enumerate(got, start=1):
+        items.append((f"{b:g}", f"{b:g} m", f"Keep the boom at {b:g} m (a boom length of the crane's chart): Hook to "
+                                             "here, Above the load and Propose move only the luff, slew and hoist", k))
+    _BOOM_ITEMS[:] = items
+    return items
+
+
+def _boom_get(self):
+    b = float(self.boom_m)
+    if b <= 0.0:
+        return 0
+    for it in _boom_items(self, None)[1:]:
+        if abs(float(it[0]) - b) < 1e-4:
+            return it[3]
+    return 0
+
+
+def _boom_set(self, value):
+    for it in _boom_items(self, None):
+        if it[3] == value:
+            self.boom_m = 0.0 if it[0] == "SHORTEST" else float(it[0])
+            return
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -4618,6 +4653,15 @@ class FRLiftCrane(bpy.types.PropertyGroup):
         name="Outrigger spread", default=0.0, min=0.0, soft_max=20.0,
         description="The outrigger (stabiliser) spread across, pad centre to pad centre, m. A value between two of "
                     "the file's charts takes the next narrower one (the next safer chart) and says so")
+    boom_m: FloatProperty(
+        name="Boom length", default=0.0, min=0.0, soft_max=250.0,
+        description="The boom length this plan keeps, m (one of the chart's boom lengths). 0 = the shortest boom that "
+                    "reaches: Hook to here, Above the load and Propose pick it themselves")
+    boom_pick: EnumProperty(
+        name="Boom length", items=_boom_items, get=_boom_get, set=_boom_set,
+        description="The boom length for this plan: 'Shortest that reaches' lets Hook to here, Above the load and "
+                    "Propose pick it; a length of the crane's chart keeps the boom at that length and moves only the "
+                    "luff, the slew and the hoist. Every step names the boom it uses")
     pose: StringProperty(description="The crane's pose put last (its file's poses: Travel, Set up, Working …)")
     reeved: BoolProperty(default=False, description="The hoist rope runs in its falls over the head and block sheaves "
                                                     "to the winch drum (Reeve the rope)")
@@ -4769,12 +4813,23 @@ class FRLifting(bpy.types.PropertyGroup):
                     "hook block (5 Scene & Render > Labels)")
     # ---- clearances, reach envelope, exclusion zone, ground footprint (task 0349) ----
     clearance_m: FloatProperty(
-        name="Clearance needed", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
+        name="Power lines", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
         update=_lift_zones_changed,
-        description="How far the boom, the load and the rigging must stay from everything else in the project, m "
-                    "(not counted: the crane itself, its mats, the ground, the floor, the sea and the Quayside). "
-                    "The default is OSHA 29 CFR 1926.1408 Table A: 10 ft (3.05 m) from power lines up to 50 kV – set "
-                    "the distance your site, the line's owner or the lift plan's author asks for")
+        description="How far the boom, the load and the rigging must stay from a power line, m. The default is OSHA "
+                    "29 CFR 1926.1408 Table A: 10 ft (3.05 m) up to 50 kV – a higher voltage needs more (the table "
+                    "under it); set the distance your site or the line's owner asks for")
+    clear_machine_m: FloatProperty(
+        name="Machine to machine", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
+        update=_lift_zones_changed,
+        description="How far the boom, the load and the rigging must stay from another machine – another crane, its "
+                    "hook block, a vehicle –, m. No standard gives one number: set your site's or the lift plan "
+                    "author's distance (the default is the power-line distance)")
+    clear_structure_m: FloatProperty(
+        name="Load to structure", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
+        update=_lift_zones_changed,
+        description="How far the boom, the load and the rigging must stay from a building, a wall, a stack or any "
+                    "other part, m. No standard gives one number: set your site's or the lift plan author's distance "
+                    "(the default is the power-line distance)")
     zone_margin: FloatProperty(
         name="Zone margin", default=1.0, min=0.0, soft_max=20.0, precision=2, unit="LENGTH",
         update=_lift_zones_changed,
@@ -4803,6 +4858,23 @@ class FRLifting(bpy.types.PropertyGroup):
         items=[("A4", "A4", "A4 landscape: 297 x 210 mm"), ("A3", "A3", "A3 landscape: 420 x 297 mm – larger views")],
         description="The paper the printed lift plan is laid out for (landscape). The views pick their scale (1:N) "
                     "to fit it, and the DXF drawings' texts are sized for it")
+    # ---- sign-off on the plan sheet (task 0533, user tests L5) ----
+    prepared_by: StringProperty(name="Prepared by", default="",
+                                description="Who prepared the lift plan: printed in the first sign-off box of the plan "
+                                            "sheet. Empty: the box is left to write in by hand")
+    prepared_on: StringProperty(name="Date", default="", description="The date the plan was prepared (as you write "
+                                                                      "it). Empty: written by hand")
+    checked_by: StringProperty(name="Checked by", default="",
+                               description="Who checked the lift plan: printed in the second sign-off box. Empty: "
+                                           "the box is left to write in by hand")
+    checked_on: StringProperty(name="Date", default="", description="The date the plan was checked. Empty: written by "
+                                                                     "hand")
+    approved_by: StringProperty(name="Approved by", default="",
+                                description="The person who approves the lift (the appointed person or the lift's "
+                                            "supervisor): printed in the third sign-off box and in every page's "
+                                            "title block. The app itself never approves a lift")
+    approved_on: StringProperty(name="Date", default="", description="The date the lift was approved. Empty: written "
+                                                                      "by hand")
 
 
 # ---- Set up a crane (task 0203) ----

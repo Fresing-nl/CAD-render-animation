@@ -809,6 +809,25 @@ fn(id="lifting.make", short="Make a crane", title="Make a crane from numbers (ty
 fn(id="lifting.chart_entry", short="Crane chart", title="Enter the chart of your real crane (CSV) – the SAMPLE mark comes off",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_chart_csv", guide="lifting-make-chart",
    since="0.2.159", workspaces=_LIFT)
+# task 0533 (user tests L1–L5, T3)
+fn(id="lifting.chart_template", short="Empty chart", title="Save an empty chart (CSV for Excel) to fill in your crane's "
+   "capacities", family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_chart_template",
+   guide="lifting-chart-template", pccheck=("lifting.user_tests",), since="0.2.362", workspaces=_LIFT)
+fn(id="lifting.boom_length", short="Boom length", title="Boom length per plan: shortest that reaches, or a chart length "
+   "kept", family="lifting", panel="FRESING_PT_lifting_hook", prop="boom_pick", guide="lifting-boom-length",
+   tour=("lifting_hook",), pccheck=("lifting.user_tests",), since="0.2.362", workspaces=_LIFT)
+fn(id="lifting.crane_form", short="Crane form", title="Make a crane: pad size, tail swing radius, masses without the "
+   "counterweight, the outrigger words drawn", family="lifting", panel="FRESING_PT_lifting_equipment",
+   button="fresing.lifting_make", guide="lifting-make-form", tour=("lifting_make",), pccheck=("lifting.user_tests",),
+   since="0.2.362", workspaces=_LIFT)
+fn(id="lifting.clearance_kinds", short="Clearance kinds", title="Clearance by kind: power lines (OSHA table), machine "
+   "to machine, load to structure; Mark as", family="lifting", panel="FRESING_PT_lifting_zones",
+   button="fresing.lifting_clear_kind", guide="lifting-clearance-kinds", tour=("lifting_zones",),
+   pccheck=("lifting.user_tests",), since="0.2.362", workspaces=_LIFT)
+fn(id="lifting.signoff", short="Sign-off", title="Sign-off on the plan sheet: Prepared by, Checked by, Approved by, "
+   "each with a date", family="lifting", panel="FRESING_PT_lifting_plan", button="fresing.lifting_signoff_today",
+   guide="lifting-signoff", tour=("lifting_plan",), pccheck=("lifting.user_tests",), since="0.2.362",
+   workspaces=_LIFT)
 
 fn(id="house.import", short="House import", title="House from House Planner", family="house", panel="FRESING_PT_house",
    button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), lesson="ws_houses:2", since="0.2.92", changed="0.2.318")

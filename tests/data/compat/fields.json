@@ -4934,6 +4934,19 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLiftCrane.boom_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.boom_pick": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRLiftCrane.builtin": {
    "default": false,
    "file": "blender/props.py",
@@ -5271,6 +5284,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLifting.approved_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLifting.approved_on": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRLifting.box_mass": {
    "default": 1.0,
    "file": "blender/props.py",
@@ -5283,6 +5308,30 @@
     1.0,
     1.0
    ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLifting.checked_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLifting.checked_on": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLifting.clear_machine_m": {
+   "default": 3.05,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLifting.clear_structure_m": {
+   "default": 3.05,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
@@ -5369,6 +5418,18 @@
    "type": "STRING"
   },
   "FRLifting.pick": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLifting.prepared_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLifting.prepared_on": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
@@ -11238,6 +11299,12 @@
    ],
    "kind": "derived"
   },
+  "fr_clear_kind": {
+   "files": [
+    "blender/lifting_zones.py"
+   ],
+   "kind": "choice"
+  },
   "fr_cnc": {
    "files": [
     "blender/gcode.py",
@@ -12692,6 +12759,12 @@
    ],
    "kind": "name"
   },
+  "fr_lifting_signoff": {
+   "files": [
+    "blender/ui_lifting.py"
+   ],
+   "kind": "name"
+  },
   "fr_lifting_volume": {
    "files": [
     "blender/ui_lifting.py"
@@ -13564,7 +13637,8 @@
   },
   "fr_sea_more": {
    "files": [
-    "blender/ui_sea.py"
+    "blender/ui_sea.py",
+    "core/functions.py"
    ],
    "kind": "name"
   },
@@ -14255,7 +14329,8 @@
   },
   "fr_waves": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
