@@ -1632,7 +1632,8 @@ def test_model_update_keeps_the_cable(rope):
     notes = [n.text for n in sc.fresing.report_notes]
     print("\nmodel update, notes about the cable:", [n for n in notes if "able" in n or "oint" in n])
     it = cable(sc)
-    assert len(paths.items(sc)) == 1 and it.part is not None and "fr_test_old" not in it.part
+    assert len(paths.items(sc)) == 1 and it.part is not None and it.part.name in sc.objects
+    assert "fr_test_old" in it.part                         # the rope did not change in B: kept (task 0345)
     assert it.part.name == old_part                     # task 0390: the new part keeps the old one's name
     assert it.part.get(build.PROP_NAME) == "WIRE ROPE" and it.part.name in sc.objects
     assert [c.name for c in it.contacts] == ORDER and [c.kind for c in it.contacts] == KINDS

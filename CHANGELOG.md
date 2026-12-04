@@ -5,6 +5,34 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
+
+## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
+
+- Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing
+  changes on screen yet. Behind it: a set of slings, shackles, a spreader or a chain hoist is now one drawing of linked
+  items; the app rates it by the usual tables (2 legs ×1.4 up to 45°, 4 legs ×2.1, nothing above 60°) and says which
+  item limits it, finds the smallest shackle that fits a padeye, and checks chain and lever hoists. The lifting
+  equipment files gain the new kinds (format 1.1); files of before read as they did.
+
+## 0.2.341 – 3 Dec 2026 – A model update keeps the parts that did not change (task 0345)
+
+- **Parts that did not change stay as they are:** a model update now keeps every unchanged part in the project and only
+  sets its place from the new file; it makes only the new and changed parts and deletes only the missing ones. Your work
+  on a kept part (joints, looks, painted faces, logos, welds, places, lead motions) simply stays where it is. On a big
+  model with a few changed parts the update is much quicker – measured on the 4-core test machine: the 11,228-part
+  stress model with 103 changed parts 74 s → 17 s, memory peak 1.54 → 1.24 GB.
+- **No more ".001":** after an update the parts and their meshes keep their names. Copies of a standard part keep the
+  CAD name in front: "ISO 4762 M24 x 60 - 12.9.001", no longer "ISO 4762 M24 x 60 - 12.001" (also in a fresh import).
+- **An update that fails half-way** still puts the project back exactly as it was.
+- **PC check:** a new line "Model update keeps the parts that did not change" (with the update time) – please send it
+  after this update.
+
 ## 0.2.340 – 3 Dec 2026 – Render this view asks first; Render image says which settings it uses (task 0467)
 
 - **Render this view** opens a small window first: Quality, Size (as the Picture, or HD / 4K …), Shape (the view's or
