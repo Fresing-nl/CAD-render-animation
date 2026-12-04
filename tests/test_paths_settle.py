@@ -21,6 +21,7 @@ MODEL = os.path.join(HERE, "data", "test_moving.step")
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import animation, paths, paths_sea  # noqa: E402
+from fresing_render.core import catenary as C  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(HERE))
 
@@ -239,7 +240,10 @@ def test_the_freed_cable_lies_down_in_line(let_go_frames):
     assert 1.0 / k.max() >= paths_sea.min_bend(it) * 0.99, (1.0 / k.max(), paths_sea.min_bend(it))
     side = freed[:, 1]
     assert (side <= 1e-6).all() or (side >= -1e-6).all()    # all to one side
-    assert np.abs(side).max() < 3.0                         # a gentle bight, not a loop across the seabed
+    # a bight, not a loop across the seabed: its feet turn at most BIGHT_TURN_MAX on BIGHT_EASE x the bend radius
+    # (task 0491: 3.16 m – the ~2.5 m of cable that before lay piled in a hook at the sheave now lies in the bight)
+    wide = C.BIGHT_EASE * paths_sea.min_bend(it) * (1.0 - math.cos(C.BIGHT_TURN_MAX))
+    assert np.abs(side).max() < wide * 1.01, (np.abs(side).max(), wide)
 
 
 def test_the_let_go_settles_without_a_jump(let_go_frames):
@@ -254,6 +258,44 @@ def test_the_let_go_settles_without_a_jump(let_go_frames):
     for a, b in zip(frames, frames[1:]):
         worst = max(worst, float(_to_polyline(lines[b], lines[a]).max()), float(_to_polyline(lines[a], lines[b]).max()))
     assert worst < 2.0 * reach, (worst, reach)
+
+
+def _vertex_turns(p):
+    """(turn between successive pieces (rad), radius there, piece lengths) of a polyline."""
+    v = np.diff(p, axis=0)
+    ln = np.linalg.norm(v, axis=1)
+    k = ln > 1e-6
+    u, ln = v[k] / ln[k, None], ln[k]
+    ang = np.arccos(np.clip((u[1:] * u[:-1]).sum(1), -1.0, 1.0))
+    return ang, 0.5 * (ln[1:] + ln[:-1]) / np.maximum(ang, 1e-12), ln
+
+
+def test_the_cable_lies_down_in_a_bight_not_a_fold(let_go_frames):
+    """Task 0491: from the let-go to the end the cable on the seabed – from its touch-down on – is never tighter than
+    its smallest bend radius (eased in over the settle: the let-go cable bent onto the seabed at a few cm before), its
+    points lie at least ¼ of its Ø apart there (before: 854 of its 982 pieces under 1 mm, piled on the last 2 mm of the
+    hang), and nowhere along it is a corner (before: up to 91° where the sheave came down onto the seabed). Left out:
+    the cable round the sheave itself, which lies flat on the seabed at the end – it bends at the sheave's radius."""
+    sc, f0, lines, lay = let_go_frames
+    it = _cable(sc)
+    d, r_full = float(it.diameter), paths_sea.min_bend(it)
+    worst_r, worst_seg, worst_turn = math.inf, math.inf, 0.0
+    for f in sorted(lines):
+        sc.frame_set(f)
+        n = paths_sea.numbers(sc, it)
+        r_now = float(paths_sea._settled_bend(sc, it, 0, np.array([0]), None)[0])
+        line = lines[f]
+        ang, _rad, _ln = _vertex_turns(line)
+        worst_turn = max(worst_turn, math.degrees(float(ang.max())))
+        bed = line[_from_end(line) <= n["laid"] - 1e-3]                 # from the touch-down to S
+        _a, rad, ln = _vertex_turns(bed)
+        assert float(rad.min()) >= 0.99 * r_now, (f, float(rad.min()), r_now)
+        assert float(ln[:-1].min()) >= 0.25 * d, (f, float(ln.min()))   # (the last piece: S itself)
+        worst_r = min(worst_r, float(rad.min()) / max(r_now, 1e-9)) if r_now > 0 else worst_r
+        worst_seg = min(worst_seg, float(ln[:-1].min()))
+    assert worst_turn < 15.0, worst_turn
+    sc.frame_set(sc.frame_end)
+    assert float(paths_sea._settled_bend(sc, it, 0, np.array([0]), None)[0]) == pytest.approx(r_full)
 
 
 def test_every_way_to_a_frame_gives_the_same_shape(let_go_frames, tmp_path):

@@ -5,8 +5,8 @@
   folder (Locations, task 0272, has no projects folder). Setting Settings > General "Name of a new project": First
   model's name / Leave empty. A saved project: Blender's own Save, unchanged.
 * **Save as…** (Ctrl+Shift+S, File > Save As…) of a saved project opens a small box with "<name> (1)" – the next free
-  number in the project's folder – already selected: type over it, Save. "Other folder…" opens Blender's browser with
-  that name. A project never saved: as Save.
+  number in the project's folder – already selected: type over it, Save. The box's folder field (its folder button
+  picks another folder, task 0463) is the only choice: one Save, no second file window. A project never saved: as Save.
 * Blender's File menu keeps all its entries: its own draw runs with a stand-in layout that hands its Save and Save As
   entries to the app's operators (``_file_menu``); every other entry and every appended function stay Blender's.
 * **Any other way to the save browser** (the "Save changes?" question when closing, Save as and update …): a draw
@@ -64,6 +64,20 @@ def model_name(scene=None) -> str:
     return ""
 
 
+def model_title(scene=None) -> str:
+    """The first model's name as the first save proposes it (a model inside the app: named after its file, task 0463);
+    "" when there is no model."""
+    name = model_name(scene)
+    root = first_model(scene)
+    if name and root is not None:
+        from . import build
+        src = str(root.get(build.PROP_SOURCE, ""))
+        if src and _inside_app(os.path.dirname(src)):
+            base = os.path.splitext(os.path.basename(src))[0].replace("_", " ").replace(".", " ").strip()
+            return core.clean(base[:1].upper() + base[1:].lower()) or name
+    return name
+
+
 def mode() -> str:
     from . import prefs
     try:
@@ -74,8 +88,10 @@ def mode() -> str:
 
 
 def proposal(scene=None) -> str:
-    """The file name (without .blend) the first save proposes."""
-    return core.proposal(model_name(scene), mode())
+    """The file name (without .blend) the first save proposes. A model whose STEP lies inside the app (learning set,
+    lesson, sample; task 0463) is named after its file in plain words ("Test crane"), never TEST.CRANE."""
+    name = model_title(scene)
+    return core.proposal(name, mode())
 
 
 def folder(scene=None) -> tuple[str, str]:
@@ -85,7 +101,7 @@ def folder(scene=None) -> tuple[str, str]:
     root = first_model(scene)
     src = str(root.get(build.PROP_SOURCE, "")) if root is not None else ""
     d = os.path.dirname(src) if src else ""
-    if d and os.path.isdir(d):
+    if d and os.path.isdir(d) and not _inside_app(d):       # task 0463: a STEP of the app's own samples / lessons
         return d, "the first model's folder"
     try:
         from . import rule_sets
@@ -93,8 +109,22 @@ def folder(scene=None) -> tuple[str, str]:
     except Exception:  # noqa: BLE001
         docs = ""
     if docs and os.path.isdir(docs):
+        mine = os.path.join(docs, "Fresing Render")
+        if _inside_app(d) and os.path.isdir(mine):
+            return mine, "your projects folder"
         return docs, "Documents"
     return "", "Blender's last folder"
+
+
+def _inside_app(path: str) -> bool:
+    """True when ``path`` lies inside the add-on's own folder (its test models, lessons, samples)."""
+    if not path:
+        return False
+    try:
+        pkg = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        return os.path.commonpath([pkg, os.path.realpath(path)]) == pkg
+    except ValueError:
+        return False
 
 
 def proposed_path(scene=None) -> str:
@@ -166,6 +196,30 @@ class FRESING_OT_save(bpy.types.Operator):
         return _invoke_browser(proposed_path(context.scene))
 
 
+_SHOWN = {"folder": None}
+
+
+def _redraw_when_changed(folder: str) -> None:
+    """Task 0494 (row 28): the dialog kept showing the old folder after the folder button's pick until the next try.
+    When the folder differs from the one drawn last, ask every window to draw once more from a timer."""
+    if _SHOWN["folder"] == folder:
+        return
+    first = _SHOWN["folder"] is None
+    _SHOWN["folder"] = folder
+    if first or bpy.app.background:
+        return
+
+    def again():
+        try:
+            for win in bpy.context.window_manager.windows:
+                for area in win.screen.areas:
+                    area.tag_redraw()
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    bpy.app.timers.register(again, first_interval=0.05)
+
+
 class FRESING_OT_save_as(bpy.types.Operator):
     """Saves the project as a new project file. A saved project: proposes "name (1)" – the next free number in its
     folder – selected, so you can type another name before saving. A project never saved: as Save"""
@@ -175,7 +229,10 @@ class FRESING_OT_save_as(bpy.types.Operator):
     bl_options = {"INTERNAL"}
 
     name: StringProperty(name="Name", description="The new project's file name (.blend is added). It is saved in "
-                                                  "the same folder as the project; Other folder… lets you pick one")
+                                                  "the folder below (the project's own by default)")
+    folder: StringProperty(name="Folder", subtype="DIR_PATH",
+                           description="The folder the new project is saved in. The folder button picks another "
+                                       "one; then Save saves there, once (task 0463)")
     show_save_modified_images_dialog: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)
 
     @classmethod
@@ -186,6 +243,8 @@ class FRESING_OT_save_as(bpy.types.Operator):
         if not bpy.data.filepath:
             return _invoke_browser(proposed_path(context.scene))
         self.name = save_as_proposal()
+        self.folder = os.path.dirname(bpy.data.filepath)
+        _SHOWN["folder"] = None
         return context.window_manager.invoke_props_dialog(self, width=460, title="Save as a new project",
                                                           confirm_text="Save")
 
@@ -194,16 +253,12 @@ class FRESING_OT_save_as(bpy.types.Operator):
         layout.activate_init = True      # the name field opens in edit mode, all of it selected: type over it
         layout.prop(self, "name", text="")
         problem = core.typed_problem(self.name)
-        row = layout.row()
-        row.active = False
-        row.label(text="In " + os.path.dirname(bpy.data.filepath), icon="FILE_FOLDER")
+        layout.prop(self, "folder", text="")        # its folder button only picks the folder: one save, in the box
+        _redraw_when_changed(self.folder)
         if problem:
             row = layout.row()
             row.alert = True
             row.label(text=problem, icon="ERROR")
-        layout.operator_context = "INVOKE_DEFAULT"
-        layout.operator("fresing.save_as_browse", text="Other folder…", icon="FILEBROWSER").filepath = \
-            target(self.name) if not problem else ""
 
     def execute(self, context):
         if not bpy.data.filepath:
@@ -212,7 +267,14 @@ class FRESING_OT_save_as(bpy.types.Operator):
         if problem:
             self.report({"ERROR"}, problem)
             return {"CANCELLED"}
-        path = target(self.name)
+        folder = self.folder.strip() if self.folder else ""
+        if folder and not os.path.isdir(bpy.path.abspath(folder)):
+            self.report({"ERROR"}, "That folder is not there")
+            return {"CANCELLED"}
+        path = target(self.name, folder=bpy.path.abspath(folder) if folder else None)
+        from . import project_lock
+        if project_lock.refuse_save(self, path):    # task 0494: someone has that file open – one plain message, no write
+            return {"CANCELLED"}
         if os.path.exists(path):         # never over another file without a question: Blender's browser asks
             self.report({"WARNING"}, f"{os.path.basename(path)} is there already: pick a name in the file browser")
             return _invoke_browser(path)
@@ -225,9 +287,9 @@ class FRESING_OT_save_as(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def target(name: str, project_path: str | None = None) -> str:
+def target(name: str, project_path: str | None = None, folder: str | None = None) -> str:
     p = project_path if project_path is not None else bpy.data.filepath
-    return os.path.join(os.path.dirname(p), core.file_name(name))
+    return os.path.join(folder or os.path.dirname(p), core.file_name(name))
 
 
 class FRESING_OT_save_as_browse(bpy.types.Operator):

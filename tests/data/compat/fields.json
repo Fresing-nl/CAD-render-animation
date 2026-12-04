@@ -4633,6 +4633,24 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRImportSettings.hidden": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRImportSettings.merge": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRImportSettings.merge_level": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRImportSettings.min_mm": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -8022,6 +8040,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.view_render": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRViewRender",
+   "type": "POINTER"
+  },
   "FRSceneSettings.view_space": {
    "default": "NORMAL",
    "file": "blender/props.py",
@@ -8309,6 +8333,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSpool.barrel": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRSpool.cable": {
    "default": "",
    "file": "blender/props.py",
@@ -8521,6 +8551,12 @@
    "default": 0.1,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSpool.r1_was": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRSpool.r_in": {
@@ -9315,6 +9351,91 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRViewRender.denoise": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRViewRender.file_type": {
+   "default": "PNG",
+   "file": "blender/props.py",
+   "items": {
+    "JPEG": 1,
+    "PNG": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.folder": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRViewRender.light": {
+   "default": "SCENE",
+   "file": "blender/props.py",
+   "items": {
+    "DARK": 5,
+    "HDRI": 1,
+    "PRODUCT": 3,
+    "SCENE": 99,
+    "SKY": 2,
+    "STUDIO": 0,
+    "WHITE": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRViewRender.quality": {
+   "default": "final",
+   "file": "blender/props.py",
+   "items": {
+    "best": 3,
+    "draft": 0,
+    "final": 2,
+    "preview": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.shape": {
+   "default": "VIEW",
+   "file": "blender/props.py",
+   "items": {
+    "PICTURE": 1,
+    "VIEW": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.size": {
+   "default": "PICTURE",
+   "file": "blender/props.py",
+   "items": {
+    "4k": 4,
+    "8k": 5,
+    "PICTURE": 0,
+    "hd": 2,
+    "preview": 1,
+    "qhd": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRViewRender.used": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRVisSet.hidden": {
    "file": "blender/props.py",
@@ -10388,6 +10509,7 @@
    "files": [
     "blender/animation.py",
     "blender/camera_path.py",
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_motion.py",
     "blender/ops_scene.py",
@@ -10584,6 +10706,12 @@
    "files": [
     "blender/paths.py",
     "blender/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bases_ok": {
+   "files": [
+    "blender/joints.py"
    ],
    "kind": "derived"
   },
@@ -10802,7 +10930,8 @@
   },
   "fr_cad_base": {
    "files": [
-    "blender/import_settings.py"
+    "blender/import_settings.py",
+    "blender/merged.py"
    ],
    "kind": "derived"
   },
@@ -10839,6 +10968,7 @@
   "fr_camera": {
    "files": [
     "blender/cameras.py",
+    "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/lessons/mill.py",
     "blender/sheet.py",
@@ -10902,6 +11032,12 @@
     "blender/ui_machining.py"
    ],
    "kind": "name"
+  },
+  "fr_chop": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
   },
   "fr_clarity": {
    "files": [
@@ -11302,6 +11438,7 @@
   },
   "fr_env": {
    "files": [
+    "blender/assets_scene.py",
     "blender/lifting_zones.py",
     "blender/paths_sea.py",
     "blender/people.py",
@@ -11316,6 +11453,13 @@
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
+  },
+  "fr_env_pack": {
+   "files": [
+    "blender/assets_scene.py",
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
   },
   "fr_env_version": {
    "files": [
@@ -11428,7 +11572,8 @@
    "files": [
     "blender/faces.py",
     "blender/finishes.py",
-    "blender/materials.py"
+    "blender/materials.py",
+    "blender/merged.py"
    ],
    "kind": "derived"
   },
@@ -11455,6 +11600,12 @@
    "files": [
     "blender/ops_setup.py",
     "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fitted_at": {
+   "files": [
+    "blender/cameras.py"
    ],
    "kind": "derived"
   },
@@ -11752,6 +11903,7 @@
     "blender/finder.py",
     "blender/kinds.py",
     "blender/logic.py",
+    "blender/merged.py",
     "blender/ops_main.py",
     "blender/paths.py",
     "blender/props.py",
@@ -11783,6 +11935,7 @@
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
+    "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/ops_main.py",
     "blender/states.py",
@@ -12172,6 +12325,7 @@
   },
   "fr_key": {
    "files": [
+    "blender/assets_scene.py",
     "blender/coolant.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -12182,6 +12336,7 @@
   },
   "fr_kind": {
    "files": [
+    "blender/assets_scene.py",
     "blender/build.py",
     "blender/fade.py",
     "blender/lock.py",
@@ -12238,6 +12393,12 @@
    ],
    "kind": "name"
   },
+  "fr_learn_workspaces": {
+   "files": [
+    "blender/ops_learning.py"
+   ],
+   "kind": "name"
+  },
   "fr_len": {
    "files": [
     "blender/paths_riders.py"
@@ -12253,6 +12414,12 @@
    "kind": "derived"
   },
   "fr_lesson": {
+   "files": [
+    "blender/lesson.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_lesson_marks": {
    "files": [
     "blender/lesson.py"
    ],
@@ -12407,6 +12574,7 @@
   },
   "fr_lod": {
    "files": [
+    "blender/assets_scene.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py"
    ],
@@ -12508,6 +12676,31 @@
    ],
    "kind": "name"
   },
+  "fr_members": {
+   "files": [
+    "blender/merged.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_merge": {
+   "files": [
+    "blender/build.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_merged": {
+   "files": [
+    "blender/merged.py",
+    "blender/reimport.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_merged_mesh": {
+   "files": [
+    "blender/faces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_mesh_key": {
    "files": [
     "blender/build.py"
@@ -12600,6 +12793,7 @@
   },
   "fr_module": {
    "files": [
+    "blender/assets_scene.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
@@ -12633,6 +12827,7 @@
     "blender/build.py",
     "blender/cameras.py",
     "blender/kinds.py",
+    "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
     "blender/ui_lifting.py",
@@ -12741,6 +12936,13 @@
    ],
    "kind": "derived"
   },
+  "fr_pack_src": {
+   "files": [
+    "blender/assets_scene.py",
+    "blender/person_rig.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_page": {
    "files": [
     "blender/house_bake.py"
@@ -12798,6 +13000,7 @@
   },
   "fr_person_path": {
    "files": [
+    "blender/lock.py",
     "blender/people.py",
     "blender/tc_person.py"
    ],
@@ -12877,6 +13080,12 @@
     "blender/props_scale.py"
    ],
    "kind": "stamp"
+  },
+  "fr_pushed": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
   },
   "fr_pv_sig": {
    "files": [
@@ -12974,6 +13183,12 @@
    ],
    "kind": "derived"
   },
+  "fr_rest": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rest_basis": {
    "files": [
     "blender/build.py"
@@ -13065,12 +13280,6 @@
    "files": [
     "blender/coolant.py",
     "blender/liquid.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_runup_v": {
-   "files": [
-    "blender/gcode.py"
    ],
    "kind": "derived"
   },
@@ -13208,6 +13417,12 @@
    ],
    "kind": "derived"
   },
+  "fr_set": {
+   "files": [
+    "blender/merged.py"
+   ],
+   "kind": "derived"
+  },
   "fr_settings": {
    "files": [
     "blender/ops_setup.py",
@@ -13279,6 +13494,12 @@
   "fr_slot": {
    "files": [
     "blender/chips.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_slot_key": {
+   "files": [
+    "blender/merged.py"
    ],
    "kind": "derived"
   },

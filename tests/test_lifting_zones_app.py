@@ -147,7 +147,7 @@ def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):
     path = LZ.plan_sheet(sc, str(tmp_path / "plan.html"))
     page = open(path, encoding="utf-8").read()
     assert "Plan view" in page and "Range diagram" in page and "Clearance" in page and "Exclusion zone" in page
-    assert "1926.1408" in page and "SAMPLE" in page
+    assert "set for this plan" in page and "SAMPLE" in page          # a wall: no power-line words (0500)
     for svg in page.split("<svg")[1:]:
         xml.dom.minidom.parseString("<svg" + svg.split("</svg>")[0] + "</svg>")
     for w in core.FORBIDDEN_WORDS:
@@ -155,3 +155,63 @@ def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):
     assert bpy.ops.fresing.lifting_plan_sheet("EXEC_DEFAULT", True, show=False) == {"FINISHED"}
     from fresing_render.blender import lifting_plan                   # task 0412: the button writes the PDF
     assert os.path.isfile(lifting_plan.pdf_path(sc))
+
+
+def test_clearance_leaves_out_the_cranes_mats_and_the_quay_but_counts_a_mast():
+    """Task 0424 (hunt 10 row 5; owner 30 Nov): the 3.05 m clearance is checked against everything but the crane's own
+    parts, its rigging, the load and the ground / quay – the crane's mats under its pads and the Quayside's objects are
+    not counted, a mast beside the hook is; the words name each part once and say no "%"."""
+    BL, RG, LP, LZ = _mods()
+    sc, c, ld = _skid_on_at40()
+    from types import SimpleNamespace
+
+    from fresing_render.blender import tour
+    base = float(c.root.matrix_world.translation.z)
+    assert tour._crane_mats(SimpleNamespace(scene=sc), c) == 4         # 'Tour crane mat N' under the four pads
+    for ob in sc.objects:
+        if ob.name.startswith("Tour crane mat"):                        # the tour's crane stands on them: so here
+            ob.location.z = base
+    bpy.context.view_layer.update()
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    gap = 0.8
+    box = ((hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0), (hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0))
+    quay = _wall(sc, *box, name="FR Quayside: contents")               # a quay's bollards / lamp posts there
+    quay["fr_env"] = "contents"
+    moving = LZ.moving_objects(sc, c, ld)
+    names = {o.name for o in LZ.obstacle_objects(sc, c, ld, moving)}
+    assert not any(n.startswith("Tour crane mat") for n in names), names
+    assert quay.name not in names
+    row = _live(sc, LP)["CLR"]
+    assert "Tour crane mat" not in row.words and "Quayside" not in row.words, row.words
+    assert row.status != core.RED, row.words
+    bpy.data.objects.remove(quay)
+    mast = _wall(sc, *box, name="SITE MAST")                            # the same place, a real obstacle
+    row = _live(sc, LP)["CLR"]
+    assert row.status == core.RED and "SITE MAST" in row.words, row.words
+    assert "%" not in row.words and "3.05 m needed" in row.words, row.words
+    who = row.words.split(":", 1)[1].split(" to ")[0]
+    for name in who.replace("(", " ").replace(")", " ").split():
+        if name.isupper() and len(name) > 2:
+            assert who.count(name) == 1, row.words                    # no name twice
+    bpy.data.objects.remove(mast)
+    for ob in [o for o in sc.objects if o.name.startswith("Tour crane mat")]:
+        bpy.data.objects.remove(ob)
+
+
+def test_proposed_lift_blocks_have_one_name_each():
+    """Task 0424 (hunt 10 row 22): a luff / telescope piece moves several joints – each block its own name ("… 2/6
+    luff", "… 2/6 hoist"), and the plan's moments still give one step per movement."""
+    BL, RG, LP, LZ = _mods()
+    sc, c, ld = _skid_on_at40()
+    hook = BL.hook_world(sc, c)
+    assert LP.propose(sc, point=(hook[0] + 3.0, hook[1] - 5.0, 0.0)).ok
+    a = LP.path_anim(sc)
+    names = [b.name for b in a.blocks]
+    assert len(names) == len(set(names)), names
+    pieces = [n for n in names if "/6" in n]
+    assert pieces and all(n.split("/6", 1)[1].strip() for n in pieces), pieces
+    from fresing_render.blender import lifting_plan
+    labels = {lifting_plan.PIECE.sub("", n[len(LP.PREFIX):]) for n in pieces}
+    assert len(labels) == 1, labels

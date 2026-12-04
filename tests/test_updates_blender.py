@@ -312,7 +312,7 @@ def test_help_menu_entry_under_the_user_guide():
         assert funcs.count("_draw_help") == 1
     finally:
         tmpl.unregister()
-    assert bpy.ops.fresing.update_check.get_rna_type().description.startswith("Look on GitHub")
+    assert bpy.ops.fresing.update_check.get_rna_type().description.startswith("Looks on GitHub")
 
 
 def test_app_started_while_an_update_installs(clean_state, monkeypatch):

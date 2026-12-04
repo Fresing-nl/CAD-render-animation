@@ -445,7 +445,7 @@ def make(scene, cover=None) -> tuple[int, list[str]]:
     if reason:
         raise RuntimeError(reason)
     if not len(c.sections):
-        raise RuntimeError("Add at least one section first: click its parts, then 'Add section'")
+        raise RuntimeError("Add at least one section first: press 'Add section' and click its parts")
     axis = axis_joint(scene, c)
     if c.total <= 0 and not axis.use_limits:
         raise RuntimeError("Set the total length of movement first (or give the axis limits and press "

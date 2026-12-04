@@ -79,3 +79,30 @@ def test_a_part_between_camera_and_cog_is_found(built, stop_id):
     with pytest.raises(ValueError, match="between the camera and the CoG"):
         st.check(sc)
     bpy.data.objects.remove(wall)
+
+
+def test_the_clearance_leaves_out_the_mats_and_the_quay(built):
+    """Task 0424 (hunt 10 row 5): along the set's lift the clearance never comes from the crane's own mats or the
+    Quayside, every moving part is counted once (the shackles hang under the hook block: rigging, not crane parts),
+    and its words say no "%". What is left is real: the skid is set down beside the IBC on its pallet."""
+    bpy, folder, _out = built
+    from fresing_render.blender import lifting, lifting_path
+    from fresing_render.blender import lifting_zones as LZ
+    st = tour.find("lifting_zones")
+    tour.open_set(folder, "9.9.9", st.set)
+    sc = bpy.context.scene
+    assert tour.apply(st, sc) == []
+    r = lifting_path.result(sc)
+    clr = next(x for x in r["rows"] if x["id"] == "CLR")
+    words = " ".join(str(x.get("words", "")) for x in r["rows"])
+    assert "crane mat" not in words and "Quayside" not in words, words
+    assert "%" not in str(clr.get("words", "")), clr
+    c = lifting.active_crane(sc)
+    ld = lifting.plan(sc).loads[0]
+    kinds: dict = {}
+    for b in LZ.clearance_for(sc, c, ld).bodies:
+        kinds.setdefault(b.name, set()).add(b.kind)
+    assert all(len(k) == 1 for k in kinds.values()), {n: k for n, k in kinds.items() if len(k) > 1}
+    assert {next(iter(k)) for n, k in kinds.items() if n.startswith("FR shackle")} == {"rigging"}
+    if clr["status"] == "red":
+        assert "IBC" in clr["words"] or "PALLET" in clr["words"], clr["words"]

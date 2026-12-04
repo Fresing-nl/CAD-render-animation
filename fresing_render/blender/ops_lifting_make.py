@@ -143,8 +143,9 @@ class FRESING_OT_lifting_make(bpy.types.Operator):
 
     def invoke(self, context, event):
         m = U.settings(context)
-        if not m.name.strip() or m.name == "My crane":
+        if not m.name.strip() or m.name == "My crane" or m.name == U.AUTO_NAME["name"]:
             m.name = unique_name(f"My {m.start}")
+            U.AUTO_NAME["name"] = m.name              # task 0490 (0483 B7 row 10): follows Start from
         from . import form_window
         return form_window.open(self, context, width=490, height=700, title="Make a crane", confirm="Make",
                                 icon="MOD_BUILD")
@@ -231,6 +232,13 @@ class FRESING_OT_lifting_make_masses(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def chart_start_folder() -> str:
+    """Where the chart's file window starts (0483 B7 row 5): the user's Documents, no file name – not the folder of
+    the project that happens to be open."""
+    from . import locations
+    return os.path.join(locations.documents(), "")
+
+
 class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
     """Reads the chart of your real crane from a CSV table (radius, capacity; a line per configuration: boom,
     counterweight, outriggers) into this crane of your library. The SAMPLE mark comes off once its charts are your own"""
@@ -254,6 +262,7 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
         if it is None or it.builtin:
             self.report({"WARNING"}, "Pick a crane of your own library first (a built-in always stays a sample)")
             return {"CANCELLED"}
+        self.filepath = chart_start_folder()            # Documents, never the project's (a learning project's) folder
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 

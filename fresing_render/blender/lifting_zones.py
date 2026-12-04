@@ -195,9 +195,12 @@ def moving_objects(scene, crane, load):
     pre = lifting.prefix(crane)
     slew = rig.role.get("slew")
     out = []
+    hung = {o.name for o in lifting.load_parts(load)} if load is not None else set()
     for ob in crane.root.children_recursive:
         if ob.type != "MESH" or not _visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
             continue
+        if ob.get(RIGGING_TAG) is not None or ob.name in hung:
+            continue                                       # the rigging and the load hang under the hook: theirs below
         if "ROPE" in str(ob.get(build.PROP_NAME, ob.name)).upper():
             continue                                       # the hoist rope hangs from the boom head to the hook
         j = carrier_joint(scene, ob)
@@ -218,11 +221,47 @@ def moving_objects(scene, crane, load):
     return out
 
 
+def _quay(ob) -> bool:
+    """A part of the Quayside surroundings (its floor, kerb, fenders, bollards, lamp posts, containers): the ground the
+    crane stands on, never an obstacle (owner 30 Nov, task 0424)."""
+    from ..core import surroundings as S
+    return ob.get(ENV_TAG) is not None and ob.name.startswith(f"FR {S.KIND['QUAY'].label}:")
+
+
+SUPPORT_UP = 0.05                      # m: a support's top lies at most this far above the crane's base
+SUPPORT_AROUND = 0.5                   # m: … and reaches under the crane's standing parts (this far round them)
+
+
+def _supports(crane, standing) -> tuple:
+    """(base z, xy low, xy high) of the crane's standing parts (carrier, outriggers, pads – what does not slew): a mesh
+    entirely below the base that reaches under that box is what the crane stands on (its mats, a timber stack)."""
+    if not standing:
+        return None
+    pts = np.array([ob.matrix_world @ Vector(c) for ob in standing for c in ob.bound_box])
+    base = float(crane.root.matrix_world.translation.z)
+    return base, pts[:, :2].min(axis=0) - SUPPORT_AROUND, pts[:, :2].max(axis=0) + SUPPORT_AROUND
+
+
+def _under_crane(ob, sup) -> bool:
+    if sup is None:
+        return False
+    base, lo, hi = sup
+    bb = np.array([ob.matrix_world @ Vector(c) for c in ob.bound_box])
+    blo, bhi = bb.min(axis=0), bb.max(axis=0)
+    return bool(bhi[2] <= base + SUPPORT_UP and np.all(bhi[:2] >= lo) and np.all(blo[:2] <= hi))
+
+
 def obstacle_objects(scene, crane, load, moving) -> list:
-    """Every mesh shown that can be in the way: not this crane, not the load or its rigging, not the ground, the floor
-    or the sea of the surroundings, not an app helper that is not a part (cable shapes)."""
-    own = {o.name for o in crane.root.children_recursive} | {crane.root.name}
-    own |= {o.name for o, _k, _j in moving}
+    """Every mesh shown that can be in the way (owner 30 Nov, task 0424: everything but the crane's own parts, its
+    rigging, the load and the ground / quay): not this crane, not what it stands on (its mats under its standing
+    parts), not the load or its rigging, not the ground, the floor, the sea or the quay of the surroundings, not an
+    app helper that is not a part (cable shapes)."""
+    tree = crane.root.children_recursive
+    own = {o.name for o in tree} | {crane.root.name}
+    moved = {o.name for o, _k, _j in moving}
+    own |= moved
+    sup = _supports(crane, [o for o in tree if o.type == "MESH" and o.name not in moved and _visible(o)
+                            and o.get(build.PROP_KIND) in ("part", None)])
     if load is not None:
         own |= {o.name for o in lifting.load_parts(load)}
     out = []
@@ -230,6 +269,8 @@ def obstacle_objects(scene, crane, load, moving) -> list:
         if ob.type != "MESH" or ob.name in own or not _visible(ob):
             continue
         if ob.get(ENV_TAG) in GROUND_ROLES or (load is not None and ob.get(RIGGING_TAG) == load.name):
+            continue
+        if _quay(ob) or _under_crane(ob, sup):
             continue
         if ob.get(RIGGING_TAG) is not None and load is None:
             continue
@@ -625,6 +666,13 @@ def sheet_path(scene) -> str:
     return os.path.join(render.default_output_dir(scene), f"{base} – lift plan.html")
 
 
+def _names(scene, crane, load) -> list:
+    try:
+        return list(clearance_for(scene, crane, load).obstacles.names)
+    except Exception:  # noqa: BLE001 - no clearance: no obstacles named
+        return []
+
+
 def plan_sheet(scene, path: str | None = None) -> str:
     """Write the plan sheet (HTML): the checked path's rows and view when they are fresh, else the pose shown.
     Returns the file's path."""
@@ -659,13 +707,15 @@ def plan_sheet(scene, path: str | None = None) -> str:
     plan = Z.plan_svg(view)
     m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
     lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
-             ("Checked:", when), ("Chart:", ro.chart.name if ro.chart is not None else "none applies"),
+             ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {ro.boom:.1f} m" + (f", chart row {ro.row:g} m radius" if ro.row
+                                                                                       else "")) if ro.chart is not None
+                else "none applies"),
              ("Clearance needed:", f"{L.clearance_m:.2f} m"), ("Exclusion zone margin:", f"{L.zone_margin:.2f} m"),
              ("Allowable ground pressure:", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
              ("Mat:", f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if min(L.mat_size) > 0 else "none (the pad)"),
              ("Made:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this sheet is a planning aid.",
-             f"Clearance needed by default: {Z.REQUIRED_SOURCE}. A clearance is measured from points 5 cm apart on "
+             f"Clearance needed: {Z.required_words(L.clearance_m, _names(scene, crane, load))}. A clearance is measured from points 5 cm apart on "
              "the moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",

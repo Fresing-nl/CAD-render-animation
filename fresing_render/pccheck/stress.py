@@ -549,6 +549,120 @@ def _camera(scene):
     return scene.camera
 
 
+@stress_line("stress.hover", "Stress model: hover on a big model, ms a mouse move", 3, 15,
+             requires=("stress.import_normal",),
+             what="40 mouse rays from round the model through a part's middle, as a picker's hover works them out (task "
+                  "0475: only the parts whose box the ray crosses are asked), each also asked Blender's old way (every "
+                  "object); the boxes made once first",
+             shows="The time per mouse move while picking an axis or a point on a big model, before and after, and "
+                   "that both ways find the same part and spot",
+             not_shown="Drawing the highlight on your screen (a few faces, the graphics card's)")
+def stress_hover(ctx):
+    import math
+    import random
+    import statistics
+
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import build, hover
+    scene = ctx.scene_of("stress.import_normal")
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    dg = bpy.context.evaluated_depsgraph_get()
+    hover.stale()
+    t0 = time.perf_counter()
+    idx = hover.box_index(scene, dg, build_now=True)
+    make = time.perf_counter() - t0
+    _check(idx is not None, "the part boxes could not be made")
+    rnd = random.Random(3)
+    rays = []
+    for _k in range(40):
+        target = rnd.choice(parts).matrix_world.translation
+        a = rnd.uniform(0, 2 * math.pi)
+        eye = target + Vector((math.cos(a), math.sin(a), 0.7)).normalized() * rnd.uniform(4.0, 40.0)
+        rays.append((eye, (target - eye).normalized()))
+    for o, d in rays[:2]:                          # the first rays make Blender's own trees: not counted
+        scene.ray_cast(dg, o, d)
+        hover.look(scene, dg, o, d)
+    old, new, same = [], [], 0
+    for o, d in rays:
+        t0 = time.perf_counter()
+        a = scene.ray_cast(dg, o, d)
+        old.append((time.perf_counter() - t0) * 1000.0)
+        t0 = time.perf_counter()
+        hover.look(scene, dg, o, d)
+        new.append((time.perf_counter() - t0) * 1000.0)
+        b = hover.ray(scene, dg, o, d)
+        an = getattr(a[4], "original", a[4]).name if a[0] else None
+        bn = b[4].name if b[0] else None
+        same += an == bn and (not a[0] or (Vector(a[1]) - Vector(b[1])).length < 1e-4)
+    _check(same == len(rays), f"the boxes found another part or spot than Blender's ray on {len(rays) - same} of "
+                              f"{len(rays)} mouse positions")
+    st = hover.stats()
+    ctx.metric("boxes made", make, "s")
+    ctx.metric("before: Blender's ray, mean", statistics.mean(old), "ms")
+    ctx.metric("hover a mouse move, mean", statistics.mean(new), "ms")
+    ctx.metric("hover a mouse move, slowest", max(new), "ms")
+    return (f"{len(parts)} parts: {statistics.mean(new):.1f} ms a mouse move (Blender's whole-scene ray "
+            f"{statistics.mean(old):.1f} ms); boxes made in {make:.2f} s; {same} of {len(rays)} the same part and "
+            f"spot ({st['objects']} objects in boxes)")
+
+
+@stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,
+             requires=("stress.import_normal",),
+             what="a part selected, then what every redraw of the side panel asks of the whole model (task 0482: the "
+                  "'Explodes:' line, the part count of 2 Structure, the model roots) – each the old way (a new part "
+                  "tree, a pass over every part, a pass over every object) and as the panel does it now, kept per file "
+                  "state; the same answers",
+             shows="The time of one side-panel redraw's whole-model work on a big model, before and after (the panel "
+                   "redraws while the mouse is over it)",
+             not_shown="Drawing the buttons themselves on your screen")
+def stress_panel(ctx):
+    import statistics
+
+    import bpy
+
+    from ..blender import build, logic, ops_motion, panel_cache
+    scene = ctx.scene_of("stress.import_normal")
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    _check(bool(parts), "the model has no parts")
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    pick = parts[len(parts) // 2]
+    pick.select_set(True)
+    bpy.context.view_layer.objects.active = pick
+    scene.fresing.pick_mode = "SUBASSEMBLY"
+    context = bpy.context
+
+    def old():
+        t0 = time.perf_counter()
+        a = ops_motion._target_subassembly(context)
+        n = sum(1 for _ in build.iter_parts(scene))
+        r = build.model_roots(scene)
+        return (time.perf_counter() - t0) * 1000.0, (a.name if a else None, n, [o.name for o in r])
+
+    def new():
+        t0 = time.perf_counter()
+        a = panel_cache.explodes_target(context)
+        n = panel_cache.part_count(scene)
+        r = panel_cache.model_roots(scene)
+        return (time.perf_counter() - t0) * 1000.0, (a.name if a else None, n, [o.name for o in r])
+
+    logic.cached_tree(scene)
+    panel_cache.drop()
+    first, mine = new()                                   # the first redraw of a file state works everything out
+    olds = [old() for _ in range(5)]
+    news = [new() for _ in range(20)]
+    _check(all(v == mine for _t, v in olds + news), "the kept answers differ from the ones worked out afresh")
+    before = statistics.mean(t for t, _v in olds)
+    after = statistics.mean(t for t, _v in news)
+    ctx.metric("before: a redraw's whole-model work, mean", before, "ms")
+    ctx.metric("after: a redraw's whole-model work, mean", after, "ms")
+    ctx.metric("the first redraw of a file state", first, "ms")
+    return (f"{len(parts)} parts: {after:.1f} ms a redraw (before {before:.1f} ms); the first redraw after a change "
+            f"{first:.1f} ms; same answers")
+
+
 @stress_line("stress.solid", "Stress model: Solid view as F12 renders", 15, 60,
              requires=("stress.import_normal",),
              what="12 F12 renders of the model with the Solid view's look (Workbench) at 1920 x 1080 while the camera "
@@ -772,6 +886,98 @@ def stress_live(ctx):
 
 
 # --- joints, Build, drag, clash -------------------------------------------------------------------------
+
+def _sheet_joint(ctx, scene, ending: str):
+    """(objects, origin, direction) of the joint sheet's joint whose name ends with ``ending``, as ``make_joints``."""
+    from mathutils import Vector
+
+    from ..blender import build, logic
+    with open(os.path.splitext(_step(ctx))[0] + ".joints.json", encoding="utf-8") as fh:
+        sheet = json.load(fh)
+    j = next(x for x in sheet["joints"] if x["name"].endswith(ending))
+    root = _root(scene)
+    scope = root.get(build.PROP_UID_SCOPE, "")
+    by_uid = {}
+    for o in [root] + list(logic.descendants(root, logic.cached_tree(scene))):
+        u = o.get(build.PROP_UID)
+        if u:
+            by_uid[u[len(scope):] if scope and u.startswith(scope) else u] = o
+    objs = [by_uid[u] for u in j["parts"] if u in by_uid]
+    _check(objs and len(objs) == len(j["parts"]), f"joint '{j['name']}': its parts are missing in the model")
+    M = root.matrix_world
+    return objs, M @ (Vector(j["axis"]["point"]) / 1000.0), (M.to_3x3() @ Vector(j["axis"]["direction"])).normalized()
+
+
+@stress_line("stress.joint_chain", "Stress model: joint on a sub-assembly: create s", 2, 10,
+             requires=("stress.import_normal",),
+             what="A rotate joint on the crane's turning part made as the button makes it, then its five edits (move "
+                  "the axis, slide / rotate, add and remove a part, a second joint on it swapped below it); task 0488: "
+                  "each touches only the parts it moves and what carries them. The same joint made once the old way "
+                  "(the whole model in its CAD pose) for comparison; both joints are removed again",
+             shows="How long making a joint takes on a big model, and that it does not grow with the model",
+             not_shown="Blender's own work after the click (undo step, drawing)")
+def stress_joint_chain(ctx):
+    from ..blender import build, joints, logic
+    scene = ctx.scene_of("stress.import_normal")
+    objs, origin, direction = _sheet_joint(ctx, scene, ": Slew")
+    sibs = logic.cached_tree(scene).children(build.logical_parent(objs[0]))
+    other = next((o for o in sibs if o not in objs and o.get(build.PROP_KIND) in build.MODEL_KINDS
+                  and not any(joints._is_cad_ancestor(x, o) or joints._is_cad_ancestor(o, x) for x in objs)), None)
+    _update()
+    done = []
+    try:
+        joints.CHAIN_STATS.clear()
+        t0 = time.perf_counter()
+        j = joints.create(scene, "ROTATE", objs, origin, direction, name="Stress chain")
+        create = time.perf_counter() - t0
+        done.append(j.name)
+        edits = [("move the axis", lambda: joints.set_axis(scene, joints.find(scene, "Stress chain"), origin,
+                                                           -direction)),
+                 ("slide", lambda: joints.set_kind(scene, joints.find(scene, "Stress chain"), "SLIDE")),
+                 ("rotate", lambda: joints.set_kind(scene, joints.find(scene, "Stress chain"), "ROTATE"))]
+        if other is not None:
+            edits += [("add a part", lambda: joints.add_members(scene, joints.find(scene, "Stress chain"), [other])),
+                      ("remove a part", lambda: joints.remove_members(scene, joints.find(scene, "Stress chain"),
+                                                                      [other]))]
+        edits += [("second joint", lambda: done.append(joints.create(scene, "SLIDE", objs, origin, direction,
+                                                                     name="Stress chain 2").name)),
+                  ("swap", lambda: joints.swap(scene, joints.find(scene, "Stress chain 2")))]
+        times = []
+        for name, f in edits:
+            t0 = time.perf_counter()
+            f()
+            times.append((name, time.perf_counter() - t0))
+        fast = sum(1 for st in joints.CHAIN_STATS if st["fast"])
+        slow = [st["why"] for st in joints.CHAIN_STATS if not st["fast"]]
+        biggest = max((st["chain"] for st in joints.CHAIN_STATS), default=0)
+        for name in reversed(done):
+            joints.remove(scene, joints.find(scene, name))
+        done.clear()
+        _update()
+        real = joints.chain_reason                     # the same joint the old way: the whole model in its CAD pose
+        joints.chain_reason = lambda _scene, _on: "the old way (PC check)"
+        try:
+            t0 = time.perf_counter()
+            j = joints.create(scene, "ROTATE", objs, origin, direction, name="Stress chain")
+            old = time.perf_counter() - t0
+            done.append(j.name)
+        finally:
+            joints.chain_reason = real
+    finally:
+        for name in reversed(done):
+            if joints.find(scene, name) is not None:
+                joints.remove(scene, joints.find(scene, name))
+        _update()
+    ctx.metric("create", create, "s")
+    ctx.metric("create the old way", old, "s")
+    for name, t in times:
+        ctx.metric(name, t * 1000.0, "ms")
+    ctx.metric("objects on the biggest chain", biggest, "")
+    _check(not slow, f"an edit took the whole-model way: {slow[0] if slow else ''}")
+    return (f"create {create:.2f} s (the old way {old:.2f} s); edits {max(t for _n, t in times) * 1000:.0f} ms at most; "
+            f"{fast} edits on chains of at most {biggest} objects")
+
+
 
 def make_joints(scene, sheet: dict) -> int:
     """The maker's joints (crane slew, boom, hoist; davit; room doors) through ``joints.create`` – the buttons' own
@@ -1064,7 +1270,9 @@ def stress_joint_show(ctx):
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),
              what="Check for clashes on the 10 s animation: the crane slews over the roof, the hook goes down, the "
                   "doors open",
-             shows="How long the clash check takes when a few hundred moving parts pass 11,000 standing ones",
+             shows="How long the clash check takes when a few hundred moving parts pass 11,000 standing ones (task "
+                   "0474: the parts out of reach are left out and the pair tests run in helper programs; the memory "
+                   "counts the helpers too)",
              not_shown="The red parts in the view")
 def stress_clash(ctx):
     from ..blender import animation, clash
@@ -1078,8 +1286,14 @@ def stress_clash(ctx):
     ctx.metric("clash check", secs, "s")
     ctx.metric("moments", st["moments"] + st["between"], "")
     ctx.metric("clashes", len(run.rows), "")
+    # task 0474: the standing parts no moving part can reach are left out; the pair tests run in helper programs
+    ctx.metric("parts left out", st.get("left_out", 0), "")
+    ctx.metric("helpers", st.get("helpers", 0), "")
+    ctx.metric("reading the motion", st["read_s"], "s")
+    ctx.metric("motion kept", st.get("motion_mb", 0.0), "MB")
     _check(st["moments"] > 0, "the check went through no frame")
-    return f"{st['parts']} parts, {st['moments']} frames + {st['between']} between: {len(run.rows)} clashes"
+    return (f"{st['parts']} parts ({st.get('left_out', 0)} out of reach), {st['moments']} frames + {st['between']} "
+            f"between, {st.get('helpers', 0)} helpers: {len(run.rows)} clashes")
 
 
 @stress_line("stress.save", "Stress model: save and open", 5, 15, requires=("stress.build",),

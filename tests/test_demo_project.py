@@ -356,6 +356,23 @@ def test_help_menu_buttons_have_tooltips(made):
     assert ops_demo.kill_tree(0) is None                                # no program: nothing happens
 
 
+def test_demo_project_opens_the_demo_that_is_made(made, monkeypatch):
+    """0454 (B2 row 18): the start screen's / favourites' "Demo project" opens the demo of this version when it is
+    made (Make is offered beside it); only without one does it open the Make window."""
+    from fresing_render.blender import ops_demo
+    calls = []
+    monkeypatch.setattr(ops_demo, "_call_open", lambda path: calls.append(("open", path)) or {"FINISHED"})
+    monkeypatch.setattr(ops_demo, "_call_make", lambda: calls.append(("make", "")) or {"FINISHED"})
+    monkeypatch.setattr(ops_demo, "_made", lambda: [(demo.TITLE, "/x/demo.blend")])
+    ops_demo.FRESING_OT_demo_project.invoke(None, None, None)
+    assert calls == [("open", "/x/demo.blend")]
+    calls.clear()
+    monkeypatch.setattr(ops_demo, "_made", lambda: [])
+    ops_demo.FRESING_OT_demo_project.invoke(None, None, None)
+    assert [c[0] for c in calls] == ["make"]
+    assert bpy.ops.fresing.demo_project.get_rna_type().description
+
+
 def test_the_vessel_in_detail(made):
     """Task 0153: the vessel's looks (antifouling with growth, boot top, glass …), its name and draft marks as decals,
     the cameras, and the propellers and radars turning (motors) through the whole animation."""

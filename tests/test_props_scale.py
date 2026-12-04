@@ -153,7 +153,7 @@ def test_one_mesh_holds_both_levels(scene):
         att.data.foreach_get("value", vals)
         assert set(vals) == {1, 2}
         assert ob.modifiers.get(props_scale.MODIFIER) is not None
-        assert ob[props_scale.VER_KEY] == props_scale.VERSION
+        assert props_scale.VER_KEY not in ob            # task 0362: no longer written (nothing reads it)
         det, light = props_scale.triangles(kind, P.DETAILED), props_scale.triangles(kind, P.LIGHT)
         assert light < det / 2.5, f"{kind}: the light version is much lighter ({light} vs {det})"
         assert det < 12000, "props stay light enough for many copies"

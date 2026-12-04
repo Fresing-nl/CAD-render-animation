@@ -15,7 +15,7 @@ the release without tests, stale = the precheck alone, cancelled), and prints:
 - the busiest moments: how many jobs ran and how many waited (sampled every minute).
 
 Times are GitHub's own (job `created_at`, `started_at`, `completed_at`). A slot-minute is one job running for one
-minute on one runner (Linux or Windows; the account's limit counts both – 40 at a time on GitHub Pro).
+minute on one runner (Linux or Windows; the limit counts both – 60 at a time for the organization on GitHub Team since 1 Dec 2026, 40 on Pro before).
 """
 
 from __future__ import annotations

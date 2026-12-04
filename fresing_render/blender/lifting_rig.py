@@ -375,12 +375,214 @@ def stale(scene, load) -> bool:
     return r is not None and r.get("key") != json.loads(json.dumps(_key(scene, load)))
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# the ground and the surfaces under the load (task 0490, 0483 B7 row 1)
+
+GROUND_TOL = 0.01          # m: a load this far into what is under it (or above it, when set down) is still on it
+BAND = 0.3                 # m: the load's points this far above its lowest one are looked under
+CELL = 0.1                 # m: one point per cell of this size (the lowest) is looked under
+MOST = 200                 # rays at most
+OVER = 1.0                 # m: the hook may stand this far beside the load's CoG for Hang (or half the points' spread)
+
+
+def rest_matrix(load) -> np.ndarray:
+    """rest -> now (4 x 4, m): the hang's empty while the load is rigged (its parts' own places are their rest
+    places), else the identity."""
+    if load.rig_state != "NONE" and load.hang is not None and load.hang.name in bpy.data.objects:
+        return np.array(load.hang.matrix_world)
+    return np.eye(4)
+
+
+def load_points(load, rest: bool = False) -> np.ndarray:
+    """The vertices of the load's parts (world, m; n x 3): where they are now, or (``rest``) where they stand at rest."""
+    out = []
+    for ob in lifting.load_parts(load):
+        me = ob.data
+        n = len(me.vertices) if me is not None else 0
+        if n == 0:
+            continue
+        co = np.empty(n * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        W = np.array(logic.world(ob))
+        out.append(co.reshape(-1, 3).astype(float) @ W[:3, :3].T + W[:3, 3])
+    P = np.concatenate(out) if out else np.zeros((0, 3))
+    if rest and len(P):
+        Mi = np.linalg.inv(rest_matrix(load))
+        P = P @ Mi[:3, :3].T + Mi[:3, 3]
+    return P
+
+
+def rest_top(load) -> float | None:
+    """The load's top where it rests (world z, m): on the hook, where it stood before it was hung."""
+    P = load_points(load, rest=load.rig_state == "HUNG")
+    return float(P[:, 2].max()) if len(P) else None
+
+
+def rest_cog(load) -> np.ndarray | None:
+    c = lifting.cog_world(load)
+    if c is None or load.rig_state != "HUNG":
+        return c
+    Mi = np.linalg.inv(rest_matrix(load))
+    return Mi[:3, :3] @ np.asarray(c, float) + Mi[:3, 3]
+
+
+def _lowest(P: np.ndarray) -> np.ndarray:
+    """The points looked under: within ``BAND`` of the lowest, the lowest of each ``CELL`` in plan, ``MOST`` at most."""
+    if not len(P):
+        return P
+    P = P[P[:, 2] <= P[:, 2].min() + BAND]
+    P = P[np.argsort(P[:, 2])]
+    cells = np.floor(P[:, :2] / CELL).astype(np.int64)
+    _u, first = np.unique(cells, axis=0, return_index=True)
+    return P[np.sort(first)][:MOST]          # lowest first: a caller may take fewer
+
+
+def ignored(scene, load) -> set:
+    """What a ray down from the load passes through: the load itself, every rigging, every crane, the CoG markers."""
+    names = {o.name for o in lifting.load_parts(load)}
+    for r in load.parts:
+        if r.obj is not None:
+            names.add(r.obj.name)
+            names.update(o.name for o in logic.descendants(r.obj))
+    if load.kind == "BOX" and load.box is not None:
+        names.add(load.box.name)
+    for c in lifting.plan(scene).cranes:
+        if c.root is not None:
+            names.add(c.root.name)
+            names.update(o.name for o in logic.descendants(c.root))
+    names.update(o.name for o in scene.objects if o.get(TAG) or o.get("fr_cog") or o.name.startswith(HANG))
+    return names
+
+
+def ground_z(scene) -> float:
+    """The ground's level where nothing is drawn: the level the first crane stands on (else 0)."""
+    for c in lifting.plan(scene).cranes:
+        if c.root is not None:
+            return float(c.root.matrix_world.translation.z)
+    return 0.0
+
+
+def surface_at(scene, xy, z_from: float, ignore=frozenset(), ground: float | None = None) -> tuple[float, str]:
+    """The highest surface under a point of the plan (looked for from ``z_from`` down): (its z, what it is)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    o, d = Vector((float(xy[0]), float(xy[1]), z_from)), Vector((0.0, 0.0, -1.0))
+    for _ in range(64):
+        hit, loc, _n, _i, ob, _m = scene.ray_cast(dg, o, d)
+        if not hit:
+            break
+        ob = getattr(ob, "original", ob)
+        if ob.name in ignore:
+            o = loc + d * 1e-4
+            continue
+        return float(loc.z), _what(ob)
+    return (ground_z(scene) if ground is None else ground), "the ground"
+
+
+def _what(ob) -> str:
+    """A CAD part by its name; the app's floor (or anything named a floor or ground) as 'the ground'."""
+    name = ob.get(build.PROP_NAME)
+    if name:
+        return str(name)
+    if "floor" in ob.name.lower() or "ground" in ob.name.lower():
+        return "the ground"
+    return ob.name
+
+
+LIVE_MOST = 8              # rays at most for the live row (redraws while a joint is dragged)
+
+
+def ground_gap(scene, load, pose=None, base=None, most: int = MOST) -> dict | None:
+    """How far the load's lowest point is above what is under it (m; below 0: inside it): {"gap", "what", "at"}.
+    ``pose``: the load moved from its rest place by this 4 x 4 (the hang worked out, before it is put in the scene);
+    None: as it stands now. ``base``: (rest points, ignored names) kept by the caller (the live row: reading them
+    cost 2 ms of a 4 ms look); ``most``: rays at most. None when the load has no parts."""
+    if base is not None:
+        R, ign = base
+        M = np.asarray(rest_matrix(load) if pose is None else pose, float)
+        P = R @ M[:3, :3].T + M[:3, 3] if len(R) else R
+    elif pose is None:
+        P = load_points(load)
+    else:
+        P = load_points(load, rest=True)
+        P = P @ np.asarray(pose, float)[:3, :3].T + np.asarray(pose, float)[:3, 3]
+    if not len(P):
+        return None
+    top = float(P[:, 2].max()) + 0.05
+    if base is None:
+        ign = ignored(scene, load)
+    gz = ground_z(scene)
+    best = None
+    for p in _lowest(P)[:most]:
+        z, what = surface_at(scene, p[:2], max(top, float(p[2]) + 0.05), ign, gz)
+        g = float(p[2]) - z
+        if best is None or g < best["gap"]:
+            best = {"gap": g, "what": what, "at": [float(x) for x in p]}
+    return best
+
+
+def where_words(gap: dict) -> str:
+    """'the ground' / 'the part QUAY DECK'."""
+    w = gap["what"]
+    return w if w == "the ground" else f"the part {w}"
+
+
+def ground_problem(scene, load) -> str:
+    """A sentence when the load as it stands is in the ground (or in a surface), or set down in the air; else ''."""
+    if load is None or load.rig_state == "NONE":
+        return ""
+    g = ground_gap(scene, load)
+    if g is None:
+        return ""
+    if g["gap"] < -GROUND_TOL:
+        return f"{load.name} is {-g['gap']:.2f} m into {where_words(g)}: hoist the hook up."
+    if load.rig_state == "DOWN" and g["gap"] > GROUND_TOL:
+        return f"{load.name} is set down {g['gap']:.2f} m above {where_words(g)}: it stands on nothing."
+    return ""
+
+
+def rigging_height(scene, crane, load) -> tuple[float, str]:
+    """How far the hook is above the load's top once it hangs (m): the legs, shackles and master link (and the
+    spreader) as Hang works them out, and how that was found in words."""
+    if not load.points:
+        return 0.0, "no lift points yet: the slings are not counted"
+    try:
+        h, used = solve(scene, crane, load)
+    except (ValueError, RuntimeError, lifting.LR.ReachError):
+        h = None
+    if h is not None and h.ok:
+        P = load_points(load, rest=True)
+        if len(P):
+            M = h.poses[0]
+            top = float((P @ M[:3, :3].T + M[:3, 3])[:, 2].max())
+            return max(0.0, float(h.hook[2]) - top), "the rigging as it hangs"
+    L = lengths(load, gear(load.sling))
+    est = max(L) if L else 0.0
+    if load.spreader:
+        sp = gear(load.spreader)
+        est += float(load.top_length) + (sp.height if sp is not None else 0.0)
+    return est, "the legs' length (the hang cannot be worked out yet)"
+
+
 def hang(scene, crane, load) -> object:
     """Hang the load on the crane's hook (again): solve, put the empty on the hook, the constraints on the parts, the
-    slings, shackles and spreader in the scene. Returns the Hang (its problems refuse: ValueError)."""
+    slings, shackles and spreader in the scene. Returns the Hang (its problems refuse: ValueError). Task 0490: refused
+    in words when the hook is not over the load (a load not on the hook yet) or the load would hang in the ground or
+    in a surface."""
     h, used = solve(scene, crane, load)
     if not h.ok:
         raise ValueError(h.problems[0])
+    hook = np.asarray(h.hook, float)
+    if load.rig_state == "NONE":
+        pts = np.asarray(used["points"], float)
+        spread = float(np.max(np.linalg.norm(pts[:, :2] - pts[:, :2].mean(axis=0), axis=1))) if len(pts) else 0.0
+        off = float(np.linalg.norm(hook[:2] - np.asarray(used["cog"], float)[:2]))
+        if off > max(OVER, spread):
+            raise ValueError(f"The hook is {off:.1f} m beside {load.name}: move the hook over the load first "
+                             "(Hook & capacity > Above the load).")
+    g = ground_gap(scene, load, pose=h.poses[0])
+    if g is not None and g["gap"] < -GROUND_TOL:
+        raise ValueError(f"{load.name} would hang {-g['gap']:.2f} m into {where_words(g)}: hoist the hook up at "
+                         f"least {-g['gap'] + 0.1:.1f} m first (Above the load leaves room for the slings).")
     _auto_gear(load, h, used["mass"])
     hook_ob = _hook_motion(scene, crane)
     _detach(load)
@@ -413,10 +615,35 @@ def hang(scene, crane, load) -> object:
     return h
 
 
-def set_down(scene, load) -> None:
-    """Take the load off the hook where it is: the empty stays in place, the slings and the spreader are hidden."""
+def set_down(scene, load, crane=None, place: bool = True) -> str:
+    """Take the load off the hook: first the hook goes down (or up) until the load's lowest point stands on the
+    surface under it (task 0490: it was left where it hung, in the air or in the ground), then the empty stays in
+    place and the slings and the spreader are hidden. Returns what was done in words; refused (ValueError) when the
+    hook cannot go there. ``place`` False: where it is (its crane is being removed)."""
     if load.rig_state != "HUNG" or load.hang is None:
         raise ValueError("The load is not on the hook.")
+    crane = crane or next((c for c in lifting.plan(scene).cranes if c.name == load.hung_on), None)
+    words = ""
+    g = ground_gap(scene, load) if place else None
+    if g is not None and abs(g["gap"]) > GROUND_TOL and crane is not None and crane.root is not None:
+        hook = lifting.hook_world(scene, crane)
+        msg = lifting.plan(scene).message
+        a = lifting.hook_to(scene, crane, hook - np.array([0.0, 0.0, g["gap"]]), load)
+        lifting.plan(scene).message = msg
+        if not a.ok:
+            raise ValueError(f"{load.name} cannot be set down on {where_words(g)} – the hook cannot go "
+                             f"{'down' if g['gap'] > 0 else 'up'} {abs(g['gap']):.2f} m: {a.reason}")
+        lifting._update()
+        g2 = ground_gap(scene, load)
+        if g2 is not None and abs(g2["gap"]) > GROUND_TOL:          # a tilted load lands on another point: once more
+            hook = lifting.hook_world(scene, crane)
+            a = lifting.hook_to(scene, crane, hook - np.array([0.0, 0.0, g2["gap"]]), load)
+            lifting.plan(scene).message = msg
+            lifting._update()
+        words = f" – the hook went {'down' if g['gap'] > 0 else 'up'} {abs(g['gap']):.2f} m"
+    elif g is not None and abs(g["gap"]) > GROUND_TOL:
+        raise ValueError(f"{load.name} is {abs(g['gap']):.2f} m {'above' if g['gap'] > 0 else 'into'} "
+                         f"{where_words(g)} and its crane is gone: it cannot be set down there.")
     emp = load.hang
     W = emp.matrix_world.copy()
     emp.parent = None
@@ -430,6 +657,11 @@ def set_down(scene, load) -> None:
     load.hung_on = ""
     lifting._READ.clear()
     lifting._update()
+    if not place:
+        return f"{load.name} is set down where it hung."
+    g = ground_gap(scene, load)
+    what = where_words(g) if g is not None else "the ground"
+    return f"{load.name} is set down on {what}{words}."
 
 
 def remove(scene, load) -> None:
@@ -450,7 +682,7 @@ def on_crane_removed(scene, crane) -> None:
     """A crane taken out of the plan: a load on its hook is set down where it is."""
     for ld in lifting.plan(scene).loads:
         if ld.rig_state == "HUNG" and ld.hung_on == crane.name:
-            set_down(scene, ld)
+            set_down(scene, ld, place=False)
 
 
 def on_load_removed(scene, load) -> None:
@@ -616,10 +848,11 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
 
 def after_model_update(scene, by_uid) -> None:
     """The load's parts are new objects: the lift points go to them, the hang's constraints are put on them again."""
+    kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept
     for ld in lifting.plan(scene).loads:
         for p in ld.points:
             ob = p.obj
-            if ob is None:
+            if ob is None or ob.as_pointer() in kept:
                 continue
             uid = ob.get(build.PROP_UID)
             new = by_uid.get(uid) if uid is not None else None

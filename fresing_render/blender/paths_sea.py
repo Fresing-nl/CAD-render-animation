@@ -490,23 +490,49 @@ def _landing(scene, item, h: int, idx, first):
     return frames < f0
 
 
+def _settled_bend(scene, item, h: int, idx, first) -> np.ndarray:
+    """(len(idx),) m: how tightly the bottom of the hang may bend at each moment (``core.catenary.hang``'s ``a_min``,
+    task 0491) – none until wheel h is let go, then the cable's smallest bend (``min_bend``) eased in as it settles
+    (the same share as the settle: no jump). Before, the let-go cable's hang bent onto the seabed at a radius of a few
+    cm (the catenary's own a) and, once the sheave lay on the seabed, folded into a hook."""
+    paths = _paths()
+    out = np.zeros(len(idx))
+    wi = paths._wheel_indices(item)
+    if not 0 <= int(h) < len(wi):
+        return out
+    f0 = int(item.contacts[wi[int(h)]].let_go_frame)
+    seconds = float(getattr(item, "sea_settle", 0.0))
+    if f0 < 0 or seconds <= 0.0:
+        return out
+    frames = np.full(len(idx), int(scene.frame_current)) if first is None else int(first) + np.asarray(idx)
+    fps = scene.render.fps / max(float(scene.render.fps_base), 1e-9)
+    share = np.where(frames >= f0, paths.settle_share((frames - f0) / fps, seconds), 0.0)
+    probe = paths._STATE.get("probe")           # (``_lay_down`` works out how it lies down at a share of its own)
+    if probe is not None and probe[0] == f0:
+        share = np.where(frames >= f0, float(probe[1]), 0.0)
+    return share * min_bend(item)
+
+
 def _hang_of(scene, item, a, idx, h: int, prev, F: int, first=None):
     """``core.catenary.hang_off`` for the moments ``idx`` hanging from wheel ``h`` (``a``: their _Arrive)."""
     W = len(_paths()._wheels(item))
     L0 = float(item.sea_mark) + a.pay - a.s_arrive
     land = _landing(scene, item, h, idx, first)
+    r_min = _settled_bend(scene, item, h, idx, first)
     if F > 1:
         # along an animation each moment keeps to the answer of the one before, never to the last Build's (task 0160:
         # two Builds gave twitches on different frames)
         return C.hang_off_steady(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax,
                                  np.array(item.sea_start, dtype=float), np.array(item.sea_dir, dtype=float),
-                                 bottom_z(scene, item), L0, frames=idx, land=land)
+                                 bottom_z(scene, item), L0, frames=idx, r_min=r_min, land=land,
+                                 turn_r=min_bend(item))
     psi0 = None
     if prev is not None and len(prev["psi"]) == F and \
             (np.asarray(prev.get("hang", np.full(F, W - 1)))[idx] == h).all():
         psi0 = prev["psi"][idx]
     return C.hang_off(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax, np.array(item.sea_start, dtype=float),
-                      np.array(item.sea_dir, dtype=float), bottom_z(scene, item), L0, psi0=psi0, land=land)
+                      np.array(item.sea_dir, dtype=float), bottom_z(scene, item), L0, psi0=psi0, r_min=r_min,
+                      land=land, turn_r=min_bend(item))
 
 
 def _take_hung(hr: dict, sel, n: int) -> dict:
@@ -609,7 +635,20 @@ def laid_points(piled: float, turn: float = 0.0) -> int:
     return int(np.clip(math.ceil(max(turn, 0.0) / BIGHT_STEP) + 2, N_PILED, 400))
 
 
-def bight_lam(s_h, L, length, n: int) -> np.ndarray:
+SPREAD = 0.26                           # x the cable's diameter: the points of the hanging part lie at least this far
+SPREAD_MIN = 0.005                      # m (and at least this) apart where the hang is short (task 0491)
+
+
+def spread_hang(s_h, L, n: int, gap: float) -> np.ndarray:
+    """(F,): how far from the hang-off the ``n`` points of the hanging part reach (task 0491) – its own length, or
+    where that is shorter than n x ``gap``, on over the cable on the seabed after it as far as that (at most half of
+    what lies there). It changes with the hang's length without a jump."""
+    s_h, L = np.asarray(s_h, dtype=float), np.asarray(L, dtype=float)
+    laid = np.maximum(L - s_h, 0.0)
+    return np.maximum(s_h, np.minimum(n * float(gap), s_h + 0.5 * laid))
+
+
+def bight_lam(s_h, L, length, n: int, gap: float = 0.0) -> np.ndarray:
     """(F, n) arc lengths from the hang-off for the n points on the seabed (task 0248): all but the last over the bight
     next to the touch-down (at least ``BIGHT_MIN`` m of it, so they never fall on one place) and the last at the end S
     – the rest lies straight. ``length`` (F,): how far along the cable its bights reach (0: none, it lies straight –
@@ -619,7 +658,7 @@ def bight_lam(s_h, L, length, n: int) -> np.ndarray:
     laid = np.maximum(L - s_h, 0.0)
     if n < 3:
         return s_h[:, None] + laid[:, None] * (np.arange(1, n + 1) / n)
-    reach = np.minimum(np.maximum(length, BIGHT_MIN), laid)
+    reach = np.minimum(np.maximum(length, max(BIGHT_MIN, (n - 2) * float(gap))), laid)   # (task 0491: ≥ gap apart)
     j = np.arange(1, n) / (n - 1)
     return np.concatenate([s_h[:, None] + reach[:, None] * j, L[:, None]], axis=1)
 
@@ -669,6 +708,9 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
     reach = max(float(np.max(np.where(b["f_length"] > 0.0, b["length"] + np.maximum(b["f_at"] - b["span"], 0.0)
                                       + b["f_length"], b["length"]), initial=0.0))
                 for b in (hr["bight"] for hr in hung.values()))
+    # (task 0491: the bights lie after the arc onto the lay line)
+    reach += max(float(np.max(hr.get("turn_len", np.zeros(1)), initial=0.0)) for hr in hung.values())
+    gap = max(float(getattr(item, "diameter", 0.0) or 0.0) * SPREAD, SPREAD_MIN)
     n_laid = laid_points(float(piles.max()), float(turns.max(initial=0.0))) if len(piles) else N_LAID
     # (task 0408: the whole free bend – onto the seabed too: down, level, along it)
     n_bend = bend_points(max(float(hr["bend_turn"].max(initial=0.0)) for hr in hung.values()))
@@ -692,7 +734,11 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
         n_hang = n_pts - int(a.i0) - n_arc - n_bend - n_laid
         jc = np.arange(1, n_hang + 1) / n_hang
         b = hr["bight"]
-        lam = np.concatenate([s_h[:, None] * jc, bight_lam(s_h, L, np.full(len(L), reach), n_laid)], axis=1)
+        # (task 0491: a hang shorter than its points spaced ``gap`` apart lends them to the cable on the seabed after
+        # it – before, a sheave let go that came down onto the seabed had 850 of them on its last 2 mm)
+        s_x = spread_hang(s_h, L, n_hang, gap)
+        lam = np.concatenate([s_x[:, None] * jc,
+                              bight_lam(s_x, L, np.maximum(reach - (s_x - s_h), 0.0), n_laid, gap)], axis=1)
         flat = (L - s_h) < 1e-4                 # nothing on the seabed (lifted off, too short)
         if flat.any():
             lam[flat] = L[flat, None] * (np.arange(1, n_hang + n_laid + 1) / (n_hang + n_laid))
@@ -804,7 +850,8 @@ def straight_laid(hr: dict) -> np.ndarray:
     kind = hr["kind"]
     b = hr.get("bight") or C.bight(hr)
     near = np.where(b["f_length"] > 0.0, b["f_at"] + b["f_span"], b["span"])     # (up to a kept bight, if any)
-    return np.where(kind == C.NORMAL, hr["laid"],
+    arc = np.asarray(hr.get("turn_len", np.zeros(len(kind))))          # (task 0491: the arc onto the line)
+    return np.where(kind == C.NORMAL, hr["laid"] - arc,
                     np.where(kind == C.PILED, np.maximum(np.asarray(hr["xi"]) - near, 0.0), 0.0))
 
 

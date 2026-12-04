@@ -1,0 +1,83 @@
+# 0502 – Joint arrows: styles to choose in Settings – both ways with the travel limits, a curved arrow with its range, a dark edge, a label
+
+**Who:** worker · **Status:** waits – after **0477a** has merged (it makes the Settings tab "Colours" and touches
+`joint_show.py`, `prefs.py`, `ui_settings.py`); then can start · **Branch:** `task/0502-joint-arrows`
+**Started by:** lead, 4 Dec 2026 16:5x (owner 16:38 "more options of different types of arrows to show the joints";
+his picks from the lead's mock-up 16:44) · **Model:** Opus · effort Medium
+**Area:** new `core/joint_arrows.py` (no Blender: the shapes), `blender/joint_show.py` (the arrow part only:
+`axis_lines`, `_arrow`, `_arrow_size`, the arrow in `_draw`, a POST_PIXEL label), `blender/prefs.py` (additive),
+`blender/ui_settings.py` (a part "Joint arrows" in the Colours tab), `blender/settings_store.py` if new keys need it;
+PC-check line, the joint display's tour stop (`changed=`), function entry, guide, tests.
+**Not:** the tint of the moved parts (0477a fixed its stripes; 0476's build moves it into `part_show` – leave
+`_draw_main` / `_fill` as 0477a left them), the all-joints "Show joint arrows in the view" (Blender's own empties –
+propose in the report whether they should follow the style, don't change them), the arrow's colour (yellow #FFC71A
+stays: a meaning colour, study 0477), the clash / hover / measure drawings.
+
+## Owner's picks (4 Dec 2026 16:44 – the lead's inline mock-up, all ★)
+
+`Joint arrows: slide both-ways-limits · rotate curved-limits · edge-on · fainter-behind · label-name-value · size-auto`
+
+The styles are **a Settings choice per user** ("Joint arrows" in Settings > Colours); his picks are the defaults:
+
+| Setting | Choices (★ = default) |
+| --- | --- |
+| Slide joint | **Both ways + limits ★** – a straight arrow with heads at both ends, a short cross-bar at the lowest and the highest limit, a dot where the joint is now; without limits: the two-way arrow centred on now, no bars · Line arrow (today's) · Solid 3D arrow (a shaded shaft + cone, like a CAD move handle) · Travel bar (a rail from min to max, a filled part up to now, a marker at now, "+" at the positive end; without limits as the two-way arrow) |
+| Rotate joint | **Curved + limits ★** – a ¾ curved arrow round the axis in the turning plane, its head the positive way (right-hand rule about the axis), a small cross at the pivot for the axis, a see-through wedge from the lowest to the highest angle and a line at the angle now; without limits: the curved arrow alone · Curved arrow · Axis arrow + ring (today's) · Solid curved arrow (a shaded band + head, like a CAD turn handle) |
+| Dark edge round it | **On ★** – a dark rim (~2–3 px) under every line / shape, so the yellow reads on yellow and green paint · Off |
+| Where it passes behind parts | **Fainter ★** – full strength where nothing is in front, about a third where a part is in front (two passes: depth test GREATER faint, LESS_EQUAL full – mind `depth_mask`) · Over all (today's) |
+| Label beside it | **Name + value ★** – "Boom · 35.0°", "Trolley · 300 mm" (units and rounding as the joint's panel shows them), in a small dark box near the arrow's tip, never over the arrow · None |
+| Size | **Auto ★** (today's: 35 % of the moved parts' size, worked out once per show) · Small · Large |
+
+The mock-up's drawings are in the lead chat only; the words above are the spec. Mechanisms show their drive joint's
+arrow the same way.
+
+## Why
+
+Today a slide joint gets a thin straight arrow, and a **rotate** joint gets the same straight arrow along its axis plus a
+ring – the straight arrow reads as "it slides this way" (the owner's screenshot of 0477's picture, 16:38). On the yellow
+crane the yellow arrow nearly vanishes. The owner wants more arrow types to choose from, and picked the ones that show
+the range and where the joint is now.
+
+## Read first
+
+`blender/joint_show.py` (whole – 492 lines; 0469 made it fast: nothing per part at a redraw), `tasks/0477a-app-highlight-colours.md`
+(what changed just before you: the Colours tab, `tint_draw`), joint fields in `blender/props.py` `FRJoint` ~851
+(`kind`, `use_limits`, `rot_min` / `rot_max` (radians, CAD position = 0), `slide_min` / `slide_max` (m)),
+`joints.axis_world`, `joints.get_value`; `tasks/0476-study-show-in-model.md` (the edges' dark halo, "through covers").
+
+## Do
+
+1. **`core/joint_arrows.py`** (no Blender, pytest): from (origin, direction, size, kind, value, limits or None, style)
+   give plain lists – line pieces, triangles, the label's anchor – in world units; the turning plane's two axes from the
+   joint's frame (stable, as `joints.create(frame_world=…)` – not `orthogonal()` alone); the curved arrow's sweep and
+   the wedge from the limits; the dot / line at the value. Every style, with and without limits, both signs.
+2. **`joint_show.py`:** draw the chosen style each redraw from the joint's **current value** (the dot / line follows
+   the slider live); the dark edge = the same shapes drawn first, wider and dark; the two depth passes for "fainter";
+   solids shaded flat in two tones (no lighting shader needed – say what you chose); the label in a POST_PIXEL handler
+   added and removed with the show (blf, the app's text size). Keep the cost per redraw tiny on the 100k ship – a few
+   hundred points; measure it (crane, Stress, the ship).
+3. **Settings > Colours > "Joint arrows":** the six settings, each with a tooltip; a small drawn preview is welcome but
+   not required. Stored per user (`prefs.py`), never in a project; a set-up file may carry them like the colours.
+4. **Tests:** pure Python shapes; real app: each style drawn on the test crane's boom (rotate) and trolley (slide) –
+   the picture differs from "no show" only near the arrow, the label text is right, "fainter" really fainter behind the
+   column; the setting round trip.
+5. **Pictures for the owner's OK before you claim:** each of the 8 styles on the test crane at 2560 px wide + 100 %
+   crops, dark edge on / off on the yellow boom, the label – one contact sheet in `tasks/0502/`, named in the report.
+   Push them and say **"WAITING FOR YOU: pictures"** – the owner may want a style changed.
+6. PC-check line (`motion.joint_arrows`: each style draws, the label's text), raise `MIN_LINES_FULL`; the joint
+   display's tour stop `changed=` + `tour_versions.py --record`; function entry `settings.joint_arrows`; guide: the
+   joint display section with a new picture and the Settings part.
+
+## Done when
+
+- [ ] the six settings work with the owner's picks as defaults; today's two looks still selectable
+- [ ] the owner's OK on the pictures (his reply in the report)
+- [ ] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
+      released (CLAUDE.md section 2); report with an **"Owner's check"** line (4 Motion > Joints: click the boom
+      joint – curved arrow with its range wedge, the label "Boom · …°", the arrow fainter behind the column; Settings >
+      Colours > Joint arrows: switch to the solid arrows)
+- [ ] TASKS.md: this row done
+
+**Running beside it:** the lead writes this block when the task can start (after 0477a).
+
+## Report (filled in by the chat that did the task)

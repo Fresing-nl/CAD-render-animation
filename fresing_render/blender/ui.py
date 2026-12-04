@@ -32,7 +32,7 @@ import bpy
 from ..core import fasteners, materials_lib, presets, studio
 from ..core.words import plural, triangles as triangles_text, verb
 from ..core import surroundings as env
-from . import build, cameras, logic, materials
+from . import build, cameras, logic, materials, panel_cache
 
 CATEGORY = "Fresing"
 from ..core.repo import DOCS_URL  # noqa: E402  (task 0384)
@@ -250,7 +250,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
         self.layout.label(icon="IMPORT")
 
     def draw_header_preset(self, context):
-        roots = build.model_roots(context.scene)
+        roots = panel_cache.model_roots(context.scene)            # task 0482: kept per file state
         if roots:
             header_status(self.layout, roots[0].name if len(roots) == 1 else f"{len(roots)} models")
 
@@ -282,7 +282,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             hint(layout, context, "or drag a .step file onto the view")
             layout.operator("fresing.import_mesh", text="Import mesh model…", icon="MESH_DATA")
 
-        roots = build.model_roots(context.scene)
+        roots = panel_cache.model_roots(context.scene)
         if roots:
             gap(layout)
         for root in roots:
@@ -494,7 +494,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         if s.isolated:
             header_status(self.layout, "showing a part", alert=True)
             return
-        n = sum(1 for _ in build.iter_parts(context.scene))
+        n = panel_cache.part_count(context.scene)                 # task 0482: kept per file state
         header_status(self.layout, plural(n, "part"))
 
     def draw(self, context):
@@ -1125,12 +1125,17 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         for look, (label, icon, _tip) in studio.LOOKS.items():
             grid.operator("fresing.light_look", text=label, icon=icon,
                           depress=studio.look_matches(look, s)).look = look
+        from .ops_scene import draw_start_scene             # Build puts the start scene's light back (task 0452)
+        from .states import LOOK_KEYS
+        draw_start_scene(layout, context, list(LOOK_KEYS))
         gap(layout)
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
         col = split_props(layout)
         col.prop(s, "background", text="Background")
+        from .ops_scene import draw_start_scene             # ... and its background (task 0452)
+        draw_start_scene(col, context, ["background"])
         if bg == "COLOR":
             col.prop(s, "background_color", text="Colour")
         elif bg == "HDRI":

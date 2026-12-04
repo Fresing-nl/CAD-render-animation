@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import bpy
-from bpy.props import IntProperty
+from bpy.props import IntProperty, StringProperty
 
-from . import waycover
+from ..core.words import plural
+from . import hover, waycover
 from .ops_motion import selected_movers
+
+
+_KEYS = "  Esc / right-click: cancel.  Middle mouse / scroll: move the view"
+SEP = ";"
 
 
 class _Op:
@@ -18,15 +23,84 @@ class _Op:
 
 
 class FRESING_OT_waycover_add(_Op, bpy.types.Operator):
-    """Makes the parts you clicked one section of the way cover. Click all parts of the section (any number
-    of parts or subassemblies), start at the fixed end and work towards the moving end. Parts the axis moves
-    itself (the plate bolted to the carriage) may come last: they become the carriage section. Then press Make it"""
+    """Makes the parts you click one section of the way cover. Press this, click all parts of the section in the 3D
+    view (any number of parts or subassemblies), then press Enter; start at the fixed end and work towards the moving
+    end. Parts the axis moves itself (the plate bolted to the carriage) may come last: they become the carriage
+    section. Then press Make it"""
 
     bl_idname = "fresing.waycover_add"
     bl_label = "Add section"
 
+    parts: StringProperty(name="Parts", options={"SKIP_SAVE", "HIDDEN"},
+                          description="The section's object names, separated by ';' (scripts and tests). Empty: "
+                                      "clicks in the 3D view, else the selected parts")
+
+    # ---- the click picker (task 0453, B3 row 10: as Add track) ---------------------------------------------------
+    def _prompt(self) -> str:
+        n = len(self._picked)
+        if n:
+            return f"{plural(n, 'part')} of the section clicked: click the next one, or press Enter when all are clicked."
+        return "Click the parts of one cover section, from the fixed end to the moving end."
+
+    def _refuse(self, ob):
+        from . import build
+        if ob.get(build.PROP_KIND) not in build.MODEL_KINDS:
+            return "is not a part of the model"
+        if ob.name in self._picked:
+            return "was clicked already"
+        return ""
+
+    def invoke(self, context, event):
+        if self.parts:
+            return self.execute(context)
+        if context.area is None or context.area.type != "VIEW_3D":
+            return self.execute(context)
+        self._picked = []
+        context.window.cursor_modal_set("EYEDROPPER")
+        hover.start(context, self, self._prompt() + _KEYS, point=True,
+                    note=lambda ob, name, *_a: f"Section part {len(self._picked) + 1}: {name}",
+                    refuse=lambda ob, *_a: self._refuse(ob))
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def _end(self, context):
+        hover.end(self, context)
+        context.window.cursor_modal_restore()
+        context.workspace.status_text_set(None)
+
+    def modal(self, context, event):
+        from .ops_motion import over_panel
+        hover.on_event(self, context, event)
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            self._end(context)
+            return {"CANCELLED"}
+        if event.type in {"RET", "NUMPAD_ENTER", "SPACE"} and event.value == "PRESS":
+            if not self._picked:
+                hover.prompt(context, "Nothing clicked yet. " + self._prompt() + _KEYS)
+                return {"RUNNING_MODAL"}
+            self._end(context)
+            self.parts = SEP.join(self._picked)
+            return self.execute(context)
+        if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
+            return {"PASS_THROUGH"}
+        res = hover.pick(context, event)
+        if res is None:
+            hover.prompt(context, "Missed the model. " + self._prompt() + _KEYS)
+            return {"RUNNING_MODAL"}
+        ob = res[0]
+        why = self._refuse(ob)
+        if why:
+            hover.prompt(context, f"'{ob.name}' {why}. " + self._prompt() + _KEYS)
+            return {"RUNNING_MODAL"}
+        self._picked.append(ob.name)
+        hover.prompt(context, self._prompt() + _KEYS)
+        for a in context.screen.areas:
+            a.tag_redraw()
+        return {"RUNNING_MODAL"}
+
     def execute(self, context):
-        movers = selected_movers(context)
+        names = [t.strip() for t in str(self.parts).split(SEP) if t.strip()]
+        movers = [bpy.data.objects[n] for n in names if n in bpy.data.objects] if names else selected_movers(context)
         waycover.ensure_cover(context.scene)
         try:
             sec = waycover.add_section(context.scene, movers)

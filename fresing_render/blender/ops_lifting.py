@@ -245,7 +245,7 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
         except (RuntimeError, ValueError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        lifting.plan(context.scene).message = f"Placed {c.name}."
+        lifting.say(context.scene, f"Placed {c.name}.", "equip")
         self.report({"INFO"}, f"Placed {c.name}")
         return {"FINISHED"}
 
@@ -316,7 +316,14 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
         if what == "done":
             self._end(context)
             crane = self._crane_item(context)
-            lifting.plan(context.scene).message = f"Placed {crane.name}." if crane else ""
+            if crane is not None and getattr(self, "_phase", "") == "place":    # task 0490: a new crane is reeved
+                try:
+                    from . import lifting_rope
+                    if not lifting_rope.is_reeved(crane):
+                        lifting_rope.reeve(context.scene, crane)
+                except Exception as exc:  # noqa: BLE001 - the one-piece rope stays; Reeve the rope says why
+                    print("Fresing Render (lifting): the rope stays in one piece:", exc)
+            lifting.say(context.scene, f"Placed {crane.name}." if crane else "", "equip")
             return {"FINISHED"}
         return {"RUNNING_MODAL"} if what == "run" else {"PASS_THROUGH"}
 
@@ -388,7 +395,7 @@ class FRESING_OT_lifting_remove(bpy.types.Operator):
         c = lifting.picked_crane(context.scene)
         name = c.name
         lifting.remove(context.scene, c)
-        lifting.plan(context.scene).message = f"Removed {name}."
+        lifting.say(context.scene, f"Removed {name}.", "equip")
         _redraw()
         return {"FINISHED"}
 
@@ -626,20 +633,24 @@ class FRESING_OT_lifting_cog_back(bpy.types.Operator):
 # ---------------------------------------------------------------------------------------------------------------------
 # Hook to here
 
-def _hook(op, context, point) -> set:
+def _hook(op, context, point, where: str = "hook", extra: str = "") -> set:
     scene = context.scene
     c = lifting.active_crane(scene)
     try:
         a = lifting.hook_to(scene, c, point, lifting.active_load(scene))
     except lifting.LR.ReachError as exc:
-        lifting.plan(scene).message = str(exc)
+        lifting.say(scene, str(exc), where, warn=True)
         op.report({"WARNING"}, str(exc))
         return {"CANCELLED"}
+    msg = lifting.plan(scene).message
+    if a.ok and extra:
+        msg = msg.rstrip(".") + ". " + extra
+    lifting.say(scene, msg, where, warn=not a.ok or bool(a.warning))     # task 0490: next to the button pressed
     _redraw()
     if not a.ok:
         op.report({"WARNING"}, a.reason)
         return {"CANCELLED"}
-    op.report({"WARNING"} if a.warning else {"INFO"}, lifting.plan(scene).message)
+    op.report({"WARNING"} if a.warning else {"INFO"}, msg)
     return {"FINISHED"}
 
 
@@ -651,13 +662,15 @@ class FRESING_OT_lifting_hook_here(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     point: FloatVectorProperty(size=3, options={"SKIP_SAVE"}, description="The point (world, m) for scripts")
+    where: StringProperty(default="hook", options={"SKIP_SAVE", "HIDDEN"},
+                          description="The panel row its message shows on")
 
     @classmethod
     def poll(cls, context):
         return _ok(context) and lifting.active_crane(context.scene) is not None
 
     def execute(self, context):
-        return _hook(self, context, tuple(self.point))
+        return _hook(self, context, tuple(self.point), self.where)
 
     def invoke(self, context, event):
         if context.area is None or context.area.type != "VIEW_3D":
@@ -686,12 +699,14 @@ class FRESING_OT_lifting_hook_here(bpy.types.Operator):
             if hit is None:
                 return {"RUNNING_MODAL"}
             self._end(context)
-            return _hook(self, context, tuple(hit[0]))
+            return _hook(self, context, tuple(hit[0]), self.where)
         return {"PASS_THROUGH"}
 
 
 class FRESING_OT_lifting_hook_above(bpy.types.Operator):
-    """Puts the hook plumb above the load's centre of gravity, the set clearance above the load's top"""
+    """Puts the hook plumb above the load's centre of gravity, high enough for the rigging (legs, shackles, master
+    link) plus the clearance: once hung, the load is the clearance above where it rests. Measured from where the load
+    rests, also when it is on the hook"""
     bl_idname = "fresing.lifting_hook_above"
     bl_label = "Above the load"
     bl_options = {"REGISTER", "UNDO"}
@@ -703,11 +718,18 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
         return lifting.active_crane(context.scene) is not None and lifting.active_load(context.scene) is not None
 
     def execute(self, context):
-        p = lifting.above_load(context.scene, lifting.active_load(context.scene))
+        from . import lifting_rig
+        scene = context.scene
+        ld = lifting.active_load(scene)
+        p = lifting.above_load(scene, ld, rigging=True)
         if p is None:
+            lifting.say(scene, "The load has no parts.", "hook", warn=True)
             self.report({"WARNING"}, "The load has no parts")
             return {"CANCELLED"}
-        return _hook(self, context, tuple(p))
+        h, how = lifting_rig.rigging_height(scene, lifting.active_crane(scene), ld)
+        extra = (f"Rigging {h:.2f} m + clearance {ld.clearance:.2f} m over the load's top ({how})." if ld.points
+                 else f"Clearance {ld.clearance:.2f} m over the load's top – {how}.")
+        return _hook(self, context, tuple(p), "hook", extra)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -723,9 +745,10 @@ def _propose(op, context, point=None) -> set:
     try:
         pr = lifting_path.propose(scene, point=point)
     except lifting.LR.ReachError as exc:
-        lifting.plan(scene).message = str(exc)
+        lifting.say(scene, str(exc), "path", warn=True)
         op.report({"WARNING"}, str(exc))
         return {"CANCELLED"}
+    lifting.say(scene, lifting.plan(scene).message, "path", warn=not pr.ok)
     _redraw()
     if not pr.ok:
         op.report({"WARNING"}, pr.reason)
@@ -803,6 +826,15 @@ class FRESING_OT_lifting_path_propose(bpy.types.Operator):
             return False
         return True
 
+    def invoke(self, context, event):
+        from . import lifting_path
+        if lifting_path.result(context.scene) is None:     # task 0490 (0483 B7 row 3): a check is thrown away
+            return self.execute(context)
+        return context.window_manager.invoke_confirm(
+            self, event, title="Propose the steps again?",
+            message="The lift path's steps are replaced, and the results of Check along the path are thrown away.",
+            confirm_text="Propose again", icon="WARNING")
+
     def execute(self, context):
         return _propose(self, context)
 
@@ -859,6 +891,7 @@ class FRESING_OT_lifting_path_check(bpy.types.Operator):
         try:
             lifting_path.check(context.scene)
         except (ValueError, lifting.LR.ReachError) as exc:
+            lifting.say(context.scene, str(exc), "path", warn=True)
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
         _redraw()
@@ -901,12 +934,13 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
         try:
             got = lifting_plan.write_pdf(context.scene)            # task 0412: the PDF (was an HTML page)
         except (ValueError, OSError, lifting.LR.ReachError) as exc:
+            lifting.say(context.scene, str(exc), "plan", warn=True)
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
         path = got["path"]
         LAST["pdf"] = path
-        lifting.plan(context.scene).message = (f"Plan sheet: {got['pages']} pages ({got['steps']} "
-                                               f"step{'s' if got['steps'] != 1 else ''}) – {path}")
+        lifting.plan(context.scene).message = (f"Plan sheet: {got['pages']} pages ({lifting_plan.count_words(got)}) "
+                                               f"– {path}")
         if self.show and not bpy.app.background:
             files.open_path(path)
         self.report({"INFO"}, f"Plan sheet written: {os.path.basename(path)}")

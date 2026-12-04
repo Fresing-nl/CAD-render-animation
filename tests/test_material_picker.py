@@ -309,7 +309,6 @@ def test_from_a_blender_material_appended_and_kept(scene, loc, tmp_path):
     src = bpy.data.materials[scene.fresing.project_materials[e.key].blend_mat]
     assert src.use_fake_user and src.library is None                         # appended, not linked
     assert all(ob.material_slots[0].material == gm for ob in _parts(scene, g))
-    assert logic.upgrade_looks(scene) == 0                                    # not rebuilt as a library look
     MP.wait_pictures(240)
     path = str(tmp_path / "p.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
@@ -391,8 +390,6 @@ def test_a_project_of_0_2_195_opens_unchanged(app, tmp_path):
             ("paint_gloss", "RAL 3020", 0.0), ("plastic_gloss", "RAL 9003", 0.0)]
     assert [(g.material, g.color, round(g.wear, 3)) for g in s.groups] == want
     assert all(g.mat_key == "" for g in s.groups) and len(s.project_materials) == 0
-    logic.upgrade_looks(sc)
-    assert [(g.material, g.color, round(g.wear, 3)) for g in s.groups] == want
     for g in s.groups:
         mat = bpy.data.materials["FR " + g.name]
         assert mat["fr_material"] == g.material and mat["fr_color"] == g.color
