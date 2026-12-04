@@ -939,8 +939,8 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
             return {"CANCELLED"}
         path = got["path"]
         LAST["pdf"] = path
-        lifting.plan(context.scene).message = (f"Plan sheet: {got['pages']} pages ({got['steps']} "
-                                               f"step{'s' if got['steps'] != 1 else ''}) – {path}")
+        lifting.plan(context.scene).message = (f"Plan sheet: {got['pages']} pages ({lifting_plan.count_words(got)}) "
+                                               f"– {path}")
         if self.show and not bpy.app.background:
             files.open_path(path)
         self.report({"INFO"}, f"Plan sheet written: {os.path.basename(path)}")
