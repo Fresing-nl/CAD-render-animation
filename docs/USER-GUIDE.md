@@ -7017,6 +7017,10 @@ opens that group.
 
 <img class="panel" src="img/hub_card_ready.png" alt="The card The Learning hub is ready with Open it now and Later">
 
+(Made from **Help > Make the Learning hub…**, **Open it now** opens the tester's hub – with OK, Problem, Note… and Copy
+results. Made from the Fresing menu or the Learn window, it opens the learner's hub. While the backup question of a
+new start is on the screen, the card waits for it.)
+
 **Next** under a stop sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
 Picking a stop in the list only shows it; then press **Go**.
 
@@ -7038,6 +7042,11 @@ shows what this version can do.
    Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
 5. **Next** goes to the next stop.
+
+**Save a learning project as your own.** File > Save As… on a project of the hub proposes its title in
+**Documents** (not the hub's folder). Saved under a new name it is yours: its cameras and saved scenes carry that name
+instead of "Tour …", renders and pictures are named after it, and it no longer shows the Learning hub stops. The
+hub's own projects are not changed.
 
 Your marks and notes are kept in a file next to the tour ("Test tour 0.2.47 results.json"), for every
 project of the tour, also when you close the app.

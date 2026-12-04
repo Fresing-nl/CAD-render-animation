@@ -146,8 +146,12 @@ def progress_path(folder: str) -> str:
     return os.path.join(folder, "building.json")
 
 
+TAG_OWN = "fr_tour_own"            # task 0499: the project was saved under its owner's name; the hub's names are his now
+
+
 def is_tour(scene) -> bool:
-    return bool(scene is not None and scene.get(TAG))
+    """A Learning hub project (not one saved elsewhere under its own name: that is the user's)."""
+    return bool(scene is not None and scene.get(TAG) and not scene.get(TAG_OWN))
 
 
 def tour_of_file(scene=None) -> tuple[str, str]:
@@ -168,6 +172,60 @@ def tour_of_file(scene=None) -> tuple[str, str]:
             os.path.normpath(set_path(folder, version, set_id))):
         folder = default_folder()
     return folder, version
+
+
+def hub_file(scene=None) -> bool:
+    """True when the open file lies where the hub made it (such a project keeps the hub's names)."""
+    import bpy
+    scene = scene or bpy.context.scene
+    if scene is None or not scene.get(TAG) or not bpy.data.filepath:
+        return False
+    set_id = scene[TAG]
+    if set_id != HUB_SET and set_id not in SETS:
+        return False
+    version = str(scene.get(TAG_VERSION, ""))
+    here = os.path.dirname(bpy.data.filepath)
+    folder = here if set_id == HUB_SET else os.path.dirname(here)
+    return os.path.normcase(os.path.normpath(bpy.data.filepath)) == os.path.normcase(
+        os.path.normpath(set_path(folder, version, set_id)))
+
+
+def _renamed(name: str, stem: str) -> str:
+    rest = name[len("Tour"):].lstrip(" :\u2013-")
+    return f"{stem} \u2013 {rest}" if rest else stem
+
+
+def make_own(scene, stem: str) -> int:
+    """Task 0499 (B7 row 5): a learning project saved under a new name outside the hub is its owner's: the hub's
+    names (cameras and saved scenes "Tour ...") become the project's name, and it stops being a hub project
+    (no stops list, no results). Returns how many names changed. Never runs on open."""
+    import bpy
+    n = 0
+    stem = stem.strip() or "Project"
+    for ob in list(scene.objects):
+        if ob.get("fr_camera") and ob.name.split(" ")[0].rstrip(":") == "Tour":
+            new = _renamed(ob.name, stem)
+            if ob.data is not None and ob.data.name == ob.name:
+                ob.data.name = new
+            ob.name = new
+            n += 1
+    for shot in scene.fresing.shots:
+        if shot.name.split(" ")[0].rstrip(":") == "Tour":
+            shot.name = _renamed(shot.name, stem)         # its update moves the animations' start scene along
+            n += 1
+    scene[TAG_OWN] = stem
+    return n
+
+
+def save_as_defaults(scene) -> tuple[str, str]:
+    """(name, folder) a Save As of a hub project proposes: the project's title in Documents, never "Test tour 0.2.x
+    files" next to the hub (task 0499). ("", "") for any other project."""
+    import bpy
+    if not is_tour(scene) or not bpy.data.filepath:
+        return "", ""
+    set_id = scene[TAG]
+    title = SETS[set_id].title if set_id in SETS else "My project"
+    return title, documents_dir()
 
 
 # ---------------------------------------------------------------------------
@@ -3759,7 +3817,7 @@ def build_atc(b: Build):
     why = toolchange.fill_carousel(sc)
     _check(not why, why)
     _check(not toolchange.problems(sc), "; ".join(toolchange.problems(sc)))
-    _close_camera(b, Vector((1.25, 0.0, 0.45)), 0.9, "Tour carousel")
+    _close_camera(b, Vector((1.25, 0.0, 0.42)), 0.55, "Tour carousel")      # task 0499: the pockets fill the picture
     a.start_shot = _shot(b, "Tour: carousel").name
 
 
@@ -3783,7 +3841,20 @@ def _check_atc(scene):
     scene.frame_set(1)
     in_pocket = {o["fr_cnc_pocket"]: o for o in bpy.data.objects if "fr_cnc_pocket" in o}
     _check(sorted(in_pocket) == [1, 4], "the tools are not shown in their pockets on the first frame")
-    return "4 changes, every tool to its own pocket"
+    # task 0499 (B9 row 12): Go starts at the first change - the carousel has turned there and the tools stand in it
+    st = find("atc")
+    fr = frame_for(scene, st)
+    scene.frame_set(fr)
+    j = next(x for x in scene.fresing.joints if x.name == "Carousel")
+    from . import joints
+    start_v = joints.get_value(j)
+    scene.frame_set(1)
+    _check(abs(joints.get_value(j) - start_v) > 1e-4 or sch.changes[0].new_pocket == sch.changes[0].old_pocket,
+           "the carousel does not turn at the stop's frame (the first change)")
+    scene.frame_set(fr)
+    _check(any("fr_cnc_pocket" in o and not o.hide_render for o in bpy.data.objects),
+           "no tool stands in the carousel at the stop's frame")
+    return "4 changes, every tool to its own pocket; Go starts at the first one (frame %d)" % fr
 
 
 @tour_set("doublearm", "Double-arm tool changer", "test_atc.step", added="0.2.51", changed="0.2.303")
@@ -3870,6 +3941,19 @@ def build_toolpath(b: Build):
     machining.settings(sc).detail = "FAST"         # (the clash check of every tour animation reads it per moment)
     _close_camera(b, Vector((0.0, 0.0, 0.07)), 0.22, "Tour toolpath")
     a.start_shot = _shot(b, "Tour: toolpath").name
+
+
+def _toolpath_hide(scene):
+    """Task 0499 (B9 row 11): the green toolpath lines cover the finished part at the last frame - Go shows the part
+    (the card names the toggle that draws the lines)."""
+    _a, blk = _toolpath_step(scene)
+    if blk is not None and blk.gcode_path:
+        blk.gcode_path = False
+
+
+def _toolpath_step(scene):
+    from . import toolpath
+    return toolpath.step(scene)
 
 
 def _check_toolpath(scene):
@@ -3987,6 +4071,17 @@ def _hand_time(scene) -> float:
     _check(c is not None, "no hand at the manual tool changes")
     out_t, _in_t = toolchange.TC.hand_events(*c.hand)
     return out_t + 0.15
+
+
+def _atc_time(scene) -> float:
+    """Task 0499: a moment inside the first tool change of the tool-changer tour (seconds from the animation's start)."""
+    a = scene.fresing.animations.get("Tool changer")
+    c = next((x for x in _changes(scene, a).changes if x.length > 0), None)
+    _check(c is not None, "no tool change in the tool changer's program")
+    return c.start + 0.4 * c.length        # the spindle is at the carousel, the old tool on its way to its pocket
+
+
+OWN_TIME = {"hand": _hand_time, "atc": _atc_time}
 
 
 def _check_tools(scene):
@@ -4355,10 +4450,33 @@ def build_liquid_lab(b: Build):
     sc.frame_set(sc.frame_start)
 
 
+#: task 0499 (B9 row 20): the cards named a "note" the side panel never showed. The number is worked out when the
+#: set is made and is in the tester's results; these projects are stand-alone rigs without panels of their own.
+_LAB_NUMBER = "the number is in the tester's results (Copy results)."
+_LAB_WHERE = ("In the 3D view: a stand-alone liquid rig, so the side panel has no controls for it "
+              "(the real settings: 4 Motion > CNC machine > Coolant)")
+
+
+def _lab_only(cid: str) -> None:
+    """Task 0499 (B9 row 22): only this check's rig is shown - the others stood at the edge of the picture (a grey
+    block from the stop before). Go on another stop of the lab shows its rig again."""
+    import bpy
+    mine = (f"FR liquid lab rig {cid} ", f"FR liquid lab {cid} ")
+    for ob in bpy.data.objects:
+        role = ob.get("fr_liquid_lab")
+        if role in ("rig", "sheet"):
+            off = not ob.name.startswith(mine)
+            if ob.hide_viewport != off:
+                ob.hide_viewport = off
+            if ob.hide_render != off:
+                ob.hide_render = off
+
+
 def _lab_setup(cid: str):
     def setup(scene):
         """The time line as long as this check (it plays it from the start, again and again)."""
         from . import liquid_lab
+        _lab_only(cid)
         row = liquid_lab.case_row(scene, cid)
         if row:
             scene.frame_end = int(liquid_lab.data(scene).get("start", scene.frame_start)) + int(row["frames"])
@@ -6278,9 +6396,10 @@ stop("marks", MACH, "marks", "Tool marks on cut faces",
      at=1.0,
      check=_check_marks)
 stop("atc", MACH, "atc", "Tool changer: 8-pocket carousel",
-     "The tools stand in their pockets from the first frame; at each change the carousel turns the shortest way, "
-     "the right pocket comes to the spindle and the old tool goes back to its own pocket.",
-     where="4 Motion > CNC machine > Tool changes (Tool changer)", animation="Tool changer", play=True,
+     "Go shows the first tool change, under way (the tools are small on a big machine: look at the carousel at the right). "
+     "At each change the carousel turns the shortest way, the right pocket comes to the spindle and the old tool "
+     "goes back to its own pocket. The tools stand in their pockets from the first frame of the animation.",
+     where="4 Motion > CNC machine > Tool changes (Tool changer)", animation="Tool changer", at=-1.0, play=True,
      check=_check_atc, auto="clip", since="0.2.47", changed="0.2.215")
 stop("doublearm", MACH, "doublearm", "Double-arm tool change",
      "Three BT40 tools: at each Tn the 24-pot side magazine turns the next tool's pot to the arm and tips it down; "
@@ -6292,7 +6411,8 @@ stop("doublearm", MACH, "doublearm", "Double-arm tool change",
 stop("rotary4", MACH, "rotary4", "4th axis: the bar turns",
      "A rotary table turns a round bar while the tool cuts a slot wrapped once round it, then mills a flat on top, "
      "turns the bar half round and mills the same flat underneath. The orange toolpath lies on the bar and turns "
-     "with it.", where="4 Motion > CNC machine > Rotary axes (4th / 5th axis)", animation="4th axis", play=True,
+     "with it (the colours show with Live preview on, at the top of the left panel; the Solid view draws the lines "
+     "thin and black).", where="4 Motion > CNC machine > Rotary axes (4th / 5th axis)", animation="4th axis", play=True,
      since="0.2.52", changed="0.2.207", check=_check_rotary4, auto="clip")
 stop("rotary5", MACH, "rotary5", "5th axis: tilt and turn (TCP)",
      "The trunnion tilts the block 30° and the tool mills a pocket on its side, the table turns half round for the "
@@ -6302,9 +6422,11 @@ stop("rotary5", MACH, "rotary5", "5th axis: tilt and turn (TCP)",
 stop("toolpath", MACH, "toolpath", "Make a toolpath: rough + finish",
      "The app made the program itself: the flat end mill T1 roughs the block level by level (zigzag, then once round "
      "the walls, ramping in), the ball end mill T2 finishes in lines across. The block turns into the part with its "
-     "pocket, rounded boss and dome; the stock under the overhanging cap and in the hole stays.",
+     "pocket, rounded boss and dome; the stock under the overhanging cap and in the hole stays. Go hides the "
+     "program's lines so you can judge the part; Show toolpath in the Run G-code step (6 Animation) draws them on "
+     "the part again.",
      where="4 Motion > Milling > Make a toolpath", animation="Toolpath", at=0.75, play=True, since="0.2.55",
-     changed="0.2.205",
+     changed="0.2.205", setup=_toolpath_hide,
      check=_check_toolpath, auto="clip")
 stop("chips", MACH, "mill", "Chips fly",
      "While the bit cuts the slot, aluminium-coloured chips fly out and land on the table, the clamps and the block.",
@@ -6345,32 +6467,32 @@ stop("liquid", MACH, "liquid", "Coolant liquid on the machine",
      play=True, check=_check_liquid, auto="clip", since="0.2.263")
 stop("liquid_pocket", MACH, "liquid_lab", "Liquid: closed pocket",
      "A grey plate with a square pocket. Coolant pours into the pocket for 2 s (twice what it holds): it fills to the "
-     "brim, the rest runs over the plate's edges and drips off. Then the pocket stays full. The note gives the "
-     "volume held (within 2 % of the pocket's).", where="4 Motion > CNC machine > Coolant (Liquid on the machine)", play=True,
+     "brim, the rest runs over the plate's edges and drips off. Then the pocket stays full. The check measures the "
+     "volume held (within 2 % of the pocket's); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
      setup=_lab_setup("pocket"), check=_lab_check("pocket"), auto="still", since="0.2.276")
 stop("liquid_slot", MACH, "liquid_lab", "Liquid: open slot drains",
      "A grey plate with a slot open at its right end. Coolant pours into the slot for 2 s and fills it; it runs out "
      "of the open end and drips off. When the pour stops the slot drains: half is gone within a second, only a thin "
-     "film is left (under 15 %).", where="4 Motion > CNC machine > Coolant (Liquid on the machine)", play=True,
+     "film is left (under 15 %).", where=_LAB_WHERE, play=True,
      setup=_lab_setup("slot"), check=_lab_check("slot"), auto="still", since="0.2.276")
 stop("liquid_tilt", MACH, "liquid_lab", "Liquid: tilted plate spills",
      "A grey plate with a square pocket half full of coolant tilts slowly from level to 30°. The liquid leans to the "
      "low side; at about 14° it reaches the rim and spills over it; at 30° what is left lies in the pocket's low "
-     "corner. The note gives the angle it spilled at (14.0° ± 1.5°).", where="4 Motion > CNC machine > Coolant (Liquid on the machine)", play=True,
+     "corner. The check measures the angle it spilled at (14.0° ± 1.5°); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
      setup=_lab_setup("tilt"), check=_lab_check("tilt"), auto="still", since="0.2.276")
 stop("liquid_tray", MACH, "liquid_lab", "Liquid: tray runs to its drain",
      "A grey tray with low walls falls gently to a dark drain hole at its left end. Coolant pours onto its far end "
      "for 10 s: it spreads, runs down the slope to the drain and goes down it. Within 30 s after the pour stops the "
-     "tray is empty but for a wet film.", where="4 Motion > CNC machine > Coolant (Liquid on the machine)", play=True,
+     "tray is empty but for a wet film.", where=_LAB_WHERE, play=True,
      setup=_lab_setup("tray"), check=_lab_check("tray"), auto="still", since="0.2.276")
 stop("liquid_slosh", MACH, "liquid_lab", "Liquid: box stopped sloshes",
      "A grey box with 10 mm of coolant slides to the right and stops hard after half a second. The liquid runs on, "
-     "piles up at the right wall and sloshes back and forth, a wave about every 1.3 s, and settles. The note gives "
-     "the period (within 0.1 s of 2L / sqrt(g h)).", where="4 Motion > CNC machine > Coolant (Liquid on the machine)", play=True,
+     "piles up at the right wall and sloshes back and forth, a wave about every 1.3 s, and settles. The check gives "
+     "the period (within 0.1 s of 2L / sqrt(g h)); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
      setup=_lab_setup("slosh"), check=_lab_check("slosh"), auto="still", since="0.2.276")
 stop("liquid_wall", MACH, "liquid_lab", "Liquid: no leak through a wall",
      "A grey tank with a thin wall across its middle rocks back and forth. The coolant on the left runs up against "
-     "the wall and back, but not a drop gets through to the right side (0.000 cm³).", where="4 Motion > CNC machine > Coolant (Liquid on the machine)", play=True,
+     "the wall and back, but not a drop gets through to the right side (0.000 cm³ in the check); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
      setup=_lab_setup("wall"), check=_lab_check("wall"), auto="still", since="0.2.276")
 
 
@@ -6403,7 +6525,8 @@ stop("setup", MACH, "gantry", "Set-up window: step by step",
      "Press Set-up window… (under the section tabs at the top of the Fresing panel, or in 4 Motion > CNC machine): a "
      "small window of "
      "its own opens with 'Set up a CNC mill', step 1 of 5 – the axes X, Y and Z, already picked on this machine (a "
-     "green tick). Next goes through the spindle, the tool and the workpiece, the work zero and the G-code program; "
+     "green tick). Next goes through the spindle (this test gantry has none, so that step is empty), the tool and "
+     "the workpiece (picked), the work zero and the G-code program; "
      "the buttons are the same as in the side panel. Drag the window anywhere, also onto a second screen, and click "
      "parts in the main window while it is open. The drop-down at its top switches to 'Set up a mechanism'.",
      where="Set-up window… under the section tabs; 4 Motion > CNC machine; 4 Motion > Mechanisms", since="0.2.152",
@@ -6677,7 +6800,8 @@ def _check_toolbox(scene):
 
 stop("house", OUT, "house", "House from House Planner",
      "The made-up example house from House Planner (three storeys, a gable roof, a terrace and a planted garden) on a "
-     "summer evening: a low sun, long warm shadows across the plot. 5 Scene & Render > House from House Planner lists the seasons "
+     "summer evening: a low sun, long warm shadows across the plot (switch Live preview on, at the top of the left "
+     "panel: the Solid view stays grey and the eye buttons of 5 Scene & Render show nothing in it). 5 Scene & Render > House from House Planner lists the seasons "
      "and moments (Preview shows each one). The tour does not bake this house: that takes minutes.",
      where="File > Import House Planner scene (Full access: File > Import > …); 5 Scene & Render > House from House Planner", since="0.2.92",
      check=_check_house, changed="0.2.308")
@@ -7442,10 +7566,10 @@ def build_main(folder: str = "", only: tuple = ()) -> int:
 
 def frame_for(scene, st: Stop) -> int:
     """The frame a stop shows: ``at`` along the animation (negative: the stop's own time, see _hand_time)."""
-    if st.at < 0 and st.id == "hand":
+    if st.at < 0 and st.id in OWN_TIME:
         a = scene.fresing.animations.get(st.animation)
         fps = int(a.fps) if a else 25
-        return int(1 + _hand_time(scene) * fps)
+        return int(1 + OWN_TIME[st.id](scene) * fps)
     return int(round(scene.frame_start + (scene.frame_end - scene.frame_start) * max(0.0, min(1.0, st.at))))
 
 
