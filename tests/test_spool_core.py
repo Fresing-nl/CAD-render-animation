@@ -173,11 +173,17 @@ def test_lebus_layers(ride, lebus_path, lebus_flat):
     par = p.kind == S.PARALLEL
     cross = p.kind == S.CROSSOVER
     assert np.all(p.a0[par] == p.a1[par])                       # parallel: a stays
-    full = cross & np.isclose(np.abs(p.phi1 - p.phi0), s.crossover)
-    # a full crossover moves a by half a pitch, a partial one by its share of it
-    assert np.allclose(np.abs(p.a1[full] - p.a0[full]), s.pitch / 2, atol=1e-12)
     share = np.abs(p.phi1[cross] - p.phi0[cross]) / s.crossover
-    assert np.allclose(np.abs(p.a1[cross] - p.a0[cross]), share * s.pitch / 2, atol=1e-12)
+    if ride:
+        # task 0489 (0486 F2): a zone's move starts and ends evenly (over S.BLEND of the zone at each end), so a piece
+        # moves a by at most the zone's middle rate, never against the zone's way (the sums: below)
+        rate = s.pitch / 2 / (1.0 - S.BLEND)
+        assert np.all(np.abs(p.a1[cross] - p.a0[cross]) <= share * rate + 1e-12)
+    else:
+        full = cross & np.isclose(np.abs(p.phi1 - p.phi0), s.crossover)
+        # a full crossover moves a by half a pitch, a partial one by its share of it
+        assert np.allclose(np.abs(p.a1[full] - p.a0[full]), s.pitch / 2, atol=1e-12)
+        assert np.allclose(np.abs(p.a1[cross] - p.a0[cross]), share * s.pitch / 2, atol=1e-12)
     # crossovers lie in the two zones fixed on the drum, half a turn apart, at every layer
     mid = 0.5 * (p.phi0[cross] + p.phi1[cross])
     x = (mid - s.crossover_at) % math.pi
@@ -371,9 +377,15 @@ def test_carousel_layers(carousel_path):
         else:
             assert rs.max() <= hi + 1e-12 and rs.min() >= lo - 1e-12
             assert p.r1[sel][-1] == pytest.approx(lo if k % 2 else hi)
-    # Archimedean: the radius changes by d per turn
+    # Archimedean: the radius changes by d per turn (task 0489, 0486 F9: the climbs leave the wall as they rise –
+    # slower at first, faster at the end – and end where the spiral would be)
     dr = (p.r1 - p.r0) / (p.phi1 - p.phi0)
-    assert np.allclose(np.abs(dr), s.d / (2 * math.pi), rtol=1e-9)
+    assert np.allclose(np.abs(dr[flat]), s.d / (2 * math.pi), rtol=1e-9)
+    climb = p.kind == S.CLIMB
+    assert np.all(np.abs(dr[climb]) <= 2 * s.d / (2 * math.pi) + 1e-12)
+    for k in range(1, 4):
+        c = np.flatnonzero(climb & (p.layer == k - 1))
+        assert abs(p.r1[c[-1]] - p.r0[c[0]]) == pytest.approx(s.d * s.climb / (2 * math.pi), rel=1e-9)
     # pieces small enough
     turn = np.abs(p.phi1 - p.phi0)
     assert np.all(turn <= S.SPIRAL_MAX + 1e-12)
@@ -468,7 +480,8 @@ def test_polyline_whole_and_tiny_ranges(drum_path):
     edge = drum_path.L1[2]
     pts, L = S.polyline(drum_path, edge - 3.0, edge + 1e-7, 0.001)
     chord = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-    assert np.max(np.abs(chord / np.diff(L) - 1.0)) < 1e-9
+    # (task 0489: the last chords are 5e-8 m long, and L near 18 m is only good to ~4e-15 m: allow that rounding)
+    assert np.max(np.abs(chord - np.diff(L)) - 1e-9 * np.diff(L)) < 1e-14
     pts, L = S.polyline(drum_path, 5.0, 5.0, 0.001)
     assert len(L) == 2 and np.allclose(pts[0], pts[1])
 
