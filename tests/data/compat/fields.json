@@ -898,7 +898,8 @@
    "items": {
     "presentation": 0,
     "social": 2,
-    "square": 1
+    "square": 1,
+    "upright": 3
    },
    "kind": "choice",
    "type": "ENUM"
@@ -914,6 +915,24 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimation.piece_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimation.piece_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRAnimation.piece_to": {
+   "default": 5.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimation.quality": {
    "default": "preview",
@@ -6569,6 +6588,18 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRQueueJob.piece_first": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRQueueJob.piece_last": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRQueueJob.progress": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -7214,6 +7245,12 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRSceneSettings.last_quick_look": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRSceneSettings.last_render": {
    "default": "",
    "file": "blender/props.py",
@@ -7431,6 +7468,7 @@
     "presentation": 0,
     "social": 5,
     "square": 4,
+    "upright": 13,
     "web_banner": 6,
     "widescreen": 1
    },
@@ -13564,7 +13602,8 @@
   },
   "fr_sea_more": {
    "files": [
-    "blender/ui_sea.py"
+    "blender/ui_sea.py",
+    "core/functions.py"
    ],
    "kind": "name"
   },
@@ -14255,7 +14294,8 @@
   },
   "fr_waves": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },

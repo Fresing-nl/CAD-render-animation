@@ -6917,6 +6917,49 @@ def queue_time_test(ctx):
     return job.message
 
 
+@line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.363", requires=("import.crane",),
+      what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
+           "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
+           "is 1080 × 1350")
+def video_quick_look(ctx):
+    import bpy
+
+    from ..blender import estimate, queue, quick_look
+    from ..core import estimate as E
+    from ..core import presets
+    size = presets.compute("upright", "hd")
+    _check((size.width, size.height) == (1080, 1350), f"4:5 upright is {size.width} × {size.height}")
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    j = _boom_joint(scene)
+    a = _short_animation(scene, "PC check piece", j.name, seconds=1.0, quality="draft")
+    a.video, a.fps = "MP4", "25"
+    a.piece_on = True
+    a.piece_from, a.piece_to = 0.4, 0.5
+    _check(queue.piece_of(a) == (11, 13), f"0.4 – 0.5 s is not frames 11 – 13: {queue.piece_of(a)}")
+    t0 = time.time()
+    secs = estimate.video_seconds(scene, a)
+    ctx.metric("measure", time.time() - t0, "s")
+    _check(secs is not None and secs > 0, "the time could not be measured")
+    t0 = time.time()
+    job = _queue_job(ctx, scene, "ANIMATION", animation=a.name, minutes=10)
+    took = time.time() - t0
+    ctx.metric("piece", took, "s")
+    _check(job.output.endswith("_0.4-0.5s.mp4"), f"the piece's file does not say which piece: {job.output}")
+    folder = job.output[:-len("_0.4-0.5s.mp4")]
+    frames = sorted(f for f in os.listdir(folder) if f.startswith("frame_") and f.endswith(".png"))
+    _check(len(frames) == 3, f"{len(frames)} frames rendered for a piece of 3")
+    words = f"piece {len(frames)} frames in {took:.0f} s (said: {E.words(secs)})"
+    if bpy.app.background or not bpy.context.window_manager.windows:
+        return words + "; Quick look skipped: no window in this run"
+    info = quick_look.make(bpy.context, a)
+    ctx.metric("quick look", info["seconds"], "s")
+    _check(os.path.getsize(info["path"]) > 1000, "Quick look wrote no video")
+    _check(info["frames"] == 3, f"Quick look recorded {info['frames']} frames, not the piece's 3")
+    return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
+
+
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
       what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
            "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")

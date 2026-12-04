@@ -106,14 +106,14 @@ TASK_WORKSPACES = {
         "scene.light", "scene.weather", "scene.props", "scene.camera", "scene.blur", "scene.still", "scene.shapes",
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
-        "animation.lead_motion_step",
+        "animation.lead_motion_step", "animation.quick_look", "animation.piece", "queue.time_first",   # task 0513
         "web.export", "web.surroundings", "web.light", "web.player", "web.view_names", "web.phone", "web.film",
     ),
     # import a STEP, sort + looks, surroundings, light, one picture or a turntable
     "quick": _COMMON + (
         "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.up_axis", "structure.tree",
         "looks.materials", "looks.picker", "looks.find", "looks.light_look", "scene.surroundings", "scene.light", "scene.camera",
-        "scene.blur", "scene.still", "scene.shapes", "scene.turntable",
+        "scene.blur", "scene.still", "scene.shapes", "scene.turntable", "queue.time_first",
     ),
     # motion and the video
     "animator": _COMMON + (
@@ -126,7 +126,7 @@ TASK_WORKSPACES = {
         "scene.light", "scene.save", "scene.weather", "scene.turntable",      # task 0333 (owner 25 Nov)
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later",
-        "animation.lead_motion_step",
+        "animation.lead_motion_step", "animation.quick_look", "animation.piece", "queue.time_first",   # task 0513
         # task 0391 (owner 29 Nov): the same tools as Video producer – weather presets and the change at the playhead,
         # the weather step, people, Save start scene, Render this view, shapes, every paint scheme
         "scene.weather_presets", "animation.weather_change", "animation.weather_step", "animation.people",
@@ -179,6 +179,7 @@ TASK_WORKSPACES = {
         "animation.lead_motion_step", "animation.weather_step", "animation.people",
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later", "queue.schemes",
+        "animation.quick_look", "animation.piece", "queue.time_first",                                # task 0513
         # task 0429 (owner 30 Nov, hunt 10 row 23): the Vessel at work step, the 3D page + Film, the weather extras
         "animation.vessel_step", "web.export", "web.film",
         "scene.night", "scene.lightning", "scene.sea_mist", "scene.hail", "scene.heat",
@@ -732,9 +733,9 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
    lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
-fn(id="scene.shapes", title="Upright 9:16 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
+fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
-   changed="0.2.330")                                  # task 0452: a new shape keeps the model in the picture
+   changed="0.2.363")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
    changed="0.2.330")                                  # task 0452: the box says the picture and weather Use sets
@@ -946,7 +947,16 @@ fn(id="queue.video", title="Render queue: a video", family="queue", panel="FRESI
    changed="0.2.322")                                  # task 0445: no second copy, can wait for a later start
 fn(id="queue.time_test", title="Time test", family="queue", panel="FRESING_PT_queue", button="fresing.queue_add",
    text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4",
-   changed="0.2.322")                                  # task 0445: a second click adds no copy
+   changed="0.2.363")                                  # task 0513: times only the piece From – to
+# task 0513 (user tests V1, V2, V3): a quick look of the motion, a piece of the film, the time before every Make
+fn(id="animation.quick_look", short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4 in seconds",
+   family="animation", panel="FRESING_PT_make_anim", button="fresing.make_quick_look", guide="quick-look",
+   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.363")
+fn(id="animation.piece", short="Only a piece", title="Only a piece of the film: From – to in seconds",
+   family="animation", panel="FRESING_PT_make_anim", prop="piece_on", guide="film-piece", tour=("quicklook",),
+   since="0.2.363")
+fn(id="queue.time_first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
+   family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.363")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
    changed="0.2.322")                                  # task 0445: Start now says the plan goes; a video can join it

@@ -75,7 +75,7 @@ OP_HELP = {
 }
 FIELD_ITEMS = [(k, v, FIELD_HELP.get(k, "")) for k, v in R.FIELDS.items()]
 OP_ITEMS = [(k, v, OP_HELP.get(k, "")) for k, v in R.OPS.items()]
-FORMAT_ITEMS = [(k, v["label"], "") for k, v in presets.FORMATS.items()]
+FORMAT_ITEMS = [(k, v["label"], "", presets.FORMAT_NUMBERS.index(k)) for k, v in presets.FORMATS.items()]
 RES_ITEMS = [(k, v["label"], "") for k, v in presets.RESOLUTIONS.items()]
 
 
@@ -1832,6 +1832,18 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                          "the propellers' speed and the size of the jets follow it")
 
 
+def _piece_switched(self, context):
+    """Task 0513: switched on, the piece takes the timeline's Start / End (inside the film)."""
+    if not self.piece_on or context is None or context.scene is None:
+        return
+    from ..core import estimate
+    from . import animation
+    scene = context.scene
+    fps = animation.fps_of(self)
+    a, b = estimate.timeline_piece(scene.frame_start, scene.frame_end, fps, animation.length_seconds(self))
+    self.piece_from, self.piece_to = a, b
+
+
 class FRAnimation(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", default="Animation", update=_renamer("animation"),
                          description="Name of the animation, shown in the queue and the video's file name. "
@@ -1858,10 +1870,13 @@ class FRAnimation(bpy.types.PropertyGroup):
                ("4k", "4K (3840 × 2160)", "Big screens and trade fairs; four times the work of HD")])
     out_format: EnumProperty(
         name="Shape", default="presentation",
-        description="Shape of the video: 16:9 for screens, 1:1 for posts, 9:16 upright for phones",
-        items=[("presentation", "16:9", "Wide: screens, presentations, YouTube"),
-               ("square", "1:1", "Square: social media posts"),
-               ("social", "9:16 (phone, upright)", "Upright: phone stories and reels")])
+        description="Shape of the video: 16:9 for screens, 1:1 for posts, 4:5 upright for LinkedIn and Instagram, "
+                    "9:16 upright for phones",
+        items=[("presentation", "16:9", "Wide: screens, presentations, YouTube", 0),
+               ("square", "1:1", "Square: social media posts", 1),
+               ("upright", "4:5 (LinkedIn, Instagram)", "Upright 4:5: LinkedIn and Instagram posts (1080 × 1350 in "
+                                                        "HD)", 3),
+               ("social", "9:16 (phone, upright)", "Upright: phone stories and reels", 2)])
     video: EnumProperty(name="Save as", default="MP4",
                         description="MP4: a video file (the single frames are kept too). PNG frames only: numbered "
                                     "pictures, transparency kept",
@@ -1873,6 +1888,15 @@ class FRAnimation(bpy.types.PropertyGroup):
                           items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion"),
                                  ("draft", "Draft", "Cycles, low samples"), ("preview", "Preview", "Cycles"),
                                  ("final", "Final", "Cycles, clean"), ("best", "Best", "Cycles, very clean (slow)")])
+    # ---- a piece of the film (task 0513, user tests V2): Draft, Final, the Time test and Quick look render only it ----
+    piece_on: BoolProperty(name="Only a piece", default=False, update=_piece_switched,
+                           description="Renders only a piece of the film: From – to in seconds. Switched on, it takes "
+                                       "the timeline's Start and End. Render animation, the Time test and Quick look "
+                                       "then make only that piece; the file name says which piece")
+    piece_from: FloatProperty(name="From (s)", default=0.0, min=0.0, soft_max=600.0, precision=1, step=10,
+                              description="Where the piece starts, in seconds from the start of the film")
+    piece_to: FloatProperty(name="To (s)", default=5.0, min=0.0, soft_max=600.0, precision=1, step=10,
+                            description="Where the piece ends, in seconds from the start of the film")
 
     # ---- finishing (task 0018): logo, title card, end card, captions, shape ----
     fin_logo: EnumProperty(
@@ -1904,7 +1928,7 @@ class FRAnimation(bpy.types.PropertyGroup):
                                            "a caption")
     shape_fit: EnumProperty(
         name="Framing", default="EXTEND",
-        description="What happens to the framing when the video is square (1:1) or upright (9:16): Extend keeps "
+        description="What happens to the framing when the video is square (1:1) or upright (4:5, 9:16): Extend keeps "
                     "everything you see from side to side, Crop keeps what you see from top to bottom",
         items=[("EXTEND", "Extend", "Keeps the width of the 16:9 picture and shows more above and below"),
                ("CROP", "Crop", "Keeps the height of the 16:9 picture and cuts the sides")])
@@ -1948,6 +1972,9 @@ class FRQueueJob(bpy.types.PropertyGroup):
     output: StringProperty()
     watermark: BoolProperty(default=False)
     scheme: StringProperty()           # task 0074: the paint scheme this job renders in ("" = as the project is)
+    # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
+    piece_first: IntProperty(default=0, min=0)
+    piece_last: IntProperty(default=0, min=0)
 
 
 class FRReportLine(bpy.types.PropertyGroup):
@@ -5434,6 +5461,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     use_gpu: BoolProperty(name="Use graphics card", default=True,
                           description="Render on the graphics card (much faster). Off: on the processor")
     last_render: StringProperty(name="Last render", description="The image saved by the last Render image")
+    last_quick_look: StringProperty(name="Last quick look",              # task 0513: Open beside Quick look
+                                    description="The video saved by the last Quick look")
 
     # ---- motion ----
     joints: CollectionProperty(type=FRJoint)

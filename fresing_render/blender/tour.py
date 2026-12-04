@@ -605,7 +605,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.349")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.363")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1056,6 +1056,50 @@ def _check_schemes(scene):
             s.queue.remove(i)
     _check([(g.name, g.color, g.material) for g in s.groups] == looks, "queueing changed the project's colours")
     return f"{len(names)} videos: " + ", ".join(names)
+
+
+def _quick_look_piece(scene):
+    """The quick-look stop's Go (task 0513): only the piece 0.1 – 0.3 s of the queue's video."""
+    a = scene.fresing.animations.get("Queue video")
+    if a is not None:
+        a.piece_on = True
+        a.piece_from, a.piece_to = 0.1, 0.3
+
+
+def _check_quick_look(scene):
+    """Task 0513: the piece From – to in frames and words, its time first, the 4:5 size, and – with the app's window –
+    the quick look itself: an MP4 of exactly the piece's frames, in seconds."""
+    import time
+
+    import bpy
+
+    from ..core import estimate as E
+    from ..core import presets
+    from . import animation, quick_look, queue
+    a = scene.fresing.animations.get("Queue video")
+    _check(a is not None, "the animation 'Queue video' is missing")
+    if not a.piece_on:
+        _quick_look_piece(scene)
+    first, last = queue.piece_of(a)
+    frames = animation.frame_of(a, animation.length_seconds(a))
+    _check(first > 1 and last < frames and last >= first, f"the piece is frames {first} – {last} of {frames}")
+    words = E.piece_words(a.piece_from, a.piece_to, int(a.fps), frames)
+    _check(words.startswith("Renders 0.1 – 0.3 s"), f"the piece says {words!r}")
+    size = presets.compute("upright", "hd")
+    _check((size.width, size.height) == (1080, 1350), f"Upright 4:5 is {size.width} x {size.height}")
+    note = f"{words}; 4:5 = 1080 x 1350"
+    if bpy.app.background:
+        return note + "; quick look: no window in this run"
+    t0 = time.time()
+    out = quick_look.make(bpy.context, a)
+    took = time.time() - t0
+    clip = bpy.data.movieclips.load(out["path"])
+    try:
+        n = clip.frame_duration
+    finally:
+        bpy.data.movieclips.remove(clip)
+    _check(n == last - first + 1, f"the quick look has {n} frames, the piece {last - first + 1}")
+    return note + f"; quick look {n} frames in {took:.1f} s"
 
 
 def _check_shapes(scene):
@@ -6566,8 +6610,16 @@ stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "for a picture. Your own colours stay as they are.",
      where="7 Render queue > Every paint scheme", check=_check_schemes, since="0.2.60")
 stop("shapes", OUT, HUB_SET, "Upright 9:16 and square 1:1",
-     "The camera frame is upright (9:16, for phones). Switch Shape to 1:1 to see the square frame.",
-     where="5 Scene & Render > Image size & render (Shape)", check=_check_shapes, since="0.2.47")
+     "The camera frame is upright (9:16, for phones). Switch Shape to 1:1 to see the square frame; Format also has "
+     "Upright 4:5 (LinkedIn, Instagram), 1080 x 1350.",
+     where="5 Scene & Render > Image size & render (Shape)", check=_check_shapes, since="0.2.47", changed="0.2.363")
+stop("quicklook", OUT, HUB_SET, "Quick look and a piece of film",
+     "Make > Animation, the animation 'Queue video': 'Only a piece of the film' is on, From 0.1 s To 0.3 s, and the line "
+     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4 in seconds): an MP4 of only that piece, "
+     "drawn as the 3D view draws it, is in the Renders folder a few seconds later (Open beside the button plays it). "
+     "Render animation says 'about … on this PC' when it starts.",
+     where="Make > Animation", animation="Queue video", setup=_quick_look_piece, check=_check_quick_look,
+     since="0.2.363")
 
 
 def _check_web3d(scene):

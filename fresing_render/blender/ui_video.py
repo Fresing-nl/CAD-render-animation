@@ -173,4 +173,39 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
         layout.label(text=f"Video: {pl.total / fps:.1f} s ({plural(pl.total, 'frame')})", icon="TIME")
 
 
+def draw_piece(layout, context, a) -> None:
+    """Task 0513 (V2): Only a piece – From – to (s) and what it renders: "Renders 12.0 – 14.5 s (60 frames)"."""
+    from ..core import estimate
+    row = layout.row(align=True)
+    row.prop(a, "piece_on", text="Only a piece of the film")
+    if not a.piece_on:
+        return
+    row = layout.row(align=True)
+    row.prop(a, "piece_from", text="From (s)")
+    row.prop(a, "piece_to", text="To (s)")
+    fps = animation.fps_of(a)
+    frames = animation.frame_of(a, animation.length_seconds(a))
+    layout.label(text=estimate.piece_words(a.piece_from, a.piece_to, fps, frames), icon="SEQ_STRIP_DUPLICATE")
+
+
+def draw_quick_look(layout, context, a) -> None:
+    """Task 0513 (V1): Quick look and its note; Open once one was made."""
+    from . import quick_look
+    s = context.scene.fresing
+    row = layout.row(align=True)
+    row.scale_y = 1.2
+    row.operator("fresing.make_quick_look", text="Quick look (MP4 in seconds)", icon="PLAY").name = a.name
+    if s.last_quick_look:
+        row.operator("fresing.open_file", text="", icon="FILE_MOVIE").path = s.last_quick_look
+    hint(layout, context, quick_look.PANEL_NOTE)
+
+
+def draw_time(layout, context, a) -> None:
+    """Task 0513 (V3): the last time said for this video (one row that is always there: the panel stays still)."""
+    from . import estimate
+    words = estimate.last_words("VIDEO:" + a.name)
+    layout.label(text=("Last estimate: " + words) if words else "Render animation says its time first",
+                 icon="TIME")
+
+
 CLASSES = (FRESING_PT_brand, FRESING_PT_watermark, FRESING_PT_finishing)
