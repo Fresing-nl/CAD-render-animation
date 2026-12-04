@@ -313,6 +313,9 @@ For showing a finished project, or handing the PC to someone who should only loo
   and <kbd>Ctrl</kbd>+<kbd>Q</kbd> give the lock's message – the customer stays in this project. **Save** (also
   <kbd>Ctrl</kbd>+<kbd>S</kbd>) says "Saved – it opens in the Client view, with this pose": the project keeps the
   Client view and the pose the sliders left;
+- **Looks you try here are not saved** (5 Scene & Render > Light look says so): a light look, background or camera
+  you change in the Client view shows in the view only. A save writes the project's own look, and **Fresing > Unlock…**
+  puts it back on screen;
 - the left panel has no **Learning hub** and no lesson, and the Fresing and Help menus' Learning hub, Learn…, test
   tour and demo project are greyed: each would open another project in place of the customer's;
 - right-click on a row of the parts tree (2 Structure) offers **Zoom to**, **Hide**, **Show only** and **Show all** for

@@ -1649,6 +1649,14 @@ def panel_workspaces(ctx):
                "the Client view did not lock every part")
         _check(bpy.ops.fresing.group_add.poll() is False and bpy.ops.fresing.light_look.poll(),
                "the Client view does not refuse editing buttons (or refuses the light looks too)")
+        # task 0518: a look tried in the Client view is not saved, and Unlock puts the project's own one back
+        own_light = s.lighting
+        _check(lock.own_look(scene) is not None, "the Client view did not keep the project's own look")
+        bpy.ops.fresing.light_look(look="DARK" if own_light != "DARK" else "WHITE")
+        lock._before_save()
+        _check(s.lighting == own_light, "a save in the Client view would write the look tried there")
+        lock._after_save()
+        _check(s.lighting != own_light, "the look tried in the Client view was not put back after the save")
         # task 0227: Ctrl+Z never leaves the Client view, a part freed or selected while locked is taken back
         part = next((ob for ob in scene.objects if ob.type == "MESH"), None)
         workspaces._before_undo()                     # what an undo to before the pick leaves, as the handlers see it
@@ -1667,6 +1675,7 @@ def panel_workspaces(ctx):
             _check(part.hide_select and not bpy.context.selected_objects,
                    "a part made clickable and selected in the Client view was not taken back")
         workspaces.switch(scene, "Full access")
+        _check(s.lighting == own_light, "Unlock did not put the project's own look back")
         now = {ob.name: (ob.hide_select, tuple(ob.lock_location), tuple(ob.lock_rotation), tuple(ob.lock_scale))
                for ob in scene.objects}
         _check(not lock.ON[0] and lock.marked() == 0 and now == was,
