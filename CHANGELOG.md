@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.346 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
+
+- **A cable or camera that follows the ship no longer makes Build say you changed its keys.** When you switched
+  Vessel motion on, changed its Strength or the sea state, the app worked the keys out again for the new sea; the next
+  Build then took them for your own edit and said "Build replaced your own change to the keys of …". Now only keys you
+  really changed are named.
+
 ## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
 
 - **Opening a project does less:** five upgrades that only served projects made by early test versions no longer run
