@@ -71,6 +71,8 @@ KINDS = ("touches down", "lifts off its end", "piles up on the seabed", "is too 
 WET_200 = 38.0                  # kg/m in water of a 200 mm power cable (task 0173: study 0152's public cables are
 #                                 22–39 kg/m at Ø 200 – the heavy, lead-sheathed end; it was 51 = 0083's 500 N/m)
 ROUNDS = 64                     # bisection steps (2⁻⁶⁴ of the range in log: far below a micrometre)
+ARC_ROUNDS = 44                 # … with the arc onto the lay line (task 0491: dearer rounds; 2⁻⁴⁴ of a range of ln a below
+#                                 30 is 2e-12 of a – a nanometre on a = 1 km)
 FIX_ROUNDS = 60                 # rounds of the fixed point on the wrap
 FIX_TOL = 1e-12                 # rad
 BEND_MIN = 1e-4                 # rad: a smaller kink is left as it is (no free bend)
@@ -235,7 +237,25 @@ def _a_normal_1(lo: float, hi: float, h: float, xi_c: float, eta: float, L: floa
     return math.exp(0.5 * (lo + hi))
 
 
-def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
+def _a_onto_line_1(lo: float, hi: float, h: float, xi_c: float, eta: float, L: float, R: float) -> float:
+    """``_a_onto_line`` for one moment, on plain numbers (``_onto_line`` written out)."""
+    for _ in range(ARC_ROUNDS):
+        mid = 0.5 * (lo + hi)
+        a = math.exp(mid)
+        X = a * _acosh1p_1(h / max(a, 1e-300))
+        x_old = xi_c - math.sqrt(max(X * X - eta * eta, 0.0))
+        r = max(min(R, 0.5 * x_old), 0.0)
+        phi = 2.0 * math.atan(min(max(eta / max(X + math.sqrt(max(X * X + eta * (2.0 * r - eta), 0.0)), 1e-300),
+                                      0.0), 1.0))
+        x = xi_c - r * math.sin(phi) - X * math.cos(phi)
+        if x + r * phi + math.sqrt(h * h + 2.0 * a * h) > L:     # too long: a must grow
+            lo = mid
+        else:
+            hi = mid
+    return math.exp(0.5 * (lo + hi))
+
+
+def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None, turn_r=0.0) -> dict:
     """The cable from the hang-off points ``top`` (F, 3) down to its end lying on the seabed at ``start`` ((3,) or
     (F, 3); its z is not used), ``aft`` (3,) the flat direction the cable is laid in (from the vessel towards its
     end), ``bottom_z`` the height of the cable's middle lying on the seabed, ``length`` (F,) from T to S.
@@ -252,7 +272,16 @@ def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
     piled cable hung straight down and folded onto the seabed at a corner). 0: as before (a hang as tight as the
     lay-out allows). ``approach`` (rad, None: any): a cable lying (almost) on the seabed beside the lay line comes onto
     it at no more than this angle to it – its touch-down lies that far along the line at least (task 0408: a cable
-    brought onto the seabed beside the lay line went square across to it)."""
+    brought onto the seabed beside the lay line went square across to it).
+
+    ``turn_r`` (m, scalar): a hang-off beside the lay line – off it by eta – comes onto it **in an arc** of this radius
+    on the seabed (task 0491: before, the catenary's plane ran from T to a touch-down on the line and the cable turned
+    onto the line there at a corner – 30–115° where T was metres off the line, 90° where a sheave let go had come down
+    onto the seabed beside it). The touch-down then lies beside the line, the catenary's plane turned by φ from the
+    lay line, and the cable on the seabed turns by φ on the radius ``turn_r`` until it lies along the line at Q
+    (``turn_len`` = r φ of it; ``xi`` is then S … Q). φ comes in closed form from r (1 − cos φ) + X sin φ = eta
+    (X the catenary's span; t = tan(φ/2) solves (2r − eta) t² + 2 X t − eta = 0), at most a right angle; near S the
+    radius shrinks with the room there (none at S: the touch-down then lies on S as before). 0: as before, exactly."""
     top = np.asarray(top, dtype=float).reshape(-1, 3)
     F = len(top)
     S = np.broadcast_to(np.asarray(start, dtype=float), (F, 3)).copy()
@@ -279,23 +308,36 @@ def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
     # the shortest and longest the cable can be while it touches down between S and under T
     a_full = a_for_span(X0, h)                              # nothing laid: TDP at S
     s_full = suspended(a_full, h)
-    a_flat = a_for_span(np.maximum(eta, 1e-9), h)          # all laid: TDP under T (beside it by eta)
+    R = max(float(turn_r), 0.0)
+    # all laid: TDP under T (beside it by eta) – with an arc onto the line (task 0491): beside the line by at most the
+    # arc's sideways reach, where the cable comes square onto the line
+    X_flat = np.maximum(eta - R, 0.0) if R > 0.0 else eta
+    a_flat = a_for_span(np.maximum(X_flat, 1e-9), h)
     # task 0408: no tighter than a_min at the bottom (never wider than the nothing-laid catenary: a_full ≥ a_flat)
     a_low = np.minimum(np.maximum(a_flat, np.broadcast_to(np.asarray(a_min, dtype=float), (F,))), a_full)
     if approach is not None:
         lean = eta / max(math.sin(float(approach)), 1e-9)
         a_low = np.minimum(np.maximum(a_low, a_for_span(np.maximum(np.minimum(lean, X0), 1e-9), h)), a_full)
     raised = a_low > a_flat
-    X_low = np.where(raised, span(a_low, h), eta)
-    x_low = np.where(raised, np.clip(xi_c - np.sqrt(np.maximum(X_low * X_low - eta * eta, 0.0)), 0.0, None), xi_c)
-    most = x_low + np.where(raised, suspended(a_low, h), suspended(a_flat, h))
+    X_low = np.where(raised, span(a_low, h), X_flat)
+    if R > 0.0:
+        x_low, phi_low, R_low = _onto_line(X_low, xi_c, eta, R)
+        x_low = np.clip(x_low, 0.0, None)
+    else:
+        x_low = np.where(raised, np.clip(xi_c - np.sqrt(np.maximum(X_low * X_low - eta * eta, 0.0)), 0.0, None), xi_c)
+        phi_low, R_low = np.zeros(F), np.zeros(F)
+    most = x_low + R_low * phi_low + np.where(raised, suspended(a_low, h), suspended(a_flat, h))
     kind = np.full(F, NORMAL, dtype=np.int64)
     kind = np.where(L > most + 1e-9, PILED, kind)
     kind = np.where((L < s_full - 1e-9) & (xi > 1e-9), LIFTED, kind)
     kind = np.where(L <= line + 1e-9, STRETCHED, kind)
     # NORMAL: bisection on ln a between a_flat (all laid) and a_full (nothing laid); x + s falls as a grows
     lo, hi = np.log(np.minimum(a_low, a_full)), np.log(np.maximum(a_full, a_low))
-    if F <= SMALL:
+    if R > 0.0 and F <= SMALL:
+        a_n = np.array([_a_onto_line_1(*v, R) for v in zip(lo, hi, h, xi_c, eta, L)])
+    elif R > 0.0:
+        a_n = _a_onto_line(lo, hi, h, xi_c, eta, L, R)
+    elif F <= SMALL:
         a_n = np.array([_a_normal_1(*v) for v in zip(lo, hi, h, xi_c, eta, L)])
     else:
         for _ in range(ROUNDS):
@@ -308,13 +350,23 @@ def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
             hi = np.where(long_, hi, mid)
         a_n = np.exp(0.5 * (lo + hi))
     X_n = span(a_n, h)
-    x_n = np.clip(xi_c - np.sqrt(np.maximum(X_n * X_n - eta * eta, 0.0)), 0.0, None)
+    if R > 0.0:
+        x_n, phi_n, R_n = _onto_line(X_n, xi_c, eta, R)
+        x_n = np.clip(x_n, 0.0, None)
+    else:
+        x_n = np.clip(xi_c - np.sqrt(np.maximum(X_n * X_n - eta * eta, 0.0)), 0.0, None)
+        phi_n, R_n = np.zeros(F), np.zeros(F)
     s_n = suspended(a_n, h)
-    # the touch-down on the lay line, the flat way from it to T
-    tdp = S - x_n[:, None] * u
+    # the touch-down on the lay line (task 0491: beside it, at the arc's start), the flat way from it to T
+    n_lat = np.where(np.linalg.norm(lat_v, axis=1, keepdims=True) > 1e-12, _unit(lat_v),
+                     np.cross(np.array([0.0, 0.0, 1.0]), u))                # (from the line towards T)
+    def _tdp_of(x, phi, Rr):
+        return (S - (x + Rr * np.sin(phi))[:, None] * u + (Rr * (1.0 - np.cos(phi)))[:, None] * n_lat)
+    tdp = _tdp_of(x_n, phi_n, R_n)
     hdir = np.where(np.linalg.norm(_horiz(top - tdp), axis=1, keepdims=True) > 1e-12, _unit(_horiz(top - tdp)), -u)
     out = {"kind": kind, "h": h, "S": S, "T": top, "u": u, "L": L}
-    a_out, s_out, x_out, X_out = a_n.copy(), s_n.copy(), x_n.copy(), X_n.copy()
+    a_out, s_out, x_out, X_out = a_n.copy(), s_n.copy(), x_n + R_n * phi_n, X_n.copy()
+    phi_out, R_out = phi_n.copy(), R_n.copy()
     excess = np.zeros(F)
     # PILED: hangs (almost) straight down beside/under T – bent onto the seabed no tighter than a_min, leaning towards
     # S by as much (task 0408) –, the rest lies in a bight on the seabed
@@ -326,7 +378,8 @@ def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
         x_out[pile] = L[pile] - s_out[pile]                 # the length on the seabed
         X_out[pile] = X_low[pile]
         excess[pile] = L[pile] - most[pile]
-        tdp[pile] = S[pile] - x_low[pile, None] * u[pile]
+        phi_out[pile], R_out[pile] = phi_low[pile], R_low[pile]
+        tdp[pile] = _tdp_of(x_low, phi_low, R_low)[pile]
         xi_out[pile] = x_low[pile]
         fl = _horiz(top[pile] - tdp[pile])
         hdir[pile] = np.where(np.linalg.norm(fl, axis=1, keepdims=True) > 1e-12, _unit(fl), -u[pile])
@@ -337,11 +390,13 @@ def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
         a2, xv2 = two_point(X0[lift], h[lift], L[lift])
         a_out[lift], xv[lift] = a2, xv2
         s_out[lift], x_out[lift], X_out[lift] = L[lift], 0.0, X0[lift]
+        phi_out[lift], R_out[lift] = 0.0, 0.0
         tdp[lift] = S[lift]
     # STRETCHED: straight
     st = kind == STRETCHED
     if st.any():
         s_out[st], x_out[st], X_out[st] = L[st], 0.0, X0[st]
+        phi_out[st], R_out[st] = 0.0, 0.0
         excess[st] = L[st] - line[st]
         tdp[st] = S[st]
     flat_ts = _horiz(top - S)
@@ -358,8 +413,45 @@ def hang(top, start, aft, bottom_z, length, a_min=0.0, approach=None) -> dict:
     direction = -_unit(up)
     angle = np.arcsin(np.clip(-direction[:, 2], -1.0, 1.0))
     out.update(kind=kind, a=a_out, suspended=s_out, laid=x_out, tdp=tdp, layback=X_out, angle=angle,
-               direction=direction, excess=excess, xv=xv, hdir=hdir, X0=X0, xi=xi_out, line=line)
+               direction=direction, excess=excess, xv=xv, hdir=hdir, X0=X0, xi=xi_out, line=line,
+               turn_phi=phi_out, turn_R=R_out, turn_len=R_out * phi_out)
     return out
+
+
+def _onto_line(X, xi_c, eta, R: float):
+    """(x, φ, r) of a hang-off ``xi_c`` along and ``eta`` beside the lay line whose catenary reaches X flat (task 0491):
+    the cable on the seabed turns by φ on the radius r onto the line, which it reaches x from S. r is R, less near S
+    (at most half the length the cable would lie on the line if it came straight from the touch-down – none at S)."""
+    X, xi_c, eta = (np.asarray(v, dtype=float) for v in (X, xi_c, eta))
+    x_old = xi_c - np.sqrt(np.maximum(X * X - eta * eta, 0.0))
+    r = np.clip(np.minimum(R, 0.5 * x_old), 0.0, None)
+    disc = np.maximum(X * X + eta * (2.0 * r - eta), 0.0)
+    t = np.clip(eta / np.maximum(X + np.sqrt(disc), 1e-300), 0.0, 1.0)
+    phi = 2.0 * np.arctan(t)
+    return xi_c - r * np.sin(phi) - X * np.cos(phi), phi, r
+
+
+def _a_onto_line(lo, hi, h, xi_c, eta, L, R: float) -> np.ndarray:
+    """``hang``'s bisection on ln a with the arc onto the lay line (task 0491): x + r φ + s falls as a grows.
+    (``_onto_line`` written out with what does not change between rounds worked out once: half the cost per round)"""
+    h2, eta2, two_h = h * h, eta * eta, 2.0 * h
+    for _ in range(ARC_ROUNDS):
+        mid = 0.5 * (lo + hi)
+        a = np.exp(mid)
+        q = h / np.maximum(a, 1e-300)
+        X = a * np.log1p(q + np.sqrt(q * (q + 2.0)))
+        XX = X * X
+        x_old = xi_c - np.sqrt(np.maximum(XX - eta2, 0.0))
+        r = np.maximum(np.minimum(R, 0.5 * x_old), 0.0)
+        t = np.minimum(eta / np.maximum(X + np.sqrt(np.maximum(XX + eta * (2.0 * r) - eta2, 0.0)), 1e-300), 1.0)
+        # (φ = 2 atan t: sin φ = 2t / (1 + t²), cos φ = (1 − t²) / (1 + t²))
+        tt = t * t
+        den = 1.0 / (1.0 + tt)
+        x = xi_c - r * (2.0 * t * den) - X * ((1.0 - tt) * den)
+        long_ = x + r * (2.0 * np.arctan(t)) + np.sqrt(h2 + two_h * a) > L     # too long: a must grow
+        lo = np.where(long_, mid, lo)
+        hi = np.where(long_, hi, mid)
+    return np.exp(0.5 * (lo + hi))
 
 
 def points(res: dict, lam) -> np.ndarray:
@@ -380,7 +472,12 @@ def points(res: dict, lam) -> np.ndarray:
     hang_pts = tdp[:, None, :] + hdir[:, None, :] * xh[..., None] + z_up * zh[..., None]
     hang_pts[..., 2] = zb[:, None] + zh
     beyond = np.clip(lam - s[:, None], 0.0, None)
-    laid_pts = tdp[:, None, :] + u[:, None, :] * beyond[..., None]
+    # (task 0491: from the touch-down an arc onto the lay line first – none without ``turn_len``)
+    arc_len = np.asarray(res.get("turn_len", np.zeros(F)), dtype=float)
+    q_line = np.clip(beyond - arc_len[:, None], 0.0, None)        # along the line from where the arc ends (Q)
+    arc_pts, Q = _turn_points(res, np.minimum(beyond, arc_len[:, None]))
+    laid_pts = np.where((beyond <= arc_len[:, None])[..., None], arc_pts,
+                        Q[:, None, :] + u[:, None, :] * q_line[..., None])
     laid_pts[..., 2] = zb[:, None]
     normal = np.where((lam <= s[:, None])[..., None], hang_pts, laid_pts)
     out[:] = normal
@@ -389,11 +486,12 @@ def points(res: dict, lam) -> np.ndarray:
         # straight from S along the lay line, the extra length in one bight next to the TDP (task 0248); a bight that
         # lay there when the hang-off was let go stays where it lay further on
         b = bight(res)
-        q = np.clip(beyond[pile], 0.0, None)
+        q = q_line[pile]
         along, side = _laid_at(q, *(b[k][pile][:, None] for k in ("R", "theta", "length", "span", "f_R", "f_theta",
                                                                     "f_length", "f_span", "f_at")))
         n = b["side"][pile]
-        pts = tdp[pile][:, None, :] + u[pile][:, None, :] * along[..., None] + n[:, None, :] * side[..., None]
+        pts = Q[pile][:, None, :] + u[pile][:, None, :] * along[..., None] + n[:, None, :] * side[..., None]
+        pts = np.where((beyond[pile] <= arc_len[pile][:, None])[..., None], arc_pts[pile], pts)
         pts[..., 2] = zb[pile][:, None]
         hp = hang_pts[pile]
         out[pile] = np.where((lam[pile] <= s[pile][:, None])[..., None], hp, pts)
@@ -413,6 +511,28 @@ def points(res: dict, lam) -> np.ndarray:
         f = np.clip(lam[st] / np.maximum(res["L"][st][:, None], 1e-300), 0.0, 1.0)
         out[st] = T[st][:, None, :] + (S[st] - T[st])[:, None, :] * f[..., None]
     return out
+
+
+def _turn_points(res: dict, q):
+    """(points (F, k, 3), Q (F, 3)) of the arc onto the lay line (task 0491) at the arc lengths ``q`` (F, k) from the
+    touch-down, and where it ends on the line: it starts heading away from T (−``hdir``) and turns by ``turn_phi`` on
+    ``turn_R`` towards the lay direction ``u``. Without an arc every point is the touch-down (Q too)."""
+    tdp, u, hdir = res["tdp"], res["u"], res["hdir"]
+    F = len(tdp)
+    phi = np.asarray(res.get("turn_phi", np.zeros(F)), dtype=float)
+    R = np.asarray(res.get("turn_R", np.zeros(F)), dtype=float)
+    d0 = _unit(-_horiz(hdir), u)
+    sgn = np.sign((np.cross(d0, u) * np.array([0.0, 0.0, 1.0])).sum(1))[:, None]
+    toward = np.cross(np.array([0.0, 0.0, 1.0]), d0) * np.where(sgn == 0.0, 1.0, sgn)   # (to the arc's centre)
+    a = np.asarray(q, dtype=float) / np.maximum(R, 1e-300)[:, None]
+    pts = tdp[:, None, :] + R[:, None, None] * (np.sin(a)[..., None] * d0[:, None, :]
+                                                + (1.0 - np.cos(a))[..., None] * toward[:, None, :])
+    Q = tdp + R[:, None] * (np.sin(phi)[:, None] * d0 + (1.0 - np.cos(phi))[:, None] * toward)
+    none = R * phi <= 0.0
+    if none.any():
+        pts[none] = tdp[none][:, None, :]
+        Q[none] = tdp[none]
+    return pts, Q
 
 
 def _sinc(t):
@@ -481,8 +601,9 @@ def bight(res: dict) -> dict:
         v = np.asarray(res.get(key, np.full(F, default)), dtype=float)
         return np.broadcast_to(v, (F,))[pile]
 
-    xs = np.asarray(res["xi"], dtype=float)[pile]                          # S … TDP along the line
-    e = np.clip(np.asarray(res["laid"], dtype=float)[pile] - xs, 0.0, None)
+    xs = np.asarray(res["xi"], dtype=float)[pile]                          # S … TDP (… Q, task 0491) along the line
+    arc = np.asarray(res.get("turn_len", np.zeros(F)), dtype=float)[pile]  # (the arc onto the line: not extra)
+    e = np.clip(np.asarray(res["laid"], dtype=float)[pile] - arc - xs, 0.0, None)
     r_min = per("r_min", 0.0)
     r_min = np.where(np.isfinite(r_min), np.maximum(r_min, 0.0), 0.0)
     keep = per("keep", np.nan)
@@ -747,7 +868,7 @@ def _vec_rows(x, sel, F: int):
 
 
 def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0,
-                    frames=None, r_min=0.0, land=True) -> dict:
+                    frames=None, r_min=0.0, land=True, turn_r=0.0) -> dict:
     """``hang_off`` along an animation, each moment kept on the answer of the moment before (task 0160, bug hunt 0147
     row 21a). Where the wheel lies nearly flat (a sheave let go, settling onto the seabed) the wrap has two answers,
     and a moment worked out on its own now and then took the other one: the cable slid 0.8 m for one frame and back.
@@ -757,7 +878,8 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
     rk = {} if np.isscalar(r_min) and float(r_min) == 0.0 else {"r_min": r_min}
     if not (np.isscalar(land) and bool(land)):
         rk["land"] = land
-    res = hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, **rk)
+    tk = {"turn_r": float(turn_r)} if float(turn_r) > 0.0 else {}
+    res = hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, **rk, **tk)
     psi = res["psi"]
     F = len(psi)
     fr = np.arange(F) if frames is None else np.asarray(frames)
@@ -779,7 +901,7 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
         sel = np.arange(j, end)
         sub = hang_off(*(_rows(x, sel, F) for x in (centre, axis, radius, side, arrive, wrap_max)), start, aft,
                        bottom_z, _rows(length0, sel, F), psi0=np.full(len(sel), psi[j - 1]),
-                       **{k: _rows(v, sel, F) for k, v in rk.items()})
+                       **{k: _rows(v, sel, F) for k, v in rk.items()}, **tk)
         good = np.abs(sub["psi"] - psi[j - 1]) <= JUMP
         if good.any():
             for key, v in res.items():
@@ -787,8 +909,8 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
                     v[sel[good]] = sub[key][good]
         j = end
     wheel = (centre, axis, radius, side, arrive, wrap_max)
-    res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min, land)
-    return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min, land)
+    res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r)
+    return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r)
 
 
 SLIDE_FOLLOW = 4.0              # … plus this many times how far the wheel and the cable's length moved in that frame
@@ -813,7 +935,7 @@ def _moved(wheel, length0, F: int, length_share: float = 1.0) -> np.ndarray:
     return moved
 
 
-def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True) -> dict:
+def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True, turn_r=0.0) -> dict:
     """Task 0374 (0172's open point 1): the leave point slides round its wheel, at most ``SLIDE`` m between
     neighbouring frames, instead of jumping. A slack cable on a gutter tipping through flat has two places to lie (its
     answer folds: the one it lies at goes away and the next is at the other end), and the moment it went its leave
@@ -837,7 +959,7 @@ def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=
     if not len(sel):
         return res
     sub = hang_off(*(_rows(x, sel, F) for x in wheel), start, aft, bottom_z, _rows(length0, sel, F),
-                   psi_fixed=lim[sel], r_min=_rows(r_min, sel, F), land=_rows(land, sel, F))
+                   psi_fixed=lim[sel], r_min=_rows(r_min, sel, F), land=_rows(land, sel, F), turn_r=turn_r)
     for key, v in res.items():
         if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
             v[sel] = sub[key]
@@ -851,7 +973,7 @@ EASE_DRY_ROUNDS = 4             # bisection steps where keeping a blend out of t
 EASE_REFINE = 1                 # … and this many times again, finer, between the two around the answer
 
 
-def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True) -> dict:
+def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True, turn_r=0.0) -> dict:
     """Task 0408 (0374's open point 1): the catenary's start never jumps. Where the free bend switches on or off (the
     cable comes to touch the wheel, the leave point comes up through the seabed) or comes onto the seabed, the
     catenary's start jumped 3–7 m in one frame while the leave point only slid. Now, between neighbouring frames, a
@@ -984,7 +1106,7 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
     sel = np.array(eased)
     shape = tuple(np.array([drawn[j][i] for j in eased]) for i in range(4))
     sub = hang_off(*(_rows(x, sel, F) for x in wheel), start, aft, bottom_z, _rows(length0, sel, F),
-                   psi_fixed=cp[sel], r_min=_rows(r_min, sel, F), shape_fixed=shape)
+                   psi_fixed=cp[sel], r_min=_rows(r_min, sel, F), shape_fixed=shape, turn_r=turn_r)
     for key, v in res.items():
         if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
             v[sel] = sub[key]
@@ -992,7 +1114,7 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
 
 
 def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, psi0=None,
-             psi_fixed=None, r_min=0.0, shape_fixed=None, land=True) -> dict:
+             psi_fixed=None, r_min=0.0, shape_fixed=None, land=True, turn_r=0.0) -> dict:
     """Where the cable leaves its last wheel into the sea, and the catenary from there.
 
     ``length0`` (F,): the cable's length from the arrival point on the wheel to its end S (so from T(ψ) it is
@@ -1004,7 +1126,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     ``land`` (bool or (F,)): False where a bend that reaches the seabed is cut there as before 0.2.NEXT, not brought
     onto it (a wheel let go: it settles onto the seabed and the cable lies down from it, task 0248).
     ``shape_fixed`` (b1 (F, 3), θ2 (F,), θ3 (F,), r2 (F,)): the free bend's shape instead of the search (``_shape``) – task
-    0408's ease over time (``hang_off_steady``).
+    0408's ease over time (``hang_off_steady``). ``turn_r`` (m): the arc the cable on the seabed comes onto the lay line
+    in (``hang``; task 0491).
 
     Task 0408: the free bend also where the cable is "short" (from the wheel's tangent where it arrives) and where the
     leave point lies under the seabed level (it then goes no lower than it starts): before, it switched off there and
@@ -1031,11 +1154,11 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     def at(p, sel=None):
         if sel is None:
             T = centre + _rot(rho, k, p) * r[:, None]
-            res = hang(T, start, aft, bottom_z, L0 - r * p, r_min)
+            res = hang(T, start, aft, bottom_z, L0 - r * p, r_min, turn_r=turn_r)
             return T, res, _way_want(res, k, t0, wmax)
         T = centre[sel] + _rot(rho[sel], k[sel], p) * r[sel, None]
         res = hang(T, _vec_rows(start, sel, F), _vec_rows(aft, sel, F), bottom_z, L0[sel] - r[sel] * p,
-                   _rows(r_min, sel, F))
+                   _rows(r_min, sel, F), turn_r=turn_r)
         return T, res, _way_want(res, k[sel], t0[sel], wmax[sel])
 
     # (task 0374: each round works out only the moments still moving – the others are settled; before, every round
@@ -1081,13 +1204,18 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     # the bend never goes into the seabed – nor, from a leave point under its level (a wheel sunk into it), lower than
     # it starts (task 0408: before, no bend at all then, and one appeared with metres of jump as it came up)
     floor = np.minimum(float(bottom_z) + BED_GAP, T[:, 2])
+    # (task 0491: from a wheel let go the bend may come down to the seabed itself – the cable lies on it from there.
+    # Before, it stayed BED_GAP over it, so from a sheave that had come down within a few mm of the seabed it had no
+    # room and was cut: the cable left the sheave at a corner of up to 90°)
+    let_go = ~np.broadcast_to(np.asarray(land, dtype=bool), (F,))
+    floor = np.where(let_go, np.minimum(float(bottom_z), T[:, 2]) - BED_GAP, floor)
     m_T = m.copy()
     unsettled = np.zeros(F, dtype=bool)
     if shape_fixed is not None:                 # (task 0408: the bend eased over time – drawn as given)
         b1, th2, th3, rr2 = (np.asarray(x, dtype=float) for x in shape_fixed)
         top, pieces = _shape(T, tangent, r, b1, th2, th3, rr2)
         rest = L1 - r * (pieces["theta"] + pieces["theta3"]) - rr2 * pieces["theta2"]
-        res = hang(top, start, aft, _sunk(bottom_z, top), rest, r_min)
+        res = hang(top, start, aft, _sunk(bottom_z, top), rest, r_min, turn_r=turn_r)
         res.update(_pieces_out(pieces, tangent, r))
         res["psi"], res["T_wheel"], res["steep"], res["short"], res["tangent"] = psi, T, steep, short, tangent
         return res
@@ -1105,10 +1233,19 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
                 fa = floor[act]
                 top = Ta + ra[:, None] * (np.sin(th)[:, None] * ta + (1.0 - np.cos(th))[:, None] * ma)
                 sub = hang(top, _vec_rows(start, act, F), aft, bottom_z, (L1 - r * theta)[act],
-                           _rows(r_min, act, F))
+                           _rows(r_min, act, F), turn_r=turn_r)
                 want, m_E = _bend(ta, sub["direction"])
                 beta = np.clip(1.0 - (top[:, 2] - fa) / BED_BAND, 0.0, 1.0)[:, None]
                 m_new = (1.0 - beta) * m_E + beta * m_T[act]
+                # (task 0491: from a wheel let go the plane leans down only as far as the room under the wheel lets
+                # the whole bend turn – a sheave come down within cm of the seabed bends the cable along it; cut by
+                # the seabed instead it left the sheave at a corner of 20–50°)
+                lg = let_go[act]
+                if lg.any():
+                    dip = ra * (1.0 - np.cos(np.clip(want, 0.0, math.pi / 2)))
+                    lim = 0.95 * np.maximum(Ta[:, 2] - fa, 0.0) / np.maximum(dip, 1e-12)
+                    m_new[:, 2] = np.where(lg, np.maximum(m_new[:, 2], -lim * np.linalg.norm(m_new, axis=1)),
+                                           m_new[:, 2])
                 m_new = m_new - (m_new * ta).sum(1, keepdims=True) * ta
                 m_new = np.where(np.linalg.norm(m_new, axis=1, keepdims=True) > 1e-9, _unit(m_new), m_T[act])
                 new = _bend_fit(Ta, ta, m_new, ra, want, fa)
@@ -1124,7 +1261,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
                 if rnd == LAND_ROUNDS_NEAR and len(act):
                     # (near the seabed a bend that has not settled by now goes back and forth: it comes onto the
                     # seabed – ``_land`` – instead of 80 rounds of it)
-                    low = (top[~done][:, 2] - floor[act]) < LAND_NEAR
+                    # (task 0491: not a bend from a wheel let go – it never lands; it settles by going on)
+                    low = ((top[~done][:, 2] - floor[act]) < LAND_NEAR) & ~let_go[act]
                     unsettled[act[low]] = True
                     act = act[~low]
                 if not len(act):
@@ -1139,7 +1277,7 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     if off.any():                               # (slow to settle is fine; still off the catenary's direction is not)
         o = np.flatnonzero(off)
         d_end = np.cos(theta[o])[:, None] * tangent[o] + np.sin(theta[o])[:, None] * m[o]
-        sub = hang(top[o], _vec_rows(start, o, F), aft, bottom_z, (L1 - r * theta)[o], r_min[o])
+        sub = hang(top[o], _vec_rows(start, o, F), aft, bottom_z, (L1 - r * theta)[o], r_min[o], turn_r=turn_r)
         off[o] = (d_end * sub["direction"]).sum(1) < math.cos(LAND_OFF)
     # (not from a wheel let go – ``land`` False: it settles onto the seabed and the cable lies down from it as task
     # 0248 lays it)
@@ -1151,13 +1289,14 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
         c = np.flatnonzero(cut)
         th1, mm1, th2, mm2, rr2, th3, mm3, top_c, am, sub = _land(T[c], tangent[c], m[c], r[c], theta[c], floor[c],
                                                    _vec_rows(start, c, F), aft, bottom_z, L1[c], _rows(r_min, c, F),
-                                                   float(bottom_z) + BED_GAP)
+                                                   float(bottom_z) + BED_GAP, turn_r=turn_r)
         theta[c], m[c], theta2[c], m2[c], theta3[c], m3[c], top[c] = th1, mm1, th2, mm2, th3, mm3, top_c
         r2[c] = rr2
         # (the landed ones as _land worked them out – its last hang –, the others hang from where their bend ends)
         o = np.flatnonzero(~cut)
         rest = (L1 - r * (theta + theta3) - r2 * theta2)[o]
-        other = hang(top[o], _vec_rows(start, o, F), aft, _sunk(bottom_z, top[o]), rest, _rows(r_min, o, F))
+        other = hang(top[o], _vec_rows(start, o, F), aft, _sunk(bottom_z, top[o]), rest, _rows(r_min, o, F),
+                     turn_r=turn_r)
         res = {}
         for key, v in sub.items():
             v = np.asarray(v)
@@ -1169,7 +1308,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
             out[o] = np.asarray(other[key])
             res[key] = out
     else:
-        res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2, r_min)
+        res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2, r_min,
+                   turn_r=turn_r)
     res["psi"], res["T_wheel"] = psi, T
     res["steep"], res["short"] = steep, short
     res.update(_pieces_out({"theta": theta, "m": m, "theta2": theta2, "m2": m2, "r2": r2, "theta3": theta3, "m3": m3,
@@ -1351,7 +1491,7 @@ def _arc(p, t, m, r, phi):
     return p + r[:, None] * (s * t + (1.0 - c) * m), c * t + s * m
 
 
-def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=None):
+def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=None, turn_r=0.0):
     """Task 0408 (0172's open point 2): a free bend from T along t, turning towards m on the radius r, that reaches the
     seabed level ``floor`` after ``theta_cut`` still pointing down (before, it was cut there and the cable folded by
     up to 50–90°). It turns by θ1 ≤ theta_cut, then levels out in its vertical plane (θ2, the other way), reaching
@@ -1402,7 +1542,7 @@ def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=N
         end, head = _arc(p2[q], t2[q], side[q] * np.where(sg == 0.0, 1.0, sg), r[q], np.abs(phi))
         head = _unit(_horiz(head), h[q])
         sub = hang(end, _vec_rows(start, q, n), aft, _sunk(bottom_z, end),
-                   (L1 - r * th - r2 * a)[q] - r[q] * np.abs(phi), a_min[q], LAND_APPROACH)
+                   (L1 - r * th - r2 * a)[q] - r[q] * np.abs(phi), a_min[q], LAND_APPROACH, turn_r=turn_r)
         e = _horiz(sub["direction"])
         e = np.where(np.linalg.norm(e, axis=1, keepdims=True) > 1e-9, _unit(e), head)
         ang = np.arctan2((np.cross(head, e) * _Z).sum(1), (head * e).sum(1))

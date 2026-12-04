@@ -1,6 +1,6 @@
 # 0488 – Big models T2: a joint touches only its own chain
 
-**Who:** worker · **Status:** open – can start; **`build.py` and `logic.py` only after 0350b has merged** (update your
+**Who:** worker · **Status:** done (see report); **`build.py` and `logic.py` only after 0350b has merged** (update your
 branch to `main` first) · **Branch:** `task/0488-joint-own-chain`
 **Started by:** lead, 4 Dec 2026 03:0x (owner 3 Dec: "0345 first, then 0468 T2"; 0345 merged 0.2.341; 0468's ranked
 fixes 2 + 5, rows 5–7) · **Model:** Opus · effort High (stacks, couplings, mechanisms, vessel motion – as 0468 proposed)
@@ -99,14 +99,72 @@ T1's report (`tasks/0469-*.md`) for how it keyed its maps; 0345's report (the ba
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 4 Dec 2026. No subagents.
 
 **What changed:**
+- `joints.cad_pose(scene, objs=…)`: poses only the parent chains (parents + CAD parents) of the parts it is given.
+  It changes nothing and updates nothing; the joint is made from Blender's own evaluated places (`logic.world`). The
+  old whole-model way stays for the batch path (model update, kept joints, demo) and as the fallback when the chain is
+  not in its CAD pose: a joint on it not at 0 / following / keyed / driven, a free move, a cylinder or mechanism link,
+  a constraint below a model's top, keys or a built animation, an assembly-sequence preview, a cylinder in Drive mode
+  (`chain_reason`), or a chain Blender has not evaluated yet (`_evaluated`). `joints.CHAIN_STATS` keeps the last 20
+  decisions (chain size, fast or why not) for tests and the PC check.
+- Used in `create`, `set_axis`, `add_members`, `remove_members`, `swap`, `set_kind` (one undo step and the Client
+  view's refusal unchanged – the operators did not change).
+- Fix C: `ensure_bases` once per project (scene flag `fr_bases_ok`, recorded as derived in
+  `tests/data/compat/fields.json`). Done in `joints.create`, so `build.py` was not touched (0350b still had it).
+- Row 7 left (see open points).
+- New `tests/test_joint_own_chain.py` (12 tests: the same result fast vs forced old way). PC check Stress line
+  `stress.joint_chain` "Stress model: joint on a sub-assembly: create s". `tools/ui_test_app2.py`'s undo check also
+  asks that the joint took the chain path. CLAUDE.md section 8: one bullet.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a Python module unless said; 0465's ship made with
+`tasks/0465/ship_scene.py`, joint on the overboarding wheel as the owner did, then the five edits; Python time of the
+call):
 
-**Runs:**
+| Step | 25k ship (23,840 parts) before → after | 100k ship (98,933 parts) before → after |
+| --- | --- | --- |
+| create (the click: the spread) | 2.95 → 0.07 s | 11.6 → 0.25 s |
+| create (wheel) | 3.16 → 0.02–0.08 s | 11.1 → 0.15 s |
+| set_axis | 1.11 s → 1 ms | 3.9 s → 1 ms |
+| set_kind (and back) | 2.64 / 2.70 s → 1 ms | 14.0 / 11.7 s → 1 ms |
+| add_members | 2.64 s → < 1 ms | 11.8 s → < 1 ms |
+| remove_members | 3.81 s → 1 ms | 12.9 s → < 1 ms |
+| second joint stacked on the first | 5.17 → 0.03–0.06 s | 20.0 → 0.14 s |
+| swap | 2.92 s → 1 ms | 11.9 s → 1 ms |
+
+  Chains were 5–8 objects. The resulting joints (names, members, seats, frame places) are the same as on `main`.
+- **Real app** (the owner's way – click the wheel, Add rotate joint, hover the hub, click; `joint_click.py` of 0468,
+  real Blender under xvfb, this machine): click → window back **25k: 4.9 → 2.7 s** (Python 3.1 → 0.65 s),
+  **100k: 20.0 → 9.8 s** (Python 13.6 → 1.9 s; the joint there after 11.6 → 1.0 s). What is left is Blender's own
+  work (~2 s at 25k, ~8 s at 100k: the first draw after the change, selection) plus the side panel (0482) and the
+  first "what it moves" draw.
+- **Stress model** (11,228 parts, PC-check line, full size): create 0.029 s, the old way 1.23 s; the edits
+  0.07–0.33 ms, a second joint 11 ms; biggest chain 7.
+- Tests locally: `test_joint_own_chain.py`, toolchange, stacked joints, couplings, cylinders, linkages, vessel motion,
+  gcode (201 passed); earlier also motion fixes, tree cache, way covers, hide_viewport, cylinder parts, batch / drag /
+  table (270 passed); `test_compat_fields.py`.
+
+**Runs:** 3 on the branch + 1 on `main`. (1) Lane run red (47250515095): two tool-change tests, a pocket 1.04 µm off
+at 75 mm – places multiplied up the chain by hand differ from Blender's by float32 noise; fixed by reading Blender's
+own places. (2) `[full run]` green (47254586376; 245 min from start to end, mostly waiting for runners). (3) After the
+claim and the merge of `main` a full run, not a catch-up – `main` had brought core shared files (0350b, 0482) – green
+in 40 min (47311506379). Then `main` moved by task-list files only: merged once more, fast-forwarded (docs run +
+release on `main`). The claim was waited for ~3 h (0350b, 0493, 0494, 0495, 0304 ahead).
 
 **Open points / follow-up tasks:**
+- **Row 7 not done:** the part tree needs nothing from a joint (it follows CAD parents), but `handlers.py` drops it at
+  every transform update, so the next click builds it again: 0.07–0.08 s at 25k, 0.30–0.32 s at 100k. A small follow-up
+  in `handlers.py` (keep the tree when only joint empties moved, keyed on the tree's generation) – after 0350b.
+- **The other `cad_pose` callers still pose the whole model** ("callers follow-up" row proposed in TASKS.md):
+  cylinders (add / edit), linkages (build), place (move / turn a model), copy, lifting, and inside joints
+  `remove` and `set_base`. 0468's numbers for one whole CAD pose: ~3 s at 25k, ~12 s at 100k each; with `objs=` and
+  `chain_reason` they can take the same path.
+- `ensure_bases` is still called at every call by cylinders, copy and the model update (not at every joint any more).
+- A joint whose chain is not in its CAD pose (a joint on the chain not at 0, a free move, Drive mode) still takes the
+  old way – right, but slow on big models.
 
-**Owner's check:**
+**Owner's check:** on your PC open the 100k ship, click the overboarding wheel, Add rotate joint, hover the hub, click.
+Time from the click until the window answers again: was ~7 min before 0.2.324 (T1), ~10 s here before this task –
+expect about half of that on this machine's numbers (9.8 s here, of which ~8 s is Blender's own drawing); the joint
+itself appears about 1 s after the click.

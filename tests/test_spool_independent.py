@@ -183,7 +183,13 @@ def ref_carousel(d, r_a, r_b, a_bot, layers, start=1, hand=1, climb=math.pi / 2)
         c = 0.0 if k == 0 else min(climb, turn_all)
         r_c = r_from + out * d * c / (2 * math.pi)
         if c > 0:
-            ref.add(hand * c, a - d, a, r_from, r_c, k - 1, "CLIMB")
+            # task 0489 (0486 F9): the climb rises steeply first and leaves the wall as it rises, to keep clear of
+            # the turn below it – its points (turn, rise, how far off the wall) are the module's
+            # (S._carousel_climb), drawn straight between them; the lengths stay mine
+            t, rise, off = S._carousel_climb(c)
+            for j in range(len(rise) - 1):
+                ref.add(hand * (t[j + 1] - t[j]), a - d + d * rise[j], a - d + d * rise[j + 1],
+                        r_from + out * d * off[j], r_from + out * d * off[j + 1], k - 1, "CLIMB")
         ref.add(hand * (turn_all - c), a, a, r_c, r_from + out * (r_b - r_a), k, "FLAT")
     return ref.finish()
 
@@ -1099,7 +1105,10 @@ def test_lebus_on_the_test_drum(made):
             pay(sc, "Wire", float(p))
             vals.append(joints.get_value(lw))
         step = np.abs(np.diff(vals))
-        still = (step < 1e-6).mean()
+        # (task 0489, 0486 F2: a crossover's move starts and stops evenly; the drum's table keeps the leave point within
+        # blender/spool.THIN = 0.5 mm, and its thinning may leave out the key where a zone starts, so the level wind may
+        # creep by up to that over a parallel run – ~5 µm per 1 cm of payout here, a crossover moves ~1 mm per cm)
+        still = (step < 2e-5).mean()
         assert still == pytest.approx(1.0 - 35.0 / 180.0, abs=0.08), still
         loc = to_spool(sc, sp, leave_world(sc, "Wire"))
         layer_r = float(sp.r1) + int(sp.layer - 1) * d * COS30

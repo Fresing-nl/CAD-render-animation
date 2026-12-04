@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.351 – 4 Dec 2026 – Lifting: the hung load stays above the ground (task 0490)
+## 0.2.354 – 4 Dec 2026 – Lifting: the hung load stays above the ground (task 0490)
 
 - **Above the load** now leaves room for the slings: the hook goes to the load's top + the rigging height + the
   clearance, measured from where the load rests. **Hang on the hook** checks the ground and the surfaces under the
@@ -18,6 +18,38 @@ installer of that version was built from.
 - Clearer words: the SAMPLE line names its crane, "Chain 4-leg, X t per leg", Make a crane's name follows Start from,
   a new crane is reeved, the data box is "in the finished video", a hint when an estimate has contingency 1.00.
 - PC check: new line "Lifting sample: the hung load is above the ground".
+
+## 0.2.353 – 4 Dec 2026 – A let-go sea cable lies down in a smooth bight (task 0491)
+
+- **A cable into the sea lies down on the seabed in a smooth curve, not a fold.** Where the cable hangs from a wheel
+  beside the lay line, it now comes onto the seabed in a gentle arc of its smallest bend radius (10 × its Ø when none
+  is set) instead of meeting the line at a corner (up to 90° before).
+- **After a sheave is let go and settles** ("A cable on a moving part"): the cable round it lies down along the seabed
+  as the sheave comes down onto it – no hook, no sharp corner at the sheave, and the cable that piled up there now lies
+  in one smooth bight next to it, never tighter than the cable may bend.
+- Try it: Learn… → "A cable on a moving part" → play to the end.
+
+## 0.2.352 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
+
+- **"Pick in the view…" under Barrel and Rod.** Click the part you mean in the 3D view and you get that part, not its
+  whole sub-assembly. Esc, right-click or Enter ends it.
+- **The panel says why Add cylinder does not work yet.** A line under the button is always there: grey when a pick is
+  missing, red when the picks clash, and "Ready" when you can go on.
+- **Parts fixed to the barrel are offered.** After you pick the barrel, one button takes the small parts that sit on it
+  (rings, fittings) along, so nothing stays behind when it moves.
+
+## 0.2.351 – 4 Dec 2026 – Drum layers no longer sink in where they cross (task 0489)
+
+- **Drums and carousels:** every layer keeps a full rope diameter from the layer below, also where it crosses a wrap
+  at a slant – on a deep Lebus drum the outer layers sank up to 13 % of the rope into the layer below (20° crossover,
+  8 layers), now at most 0.05 % on every drum tried (spiral and Lebus, 1–8 layers, Ø 20–300 mm, crossover 20–40°).
+- **No kink at the crossovers:** a Lebus crossover now eases in and out; the corners at its start and end grew to
+  20–35° on the outer layers, now the rope bends at most about 2° over an eighth of its diameter.
+- **Carousels:** the climb to the next layer stays clear of the turn below it (it came to 0.89 of the rope's
+  diameter, now at least 0.996).
+- **Plain refusals:** a groove pitch smaller than the rope, wider than the drum between its flanges, or a first layer
+  nearer the axis than half the rope is refused with a line that says why.
+
 ## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
 
 - **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and

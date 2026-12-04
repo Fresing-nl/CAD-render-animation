@@ -515,7 +515,7 @@ fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",
    button="fresing.cylinder_add", guide="cylinders", tour=("cylinder",), pccheck=("joints.cylinder",),
    lesson="ws_builder:2", since="0.2.25",
-   manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.224")
+   manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.352")
 fn(id="machines.mechanism", title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
    pccheck=("joints.mechanism",), since="0.2.26")
@@ -587,7 +587,7 @@ fn(id="offshore.moving_cable", short="Moving cable", title="A cable on a moving 
    since="0.2.95")
 fn(id="offshore.settle", title="A let-go cable settles onto the seabed", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable",), pccheck=("motion.moving_cable",),
-   since="0.2.103", changed="0.2.190")
+   since="0.2.103", changed="0.2.353")
 fn(id="offshore.swivel", title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), since="0.2.103")
 fn(id="offshore.spool", short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",
@@ -753,7 +753,7 @@ fn(id="lifting.cog", short="CoG marker", title="Centre of gravity marker (comput
    pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
 fn(id="lifting.hook", short="Hook to here", title="Hook to here and the crane use at the hook", family="lifting",
    panel="FRESING_PT_lifting_hook", button="fresing.lifting_hook_here", guide="lifting-hook",
-   tour=("lifting_hook",), pccheck=("lifting.hook", "lifting.ground"), since="0.2.156", changed="0.2.351",
+   tour=("lifting_hook",), pccheck=("lifting.hook", "lifting.ground"), since="0.2.156", changed="0.2.354",
    workspaces=_LIFT)
 
 fn(id="lifting.rig", short="Lift points", title="Rigging: lift points, sling set, shackles, spreader", family="lifting",
@@ -762,7 +762,7 @@ fn(id="lifting.rig", short="Lift points", title="Rigging: lift points, sling set
 fn(id="lifting.hang", short="Hang on the hook", title="Hang the load on the hook: tilt, leg angles and forces, C2–C4",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_hang", guide="lifting-hang",
    tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground"), since="0.2.192",
-   changed="0.2.351", workspaces=_LIFT)
+   changed="0.2.354", workspaces=_LIFT)
 fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
@@ -770,7 +770,7 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="0.2.351", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.354", workspaces=_LIFT)
 fn(id="lifting.data_box", short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
