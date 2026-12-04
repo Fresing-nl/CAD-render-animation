@@ -230,17 +230,17 @@ def test_the_welcome_page_asks_the_text_size_on_a_wide_screen(addon, monkeypatch
     monkeypatch.setenv(view_start.ENV_WIDTH, "1920")
     rec = _Rec()
     first_setup.draw_welcome(rec, bpy.context, v)
-    assert not any(i == "fresing.text_size_set" for i, _t, _p in rec.seen["ops"])
+    assert not any(i == "fresing.text_size_pick" for i, _t, _p in rec.seen["ops"])
     monkeypatch.setenv(view_start.ENV_WIDTH, "2560")
     rec = _Rec()
     first_setup.draw_welcome(rec, bpy.context, v)
-    sizes = [(t, p.size) for i, t, p in rec.seen["ops"] if i == "fresing.text_size_set"]
+    sizes = [(t, p.size) for i, t, p in rec.seen["ops"] if i == "fresing.text_size_pick"]
     assert sizes == [("100 %", "100"), ("125 %", "125"), ("150 %", "150")]
     assert welcome.load()["view"]["text_size"]                  # asked: an update does not ask again
     was = bpy.context.preferences.view.ui_scale
     monkeypatch.setattr(first_setup, "save_prefs", lambda: True)
     try:
-        assert bpy.ops.fresing.text_size_set(size="125") == {"FINISHED"}
+        assert bpy.ops.fresing.text_size_pick(size="125") == {"FINISHED"}
         assert abs(bpy.context.preferences.view.ui_scale - 1.25) < 1e-4
         assert view_start.current_size() == "125"
     finally:
@@ -340,6 +340,6 @@ def test_show_the_whole_model_frames_the_model_not_the_surroundings(addon):
 
 def test_the_new_buttons_work_in_the_client_view():
     from fresing_render.blender import form_window, lock
-    for op in ("fresing.view_whole", "fresing.text_size", "fresing.text_size_set", "fresing.usage_tidy"):
+    for op in ("fresing.view_whole", "fresing.text_size", "fresing.text_size_pick", "fresing.usage_tidy"):
         assert lock.allowed(op), op
     assert "fresing.usage_tidy" in form_window.WINDOWS and "fresing.text_size" in form_window.WINDOWS

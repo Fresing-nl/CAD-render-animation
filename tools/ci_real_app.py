@@ -77,7 +77,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "sea": 34, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
-              "firstsetup": 58,
+              "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:

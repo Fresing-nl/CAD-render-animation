@@ -149,16 +149,16 @@ def draw_choice(layout, context) -> None:
     row.scale_y = 1.3
     now = current_size()
     for key, title, _d in SIZES:
-        row.operator("fresing.text_size_set", text=title, depress=key == now).size = key
+        row.operator("fresing.text_size_pick", text=title, depress=key == now).size = key
     ui.hint(layout, context, "The Fresing panel changes at once: look at it and pick what reads well. Change it later "
                              "in Blender's Preferences > Interface > Resolution Scale.")
 
 
-class FRESING_OT_text_size_set(bpy.types.Operator):
+class FRESING_OT_text_size_pick(bpy.types.Operator):
     """Sets the size of text and buttons everywhere in the app (Blender's Resolution Scale). The side panel changes
     at once, so you see how it reads"""
 
-    bl_idname = "fresing.text_size_set"
+    bl_idname = "fresing.text_size_pick"
     bl_label = "Text size"
     bl_options = {"INTERNAL"}
 
@@ -187,8 +187,8 @@ class FRESING_OT_text_size(bpy.types.Operator):
 
     def invoke(self, context, event):
         from . import form_window
-        return form_window.open(self, context, width=420, height=190, title="Text size on a big screen",
-                                confirm=None, icon="FONTPREFERENCES")
+        return form_window.open(self, context, width=420, height=250, title="Text size on a big screen",
+                                confirm=None, icon="FONT_DATA")
 
     def draw(self, context):
         from . import ui
@@ -200,4 +200,4 @@ class FRESING_OT_text_size(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_text_size_set, FRESING_OT_text_size)
+CLASSES = (FRESING_OT_text_size_pick, FRESING_OT_text_size)

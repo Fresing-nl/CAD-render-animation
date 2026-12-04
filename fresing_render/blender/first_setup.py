@@ -588,7 +588,7 @@ def draw_welcome(layout, context, v) -> None:
     from . import view_start
     if view_start.asked_in_setup():         # task 0519 (P4): a screen over 2000 px – the text size first
         ui.gap(layout)
-        layout.label(text="Text size on this big screen", icon="FONTPREFERENCES")
+        layout.label(text="Text size on this big screen", icon="FONT_DATA")
         view_start.draw_choice(layout, context)
     ui.gap(layout)
     layout.label(text="Language", icon="WORLD")

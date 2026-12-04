@@ -262,41 +262,7 @@ def s_page_only():
           bpy.context.preferences.inputs.use_zoom_to_mouse and state().get("view", {}).get("zoom"), state().get("view"))
     check("task 0519: on this screen (not over 2000 px) no text-size question",
           not vs.wide() and not vs.asked_in_setup(), vs.screen_width())
-    os.environ[vs.ENV_WIDTH] = "2560"                         # a 2560 x 1440 screen
-    redraw()
     return 1.0
-
-
-@step
-def s_text_size():
-    vs = mod("blender.view_start")
-    check("task 0519: at 2560 px the Welcome page asks the text size", vs.asked_in_setup(), vs.screen_width())
-    check("... remembered in the start file", state().get("view", {}).get("text_size"), state().get("view"))
-    S["scale"] = bpy.context.preferences.view.ui_scale
-    with main_override():
-        res = bpy.ops.fresing.text_size_set("EXEC_DEFAULT", size="125")
-    check("... 125 % sets Blender's Resolution Scale", res == {"FINISHED"} and
-          abs(bpy.context.preferences.view.ui_scale - 1.25) < 1e-4, (res, bpy.context.preferences.view.ui_scale))
-    redraw()
-    return 1.0
-
-
-@step
-def s_text_size_shot():
-    shot("01b_text_size_125")
-    with main_override():
-        bpy.ops.fresing.text_size_set("EXEC_DEFAULT", size="100")
-    check("... and back to 100 %", abs(bpy.context.preferences.view.ui_scale - 1.0) < 1e-4,
-          bpy.context.preferences.view.ui_scale)
-    core = mod("core.start")
-    old = dict(core.fresh(), last_run="0.2.360")
-    check("... a user who had the app before is asked once (2560 px, scale never changed)",
-          core.text_size_asked(old, 2560, 1.0, new_user=False) and
-          not core.text_size_asked(old, 2560, 1.25, new_user=False) and
-          not core.text_size_asked(old, 1920, 1.0, new_user=False))
-    os.environ.pop(mod("blender.view_start").ENV_WIDTH, None)
-    redraw()
-    return 0.5
 
 
 @step
@@ -558,6 +524,46 @@ def s_it_skip():
     why = fs().open_window()
     lock.ON[0] = False
     check("the Client view never opens it", bool(why) and not wins(), why)
+    return 0.5
+
+
+@step
+def s_text_size():                          # task 0519 (P4), last: a scale change mid-way moved the page's rows
+    vs = mod("blender.view_start")
+    os.environ[vs.ENV_WIDTH] = "2560"                         # a 2560 x 1440 screen
+    check("task 0519: at 2560 px the Welcome page asks the text size", vs.asked_in_setup(), vs.screen_width())
+    check("... remembered in the start file", state().get("view", {}).get("text_size"), state().get("view"))
+    S["scale"] = bpy.context.preferences.view.ui_scale
+    with main_override():
+        res = bpy.ops.fresing.text_size_pick("EXEC_DEFAULT", size="125")
+    check("... 125 % sets Blender's Resolution Scale", res == {"FINISHED"} and
+          abs(bpy.context.preferences.view.ui_scale - 1.25) < 1e-4, (res, bpy.context.preferences.view.ui_scale))
+    with main_override():                                      # the older user's question: a window of its own
+        bpy.ops.fresing.text_size("INVOKE_DEFAULT")
+    redraw()
+    return 1.5
+
+
+wait_until("... the question for an older user opens in a window of its own",
+           lambda: bool(mod("blender.form_window").windows("fresing.text_size")), 10)
+
+
+@step
+def s_text_size_back():
+    shot("09_text_size_question")
+    mod("blender.form_window").close("fresing.text_size")
+    with main_override():
+        bpy.ops.fresing.text_size_pick("EXEC_DEFAULT", size="100")
+    check("... and back to 100 %", abs(bpy.context.preferences.view.ui_scale - 1.0) < 1e-4,
+          bpy.context.preferences.view.ui_scale)
+    core = mod("core.start")
+    old = dict(core.fresh(), last_run="0.2.360")
+    check("... a user who had the app before is asked once (2560 px, scale never changed)",
+          core.text_size_asked(old, 2560, 1.0, new_user=False) and
+          not core.text_size_asked(old, 2560, 1.25, new_user=False) and
+          not core.text_size_asked(old, 1920, 1.0, new_user=False))
+    os.environ.pop(mod("blender.view_start").ENV_WIDTH, None)
+    redraw()
     return 0.5
 
 

@@ -7732,7 +7732,7 @@ def app_first_start_view(ctx):
     st = start.fresh()
     _check(start.text_size_asked(st, 2560, 1.0, True) and not start.text_size_asked(st, 1920, 1.0, True),
            "the text-size question is not asked on a 2560 px screen only")
-    _check(hasattr(bpy.ops.fresing, "text_size_set") and hasattr(bpy.ops.fresing, "text_size"),
+    _check(hasattr(bpy.ops.fresing, "text_size_pick") and hasattr(bpy.ops.fresing, "text_size"),
            "the text-size buttons are missing")
     zoom = bpy.context.preferences.inputs.use_zoom_to_mouse
     _check(hasattr(view_start, "zoom_once"), "Zoom to Mouse Position is not switched on at the start")

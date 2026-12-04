@@ -327,7 +327,7 @@ fn(id="usage.favourites", title="Favourites bar: your most used buttons on top",
 fn(id="usage.declutter", title="Offer to hide what you never use", family="panel", panel="FRESING_PT_favourites",
    button="fresing.usage_declutter", guide="declutter", tour=("usage",), pccheck=("app.usage",), since="0.2.158",
    changed="0.2.361")                                  # task 0519: after 3 starts, not 10
-fn(id="usage.tidy", title="Hide what I don't use…: the panels you did not use lately, hidden at any time",
+fn(id="usage.tidy", short="Hide unused…", title="Hide what I don't use…: the panels you did not use lately, hidden at any time",
    family="panel", panel="FRESING_PT_workspace", button="fresing.usage_tidy", guide="tidy-up", tour=("usage",),
    pccheck=("app.first_start_view",), since="0.2.361")             # task 0519 (user tests P3)
 
@@ -982,7 +982,7 @@ fn(id="help.first_setup", headline=True, short="Set up again",
    guide="first-start", tour=("start_here",), pccheck=("app.first_setup", "app.window_place"), since="0.2.235", changed="0.2.361",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 # task 0519 (user tests P1, P2, P4, P10, P11)
-fn(id="help.joined_workspace", title="Two or more kinds of work ticked at the first start: one workspace with just those "
+fn(id="help.joined_workspace", short="Joined workspace", title="Two or more kinds of work ticked at the first start: one workspace with just those "
    "joined (\"Sales + Animator\"), saved as your own; the House Planner scene on the last page", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.first_setup", guide="joined-workspace",
    pccheck=("app.first_start_view",), since="0.2.361", workspaces=("cnc", "offshore", "product", "education", "lifting"))
