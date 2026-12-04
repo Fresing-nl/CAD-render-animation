@@ -1,6 +1,6 @@
 # 0482 – Big models T3: the side panel without whole-model passes
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0482-panel-no-whole-passes`
+**Who:** worker · **Status:** done (0.2.343) · **Branch:** `task/0482-panel-no-whole-passes`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "T3 now"; 0468's ranked fix 3, rows 9–11) · **Model:** Sonnet ·
 effort Medium (as 0468 proposed; one step up if the tree-generation key gets tricky)
 **Area:** `blender/ui.py` (the 1 Import header ~253 / ~285 `build.model_roots` and the 2 Structure header's part count
@@ -111,7 +111,7 @@ rename / second model / drop; a freed root never comes back; 50 redraws make not
 and follows add / remove), `test_house_blender.py`, `test_panels.py` (its one-part header test drops the cache),
 `test_stress.py` (+ `stress.panel`).
 
-**Runs:** 1 full run (green, 36 min, run 47223012715). No version clash so far.
+**Runs:** 1 `[full run]` (green, 36 min, run 47223012715) + 1 catch-up after the claim (run 47234760079): red 3 times on the real-app group "machines" in `ui_test_render_stop.py`'s control (Blender's own Esc stop, 3.47 / 3.72 / 3.02 s against a 3 s limit – 0467's test, the 0487 flake, nothing of this task); green on the 4th attempt (failed job re-run only). Not loosened. 0468 T6 is next in the Big models list.
 
 **Open points / follow-up tasks:** the key's two Blender counts (13 ms at 100k together) are the floor until
 `logic.cached_tree` gets a cheaper key (0350b's file). A one-in-one-out change of objects with no `drop_tree_cache`
