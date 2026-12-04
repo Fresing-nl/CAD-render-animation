@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.355 – 4 Dec 2026 – Drum settings and words (task 0492)
+
+- **A new cable diameter moves the first layer with it.** The rope now lies on the drum's barrel whatever the cable's
+  Diameter, and a drum made in an older version opens the same as before. A cable too thick for the drum turns the drum
+  line red with "the cable is too thick for this drum", and "Read it again" says so too.
+- **First-layer radius** cannot be smaller than half the cable's diameter.
+- **Fleet warning** 0 now means no warning, and rounding noise no longer makes it red.
+- **The message line** says "The Build was taken off: Build again" when a change takes the Build off.
+
 ## 0.2.354 – 4 Dec 2026 – Lifting: the hung load stays above the ground (task 0490)
 
 - **Above the load** now leaves room for the slings: the hook goes to the load's top + the rigging height + the

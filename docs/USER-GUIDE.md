@@ -3642,7 +3642,9 @@ The line under the list says how much is on it now, on which layer the cable lea
   line that says why.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
-- In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel),
+- In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel: a
+  new cable **Diameter** moves it with the barrel, and it cannot go below half the diameter; a cable too thick for the
+  drum says so in red – set a smaller Diameter),
   **Inner radius** and **Outer radius** (carousel), **Fleet warning** (below), and **Read it again**: reads the
   drum or carousel and the CAD cable again, after you changed them in the CAD file (a length you typed is kept).
 
@@ -3670,7 +3672,9 @@ A problem shows in red under the list, as "check" in the list line and in the pa
 - **"Fleet angle 13.8° at the other flange (more than 1.5°)"**: the rope runs from the drum to its first sheave at
   more than 1.5° from square to the drum, at one of the flanges – the rope may not spool well. The panel also
   shows the angle at both flanges. Add a level wind (**This joint follows the layer**), or move the sheave further
-  away. 1.5° is a usual limit for grooved drums; change it with **Fleet warning** in **More**.
+  away. 1.5° is a usual limit for grooved drums; change it with **Fleet warning** in **More** (0 = no warning).
+- **"The Build was taken off: Build again"** (message line): changing a setting that moves the drum's joints (for
+  example **Grooves**) takes a built animation off. Press **Build & play** again.
 - **"Runs empty: 3.20 m more is paid out than it held"**: the cable's joint pays out more than is on the drum or
   carousel. Type a bigger **On it at start (m)**, or pay out less.
 - **"Overfills: … m more than it holds"**: hauling in winds more onto it than fits between the flanges or in the

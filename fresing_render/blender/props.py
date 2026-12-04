@@ -3475,7 +3475,10 @@ class FRSpool(bpy.types.PropertyGroup):
     r1: FloatProperty(name="First layer radius", unit="LENGTH", default=0.1, min=0.001, precision=4,
                       update=_spool_changed,
                       description="Drum: from the axis to the middle of the cable on the first layer, in mm. Read "
-                                  "from the barrel")
+                                  "from the barrel; a new cable diameter moves it with the barrel. It cannot be "
+                                  "smaller than half the cable's diameter")
+    barrel: FloatProperty(default=0.0)                     # the barrel's surface radius (task 0492; 0 = not stored yet)
+    r1_was: FloatProperty(default=0.0)                     # the r1 the barrel was stored for (a typed r1 differs)
     a_lo: FloatProperty(default=-0.2)
     a_hi: FloatProperty(default=0.2)
     r_max: FloatProperty(default=1.0)
@@ -3516,7 +3519,7 @@ class FRSpool(bpy.types.PropertyGroup):
     fleet_limit: FloatProperty(
         name="Fleet angle warning", subtype="ANGLE", default=0.02617994, min=0.0, max=0.5, update=_spool_changed,
         description="A warning when the cable runs to its first sheave at more than this angle from square to the "
-                    "drum, at either flange (1.5° is a usual limit for grooved drums)")
+                    "drum, at either flange (1.5° is a usual limit for grooved drums). 0 = no warning")
     followers: CollectionProperty(type=FRSpoolFollower)
     followers_index: IntProperty(name="Follower row", default=0,
         description="Which row of the follower list is selected")
