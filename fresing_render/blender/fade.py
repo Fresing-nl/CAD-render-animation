@@ -273,10 +273,11 @@ def restyle(scene) -> None:
         o.update_tag()
 
 
-def after_clear(scene) -> None:
-    """'Clear keys': parts a Build faded go back to how they look without the animation."""
+def after_clear(scene, objs=None) -> None:
+    """'Clear keys': parts a Build faded go back to how they look without the animation. ``objs``: the parts the Build
+    faded, from its record (task 0498) – else every object is looked at."""
     s = scene.fresing
-    for o in scene.objects:
+    for o in (scene.objects if objs is None else objs):
         if not o.get(ANIM):
             continue
         del o[ANIM]

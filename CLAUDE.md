@@ -1914,3 +1914,9 @@ the release → Delete); the next run on `main` publishes it again.
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
   0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
   walks `scene.objects`).
+- Blender 5.2.3 floors on a big model (task 0498, ship test models, bpy module, 4 cores): a Scene / property-group
+  property with `update=` makes Blender re-evaluate the whole scene at every set (~150 ms at 25k objects, ~0.7 s at
+  100k), even with an empty callback; the same property with `get=` / `set=` costs nothing (the lead slider and the
+  Structure row index use get / set). Any change of the depsgraph's relations – a new object, an action assigned or
+  removed, `hide_viewport` toggled – costs ~1.7 s at 25k and ~7–8 s at 100k, and any selection change 0.17 / ~0.85 s.
+  Build keeps a record of the objects it tagged (`animation.BUILT`) so Stop and Build again touch only those.
