@@ -105,3 +105,10 @@ not simulated in a real-app test (only its work, `pick_part`, is tested) – the
 **Owner's check:** an arm with a cylinder: 4 Motion > Cylinders > **Pick in the view…** under Rod, click the rod – the
 rod (not the whole arm) appears in the list. Pick the barrel tube the same way: the panel asks "Also take the 2 parts
 fixed to the barrel?" – press it, then Add cylinder and click the 2 pins; move the arm: nothing is left behind.
+
+**Released as 0.2.352** (claim taken 4 Dec 13:26 after a long queue). Runs: one `[full run]` (green, 51.9 min), then the
+version push (a full run, green), then a push of `main`'s task-list changes onto the green commit (docs run on `main`,
+release jobs green). The first claim (0.2.349) ran out while the branch waited for a docs run that never started (the
+merge brought only task files) and went to task 0304; the second claim fixed this by pushing `main` right after the
+check. Merge conflicts at the second claim: version lines, CHANGELOG, and `machines.cylinder`'s entry (task 0304 added
+`lesson=`) – settled by hand.
