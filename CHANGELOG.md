@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
+
+- **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and
+  swapping two stacked joints now only touch the parts the joint is about – before, every one of these put the whole
+  model into its CAD pose first. Measured on the 100,000-part test ship: adding the joint 11.6 s → 0.25 s, each of
+  the five edits 4–14 s → about a thousandth of a second. From click to the window answering again: 20 s → 10 s on
+  the 4-core test machine; what is left is mostly Blender's own drawing.
+- Nothing changes in how a joint looks or moves; when a part of the chain is not in its CAD pose (a joint on it not at
+  0, a part moved by hand, a cylinder in Drive mode, a built animation), the app still takes the old, careful way.
+- PC check (Stress): a new line "joint on a sub-assembly: create s".
+
 ## 0.2.349 – 4 Dec 2026 – Learn: Basics first, a lesson per workspace (task 0304)
 
 - **Basics in Fresing > Learn…:** the Learn window now starts with seven short lessons on the test crane – how the app
