@@ -8,6 +8,12 @@ code, measurements, pictures) and `tasks/0481_page/` (the pick page) on your bra
 `tools/`, `tests/` or workflows on `main`. Every push `[skip ci]`.
 **Not:** the Fresing 400 or a model of its size class; the private vessel's equipment; the owner's own STEP files.
 
+## Owner's picks (4 Dec 2026 19:12 – all ★)
+
+`0481 pick: one open at a time on+pref · green line with · left panel quiet · titles left · own arrows green`
+
+→ build **0481a** (`tasks/0481a-side-panel-look.md`, after 0476a) and **0481b** (guide pictures, after 0481a).
+
 ## Why
 
 Prototype **0244** (20 Nov, app 0.2.18x) showed the owner's chosen side-panel look: lighter step bars with a green
