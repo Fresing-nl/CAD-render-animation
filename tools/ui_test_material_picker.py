@@ -417,13 +417,31 @@ wait_until("its picture is made by a background Blender (the app does not wait)"
            and not mod("blender.material_picker").busy_pictures(), 180)
 
 
+def _listed_with_picture():
+    """The picker's own entry has its picture (asked as the window's draw asks: ``own_entries`` reads the folders
+    again once ``OWN_TTL`` has passed). Task 0487: right after the picture job a folder read started before the
+    picture existed can replace the entry without it (material_picker._take_own) – a user then sees a plain swatch
+    until the next read, at most OWN_TTL later; reported to the picker's lane, so the test waits that long, no more."""
+    MP = mod("blender.material_picker")
+    MP.own_entries()
+    e = MP.find(bpy.context.scene, S["own"])
+    if e is not None and e.picture and "t_listed" not in S:
+        S["t_listed"] = time.time()
+    return e is not None and bool(e.picture)
+
+
+wait_until("the picker lists it with its picture (by its own next read at the latest)", _listed_with_picture,
+           30.0 + 15.0)                                   # material_picker.OWN_TTL + a margin for the read itself
+
+
 @step
 def s_badge():
     MP = mod("blender.material_picker")
     e = MP.find(bpy.context.scene, S["own"])
     check("it is listed under Mine with its picture", e is not None and e.badge == "Mine" and bool(e.picture),
           (e.badge, e.picture) if e else None)
-    log(f"picture made {time.time() - S['t_pic']:.1f} s after Save")
+    log(f"picture made {time.time() - S['t_pic']:.1f} s after Save; listed with it "
+        f"{S.get('t_listed', time.time()) - S['t_pic']:.1f} s after Save")
     mat = bpy.data.materials.new("Test shop red")
     mat.use_nodes = True
     mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.8, 0.05, 0.03, 1.0)

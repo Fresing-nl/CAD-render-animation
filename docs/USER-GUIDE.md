@@ -304,9 +304,10 @@ For showing a finished project, or handing the PC to someone who should only loo
 - the window stays as the app laid it out: Blender's editor keys (<kbd>Shift</kbd>+<kbd>F1</kbd> … <kbd>F12</kbd> –
   the Python console, Properties, the Text editor, the Dope Sheet …; <kbd>Shift</kbd>+<kbd>F5</kbd>, the 3D view, stays),
   <kbd>T</kbd> (left panel), <kbd>N</kbd> (side panel) and <kbd>Ctrl</kbd>+<kbd>Space</kbd> (one area full size) do
-  nothing and give the lock's message;
-- <kbd>Space</kbd> while a lead motion has set the animation aside does **Back to start** and plays it (before, the
-  playhead ran with nothing moving); otherwise it plays and pauses as always;
+  nothing and give the lock's message (<kbd>T</kbd> and <kbd>N</kbd> do nothing in every workspace but Full access);
+- <kbd>Space</kbd> does not play the timeline: **Play** in the left panel does. While a lead motion has set the
+  animation aside, Space does **Back to start** and plays it (before, the playhead ran with nothing moving); on a
+  running animation it pauses;
 - the **File** menu has only **Save** (and **Unlock…**): New, Open, Open Recent, Revert, Save As, Import, Export and
   Quit are not there, and <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>
   and <kbd>Ctrl</kbd>+<kbd>Q</kbd> give the lock's message – the customer stays in this project. **Save** (also
@@ -327,7 +328,7 @@ locked like the rest. What still gets through on purpose: the settings of a Prop
 in another area, and Blender's Python console.
 
 <a id="client-unlock"></a>
-**Leaving the Client view:** only **Fresing > Unlock…** (also at the bottom of the Workspace list and the File menu).
+**Leaving the Client view:** only **Fresing > Unlock…** (the last row of that menu; also at the bottom of the Workspace list and the File menu).
 It asks **"Leave the customer view?"**; **Leave it** switches the project to **Full access**, which undoes the lock
 completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
 own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
@@ -447,6 +448,8 @@ own things in one place, whatever workspace you are in (also in the Client view)
   (in the background: the bottom line of the window shows how far it is, and **Cancel making the Learning hub** appears
   in the menu while it runs).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
+- **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
+  leaves it (it asks first). Help's **Open the test tour (tester)** is the tester's own entry, with OK / Problem marks.
 - **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
 - **Show the Fresing panel** – brings the side panel back on the Fresing tab ([If the Fresing panel is gone](#panel-gone)).
 - **Show Blender's editors** / **Hide Blender's editors** – Blender's Outliner and Properties editor at the right
@@ -803,11 +806,10 @@ Fresing > Show all of Blender gives you Blender's keys"*:
   and nothing is lost until you click Remove ([Remove](#remove-model)).
 - **Ctrl+C** copies what is selected and **Ctrl+V** pastes a copy beside it, with its joints and mechanisms
   ([Copy and paste](#copy-paste)).
-- **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** shows everything again, **A** selects all, **Home** and the
+- **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** is the app's Show all and brings back every part that Hide took away, **A** selects all, **Home** and the
   number pad move the view, **Z** and **Ctrl+Space** for the shading and a bigger view, **Space** plays, **Ctrl+Z**
-  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
-  Alt+H hide in the view only (the part under the mouse), and T, N and Ctrl+Space do nothing
-  ([Client view](#client-view)).
+  undoes, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
+  Alt+H hide in the view only (the part under the mouse), and Space does not play ([Client view](#client-view)).
 - **F12** renders a picture with the app – the same as the blue **Render image** button. **Ctrl+F12** renders the
   animation picked in 6 Animation in the background, as Make's **Render animation** does – only that job starts; jobs
   already waiting in the queue stay waiting. Both stay the app's in **Full access** (Blender's own render: **Render >

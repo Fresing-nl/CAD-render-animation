@@ -220,7 +220,7 @@ class FRESING_OT_tour_open(bpy.types.Operator):
     changes that are not saved are lost"""
 
     bl_idname = "fresing.tour_open"
-    bl_label = "Open the Learning hub"
+    bl_label = "Open the test tour (tester)"
 
     filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     test: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)      # task 0447: opened from Help > test tour

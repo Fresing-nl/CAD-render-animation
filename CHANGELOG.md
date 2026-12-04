@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.359 – 4 Dec 2026 – A logo on a changed part follows its new shape (task 0487)
+
+- After a **model update** that changes a part's shape, a logo, text or sticker on it is now cut to the part's new
+  shape. Before, it could still follow the old shape when the new part happened to have the same number of points.
+- Behind the scenes: three automatic tests that sometimes failed for no real reason now find the real cause instead
+  (the model-update test above, the render Stop test's timing on slow test machines, and the material picker's
+  "Mine" picture). The test times are measured again: a full test run takes 25–34 minutes.
+
+## 0.2.358 – 4 Dec 2026 – Keys and Client view leftovers (task 0497)
+
+- **Alt+H shows what Hide took away.** Outside Full access Alt+H is the app's Show all, so a part hidden with the right-click Hide comes back.
+- **No stray key hides the panels.** T and N do nothing outside Full access, and keys typed in a file browser's path field or in the app's own windows (Ctrl+A, Ctrl+C / V) reach the field.
+- **The Client view keeps still.** No Learning hub stops panel there, and Space no longer plays the timeline (Play does).
+- **Menus.** Unlock… is always the last row of the Fresing menu (greyed outside the Client view), so rows no longer move; Help's tester entry is "Open the test tour (tester)".
+
 ## 0.2.357 – 4 Dec 2026 – Plain steel comes in as bare plate (task 0287)
 
 - **Plain steel now gets a look of its own: "Steel plate, bare (rolled)".** Steel, Steel Mild, S235, S355, C45, St37,
