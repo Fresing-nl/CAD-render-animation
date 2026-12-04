@@ -65,6 +65,7 @@ import sets as SETS  # noqa: E402
 import window as GW  # noqa: E402
 
 C.set_look(OPT.get("look", "wide"))
+C.PIC_DRAW[0] = OPT.get("pics", "icon")
 
 
 def save():
@@ -352,8 +353,9 @@ set_picture("h", label="h_tandem")
 set_picture("c", label="c_0478b_set_tall_look", look="tall")
 set_picture("b", label="b_hoist_2legs_tall_look", look="tall")
 set_picture("c", label="c_0478b_set_compact_look", look="compact")
-STEPS.append(lambda: (C.PIC_DRAW.__setitem__(0, "gpu"), 0.1)[1])
-set_picture("c", label="c_0478b_set_gpu_pictures")
+set_picture("c", label="c_0478b_set_wide_look", look="wide")
+STEPS.append(lambda: (C.PIC_DRAW.__setitem__(0, "icon"), 0.1)[1])
+set_picture("c", label="c_0478b_set_blender_icons", look="compact")
 STEPS.append(lambda: (C.PIC_DRAW.__setitem__(0, OPT.get("pics", "icon")), 0.1)[1])
 set_picture("190", label="t_190_compact_look", look="compact", make=lambda: SETS.big(200))
 
@@ -954,6 +956,8 @@ def timing(label, make):
         C.PLAIN[0] = ""
         C.PIC_DRAW[0] = OPT.get("pics", "icon")
         parts["blender_own_math_nodes"] = ref_draw(a_, [(n.location.x, n.location.y) for n in tree().nodes])
+        import route2_draw as R2
+        parts.update(R2.measure(a_, C.graph(), ov))
         R["times"][f"draw_{label}"] = parts
         log("draw", label, parts)
         R["times"][f"change_{label}"] = {

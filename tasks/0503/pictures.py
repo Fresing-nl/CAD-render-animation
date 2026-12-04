@@ -343,7 +343,7 @@ def texture(kind: str, node: dict | None = None):
         tex[k] = None
         return None
     img = _P["pix"][k]
-    buf = gpu.types.Buffer("FLOAT", img.size, np.ascontiguousarray(img[::-1], dtype=np.float32).ravel())
+    buf = gpu.types.Buffer("FLOAT", img.size, np.ascontiguousarray(img, dtype=np.float32).ravel())
     tex[k] = gpu.types.GPUTexture((img.shape[1], img.shape[0]), format="RGBA16F", data=buf)
     return tex[k]
 

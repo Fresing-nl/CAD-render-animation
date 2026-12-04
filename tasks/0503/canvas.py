@@ -208,21 +208,33 @@ def _draw_compact(self, layout):
     """One row: the picture, the dot, the numbers and the use % on one line (the node ~1/4 lower than wide)."""
     d = self._data()
     row = layout.row(align=False)
-    ic = PIC.icon(self.kind, d)
-    if ic:
-        row.template_icon(icon_value=ic, scale=PIC_SCALE[0])
+    if PIC_DRAW[0] == "gpu":
+        sub = row.row()
+        sub.ui_units_x = PIC_SCALE[0]
+        sub.label(text="")
+    else:
+        ic = PIC.icon(self.kind, d)
+        if ic:
+            row.template_icon(icon_value=ic, scale=PIC_SCALE[0])
     res = STATE["res"].get(self.get("gid", ""))
-    txt = _detail(self.kind, d)
+    txt = _detail(self.kind, d, short=True)
     if res is not None and res[1]:
-        txt = (txt + " · " if txt else "") + res[1]
+        txt = (txt + " · " if txt else "") + res[1].replace("load ", "")
     row.label(text=txt, icon=DOT["idle"] if res is None else DOT[res[0]])
 
 
 GearNodeBase._draw_compact = _draw_compact
 
 
-def _detail(kind, d):
-    """One short line of the node's numbers (the rest in the side panel)."""
+def _detail(kind, d, short=False):
+    """One short line of the node's numbers (the rest in the side panel); ``short`` for the compact look."""
+    if short and kind == "spreader":
+        b = d.get("bottom")
+        return f"{len(b) if isinstance(b, list) else 4} eyes"
+    if short and kind in ("crane_hook", "hoist_hook", "fixed_point"):
+        return f"{d.get('wll', 10):g} t"
+    if short and kind == "lift_point":
+        return "load"
     if kind == "chain":
         return f"G{d.get('grade', 8)} · {d.get('length', 2.5):g} m"
     if kind == "shackle":
@@ -660,8 +672,9 @@ def _draw_pictures(t, f):
         tex = PIC.texture(n.kind, d)
         if tex is None:
             continue
-        x0 = n.location.x * f + PIC_AT[0] * f
-        y1 = n.location.y * f - PIC_AT[1] * f
+        at = PIC_AT.get(LOOK[0], (7.0, 25.0))
+        x0 = n.location.x * f + at[0] * f
+        y1 = n.location.y * f - at[1] * f
         groups.setdefault(id(tex), [tex, []])[1].append((x0, y1 - side, x0 + side, y1))
     gpu.state.blend_set("ALPHA")
     for tex, quads in groups.values():
@@ -676,7 +689,7 @@ def _draw_pictures(t, f):
     gpu.state.blend_set("NONE")
 
 
-PIC_AT = [7.0, 25.0]                                 # the picture's top left in a node (view units at zoom 1)
+PIC_AT = {"wide": (7.0, 25.0), "compact": (7.0, 24.0), "tall": (40.0, 25.0)}   # picture's top left (view units)
 
 
 def draw_pixel():
