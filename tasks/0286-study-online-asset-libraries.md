@@ -26,11 +26,12 @@ partnership`
   The page the owner picked from is the reworked version: https://claude.ai/artifact/7sRXDxQQnndPkM8JJsb7eT (its section
   4 = the picks above); `tasks/0286_page/` here is the study's original page.
 - **Terms checked again 4 Dec (lead):** Poly Haven's `ToS.md` unchanged (free for any purpose; our name in every request;
-  "Poly Haven" named in the interface; no hint of endorsement). ambientCG still publishes no API terms → 0510 waits for
-  their written answer (the owner sends the e-mail in 0510's brief).
+  "Poly Haven" named in the interface; no hint of endorsement). ambientCG publishes no API terms; its assets are CC0 and its
+  docs invite third-party apps → no permission needed (owner 21:1x); 0510 is built gently (one-person server) and the owner
+  sends a heads-up when the app goes public.
 - **Build tasks:** **0506** Online Essentials off + libraries by address + reading Blender's cache without its offline
   dialog (can start) → **0507** Keep… + "+ Add my own…" + kinds Environments / Props + the company switch → **0508** the
-  asset picker window (layout 1 + 3) → **0509** Poly Haven · **0511** Get Blendkit · **0510** ambientCG (after their OK);
+  asset picker window (layout 1 + 3) → **0509** Poly Haven · **0511** Get Blendkit · **0510** ambientCG (after 0509);
   **0512** the travel check (after 0507). Later (no task): Collect for sending; Settings > Libraries > Clear downloads;
   a Poly Haven subset mirrored; the Blendkit partnership (closer to the release).
 
