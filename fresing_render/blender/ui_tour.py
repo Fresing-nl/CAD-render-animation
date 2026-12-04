@@ -52,7 +52,8 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return tour.is_tour(context.scene)
+        from . import lock               # task 0497 (0485 row 6): no learning panel in the Client view
+        return tour.is_tour(context.scene) and not (lock.ON[0] and lock.scene_locked(context))
 
     def draw_header(self, context):
         self.layout.label(icon="VIEW_CAMERA")

@@ -76,7 +76,7 @@ def test_the_keys_a_user_needs_stay_blenders():
     plain = {(k, tuple(sorted(m.items()))) for km, _sp, k, m, _w in lock.BLENDER_KEYS if km != "User Interface"}
     for key, mods in (("H", {}), ("H", {"alt": True}), ("H", {"shift": True}), ("A", {}), ("G", {}), ("R", {}),
                       ("S", {}), ("HOME", {}), ("Z", {}), ("SPACE", {}), ("SPACE", {"ctrl": True}),
-                      ("Z", {"ctrl": True}), ("N", {}), ("F11", {}), ("S", {"ctrl": True}),
+                      ("Z", {"ctrl": True}), ("F11", {}), ("S", {"ctrl": True}),
                       ("O", {"ctrl": True})):
         assert (key, tuple(sorted(mods.items()))) not in plain, (key, mods)
     # F12 / Ctrl+F12 are the app's render (Shift+F12, Blender's Dope Sheet, is swallowed since task 0421)

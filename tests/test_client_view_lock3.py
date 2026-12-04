@@ -60,15 +60,16 @@ def test_blenders_editor_keys_and_menus_are_swallowed_outside_full_access():
     assert {"Shift+F4", "Shift+F7", "Shift+F11", "Shift+F12", "Ctrl+G", "Ctrl+L", "Shift+S", "F9"} <= labels
 
 
-def test_t_n_and_ctrl_space_are_swallowed_in_the_client_view_only():
+def test_t_n_and_ctrl_space_are_swallowed():
     keys = {(n, k, tuple(sorted(m.items()))) for n, _sp, k, m in lock._KEYS}
-    assert {("3D View Generic", "T", ()), ("3D View Generic", "N", ()), ("Screen", "SPACE", (("ctrl", True),))} <= keys
-    blender = _keys(lock.BLENDER_KEYS)                  # outside the Client view they stay Blender's
-    assert not {("3D View Generic", "T", ()), ("3D View Generic", "N", ())} & blender
+    assert ("Screen", "SPACE", (("ctrl", True),)) in keys           # the Client view only
+    blender = _keys(lock.BLENDER_KEYS)                  # task 0497: T and N outside Full access, the Client view too
+    assert {("3D View Generic", "T", ()), ("3D View Generic", "N", ())} <= blender
 
 
 def test_the_client_views_own_keys_are_added():
-    app = {(k, tuple(sorted(m.items()))): (op, p) for _n, _sp, k, m, op, p in lock.CLIENT_APP_KEYS}
+    app = {(k, tuple(sorted(m.items()))): (op, p) for _n, _sp, k, m, op, p in lock.CLIENT_APP_KEYS
+           if op != "fresing.show_all_key"}               # task 0497: the same Alt+H outside the Client view
     assert app[("H", ())] == ("fresing.cv_hide_key", {"mode": "HIDE"})
     assert app[("H", (("shift", True),))] == ("fresing.cv_hide_key", {"mode": "ONLY"})
     assert app[("H", (("alt", True),))] == ("fresing.cv_hide_key", {"mode": "ALL"})
@@ -130,14 +131,13 @@ def test_space_after_a_lead_motion_puts_the_build_back(crane):
     assert bpy.ops.fresing.anim_build() == {"FINISHED"}
     workspaces.switch(sc, "Client view")
     try:
-        assert not bpy.ops.fresing.space_key.poll()     # built and not set aside: Blender's Space plays
+        assert bpy.ops.fresing.space_key.poll()         # task 0497: Space never plays the timeline here (Play does)
         lm.position = 100.0
         assert lead_motions.set_aside(sc) and not animation.has_keys(sc)
         assert bpy.ops.fresing.space_key.poll()
         assert bpy.ops.fresing.space_key() == {"FINISHED"}
         assert animation.has_keys(sc) and not lead_motions.set_aside(sc)
         assert lm.position == pytest.approx(0.0)
-        assert not bpy.ops.fresing.space_key.poll()
     finally:
         workspaces.switch(sc, "All functions")
 

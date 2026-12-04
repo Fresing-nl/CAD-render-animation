@@ -110,7 +110,9 @@ def test_row_25_numbered_pieces_and_the_path_goes_with_its_crane():
     luff = [x for x in labels if x.startswith("Luff")]
     assert not luff or luff[-1].endswith(f"{len(luff)}/{len(luff)}"), luff
     L = BL.plan(sc)
-    assert f"{len(pr.steps)} steps (" in L.message and "joint moves" in L.message
+    from fresing_render.blender import lifting_plan as PL           # the pieces of one movement count as ONE step (0500)
+    n = len({PL.PIECE.sub("", x) for x in labels})
+    assert f"{n} steps (" in L.message and "joint moves" in L.message
     a = LP.path_anim(sc)
     name = a.name
     gone = BL.remove(sc, c)

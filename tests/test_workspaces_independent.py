@@ -1288,7 +1288,7 @@ def test_every_fresing_operator_is_refused_in_the_client_view_except_the_allow_l
         if lock.allowed(i):
             if i == "fresing.keys_blender":                  # task 0367: Blender's Preferences stay closed there
                 assert not _op(i).poll(), i
-            elif i not in ("fresing.client_locked", "fresing.client_unlock"):   # what still works, works as before
+            elif i not in ("fresing.client_locked", "fresing.client_unlock", "fresing.space_key"):   # what still works, works as before (task 0497: Space is the Client view's own key, its poll True only there)
                 assert bool(_op(i).poll()) == free[i], i
         else:
             assert not _op(i).poll(), i

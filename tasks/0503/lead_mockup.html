@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0503 – the lead's mock-up the owner picked (4 Dec 17:46)</title>
+<style>
+:root{--surface-2:#fff;--bg-neutral:#f1efe8;--bg-success:#eaf3de;--text-primary:#1d1f22;--text-secondary:#5d636b;--text-success:#3b6d11;--text-warning:#ba7517;--text-danger:#a32d2d;--border:#e3e3e3;--border-strong:#c9c9c9;--border-stronger:#8a8a8a;--fill-accent:#185fa5;--on-accent:#fff;--fill-ghost-selected:#e6e6e6;--radius:8px}
+body{font:15px/1.5 system-ui,sans-serif;color:var(--text-primary);max-width:700px;margin:20px auto;padding:0 12px}
+button{font:inherit;background:transparent;border:0.5px solid var(--border-strong);border-radius:var(--radius);cursor:pointer;color:var(--text-primary)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.row button{font-size:13px;padding:4px 10px}
+.row button[aria-pressed="true"]{background:var(--fill-ghost-selected)}
+.chip{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border:0.5px solid var(--border-strong);border-radius:var(--radius);font-size:13px;cursor:grab;touch-action:none;user-select:none;background:var(--surface-2);color:var(--text-primary)}
+#ghost{position:absolute;pointer-events:none;display:none;align-items:center;gap:6px;padding:3px 9px 3px 4px;border:1px solid var(--fill-accent);border-radius:var(--radius);font-size:13px;background:var(--surface-2)}
+</style></head><body>
+<p style="font-size:13px;color:var(--text-secondary)">Lead's mock-up from the lead chat of 4 Dec 2026 – the owner answered "Yes, like the mock-up". A browser sketch of the behaviour, not a design for Blender: the numbers on the nodes are invented, the gear pictures here are line drawings (the owner picked small renders of the app's own gear shapes instead). Drag a piece of gear onto a node, or click a node and then a piece of gear.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="p-crane_hook" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="3" width="16" height="9" rx="2"/><path d="M20 12V18M20 18C25 19 28 22 28 27C28 33 22 36 17 34C13 32 13 27 15 25"/><path d="M15 25L20 21"/></symbol>
+<symbol id="p-shackle" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 10H31"/><circle cx="9" cy="10" r="2.5"/><circle cx="31" cy="10" r="2.5"/><path d="M13 10V19C13 36 27 36 27 19V10"/></symbol>
+<symbol id="p-master_link" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><rect x="13" y="4" width="14" height="32" rx="7"/></symbol>
+<symbol id="p-quad_set" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="14" y="2" width="12" height="19" rx="6"/><rect x="8" y="20" width="9" height="16" rx="4.5"/><rect x="23" y="20" width="9" height="16" rx="4.5"/></symbol>
+<symbol id="p-hook" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="8" r="4"/><path d="M20 12V17C25 18 27 22 27 26C27 32 21 35 17 33C14 31 14 28 15 26"/></symbol>
+<symbol id="p-chain" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="20" cy="8" rx="5" ry="6.5"/><rect x="18.5" y="12" width="3" height="16" rx="1.5"/><ellipse cx="20" cy="32" rx="5" ry="6.5"/></symbol>
+<symbol id="p-wire" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="20" cy="7" rx="5" ry="5"/><rect x="17" y="12" width="6" height="5" rx="1"/><path d="M20 17V30" stroke-width="3"/><circle cx="20" cy="33" r="3.5"/></symbol>
+<symbol id="p-round_sling" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4"><ellipse cx="20" cy="20" rx="7" ry="16"/><rect x="14" y="17" width="12" height="6" rx="1" stroke-width="2"/></symbol>
+<symbol id="p-hoist" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="20" cy="4" r="2.5"/><rect x="11" y="8" width="18" height="13" rx="3"/><path d="M29 11C35 12 35 29 29 30" stroke-dasharray="2 2.5"/><path d="M20 21V30M20 30C23 30 25 32 24 35C23 38 18 38 17 35"/></symbol>
+<symbol id="p-spreader" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="17" width="34" height="6" rx="1"/><circle cx="12" cy="13" r="2.5"/><circle cx="28" cy="13" r="2.5"/><circle cx="7" cy="27" r="2"/><circle cx="16" cy="27" r="2"/><circle cx="24" cy="27" r="2"/><circle cx="33" cy="27" r="2"/></symbol>
+<symbol id="p-lift_point" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M13 32L14 19C14 10 26 10 26 19L27 32Z"/><circle cx="20" cy="18" r="3.2"/><path d="M5 33H35" stroke-width="3"/></symbol>
+</defs></svg>
+<div id="wrap" style="position:relative">
+<div class="row" id="tpl"></div>
+<div class="row" id="pal"></div>
+<div style="border:0.5px solid var(--border);border-radius:12px;padding:10px;display:flex;justify-content:center;min-height:200px"><svg id="cv" role="img" aria-label="Lifting set canvas"></svg></div>
+<div class="row" style="margin-top:10px;justify-content:space-between">
+<span id="msg" style="font-size:13px;color:var(--text-secondary);flex:1;min-width:220px"></span>
+<span style="display:flex;gap:6px"><button id="rm">Remove</button><button id="td" aria-pressed="true">Top → down</button><button id="lr" aria-pressed="false">Left → right (today)</button></span>
+</div>
+<div id="ghost"></div>
+</div>
+<script>
+const K={crane_hook:{t:'Crane hook',max:4,u:31,v:'SWL 10 t'},shackle:{t:'Shackle',max:1,u:58,v:'Bow, 4.75 t'},master_link:{t:'Master link',max:2,u:71,v:'Grade 8, 13 mm'},quad_set:{t:'Quad set',max:4,u:64,v:'4 legs, 10 mm'},hook:{t:'Hook',max:1,u:61,v:'Clevis, self-locking'},chain:{t:'Chain leg',max:1,u:82,v:'Grade 8, 10 mm, 2.5 m',leg:1},wire:{t:'Wire rope leg',max:1,u:47,v:'16 mm, 3 m',leg:1},round_sling:{t:'Round sling',max:1,u:66,v:'2 t, 2 m',leg:1},hoist:{t:'Chain hoist',max:1,u:74,v:'3 t, 6 m lift'},spreader:{t:'Spreader',max:4,u:52,v:'3 m, 4 padeyes below'},lift_point:{t:'Lift point',max:0,u:88,v:'Padeye, 3.2 t'}};
+const W=140,H=56;let N={},L=[],seq=0,sel=null,hot=null,dir='td',pos={},tplOn='four';
+const svg=document.getElementById('cv'),msg=document.getElementById('msg'),wrap=document.getElementById('wrap'),ghost=document.getElementById('ghost');
+function add(k,p){const id='n'+(++seq);N[id]={kind:k};if(p)L.push([p,id]);return id}
+const kids=id=>L.filter(l=>l[0]===id).map(l=>l[1]),pars=id=>L.filter(l=>l[1]===id).map(l=>l[0]);
+const root=()=>Object.keys(N).find(id=>!pars(id).length);
+const legs=(m,n,end)=>{for(let i=0;i<n;i++){let a=add(end||'chain',m);if(!end)a=add('shackle',a);add('lift_point',a)}};
+const TPL={one:['1 leg',()=>{const h=add('crane_hook');let a=add('chain',h);a=add('shackle',a);add('lift_point',a)}],two:['2 legs',()=>{legs(add('master_link',add('crane_hook')),2)}],four:['4 legs + master link',()=>{legs(add('quad_set',add('crane_hook')),4)}],spr:['Spreader + 4',()=>{const m=add('master_link',add('shackle',add('crane_hook')));const a=add('chain',m),b=add('chain',m),s=add('spreader',a);L.push([b,s]);legs(s,4,'round_sling')}],hoist:['Hoist + 2 legs',()=>{legs(add('master_link',add('hoist',add('shackle',add('crane_hook')))),2)}]};
+function useOf(id){return K[N[id].kind].u+((parseInt(id.slice(1))*7)%9-4)}
+function dot(u){return u>=100?'var(--text-danger)':u>=80?'var(--text-warning)':'var(--text-success)'}
+function say(t,bad){msg.textContent=t;msg.style.color=bad?'var(--text-danger)':'var(--text-secondary)'}
+function layout(){const r=root(),d={[r]:0};let ch=true;while(ch){ch=false;for(const [a,b] of L)if(d[a]!=null&&(d[b]==null||d[b]<d[a]+1)){d[b]=d[a]+1;ch=true}}
+const seen=new Set(),slot={},order=[];let leaf=0;(function f(id){if(seen.has(id))return;seen.add(id);order.push(id);const k=kids(id);k.forEach(f);if(!k.length)slot[id]=leaf++})(r);
+const md=Math.max(...Object.values(d));for(let lv=md;lv>=0;lv--){const want=order.filter(id=>d[id]===lv).map(id=>{const k=kids(id);return{id,w:k.length?k.reduce((s,c)=>s+slot[c],0)/k.length:slot[id]}}).sort((a,b)=>a.w-b.w);const bl=[];for(const it of want){bl.push({its:[it],c:it.w});while(bl.length>1){const B=bl[bl.length-1],A=bl[bl.length-2];if((B.c-(B.its.length-1)/2)-(A.c+(A.its.length-1)/2)>=1)break;const its=A.its.concat(B.its);bl.splice(-2,2,{its,c:its.reduce((s,x)=>s+x.w,0)/its.length})}}bl.forEach(B=>B.its.forEach((it,i)=>slot[it.id]=B.c-(B.its.length-1)/2+i))}
+const P={};for(const id in N)P[id]=dir==='td'?{x:slot[id]*152,y:d[id]*84}:{x:d[id]*172,y:slot[id]*70};return P}
+function fit(P){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const id in P){x0=Math.min(x0,P[id].x);y0=Math.min(y0,P[id].y);x1=Math.max(x1,P[id].x+W);y1=Math.max(y1,P[id].y+H)}const w=x1-x0+24,h=y1-y0+24;svg.setAttribute('viewBox',`${x0-12} ${y0-12} ${w} ${h}`);const cw=svg.parentNode.clientWidth-20;let s=Math.min(1,cw/w);if(h*s>640)s=640/h;svg.style.width=w*s+'px';svg.style.height=h*s+'px'}
+function draw(P){let s='';for(const [a,b] of L){const A=P[a],B=P[b];let dd;if(dir==='td'){const x1=A.x+W/2,y1=A.y+H,x2=B.x+W/2;dd=`M${x1} ${y1}V${y1+14}H${x2}V${B.y}`}else{const x1=A.x+W,y1=A.y+H/2,y2=B.y+H/2;dd=`M${x1} ${y1}H${x1+16}V${y2}H${B.x}`}s+=`<path d="${dd}" fill="none" style="stroke:var(--border-stronger)" stroke-width="1.5"/>`}
+for(const id in P){const n=N[id],k=K[n.kind],p=P[id],u=useOf(id),isR=!pars(id).length;const st=id===sel?'stroke:var(--fill-accent);stroke-width:2':id===hot?'stroke:var(--fill-accent);stroke-width:2;stroke-dasharray:5 4':'stroke:var(--border-strong);stroke-width:1';s+=`<g data-id="${id}" style="cursor:pointer"><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="8" style="fill:${isR?'var(--bg-success)':'var(--surface-2)'};${st}"/><rect x="${p.x+6}" y="${p.y+6}" width="44" height="44" rx="6" style="fill:var(--bg-neutral)"/><use href="#p-${n.kind}" x="${p.x+8}" y="${p.y+8}" width="40" height="40" style="color:var(--text-primary)"/><text x="${p.x+57}" y="${p.y+23}" style="fill:${isR?'var(--text-success)':'var(--text-primary)'};font-size:13px;font-weight:500">${k.t}</text><circle cx="${p.x+62}" cy="${p.y+38}" r="4.5" style="fill:${dot(u)}"/><text x="${p.x+71}" y="${p.y+42}" style="fill:var(--text-secondary);font-size:12px">${n.kind==='crane_hook'?'load '+u:u} %</text></g>`}
+if(hot&&P[hot]){const p=P[hot],ax=dir==='td'?p.x+W/2:p.x+W+8,ay=dir==='td'?p.y+H+9:p.y+H/2;s+=`<circle cx="${ax}" cy="${ay}" r="8" style="fill:var(--fill-accent)"/><path d="M${ax-4} ${ay}H${ax+4}M${ax} ${ay-4}V${ay+4}" style="stroke:var(--on-accent)" stroke-width="2"/>`}svg.innerHTML=s}
+function go(from,start){const to=layout();fit(to);const t0=performance.now();(function st(t){const k=Math.min(1,(t-t0)/260),e=1-Math.pow(1-k,3),P={};for(const id in to){const f=from[id]||start||to[id];P[id]={x:f.x+(to[id].x-f.x)*e,y:f.y+(to[id].y-f.y)*e}}draw(P);if(k<1)requestAnimationFrame(st);else{pos=to;draw(pos)}})(t0)}
+function check(p,kind){const pk=N[p].kind,c=kids(p),k=K[pk],T=K[kind];if(k.max===0)return{m:'A lift point is an end: nothing hangs below it.'};if(T.leg&&k.leg)return{m:`A ${T.t.toLowerCase()} cannot hang straight from a ${k.t.toLowerCase()}: put a shackle or a master link between them.`};if(c.length<k.max)return{ok:'add'};if(k.max===1&&T.max>=1){const ck=K[N[c[0]].kind];if(T.leg&&ck.leg)return{m:`A ${ck.t.toLowerCase()} cannot hang straight from a ${T.t.toLowerCase()}.`};return{ok:'ins',c:c[0]}}if(T.max===0)return{m:`The ${k.t.toLowerCase()} is full: drop the lift point on a node with a free place below.`};return{m:`The ${k.t.toLowerCase()} is full: it takes ${k.max} below it. Put a master link or a quad set in between to split.`}}
+function place(p,kind){const r=check(p,kind);if(!r.ok){say(r.m,true);hot=null;draw(pos);return}const old=pos;let id;if(r.ok==='add')id=add(kind,p);else{L=L.filter(l=>!(l[0]===p&&l[1]===r.c));id=add(kind,p);L.push([id,r.c])}hot=null;sel=id;say(`${K[kind].t} snapped in under the ${K[N[p].kind].t.toLowerCase()}${r.ok==='ins'?' (put in between)':''}.`);go(old,old[p])}
+function load(key){N={};L=[];seq=0;sel=null;hot=null;tplOn=key;TPL[key][1]();pos=layout();fit(pos);draw(pos);document.querySelectorAll('#tpl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===key));say('Drag a piece of gear onto a node, or click a node and then a piece of gear. It snaps in below.')}
+document.getElementById('tpl').innerHTML=Object.keys(TPL).map(k=>`<button data-k="${k}">${TPL[k][0]}</button>`).join('');
+document.getElementById('tpl').onclick=e=>{const b=e.target.closest('button');if(b)load(b.dataset.k)};
+const PAL=['shackle','master_link','quad_set','hook','chain','wire','round_sling','hoist','spreader','lift_point'];
+const pic=k=>`<svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><use href="#p-${k}"/></svg>`;
+const pal=document.getElementById('pal');pal.innerHTML=PAL.map(k=>`<div class="chip" data-k="${k}">${pic(k)}${K[k].t}</div>`).join('');
+function svgPt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+function nearest(e){const q=svgPt(e);let best=null,bd=1e9;for(const id in pos){const p=pos[id],ax=dir==='td'?p.x+W/2:p.x+W,ay=dir==='td'?p.y+H:p.y+H/2,inside=q.x>=p.x&&q.x<=p.x+W&&q.y>=p.y&&q.y<=p.y+H,dd=inside?0:Math.hypot(q.x-ax,q.y-ay);if(dd<bd){bd=dd;best=id}}return bd<70?best:null}
+let drag=null;
+pal.addEventListener('pointerdown',e=>{const c=e.target.closest('.chip');if(!c)return;e.preventDefault();c.setPointerCapture(e.pointerId);drag={k:c.dataset.k,x:e.clientX,y:e.clientY,moved:false};ghost.innerHTML=pic(drag.k)+K[drag.k].t});
+pal.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;if(!drag.moved)return;const r=wrap.getBoundingClientRect();ghost.style.display='flex';ghost.style.left=(e.clientX-r.left+10)+'px';ghost.style.top=(e.clientY-r.top+10)+'px';const t=nearest(e);if(t!==hot){hot=t;draw(pos);if(t){const c=check(t,drag.k);say(c.ok?`Snaps in under the ${K[N[t].kind].t.toLowerCase()}${c.ok==='ins'?' (in between)':''}.`:c.m,!c.ok)}}});
+pal.addEventListener('pointerup',e=>{if(!drag)return;ghost.style.display='none';const k=drag.k,mv=drag.moved;drag=null;if(mv){const t=hot;hot=null;if(t)place(t,k);else{draw(pos);say('Drop it on a node: it snaps in below that node.')}}else{if(sel)place(sel,k);else say('Click a node first, or drag the gear onto one.',true)}});
+svg.addEventListener('click',e=>{const g=e.target.closest('g[data-id]');if(!g)return;sel=g.dataset.id;const n=N[sel],k=K[n.kind];draw(pos);say(`${k.t} · ${k.v} · use ${useOf(sel)} % (invented numbers – in the app these go in the Gear panel)`)});
+document.getElementById('rm').onclick=()=>{if(!sel||sel===root()){say('Click a node to remove first (the crane hook stays).',true);return}const old=pos,p=pars(sel),c=kids(sel);if(c.length===1&&p.length===1){L=L.filter(l=>l[0]!==sel&&l[1]!==sel);L.push([p[0],c[0]]);delete N[sel]}else{const gone=new Set([sel]);let more=true;while(more){more=false;for(const id in N)if(!gone.has(id)&&pars(id).length&&pars(id).every(x=>gone.has(x))){gone.add(id);more=true}}gone.forEach(id=>delete N[id]);L=L.filter(l=>!gone.has(l[0])&&!gone.has(l[1]))}sel=null;say('Removed – the rest moved up into place.');go(old)};
+function setDir(d){dir=d;document.getElementById('td').setAttribute('aria-pressed',d==='td');document.getElementById('lr').setAttribute('aria-pressed',d==='lr');go(pos)}
+document.getElementById('td').onclick=()=>setDir('td');document.getElementById('lr').onclick=()=>setDir('lr');
+load('four');
+</script>
+</body></html>

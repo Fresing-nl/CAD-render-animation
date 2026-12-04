@@ -95,6 +95,12 @@ the owner's picks.
 
 ## Report (filled in by the chat that did the task)
 
+**Owner's picks (4 Dec 2026 17:20, in the lead chat – the page's ★ plus his own changes):** `0476 pick: click picture · look per kind (Settings > Colours, standards as the table) · appear pulse · big simpler · zoom button · rows one · away next-action · note: edges fainter behind (as 0502) · above the edge limit tint + boxes, not tint alone · Structure tree keeps selecting` → build tasks **0476a** (the drawing piece + Settings), **0476b** (every list wired), **0476c** (a zoom icon on the clicked row).
+
+- **His changes to the page:** (1) the look is **a Settings choice per kind of list** (owner 17:17), with a new look **Edges only** – owner 17:13: "when selecting a paint group … a different colour over it might not be handy when selecting a colour", so the Looks lists get no tint; (2) the edges are **fainter where a part is in front** (as his 0502 arrow pick); (3) above the edge limit **tint + boxes**, not tint alone – the page's own "Fasteners default – tint alone" picture looks the same as "nothing shown"; (4) **the Structure tree keeps selecting** (the picture only where a selection cannot show: Client view, a member of a merged object).
+- **Standards per kind** (Settings > Colours > "Show a row's parts"; choices: Tint + edges · Edges only · Tint only · See-through · Rest faded, + Selection for Structure only): Structure → Selection · paint / look groups, sorting rules, Find & sort results → Edges only · welds, decals → Edges only · joints, mechanisms, cylinders → Tint + edges · lead motions, animation steps → Tint + edges · hoses, drag chains, cables, drums, tracks, way covers → Tint + edges · cuts → Tint + edges · lifting (cranes, loads, lift points) → Tint + edges · visibility sets, vessel "stays still" → Tint + edges · single parts (labels, trails, bits, CNC tools, nozzles, person actions) → Tint + edges. Clash rows keep their red (a meaning colour).
+
+
 **Done 3 Dec 2026** on branch `ccr-488c55f8-9mgm2n` (findings only; 0 GitHub runs – every push `[skip ci]`). Pick
 page: `tasks/0476_page/index.html` (on the branch). Prototype and raw numbers: `tasks/0476/`
 (`proto_show.py` = the overlay, `drive.py` = the real-app driver, `results/*.json`, `inventory.md`).
