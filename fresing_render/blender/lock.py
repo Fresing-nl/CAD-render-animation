@@ -89,7 +89,7 @@ ALLOWED = {
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
-    "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
+    "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render", "fresing.show_all_key",   # task 0421: H keys, Space, F11
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
@@ -490,9 +490,8 @@ def _file_menu(on: bool) -> None:
 _KEYS = (("Object Mode", "EMPTY", "DEL", {"any": True}), ("Object Mode", "EMPTY", "X", {"any": True}),
          ("Object Non-modal", "EMPTY", "TAB", {}), ("Outliner", "OUTLINER", "DEL", {"any": True}),
          ("Outliner", "OUTLINER", "X", {"any": True}), ("Window", "EMPTY", "S", {"ctrl": True, "shift": True}),
-         # task 0421 (hunt 10 row 13): T and N hide the left panel (Play) and show the side panel, Ctrl+Space fills the
-         # window with one area (the timeline gone) – the Client view's window stays as the app laid it out
-         ("3D View Generic", "VIEW_3D", "T", {}), ("3D View Generic", "VIEW_3D", "N", {}),
+         # task 0421 (hunt 10 row 13): Ctrl+Space fills the window with one area (the timeline gone) – the Client
+         # view's window stays as the app laid it out (T and N: ``BLENDER_KEYS`` since task 0497)
          ("Screen", "EMPTY", "SPACE", {"ctrl": True}),
          # task 0449 (B2 row 14, owner's pick P2): New, Open, Open Recent and Quit – the customer stays in the project
          ("Window", "EMPTY", "N", {"ctrl": True}), ("Window", "EMPTY", "O", {"ctrl": True}),
@@ -511,6 +510,26 @@ LAST_KEY = [""]
 def keys_quiet() -> bool:
     """Are Blender's harmful keys swallowed now? Every workspace but Full access (the quiet window's switch)."""
     return _SHOWN[0] is False
+
+
+TEXT_AREAS = ("FILE_BROWSER", "TEXT_EDITOR", "CONSOLE", "PREFERENCES", "INFO")
+
+
+def typing_place(context) -> bool:
+    """Task 0497 (0485 row 25): is the mouse over a place where keys are for typing – a file browser's path field
+    (Import STEP…), one of the app's own windows (Settings, a function window, the Set-up, output and Materials windows:
+    ``ops_setup.PAGE_MARKS``) or a text editor? The key lock passes every key there (Ctrl+A, Ctrl+C / V, Home / End in
+    a path field); a field that is being edited gets its keys from Blender before any keymap."""
+    area = getattr(context, "area", None)
+    if area is not None and area.type in TEXT_AREAS:
+        return True
+    window = getattr(context, "window", None)
+    try:
+        from . import ops_setup
+        screen = window.screen if window is not None else None
+        return bool(screen is not None and any(screen.get(m) for m in ops_setup.PAGE_MARKS))
+    except (AttributeError, ReferenceError, ImportError):
+        return False
 
 
 # (keymap, space, key, modifiers, what it is in Blender) – swallowed outside Full access. A, G / R / S, Home, the
@@ -558,6 +577,10 @@ BLENDER_KEYS = (
     ("Screen", "EMPTY", "F9", {}, "Adjust Last Operation"),
     ("Outliner", "OUTLINER", "X", {"any": True}, "delete"),
     ("Outliner", "OUTLINER", "DEL", {"any": True}, "delete"),
+    # task 0497 (0485 row 16): T hides the left panel (Play, the lessons) and N the side panel – letters typed while a
+    # box had not opened made the panels vanish. Moved here from the Client view's list: now every workspace but Full
+    ("3D View Generic", "VIEW_3D", "T", {}, "hide the left panel"),
+    ("3D View Generic", "VIEW_3D", "N", {}, "hide the side panel"),
 )
 # F12 / Ctrl+F12 = the app's Render image / Render animation (every workspace, task 0388); the right mouse / Menu key = the Fresing menu; G / R / S
 # first ask place.py whether what is selected can move (task 0307), then pass the key on to Blender's
@@ -588,6 +611,9 @@ APP_KEYS = (("Screen", "EMPTY", "F12", {}, "fresing.key_render", {"animation": F
 CLIENT_APP_KEYS = (("Object Mode", "EMPTY", "H", {}, "fresing.cv_hide_key", {"mode": "HIDE"}),
                    ("Object Mode", "EMPTY", "H", {"shift": True}, "fresing.cv_hide_key", {"mode": "ONLY"}),
                    ("Object Mode", "EMPTY", "H", {"alt": True}, "fresing.cv_hide_key", {"mode": "ALL"}),
+                   # task 0497 (0484 row 9): outside Full access and outside the Client view Alt+H is the app's Show all
+                   # too – Blender's own Alt+H clears only the eye, not what the app's Hide took away
+                   ("Object Mode", "EMPTY", "H", {"alt": True}, "fresing.show_all_key", {}),
                    ("Frames", "EMPTY", "SPACE", {}, "fresing.space_key", {}),
                    ("Screen", "EMPTY", "F11", {}, "fresing.key_last_render", {}))
 RENDERED = [False]           # task 0421: a render finished in this session (F11 has a picture to show)
@@ -610,7 +636,7 @@ class FRESING_OT_client_locked(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return ON[0]
+        return ON[0] and not typing_place(context)
 
     def execute(self, context):
         SWALLOWED[0] += 1
@@ -664,7 +690,7 @@ class FRESING_OT_blender_key(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return keys_quiet()
+        return keys_quiet() and not typing_place(context)
 
     def execute(self, context):
         LAST_KEY[0] = self.key
@@ -724,10 +750,29 @@ class FRESING_OT_key_render(bpy.types.Operator):
         return render_animation(self, context)
 
 
+class FRESING_OT_show_all_key(bpy.types.Operator):
+    """Alt+H outside Full access (the Client view has its own, in the view only): the app's Show all – every part
+    hidden with Hide comes back, as the right-click menu's Show all. In Full access it is Blender's Alt+H"""
+
+    bl_idname = "fresing.show_all_key"
+    bl_label = "Show all"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        area = getattr(context, "area", None)
+        return keys_quiet() and not ON[0] and (area is None or area.type == "VIEW_3D") \
+            and getattr(context.scene, "fresing", None) is not None
+
+    def execute(self, context):
+        return bpy.ops.fresing.ctx_show_all("EXEC_DEFAULT")
+
+
 class FRESING_OT_space_key(bpy.types.Operator):
-    """Space in the Client view while a lead motion has set the built animation aside: Back to start (the animation
-    comes back), then it plays – Blender's Space alone ran the playhead with nothing moving. Otherwise Space is
-    Blender's play / pause"""
+    """Space in the Client view: while a lead motion has set the built animation aside it does Back to start (the
+    animation comes back), then plays it; otherwise it only pauses a running animation – Play is the button in the left
+    panel (Blender's Space ran the playhead with nothing moving, and played the timeline of a project that is not to
+    be changed)"""
 
     bl_idname = "fresing.space_key"
     bl_label = "Back to start and play"
@@ -736,18 +781,22 @@ class FRESING_OT_space_key(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         scene = getattr(context, "scene", None)
-        if not ON[0] or scene is None or getattr(scene, "fresing", None) is None:
-            return False
-        from . import lead_motions
-        return lead_motions.set_aside(scene)
+        return bool(ON[0] and scene is not None and getattr(scene, "fresing", None) is not None
+                    and not typing_place(context))
 
     def execute(self, context):
         from . import animation, lead_motions
         scene = context.scene
+        screen = getattr(context, "screen", None)
+        if not lead_motions.set_aside(scene):
+            if screen is not None and screen.is_animation_playing:     # Space still stops what plays
+                bpy.ops.screen.animation_play()
+            else:
+                self.report({"INFO"}, "Press Play in the left panel to play the animation")
+            return {"FINISHED"}
         res = bpy.ops.fresing.lead_back_to_start("EXEC_DEFAULT")
         if "FINISHED" not in res:                  # no lead motion left: put the Build back all the same
             lead_motions.rebuild(scene)
-        screen = getattr(context, "screen", None)
         if animation.has_keys(scene) and screen is not None and not screen.is_animation_playing:
             scene.frame_set(scene.frame_start)
             try:
@@ -1015,7 +1064,7 @@ def blender_ui(on: bool, toolbar: bool = False) -> None:
             print("Fresing Render: keys / right-click menu not switched:", exc)
 
 
-CLASSES = (FRESING_OT_client_locked, FRESING_OT_client_unlock, FRESING_OT_blender_key, FRESING_OT_key_render, FRESING_OT_space_key,
+CLASSES = (FRESING_OT_client_locked, FRESING_OT_client_unlock, FRESING_OT_blender_key, FRESING_OT_key_render, FRESING_OT_show_all_key, FRESING_OT_space_key,
            FRESING_OT_key_last_render)
 
 
