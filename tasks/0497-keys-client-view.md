@@ -92,14 +92,23 @@ Client view (row 26).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet · Medium, 4 Dec 2026
 
 **What changed:**
+- **B8 row 9:** Alt+H outside Full access (and outside the Client view, which has its own) is the app's Show all
+  (`fresing.show_all_key` → `ctx_show_all`), so a part hidden with the right-click Hide comes back. Full access: Blender's.
+- **B9 row 6:** the "Learning hub stops" panel's `poll` also asks `lock.ON` + `lock.scene_locked` – no stops panel in the Client view.
+- **Row 13:** Help's tester entry (`fresing.tour_open`) is now "Open the test tour (tester)"; the learner's stays "Open the Learning hub".
+- **Row 16:** T and N (left / side panel) moved to `BLENDER_KEYS`: swallowed in every workspace but Full access (before: only the Client view). The app's keys (M, G, R, F12 …) stay.
+- **Row 19:** Unlock… is the last row of the Fresing menu in every mode (greyed outside the Client view by its poll) – no row moves.
+- **Row 25:** `lock.typing_place(context)`: over a file browser (the Import window's path field), a text editor or one of the app's own windows (`ops_setup.PAGE_MARKS`) the key lock's polls (`blender_key`, `client_locked`, `space_key`) are False, so Ctrl+A, Ctrl+C / V, Home / End reach the field.
+- **Row 26:** Space in the Client view never plays: with a lead motion set aside it does Back to start and plays (as before); a running animation is paused; otherwise it says "Press Play in the left panel…". The Turntable text's "6 Animation" pointer (`ops_scene.py` / `ui.py`) is not in my files – named here for a later wording task. The Renders folder part of row 26 waits for P8 (`queue.py`).
+- Guide: Keys and Client view lines, the Fresing menu's Unlock… row and Help's tester entry.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine): `tests/test_keys_0497.py` (new, 9 tests: each key in Essentials / All functions / Full access / Client view, the menu's rows in both modes, typing places, Space, the stops panel poll, the labels); `test_client_view_lock3.py`, `test_keys_right_click.py` (two expectations changed: T / N now swallowed, Space's poll) and neighbours: 176 passed with `test_tour.py` and `test_user_guide.py`; real-app `keys` 32/32, `clientkeys` 18/18, `lock` 20/20.
 
-**Runs:**
+**Runs:** first `[full run]` red – my `typing_place` counted Blender's Info area as a text place, so Ctrl+Space over it was no longer swallowed (`ui_test_lock.py`, 13/23); fixed (only FILE_BROWSER and TEXT_EDITOR), two more full runs: the second red on `test_workspaces_independent` (the allow-list test: `show_all_key` is no allow-list entry, `space_key`'s poll is now Client-view-only), the third (commit 330f99d) green after a re-run of suite 2 that hit the 40-min limit on a slow runner. **Not merged yet:** the version claim was held by other tasks (0495, 0304, 0488, 0490, 0489, 0491, 0492) for ~6 h; 0362 and 0304 are merged, so `main` still has to be merged once and the version raised after the claim.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** Turntable text pointer to "6 Animation" in the Client view (ops_scene / ui); row 26's folders → P8. No real-app test of a key pressed over a file browser's path field (the poll is tested with stand-in contexts) – the owner's check below covers it.
 
-**Owner's check:**
+**Owner's check:** right-click a part › Hide, then Alt+H – it comes back; the Client view of a hub project shows no stops panel; File > Import STEP…, click in the path field, Ctrl+A selects the text (no "That is a Blender key" message); the Fresing menu's last row is Unlock… in every workspace.
