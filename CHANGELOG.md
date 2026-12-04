@@ -5,6 +5,36 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
+
+- **Opening a project does less:** five upgrades that only served projects made by early test versions no longer run
+  at every open (new looks for materials from before 0.2.237, a rule set for projects from before 0.2.13, the CAD places
+  of projects from before 0.2, part IDs of a model imported twice before 0.2.44, the spindle run-up of projects from
+  before 0.2.303). On the 11,000-part stress model the app's own open work went from about 110 to 70 ms.
+- **What an older project loses:** nothing you made. Its materials keep the look they were saved with until you change
+  that group (they are no longer rebuilt by themselves); a project without a rule set gets one at its next *Sort parts
+  into groups*; a project with a CNC machine saved before 0.2.303 now has the normal 3 s spindle run-up – set it to 0 in
+  4 Motion > CNC machine if you want the old timing.
+
+## 0.2.344 – 4 Dec 2026 – Props and people from the Fresing assets pack; a Person stands in the picture (task 0362)
+
+- In a project that uses the Fresing assets pack, the built-in halls, the props for scale and the people take the
+  pack's own pieces where the pack has them (floor tiles, benches, a pallet, a person's figure on the app's own
+  skeleton – poses and walking work as before). Everything else stays the app's own. Without the pack, or in a project
+  made before it, nothing changes; **Use the new Fresing looks** lists what the pack would change.
+- **Props for scale > Person** (and every other prop) now stands next to the model on the camera's side, facing the
+  camera and whole in the picture: beside a small product the camera moves back instead of the person filling the
+  picture. **Fit model in frame** counts the props that are shown.
+- **People**: a person you moved with G after Build & play keeps that place at the next Build; **Tab** leaves
+  **Edit points** like **Done editing**.
+
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
+
 ## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
 
 - Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing

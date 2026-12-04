@@ -14,7 +14,11 @@ Python module or a background Blender) to write the ``.blend`` files; everything
     hdri/test_hall_1k|2k.exr      a 360° photo only the pack has (fallback light:OVERCAST)
     props/PALLET.blend            object "FRP PALLET": both levels in one mesh (face attribute fr_lod 1 / 2)
     environments/FACTORY.blend    collection "FRP FACTORY": a bench module and a floor tile with its own floor
-                                  material "FRP FACTORY floor" (fr_env "floor")
+                                  material "FRP FACTORY floor" (fr_env "floor"), and a swatch whose material is keyed
+                                  "line_yellow" (task 0362: the code floor's lines take it by its key)
+    people/WORKSHOP.blend         collection "FRP person WORKSHOP": a figure on the rig contract (task 0362) – one box
+                                  per bone, the 17 bones and parents, a vertex group each, Basis + 6 finger shape keys,
+                                  1.7835 m tall on z = 0
     textures/1k|2k/test_*         small pictures made by code, versioned names (a file is never overwritten)
     pictures/<kind>.<id>.jpg      256 px picker pictures
 
@@ -168,7 +172,8 @@ class _Maker:
 
 def _coll(idb) -> str:
     return {"NodeTree": "node_groups", "Material": "materials", "Image": "images", "Object": "objects",
-            "Mesh": "meshes", "Collection": "collections", "Scene": "scenes"}.get(idb.bl_rna.identifier, "")
+            "Mesh": "meshes", "Collection": "collections", "Scene": "scenes",
+            "Armature": "armatures", "Key": "shape_keys"}.get(idb.bl_rna.identifier, "")
 
 
 # ---------------------------------------------------------------------------
@@ -360,12 +365,97 @@ def factory(mk: _Maker, floor_picture: str):
     steel["fr_env"] = "bench"
     bench = [((-1.0, -0.4, 0.86), (1.0, 0.4, 0.9))] + [((x, y, 0.0), (x + 0.05, y + 0.05, 0.86))
                                                        for x in (-1.0, 0.95) for y in (-0.4, 0.35)]
+    line = _plain_material(mk, "FRP FACTORY line", LINE_RGB, 0.7)
+    line["fr_env"] = "line_yellow"                    # task 0362: today's floor-line key – the code lines take it
     for name, boxes, mat, module in (("FRP FACTORY bench", bench, steel, "bench"),
-                                     ("FRP FACTORY floor tile", [((-2, -2, -0.02), (2, 2, 0.0))], floor, "floor")):
+                                     ("FRP FACTORY floor tile", [((-2, -2, -0.02), (2, 2, 0.0))], floor, "floor"),
+                                     ("FRP FACTORY line swatch", [((-0.1, -0.01, 0.0), (0.1, 0.0, 0.2))], line, "")):
         ob = mk.new("objects", name, _mesh(mk, name, boxes, mat))
-        ob["fr_module"] = module
+        if module:
+            ob["fr_module"] = module
         col.objects.link(ob)
     col["fr_size_m"] = [4.0, 4.0, 0.9]
+    return col
+
+
+LINE_RGB = (0.9, 0.15, 0.1)              # the swatch's colour (a test sees the code floor lines take it)
+PERSON_RGB = (0.1, 0.6, 0.2)             # the test person's colour
+
+
+def person(mk: _Maker, outfit: str = "WORKSHOP"):
+    """A figure on the rig contract (0344 2.3, task 0362): a box round every bone of ``core/person_rig`` in its rest
+    pose at REST_HEIGHT (a pad under each foot down to z = 0, a cap up to the top of the hair), each box's points
+    weighted to its bone; the armature with the app's 17 bones and parents; Basis + the 6 finger shape keys (the
+    hand's box narrows). One collection holds the mesh object and the armature."""
+    import numpy as np
+
+    from ..core import person_rig as rigc
+    from ..core import props_detail as P
+    bpy = mk.bpy
+    fig = rigc.Figure(P.REST_HEIGHT)
+    verts, faces, owner = [], [], []
+    for bone in rigc.BONES:
+        head, B, ln = fig.rest_matrix(bone)
+        head = np.asarray(head, float)
+        axis, side, up = B[:, 1], B[:, 0] * 0.03, B[:, 2] * 0.03
+        base = len(verts)
+        for t in (0.0, 1.0):
+            for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                verts.append(head + axis * ln * t + side * sx + up * sz)
+                owner.append(bone)
+        faces += [(base, base + 1, base + 2, base + 3), (base + 4, base + 7, base + 6, base + 5),
+                  (base, base + 4, base + 5, base + 1), (base + 1, base + 5, base + 6, base + 2),
+                  (base + 2, base + 6, base + 7, base + 3), (base + 3, base + 7, base + 4, base)]
+    co = np.asarray(verts)
+    for bone, (z0, z1) in (("l_foot", (0.0, 0.02)), ("r_foot", (0.0, 0.02)),
+                           ("head", (P.REST_HEIGHT - 0.02, P.REST_HEIGHT))):
+        c = co[[i for i, b in enumerate(owner) if b == bone]].mean(axis=0)
+        v, f = _boxes([((c[0] - 0.04, c[1] - 0.04, z0), (c[0] + 0.04, c[1] + 0.04, z1))])
+        faces += [tuple(len(verts) + i for i in q) for q in f]
+        verts += [np.asarray(p) for p in v]
+        owner += [bone] * len(v)
+    co = np.asarray(verts)
+    me = mk.new("meshes", f"FRP person {outfit}")
+    me.from_pydata([tuple(map(float, p)) for p in co], [], faces)
+    me.materials.append(_plain_material(mk, f"FRP person {outfit} cloth", PERSON_RGB, 0.8))
+    me.update()
+    ob = mk.new("objects", f"FRP person {outfit}", me)
+    for bone in rigc.BONES:
+        ob.vertex_groups.new(name=bone).add([i for i, b in enumerate(owner) if b == bone], 1.0, "REPLACE")
+    ob.shape_key_add(name="Basis", from_mix=False)
+    for name in ("open_l", "open_r", "grip_l", "grip_r", "point_l", "point_r"):
+        side = name[-1]
+        k = ob.shape_key_add(name=name, from_mix=False)
+        hand = [i for i, b in enumerate(owner) if b == f"{side}_hand"]
+        mid = co[hand].mean(axis=0)
+        for i in hand:
+            k.data[i].co = tuple(map(float, mid + (co[i] - mid) * 0.8))
+    data = mk.new("armatures", f"FRP person {outfit} rig")
+    arm = mk.new("objects", f"FRP person {outfit} rig", data)
+    col = mk.new("collections", f"FRP person {outfit}")
+    col.objects.link(ob)
+    col.objects.link(arm)
+    mk.scene.collection.objects.link(arm)
+    view = mk.scene.view_layers[0]
+    view.objects.active = arm
+    over = dict(scene=mk.scene, view_layer=view, active_object=arm, object=arm, edit_object=arm,
+                selected_objects=[arm], selected_editable_objects=[arm])
+    with bpy.context.temp_override(**over):
+        bpy.ops.object.mode_set(mode="EDIT")
+        try:
+            for bone in rigc.BONES:
+                head, B, ln = fig.rest_matrix(bone)
+                eb = data.edit_bones.new(bone)
+                eb.head = tuple(map(float, head))
+                eb.tail = tuple(map(float, np.asarray(head) + B[:, 1] * ln))
+            for bone in rigc.BONES:
+                if rigc.PARENT[bone]:
+                    data.edit_bones[bone].parent = data.edit_bones[rigc.PARENT[bone]]
+        finally:
+            bpy.ops.object.mode_set(mode="OBJECT")
+    mk.scene.collection.objects.unlink(arm)
+    mod = ob.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
     return col
 
 
@@ -528,6 +618,8 @@ def _write(folder: str, version: str, app_min: str, app_max: str) -> dict:
         mk.write("environments/FACTORY.blend", {factory(mk, tex["2k"][2])})
         row("environment:FACTORY", "environments/FACTORY.blend", ("collections", "FRP FACTORY"), (0.5, 0.5, 0.48),
             cost=1.0, textures=[tex["1k"][2], tex["2k"][2]], size_m=[4.0, 4.0, 0.9])
+        mk.write("people/WORKSHOP.blend", {person(mk)})
+        row("person:WORKSHOP", "people/WORKSHOP.blend", ("collections", "FRP person WORKSHOP"), PERSON_RGB, cost=1.0)
         for full_id, rough in SMALL_ROUGH.items():
             kind, code = full_id.split(":")
             rel = f"{'looks' if kind == 'material' else 'effects'}/{code}.blend"

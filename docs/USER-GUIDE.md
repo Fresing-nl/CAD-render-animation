@@ -641,6 +641,13 @@ it was made with whatever the switch says; under the switch the page names what 
 With no pack the page says so and the app works as before, with its built-in looks. In the **Client view** the page shows
 the facts only; the switch and **Check the pack** are greyed.
 
+**Surroundings, props and people from the pack.** In a project that uses the pack, a hall the pack has takes the pack's
+floor tiles, benches and wall finish in the app's own layout (sized to your machine as before); a prop the pack has (a
+pallet, for example) is the pack's model, and a person wears the pack's figure on the app's own skeleton – poses,
+heights, walking and hands work the same. What the pack does not have stays the app's own. The project keeps its own copy
+of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
+Fresing looks** lists the halls, props and people the pack would change.
+
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
 without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
@@ -4347,8 +4354,7 @@ next to its field (**Reverse**).
   tick it.
 - **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
   changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
-  changes runs shorter in the app than on the machine. 0 = no wait. Projects made before this setting came keep 0 s,
-  so their timing stays as it was, until you set it. Stopping the spindle (M5) takes no time.
+  changes runs shorter in the app than on the machine. 0 = no wait. Stopping the spindle (M5) takes no time.
 - **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
   of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
   only read, not kept in the project.
@@ -5048,8 +5054,11 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
 brand names or logos anywhere.
 
-1. Click one: it stands next to the machine on the floor and is selected.
-2. Move it with the arrows in the view (or press G); R turns it, X deletes it.
+1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+   When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
+   person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
+2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
+   Render > Camera) counts the props that are shown.
 3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
 
 <img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
@@ -6075,13 +6084,15 @@ it says where the step starts – before you build: "Starts at 45 % – where th
 People who walk along a path and do things: carry a toolbox in, put it down, shake hands, talk, point at the
 machine, work at a panel. **Build** turns it into keys like the rest of the animation.
 
-1. **Add person** and click on the floor (or the deck) where the person stands. Its **name**, height, clothes,
+1. **Add person** and click on the floor (or the deck) where the person stands (when the person would be cut off in the
+   camera's picture, the camera moves back – the person keeps its real size). Its **name**, height, clothes,
    helmet, gloves and look are in the box below the list. **Example: two people meet** sets up a ready example
    beside the machine (Anna with a toolbox and Ben) – a quick way to see how it works.
 2. **Draw path**: click the points the person walks through, then **Enter** (or right-click); **Backspace** takes
    the last point back. The points are numbered in the view: **0** is where the person starts. **Edit points**
    lets you drag points (**G**), add one between two (right-click > **Subdivide**) or delete one (**X**); click
-   **Done editing** when finished. Corners are walked round smoothly.
+   **Done editing** (or press **Tab**) when finished. Corners are walked round smoothly. To move the start (**0**),
+   move the person with **G** – also after **Build**: the next Build keeps the new start.
 3. **Steps** (the person does them from top to bottom; **+** adds one after the selected step):
    - **Walk** to a point or to the path's end with a **gait**: **Stroll**, **Walk**, **Brisk**, **Carry-walk**
      (something heavy in both hands; a plain Walk becomes it by itself) or **Run**. The step length goes with the

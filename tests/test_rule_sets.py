@@ -455,6 +455,8 @@ def test_old_project_opens_unchanged_as_a_rule_set_of_its_own(scene, lib, tmp_pa
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
     s = sc.fresing
+    assert s.rule_set == ""                                      # task 0350b: nothing is upgraded at the open
+    rule_sets.ensure(sc)                                         # what its next Sort does first
     assert s.rule_set == RS.FROM_PROJECT and rule_sets.kind(s) == "project"
     assert not rule_sets.is_changed(s)
     assert rule_sets.saved(s).looks["Lamps"] == ("plastic_gloss", "RAL 2004")
@@ -465,6 +467,7 @@ def test_old_project_opens_unchanged_as_a_rule_set_of_its_own(scene, lib, tmp_pa
     sc.fresing.rule_set, sc.fresing.rule_set_data = "", ""
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
+    rule_sets.ensure(bpy.context.scene)
     assert bpy.context.scene.fresing.rule_set == "Standard"
 
 

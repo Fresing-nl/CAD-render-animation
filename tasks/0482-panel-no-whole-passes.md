@@ -1,6 +1,6 @@
 # 0482 – Big models T3: the side panel without whole-model passes
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0482-panel-no-whole-passes`
+**Who:** worker · **Status:** done (0.2.343) · **Branch:** `task/0482-panel-no-whole-passes`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "T3 now"; 0468's ranked fix 3, rows 9–11) · **Model:** Sonnet ·
 effort Medium (as 0468 proposed; one step up if the tree-generation key gets tricky)
 **Area:** `blender/ui.py` (the 1 Import header ~253 / ~285 `build.model_roots` and the 2 Structure header's part count
@@ -78,14 +78,46 @@ while you hover. Target: ~0 at 100k.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet · Medium, 4 Dec 2026
 
-**What changed:**
+**What changed:** new `blender/panel_cache.py` keeps what the side panel asks at every redraw per **file state** (the
+file's object count + `logic`'s tree generation, which load / undo / import / place / remove / copy / joint attach
+already raise): `model_roots` (1 Import header + list), `part_count` (2 Structure header), the house walk (a project
+without the house mark; was once per session per scene *name*, so a loaded file could read the old answer – now per
+file state), and `explodes_target` (the 4 Motion > Poses "Explodes:" line: `ops_motion._target_subassembly` on
+`logic.cached_tree` instead of a new `Tree()`; a test checks it gives the same part). `ui.py`, `ui_motion.py` and
+`house_import.py` call it (nothing else touched; `build.py`, `logic.py`, `ops_motion.py` as they were). Nothing is
+saved in the project. Stress line `stress.panel` (side panel redraw, part selected: ms, before / after, same answers).
+Row 11's `hidden_in_use` was already cheap (1.7–5 ms at 50k–100k: the house mark of 0423 and settings-only reads), its
+only walk was the house root – now kept.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (this web machine, 4 cores, made-up model: one root, 100-part sub-assemblies, shared mesh, a
+part selected, pick mode "subassembly"; `tasks/0482/measure_panel.py`; ms, best of 3; **not** 0465's ship or the real
+stress STEP – the STEP files are not here, so the real-model numbers come from the Stress run on the owner's PC):
 
-**Runs:**
+| parts | Explodes: before → after | part count | roots | house walk |
+| --- | --- | --- | --- | --- |
+| 11k | 31 → 1.3 | 6.3 → 1.6 | 5.9 → 1.7 | 6.4 → 0 |
+| 25k | 77 → 2.9 | 15.9 → 3.2 | 9.9 → 3.4 | 9.9 → 0 |
+| 50k | 157 → 4.3 | 29.7 → 2.0 | 19.2 → 1.6 | 19.2 → 0 |
+| 100k | 356 → 11.8 | 73 → 4.5 | 50 → 4.4 | 54 → 0 |
 
-**Open points / follow-up tasks:**
+A whole redraw's work at 100k: ~530 ms before → ~20 ms after. What is left is Blender's own counts (`len(bpy.data.
+objects)` for the key ≈ 4.4 ms at 100k, and `len(scene.objects)` inside `logic.cached_tree`'s key ≈ 9 ms – `logic.py` is
+0350b's, left alone). A real model's tree is deeper than this one, so 0468's 0.73 s for the old "Explodes:" line is
+probably more than the 0.36 s here. Tests: `tests/test_panel_cache.py` (6: cached = uncached after add / remove /
+rename / second model / drop; a freed root never comes back; 50 redraws make nothing again; the Explodes: target equals
+`_target_subassembly` for parts and sub-assemblies in both pick modes and builds no new `Tree`; the house walk is kept
+and follows add / remove), `test_house_blender.py`, `test_panels.py` (its one-part header test drops the cache),
+`test_stress.py` (+ `stress.panel`).
 
-**Owner's check:**
+**Runs:** 1 `[full run]` (green, 36 min, run 47223012715) + 1 catch-up after the claim (run 47234760079): red 3 times on the real-app group "machines" in `ui_test_render_stop.py`'s control (Blender's own Esc stop, 3.47 / 3.72 / 3.02 s against a 3 s limit – 0467's test, the 0487 flake, nothing of this task); green on the 4th attempt (failed job re-run only). Not loosened. 0468 T6 is next in the Big models list.
+
+**Open points / follow-up tasks:** the key's two Blender counts (13 ms at 100k together) are the floor until
+`logic.cached_tree` gets a cheaper key (0350b's file). A one-in-one-out change of objects with no `drop_tree_cache`
+(a model update that keeps the count) is caught only by a freed-object check on the roots; the part count then stays
+until the count or generation changes – a model update changes the object count in practice, and the header is a
+count. 0468 T6 is next in the Big models list.
+
+**Owner's check:** open the 100k ship, select a part in the view and move the mouse over the side panel (4 Motion >
+Poses open): the panel should follow the mouse with no lag (before: about half a second to a second per redraw).

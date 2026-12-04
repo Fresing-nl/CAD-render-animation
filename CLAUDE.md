@@ -468,6 +468,10 @@ fresing_render/            the Blender extension (Python package)
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
     idprops.py             store_array: arrays into ID properties safely (task 0038)
+    panel_cache.py         task 0482: what the side panel asks at every redraw, kept per file state (object count + `logic`'s tree
+                           generation; `drop()` on house changes): `model_roots`, `part_count` (2 Structure header), the house
+                           walk, `explodes_target` (the "Explodes:" line on `logic.cached_tree`); never a pass over the scene
+                           per redraw (`tests/test_panel_cache.py`, Stress line `stress.panel`)
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
