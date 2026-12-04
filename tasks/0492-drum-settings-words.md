@@ -83,14 +83,26 @@ Grooves while it plays quietly takes the Build off while the message still says 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 4 Dec 2026
 
-**What changed:**
+**What changed:** `FRSpool` got two hidden fields: `barrel` (the barrel's surface radius, read at "Read it again") and
+`r1_was` (derived, both in `fields.json`). F4: the first layer's radius and the largest radius follow the cable's
+Diameter (`spool.first_layer`); a typed radius sets the barrel from it; an old project's r1 (no barrel) is read as it is
+and converted once. "Read it again" with a rope too thick says "The cable is too thick for this drum", and the red
+status line says so too (never a flange line). F7: a first-layer radius below d / 2 is set to d / 2. F8: fleet warning
+0 = off (tooltip, guide), no red from rounding noise (1e-6). F10: a change that takes the Build off sets the message
+line "The Build was taken off: Build again". Guide + tooltip text updated.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, bpy module, test drum): `tests/test_spool_settings.py` (7 tests:
+Ø30 / 100 / 300 mm → r1 = barrel + d/2 and back, old-project r1, minimum, fleet 0, too thick on read and in status,
+message after a Grooves change); `test_spool.py`, `test_spool_full_independent.py`, `test_compat_fields.py`,
+`test_user_guide.py` green locally.
 
-**Runs:**
+**Runs:** see the push history below.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** 0489 may add its own core refusals; this task catches none of them – the core's
+"largest radius" refusal can no longer be reached by a thick cable (r_max is kept ≥ r1 for drawing).
 
-**Owner's check:**
+**Owner's check:** open the test drum, set the cable's Diameter to 100 mm in 4 Motion > Cables and paths: the rope
+lies on the barrel (First layer grows by 45 mm). Set 300 mm: the drum line turns red "The cable is too thick for this
+drum". Back to 20 mm: it is as before.
