@@ -1,6 +1,6 @@
 # 0513 – Quick look, a piece of the film, and the time before it starts
 
-**Who:** worker · **Status:** open – can start; `ui_motion.py` (the Video box) only after **0480b** has merged – do the rest first · **Branch:** `task/0513-quick-look-and-time`
+**Who:** worker · **Status:** running (claude/magical-bardeen-pawdqg); `ui_motion.py` (the Video box) only after **0480b** has merged – do the rest first · **Branch:** `task/0513-quick-look-and-time`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** `blender/video.py`, `blender/ops_video.py`, `blender/ui_video.py`, `blender/render.py`, `blender/ops_make.py`, `blender/queue.py` (the Time test's piece only), `core/presets.py` (V8), `blender/ui_motion.py` (the Video box ~1300–1400 only, after 0480b), a new `blender/quick_look.py` + `core/estimate.py` (no Blender) if it keeps `video.py` small; `props.py` additions; appends as usual; tests.
 **Not:** `callouts.py` / labels on pictures (0514); the queue's start time and other projects (0515); output folders (0516); `product_video.py` (0480a).
