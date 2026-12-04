@@ -1,12 +1,63 @@
 # 0458 – Study: a lifting-equipment builder (shackles, chains, master links, hoists) and manual hoists
 
-**Who:** worker · **Status:** done – study, page waits for the owner's picks · **Branch:** `task/0458-study-lifting-gear-builder`
+**Who:** worker · **Status:** done – study; **owner's picks 3 Dec (box below)** → 0479 (G1) + 0478 (node canvas study) → G2 → G3 · **Branch:** `task/0458-study-lifting-gear-builder`
 **Started by:** lead, 30 Nov 2026 (owner's request 12:20) · **Model:** Opus · effort High
 **Area:** none in the app – findings, design, prototypes on the branch, a pick page. Pushes to `main` touch only
 `tasks/0458-study-lifting-gear-builder.md`, `tasks/0458/`, `tasks/0458_page/` and `TASKS.md`, each with `[skip ci]`.
 Prototypes (scripts, a test `.blend`, renders) stay on the branch.
 **Not:** any file under `fresing_render/` on `main`; the Fresing 400 or a test model of its size class; the private
 vessel's equipment; any one maker's catalogue copied (sizes are invented, in public catalogue ranges, as 0232 did).
+
+## Owner's picks (3 Dec 2026, 22:34 – lead chat)
+
+**All ★ except choice 2.** Build: **0479 = G1** (core, can start now) · **0478** = study of the node canvas in Blender
+(beside G1) · then G2 (window, briefed after 0478 + the owner's OK on its pictures) → G3 (hoists) → G4 by the picks.
+
+| # | Pick |
+| --- | --- |
+| 1 | ★ the full first set (shackles bow / D, master link + quad set, grade 10, end hooks, eye bolts + swivel points, manual chain hoist, lever hoist, beam clamp) |
+| 2 | **D (owner's own, new): template cards + a node maker.** The cards (1 leg, 2 legs, 4 legs + master link, spreader + 4, hoist + 2 legs) stay as ready-made starting graphs. Below them a node canvas: start at the lifting location (crane hook, a hoist's hook, a fixed point), add nodes of any lifting equipment and several end points, and combine all kinds of gear. Replaces A / B / C. |
+| 3 | ★ preview on the real load |
+| 4 | ★ uniform load method (EN), trigonometric behind a switch. **Lead:** an "Offshore (DNV-ST-N001)" method (skew load factor on 4-point lifts + the DAF the app has) goes into **L9**, not here. |
+| 5 | ★ Level (solved, whole links) |
+| 6 | ★ pin through the padeye, a switch per point |
+| 7 | ★ side-load reduction by the maker table + the padeye note |
+| 8 | ★ padeye (with shackle) + beam clamp |
+| 9 | ★ tandem later – **lead:** as a small task right after G3 (not far off in G4) |
+| 10 | ★ amber 3° / red 6° |
+| 11 | ★ links near the camera, a tube far away; the tube on the 3D page |
+| 12 | ★ G1 → G2 → G3 (G3 may start once G2 is green, with "`lifting_rig.py` only after G2 has merged") |
+| 13 | ★ after the baseline (only additions) |
+| 14 | ★ Mine / Department / Company; Use once keeps it in the project |
+
+**What pick 2 D means (lead, agreed with the owner 3 Dec):**
+- The set is a **graph** of nodes and links (the study's node list with `parent` becomes nodes + links). Node kinds:
+  **start** (crane hook, hoist hook, fixed point on an assembly / beam clamp), **connectors** (master link, quad set,
+  shackle, hook, swivel, later equaliser plate), **legs** (chain, wire rope, round sling, later web sling – with length),
+  **spreader / frame** (one in, n out), **hoist** (in = its support, out = its hook – the hoist is a node in the set, not
+  a separate "hook provider" only), **end = lift point** on the load (padeye, eye bolt, swivel point).
+- **Several start nodes are allowed in the file format from day one** (two hoists / two cranes on one load); the first
+  solver handles one start, tandem (two) comes with the tandem task (pick 9).
+- **A load path that splits and joins again** (two legs into one equaliser plate further down, a loop) is **refused in
+  plain words** in the first round; solving those is later.
+- **A saved set can be used inside another as one group node** (like Blender's node groups) – a company's standard
+  "4-leg 10 mm" dropped into any graph.
+- Each node shows a green / amber / red dot and its use %; a click on a node shows its parts in 3D (0476's shared piece
+  when it has merged, else the gear canvas goes into 0476's "every list wired" task).
+- Recommended: **Blender's own node editor** with a custom node tree type "Lifting gear" in the gear window (zoom,
+  links, frames, Ctrl+Z, the Blender look for free); the project keeps only the graph as text (choices – CLAUDE.md 6),
+  the canvas is built from it. **0478 tries this in real Blender 5.2 first** (findings, pictures for the owner's OK).
+- Sales users never need the canvas: a card → Put on the load.
+
+**Lead's additions for the build briefs (no pick needed):**
+- **Printed plan (0412):** today it names the rigging by a code ("builtin:CH8-2L-10"). G2 prints the set's name + a
+  gear list (item, WLL, use %, count); G3 puts the hoist + its support into the plan drawings.
+- **L8 shrinks:** 0180's L8 planned chain hoists, slings, shackles, spreaders – those are now 0458's G1–G4. L8 keeps
+  overhead / gantry cranes, forklifts, telehandlers, hook blocks.
+- **0341's "one object per sub-assembly":** G1's and G2's testers check that a padeye's hole Ø and plate thickness are
+  still read on a merged object.
+- The hoist's chain out is a joint, so it works in lead motions (0422) as any joint.
+- Gear finishes (blue grade 10, red fittings, galvanised) are product colours, not 0477's app colour.
 
 ## Why – the owner's words (30 Nov)
 

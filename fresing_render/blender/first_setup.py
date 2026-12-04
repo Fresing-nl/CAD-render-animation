@@ -544,6 +544,11 @@ def draw_welcome(layout, context, v) -> None:
         ui.hint(layout, context, f"Fresing Render {welcome.version()}")
 
 
+def _titles() -> dict:
+    from . import tour
+    return tour.GROUP_TITLES
+
+
 def draw_work(layout, context, v) -> None:
     layout.label(text="What do you do? Tick all that fit", icon="USER")
     col = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)   # 13 ticks (task 0321)
@@ -558,10 +563,9 @@ def draw_work(layout, context, v) -> None:
     ws, badge = setup_workspace()
     if ws:
         ui.wrap(layout, context, f"Your set-up file ({badge}) chose {ws}; your ticks change it for you.", icon="INFO")
-    ch = core.chapter_for(ticks(v))
-    if ch:
-        from . import tour
-        ui.hint(layout, context, f"The Learning hub opens on its chapter {tour.GROUP_TITLES.get(ch, ch)}.")
+    words = core.chapter_words(ticks(v), _titles())
+    if words:
+        ui.hint(layout, context, f"The Learning hub opens on its chapter {words}.")
     else:                                                  # task 0448 (0441 row 18): the line stays when empty
         ui.hint(layout, context, "Tick a kind of work and the Learning hub opens on its chapter.")
 
@@ -635,6 +639,8 @@ def draw_company(layout, context, v) -> None:
     place = next((p for p in locations.places() if p.key == default), None)
     layout.operator_menu_enum("fresing.loc_place_default", "place",
                               text=place.name if place is not None else L.BUILTIN_PLACES[0][1])
+    op = layout.operator("fresing.loc_place_add", text="Choose a folder…", icon="FILE_FOLDER")
+    op.make_default = True                  # task 0496 (0483 B7 row 18): a team folder here, not only in Settings
     ui.hint(layout, context, "Standard: next to the project, in a folder Renders. More in Fresing Settings > "
                              "Exports.")
 

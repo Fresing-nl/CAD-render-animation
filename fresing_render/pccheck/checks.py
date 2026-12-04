@@ -764,7 +764,7 @@ def lifting_hook(ctx):
 @line("lifting.hang", "Lifting plan: rig the pump skid and hang it on the hook", "0.2.192",
       what="The pump skid of test_loads.step (6 t) as the load, its four padeyes found by name, Above the load with "
            "the AT-40, Hang on the hook: its CoG under the hook, the legs' forces within 1 % of the hand formulas "
-           "(C3 rule), the load follows the hook; Set down leaves it where it is")
+           "(C3 rule), the load follows the hook; Set down puts it on the floor under it (task 0490)")
 def lifting_hang(ctx):
     import bpy
 
@@ -784,12 +784,61 @@ def lifting_hang(ctx):
     lifting_rig.hang(scene, c, ld)
     t_hang = time.time() - t0
     msg = lifting_rig.check_hang(scene)
-    before = lifting.cog_world(ld)
     lifting_rig.set_down(scene, ld)
-    import numpy as np
-    _check(np.linalg.norm(lifting.cog_world(ld) - before) < 1e-6, "Set down moved the load")
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and abs(g["gap"]) <= lifting_rig.GROUND_TOL,
+           f"Set down did not put the skid on the floor ({g})")
     ctx.metric("hang on the hook", round(t_hang * 1000.0), "ms")
     return msg
+
+
+@line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.354",
+      what="The pump skid of test_loads.step on the AT-40 with 4 m legs (task 0490, 0483 B7 row 1): Above the load "
+           "puts the hook high enough for the slings, Hang on the hook leaves the skid the clearance above the floor "
+           "(it hung 0.3 m in the ground before); a hook too low is refused in words; lowered into the floor it is a "
+           "red row; Set down puts it on the floor")
+def lifting_ground(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_rig, logic
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)        # the old point: no room for the slings
+    _check(a.ok, f"Hook to here: {a.reason}")
+    try:
+        lifting_rig.hang(scene, c, ld)
+        _check(False, "Hang on the hook hung the skid into the floor without a word")
+    except ValueError as exc:
+        _check("into" in str(exc), f"the refusal does not say why: {exc}")
+    t0 = time.time()
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True), ld)
+    _check(a.ok, f"Above the load: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    t_hang = time.time() - t0
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and g["gap"] > 0.5 * ld.clearance,
+           f"the hung skid is {g['gap'] if g else '?'} m above the floor, not about the clearance {ld.clearance} m")
+    hung = g["gap"]
+    hook = lifting.hook_world(scene, c)
+    lifting.hook_to(scene, c, hook - np.array([0.0, 0.0, hung + 0.5]), ld)
+    lifting._update()
+    row = LP.ground_row(scene, ld, force=True)
+    _check(row is not None and row.status == "red", "the skid lowered into the floor gives no red row")
+    lifting_rig.set_down(scene, ld)
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(abs(g["gap"]) <= lifting_rig.GROUND_TOL, f"Set down left the skid {g['gap']:.3f} m off the floor")
+    ctx.metric("above the load + hang", round(t_hang * 1000.0), "ms")
+    return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
@@ -3688,6 +3737,47 @@ def model_update(ctx):
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 
+@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.341",
+      what="The crane updated to the same file, then to revision B: every unchanged part keeps its object, the "
+           "changed and new ones are made, every part and mesh keeps its name (task 0345)")
+def model_update_keeps(ctx):
+    import bpy
+
+    from ..blender import build
+    mark = "pccheck_kept"                         # a mark (not saved data), not the address: Blender reuses those
+
+    def marked() -> dict:
+        return {o[mark]: (o.name, o.data.name) for o in build.iter_parts(scene) if mark in o}
+
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _update()
+    for i, o in enumerate(build.iter_parts(scene)):
+        o[mark] = i
+    names = marked()
+    n_obs = len(bpy.data.objects)
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft", update_root=root.name)
+    ctx.metric("update_same", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"the update to the same file returned {res}: {s.last_message}")
+    _update()
+    _check(marked() == names, f"{len(names) - len(marked())} of {len(names)} parts were made again in an update "
+                              "to the same file, or got another name")
+    _check(len(bpy.data.objects) == n_obs, f"{n_obs} objects before, {len(bpy.data.objects)} after the same file")
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=root.name)
+    ctx.metric("update", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"the update to revision B returned {res}: {s.last_message}")
+    _update()
+    _check(mark in _ob(scene, "BOOM"), "the unchanged boom was made again")
+    after = marked()
+    renamed = [f"{names[k][0]} → {v[0]}" for k, v in after.items() if v != names[k]]
+    _check(not renamed, f"kept parts or their meshes got another name in the update: {', '.join(sorted(renamed)[:5])}")
+    return f"{len(names)} parts kept on the same file; revision B: {s.last_message}"
+
+
 @line("model.update_safe", "Model update across two models, labels, all or nothing", "0.2.41",
       what="The crane's boom turns on the machine's frame and has a label: updating either model keeps both; "
            "an update from a damaged file changes nothing")
@@ -5475,6 +5565,56 @@ def scene_render_view(ctx):
            f"Render this view differs from Render image from the same place (largest difference {diff:.3f})")
     ctx.picture(by_view, "render_view", "Render this view (processor, draft) – the same as from the camera")
     return f"same picture as from the camera (difference {diff:.3f}); {seconds} s"
+
+
+@line("scene.render_view_window", "Render this view: its settings window", "0.2.340",
+      what="The window starts from the Picture's settings, renders with its own choice (Draft, the view's square "
+           "shape), keeps that choice for the next time and leaves the Picture's settings as they were")
+def scene_render_view_window(ctx):
+    import bpy
+
+    from ..blender import ops_render_view, render_view_settings as rvs
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    _small_output(s, 160, 90)
+    s.quality = "final"
+    bpy.ops.fresing.camera_add(view="HIGH")
+    _update()
+    shot = scene.camera
+    _check(shot is not None, "no camera to stand in for the view")
+    first = rvs.last_choice(scene)
+    _check(first["quality"] == "final" and first["size"] == "PICTURE" and first["file_type"] == s.out_file_type,
+           f"the window does not start from the Picture's settings: {first}")
+    r = scene.render
+    picture = (s.quality, s.out_format, s.out_custom_w, s.out_custom_h, s.out_file_type, s.lighting,
+               r.resolution_x, r.resolution_y, r.resolution_percentage, scene.camera)
+    real = ops_render_view.the_view
+    square = ops_render_view.stand_in(shot, 1.0)
+    ops_render_view.the_view = lambda context: (square[0], None, square[1])
+    try:
+        t0 = time.time()
+        res = bpy.ops.fresing.render_view(quality="draft", size="PICTURE", shape="VIEW", light="SCENE",
+                                          denoise=True, file_type="PNG", folder=ctx.work)
+        seconds = round(time.time() - t0, 1)
+    finally:
+        ops_render_view.the_view = real
+    _check(res == {"FINISHED"}, f"Render this view did not render: {res}")
+    path = s.last_render
+    _check(os.path.dirname(path) == os.path.normpath(ctx.work) and os.path.exists(path),
+           f"the picture is not in the chosen folder: {path}")
+    img = bpy.data.images.load(path)
+    size = tuple(img.size)
+    bpy.data.images.remove(img)
+    _check(size == (60, 60), f"the picture is {size[0]} × {size[1]}, not 60 × 60 (Draft, square, the Picture's pixels)")
+    kept = rvs.last_choice(scene)
+    _check(kept["quality"] == "draft" and kept["shape"] == "VIEW" and s.view_render.used,
+           f"the choice was not kept for the next time: {kept}")
+    now = (s.quality, s.out_format, s.out_custom_w, s.out_custom_h, s.out_file_type, s.lighting,
+           r.resolution_x, r.resolution_y, r.resolution_percentage, scene.camera)
+    _check(now == picture, f"the Picture's settings changed: {picture} -> {now}")
+    ctx.picture(path, "render_view_window", "Render this view from its window (processor, Draft, square)")
+    return f"60 × 60 Draft in the chosen folder, the choice kept, the Picture unchanged; {seconds} s"
 
 
 @line("scene.views", "Camera views", "0.2.17", what="Every one-click view frames the whole model")

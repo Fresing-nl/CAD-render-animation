@@ -283,3 +283,100 @@ def test_lesson_buttons_come_before_the_step_text():
     src = inspect.getsource(ui_lesson)          # the class's draw may be wrapped by panels.install
     src = src[src.index("class FRESING_PT_lesson"):src.index("class FRESING_OT_lesson_next")]
     assert src.index("lesson_back") < src.index("lesson_play_on") < src.index("st.say")
+
+
+# ---------------------------------------------------------------------------
+# task 0450: the Learning hub's crane is a clean customer project (B2 rows 6, 7, 16, 17; B4 row 5; B6 row 1)
+# ---------------------------------------------------------------------------
+
+def test_the_crane_opens_clean_for_a_customer(built):
+    bpy, folder, _out = built
+    bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, "9.9.9", tour.HUB_SET))   # as saved, not as an earlier Go left it
+    s = bpy.context.scene.fresing
+    assert len(s.queue) == 0, "row 6: the queue holds jobs before anyone asked"            # was 2 jobs
+    assert s.brand_contact == "", "row 17: a placeholder address on the end card"           # was www.example.com
+    names = [ob.name for ob in bpy.context.scene.objects if ob.get("fr_camera")]
+    assert names and not [n for n in names if n.startswith("Tour")], f"row 16: {names}"
+    assert {"Three-quarter view", "Exploded", "Soft background", "Upright"} <= set(names)
+
+
+def test_the_queue_stop_adds_its_jobs_at_go(built):
+    bpy, folder, _out = built
+    bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, "9.9.9", tour.HUB_SET))
+    sc = bpy.context.scene
+    assert len(sc.fresing.queue) == 0
+    st = tour.find("queue")
+    assert tour.apply(st, sc) == []
+    assert sorted(j.kind for j in sc.fresing.queue) == ["ANIMATION", "STILL"]
+    tour.apply(st, sc)                                   # a second Go adds nothing
+    assert len(sc.fresing.queue) == 2
+    for i in reversed(range(len(sc.fresing.queue))):
+        sc.fresing.queue.remove(i)
+
+
+def test_no_learning_project_stores_an_absolute_output_folder(built):
+    bpy, folder, out = built
+    for set_id in out["files"]:                          # row 7 + B4 row 5: every set
+        tour.open_set(folder, "9.9.9", set_id)
+        assert bpy.context.scene.fresing.out_folder == "", set_id
+
+
+def test_a_hub_project_saved_elsewhere_keeps_the_hub_folder(built, tmp_path):
+    """B6 row 1: Save As to Documents must not make that folder the tour folder."""
+    bpy, folder, _out = built
+    tour.open_set(folder, "9.9.9", tour.HUB_SET)
+    sc = bpy.context.scene
+    assert tour.tour_of_file(sc) == (folder, "9.9.9")
+    elsewhere = tmp_path / "Documents é"
+    elsewhere.mkdir()
+    bpy.ops.wm.save_as_mainfile(filepath=str(elsewhere / "My crane.blend"), copy=False)
+    try:
+        got, version = tour.tour_of_file(bpy.context.scene)
+        assert version == "9.9.9" and os.path.normpath(got) != os.path.normpath(str(elsewhere))
+        assert os.path.normpath(got) == os.path.normpath(tour.default_folder())
+    finally:
+        tour.open_set(folder, "9.9.9", tour.HUB_SET)
+
+
+# task 0447: the Learning hub for learners
+# ---------------------------------------------------------------------------
+
+def test_view_asks_before_an_unsaved_project_goes_but_not_inside_the_hub(monkeypatch):
+    """B3 row 1 (lost work): View has the same question as Show me / Build it yourself; B4 row 27: the hub's own
+    project asks nothing for a selection."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import ops_learning, tour
+    asked = []
+    wm = SimpleNamespace(invoke_confirm=lambda op, ev, **kw: asked.append(kw["title"]) or {"RUNNING_MODAL"})
+    ctx = SimpleNamespace(window_manager=wm, scene=object())
+    op = SimpleNamespace(execute=lambda c: {"FINISHED"})
+    fake = SimpleNamespace(data=SimpleNamespace(is_dirty=True))
+    monkeypatch.setattr(ops_learning, "bpy", fake)
+    monkeypatch.setattr(tour, "is_tour", lambda sc: False)
+    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"RUNNING_MODAL"} and asked
+    asked.clear()
+    monkeypatch.setattr(tour, "is_tour", lambda sc: True)
+    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked
+    monkeypatch.setattr(tour, "is_tour", lambda sc: False)
+    fake.data.is_dirty = False
+    assert ops_learning.FRESING_OT_learn_view.invoke(op, ctx, None) == {"FINISHED"} and not asked
+
+
+def test_one_progress_line_for_card_status_bar_and_menu(monkeypatch):
+    """B1 row 11 / B3 row 20: every place reads the same count; it never goes back."""
+    from fresing_render.blender import hub_progress, ops_tour
+    hub_progress.STATE.update(start=0.0, expected=600.0, left=None, seen=0, only="")
+    monkeypatch.setattr(ops_tour, "building", lambda: {"running": True, "done": 6, "total": 59, "step": "Crane"})
+    first = ops_tour.progress_text()
+    assert "project 7 of 59" in first and first == f"{hub_progress.line(ops_tour.building())}"
+    monkeypatch.setattr(ops_tour, "building", lambda: {"running": True, "done": 2, "total": 59, "step": "Mill"})
+    assert "project 7 of 59" in ops_tour.progress_text()            # a lower number is never shown after a higher one
+
+
+def test_the_test_tours_words_show_only_in_a_test_tour():
+    from fresing_render.blender import ops_tour
+    assert ops_tour.test_mode() is False
+    ops_tour.TEST["on"] = True
+    assert ops_tour.test_mode() is True
+    ops_tour.TEST["on"] = False

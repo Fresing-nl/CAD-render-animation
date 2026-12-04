@@ -59,8 +59,13 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
             layout.separator()
         text = ops_tour.progress_text()
         if text:
-            layout.label(text=text, icon="TIME")
-            _op(layout, "fresing.tour_cancel", icon="CANCEL")
+            # task 0447 (B5 row 12): the entry keeps its place while the hub is made – greyed, with how far it is;
+            # Cancel sits in the same row, so nothing below moves
+            row = layout.row(align=True)
+            sub = row.row(align=True)
+            sub.enabled = False
+            sub.operator("fresing.tour_take", text="Still making it – " + text.split(": ", 1)[-1], icon="TIME")
+            _op(row, "fresing.tour_cancel", text="", icon="CANCEL")
         else:
             _op(layout, "fresing.tour_take", text="Open the Learning hub", icon="VIEW_CAMERA")
         _op(layout, "fresing.learn_lessons", text="Learn…", icon="LIGHT")    # task 0230: View / Show me / Build

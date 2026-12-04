@@ -201,9 +201,25 @@ def refuse_save(op=None, target: str | None = None) -> bool:
 
 def _say(text: str) -> None:
     print("Fresing Render:", text)
+    _STATE["said"] = text
     for sc in bpy.data.scenes:
         try:
             if sc.library is None and getattr(sc, "fresing", None) is not None:
+                sc.fresing.last_message = text
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def clear_note(text: str = "Saved") -> None:
+    """Task 0494 (row 4): after a good save while the lock is ours, the red "In use by … not saved" line goes
+    (it says "Saved"). Only our own note is replaced: any other message stays."""
+    said = _STATE.get("said")
+    if not said:
+        return
+    _STATE["said"] = ""
+    for sc in bpy.data.scenes:
+        try:
+            if sc.library is None and getattr(sc, "fresing", None) is not None and sc.fresing.last_message == said:
                 sc.fresing.last_message = text
         except Exception:  # noqa: BLE001
             pass
@@ -303,6 +319,7 @@ def _heartbeat():
         _STATE["other"] = other
         if other is None:
             write(path)
+            clear_note("")                  # the colleague is gone: the old "not saved" line is stale
     return HEARTBEAT_SECONDS
 
 
@@ -326,6 +343,8 @@ def _after_save(_dummy=None):
     if backups.saving():                    # task 0246: an automatic backup leaves the "in use" file alone
         return
     path = bpy.data.filepath
+    if path and _STATE.get("said") and blocker(path) is None:
+        clear_note()                        # task 0494 (row 4): a good save – the "not saved" line goes
     if not path or bpy.app.background:      # unsaved project (e.g. a copy for the render queue)
         return
     if path != _STATE.get("path"):

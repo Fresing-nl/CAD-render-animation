@@ -743,8 +743,9 @@ def test_read_from_linuxcnc_ini(scene, tmp_path):
     assert bpy.ops.fresing.cnc_read_ini(filepath=str(empty)) == {"CANCELLED"}
 
 
-def test_spindle_runup_is_in_the_cycle_time_and_an_old_project_keeps_zero(scene, tmp_path):
-    """Task 0433: a new project waits 3 s at every spindle start / change; one saved before the setting keeps 0 s."""
+def test_spindle_runup_is_in_the_cycle_time_and_kept_through_a_save(scene, tmp_path):
+    """Task 0433: a new project waits 3 s at every spindle start / change, also after a save and reopen (task 0350b:
+    no load-time upgrade any more – a project saved before the setting came gets the default)."""
     set_up(scene)
     c = scene.fresing.cnc
     a, b = step(scene, program(tmp_path, "S600 M3\nG1 X10 F600\nS900\nG1 X20\nM5\nM30\n"))
@@ -757,10 +758,9 @@ def test_spindle_runup_is_in_the_cycle_time_and_an_old_project_keeps_zero(scene,
     bpy.ops.wm.open_mainfile(filepath=path)
     gcode._CACHE.clear()
     sc = bpy.context.scene
-    assert sc.fresing.cnc.spindle_runup == 3.0 and gcode.RUNUP_MARK in sc.fresing.cnc
-    del sc.fresing.cnc[gcode.RUNUP_MARK]                                 # a file saved before the setting came
-    assert gcode.upgrade_runup(sc)                                      # (what the load handler does)
-    assert sc.fresing.cnc.spindle_runup == 0.0 and gcode.RUNUP_MARK in sc.fresing.cnc
+    assert sc.fresing.cnc.spindle_runup == 3.0 and "fr_runup_v" not in sc.fresing.cnc
+    assert not hasattr(gcode, "upgrade_runup") and not hasattr(gcode, "stamp_runup")
+    sc.fresing.cnc.spindle_runup = 0.0
     a = sc.fresing.animations["Program"]
     gcode.step_changed(sc, a.blocks[0])
     assert a.blocks[0].duration == pytest.approx(plain, abs=1e-6)

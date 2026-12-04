@@ -80,7 +80,8 @@ def rest_basis(ob) -> Matrix:
 
 
 def ensure_bases(scene) -> int:
-    """Projects made before version 0.2 have no stored CAD matrices: store the current ones.
+    """Store the current matrices as the CAD ones for model objects that have none yet (joints, cylinders, copies
+    and model updates call it before they need them; task 0350b: no longer run at every open).
 
     Only for objects that are still in their CAD parent (no joint was ever added)."""
     n = 0
@@ -233,6 +234,46 @@ def free_scope(uids, used: set) -> str:
     return ""
 
 
+_NUMBERED = re.compile(r"\.\d+$")      # a name Blender reads as "base.number" ("ISO 4762 M24 x 60 - 12.9")
+
+
+class _Names:
+    """Task 0345 (hunt 10 row 7): Blender reads a name ending in ".<digits>" as a base and a number, so a second
+    "ISO 4762 M24 x 60 - 12.9" became "… - 12.001" (the grade gone). Such a name, when taken, is asked for as
+    "<name>.001": Blender then counts on from the whole name ("… - 12.9.002"). The taken names are read once."""
+
+    def __init__(self, coll):
+        self.coll = coll
+        self.taken: set | None = None
+
+    def __call__(self, name: str) -> str:
+        if not _NUMBERED.search(name or ""):
+            return name
+        if self.taken is None:
+            self.taken = set(self.coll.keys())
+        return f"{name}.001" if name in self.taken else name
+
+    def made(self, name: str) -> None:
+        if self.taken is not None:
+            self.taken.add(name)
+
+
+class Prepared:
+    """A build up to its objects (task 0345): the cache read, the scope chosen and every mesh made or taken from the
+    old revision; ``make_objects`` makes the objects. A model update first pairs the nodes with the old objects
+    (``node_obs``) and then makes objects only for the nodes it does not keep."""
+
+    def __init__(self, cache_dir, info, arrays, nodes, scope, plan, merge, mesh_blocks, reused, used, t_start,
+                 t_meshes):
+        self.cache_dir, self.info, self.arrays, self.nodes = cache_dir, info, arrays, nodes
+        self.scope, self.plan, self.merge = scope, plan, merge
+        self.mesh_blocks, self.reused, self.used = mesh_blocks, reused, used
+        self.t_start, self.t_meshes = t_start, t_meshes
+        self.meshes_meta = info["meshes"]
+        self.src_name = os.path.splitext(os.path.basename(info.get("source", "Model")))[0]
+        self.n_roots = sum(1 for n in nodes if n["parent"] < 0)
+
+
 def build(cache_dir: str, collection: bpy.types.Collection | None = None, progress=None,
           scope: str | None = None, taken: set | None = None, reuse: dict | None = None,
           link: bool = True, merge: int = 0) -> bpy.types.Object:
@@ -249,6 +290,13 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     Part IDs get a scope in front when they are taken by a model already in the project (task 0056; ``taken``:
     the IDs in use, default every model's). ``scope``: the one to keep when its IDs are free (a model update gives
     the new revision the old one's); ``None`` = a new import: '' unless taken."""
+    prep = prepare(cache_dir, progress=progress, scope=scope, taken=taken, reuse=reuse, merge=merge)
+    return make_objects(prep, collection=collection, progress=progress, link=link)
+
+
+def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set | None = None,
+            reuse: dict | None = None, merge: int = 0) -> Prepared:
+    """The first half of ``build`` (task 0345): read the cache, choose the scope, make or take every mesh."""
     t_start = time.perf_counter()
     info, arrays = load_cache(cache_dir)
     nodes = without_hidden(info["nodes"], info)           # task 0341: parts hidden inside others (confirmed)
@@ -259,11 +307,6 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     taken = used_uids() if taken is None else taken
     if scope is None or any(scoped(u, scope) in taken for u in ids):
         scope = free_scope(ids, taken)
-
-    if collection is None:
-        collection = bpy.data.collections.new(src_name)
-        if link:                                # a model update links it once the old model is taken apart (0324)
-            bpy.context.scene.collection.children.link(collection)
 
     # ---- meshes (one per unique part) ------------------------------------------
     from . import faces
@@ -283,6 +326,7 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         file_mats = mesh_import.make_materials(info, cache_dir)
     reused = 0
     reuse = {k: list(v) for k, v in (reuse or {}).items()}
+    mesh_name = _Names(bpy.data.meshes)
     for k, mid in enumerate(sorted(used)):
         key = f"p{mid}"
         if key not in arrays:
@@ -296,7 +340,8 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
             mesh_blocks[mid] = old                  # unchanged: the old revision's mesh, with all that is on it
             reused += 1
             continue
-        me = _new_mesh(meta["name"] or f"Part {mid}", arrays[key], arrays[f"n{mid}"], arrays[f"t{mid}"])
+        me = _new_mesh(mesh_name(meta["name"] or f"Part {mid}"), arrays[key], arrays[f"n{mid}"], arrays[f"t{mid}"])
+        mesh_name.made(me.name)
         if bkey:
             me[MESH_KEY] = bkey
             me[MESH_OF] = me.name
@@ -317,10 +362,32 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         mesh_blocks[mid] = me
         if progress and k % 25 == 0:
             progress(k / total * 0.7, f"Creating part {k + 1} of {total}")
+    return Prepared(cache_dir, info, arrays, nodes, scope, plan, merge, mesh_blocks, reused, used, t_start,
+                    time.perf_counter())
 
-    t_meshes = time.perf_counter()
+
+def node_matrix(n: dict) -> Matrix:
+    return _matrix(n.get("matrix"))
+
+
+def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None, progress=None, link: bool = True,
+                 keep: dict | None = None) -> bpy.types.Object:
+    """The second half of ``build`` (task 0345): the objects. ``keep`` (a model update): {node index: old object} –
+    that object is used for the node instead of a new one and given the node's IDs, names, colour, place and parent
+    (``adopt``); ``keep["root"]``: the old model root, when the file has several top shapes (the root is made then).
+    Its mesh, slots, looks, modifiers, hidden state and the rest of its work stay as they are."""
+    info, nodes, plan, scope = prep.info, prep.nodes, prep.plan, prep.scope
+    keep = keep or {}
+    src_name = prep.src_name
+    if collection is None:
+        collection = bpy.data.collections.new(src_name)
+        if link:                                # a model update links it once the old model is taken apart (0324)
+            bpy.context.scene.collection.children.link(collection)
+
+    from . import faces
     merged_meshes: dict = {}
-    read = _Arrays(arrays)                             # a merged mesh reads each part's arrays once (npz reads per call)
+    read = _Arrays(prep.arrays)                        # a merged mesh reads each part's arrays once (npz reads per call)
+    ob_name = _Names(bpy.data.objects)
     # ---- objects ----------------------------------------------------------------
     objects: list = []
     root_obj = None
@@ -328,15 +395,20 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         if plan is not None and plan.owner[i] >= 0 and plan.owner[i] != i and i not in plan.kept:
             objects.append(None)                       # inside a merged sub-assembly: no object of its own
             continue
-        if plan is not None and i in plan.members:
-            ob = _merged_object(n, plan, i, nodes, meshes_meta, read, merged_meshes, scope)
+        ob = keep.get(i)
+        if ob is not None:
+            pass                                       # task 0345: the old object stays
+        elif plan is not None and i in plan.members:
+            ob = _merged_object(n, plan, i, nodes, prep.meshes_meta, read, merged_meshes, scope)
         elif n["kind"] == "part":
-            data = mesh_blocks.get(n["mesh"])
-            ob = bpy.data.objects.new(n["name"], data)
+            data = prep.mesh_blocks.get(n["mesh"])
+            ob = bpy.data.objects.new(ob_name(n["name"]), data)
+            ob_name.made(ob.name)
             if data is not None:
                 faces.link_slots(ob)
         else:
-            ob = bpy.data.objects.new(n["name"], None)
+            ob = bpy.data.objects.new(ob_name(n["name"]), None)
+            ob_name.made(ob.name)
             ob.empty_display_type = "PLAIN_AXES"
             ob.empty_display_size = 0.02
             ob[PROP_LOCKED] = True
@@ -348,16 +420,26 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         ob[PROP_INSTANCE] = n.get("instance", "") or ""
         if n.get("made_name"):
             ob[PROP_MADE_NAME] = True
+        elif PROP_MADE_NAME in ob:
+            del ob[PROP_MADE_NAME]
+        parent = None
         if plan is not None and i in plan.kept:        # a weld body inside a merged sub-assembly: on its object
-            ob.parent = objects[plan.owner[i]]
-            ob.matrix_basis = Matrix(plan.rel[i].tolist())
+            parent, basis = objects[plan.owner[i]], Matrix(plan.rel[i].tolist())
         else:
             if n["parent"] >= 0:
-                ob.parent = objects[n["parent"]]
-            ob.matrix_basis = _matrix(n.get("matrix"))
+                parent = objects[n["parent"]]
+            basis = _matrix(n.get("matrix"))
+        if i in keep:
+            if ob.parent is not parent:
+                ob.parent = parent
+            ob.matrix_parent_inverse = Matrix.Identity(4)
+        elif parent is not None:
+            ob.parent = parent
+        ob.matrix_basis = basis
         set_mat(ob, PROP_CAD_BASIS, ob.matrix_basis)
         set_mat(ob, PROP_REST_BASIS, ob.matrix_basis)
-        collection.objects.link(ob)
+        if i not in keep:
+            collection.objects.link(ob)
         objects.append(ob)
         if root_obj is None and n["parent"] < 0:
             root_obj = ob
@@ -367,11 +449,16 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     roots = [ob for ob, n in zip(objects, nodes) if n["parent"] < 0 and ob is not None]
     if len(roots) > 1:
         # several top-level shapes: put them under one model empty
-        root_obj = bpy.data.objects.new(src_name, None)
-        root_obj.empty_display_size = 0.05
-        collection.objects.link(root_obj)
+        root_obj = keep.get("root")
+        if root_obj is None:
+            root_obj = bpy.data.objects.new(src_name, None)
+            root_obj.empty_display_size = 0.05
+            collection.objects.link(root_obj)
+        else:
+            root_obj.matrix_basis = Matrix.Identity(4)
         for ob in roots:
-            ob.parent = root_obj
+            if ob.parent is not root_obj:
+                ob.parent = root_obj
         set_mat(root_obj, PROP_CAD_BASIS, root_obj.matrix_basis)
         set_mat(root_obj, PROP_REST_BASIS, root_obj.matrix_basis)
         root_obj[PROP_INSTANCE] = ""
@@ -386,14 +473,20 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
         root_obj[PROP_IMPORTED] = time.time()            # task 0291: the first model names a new project
         root_obj[PROP_UID_SCOPE] = scope
         root_obj[PROP_SOURCE] = info.get("source", "")
-        root_obj["fr_cache"] = cache_dir
+        root_obj["fr_cache"] = prep.cache_dir
         root_obj["fr_stats"] = json.dumps(info.get("stats", {}))
-        root_obj[PROP_LOCKED] = True
+        if root_obj not in keep.values():
+            root_obj[PROP_LOCKED] = True
     if root_obj is not None and plan is not None:
-        root_obj[PROP_MERGE] = int(merge)
+        root_obj[PROP_MERGE] = int(prep.merge)
+    elif root_obj is not None and PROP_MERGE in root_obj:
+        del root_obj[PROP_MERGE]                         # a kept root of a model that was merged before
+    prep.objects = objects
     LAST_TIMES.clear()
-    LAST_TIMES.update(meshes=round(t_meshes - t_start, 2), objects=round(time.perf_counter() - t_meshes, 2),
-                      reused=reused, unique=len(used), merged=len(plan.members) if plan is not None else 0)
+    LAST_TIMES.update(meshes=round(prep.t_meshes - prep.t_start, 2),
+                      objects=round(time.perf_counter() - prep.t_meshes, 2),
+                      reused=prep.reused, unique=len(prep.used), merged=len(plan.members) if plan is not None else 0,
+                      kept=len(keep))
     return root_obj
 
 
@@ -648,68 +741,6 @@ def model_root_of(ob, memo: dict | None = None):
         for c in chain:
             memo[c.name] = root
     return root
-
-
-def repair_uids(scene) -> int:
-    """Projects made before task 0056 with the same STEP imported twice: the copies share their part IDs. Every
-    copy after the first gets its own scope (the first keeps its IDs, so what was saved still points where it
-    did). Returns the number of models changed; 0 at once when every ID is unique (the usual case)."""
-    objs = [ob for ob in scene.objects if ob.get(PROP_KIND) in MODEL_KINDS]
-    uids = [ob.get(PROP_UID, "") for ob in objs]
-    if len(set(uids)) == len(uids):
-        return 0
-    memo: dict = {}
-    by_root: dict = {}
-    for ob in objs:
-        root = model_root_of(ob, memo)
-        if root is not None:
-            by_root.setdefault(root.name, (root, []))[1].append(ob)
-    used: set = set()
-    every = set(uids)
-    changed = 0
-    for root, members in by_root.values():              # scene order: the copy that won lookups so far stays
-        ids = [ob.get(PROP_UID, "") for ob in members]
-        scope = free_scope(ids, used | every) if not used.isdisjoint(ids) else ""
-        if scope:
-            for ob in members:
-                ob[PROP_UID] = scoped(ob.get(PROP_UID, ""), scope)
-            root[PROP_UID_SCOPE] = scope + uid_scope(root)
-            changed += 1
-        used.update(ob.get(PROP_UID, "") for ob in members)
-    if changed:
-        _uid_strings_again(scene)
-    return changed
-
-
-def _uid_strings_again(scene) -> None:
-    """After ``repair_uids``: the part IDs the CNC machine, its tools and pockets, the air nozzle, the coolant nozzles
-    and milling keep as text are taken again from the objects they point at (task 0071, bug hunt 0068 row 15: a CNC
-    set up on copy 2 jumped to copy 1 at the next model update)."""
-    s = scene.fresing
-    pairs = []
-    cnc = getattr(s, "cnc", None)
-    if cnc is not None:
-        pairs += [(cnc, "tool", "tool_uid"), (cnc, "workpiece", "workpiece_uid"), (cnc, "air_nozzle", "air_nozzle_uid")]
-        pairs += [(t, "obj", "uid") for t in getattr(cnc, "tools", ())]
-        pairs += [(p, "obj", "uid") for p in getattr(cnc, "pockets", ())]
-    mill = getattr(s, "milling", None)
-    if mill is not None:
-        pairs += [(mill, "workpiece", "workpiece_uid"), (mill, "finished", "finished_uid")]
-        pairs += [(b, "obj", "uid") for b in getattr(mill, "bits", ())]
-    cool = getattr(s, "coolant", None)
-    if cool is not None:
-        pairs += [(n, "obj", "uid") for n in getattr(cool, "nozzles", ())]
-    for owner, ptr, key in pairs:
-        ob = getattr(owner, ptr, None)
-        if ob is None or not hasattr(owner, key):
-            continue
-        uid = ob.get(PROP_UID, "")
-        if uid and getattr(owner, key) != uid:
-            owner["_busy"] = True
-            try:
-                setattr(owner, key, uid)
-            finally:
-                del owner["_busy"]
 
 
 BOUNDS_CAD = "fr_bounds_cad"           # on a part: the model's size counts its CAD shape, not what is drawn (0081)

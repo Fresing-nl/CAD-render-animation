@@ -143,8 +143,9 @@ class FRESING_OT_lifting_make(bpy.types.Operator):
 
     def invoke(self, context, event):
         m = U.settings(context)
-        if not m.name.strip() or m.name == "My crane":
+        if not m.name.strip() or m.name == "My crane" or m.name == U.AUTO_NAME["name"]:
             m.name = unique_name(f"My {m.start}")
+            U.AUTO_NAME["name"] = m.name              # task 0490 (0483 B7 row 10): follows Start from
         from . import form_window
         return form_window.open(self, context, width=490, height=700, title="Make a crane", confirm="Make",
                                 icon="MOD_BUILD")

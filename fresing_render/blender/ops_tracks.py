@@ -46,7 +46,7 @@ class _NeedsItem(_Op):
 
 
 def add_motor_step(scene, item):
-    """A Run motor step on the track's speed joint at the end of the selected animation (a new one when there is
+    """A Run motor step on the track's speed joint (with the other Run motor steps, else at the end) of the selected animation (a new one when there is
     none): 10 m/min for 5 s. Returns (animation, step)."""
     from . import animation
     s = scene.fresing
@@ -56,7 +56,10 @@ def add_motor_step(scene, item):
         a = s.animations.add()
         a.name = name
         s.animations_index = len(s.animations) - 1
-    start = max((animation.block_end(b) for b in a.blocks), default=0.0)
+    # task 0453 (row 14): a track's motor starts WITH the other Run motor steps of this animation (tracks of one
+    # machine run together); only the first one goes at the end of what is there
+    motors = [b.start for b in a.blocks if b.kind == "MOTOR"]
+    start = min(motors) if motors else max((animation.block_end(b) for b in a.blocks), default=0.0)
     b = a.blocks.add()
     b.kind, b.joint, b.start, b.duration, b.easing = "MOTOR", item.joint, round(start, 2), MOTOR_TIME, "LINEAR"
     b.speed_mmin = MOTOR_SPEED
@@ -112,6 +115,8 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
             return "was clicked already"
         if self._phase == "WHEELS" and tracks.wheel_axis(ob) is None:
             return "has no round face: click a sprocket, idler or roller"
+        if self._phase == "WHEELS" and not tracks.wheel_round(ob):
+            return "is not round all the way (a plate behind a wheel's hole?): click the wheel itself"
         if self._phase == "LINK" and tracks.link_hinges(ob) is None:
             return "has no pin or hole at each end: click a link of the chain"
         return ""

@@ -197,7 +197,14 @@ def box_size(text_width: float, text_height: float, font_px: float) -> tuple[flo
 
 def estimate_text_width(text: str, font_px: float) -> float:
     """A rough width when Blender cannot measure the font (tests without a font): about 0.55 em per letter."""
-    return 0.55 * font_px * len(text)
+    # task 0453 (B3 row 12): a symbol glyph (○ ◸ ◺) is drawn from a fallback font, about one em wide
+    return font_px * sum(0.55 if ord(ch) < 0x250 else 1.0 for ch in text)
+
+
+def wide_glyphs(text: str) -> str:
+    """The text with every glyph outside Latin written as an 'M', the widest letter: what the font may not know
+    (weld symbols' ○ ◸ ◺) is drawn from a fallback font a little wider than Blender measures it."""
+    return "".join(ch if ord(ch) < 0x250 else "M" for ch in text)
 
 
 def font_px(height: int, size: str) -> int:

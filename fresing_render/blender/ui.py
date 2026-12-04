@@ -32,7 +32,7 @@ import bpy
 from ..core import fasteners, materials_lib, presets, studio
 from ..core.words import plural, triangles as triangles_text, verb
 from ..core import surroundings as env
-from . import build, cameras, logic, materials
+from . import build, cameras, logic, materials, panel_cache
 
 CATEGORY = "Fresing"
 from ..core.repo import DOCS_URL  # noqa: E402  (task 0384)
@@ -250,7 +250,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
         self.layout.label(icon="IMPORT")
 
     def draw_header_preset(self, context):
-        roots = build.model_roots(context.scene)
+        roots = panel_cache.model_roots(context.scene)            # task 0482: kept per file state
         if roots:
             header_status(self.layout, roots[0].name if len(roots) == 1 else f"{len(roots)} models")
 
@@ -282,7 +282,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             hint(layout, context, "or drag a .step file onto the view")
             layout.operator("fresing.import_mesh", text="Import mesh model…", icon="MESH_DATA")
 
-        roots = build.model_roots(context.scene)
+        roots = panel_cache.model_roots(context.scene)
         if roots:
             gap(layout)
         for root in roots:
@@ -494,7 +494,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         if s.isolated:
             header_status(self.layout, "showing a part", alert=True)
             return
-        n = sum(1 for _ in build.iter_parts(context.scene))
+        n = panel_cache.part_count(context.scene)                 # task 0482: kept per file state
         header_status(self.layout, plural(n, "part"))
 
     def draw(self, context):

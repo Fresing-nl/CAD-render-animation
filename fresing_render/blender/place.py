@@ -114,6 +114,10 @@ def why_not(context, mode: str) -> tuple:
     if mode == "RESIZE":
         return "Parts keep their size from the CAD model: S does not scale them", len(held)
     owner = lock_owner(held[0]) or held[0]
+    from . import workspaces
+    if workspaces.blender_ui(scene):                # task 0453 (B4 row 21): Full access has no right-click Unlock
+        return (f"'{_name(owner)}' is locked in place – click Unlock in the popup, or unlock it at "
+                f"{places.where('structure')} > Locked in place, then press the key again"), len(held)
     return (f"'{_name(owner)}' is locked in place – click Unlock in the popup, or right-click it > Unlock so it can "
             f"move (or {places.where('structure')} > Locked in place), then press the key again"), len(held)
 
@@ -490,13 +494,14 @@ def back_to_cad(scene, objs) -> str:
     return note
 
 
-def carry_over(ob_old, ob_new) -> None:
+def carry_over(ob_old, ob_new, cad_was=None) -> None:
     """A model update (reimport.py): a placed part of the old revision stays placed in the new one – the same move
-    in its CAD parent's coordinates, on top of where the new file has it."""
+    in its CAD parent's coordinates, on top of where the new file has it. ``cad_was``: the old CAD matrix when the
+    update kept the object and has already given it the new one (task 0345)."""
     old_file = build.get_mat(ob_old, FILE)
     if old_file is None:
         return
-    L = build.cad_basis(ob_old) @ old_file.inverted()
+    L = (cad_was if cad_was is not None else build.cad_basis(ob_old)) @ old_file.inverted()
     new_file = build.cad_basis(ob_new)
     build.set_mat(ob_new, FILE, new_file)
     placed = L @ new_file

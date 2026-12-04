@@ -54,6 +54,12 @@ from . import lifting
 FORMAT = "fresing-lifting-equipment"
 FORMAT_VERSION = "1.0"
 MAJOR = 1
+# task 0479: format 1.1 = only additions – kind "rigging_set" (``rigging.graph``: a set as nodes + links,
+# core/lifting_set.py) and the gear kinds of the Lifting gear window. A file of those kinds is written as 1.1, every
+# other file stays 1.0 (so an older app reads it without a note). This app reads up to READS.
+READS = "1.1"
+KINDS_1_1 = ("rigging_set", "lever_hoist", "beam_clamp", "eye_bolt", "swivel_point", "hook", "master_link",
+             "quad_set")
 
 MODEL_EXTS = (".step", ".stp", ".glb", ".obj", ".fbx")
 PICTURE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -63,7 +69,7 @@ KINDS = (
     "mobile_crane", "crawler_crane", "knuckle_boom_crane", "other_crane", "offshore_crane", "vessel_crane", "overhead_crane",
     "tower_crane", "forklift", "telehandler", "chain_hoist", "spreader_beam", "lifting_frame", "sling", "shackle",
     "hook_block", "lifting_tool",
-)
+) + KINDS_1_1
 FIELDS = (
     "format", "format_version", "kind", "class", "name", "units", "mass", "cog", "rig", "charts", "hook_blocks",
     "outriggers", "tracks", "axles", "wll", "limits", "sample", "derived_from", "source", "made_from",
@@ -328,6 +334,8 @@ def validate(data, builtin: bool = False) -> Item:
         p.append("'derived_from' must be text (the sample's chart hash).")
     if "source" in data and not isinstance(data["source"], str):
         p.append("'source' must be text.")
+    if data.get("kind") == "rigging_set":
+        _check_set(data, p)
     charts = _read_charts(data, mass, length, p)
     if charts:
         e, ww = lifting.validate_charts(charts)
@@ -339,6 +347,56 @@ def validate(data, builtin: bool = False) -> Item:
     if builtin and data.get("sample") is not True:
         w.append("A built-in without the sample mark: it is treated as SAMPLE DATA all the same.")
     return item
+
+
+def version_for(data: dict) -> str:
+    """The format version a file is written in (task 0479): 1.1 for the kinds 1.1 added, else 1.0."""
+    return READS if isinstance(data, dict) and data.get("kind") in KINDS_1_1 else FORMAT_VERSION
+
+
+def _check_set(data: dict, problems: list) -> None:
+    """A rigging set's graph (task 0479): the problems ``core/lifting_set`` finds, solver limits left out."""
+    from . import lifting_set as LS
+    r = data.get("rigging")
+    g = r.get("graph") if isinstance(r, dict) else None
+    if not isinstance(g, dict):
+        problems.append("A rigging set needs its gear: 'rigging' must hold a 'graph' of nodes and links.")
+        return
+    problems += LS.problems(g, solving=False, groups=_set_lookup)
+
+
+def _set_lookup(ref: str):
+    """A group node's saved set (a built-in only: a user's set is found by the window, which knows the folders)."""
+    from . import lifting_gear as LG
+    it = LG.find_in_catalogue(ref)
+    return it.data if it is not None else None
+
+
+def write_set(graph, name: str, library: str, *, source: str = "", builtin_folder: str | None = BUILTIN_DIR,
+              **fields) -> Written:
+    """Save a rigging set (a ``lifting_set.Graph`` or its data) into a library folder – Mine, Department or Company,
+    whichever folder the caller passes, as every item is saved. Written as format 1.1."""
+    from . import lifting_set as LS
+    g = graph.data() if isinstance(graph, LS.Graph) else graph
+    data = new_item("rigging_set", fields.pop("cls", ""), name, rigging={"graph": g}, source=source, **fields)
+    data.pop("charts", None)
+    return write_item(data, library, builtin_folder=builtin_folder)
+
+
+def graph_of(item_or_data):
+    """The set of a rigging-set item as a ``lifting_set.Graph``; any other gear item read as a set by
+    ``lifting_set.from_old`` (a sling set: master link → its legs). The file is not changed."""
+    from . import lifting_set as LS
+    d = item_or_data.data if isinstance(item_or_data, Item) else item_or_data
+    if d.get("kind") == "rigging_set":
+        return LS.Graph((d.get("rigging") or {}).get("graph"))
+    if d.get("kind") == "sling":
+        return LS.from_old(sling=d)
+    if d.get("kind") == "shackle":
+        return LS.from_old(shackle=d)
+    if d.get("kind") in ("spreader_beam", "lifting_frame"):
+        return LS.from_old(spreader=d)
+    raise LibraryError(f"'{d.get('name', '')}' is not a set of lifting gear.")
 
 
 def from_data(data, builtin: bool = False) -> Item:
@@ -371,7 +429,7 @@ def from_data(data, builtin: bool = False) -> Item:
         item.upgraded_from = upgraded
         item.notes.append(f"Made with an older Fresing Render (format {upgraded}): upgraded here, written as "
                           f"{FORMAT_VERSION} when you save it.")
-    elif ver[1] > int(FORMAT_VERSION.split(".")[1]):
+    elif ver[0] == MAJOR and ver[1] > int(READS.split(".")[1]):
         item.notes.append(f"Made with a newer Fresing Render (format {raw}): what it added is kept but not used.")
     return item
 
@@ -587,7 +645,7 @@ def write_item(item_or_data, library: str, *, builtin_folder: str | None = BUILT
     if data.get("sample") is False and isinstance(data.get("derived_from"), str) and data["derived_from"] \
             and chart_hash(data) == data["derived_from"]:
         raise LibraryError("Not saved: " + SAMPLE_STILL)
-    data["format_version"] = FORMAT_VERSION
+    data["format_version"] = version_for(data)
     name = folder_name(data["name"])
     folder = os.path.join(library, name)
     _refuse_builtin(folder, builtin_folder)

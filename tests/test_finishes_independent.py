@@ -334,14 +334,29 @@ def board(blender, tmp_path_factory):
     return bpy, out, tmp_path_factory.mktemp("ind saved")
 
 
+def _stale_looks(sc):
+    """The groups whose material is not the look their settings ask for (what the removed load-time
+    ``logic.upgrade_looks`` counted before task 0350b)."""
+    import bpy
+
+    from fresing_render.blender import look_adjust, materials
+    stale = []
+    for g in sc.fresing.groups:
+        mat = bpy.data.materials.get(materials.material_name(g.name))
+        if g.material != "blender_material" and mat is not None and not materials.is_current(
+                mat, g.material, g.color, g.wear, materials.group_finish(g), g.rust, look_adjust.group_key(g)):
+            stale.append(g.name)
+    return stale
+
+
 def test_the_tour_set_reopened_passes_its_check_and_needs_no_rebuild(board):
     bpy, _out, _tmp = board
-    from fresing_render.blender import cameras, logic, tour
+    from fresing_render.blender import cameras, tour
     sc = bpy.context.scene
     st = tour.find("finishes")
     assert tour.apply(st, sc) == []
     assert f"{len(fc.FINISHES)} finishes" in st.check(sc)          # 23 + carbon, perlage (task 0318)
-    assert logic.upgrade_looks(sc) == 0                       # every material still current after the reopen
+    assert _stale_looks(sc) == []                             # every material still current after the reopen
     assert sc[fc.PIXEL_PROP] == pytest.approx(cameras.pixel_angle(sc), rel=0.011)
 
 
@@ -376,7 +391,7 @@ def test_a_group_switched_between_finishes_keeps_sane_settings(board):
 
 def test_finish_settings_survive_save_and_reopen(board):
     bpy, _out, tmp = board
-    from fresing_render.blender import logic, materials
+    from fresing_render.blender import materials
     sc = bpy.context.scene
     g = next(g for g in sc.fresing.groups if g.material == "honed")
     g.fin_angle, g.fin_base = math.radians(70.0), "CAST_IRON"
@@ -391,7 +406,7 @@ def test_finish_settings_survive_save_and_reopen(board):
     assert g.fin_base == "CAST_IRON" and math.degrees(g.fin_angle) == pytest.approx(70.0)
     mat = bpy.data.materials[materials.material_name(name)]
     assert mat["fr_finish_set"] == key == materials.group_finish(g)
-    assert logic.upgrade_looks(sc) == 0
+    assert _stale_looks(sc) == []
     assert sc.get(fc.PIXEL_PROP, 0) > 0
 
 

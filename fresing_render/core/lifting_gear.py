@@ -261,3 +261,132 @@ def sling_for(force_kg: float, legs: int, material: str = "chain"):
         if w >= force_kg and (best is None or w < LL.wll_of(best)):
             best = it
     return best
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0479 (Lifting G1, study 0458 pick 1): the first set of gear for the Lifting gear window – library format 1.1.
+# Kept apart from ``builtins()`` (which today's Rigging panel lists) so nothing visible changes until G2 wires it:
+# ``catalogue()`` = today's built-ins + these. Every number is an invented SAMPLE in public catalogue ranges (no make's
+# catalogue copied); the eye bolts' vertical WLLs follow the familiar DIN 580 steps.
+
+KINDS_1_1 = ("rigging_set", "chain_hoist", "lever_hoist", "beam_clamp", "eye_bolt", "swivel_point", "hook",
+             "master_link", "quad_set")
+CATALOGUE_KINDS = KINDS + KINDS_1_1
+# grade 10 chain: ≈ 1.25 × grade 8 at the same size (makers: "EN 818-4 WLL + 25 %"); same kg/m (2 % heavier links)
+# task 0479: every EN 818-4 grade 8 size 7–32 mm for a leg in a set (CHAIN keeps task 0232's built-in sling sets)
+CHAIN_LEGS = tuple(sorted(CHAIN + ((18, 10.0, 7.1),)))
+CHAIN10 = tuple((d, round(w * 1.25, 2), round(kgm * 1.02, 2)) for d, w, kgm in CHAIN_LEGS)
+# the first set's shackles, bow and D, safety or screw pin, 0.5–55 t
+SHACKLES_1_1 = (0.5, 0.75, 1.0, 1.5, 2.0, 3.25, 4.75, 6.5, 8.5, 9.5, 12.0, 13.5, 17.0, 25.0, 35.0, 55.0)
+# eye bolts (DIN 580-like) and swivel lift points: thread M -> WLL straight up (t)
+EYE_BOLTS = ((8, 0.14), (10, 0.23), (12, 0.34), (16, 0.7), (20, 1.2), (24, 1.8), (30, 3.2), (36, 4.6), (42, 6.3),
+             (48, 8.6))
+SWIVEL_POINTS = ((8, 0.3), (10, 0.4), (12, 0.75), (16, 1.5), (20, 2.0), (24, 3.0), (30, 4.5), (36, 7.0), (42, 8.0),
+                 (48, 10.0))
+# chain sizes the fittings are made for (master links, quad sets, end hooks)
+FITTING_SIZES = (7, 8, 10, 13, 16, 20, 22)
+# beam clamps: (class, WLL t, flange from, flange to (mm), mass kg)
+BEAM_CLAMPS = (("BC-1", 1.0, 75, 230, 3.0), ("BC-2", 2.0, 75, 230, 4.5), ("BC-3", 3.0, 80, 320, 7.5),
+               ("BC-5", 5.0, 90, 320, 11.0), ("BC-10", 10.0, 90, 320, 22.0))
+
+
+def shackle_numbers(wll: float, style: str = "bow") -> dict:
+    """A shackle's sizes (mm) from its WLL (t): the 0232 rule (pin 9.8 √WLL, jaw 1.6 pin, inside length 3.9 pin, bar
+    0.85 pin); a D shackle is 15 % shorter inside."""
+    pin = 9.8 * math.sqrt(wll)
+    return {"style": style, "pin": round(pin, 1), "inside_width": round(1.6 * pin, 1),
+            "inside_length": round((3.9 if style == "bow" else 3.3) * pin, 1), "bow": round(0.85 * pin, 1)}
+
+
+def _sample11(kind: str, cls: str, name: str, wll, mass_t: float, rigging: dict) -> dict:
+    d = _sample(kind, cls, name, wll, mass_t, rigging)
+    d["source"] = "invented sample – Fresing Render (task 0479)"
+    d["format_version"] = "1.1"
+    return d
+
+
+def catalogue_data() -> list[dict]:
+    """The first set of task 0479 as library files' data (format 1.1)."""
+    from . import lifting_hoist as LH
+    out = []
+    for wll in SHACKLES_1_1:
+        for style, word in (("bow", "Bow"), ("d", "D")):
+            for pin, pword in (("safety", "safety pin"), ("screw", "screw pin")):
+                cls = f"SH{style[0].upper()}{'S' if pin == 'safety' else 'W'}-{wll:g}"
+                r = shackle_numbers(wll, style)
+                r["pin_kind"] = pin
+                out.append(_sample11("shackle", cls, f"{word} shackle {wll:g} t, {pword}", wll,
+                                     0.00012 * wll ** 1.55 * (1.0 if style == "bow" else 0.92), r))
+    for grade, table in ((8, CHAIN), (10, CHAIN10)):
+        for d, w, _ in table:
+            if d not in FITTING_SIZES:
+                continue
+            out.append(_sample11("master_link", f"ML{grade}-{d}", f"Master link grade {grade} for {d} mm chain, "
+                                 f"1–2 legs ({1.4 * w:.3g} t)", round(1.4 * w, 2), round(0.00055 * w ** 0.9 * 1.0, 4),
+                                 {"chain": d, "grade": grade, "legs": 2, "bar": round(1.6 * d, 1),
+                                  "inside_length": round(10.0 * d, 1), "inside_width": round(5.6 * d, 1)}))
+            out.append(_sample11("quad_set", f"QS{grade}-{d}", f"Quad set grade {grade} for {d} mm chain, 3–4 legs "
+                                 f"({2.1 * w:.3g} t)", round(2.1 * w, 2), round(0.0011 * w ** 0.9, 4),
+                                 {"chain": d, "grade": grade, "legs": 4, "bar": round(1.9 * d, 1),
+                                  "inside_length": round(10.0 * d, 1), "inside_width": round(5.6 * d, 1),
+                                  "link_bar": round(1.4 * d, 1), "link_length": round(6.0 * d, 1),
+                                  "link_width": round(3.2 * d, 1)}))
+            for style, word in (("clevis_self_locking", "Self-locking clevis hook"), ("eye_latch", "Eye hook with "
+                                                                                                    "latch")):
+                cls = f"HK{grade}{'S' if style.startswith('clevis') else 'E'}-{d}"
+                out.append(_sample11("hook", cls, f"{word}, grade {grade}, {d} mm ({w:g} t)", w,
+                                     round(0.00045 * w ** 0.95, 4), {"chain": d, "grade": grade, "style": style,
+                                                                     "throat": round(3.0 * d, 1)}))
+    for m, w in EYE_BOLTS:
+        out.append(_sample11("eye_bolt", f"EB-M{m}", f"Eye bolt M{m} ({w:g} t straight up)", w,
+                             round(0.000004 * m ** 2.6, 5), {"thread": m, "eye_inside": round(1.75 * m, 1),
+                                                              "bar": round(0.64 * m, 1)}))
+    for m, w in SWIVEL_POINTS:
+        out.append(_sample11("swivel_point", f"SP-M{m}", f"Swivel lift point M{m} ({w:g} t any way)", w,
+                             round(0.000009 * m ** 2.6, 5), {"thread": m, "base": round(3.0 * m, 1),
+                                                              "bar": round(0.6 * m, 1)}))
+    for cls, (kind, wll, falls, headroom, lift, kg, chain, pull) in LH.HOISTS.items():
+        word = {"chain_hoist": "Manual chain hoist", "lever_hoist": "Lever hoist"}[kind]
+        out.append(_sample11(kind, cls, f"{word} {cls}: {wll:g} t, {falls} {'fall' if falls == 1 else 'falls'}",
+                             wll, kg / 1000.0, {"falls": falls, "headroom": headroom, "lift": lift, "chain": chain,
+                                                "pull": pull}))
+    for cls, wll, f0, f1, kg in BEAM_CLAMPS:
+        out.append(_sample11("beam_clamp", cls, f"Beam clamp {cls}: {wll:g} t, flanges {f0}–{f1} mm", wll,
+                             kg / 1000.0, {"flange_min": f0, "flange_max": f1}))
+    return out
+
+
+_CATALOGUE: list = []
+
+
+def catalogue() -> list:
+    """Today's built-ins and the first set of task 0479 as library items (``path`` = "builtin:<class>")."""
+    if not _CATALOGUE:
+        for d in catalogue_data():
+            it = LL.from_data(d, builtin=True)
+            it.path = "builtin:" + d["class"]
+            _CATALOGUE.append(it)
+    return builtins() + list(_CATALOGUE)
+
+
+def is_gear(item) -> bool:
+    """Gear the Lifting gear window lists (today's rigging and the kinds of format 1.1)."""
+    return item.kind in CATALOGUE_KINDS
+
+
+def list_catalogue(user_items=()) -> list:
+    """The user's own gear and sets first, then the catalogue."""
+    return [it for it in user_items if is_gear(it)] + catalogue()
+
+
+def find_in_catalogue(path: str, user_items=()):
+    for it in list_catalogue(user_items):
+        if path and path in (it.path, it.folder):
+            return it
+    return None
+
+
+def chain_wll(diameter_mm: float, grade: int = 8) -> float | None:
+    """One chain leg's WLL (t) by size and grade, None for a size not in the table."""
+    table = CHAIN10 if int(grade) == 10 else CHAIN_LEGS
+    return next((w for d, w, _ in table if abs(d - diameter_mm) < 1e-6), None)

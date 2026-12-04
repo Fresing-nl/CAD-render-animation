@@ -435,3 +435,47 @@ def test_beyond_limits_stays_on_the_value_row(scene):
         return ["item" if e[0] in ("label", "op") else e[0] for e in rows]
     assert shape(inside) == shape(beyond), (len(inside), len(beyond))
     joint_show.clear()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# task 0495: pick the part under the mouse, the reason on the row, the parts fixed to the barrel
+# ---------------------------------------------------------------------------------------------------------------
+
+def test_the_picker_takes_the_part_not_its_subassembly(scene):
+    """A click on the rod gives CYL.ROD-like parts themselves: a part inside SPLIT.BARREL is picked as itself."""
+    s = scene.fresing
+    cap = one(scene, "BARREL.CAP", SPLIT_Y)
+    ops_cylinders.pick_part(bpy.context, "BARREL", cap)
+    assert picks(s.cyl_pick_barrel) == ["BARREL.CAP"]
+    ops_cylinders.pick_part(bpy.context, "ROD", cap)                      # the same part goes to the rod
+    assert picks(s.cyl_pick_barrel) == [] and picks(s.cyl_pick_rod) == ["BARREL.CAP"]
+    assert "taken off the barrel" in s.last_message
+
+
+def test_the_reason_is_there_for_the_row(scene):
+    s = scene.fresing
+    assert "barrel" in ops_cylinders.add_reason(bpy.context)
+    pick(scene, "BARREL", one(scene, "SPLIT.BARREL"))
+    assert "rod" in ops_cylinders.add_reason(bpy.context)
+    pick(scene, "ROD", one(scene, "SPLIT.ROD"), one(scene, "ROD.EYE", SPLIT_Y))
+    assert ops_cylinders.add_reason(bpy.context) == ""
+    # a part already on a cylinder: the check's own text, whole
+    split_cylinder(scene)
+    pick(scene, "BARREL", one(scene, "SPLIT.BARREL"))
+    assert "already part of cylinder" in ops_cylinders.add_reason(bpy.context)
+    assert s.cyl_pick_rod is not None
+
+
+def test_parts_fixed_to_the_barrel_are_offered_and_taken(scene):
+    s = scene.fresing
+    tube = one(scene, "BARREL.TUBE", SPLIT_Y)
+    cap = one(scene, "BARREL.CAP", SPLIT_Y)
+    rod = [one(scene, "SPLIT.ROD"), one(scene, "ROD.EYE", SPLIT_Y)]
+    extra = cylinders.fixed_parts(scene, [tube], rod)
+    assert [o.get(build.PROP_NAME) for o in extra] == ["BARREL.CAP"]
+    ops_cylinders.pick_part(bpy.context, "BARREL", tube)
+    pick(scene, "ROD", *rod)
+    assert bpy.ops.fresing.cylinder_take_fixed() == {"FINISHED"}
+    assert sorted(picks(s.cyl_pick_barrel)) == ["BARREL.CAP", "BARREL.TUBE"]
+    assert cylinders.fixed_parts(scene, [tube, cap], rod) == []
+    assert bpy.ops.fresing.cylinder_take_fixed() == {"CANCELLED"}

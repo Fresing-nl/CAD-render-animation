@@ -23,7 +23,7 @@ LESSONS = os.path.join(ROOT, "fresing_render", "blender", "lessons")
 
 def test_the_lessons_are_read_without_blender_and_every_link_is_right():
     steps = functions.read_lessons(LESSONS)
-    assert set(steps) == {"crane", "mill", "weather"}
+    assert {"crane", "mill", "weather"} <= set(steps)        # task 0304: + the Basics and Workspaces chapters
     assert len(steps["crane"]) == 12 and 10 <= len(steps["mill"]) <= 13 and len(steps["weather"]) == 4
     assert steps["crane"][0] == steps["mill"][0] == steps["weather"][0] == "import.step"
     linked = {f.id: f.lesson for f in functions.FUNCTIONS.values() if f.lesson}
@@ -52,7 +52,8 @@ def test_a_broken_lesson_link_is_refused():
 
 def test_the_precheck_reads_the_lessons():
     got = functions.read_repo(ROOT)
-    assert got["lessons"] == {"crane": 12, "mill": len(got["lesson_steps"]["mill"]), "weather": 4}
+    assert {k: got["lessons"][k] for k in ("crane", "mill", "weather")} == {
+        "crane": 12, "mill": len(got["lesson_steps"]["mill"]), "weather": 4}
     assert functions.problems(**got) == []
 
 
@@ -249,6 +250,24 @@ def test_a_function_opens_its_lesson_at_its_step(blender):
     assert lesson.state()["step"] == k and lesson.state()["mode"] == "BUILD"
     assert bpy.ops.fresing.lesson_stop() == {"FINISHED"}
     assert lesson.KEY not in sc and lesson.handlers_left() == []
+
+
+def test_every_function_of_the_list_opens_its_lesson_at_its_own_step(blender):
+    """Task 0447 (B1 row 10): a learning-list item opens its lesson AT its step, not at an earlier one – each linked
+    function in turn, in one project that follows the lesson (the steps before it are done for you)."""
+    from fresing_render.blender import lesson
+    from fresing_render.core import functions as F
+    for lid in ("crane",):
+        sc = lesson.new_project(lid)
+        linked = sorted(((F.FUNCTIONS[f.function].id, lesson.of_function(f.function)[1]) for f in lesson.LESSONS[lid].steps
+                         if lesson.of_function(f.function)[0] is not None), key=lambda t: t[1])
+        assert len(linked) == len(lesson.LESSONS[lid].steps)
+        for fid, k in linked:
+            if k == 0:
+                continue
+            lesson.start(sc, lid, "BUILD", at=k)
+            assert lesson.state()["step"] == k, (fid, k, lesson.state())
+            lesson.stop(forget=True)
 
 
 def test_a_step_that_fails_says_why_and_stays(blender):
