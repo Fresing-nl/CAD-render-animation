@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.363 – 4 Dec 2026 – A 20 s product video, and the G-code step asks for a tool's part (task 0480a)
+
+- **Product video: About 20 s.** The Length list now starts with a short clip of about 20 seconds (cards included),
+  made for social media. 30, 60 and 90 seconds are as before.
+- **The G-code step asks for a tool's part.** When a program's tool is in the tool list but has no part of the model,
+  the Run G-code program step says "T3 has no part in the model" and gives a button **Which part is T3? Click it**.
+  Click the tool's part in the 3D view and you are done – no trip to 4 Motion any more.
+
 ## 0.2.362 – 4 Dec 2026 – Materials and finishes from the Fresing assets pack (task 0360)
 
 - **Nothing changes on your PC yet:** without the Fresing assets pack every material and finish looks exactly as before.
