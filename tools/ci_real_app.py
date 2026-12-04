@@ -76,7 +76,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
-              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
+              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "sea": 34, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 46,
               "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17, "colours": 14}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
@@ -109,7 +109,7 @@ GROUPS = {
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
                "renderview", "colours"],   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
-    "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
+    "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
                  "renderstop", "lessonb"],   # lessonb: task 0304 (~1 min)   # renderstop: task 0444 (~2 min: a second app with real X events)
@@ -235,6 +235,9 @@ TESTS = {
                 "after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the "
                 "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
                 "(ui_test_colours.py)", "ui_test_colours.py", True),
+    "sea": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 7 Simple rows and 18 in "
+            "the fold More, '(changed)' and Back to the type, the status row stays put (ui_test_sea.py)",
+            "ui_test_sea.py", True),
     "highlight": ("Real app: the lesson highlight – six looks point at a button, a folded section and a part; "
                   "nothing left after clear (ui_test_highlight.py)", "ui_test_highlight.py", True),
     "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), What's "

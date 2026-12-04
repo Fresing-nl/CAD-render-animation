@@ -32,7 +32,7 @@ def test_every_stop_is_complete():
         assert s.where, f"{s.id}: say where in the side panel the function is"
         assert s.check is not None, f"{s.id}: every stop has a number check"
         assert s.auto in ("still", "clip", "") or callable(s.auto), s.id
-        assert not s.animation or s.at >= 0 or s.id == "hand", s.id
+        assert not s.animation or s.at >= 0 or s.id in tour.OWN_TIME, s.id
     # the groups come in order, each with stops
     groups = [s.group for s in tour.STOPS]
     assert groups == sorted(groups, key=tour.GROUPS.index)
@@ -336,6 +336,77 @@ def test_a_hub_project_saved_elsewhere_keeps_the_hub_folder(built, tmp_path):
         assert os.path.normpath(got) == os.path.normpath(tour.default_folder())
     finally:
         tour.open_set(folder, "9.9.9", tour.HUB_SET)
+
+
+def test_a_learning_project_saved_under_its_own_name_gets_that_name(built, tmp_path):
+    """Task 0499 (B7 row 5): cameras and saved scenes say the project's name, it is no hub project any more, the
+    Save As box proposes its title in Documents; inside the hub nothing is renamed."""
+    bpy, folder, _out = built
+    st = tour.find("lift_plan") or next(x for x in tour.STOPS if x.set == "lifting")
+    tour.open_set(folder, "9.9.9", st.set)
+    sc = bpy.context.scene
+    names = [o.name for o in sc.objects if o.get("fr_camera")]
+    assert any(n.startswith("Tour") for n in names), names
+    assert tour.save_as_defaults(sc) == (tour.SETS[st.set].title, tour.documents_dir())
+    assert tour.hub_file(sc)
+    own = tmp_path / "Documents é"
+    own.mkdir()
+    res = bpy.ops.fresing.save_as(name="My lift", folder=str(own))
+    assert res == {"FINISHED"}
+    sc = bpy.context.scene
+    assert not tour.is_tour(sc) and sc.get(tour.TAG_OWN) == "My lift"
+    assert not [o.name for o in sc.objects if o.get("fr_camera") and o.name.startswith("Tour")]
+    assert sum(o.name.startswith("My lift") for o in sc.objects if o.get("fr_camera")) == sum(n.startswith("Tour") for n in names)
+    assert not [x.name for x in sc.fresing.shots if x.name.startswith("Tour")]
+    assert all(not a.start_shot.startswith("Tour") for a in sc.fresing.animations)
+    assert tour.tour_of_file(sc) == ("", "")
+    tour.open_set(folder, "9.9.9", st.set)         # (the hub project is untouched)
+    assert tour.is_tour(bpy.context.scene)
+    assert any(o.name.startswith("Tour") for o in bpy.context.scene.objects if o.get("fr_camera"))
+
+
+def test_go_on_the_tool_changer_starts_at_the_first_change_and_the_toolpath_is_hidden(built):
+    """Task 0499 (B9 rows 11, 12): stop atc shows the first change (not frame 1); the toolpath stop hides the lines."""
+    bpy, folder, _out = built
+    st = tour.find("atc")
+    tour.open_set(folder, "9.9.9", st.set)
+    sc = bpy.context.scene
+    assert tour.apply(st, sc) == []
+    assert sc.frame_current > 10, sc.frame_current
+    st = tour.find("toolpath")
+    tour.open_set(folder, "9.9.9", st.set)
+    sc = bpy.context.scene
+    assert tour.apply(st, sc) == []
+    _a, blk = tour._toolpath_step(sc)
+    assert blk.gcode_path is False
+
+
+def test_a_liquid_check_shows_only_its_own_rig(built):
+    """Task 0499 (B9 row 22): Go on a check of the liquid lab hides the other rigs."""
+    bpy, folder, _out = built
+    tour.open_set(folder, "9.9.9", "liquid_lab")
+    sc = bpy.context.scene
+    assert tour.apply(tour.find("liquid_slot"), sc) == []
+    shown = {o.name.split(" ")[4] for o in sc.objects if o.get("fr_liquid_lab") == "rig" and not o.hide_viewport}
+    assert shown == {"slot"}, shown
+    assert tour.apply(tour.find("liquid_tilt"), sc) == []
+    shown = {o.name.split(" ")[4] for o in sc.objects if o.get("fr_liquid_lab") == "rig" and not o.hide_viewport}
+    assert shown == {"tilt"}, shown
+
+
+def test_open_it_now_after_a_make_from_help_opens_the_testers_face(monkeypatch):
+    """Task 0499 (B8 row 2): the card's Open it now passes test=True when the hub was made from Help."""
+    import time as _t
+    from fresing_render.blender import hub_progress as hp, ops_tour
+    got = []
+    monkeypatch.setattr(hp, "_open_hub_later", lambda path, test=False: got.append((path, test)))
+    monkeypatch.setattr(hp, "dismiss", lambda: None)
+    monkeypatch.setattr(hp, "redraw", lambda: None)
+    for test in (True, False):
+        hp.STATE.update(mode="ready", hub="/x/hub.blend", test=test)
+        hp.press("open")
+    assert got == [("/x/hub.blend", True), ("/x/hub.blend", False)]
+    assert ops_tour.HELP["at"] == 0.0
 
 
 # task 0447: the Learning hub for learners

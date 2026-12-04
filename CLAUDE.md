@@ -306,6 +306,9 @@ fresing_render/            the Blender extension (Python package)
                            current, swells), the crest push (``chop_limit``), ``Drawn`` = height / slope / water speed
                            at a world point as drawn, Beaufort ↔ WMO sea state ↔ Hs + Tp, ``measure``; Calm / Rough /
                            From the wind stay the 28 rows of ``components``; the drawn sea: ``surroundings.spec_sea``),
+                           sea_types.py (task 0402: the 11 ocean types – North Sea … Severe North Sea storm – as
+                           values of the sea's controls, Simple 7 / More 18 (``CONTROLS``), ``spec_of`` = the Spec drawn,
+                           "(changed)", white caps calibrated on the Spec's own foam field, Sea presets ``.frsea``),
                            machining.py (milling: bit shapes, straight segments, Manifold booleans, tiles),
                            decal_geometry.py (where a decal lies: flat or wrapped round a cylinder),
                            decal_art.py (text, CE mark, warning signs, arrows, type plate drawn as masks),
@@ -450,6 +453,10 @@ fresing_render/            the Blender extension (Python package)
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
+    sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
+                           Custom = the older ``sea_state``, drawn as before), a type switch rebuilds only the sea's own
+                           objects (``surroundings._sea_only`` / ``_rebuild_sea``); the rows in Background & surroundings,
+                           the fold More, Sea presets (Locations kind ``sea_presets``)
     queue.py               render queue: background Blender runs queue_runner.py; a job's paint scheme is set only in
                            the background copy (task 0074, ops_queue_schemes.py: 7 Render queue > Every paint scheme)
     project_lock.py        "in use by" lock for shared projects

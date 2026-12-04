@@ -1,0 +1,213 @@
+"""The sea's ocean type and controls in a project (task 0402): ``scene.fresing.sea`` (``props.FRSea``) and the four
+settings it shares with the older sea (``sea_moving``, ``sea_foam``, ``sea_clarity``, ``sea_depth`` on scene.fresing).
+
+Type Custom = the older project's sea (``sea_state``: Calm / Rough / From the wind), drawn exactly as before:
+:func:`spec` gives None. Any other type: :func:`spec` = ``core.sea_types.spec_of`` of the saved values, the one thing
+``surroundings.sea_spec`` asks. Picking a type writes all its values at once (no update per value) and builds the sea
+once; only the sea's own objects are built again (``surroundings.ensure``'s sea-only path, point 6).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import functools
+import os
+
+import bpy
+
+from ..core import sea as sea_core
+from ..core import sea_types as T
+
+_QUIET = [0]
+
+
+@contextlib.contextmanager
+def quiet():
+    """Inside it the sea's update callbacks do nothing (values are written as a set)."""
+    _QUIET[0] += 1
+    try:
+        yield
+    finally:
+        _QUIET[0] -= 1
+
+
+def values(scene) -> dict:
+    """Every control's value of the scene (``core.sea_types.DEFAULTS``' keys)."""
+    s = scene.fresing
+    sea = s.sea
+    out = {}
+    for k in T.DEFAULTS:
+        out[k] = getattr(s, k) if k in T.SHARED else getattr(sea, k)
+    out["seed"] = int(out["seed"])
+    return out
+
+
+def set_values(scene, vals: dict) -> None:
+    """Writes values without their update callbacks (the caller builds the sea once afterwards)."""
+    s = scene.fresing
+    with quiet():
+        for k, v in vals.items():
+            if k not in T.DEFAULTS:
+                continue
+            if k in T.SHARED:           # (today's settings: their own update would build the sea each time)
+                s[k] = bool(v) if isinstance(T.DEFAULTS[k], bool) else float(v)
+            else:
+                setattr(s.sea, k, v)
+
+
+def spec(scene_or_settings):
+    """The ``core.sea.Spec`` the scene's sea is drawn from, or None for type Custom (today's sea)."""
+    s = getattr(scene_or_settings, "fresing", scene_or_settings)
+    sea = getattr(s, "sea", None)
+    if sea is None or sea.type == T.CUSTOM:
+        return None
+    v = values(s.id_data)
+    return _spec(sea.type, tuple(sorted(v.items())))
+
+
+@functools.lru_cache(maxsize=32)
+def _spec(type_id: str, items: tuple):
+    return T.spec_of(dict(items), T.colours_of(type_id))
+
+
+def title(scene) -> str:
+    """"North Sea", "North Sea (changed)", or Custom's "Calm" / "Rough" / "From the wind"."""
+    sea = scene.fresing.sea
+    if sea.type == T.CUSTOM:
+        return _custom_title(scene)
+    return T.title(sea.type, values(scene))
+
+
+def _custom_title(scene) -> str:
+    st = scene.fresing.sea_state
+    return {"CALM": "Calm", "ROUGH": "Rough", "WIND": "From the wind"}.get(st, st.title())
+
+
+def short(scene) -> str:
+    """A short line for other panels (Vessel motion): "North Sea (changed) · Hs 2.0 m" or "Calm"."""
+    if scene.fresing.sea.type == T.CUSTOM:
+        return _custom_title(scene)
+    sp = spec(scene)
+    return f"{title(scene)} · Hs {sea_core.hs_total(sp):.1f} m"
+
+
+# ---- update callbacks (props.FRSea) -----------------------------------------------------------------------------
+
+def _refresh(scene, context, depth_was=None) -> None:
+    from . import props
+    s = scene.fresing
+    if depth_was is not None and abs(depth_was - s.sea_depth) > 1e-6:
+        props._sea_water_changed(s, context)        # the seabed moves: a cable into the sea lies on it again
+    else:
+        props._world_changed(s, context)
+
+
+def apply_type(scene, type_id: str, context=None) -> None:
+    """Picks an ocean type: its values, then the sea built once. Custom: only the sea built again (today's)."""
+    sea = scene.fresing.sea
+    depth_was = float(scene.fresing.sea_depth)
+    with quiet():
+        sea.type = type_id
+        if type_id != T.CUSTOM:
+            set_values(scene, T.type_values(type_id))
+    _refresh(scene, context or bpy.context, depth_was)
+
+
+def reset(scene, context=None) -> None:
+    """The type's own values again (no more "changed")."""
+    if scene.fresing.sea.type != T.CUSTOM:
+        apply_type(scene, scene.fresing.sea.type, context)
+
+
+def type_changed(self, context) -> None:
+    if _QUIET[0]:
+        return
+    apply_type(self.id_data, self.type, context)
+
+
+def value_changed(self, context) -> None:
+    if _QUIET[0] or self.type == T.CUSTOM:
+        return
+    _refresh(self.id_data, context)
+
+
+def wind_changed(self, context) -> None:
+    """How rough / fetch: the wind sea's Hs, Tp and groups from the wind (the app's own spectrum)."""
+    if _QUIET[0] or self.type == T.CUSTOM:
+        return
+    set_values(self.id_data, T.from_wind(self.beaufort, self.fetch))
+    _refresh(self.id_data, context)
+
+
+def state_code(self) -> int:
+    if self.type == T.CUSTOM:
+        return 0
+    return sea_core.sea_state_code(sea_core.hs_total(spec(self.id_data)))
+
+
+def set_state_code(self, code) -> None:
+    """A WMO sea state typed: the whole sea's Hs to the middle of its range (the swells kept), a usual Tp, the wind
+    that gives such a sea."""
+    if self.type == T.CUSTOM:
+        return
+    scene = self.id_data
+    want = T.from_sea_state(int(code), self.fetch)
+    swells2 = float(self.swell_hs) ** 2 + float(self.swell2_hs) ** 2
+    hs = max(want["hs"] ** 2 - swells2, 0.0) ** 0.5
+    if hs <= 0.0 and want["hs"] > 0.0:
+        hs = 0.05
+    set_values(scene, {"hs": round(hs, 4), "tp": want["tp"] if hs >= 0.5 else sea_core.tp_typical(hs),
+                       "beaufort": want["beaufort"]})
+    _refresh(scene, bpy.context)
+
+
+# ---- presets (the Locations kind "Sea presets") -----------------------------------------------------------------
+
+KIND = "sea_presets"
+
+
+def presets() -> list:
+    """[(key, name, path, Loc)] of every Sea presets folder."""
+    from . import locations
+    return locations.items(KIND, (T.EXT,))
+
+
+def save_preset(scene, name: str, where: str = "") -> str:
+    """Writes the scene's sea as ``<name>.frsea`` into the first Sea presets folder you can write to (or ``where``);
+    the path. Raises OSError / ValueError with a plain message."""
+    from . import locations
+    from ..core import locations as L
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Give the preset a name")
+    bad = L._bad_name(name)
+    if bad:
+        raise ValueError(bad)
+    folder = where or locations.save_folder(KIND)
+    if not folder:
+        raise ValueError(locations.no_folder_text(KIND))
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name + T.EXT)
+    text = T.preset_text(scene.fresing.sea.type, values(scene), name)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+    locations.made(folder)
+    return path
+
+
+def load_preset(scene, path: str, context=None) -> list:
+    """Puts a preset file's sea into the scene (its type, then its values); the notes about what was left out."""
+    with open(path, encoding="utf-8") as f:
+        tid, vals, notes = T.read_preset(f.read())
+    depth_was = float(scene.fresing.sea_depth)
+    with quiet():
+        scene.fresing.sea.type = tid
+        if tid != T.CUSTOM:
+            base = T.type_values(tid)
+            base.update(vals)
+            vals = base
+        set_values(scene, vals)
+    _refresh(scene, context or bpy.context, depth_was)
+    return notes
