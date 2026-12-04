@@ -1,6 +1,6 @@
 # 0521 – Learning hub: one name, the tester's way in, stops that show what they say
 
-**Who:** worker · **Status:** open – can start (0499 merged .361) · **Branch:** `task/0521-learning-hub-names-and-stops`
+**Who:** worker · **Status:** running (worker, 4 Dec) · **Branch:** `task/0521-learning-hub-names-and-stops`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/tour.py` (stops: `show_in_ui`, sets, Go), `blender/ops_tour.py` (Go, Copy words, the tester's entry), `blender/ui_tour.py`, `blender/hub_progress.py`, `blender/learning.py` / `ops_learning.py` (Education keeps its workspace), `blender/ui_topbar.py` (the Help entry's name), What's new's words (grep "Make the tour"), `tools/tour_versions.py` record; tests.
 **Not:** the lifting marks in the camera view (T3 → 0533); new lessons (0535).
