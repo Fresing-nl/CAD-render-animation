@@ -960,7 +960,11 @@ fn(id="help.updates", title="Updates", family="help", panel="TOPBAR_MT_help", bu
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
-   guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.212")
+   guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.361")
+fn(id="help.tour_test", short="Test the app",
+   title="Test the app – OK / Problem…: the Learning hub with OK, Problem and notes; Go shows the look and makes the file, "
+         "Find stop no.", family="help", panel="TOPBAR_MT_help", button="fresing.tour_test", guide="tour-test",
+   pccheck=("tour.go_shows",), since="0.2.361")
 fn(id="help.demo", title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_help",
    button="fresing.demo_project", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
    changed="0.2.329")
@@ -977,7 +981,7 @@ fn(id="help.first_setup", headline=True, short="Set up again",
          "(Fresing > Set up again…)", family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup",
    guide="first-start", tour=("start_here",), pccheck=("app.first_setup", "app.window_place"), since="0.2.235", changed="0.2.319",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
-fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with a tour of only the new and changed test models",
+fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
 fn(id="help.show_panel", short="Show the panel", title="Show the Fresing panel", family="help", panel="VIEW3D_HT_header",

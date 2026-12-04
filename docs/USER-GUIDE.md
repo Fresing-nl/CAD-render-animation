@@ -449,7 +449,7 @@ own things in one place, whatever workspace you are in (also in the Client view)
   in the menu while it runs).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
 - **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
-  leaves it (it asks first). Help's **Open the test tour (tester)** is the tester's own entry, with OK / Problem marks.
+  leaves it (it asks first). Help's **Test the app – OK / Problem…** is the tester's own entry, with OK / Problem marks.
 - **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
 - **Show the Fresing panel** – brings the side panel back on the Fresing tab ([If the Fresing panel is gone](#panel-gone)).
 - **Show Blender's editors** / **Hide Blender's editors** – Blender's Outliner and Properties editor at the right
@@ -1013,8 +1013,9 @@ opens it:
    the Client view, the folded sections, the Fresing menu), then the newest. The line above the list says "N new, M
    better". **Better since …** is a second short list of functions that got visibly better. **Show in guide** opens
    this guide at that function. **All release notes** opens the release page with every change.
-2. **The test models** – "2 new test models, 1 changed", with their names. Pick **Only the new and changed test
-   models** (much quicker to make than the whole tour) or **The whole tour**, then **Make the tour**. When it is
+2. **The Learning hub** – "Learning hub: 2 new lesson models, 1 changed", with their names. Pick **Only the new and
+   changed lesson models** (much quicker to make than the whole hub) or **The whole Learning hub**, then **Update the
+   Learning hub – 1 lesson model changed** (the button names what it makes). When it is
    ready, open it: the Learning hub panel marks the new stops "– New" and the changed ones "– Changed", and says
    which test models are new or changed since the version you had.
 3. **Cancel** = later: What's new stays in the **Fresing** menu (with a dot) until you open it.
@@ -1247,7 +1248,7 @@ usage.
 
 <img class="panel" src="img/learning_list.png" alt="My learning list: each function with Guide, Tour, Show me and Build, Done and a cross">
  Each line has the function's name and **Guide** (its section in this
-guide), **Tour** (its stop in the Learning hub, with the button pointed at), **Done** (tick it yourself; click again to take
+guide), **Hub** (its stop in the Learning hub, with the button pointed at), **Done** (tick it yourself; click again to take
 the tick away) and a cross (take it off). **Show me** and **Build** open the function's [lesson](#learn) at its own
 step (greyed while its sample project has no lesson yet). **A function is
 ticked by itself when you use it on 3 different days** (a setting in Settings > My usage: *Days of use = learned*); the list says so
@@ -7090,27 +7091,38 @@ opens that group.
 
 <img class="panel" src="img/hub_card_ready.png" alt="The card The Learning hub is ready with Open it now and Later">
 
-(Made from **Help > Make the Learning hub…**, **Open it now** opens the tester's hub – with OK, Problem, Note… and Copy
-results. Made from the Fresing menu or the Learn window, it opens the learner's hub. While the backup question of a
-new start is on the screen, the card waits for it.)
+(Made from **Help > Test the app – OK / Problem…**, **Open it now** opens the tester's hub – with OK, Problem, Note…
+and Copy results; **Try again** keeps it so. Made from the Fresing menu, Help's Make the Learning hub… or the Learn
+window, it opens the learner's hub. While the backup question of a new start is on the screen, the card waits for it.)
 
 **Next** under a stop sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
 Picking a stop in the list only shows it; then press **Go**.
 
-It goes to **Documents\Fresing Render\Test tour**: "Test tour 0.2.47.blend" (the crane, the one you open)
-and a folder "Test tour 0.2.47 files" with the other projects. It is made new for every version, so it always
+It goes to **Documents\Fresing Render\Learning hub**: "Learning hub 0.2.47.blend" (the crane, the one you open)
+and a folder "Learning hub 0.2.47 files" with the other projects. It is made new for every version, so it always
 shows what this version can do.
+
+<a id="tour-test"></a>
+**Test the app – OK / Problem…** (Help menu) is the tester's way in: it opens the Learning hub of this version (and
+makes it first when it is not made yet) with **OK**, **Problem**, **Note…** and **Copy results**. A learner never sees
+these; Fresing > Open the Learning hub opens the same stops without them.
 
 **Go through the stops**
 1. The **Learning hub stops** are on the left panel, under the Learning hub switch (only in a sample project). The stops are in four
    folds: **Look**, **Motion**, **Machining**, **Pictures and videos**; the numbers in brackets say how many
    you have marked.
-2. Click a stop. Under the list you see what you should see and where the function is in the side panel.
+2. Click a stop, or type its number in **Find stop no.** (above the list). Under the list you see what you should
+   see and where the function is in the side panel. **Go** and **Next** stay in one box above the list, whatever the
+   stop (for a tester OK, Problem and Note… too).
 3. Click **Go**. The app opens the stop's project if needed, sets up its saved scene, builds and plays its
    animation, selects the part and looks through the camera. It also opens the side-panel section that holds
-   the function, so you see its settings straight away.
-4. (Task 0447: **OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened
-   from **Help > Open the Learning hub project**, the way a tester does. If you open it from the **Fresing** menu or the
+   the function, so you see its settings straight away. **Stops about a look** (materials, decals, weather, the sea,
+   props…) turn **Live preview** on, so the look shows rendered; the next stop that does not need it turns it off again
+   (unless you had it on yourself). The list says "Go turns Live preview on" under such a stop. The **web 3D model**
+   stops make their file when you press Go (5 to 40 seconds) and the bottom line says where it went: the Learning hub's
+   folder.
+4. (**OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened from
+   **Help > Test the app – OK / Problem…**, the way a tester does. If you open it from the **Fresing** menu or the
    Learn window you see **Go** at the top of the list and **Next**.)
    Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
@@ -7121,13 +7133,13 @@ shows what this version can do.
 instead of "Tour …", renders and pictures are named after it, and it no longer shows the Learning hub stops. The
 hub's own projects are not changed.
 
-Your marks and notes are kept in a file next to the tour ("Test tour 0.2.47 results.json"), for every
+Your marks and notes are kept in a file next to the hub ("Learning hub 0.2.47 results.json"), for every
 project of the tour, also when you close the app.
 
 **Send the results.** Click **Copy results** and paste the text into the lead chat: the version, your PC,
-and every stop with OK / PROBLEM / – and your note. It is also saved as "Test tour 0.2.47 results.txt".
+and every stop with OK / PROBLEM / – and your note. It is also saved as "Learning hub 0.2.47 results.txt".
 
-**Let it run by itself (10 to 15 minutes).** **More > Run the whole tour by itself** (or **Help > Fresing
+**Let it run by itself (10 to 15 minutes).** **More > Run every stop by itself** (or **Help > Fresing
 Render PC check…** and pick **Learning hub**) makes a fresh tour in the background, goes through every stop, checks
 what can be checked with numbers (the boom turned, the rod's eye stays on its pin, the platform is at 1.5 m,
 the tools go to their pockets…) and renders a small picture of each stop, or three frames of its motion. At
@@ -7137,11 +7149,16 @@ Problem in the panel while you look at the report. Your own marks are not touche
 without a graphics card the whole run took about 3.5 minutes (measured); on your PC it uses the graphics card
 and bigger pictures.
 
-**After an update** [What's new](#whats-new-start) offers a tour of only the new and changed test models. Such a tour
-holds only those projects: the panel says so and **Make the whole tour** makes the rest. The stops that are new
+**After an update** [What's new](#whats-new-start) offers **Update the Learning hub – 2 lesson models changed** (it
+names how many are new and changed). Such a hub holds only those projects: the panel says so and **Make the whole
+Learning hub** makes the rest. The stops that are new
 since the version you had say "– New" in the list, the changed ones "– Changed".
 
-**More**: **Show the tour folder**, **Make the tour again…**.
+**More** (tester): **Run every stop by itself**, **Show the Learning hub's folder**, **Make the Learning hub
+again…**.
+
+**In the Education & training workspace** a lesson and the hub's sample projects keep that workspace (a learner stays
+in it).
 
 <a id="demo"></a>
 ## Demo project – Vessel in a wind park

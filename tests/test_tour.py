@@ -97,10 +97,10 @@ def test_tour_is_a_pc_check_mode_with_its_own_lines_and_report():
 
 
 def test_documents_and_names(tmp_path):
-    assert tour.default_folder().endswith(os.path.join("Fresing Render", "Test tour"))
+    assert tour.default_folder().endswith(os.path.join("Fresing Render", "Learning hub"))
     f = str(tmp_path)
-    assert tour.hub_path(f, "0.2.99") == os.path.join(f, "Test tour 0.2.99.blend")
-    assert tour.set_path(f, "0.2.99", "mill") == os.path.join(f, "Test tour 0.2.99 files", "Milling a slot.blend")
+    assert tour.hub_path(f, "0.2.99") == os.path.join(f, "Learning hub 0.2.99.blend")
+    assert tour.set_path(f, "0.2.99", "mill") == os.path.join(f, "Learning hub 0.2.99 files", "Milling a slot.blend")
     assert tour.set_path(f, "0.2.99", tour.HUB_SET) == tour.hub_path(f, "0.2.99")
 
 
@@ -395,9 +395,9 @@ def test_a_liquid_check_shows_only_its_own_rig(built):
 
 
 def test_open_it_now_after_a_make_from_help_opens_the_testers_face(monkeypatch):
-    """Task 0499 (B8 row 2): the card's Open it now passes test=True when the hub was made from Help."""
-    import time as _t
-    from fresing_render.blender import hub_progress as hp, ops_tour
+    """Task 0499 (B8 row 2): the card's Open it now passes test=True when the hub was made for a tester; task 0521
+    (P7): the make carries it as its own setting (no clock), Try again keeps it."""
+    from fresing_render.blender import hub_progress as hp
     got = []
     monkeypatch.setattr(hp, "_open_hub_later", lambda path, test=False: got.append((path, test)))
     monkeypatch.setattr(hp, "dismiss", lambda: None)
@@ -406,7 +406,199 @@ def test_open_it_now_after_a_make_from_help_opens_the_testers_face(monkeypatch):
         hp.STATE.update(mode="ready", hub="/x/hub.blend", test=test)
         hp.press("open")
     assert got == [("/x/hub.blend", True), ("/x/hub.blend", False)]
-    assert ops_tour.HELP["at"] == 0.0
+    made = []
+    from types import SimpleNamespace
+    monkeypatch.setattr(hp, "bpy", SimpleNamespace(ops=SimpleNamespace(fresing=SimpleNamespace(
+        tour_make=lambda *a, **kw: made.append(kw) or {"FINISHED"}))), raising=False)
+    hp.STATE.update(mode="failed", folder="/x", only="", test=True)
+    hp.press("again")
+    assert made and made[0]["test"] is True
+
+
+def test_the_testers_entry_opens_the_testers_face(monkeypatch, tmp_path):
+    """Task 0521 (P7): Help has one entry of its own, "Test the app – OK / Problem…": it opens a made hub with
+    test=True, else makes it with test=True; the learner's entry (Open the Learning hub) never does."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import ops_tour, tour
+    calls = []
+    fake_ops = SimpleNamespace(fresing=SimpleNamespace(
+        tour_open=lambda how, **kw: calls.append(("open", kw)) or {"FINISHED"},
+        tour_make=lambda how, **kw: calls.append(("make", kw)) or {"FINISHED"}))
+    monkeypatch.setattr(ops_tour.bpy, "ops", fake_ops)
+    monkeypatch.setattr(ops_tour, "building", lambda: {})
+    monkeypatch.setattr(tour, "default_folder", lambda: str(tmp_path))
+    op = SimpleNamespace(report=lambda *a: None)
+    ops_tour.FRESING_OT_tour_test._go(op, None, "EXEC_DEFAULT")
+    assert calls == [("make", {"test": True})]
+    calls.clear()
+    monkeypatch.setattr(tour, "ready_path", lambda f, v: "/x/hub.blend")
+    monkeypatch.setattr(tour, "made_sets", lambda f, v: list(tour.SETS))
+    ops_tour.FRESING_OT_tour_test._go(op, None, "EXEC_DEFAULT")
+    assert calls == [("open", {"filepath": "/x/hub.blend", "test": True})]
+    calls.clear()
+    ops_tour.FRESING_OT_tour_take.execute(op, None)
+    assert calls == [("open", {"filepath": "/x/hub.blend"})]
+    rows = []
+    ops_tour.draw_help(SimpleNamespace(operator=lambda idname, **kw: rows.append((idname, kw.get("text"))),
+                                       label=lambda **kw: rows.append(("label", kw.get("text")))))
+    assert rows == [("fresing.tour_test", "Test the app – OK / Problem…")]
+
+
+# task 0521: the Learning hub – one name, the tester's way in, stops that show what they say
+# ---------------------------------------------------------------------------
+
+def test_go_turns_live_preview_on_only_where_the_look_needs_it():
+    """T1: on at a look stop, back to solid at the next stop that does not need it – but only when Go turned it on."""
+    assert tour.live_now(False, True, False) == (True, True)          # solid -> a look stop: on, Go's own
+    assert tour.live_now(True, True, True) == (True, True)            # still on, still Go's
+    assert tour.live_now(True, False, True) == (False, False)         # Go's own: back to solid
+    assert tour.live_now(True, True, False) == (True, False)          # the user's own Live preview: kept, not Go's
+    assert tour.live_now(True, False, False) == (True, False)         # ... and never switched off by Go
+    assert tour.live_now(False, False, False) == (False, False)
+    live = {s.id for s in tour.STOPS if s.live}
+    assert live == set(tour.LIVE_STOPS) and len(live) >= 20
+    assert {"weather", "marine", "materials", "decals", "sea_cable"} <= live
+    assert not live & {"joint", "web3d", "lifting_zones"}
+
+
+def test_the_stops_that_say_go_saves_make_their_file():
+    """T2: the web 3D stops are made by Go; their text says Go saves, never "this stop saves"."""
+    makes = [s for s in tour.STOPS if s.makes]
+    assert {s.id for s in makes} == {"web3d", "web3d_env", "web3d_light"}
+    for s in makes:
+        assert s.see.startswith("Go saves") and s.check is not None
+    assert not any("This stop saves" in s.see for s in tour.STOPS)
+
+
+def test_one_name_the_user_reads():
+    """P6: Learning hub everywhere the user reads – the stops' texts, the panel, the buttons."""
+    import inspect
+    import re
+
+    from fresing_render.blender import ops_tour, ui_tour, welcome
+    for s in tour.STOPS:
+        words = re.findall(r"\b(?:test tour|TEST TOUR|the tour's|this tour|next to the tour)\b", s.see + s.where)
+        assert not words, (s.id, words)
+    src = inspect.getsource(ui_tour) + inspect.getsource(ops_tour.FRESING_OT_tour_copy)
+    assert "Make the tour" not in src and "whole tour" not in src and "lead chat" not in src
+    assert "new test model" not in inspect.getsource(welcome)
+    assert tour.NAME == "Learning hub" and tour.default_folder().endswith("Learning hub")
+
+
+def test_find_a_stop_by_number(built):
+    """T4: Find stop no. picks the stop with that number; picking or Go shows its number there."""
+    bpy, folder, _out = built
+    from fresing_render.blender import ops_tour
+    tour.open_set(folder, "9.9.9", tour.HUB_SET)
+    wm = bpy.context.window_manager
+    st = tour.find("explode")
+    setattr(wm, ops_tour.FIND, st.number)
+    assert tour.load_results(folder, "9.9.9")["current"] == "explode"
+    assert bpy.ops.fresing.tour_pick(stop="joint") == {"FINISHED"}
+    assert getattr(wm, ops_tour.FIND) == tour.find("joint").number
+    assert tour.load_results(folder, "9.9.9")["current"] == "joint"
+
+
+def test_the_buttons_stay_in_one_place():
+    """T4 (B8 row 12): Go and Next – for a tester OK / Problem / Note… – are drawn in one box ABOVE the list."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import ui_tour
+
+    class Lay:
+        def __init__(self, log):
+            self.log = log
+            self.scale_y, self.enabled, self.alignment = 1.0, True, ""
+
+        def box(self, *a, **kw):
+            return self
+
+        row = column = box
+
+        def operator(self, idname, text="", **kw):
+            self.log.append((idname, text))
+            return SimpleNamespace()
+
+    log = []
+    st = tour.find("joint")
+    ui_tour.controls(Lay(log), None, st, "", "", testing=True)
+    assert [i for i, _t in log] == ["fresing.tour_go", "fresing.tour_go", "fresing.tour_mark", "fresing.tour_mark",
+                                    "fresing.tour_note"]
+    assert log[1][1] == f"Next: {st.number + 1}"
+    log.clear()
+    ui_tour.controls(Lay(log), None, st, "", "", testing=False)
+    assert [i for i, _t in log] == ["fresing.tour_go", "fresing.tour_go"]     # a learner: no OK / Problem
+
+
+def test_each_weld_stop_shows_only_its_own_weldment(built):
+    """B8 F1 row 8: the welds stop hides the CAD weldment (its symbols too), the CAD stop the first one."""
+    bpy, folder, _out = built
+    from fresing_render.blender import weld_symbols, welds
+    tour.open_set(folder, "9.9.9", "welds")
+    sc = bpy.context.scene
+    assert tour.apply(tour.find("welds"), sc) == []
+    shown = [it for it in welds.items(sc) if weld_symbols.shown(it)]
+    assert len(shown) == len(welds.TEST_WELDS) and not any(it.from_cad for it in shown)
+    assert tour.apply(tour.find("welds_cad"), sc) == []
+    shown = [it for it in welds.items(sc) if weld_symbols.shown(it)]
+    assert len(shown) == 6 and all(it.from_cad for it in shown)
+    numbers = [i + 1 for i, it in enumerate(welds.items(sc)) if it.from_cad]
+    assert numbers == list(range(8, 14))                     # what the stop's text says
+
+
+def test_the_drawn_stops_look_close(built):
+    """B8 F1 row 7: each drawn hose / chain / cable stop looks through its own close camera."""
+    bpy, folder, _out = built
+    tour.open_set(folder, "9.9.9", "flex_drawn")
+    sc = bpy.context.scene
+    for sid, (cam, _root) in tour.DRAWN_CLOSE.items():
+        assert tour.apply(tour.find(sid), sc) == []
+        assert sc.camera is not None and sc.camera.name == cam, (sid, sc.camera)
+
+
+def test_go_makes_the_web_3d_model(built):
+    """T2: Go on the web 3D stop saves the file; the panel's Open page then has it."""
+    bpy, folder, _out = built
+    tour.open_set(folder, "9.9.9", tour.HUB_SET)
+    sc = bpy.context.scene
+    w = sc.fresing.web3d
+    w.last_path = w.last_html = ""
+    assert bpy.ops.fresing.tour_go(stop="web3d") == {"FINISHED"}
+    w = bpy.context.scene.fresing.web3d
+    assert os.path.isfile(w.last_path) and os.path.isfile(w.last_html)
+    assert os.path.dirname(w.last_path) == tour.files_dir(folder, "9.9.9")
+
+
+def test_a_learning_project_keeps_education(built, monkeypatch):
+    """P5: a user whose workspace is Education & training keeps it in a learning set (never in the tester's hub)."""
+    bpy, folder, _out = built
+    from fresing_render.blender import learning, ops_tour, workspaces
+    from fresing_render.core import workspaces as W
+    edu = W.builtin("education").name
+    tour.open_set(folder, "9.9.9", "faces")
+    sc = bpy.context.scene
+    assert workspaces.name_of(sc) == W.DEFAULT                 # the hub is made in All functions
+    monkeypatch.setattr(workspaces, "default_name", lambda: W.DEFAULT)
+    assert learning.keep_education(sc) is False                # another workspace: nothing changes
+    monkeypatch.setattr(workspaces, "default_name", lambda: edu)
+    monkeypatch.setitem(ops_tour.TEST, "on", True)
+    assert learning.keep_education(sc) is False                # the tester sees every function
+    monkeypatch.setitem(ops_tour.TEST, "on", False)
+    assert learning.keep_education(sc) is True and workspaces.name_of(sc) == edu
+    workspaces.use_all(sc)
+
+
+def test_the_backup_stop_asks_nothing(built):
+    """B8 F1 row 11: the backup Go makes is marked dealt with – no "A newer backup … replace?" question."""
+    bpy, folder, _out = built
+    from fresing_render.blender import backups
+    st = tour.find("backups")
+    tour.open_set(folder, "9.9.9", st.set)
+    sc = bpy.context.scene
+    assert tour.apply(st, sc) == []
+    b, _mt = backups.offer()
+    assert b is None
 
 
 # task 0447: the Learning hub for learners

@@ -18,8 +18,8 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.321",
-   "fp": "154ee1fcb12d8ae0"
+   "changed": "0.2.361",
+   "fp": "5f9223bd64c176d9"
   },
   "chains": {
    "added": "0.2.78",
@@ -48,13 +48,13 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.349",
-   "fp": "25356a5c509962d5"
+   "changed": "0.2.361",
+   "fp": "41ef312414871d28"
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.301",
-   "fp": "b611a28ac43ff1d1"
+   "changed": "0.2.361",
+   "fp": "b509a3a7c6dae2b6"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -68,8 +68,8 @@
   },
   "decals": {
    "added": "0.2.47",
-   "changed": "0.2.239",
-   "fp": "dc1696cbf8c3075e"
+   "changed": "0.2.361",
+   "fp": "af4c0d27ca26883c"
   },
   "doublearm": {
    "added": "0.2.51",
@@ -78,8 +78,8 @@
   },
   "faces": {
    "added": "0.2.47",
-   "changed": "0.2.292",
-   "fp": "0daa3553d20830d8"
+   "changed": "0.2.361",
+   "fp": "5a616d84fe89f89d"
   },
   "finishes": {
    "added": "0.2.229",
@@ -93,8 +93,8 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.288",
-   "fp": "5f75c53bc179f6ae"
+   "changed": "0.2.361",
+   "fp": "f705a897df0d915e"
   },
   "gantry": {
    "added": "0.2.47",
@@ -109,7 +109,7 @@
   "house": {
    "added": "0.2.92",
    "changed": "0.2.361",
-   "fp": "4d9f0c389de34a6d"
+   "fp": "99ebb07008b0f1cf"
   },
   "import": {
    "added": "0.2.218",
@@ -158,8 +158,8 @@
   },
   "looks": {
    "added": "0.2.47",
-   "changed": "0.2.245",
-   "fp": "8e6de00d0754aa49"
+   "changed": "0.2.361",
+   "fp": "adaac9770c717a97"
   },
   "marine": {
    "added": "0.2.94",
@@ -283,8 +283,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.203",
-   "fp": "b23a63e7846cdf77"
+   "changed": "0.2.361",
+   "fp": "c34fa8774cc55168"
   },
   "vessel_work": {
    "added": "0.2.127",
@@ -304,12 +304,12 @@
   "weather": {
    "added": "0.2.88",
    "changed": "0.2.361",
-   "fp": "a9ecfc07eea02b27"
+   "fp": "15b80537ee57f75f"
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.314",
-   "fp": "55e8cadcfa936714"
+   "changed": "0.2.361",
+   "fp": "89115026febafdcf"
   }
  }
 }

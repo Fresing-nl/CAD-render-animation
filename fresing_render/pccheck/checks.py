@@ -8763,6 +8763,41 @@ def tour_make(ctx):
     return f"{len(out['files'])} projects in {time.time() - t0:.0f} s, {len(tour.STOPS)} stops"
 
 
+@line("tour.go_shows", "Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry",
+      "0.2.361",
+      what="Makes the Learning hub's crane only, does Go of the web 3D model stop the way the button does (its file is "
+           "saved in the hub's folder and Go says where), picks stop 1 by its number in Find stop no., checks that the "
+           "look stops say they turn Live preview on and that Help has Test the app – OK / Problem…")
+def tour_go_shows(ctx):
+    import bpy
+
+    from .. import __version__
+    from ..blender import ops_tour, tour, web3d
+    folder = os.path.join(ctx.work, "Learning hub é")
+    t0 = time.time()
+    out = tour.build_all(folder, __version__, only=(tour.HUB_SET,))
+    _check(not out["errors"], "; ".join(out["errors"].values()))
+    st = tour.find("web3d")
+    tour.open_set(folder, __version__, st.set)
+    sc = bpy.context.scene
+    warnings = tour.apply(st, sc)
+    _check(not warnings, "; ".join(warnings[:2]))
+    t1 = time.time()
+    said = tour.go_make(st, sc)
+    ctx.metric("web3d", time.time() - t1, "s")
+    path = web3d.settings(sc).last_path
+    _check(path and os.path.isfile(bpy.path.abspath(path)), f"Go made no web 3D file ({said})")
+    _check(said.startswith("Saved ") and os.path.basename(path) in said, f"Go says {said!r}")
+    _check(ops_tour.pick(bpy.context, tour.STOPS[0].id), "Find stop no. could not pick stop 1")
+    data = tour.load_results(*tour.tour_of_file(sc))
+    _check(data.get("current") == tour.STOPS[0].id, "the picked stop is not the current one")
+    live = [s for s in tour.STOPS if s.live]
+    _check(len(live) >= 15 and tour.find("materials").live, f"only {len(live)} stops turn Live preview on")
+    _check(hasattr(bpy.ops.fresing, "tour_test") and "OK / Problem" in ops_tour.FRESING_OT_tour_test.bl_label,
+           "Help has no Test the app – OK / Problem… entry")
+    return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
+
+
 @line("demo.kit", "Demo kits: add a kit, make its demo, remove it", "0.2.178",
       what="Adds the made-up test kit (a box on a deck plate) to a kits folder of the check's own, makes its demo the "
            "way Help > Make demo project… does (the kit's model maker as a program of its own, its stage, Build), "

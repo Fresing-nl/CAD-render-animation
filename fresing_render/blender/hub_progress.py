@@ -317,12 +317,9 @@ def press(key: str) -> None:
         dismiss()
         return
     elif key == "again" and mode == "failed":
-        folder, only, test = STATE["folder"], STATE["only"], STATE.get("test")
+        folder, only, test = STATE["folder"], STATE["only"], bool(STATE.get("test"))
         dismiss()
-        if test:
-            from . import ops_tour
-            ops_tour.HELP["at"] = time.time()
-        bpy.ops.fresing.tour_make("EXEC_DEFAULT", folder=folder, only=only)
+        bpy.ops.fresing.tour_make("EXEC_DEFAULT", folder=folder, only=only, test=test)
         return
     redraw()
 

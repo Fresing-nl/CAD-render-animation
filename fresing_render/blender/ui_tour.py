@@ -1,7 +1,8 @@
-"""The Test tour panel (task 0059): shown only in a test tour project, at the top of the Fresing tab.
+"""The Learning hub's stops panel (task 0059): shown only in a Learning hub project, on the left panel.
 
-Stops in four folds (Look, Motion, Machining, Pictures and videos); the stop picked is shown under the list with
-what you should see, Go, OK / Problem and its note; at the end Copy results and the automatic run.
+Task 0521 (T4): Go and Next (for a tester also OK / Problem / Note…) in one fixed box at the top, then Find stop no.,
+the stops in four folds (Look, Motion, Machining, Pictures and videos), and under them what the picked stop shows;
+for a tester at the end Copy results and the automatic run.
 """
 
 from __future__ import annotations
@@ -78,7 +79,7 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
         rows = data["stops"]
         current = tour.find(data.get("current", "")) or tour.STOPS[0]
         from . import ops_tour
-        testing = ops_tour.test_mode()            # task 0447: the test tour's words only in a test tour
+        testing = ops_tour.test_mode()            # task 0447: the tester's words only for a tester
         if testing:
             ui.wrap(layout, context, f"Learning hub {version}: pick a stop, press Go, look, then OK or Problem.")
         else:
@@ -86,10 +87,11 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
                                      "for the one after it.")
         since = _since()
         made = tour.made_sets(folder, version)
-        if len(made) < len(tour.SETS):            # task 0199: a tour of only the new and changed test models
-            ui.wrap(layout, context, f"Only {plural(len(made), 'test model project')} of {len(tour.SETS)} are made "
-                                     "(the new and changed ones). The other stops need the whole tour.", icon="INFO")
-            layout.operator("fresing.tour_make", text="Make the whole tour", icon="FILE_REFRESH")
+        if len(made) < len(tour.SETS):            # task 0199: only the new and changed lesson models are made
+            ui.wrap(layout, context, f"Only {plural(len(made), 'lesson model project')} of {len(tour.SETS)} are made "
+                                     "(the new and changed ones). The other stops need the whole Learning hub.",
+                    icon="INFO")
+            layout.operator("fresing.tour_make", text="Make the whole Learning hub", icon="FILE_REFRESH").test = testing
         if since:
             from ..core import start
             from .. import __version__
@@ -97,8 +99,16 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
             if sets:
                 ui.wrap(layout, context, f"New or changed since {since}: " + ", ".join(ts.title for ts in sets) + ".",
                         icon="ADD")
-        # task 0447 (B5 row 11): Go sits above the long list, for the stop that is picked
-        ui.primary(layout, "fresing.tour_go", f"Go: {current.number}. {current.title}", "PLAY").stop = current.id
+        st = current
+        state = rows.get(st.id, {}).get("state", "")
+        note = rows.get(st.id, {}).get("note", "")
+        # task 0521 (T4, B8 row 12): Go, OK / Problem / Note… and Next stay in ONE place above the list, whatever the
+        # stop's text – the text is under the list
+        controls(layout, context, st, state, note, testing)
+        find = layout.row(align=True)
+        wm = context.window_manager
+        if hasattr(wm, ops_tour.FIND):
+            find.prop(wm, ops_tour.FIND, text="Find stop no.")
         start_group = current.group
         if not data.get("current"):           # task 0276: nothing picked yet – the chapter of the user's work first
             from . import first_setup
@@ -116,8 +126,7 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
                           icon="DISCLOSURE_TRI_DOWN" if is_open else "DISCLOSURE_TRI_RIGHT").group = group
             if not is_open:
                 continue
-            body = layout
-            col = body.column(align=True)
+            col = layout.column(align=True)
             for s in stops:
                 row = col.row(align=True)
                 row.alignment = "LEFT"
@@ -127,31 +136,19 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
                                   depress=s is current)
                 op.stop = s.id
         box = layout.box()
-        st = current
-        state = rows.get(st.id, {}).get("state", "")
-        note = rows.get(st.id, {}).get("note", "")
         ui.wrap(box, context, f"{st.number}. {st.title}", icon=_state_icon(state))
         m = stop_mark(st, since) if since else ""
         if m:
             ui.wrap(box, context, f"New in {st.since}" if m == "New" else f"Changed in {st.changed}", inset=12)
         if st.set not in made:
-            ui.wrap(box, context, "Its project is not made yet: Make the whole tour (above).", inset=12)
+            ui.wrap(box, context, "Its project is not made yet: Make the whole Learning hub (above).", inset=12)
+        if st.live:
+            ui.wrap(box, context, "Go turns Live preview on: the look shows rendered.", inset=12)
         ui.wrap(box, context, st.see, inset=12)
         if st.where:
             ui.wrap(box, context, f"Where: {st.where}", inset=12)
-        if testing:
-            row = box.row(align=True)
-            op = row.operator("fresing.tour_mark", text="OK", icon="CHECKMARK", depress=state == tour.OK_STATE)
-            op.stop, op.state = st.id, tour.OK_STATE
-            op = row.operator("fresing.tour_mark", text="Problem", icon="ERROR", depress=state == tour.PROBLEM)
-            op.stop, op.state = st.id, tour.PROBLEM
-            row = box.row()
-            row.operator("fresing.tour_note", text="Note…" if not note else "Change note…", icon="TEXT").stop = st.id
-            if note:
-                ui.wrap(box, context, f"Note: {note}", inset=12)
-        nxt = next((s for s in tour.STOPS if s.number == st.number + 1), None)
-        if nxt is not None:
-            box.operator("fresing.tour_go", text=f"Next: {nxt.number}. {nxt.title}", icon="FORWARD").stop = nxt.id
+        if testing and note:
+            ui.wrap(box, context, f"Note: {note}", inset=12)
 
         if not testing:
             return
@@ -163,7 +160,32 @@ class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
         if body is not None:
             body.operator("fresing.tour_run", icon="PLAY")
             body.operator("fresing.tour_folder", icon="FILE_FOLDER")
-            body.operator("fresing.tour_make", text="Make the tour again…", icon="FILE_REFRESH")
+            body.operator("fresing.tour_make", text="Make the Learning hub again…", icon="FILE_REFRESH").test = True
+
+
+def controls(layout, context, st, state: str, note: str, testing: bool) -> None:
+    """Task 0521 (T4): the stop's buttons, always in the same place: Go and Next in one row; for a tester OK, Problem
+    and Note… in the row under it. Their rows never move with the stop's text or the list."""
+    box = layout.box()
+    row = box.row(align=True)
+    sub = row.row(align=True)
+    sub.scale_y = 1.3
+    sub.operator("fresing.tour_go", text=f"Go: {st.number}. {st.title}", icon="PLAY", depress=True).stop = st.id
+    #     (blue, as ui.primary: the panel's one main button)
+    nxt = next((s for s in tour.STOPS if s.number == st.number + 1), None)
+    nx = row.row(align=True)
+    nx.scale_y = 1.3
+    nx.enabled = nxt is not None
+    op = nx.operator("fresing.tour_go", text=f"Next: {nxt.number if nxt is not None else '–'}", icon="FORWARD")
+    op.stop = nxt.id if nxt is not None else st.id
+    if not testing:
+        return
+    row = box.row(align=True)
+    op = row.operator("fresing.tour_mark", text="OK", icon="CHECKMARK", depress=state == tour.OK_STATE)
+    op.stop, op.state = st.id, tour.OK_STATE
+    op = row.operator("fresing.tour_mark", text="Problem", icon="ERROR", depress=state == tour.PROBLEM)
+    op.stop, op.state = st.id, tour.PROBLEM
+    row.operator("fresing.tour_note", text="Note…" if not note else "Change note…", icon="TEXT").stop = st.id
 
 
 class FRESING_OT_tour_chapter(bpy.types.Operator):
