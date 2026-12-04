@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.359 – 4 Dec 2026 – A logo on a changed part follows its new shape (task 0487)
+
+- After a **model update** that changes a part's shape, a logo, text or sticker on it is now cut to the part's new
+  shape. Before, it could still follow the old shape when the new part happened to have the same number of points.
+- Behind the scenes: three automatic tests that sometimes failed for no real reason now find the real cause instead
+  (the model-update test above, the render Stop test's timing on slow test machines, and the material picker's
+  "Mine" picture). The test times are measured again: a full test run takes 25–34 minutes.
+
 ## 0.2.358 – 4 Dec 2026 – Keys and Client view leftovers (task 0497)
 
 - **Alt+H shows what Hide took away.** Outside Full access Alt+H is the app's Show all, so a part hidden with the right-click Hide comes back.
