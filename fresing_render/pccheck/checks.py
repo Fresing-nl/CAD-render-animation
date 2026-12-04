@@ -8551,7 +8551,7 @@ def assets_small(ctx):
 
 
 @line("assets.looks", "Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it",
-      "0.2.357",
+      "0.2.362",
       what="On the test crane with the made-up test pack: a group in satin paint and one with the diamond knurl take the "
            "pack's look between the app's own colour, wear and BSDF, are stamped and are not built again when the "
            "project is opened again (also with the pack hidden); the Materials window marks them; without the pack the "
