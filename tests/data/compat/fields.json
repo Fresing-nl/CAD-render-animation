@@ -10956,6 +10956,7 @@
   "fr_camera": {
    "files": [
     "blender/cameras.py",
+    "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/lessons/mill.py",
     "blender/sheet.py",
@@ -11425,6 +11426,7 @@
   },
   "fr_env": {
    "files": [
+    "blender/assets_scene.py",
     "blender/lifting_zones.py",
     "blender/paths_sea.py",
     "blender/people.py",
@@ -11439,6 +11441,13 @@
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
+  },
+  "fr_env_pack": {
+   "files": [
+    "blender/assets_scene.py",
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
   },
   "fr_env_version": {
    "files": [
@@ -11914,6 +11923,7 @@
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
+    "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/ops_main.py",
     "blender/states.py",
@@ -12303,6 +12313,7 @@
   },
   "fr_key": {
    "files": [
+    "blender/assets_scene.py",
     "blender/coolant.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -12313,6 +12324,7 @@
   },
   "fr_kind": {
    "files": [
+    "blender/assets_scene.py",
     "blender/build.py",
     "blender/fade.py",
     "blender/lock.py",
@@ -12369,6 +12381,12 @@
    ],
    "kind": "name"
   },
+  "fr_learn_workspaces": {
+   "files": [
+    "blender/ops_learning.py"
+   ],
+   "kind": "name"
+  },
   "fr_len": {
    "files": [
     "blender/paths_riders.py"
@@ -12384,6 +12402,12 @@
    "kind": "derived"
   },
   "fr_lesson": {
+   "files": [
+    "blender/lesson.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_lesson_marks": {
    "files": [
     "blender/lesson.py"
    ],
@@ -12538,6 +12562,7 @@
   },
   "fr_lod": {
    "files": [
+    "blender/assets_scene.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py"
    ],
@@ -12756,6 +12781,7 @@
   },
   "fr_module": {
    "files": [
+    "blender/assets_scene.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
@@ -12789,6 +12815,7 @@
     "blender/build.py",
     "blender/cameras.py",
     "blender/kinds.py",
+    "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
     "blender/ui_lifting.py",
@@ -12897,6 +12924,13 @@
    ],
    "kind": "derived"
   },
+  "fr_pack_src": {
+   "files": [
+    "blender/assets_scene.py",
+    "blender/person_rig.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_page": {
    "files": [
     "blender/house_bake.py"
@@ -12954,6 +12988,7 @@
   },
   "fr_person_path": {
    "files": [
+    "blender/lock.py",
     "blender/people.py",
     "blender/tc_person.py"
    ],
@@ -13233,12 +13268,6 @@
    "files": [
     "blender/coolant.py",
     "blender/liquid.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_runup_v": {
-   "files": [
-    "blender/gcode.py"
    ],
    "kind": "derived"
   },

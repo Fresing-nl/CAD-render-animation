@@ -31,7 +31,7 @@ class FRESING_OT_env_place(bpy.types.Operator):
 
 
 class FRESING_OT_prop_add(bpy.types.Operator):
-    """Puts a prop for scale next to the machine, on the floor, and selects it.
+    """Puts a prop for scale next to the machine on the camera's side, on the floor, in the picture, and selects it.
     Move it with the arrows in the view (or press G); delete it with X"""
 
     bl_idname = "fresing.prop_add"
@@ -44,14 +44,18 @@ class FRESING_OT_prop_add(bpy.types.Operator):
     def description(cls, context, properties):
         label, desc = env.PROPS.get(properties.kind, ("", ""))
         detail = desc[:1].lower() + desc[1:]
-        return (f"Puts a {label.lower()} next to the machine, on the floor ({detail}). It is selected: move it "
-                "with the arrows in the view (or press G), delete it with X")
+        return (f"Puts a {label.lower()} next to the machine on the camera's side, on the floor ({detail}); the "
+                "camera moves back when it would be cut off. It is selected: move it with the arrows in the view (or "
+                "press G), delete it with X")
 
     def execute(self, context):
         scene = context.scene
         if not scene.fresing.props_visible:
             scene.fresing.props_visible = True
         ob = surroundings.add_prop(scene, self.kind)
+        from . import props_place
+        if props_place.place(scene, ob):         # task 0362: beside the model on the camera's side, in the frame
+            self.report({"INFO"}, "The camera moved back so the prop is in the picture")
         for other in context.selected_objects:
             other.select_set(False)
         try:

@@ -608,6 +608,61 @@ def stress_hover(ctx):
             f"spot ({st['objects']} objects in boxes)")
 
 
+@stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,
+             requires=("stress.import_normal",),
+             what="a part selected, then what every redraw of the side panel asks of the whole model (task 0482: the "
+                  "'Explodes:' line, the part count of 2 Structure, the model roots) – each the old way (a new part "
+                  "tree, a pass over every part, a pass over every object) and as the panel does it now, kept per file "
+                  "state; the same answers",
+             shows="The time of one side-panel redraw's whole-model work on a big model, before and after (the panel "
+                   "redraws while the mouse is over it)",
+             not_shown="Drawing the buttons themselves on your screen")
+def stress_panel(ctx):
+    import statistics
+
+    import bpy
+
+    from ..blender import build, logic, ops_motion, panel_cache
+    scene = ctx.scene_of("stress.import_normal")
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    _check(bool(parts), "the model has no parts")
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    pick = parts[len(parts) // 2]
+    pick.select_set(True)
+    bpy.context.view_layer.objects.active = pick
+    scene.fresing.pick_mode = "SUBASSEMBLY"
+    context = bpy.context
+
+    def old():
+        t0 = time.perf_counter()
+        a = ops_motion._target_subassembly(context)
+        n = sum(1 for _ in build.iter_parts(scene))
+        r = build.model_roots(scene)
+        return (time.perf_counter() - t0) * 1000.0, (a.name if a else None, n, [o.name for o in r])
+
+    def new():
+        t0 = time.perf_counter()
+        a = panel_cache.explodes_target(context)
+        n = panel_cache.part_count(scene)
+        r = panel_cache.model_roots(scene)
+        return (time.perf_counter() - t0) * 1000.0, (a.name if a else None, n, [o.name for o in r])
+
+    logic.cached_tree(scene)
+    panel_cache.drop()
+    first, mine = new()                                   # the first redraw of a file state works everything out
+    olds = [old() for _ in range(5)]
+    news = [new() for _ in range(20)]
+    _check(all(v == mine for _t, v in olds + news), "the kept answers differ from the ones worked out afresh")
+    before = statistics.mean(t for t, _v in olds)
+    after = statistics.mean(t for t, _v in news)
+    ctx.metric("before: a redraw's whole-model work, mean", before, "ms")
+    ctx.metric("after: a redraw's whole-model work, mean", after, "ms")
+    ctx.metric("the first redraw of a file state", first, "ms")
+    return (f"{len(parts)} parts: {after:.1f} ms a redraw (before {before:.1f} ms); the first redraw after a change "
+            f"{first:.1f} ms; same answers")
+
+
 @stress_line("stress.solid", "Stress model: Solid view as F12 renders", 15, 60,
              requires=("stress.import_normal",),
              what="12 F12 renders of the model with the Solid view's look (Workbench) at 1920 x 1080 while the camera "

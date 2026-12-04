@@ -31,18 +31,13 @@ def load_rules_into_scene(s, rules: list[R.Rule]) -> None:
 
 
 def ensure_default_rules(s) -> bool:
-    """For projects without a rule set (made before 0.2.13): default rules when there are none;
-    a rule list that is still the untouched default of a version before 0.2.8 gets the new default
-    list (part types, CAD materials). True if changed. A project with a rule set keeps its rules,
-    also none at all (a rule set started empty)."""
+    """For a project without a rule set: default rules when there are none. True if changed. A project with a rule
+    set keeps its rules, also none at all (a rule set started empty). (Task 0350b: the upgrade of the untouched rules
+    of before 0.2.8 is gone.)"""
     if getattr(s, "rule_set", ""):
         return False
     if len(s.rules) == 0:
         load_rules_into_scene(s, R.default_rules())
-        return True
-    new = R.upgraded_rules(rules_from_scene(s))
-    if new is not None:
-        load_rules_into_scene(s, new)
         return True
     return False
 
@@ -220,24 +215,6 @@ def refresh_group_materials(scene) -> None:
         if merged.is_merged(ob):
             owners.append(ob)
     merged.assign_all(owners, mats)                          # task 0341
-
-
-def upgrade_looks(scene) -> int:
-    """Rebuild the group materials made by an older version (task 0046: new looks), keeping every group's
-    material, colour and wear. Returns how many were rebuilt."""
-    s = scene.fresing
-    old = 0
-    for g in s.groups:
-        if g.material == "blender_material":          # task 0273: a copy of an own Blender material, not built here
-            continue
-        mat = bpy.data.materials.get(materials.material_name(g.name))
-        from . import look_adjust
-        if mat is not None and not materials.is_current(mat, g.material, g.color, g.wear,
-                                                        materials.group_finish(g), g.rust, look_adjust.group_key(g)):
-            old += 1
-    if old:
-        refresh_group_materials(scene)
-    return old
 
 
 def parts_in_group(scene, group: str):

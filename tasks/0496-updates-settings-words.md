@@ -85,14 +85,32 @@ window), 0236's.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 4 Dec 2026 (branch `claude/cad-render-animation-0496-w3qev9`).
 
 **What changed:**
+- Row 16: the Check now tooltip is whole and names where the switch is; "online access is off" (the message, the
+  Updates box in Settings) says Full access (Fresing > Show all of Blender) > Edit > Preferences > System > Network >
+  Allow Online Access. No button (the owner's P8).
+- Row 17: the backup question no longer waits for the welcome / What's new (`backups._welcome_open` is False) – and the
+  welcome / What's new window now waits for the question (`backups.question_open`, up to 20 s after it is shown;
+  `welcome._question_first`). The "What's new" fold of the "Updated to …" box starts folded.
+- Row 18: step 4 has **Choose a folder…** (`loc_place_add` with `make_default`: the folder becomes the default export
+  place); "Save as a set-up file…" reports "… Saved to <path>" (`ops_locations.saved_text`); the Show-in-folder buttons
+  of Settings > Locations / Exports carry the whole path in their tooltip. The Settings window was not widened.
+- Row 19: step 2's hint names the family's own chapter: `core/first_setup.chapter_words` ("Motion (the Lifting stops)").
+- Guide: Settings > Updates and the set-up's steps 2 and 4.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (name the machine and the model): web machine, 4 cores: `tests/test_words_0496.py` (new, 4
+tests), `test_updates_blender.py`, `test_first_setup.py`, `test_backups_blender.py`, `test_locations_blender.py`,
+`test_start.py`, `test_user_guide.py` green. Not tested: the real popup order on a PC (no windows here).
 
-**Runs:**
+**Runs:** one `[full run]` green (run 47250319224), then one run after the merge of main (full, green), version 0.2.346.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the hub's progress box (hub_progress.py, 0304's file) can still sit over the backup
+question – it was not touched; the Blender splash still draws its own What's new line while the backup question shows.
+The hub has four chapters only (no Lifting chapter), so Lifting plans names "Motion (the Lifting stops)". The red asset
+line is Blender's own.
 
-**Owner's check:**
+**Owner's check:** after the next update on your PC, press Update now: after the restart the question "Work that was
+never saved…" (if any) comes first; What's new opens only after you answer it, and the "What's new" fold in the left
+panel starts folded.

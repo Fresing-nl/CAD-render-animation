@@ -196,6 +196,30 @@ class FRESING_OT_save(bpy.types.Operator):
         return _invoke_browser(proposed_path(context.scene))
 
 
+_SHOWN = {"folder": None}
+
+
+def _redraw_when_changed(folder: str) -> None:
+    """Task 0494 (row 28): the dialog kept showing the old folder after the folder button's pick until the next try.
+    When the folder differs from the one drawn last, ask every window to draw once more from a timer."""
+    if _SHOWN["folder"] == folder:
+        return
+    first = _SHOWN["folder"] is None
+    _SHOWN["folder"] = folder
+    if first or bpy.app.background:
+        return
+
+    def again():
+        try:
+            for win in bpy.context.window_manager.windows:
+                for area in win.screen.areas:
+                    area.tag_redraw()
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    bpy.app.timers.register(again, first_interval=0.05)
+
+
 class FRESING_OT_save_as(bpy.types.Operator):
     """Saves the project as a new project file. A saved project: proposes "name (1)" – the next free number in its
     folder – selected, so you can type another name before saving. A project never saved: as Save"""
@@ -220,6 +244,7 @@ class FRESING_OT_save_as(bpy.types.Operator):
             return _invoke_browser(proposed_path(context.scene))
         self.name = save_as_proposal()
         self.folder = os.path.dirname(bpy.data.filepath)
+        _SHOWN["folder"] = None
         return context.window_manager.invoke_props_dialog(self, width=460, title="Save as a new project",
                                                           confirm_text="Save")
 
@@ -229,6 +254,7 @@ class FRESING_OT_save_as(bpy.types.Operator):
         layout.prop(self, "name", text="")
         problem = core.typed_problem(self.name)
         layout.prop(self, "folder", text="")        # its folder button only picks the folder: one save, in the box
+        _redraw_when_changed(self.folder)
         if problem:
             row = layout.row()
             row.alert = True
@@ -246,6 +272,9 @@ class FRESING_OT_save_as(bpy.types.Operator):
             self.report({"ERROR"}, "That folder is not there")
             return {"CANCELLED"}
         path = target(self.name, folder=bpy.path.abspath(folder) if folder else None)
+        from . import project_lock
+        if project_lock.refuse_save(self, path):    # task 0494: someone has that file open – one plain message, no write
+            return {"CANCELLED"}
         if os.path.exists(path):         # never over another file without a question: Blender's browser asks
             self.report({"WARNING"}, f"{os.path.basename(path)} is there already: pick a name in the file browser")
             return _invoke_browser(path)

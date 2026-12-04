@@ -174,59 +174,6 @@ def test_part_axes_of_a_shaft_and_a_disc():
         bpy.data.meshes.remove(me)
 
 
-def _make_old(mat):
-    """What a 0.2.34 project holds: one plain Principled BSDF, no look version, no wear."""
-    nt = mat.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    for key in (materials.PROP_LOOK, "fr_wear"):
-        if key in mat:
-            del mat[key]
-
-
-def test_ensure_material_rebuilds_an_old_look():
-    mat = materials.ensure_material("Old group", "steel_ground", "")
-    _make_old(mat)
-    assert not materials.is_current(mat, "steel_ground", "")
-    again = materials.ensure_material("Old group", "steel_ground", "")
-    assert again is mat and "ShaderNodeAttribute" in _kinds(mat)
-    assert mat[materials.PROP_LOOK] == materials.LOOK_VERSION
-
-
-def test_old_project_opens_with_new_looks(tmp_path):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    addon_utils.enable("cycles", default_set=True)
-    sc = bpy.context.scene
-    sc.fresing.out_folder = str(tmp_path)
-    assert bpy.ops.fresing.import_step(filepath=STEP, quality="draft") == {"FINISHED"}
-    s = sc.fresing
-    before = {g.name: (g.material, g.color) for g in s.groups}
-    assert before
-    for g in s.groups:                                    # as saved by 0.2.34
-        mat = bpy.data.materials.get(materials.material_name(g.name))
-        _make_old(mat)
-    for me in bpy.data.meshes:
-        for key in (materials.AX_LONG, materials.AX_ROUND, materials.AX_CENTRE, materials.AX_COUNT):
-            if key in me:
-                del me[key]
-    path = str(tmp_path / "old project.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.wm.open_mainfile(filepath=path)               # the load handler upgrades the looks
-    s = bpy.context.scene.fresing
-    assert {g.name: (g.material, g.color) for g in s.groups} == before
-    for g in s.groups:
-        mat = bpy.data.materials[materials.material_name(g.name)]
-        assert mat[materials.PROP_LOOK] == materials.LOOK_VERSION, g.name
-        assert mat["fr_material"] == g.material and mat["fr_color"] == g.color
-        assert len(mat.node_tree.nodes) >= 2
-    parts = list(build.iter_parts(bpy.context.scene))
-    assert parts and all(materials.AX_LONG in ob.data for ob in parts)
-    assert logic.upgrade_looks(bpy.context.scene) == 0     # nothing left to do
-
-
 def test_wear_slider_rebuilds_the_group_material(tmp_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)

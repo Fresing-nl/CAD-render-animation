@@ -97,9 +97,7 @@ def test_rod_and_shaft_looks_and_old_projects_unchanged():
 
 
 def test_old_project_keeps_its_looks(scene):
-    from fresing_render.blender import logic
     s = scene.fresing
     s.groups[0].material = "steel_machined"
-    logic.upgrade_looks(scene)
     handlers._on_load()
     assert s.groups[0].material == "steel_machined"

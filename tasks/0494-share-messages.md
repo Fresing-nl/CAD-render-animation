@@ -1,6 +1,6 @@
 # 0494 – Shared projects: plain messages when a project is in use (B9 rows 3, 4, 28)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0494-share-messages`
+**Who:** worker · **Status:** done (0.2.348) · **Branch:** `task/0494-share-messages`
 **Started by:** lead, 4 Dec 2026 03:0x (0485 = AI user tests B9, fix group F2) · **Model:** Sonnet · effort Medium
 **Area:** `blender/project_lock.py` (`_say` ~202, `_guard` ~238, its save handlers), `blender/project_name.py`
 (the Save As folder field), their tests.
@@ -81,14 +81,29 @@ Blender's write fails); the red "In use by you … not saved: use Save As…" li
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 4 Dec 2026
 
-**What changed:**
+**What changed:** Row 3: the app's Save As now asks the lock about the target file before anything is written
+(`project_lock.refuse_save(op, path)` in `FRESING_OT_save_as.execute`): Save As onto a colleague's open project gives the
+app's one note + its small window, no file browser, no Blender write, no "Is a directory". Ctrl+S / File > Save were
+already refused before Blender writes (0419). Blender's own `save_pre` guard stays as the backstop (a save made through
+Blender's file browser onto an open project still fails with Blender's own line – the other file is untouched).
+Row 4: `_say` remembers the note; a good save while nobody else holds the file (`_after_save`, also in a background run) and
+the heartbeat when the colleague is gone replace our own "In use by … not saved" line ("Saved" / empty). Other messages are
+never touched. Row 28: the Save As box draws once more from a timer when its folder field changed (best effort, see open
+points). Guide: two sentences in the shared-drive section.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (Linux web machine, bpy module): `tests/test_save_in_use.py` 12 passed (4 new: Save As refused
+before writing with the file's size + mtime unchanged and no `<file>@` folder; the line clears after a good save; another
+message stays; two "PCs" on one folder – Ctrl+S refused, Blender's save fails, the colleague leaves, Ctrl+S saves);
+`test_project_name.py` green. GitHub full run green (run 47251724954, 30 jobs).
 
-**Runs:**
+**Runs:** 1 lane run, 1 `[full run]` (green, run 47251724954); after a 3 h wait for the version claim (0496, 0493 ahead) the merge of `main` + version 0.2.348 ran full (green, 47282504630); `main` then moved by task files only, so the fast-forward ran in docs mode (green) and published v0.2.348.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** Row 28 is not reproducible without a screen: the redraw is a best-effort timer; the
+owner should look at it. A save made in Blender's own file browser over an open project still shows Blender's raw
+"Cannot open file …" (the file is safe); closing that needs an operator of our own behind the browser.
 
-**Owner's check:**
+**Owner's check:** two PCs on one share: open the same project on both; on the second press File > Save As…, keep the same
+name, Save – one plain message "In use by … not saved", no "Is a directory". Then quit on the first and press Ctrl+S on the
+second: it saves and the red line says "Saved". Also: Save As… > folder button > pick a folder > the field shows that folder.

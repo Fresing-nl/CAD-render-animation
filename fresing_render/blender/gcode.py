@@ -525,38 +525,6 @@ def spindle_is_motor(scene) -> bool:
     return True
 
 
-RUNUP_MARK = "fr_runup_v"           # task 0433: the set-up knows the spindle run-up (old projects with a machine: 0 s)
-
-
-def upgrade_runup(scene) -> bool:
-    """At load (task 0433): a project made before the spindle run-up that has a CNC machine keeps its timing – the
-    run-up is 0 s (it is 3 s for new projects). Returns True when it was set to 0."""
-    c = settings(scene)
-    if RUNUP_MARK in c:
-        return False
-    had = bool(c.x_joint or c.y_joint or c.z_joint)
-    if had:
-        c["_busy"] = True
-        try:
-            c.spindle_runup = 0.0
-        finally:
-            del c["_busy"]
-    c[RUNUP_MARK] = 1
-    return had
-
-
-def stamp_runup() -> None:
-    """Before a save (task 0433): every scene of this project knows its spindle run-up from now on, so a project made
-    with this version keeps its 3 s at the next open (only a file saved before it came gets 0 s)."""
-    for sc in bpy.data.scenes:
-        try:
-            c = settings(sc)
-            if RUNUP_MARK not in c:
-                c[RUNUP_MARK] = 1
-        except Exception:
-            pass
-
-
 def runup_of(scene) -> float:
     """Seconds the machine waits at every spindle start / speed change."""
     try:

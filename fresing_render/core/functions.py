@@ -218,6 +218,8 @@ READING = {
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
+    "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's
+                          # functions have their own sections)
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
 }
@@ -276,7 +278,7 @@ DUPLICATES: list = []
 # ----- the side panel itself (task 0062) -----
 fn(id="panel.workspace", headline=True, title="Workspaces: show only the functions a kind of work needs", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="workspaces", tour=("workspace",), pccheck=("panel.workspaces",),
-   since="0.2.152", changed="0.2.226")
+   lesson="basics_app:4", since="0.2.152", changed="0.2.226")
 fn(id="panel.colleague_workspace", title="A colleague's project opens in your own workspace, and says so once",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_theirs", guide="colleague-project",
    pccheck=("workspace.round3",), since="0.2.259", changed="0.2.292")
@@ -295,26 +297,26 @@ fn(id="panel.client_unlock", title="Unlock…: the one way out of the Client vie
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
 fn(id="panel.essentials", headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),
-   pccheck=("workspace.essentials",), since="0.2.226")
+   pccheck=("workspace.essentials",), lesson="ws_essentials:1", since="0.2.226")
 fn(id="panel.task_workspaces", title="Workspaces for one job: Sales, Quick render, Animator, Reviewer", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="task-workspaces", tour=("workspace",),
-   pccheck=("workspace.essentials",), since="0.2.226")
+   pccheck=("workspace.essentials",), lesson="ws_sales:1", since="0.2.226")
 fn(id="panel.more_workspaces", title="Workspaces for one job, round 3: Welding, Machine builder, Video producer, Houses",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="more-workspaces",
-   tour=("workspace_welding",), pccheck=("workspace.round3",), since="0.2.242")
+   tour=("workspace_welding",), pccheck=("workspace.round3",), lesson="ws_welding:1", since="0.2.242")
 fn(id="panel.workspace_stars", title="Favourite workspaces: a star puts them on top of the list", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_star", guide="workspace-stars",
    pccheck=("workspace.essentials",), since="0.2.226")
 fn(id="panel.sections", headline=True, title="Sections start folded; section tabs; Ctrl+click", family="panel",
-   panel="FRESING_PT_tabs", button="fresing.panel_tab", guide="sections", tour=("workspace",), since="0.2.152", changed="0.2.197")
+   panel="FRESING_PT_tabs", button="fresing.panel_tab", guide="sections", tour=("workspace",), lesson="basics_app:3", since="0.2.152", changed="0.2.197")
 fn(id="panel.next", title="What's next card", family="panel", panel="FRESING_PT_next", button="fresing.next_hide",
    guide="whats-next", since="0.2.152", changed="0.2.318")
 fn(id="panel.make", title="Make: every picture, video and 3D page, each in a window of its own", family="panel",
    panel="FRESING_PT_make", button="fresing.make_window", guide="make", tour=("make",), pccheck=("panel.two",),
-   since="0.2.152", changed="0.2.223")
+   lesson="basics_app:5", since="0.2.152", changed="0.2.223")
 fn(id="scene.render_view", short="Render this view", title="Render this view: what the 3D view shows, no camera needed",
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
-   tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), since="0.2.223",
+   tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), lesson="basics_render:2", since="0.2.223",
    changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
@@ -328,9 +330,9 @@ fn(id="usage.declutter", title="Offer to hide what you never use", family="panel
 # task 0260: two panels – the left panel, the Learning hub's switch
 fn(id="panel.left", headline=True, title="The left panel: Live preview, Build & play, Workspace, Learning hub, Favourites, "
    "What's next – the steps alone on the right", family="panel", panel="FRESING_PT_left_quick", button="fresing.left_fold",
-   guide="left-panel", pccheck=("panel.two", "panel.folds"), since="0.2.197", changed="0.2.204")
+   guide="left-panel", pccheck=("panel.two", "panel.folds"), lesson="basics_app:2", since="0.2.197", changed="0.2.204")
 fn(id="learn.hub", short="Learning hub", title="Learning hub: View, Show me or Build it yourself in one click", family="help",
-   panel="FRESING_PT_hub", button="fresing.hub_mode", guide="learning-hub", pccheck=("panel.two",), since="0.2.197")
+   panel="FRESING_PT_hub", button="fresing.hub_mode", guide="learning-hub", pccheck=("panel.two",), lesson="ws_education:2", since="0.2.197")
 
 # task 0208: learn as you go
 fn(id="learn.question", title="Learn what you never use: show it in the guide or the Learning hub, or list it for later",
@@ -391,19 +393,19 @@ fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after t
    tour=("import_again",), pccheck=("import.up_axis",), since="0.2.218",
    workspaces=_WORK + ("lifting",))                 # the Client view never changes a model
 fn(id="structure.tree", short="Hide parts", title="Structure: find, select, hide and lock parts", family="import",
-   panel="FRESING_PT_structure", button="fresing.hide_selected", text="Hide", guide="structure", since="0.1.0",
+   panel="FRESING_PT_structure", button="fresing.hide_selected", text="Hide", guide="structure", lesson="basics_select:3", since="0.1.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "
    "opens a small Unlock popup by the mouse (then Lock it again); a line in the status bar when it cannot move",
    family="import", panel="FRESING_PT_structure", button="fresing.toggle_lock", guide="moving-parts",
-   pccheck=("structure.move", "structure.unlock_popup"), since="0.2.216", changed="0.2.250", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   pccheck=("structure.move", "structure.unlock_popup"), lesson="basics_place:2", since="0.2.216", changed="0.2.250", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0292: Place (numbers, steps, snap, mouse, arrows and rings, floor, back), Remove…, a lock in every tree row
 fn(id="structure.place", short="Place", title="Place a model, subassembly or part: X / Y / Z and turns, steps, snap, "
    "move and turn with the mouse, arrows and rings, Put on the floor, Back to the CAD place", family="import",
-   panel="FRESING_PT_place", button="fresing.place_floor", guide="place", tour=("place",), pccheck=("place.move",),
-   since="0.2.219", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   panel="FRESING_PT_place", button="fresing.place_floor", guide="place", tour=("place", "basics_place"), pccheck=("place.move",),
+   lesson="basics_place:3", since="0.2.219", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.remove", short="Remove", title="Remove a model, subassembly or parts with what lives on them (a window "
    "lists what goes; Delete / X open it)", family="import", panel="FRESING_PT_place", button="fresing.remove",
    guide="remove-model", tour=("remove",), pccheck=("place.remove",), since="0.2.219",
@@ -442,7 +444,7 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker",), since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker",), lesson="ws_essentials:2", since="0.2.241")
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -458,7 +460,7 @@ fn(id="looks.faces", title="Paint faces", family="looks", panel="FRESING_PT_face
 fn(id="looks.decals", title="Logos & stickers", family="looks", panel="FRESING_PT_decals",
    button="fresing.decal_add", guide="decals", tour=("decals",), pccheck=("decals.add",), since="0.2.21")
 fn(id="looks.welds", title="Welds", family="looks", panel="FRESING_PT_welds", button="fresing.weld_add",
-   guide="welds", tour=("welds",), pccheck=("looks.welds",), since="0.2.231", changed="0.2.237")
+   guide="welds", tour=("welds",), pccheck=("looks.welds",), lesson="ws_welding:2", since="0.2.231", changed="0.2.237")
 fn(id="looks.weld_copy", short="Weld copies", title="Copies take their welds along", family="import", panel="FRESING_PT_place",
    button="fresing.paste", guide="weld-copies", pccheck=("looks.weld_symbols",), since="0.2.240",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
@@ -473,13 +475,13 @@ fn(id="looks.weld_cad", short="Welds from CAD", title="Welds from the CAD file: 
 fn(id="looks.xray", title="X-ray look", family="looks", panel="FRESING_PT_xray", button="fresing.xray_selected",
    guide="xray", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="looks.cutaway", title="Slice", family="looks", panel="FRESING_PT_cutaway", button="fresing.cut_add",
-   guide="slice", tour=("cutaway",), pccheck=("looks.cutaway",), since="0.2.64", changed="0.2.170")
+   guide="slice", tour=("cutaway",), pccheck=("looks.cutaway",), lesson="ws_product:2", since="0.2.64", changed="0.2.170")
 fn(id="looks.find", short="Find & sort", title="Find & sort parts", family="looks", panel="FRESING_PT_find", button="fresing.find_word",
    guide="find", since="0.2.8")
 fn(id="looks.rules", title="Sorting rules", family="looks", panel="FRESING_PT_rules", button="fresing.rule_add",
    guide="rules", since="0.2.8")
 fn(id="looks.schemes", short="Paint schemes", title="Paint schemes & templates", family="looks", panel="FRESING_PT_schemes",
-   button="fresing.scheme_save", guide="schemes", since="0.2.13")
+   button="fresing.scheme_save", guide="schemes", lesson="ws_sales:2", since="0.2.13")
 
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.rotate", title="Rotate joint", family="motion", panel="FRESING_PT_joints",
@@ -512,7 +514,7 @@ fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",
    button="fresing.cylinder_add", guide="cylinders", tour=("cylinder",), pccheck=("joints.cylinder",),
-   since="0.2.25",
+   lesson="ws_builder:2", since="0.2.25",
    manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.224")
 fn(id="machines.mechanism", title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
@@ -579,7 +581,7 @@ fn(id="offshore.served_cable", title="Served cable look: yarn and marker spirals
    pccheck=("looks.served_cable",), since="0.2.116")
 fn(id="offshore.sea_cable", short="Cable to sea", title="Cable into the sea", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable",),
-   pccheck=("motion.sea_cable",), since="0.2.91", changed="0.2.157")
+   pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.157")
 fn(id="offshore.moving_cable", short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_let_go", guide="moving-cable", tour=("moving_cable",), pccheck=("motion.moving_cable",),
    since="0.2.95")
@@ -601,7 +603,7 @@ fn(id="offshore.thrusters", short="Thrusters", title="The vessel's thrusters", f
 
 # ----- 4 Motion: CNC machine -----
 fn(id="cnc.machine", short="CNC set-up", title="CNC machine set-up", family="cnc", panel="FRESING_PT_cnc", button="fresing.cnc_find_axes",
-   guide="cnc", since="0.2.30")
+   guide="cnc", lesson="ws_cnc:2", since="0.2.30")
 fn(id="cnc.gcode", short="Run G-code", title="Run a G-code program", family="cnc", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.313")
 fn(id="cnc.acceleration", title="Speed up and slow down (acceleration)", family="cnc", panel="FRESING_PT_cnc",
@@ -663,12 +665,13 @@ fn(id="looks.light_look", title="Light look", family="scene", panel="FRESING_PT_
 fn(id="scene.surroundings", title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
    prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.light", title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
-   since="0.2.12")
+   lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
-   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17",
+   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="animation.people", title="People walk, carry and meet", family="animation", panel="FRESING_PT_people",
-   button="fresing.person_add", guide="people", tour=("people",), pccheck=("people.walk",), since="0.2.128")
+   button="fresing.person_add", guide="people", tour=("people",), pccheck=("people.walk",), since="0.2.128",
+   changed="0.2.344")
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
@@ -713,13 +716,13 @@ fn(id="scene.blur", short="Background blur", title="Background blur and sharp sp
    button="fresing.focus_pick", guide="camera", tour=("blur",), pccheck=("scene.blur",), since="0.2.17",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.turntable", title="Turntable video", family="scene", panel="FRESING_PT_turntable",
-   button="fresing.turntable", guide="turntable", tour=("turntable",), pccheck=("scene.turntable",), since="0.2.17",
+   button="fresing.turntable", guide="turntable", tour=("turntable",), pccheck=("scene.turntable",), lesson="basics_animate:7", since="0.2.17",
    changed="0.2.247",                                  # task 0330: Turntable again keeps the steps the user added
    manual_estimate=("use", 900, "camera on a circle, keys, render settings and the video file"))
 fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
-   since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
+   lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="scene.shapes", title="Upright 9:16 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.330")                                  # task 0452: a new shape keeps the model in the picture
@@ -735,7 +738,7 @@ fn(id="lifting.first_use", title="Lifting plan: the planning-aid line, I underst
    workspaces=_LIFT)
 fn(id="lifting.place", short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
+   pccheck=("lifting.place",), lesson="ws_lifting:2", since="0.2.156", workspaces=_LIFT)
 fn(id="lifting.setup", short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
@@ -797,7 +800,7 @@ fn(id="lifting.chart_entry", short="Crane chart", title="Enter the chart of your
    since="0.2.159", workspaces=_LIFT)
 
 fn(id="house.import", short="House import", title="House from House Planner", family="house", panel="FRESING_PT_house",
-   button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), since="0.2.92", changed="0.2.318")
+   button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), lesson="ws_houses:2", since="0.2.92", changed="0.2.318")
 fn(id="house.toolbox", short="House alone", title="A house from House Planner by itself (Bake now, sent back)", family="house",
    panel="FRESING_PT_house", button="fresing.toolbox_start", guide="house-toolbox", tour=("house_toolbox",),
    pccheck=("house.toolbox",), since="0.2.173", changed="0.2.326")
@@ -852,8 +855,8 @@ fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph E
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
-   panel="FRESING_PT_animation", button="fresing.path_add_view", guide="camera-path", tour=("camera",),
-   pccheck=("camera.path",), since="0.2.62")
+   panel="FRESING_PT_animation", button="fresing.path_add_view", guide="camera-path", tour=("camera", "basics_flight"),
+   pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.fade", short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", title="Trail lines", family="animation", panel="FRESING_PT_trails",
@@ -902,9 +905,9 @@ fn(id="animation.finishing", title="Video finishing: title, end card, captions",
 fn(id="animation.cards", short="Picture cards", title="Picture cards in a video", family="video", panel="FRESING_PT_cards",
    button="fresing.card_add", guide="pictures-music", tour=("finishing",), since="0.2.27")
 fn(id="animation.music", title="Music under a video", family="video", panel="FRESING_PT_music",
-   prop="music_on", guide="pictures-music", tour=("finishing",), pccheck=("video.labels",), since="0.2.27")
+   prop="music_on", guide="pictures-music", tour=("finishing",), pccheck=("video.labels",), lesson="ws_video:2", since="0.2.27")
 fn(id="animation.labels", short="Labels", title="Labels with lines", family="video", panel="FRESING_PT_labels",
-   button="fresing.callout_add", guide="labels", tour=("labels",), pccheck=("video.labels",), since="0.2.27")
+   button="fresing.callout_add", guide="labels", tour=("labels",), pccheck=("video.labels",), lesson="ws_animator:2", since="0.2.27")
 fn(id="animation.brand", title="Brand kit & logo", family="video", panel="FRESING_PT_brand",
    button="fresing.brand_save", guide="brand-kit", tour=("finishing",), pccheck=("video.finishing",),
    since="0.2.23")
@@ -912,7 +915,7 @@ fn(id="animation.watermark", title="Watermark", family="video", panel="FRESING_P
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 fn(id="animation.clash", title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
-   since="0.2.53", changed="0.2.331",
+   lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
 fn(id="animation.clash_model", title="Clash check: overlaps in the model itself", family="animation",
    panel="FRESING_PT_clash", prop="model_overlaps", guide="clash-model", pccheck=("animation.clash_model",),
@@ -998,7 +1001,7 @@ fn(id="help.right_click", headline=True, short="Right-click menu", title="Right-
 fn(id="settings.keys", headline=True, short="Keys", title="Keys: every key of the app in one list – moving the view, "
    "selecting, Fresing's own, Blender's –, search, change Fresing's own keys (kept over a restart), a printable key "
    "sheet; Fresing > Keys…", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",
-   tour=("keys_tab",), pccheck=("settings.keys",), since="0.2.256")          # task 0295
+   tour=("keys_tab",), pccheck=("settings.keys",), lesson="basics_view:2", since="0.2.256")          # task 0295
 
 fn(id="usage.my_usage", title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),
@@ -1050,7 +1053,7 @@ fn(id="usage.profiles", title="Profiles: your workspace with the favourites bar 
 
 fn(id="help.backups", headline=True, short="Backups", title="Automatic backups every 5 minutes next to the project; "
    "Fresing > Restore a backup… puts one back", family="help", panel="TOPBAR_MT_fresing", button="fresing.backups_window",
-   guide="backups", tour=("backups",), pccheck=("backups.makes_one",), since="0.2.187", changed="0.2.319",
+   guide="backups", tour=("backups",), pccheck=("backups.makes_one",), lesson="basics_app:6", since="0.2.187", changed="0.2.319",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.project_names", short="Project names", title="Saving a new project proposes its first model's name; Save "
    "As proposes \"name (1)\", selected to type over", family="help", panel="TOPBAR_MT_file", button="fresing.save",

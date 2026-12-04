@@ -101,3 +101,30 @@ def test_the_rebake_takes_the_riding_cameras_keys_again(tmp_path):
     off = float(np.abs(got - want).max())
     assert off < 1e-4, f"the riding camera is {off:.4f} off a Build with ROUGH"   # (before: the CALM keys)
     assert sc2.get(camera_path.CENTRE) is not None and rebake.moving_cameras(sc2)
+
+
+def test_a_rebake_keeps_builds_key_prints_task_0493(tmp_path):
+    """0486 F6: the re-bake's own keys are not "your own change" at the next Build; a real edit still is."""
+    sc, a = _scene(tmp_path)
+    animation.bake(sc, a)
+    assert not animation.edited_keys(sc)
+    before = sc["fr_anim_print"]
+    sc.fresing.sea_state = "ROUGH"
+    assert sc.fresing.anim_baked
+    assert sc["fr_anim_print"] != before          # (the camera's keys changed, so their prints did too)
+    assert not animation.edited_keys(sc), "the re-bake's keys read as the user's edit"
+
+    # a real edit of a joint's key after the re-bake is still found
+    curves = animation._built_curves(sc)
+    key = next(k for k in curves if k.startswith("J:"))
+    fc = curves[key][1]
+    fc.keyframe_points[-1].co[1] += 5.0
+    assert key in animation.edited_keys(sc)
+
+    # an edit made before a re-bake, on a curve the re-bake rewrites, is still named
+    cam_key = next(k for k, (i, _f) in curves.items() if getattr(i, "get", lambda *_: None)("fr_anim_camera")
+                   and k.endswith("location:0"))
+    curves[cam_key][1].keyframe_points[-1].co[1] += 1.0
+    assert cam_key in animation.edited_keys(sc)
+    sc.fresing.sea_state = "CALM"
+    assert cam_key in animation.edited_keys(sc)

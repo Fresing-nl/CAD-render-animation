@@ -79,6 +79,24 @@ def chapter_for(ticks) -> str:
     return ""
 
 
+# Task 0496 (0483 B7 row 19): what each family's chapter is called in words. The hub has four chapters (tour.GROUPS);
+# a family whose stops sit inside one of them says so: Lifting plans -> "Motion, the Lifting stops".
+CHAPTER_NOTE = {"lifting": "the Lifting stops", "offshore": "the cable, sea and vessel stops",
+                "welding": "the Welding stops", "houses": "the House stops", "video": "the Video stops",
+                "builder": "the Mechanism and cylinder stops", "cnc": "the Milling stops"}
+
+
+def chapter_words(ticks, titles: dict | None = None) -> str:
+    """The first ticked family's chapter in words, e.g. "Motion (the Lifting stops)"; '' when nothing was ticked."""
+    for t in ticks:
+        if t in BY_WORK:
+            ch = BY_WORK[t][3]
+            title = (titles or {}).get(ch, ch)
+            note = CHAPTER_NOTE.get(t, "")
+            return f"{title} ({note})" if note else title
+    return ""
+
+
 def language_ok(code: str) -> bool:
     return code in LANGUAGE_KEYS
 
