@@ -1,6 +1,6 @@
 # 0487 – CI flakes: the weldment / decals fast update, the render-stop timing, the material picker's "Mine" picture
 
-**Who:** worker · **Status:** running (4 Dec; the lead lifted the wait on 0385 – none of its files are this task's; 0345 has merged) · **Branch:**
+**Who:** worker · **Status:** done (4 Dec 2026, 0.2.359)
 `task/0487-ci-flakes`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "the CI flakes task now"; three flakes seen in a dozen tasks' runs) · **Model:** Opus · effort Medium
 **Area:** `tests/test_update_reuse.py`, `tools/ui_test_material_picker.py`, `tools/ui_test_render_stop.py` (after 0467
@@ -62,12 +62,12 @@ keep coming back:
 
 ## Done when
 
-- [ ] Each flake: cause named; fixed in the test or the app, or reported with numbers if the fix belongs to a busy file
-- [ ] 50 × green locally per case; **one `[full run]`** green; version claim (`--no-version` if only tests and tools
+- [x] Each flake: cause named; fixed in the test or the app, or reported with numbers if the fix belongs to a busy file
+- [x] 50 × green locally per case; **one `[full run]`** green; version claim (`--no-version` if only tests and tools
       changed); merged (CLAUDE.md section 2); report with the runs
-- [ ] Point 5: times recorded from 3 green full runs (run ids); the swings' cause named; 10 vs 12 pytest groups measured
+- [x] Point 5: times recorded from 3 green full runs (run ids); the swings' cause named; 10 vs 12 pytest groups measured
       and the choice written with the numbers; CLAUDE.md section 5's CI lines match
-- [ ] TASKS.md: this row done; the "moving the user-test driver to `tools/`" task named as next in the lane
+- [x] TASKS.md: this row done; the "moving the user-test driver to `tools/`" task named as next in the lane
 
 **Running beside it now (lead 3 Dec 23:4x – one owner per file; replaces any older block in this file; check
 `git branch -r` and `tasks/MERGING.md` first – a task that has merged frees its files):**
@@ -150,7 +150,7 @@ keep coming back:
 - **Aim ≤ 25 min:** reached only when no long job draws an EPYC 7763 (47334448838: 25.3 min). The floor is the PC check
   (23.5 min on the Xeon) – shortening it is its lane's work.
 
-**Runs:** `[full run]` 47361630445 green (33.6 min, first try); trial 47368326927 (commit 944b461e, 12 groups, timing only) – red on purpose: its only failing test was `test_ci_tools.py`'s `test_matrices_start_with_the_slowest_and_one_full_run_takes_at_most_20_jobs_at_once` (22 jobs at once > 20 with 12 groups); no flake, gone with the return to 10 groups in 798bedf5; a second `[full run]` on the final code (10 groups) after it, at the owner's request; catch-up / merge: below.
+**Runs:** `[full run]` 47361630445 green (33.6 min, first try); trial 47368326927 (commit 944b461e, 12 groups, timing only) – red on purpose: its only failing test was `test_ci_tools.py`'s `test_matrices_start_with_the_slowest_and_one_full_run_takes_at_most_20_jobs_at_once` (22 jobs at once > 20 with 12 groups); no flake, gone with the return to 10 groups in 798bedf5; a second `[full run]` on the final code (10 groups) after it, at the owner's request; merge: claim 0.2.359 at 19:49 (the claim came free from 0497 before 0385 claimed; the owner's later message said to claim once free), main merged once – it brought core shared files, so run 47401933677 ran full: green, 33.5 min, 412 job-minutes on 30 jobs; main fast-forwarded to 52e49739, claim given back. 0493's drum test did not fail in any of these runs. Runs in all: 5 (full, the 12-group trial, docs, the merge's full run, plus the lane runs while building).
 
 **Subagents:** none (the work was mostly measuring).
 
