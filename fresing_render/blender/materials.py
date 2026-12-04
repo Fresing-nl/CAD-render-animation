@@ -385,6 +385,9 @@ def _eevee_glass(b: _Nodes, out, spec: dict, lin) -> None:
     b.put(eo.inputs["Surface"], mix.outputs[0])
 
 
+TWEAK_KEEPS_PACK = frozenset(("toolmarks", "marks_look"))   # task 0360: tweak keys that leave the pack's base look
+
+
 def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "", wear: float = 0.0,
                 tweak: dict | None = None, finish: str = "", rust: float = 0.0, adjust: str = "") -> None:
     """``tweak``: settings that replace the library's for this material only (milled faces, task 0051). Its
@@ -440,7 +443,10 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     normal = None
 
     from . import assets_looks             # task 0360: the pack's base look under the same id, else today's block
-    pack = assets_looks.material_look(b, bsdf, material_id, color, coat=bool(spec.get("coat")))
+    # a cut face's tweak that changes the base look itself (roughness, marks, colour …: machining.cut_look) keeps the
+    # code look – the pack group would hide it; one that only adds the tool marks takes the pack's (review of 0360)
+    own = bool(set(tweak or {}) - TWEAK_KEEPS_PACK)
+    pack = None if own else assets_looks.material_look(b, bsdf, material_id, color, coat=bool(spec.get("coat")))
     plain_rough, tangent = rough, None
     if pack is not None:
         color, metallic, rough, normal = pack

@@ -216,6 +216,40 @@ def test_old_project_opens_unchanged_with_the_pack(env, tmp_path):
     assert not stamped()
 
 
+def test_a_cut_face_that_changes_the_base_look_keeps_the_code_look(env):
+    """Review of 0360: ``machining.cut_look``'s tweaks (roughness, marks, colour …) are the cut face's own base look –
+    the pack's group would hide them; a tweak that only adds tool marks takes the pack's look."""
+    env("1.0.0")
+    tweak = dict(roughness=0.95, marks=dict(scale=900.0, rough=0.06))
+    mat = bpy.data.materials.new("cut")
+    mat.use_nodes = True
+    materials.build_nodes(mat, "paint_satin", "RAL 2004", 0.0, tweak)
+    assert assets_looks.LOOK_NODE not in groups_of(mat) and "fr_look_src" not in mat
+    cut = tree_text(mat)
+    env("none")
+    code = bpy.data.materials.new("cut code")
+    code.use_nodes = True
+    materials.build_nodes(code, "paint_satin", "RAL 2004", 0.0, tweak)
+    assert cut == tree_text(code)                                        # the cut face as without a pack
+    env("1.0.0")
+    plain = bpy.data.materials.new("cut marks only")
+    plain.use_nodes = True
+    materials.build_nodes(plain, "paint_satin", "RAL 2004", 0.0, dict(marks_look="paint_satin"))
+    assert groups_of(plain).get(assets_looks.LOOK_NODE) == "FRP paint_satin"
+
+
+def test_a_clear_coat_lies_over_the_pack_looks_bumps_as_over_the_codes(env):
+    """Review of 0360: the code paint puts its orange peel into Coat Normal; a pack paint without a Coat Normal
+    output gives the coat its Normal; a carbon finish's coat stays smooth (``finishes.SMOOTH_COAT``)."""
+    env("1.0.0")
+    mat = build("paint_satin")
+    b = bsdf(mat)
+    assert b.inputs["Coat Weight"].default_value > 0
+    link = b.inputs["Coat Normal"].links[0]
+    assert link.from_node.name == assets_looks.LOOK_NODE and link.from_socket.name == "Normal"
+    assert "carbon" in finishes.SMOOTH_COAT and set(finishes.SMOOTH_COAT) <= set(finishes.BUILDERS)
+
+
 # ---------------------------------------------------------------------------
 # is_current: no rebuild at a reload, no swap by itself
 # ---------------------------------------------------------------------------
@@ -305,11 +339,15 @@ def test_use_the_new_looks_offers_and_swaps_the_groups_keeping_their_settings(en
     sc = bpy.context.scene
     assert {c.id for c in assets.changes(sc)} == {"material:paint_satin", "material:cast_iron"}
     mat = bpy.data.materials[materials.material_name("Paint_Satin")]
+    knurl = bpy.data.materials[materials.material_name("Knurl_Diamond")]     # the same file in 1.1.0: restamped only
     probe(mat)
+    probe(knurl)
     assert assets.apply(sc, backup=False).done
     assert materials.look_src_of(mat) == "pack:1.1.0"
-    g = sc.fresing.groups["Paint_Satin"]
-    assert "probe" in materials.group_material(g).node_tree.nodes          # the update swapped the group, no rebuild
+    assert materials.look_src_of(knurl) == "pack:1.1.0"                    # review of 0360: it follows its group
+    for name in ("Paint_Satin", "Knurl_Diamond"):
+        g = sc.fresing.groups[name]
+        assert "probe" in materials.group_material(g).node_tree.nodes, name   # swapped or restamped, no rebuild
 
 
 # ---------------------------------------------------------------------------
@@ -325,6 +363,15 @@ def test_the_picker_shows_the_packs_picture_and_badge_only_with_a_pack_look(env)
     assert ui_material_picker.pack_look(F.builtin("builtin:knurl_diamond"), sc)[0]
     assert ui_material_picker.pack_look(F.builtin("builtin:steel_ground"), sc) == (False, "")
     ui_material_picker.entry_icon(e, None)               # (no previews without a window: only that it draws)
+    asked = []                                           # review of 0360: the draw does not ask the disk again
+    real = os.path.isfile
+    try:
+        os.path.isfile = lambda p: asked.append(p) or real(p)
+        for _ in range(3):
+            assert ui_material_picker.pack_look(e, sc) == (True, pic)
+    finally:
+        os.path.isfile = real
+    assert asked == []
     env("1.0.0", source="code")                          # an old project: today's picture, no badge
     assert ui_material_picker.pack_look(e, bpy.context.scene) == (False, "")
     env("none")

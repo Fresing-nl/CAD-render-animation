@@ -257,7 +257,7 @@ def _details(col, context, st, g) -> None:
         return
     mine = g is not None and MP.group_key(g) == e.key
     adj_icon, adj_busy = MP.adjusted_icon(g) if mine else (0, False)
-    col.template_icon(icon_value=adj_icon or entry_icon(e, g), scale=9.0)
+    col.template_icon(icon_value=adj_icon or entry_icon(e, g, _DRAW), scale=9.0)
     r = col.row()
     r.active = False
     r.label(text=("Making the picture of your changes…" if adj_busy else
@@ -266,7 +266,7 @@ def _details(col, context, st, g) -> None:
     r = col.row()
     r.active = False
     r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "FILE_FOLDER")
-    if pack_look(e, context.scene)[0]:
+    if pack_look(e, context.scene, _DRAW)[0]:
         r.label(text=PACK_BADGE, icon=PACK_ICON)       # task 0360: its look comes from the Fresing assets pack
     r = col.row()
     r.active = False

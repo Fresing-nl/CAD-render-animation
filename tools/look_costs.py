@@ -65,8 +65,8 @@ def pack_costs(folder: str, samples: int = 32, size: int = 256, repeat: int = 2)
     out = os.path.join(tempfile.mkdtemp(prefix="fresing_pack_costs_"), "x.png")
     os.environ[AP.ENV] = folder
     assets.forget()
-    sc = bpy.context.scene
-    src, ver = assets.source(sc), assets.version(sc)
+    kept = [(sc, sc.fresing.assets_source, sc.fresing.assets_version) for sc in bpy.data.scenes
+            if getattr(sc, "library", None) is None and hasattr(sc, "fresing")]     # as stored (also "nothing")
     rows = []
     try:
         reg = assets.registry()
@@ -93,7 +93,8 @@ def pack_costs(folder: str, samples: int = 32, size: int = 256, repeat: int = 2)
                              ratio=round(pack_s / max(code_s, 1e-6), 2), used_pack=used, limit=AP.SLOWER,
                              approved=a.approved_slower, declared=a.cost))
     finally:
-        assets._set_source(src, ver)
+        for sc, src, ver in kept:
+            sc.fresing.assets_source, sc.fresing.assets_version = src, ver
         if old is None:
             os.environ.pop(AP.ENV, None)
         else:

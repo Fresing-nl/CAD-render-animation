@@ -902,6 +902,8 @@ def perlage(b: F, s: dict):
                 anisotropic=b.math("MULTIPLY", vis, s.get("anisotropic", 0.85)))
 
 
+SMOOTH_COAT = frozenset(("carbon",))     # kinds whose clear coat lies smooth over the pattern (``coat_normal=False``)
+
 BUILDERS = {"knurl": knurl, "spun": spun, "faced": faced, "honed": honed, "crosshatch": crosshatch, "fabric": fabric,
             "grille": grille, "perforated": perforated, "expanded": expanded, "tread": tread, "scraped": scraped,
             "soft_touch": soft_touch, "blasted": blasted, "hammertone": hammertone, "wrinkle": wrinkle,
@@ -927,8 +929,10 @@ def apply(b: _Nodes, mat, bsdf, material_id: str, spec: dict, settings: dict, sr
     s = core.pattern(material_id, settings)
     s.update(color=tuple(srgb), roughness=float(spec.get("roughness", 0.4)), metallic=float(spec.get("metallic", 0.0)))
     from . import assets_looks               # task 0360: the pack's finish under the same id, else the code builder
-    pack = assets_looks.finish_look(fb, bsdf, spec.get("finish", ""), s, color, metallic, rough)
-    got = BUILDERS[f["kind"]](fb, s) if pack is None else dict(zip(("color", "metallic", "roughness", "normal"), pack))
+    pack = assets_looks.finish_look(fb, bsdf, spec.get("finish", ""), s, color, metallic, rough,
+                                    coat=bool(spec.get("coat")), smooth_coat=f["kind"] in SMOOTH_COAT)
+    got = BUILDERS[f["kind"]](fb, s) if pack is None else dict(zip(("color", "metallic", "roughness", "normal"), pack),
+                                                               coat_normal=False)   # (finish_look linked it)
     if got.get("color") is not None:
         color = got["color"]
     if got.get("metallic") is not None:

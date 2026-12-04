@@ -88,6 +88,10 @@ def through(b, grp, color, x: float = 0.0, y: float = 0.0, name: str = ""):
 
 def forget() -> None:
     _ONCE.clear()
+    _PICS.clear()
+
+
+_PICS: dict = {}            # task 0360: (pack version, picture path) -> the file is there (the picker's draw asks)
 
 
 # ---------------------------------------------------------------------------
@@ -244,8 +248,9 @@ def _look_ids(g) -> list:
 GROUP_IDS.append(_look_ids)
 
 
-def _wire_optional(b, bsdf, node, coat: bool = False) -> None:
-    """A pack group's optional outputs (0344 2.3) into the app's own BSDF."""
+def _wire_optional(b, bsdf, node, coat: bool = False, coat_from_normal: bool = True) -> None:
+    """A pack group's optional outputs (0344 2.3) into the app's own BSDF. ``coat``: the material has a clear coat –
+    its normal is the group's "Coat Normal", else (``coat_from_normal``) the group's Normal, as the code looks do."""
     outs = node.outputs
     if "Tangent" in outs:
         b.nt.links.new(outs["Tangent"], bsdf.inputs["Tangent"])
@@ -258,6 +263,10 @@ def _wire_optional(b, bsdf, node, coat: bool = False) -> None:
             mat.surface_render_method = "DITHERED"
     if coat and "Coat Normal" in outs:
         b.nt.links.new(outs["Coat Normal"], bsdf.inputs["Coat Normal"])
+    if coat and coat_from_normal and "Coat Normal" not in outs and "Normal" in outs:
+        # one rule with the code looks (review of 0360): a clear coat lies over the look's own bumps – a paint's orange
+        # peel shows in the coat's reflection – unless the group gives the coat a normal of its own
+        b.nt.links.new(outs["Normal"], bsdf.inputs["Coat Normal"])
 
 
 def material_look(b, bsdf, material_id: str, color, coat: bool = False):
@@ -277,11 +286,13 @@ def _number_key(name: str) -> str:
     return name.strip().lower().replace(" ", "_")
 
 
-def finish_look(b, bsdf, finish_id: str, numbers: dict, color, metallic, rough):
+def finish_look(b, bsdf, finish_id: str, numbers: dict, color, metallic, rough, coat: bool = False,
+                smooth_coat: bool = False):
     """A finish from the pack: ``Colour`` / ``Roughness`` / ``Metallic`` in (what the material worked out), every other
     input by name from the finish's pattern numbers (``core.finishes.pattern``: "Pitch" ← ``pitch``, "Angle" ←
-    ``angle`` in degrees …; an input no number names keeps the group's own default). Returns the four sockets, or
-    None when the code builds the finish."""
+    ``angle`` in degrees …; an input no number names keeps the group's own default). ``coat``: the material has a
+    clear coat (``smooth_coat``: the code look keeps it smooth over the finish). Returns the four sockets, or None
+    when the code builds the finish."""
     grp = group(f"finish:{finish_id}")
     if grp is None:
         return None
@@ -300,7 +311,8 @@ def finish_look(b, bsdf, finish_id: str, numbers: dict, color, metallic, rough):
                 sock.default_value = float(v)
             except (TypeError, ValueError):
                 pass
-    _wire_optional(b, bsdf, node)              # (a clear coat's normal: ``finishes.apply`` links it, as for its own)
+    # a clear coat: the group's Coat Normal, else its Normal – unless the code look keeps that coat smooth (carbon)
+    _wire_optional(b, bsdf, node, coat, coat_from_normal=not smooth_coat)
     return col, met, rgh, nrm
 
 
@@ -328,6 +340,26 @@ def stamp_material(mat) -> None:
         materials.set_look_src(mat, have[0][1]["version"])
     elif materials.PROP_LOOK_SRC in mat:
         del mat[materials.PROP_LOOK_SRC]
+
+
+def restamp_materials() -> int:
+    """After ``assets._restamp`` (an update whose file of an item did not change: only its version moved on): a pack
+    material whose groups now all carry one newer version takes that version in ``fr_look_src`` – else
+    ``look_src_current`` would see the old stamp and build the unchanged look again (review of 0360). Returns how many."""
+    from . import materials
+    from ..core import assets_keep
+    n = 0
+    for mat in bpy.data.materials:
+        if getattr(mat, "library", None) is not None:
+            continue
+        src, ver = assets_keep.parse_look_src(mat.get(materials.PROP_LOOK_SRC))
+        if src == assets_keep.CODE:
+            continue
+        vers = {st.get("version") for _t, st in pack_trees(mat)}
+        if len(vers) == 1 and None not in vers and vers != {ver}:
+            materials.set_look_src(mat, vers.pop())
+            n += 1
+    return n
 
 
 def look_src_current(mat, scene=None) -> bool:
@@ -371,8 +403,10 @@ def picker_look(scene, material_id: str) -> tuple:
             return False, ""
         a = reg.usable.get(full)
         pic = reg.pack.path(a.picture) if a is not None and a.picture and reg.pack is not None else ""
-        import os
-        return True, (pic if pic and os.path.isfile(pic) else "")
+        if pic and (reg.version, pic) not in _PICS:     # the disk is asked once per picture and pack version (review)
+            import os
+            _PICS[(reg.version, pic)] = os.path.isfile(pic)
+        return True, (pic if pic and _PICS.get((reg.version, pic)) else "")
     except Exception as exc:  # noqa: BLE001 - the built-in picture
         print("Fresing Render (assets): picker look –", exc)
         return False, ""
