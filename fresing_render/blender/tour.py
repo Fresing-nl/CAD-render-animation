@@ -7127,6 +7127,46 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
 
+def _check_colours(scene):
+    """Task 0477a: Settings > Colours – each of the four colours picked and read back (the joint display and the lesson
+    highlight follow; Blender's accent too in the real app), Back to the start colour (the user's own colours are put
+    back as they were)."""
+    import bpy
+
+    from ..core import colours as C
+    from . import app_colour, highlight, joint_show, prefs, ui_settings
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Colours does not draw")
+    p = prefs.get()
+    if p is None:                     # no preferences (Blender as a module): the shades only
+        bad = [k for k, _t, h, _tip in C.PRESETS if not C.is_safe(C.shades(h).fill)]
+        _check(not bad, f"these colours' button shades look like a marker: {bad}")
+        return f"{len(C.PRESETS)} colours"
+    was = (tuple(p.app_colour), p.highlight_same, tuple(p.lesson_colour))
+    try:
+        for key, title, hexc, _tip in C.PRESETS:
+            app_colour.set_preset("app", key, p)
+            _check(app_colour.app(p) == hexc, f"{title} picked, the app colour is {app_colour.app(p)}")
+            _check(C.same(joint_show.colours()[0], hexc) and C.same(highlight.colour(), hexc),
+                   f"{title}: the joint display or the lesson highlight is not in it")
+            if not bpy.app.background:
+                _check(app_colour.theme_colour() == C.shades(hexc).fill, f"{title}: Blender's accent is not set")
+        app_colour.back(p)
+        _check(app_colour.is_back(p), "Back did not put the start colour back")
+    finally:
+        with app_colour.quiet():
+            p.app_colour, p.highlight_same, p.lesson_colour = was
+        app_colour.apply(p, force=True)
+    return f"{len(C.PRESETS)} colours read back, Back"
+
+
+stop("colours", OUT, HUB_SET, "Colours: app and highlight",
+     "Fresing > Settings… > Colours. Click Blue: the picked rows, the ticks and the main buttons turn blue. Click the "
+     "Boom in 4 Motion > Joints: the boom and its pins are tinted whole in blue – no stripes – and the column in front "
+     "of the boom stays as it is. Untick Highlight in the app colour and click Violet under it: the boom turns violet, "
+     "the buttons stay blue. Back to Fresing Green puts both back.",
+     where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.361",
+     shot="Tour view", check=_check_colours, auto=lambda ctx, scene, st: "")
+
 def _check_assets_update(scene):
     """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
     the tab draws, the buttons are there, and what the lines say on this PC."""

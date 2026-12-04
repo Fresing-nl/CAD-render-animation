@@ -1030,7 +1030,7 @@ fn(id="settings.colours", short="Colours", title="Colours: the app colour – Fr
    "or your own – for the picked rows, ticks, blue buttons and Make's icons, and the highlight colour of what the app "
    "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="colours",
-   pccheck=("settings.colours",), since="0.2.359")           # task 0477a (tour stop after 0499)
+   tour=("colours",), pccheck=("settings.colours",), since="0.2.361")           # task 0477a
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

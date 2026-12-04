@@ -156,3 +156,16 @@ def test_the_colours_tab_draws_after_side_panel(store):
     p.highlight_same = False
     assert "colours" in ui_settings.draw_all(bpy.context)
     app_colour.back(p)
+
+
+def test_the_hub_cards_main_button_and_bar_take_the_button_shade(store):
+    from fresing_render.blender import app_colour, hub_progress, place_popups, prefs
+    store.load()
+    p = prefs.get()
+    app_colour.set_preset("app", "violet", p)
+    fill = C.shades("#8E6FD1").fill
+    for main, hover in (hub_progress.main_colours(), place_popups.main_colours()):
+        assert C.same(main[:3], fill) and main[3] == 1.0
+        assert C.luminance(hover[:3]) > C.luminance(main[:3])
+    app_colour.back(p)
+    assert C.same(hub_progress.main_colours()[0][:3], C.shades(C.DEFAULT).fill)
