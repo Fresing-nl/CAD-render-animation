@@ -376,6 +376,9 @@ fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", fami
 fn(id="import.drop", short="Drop a file", title="Drop a STEP or mesh file on the view", family="import",
    panel="FRESING_PT_import", button="fresing.import_step", text="Import STEP…", guide="drop-a-file",
    pccheck=("import.drop",), since="0.2.218", changed="0.2.305")
+fn(id="import.model_name", short="Model name", title="A model is named after its file: \"from crane_revB.step · "
+   "updated 4 Dec\" on its line, Rename… beside it", family="import", panel="FRESING_PT_import",
+   button="fresing.model_rename", guide="model-name", tour=("model_name",), pccheck=("files.model_name",), since="0.2.363")
 fn(id="import.again", short="Import again", title="Imported models: import again from the cache", family="import",
    panel="FRESING_PT_import", fold="fr_import_cached", button="fresing.import_step", text="Import again", guide="imported-models",
    tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.305")
@@ -468,7 +471,7 @@ fn(id="looks.weld_symbols", short="Weld symbols", title="Weld symbols (ISO 2553)
    panel="FRESING_PT_welds", prop="symbols", guide="weld-symbols", tour=("welds",), pccheck=("looks.weld_symbols",),
    since="0.2.240", changed="0.2.338")
 fn(id="looks.weld_list", short="Weld list", title="Weld list and CSV", family="looks", panel="FRESING_PT_welds", button="fresing.weld_list",
-   guide="weld-list", tour=("welds",), pccheck=("looks.weld_symbols",), since="0.2.240")
+   guide="weld-list", tour=("welds",), pccheck=("looks.weld_symbols",), since="0.2.240", changed="0.2.363")
 fn(id="looks.weld_cad", short="Welds from CAD", title="Welds from the CAD file: solid beads in a STEP become welds",
    family="looks", panel="FRESING_PT_welds", button="fresing.weld_cad_find", guide="welds-from-cad", tour=("welds_cad",),
    pccheck=("looks.weld_cad", "looks.weld_gap"), since="0.2.251", changed="0.2.268")
@@ -1071,11 +1074,15 @@ fn(id="help.project_names", short="Project names", title="Saving a new project p
    guide="saving", pccheck=("files.name",), since="0.2.233")
 fn(id="help.newer_project", short="Newer projects", title="A project saved by a newer Fresing Render opens to look at "
    "only: a plain message, Save is off, nothing in it is lost", family="help", panel="TOPBAR_MT_file",
-   button="fresing.save", guide="newer-project", pccheck=("project.newer",), since="0.2.264")
+   button="fresing.save", guide="newer-project", pccheck=("project.newer",), since="0.2.264", changed="0.2.363")
 fn(id="help.save_in_use", short="Colleague's file", title="Save never writes over a project a colleague has open "
    "(\"In use by …\"): Save As… keeps your changes; Blender's own Save when closing is refused too", family="help",
    panel="TOPBAR_MT_file", button="fresing.save", guide="save-in-use", pccheck=("project.in_use_save",),
    since="0.2.299")
+fn(id="help.open_read_only", short="Read-only", title="Open read-only: a project a colleague has open is looked at, "
+   "never saved over (\"Read-only – open by jan on PC-7\"); Save As… makes your own copy", family="help",
+   panel="FRESING_PT_import", button="fresing.open_read_only", guide="open-read-only",
+   pccheck=("project.read_only",), since="0.2.363")
 fn(id="help.tools", short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")

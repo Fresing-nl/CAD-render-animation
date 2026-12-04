@@ -12986,6 +12986,12 @@
    ],
    "kind": "derived"
   },
+  "fr_model_name": {
+   "files": [
+    "blender/project_name.py"
+   ],
+   "kind": "choice"
+  },
   "fr_models": {
    "files": [
     "blender/surroundings.py"
@@ -14120,6 +14126,12 @@
    "files": [
     "blender/reimport.py",
     "pccheck/stress.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_updated": {
+   "files": [
+    "blender/project_name.py"
    ],
    "kind": "derived"
   },

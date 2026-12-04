@@ -515,19 +515,12 @@ def stress_rows(run: Run) -> list:
     return rows
 
 
-def _csv_cell(v) -> str:
-    t = str(v)
-    if any(c in t for c in ',"\n;') or t != t.strip():
-        t = '"' + t.replace('"', '""') + '"'
-    return t
-
-
-def stress_csv(run: Run) -> str:
-    """The table as CSV (opens in Excel): a header line, then one row per line."""
-    out = [",".join(TABLE_COLUMNS)]
-    for row in stress_rows(run):
-        out.append(",".join(_csv_cell(row[c]) for c in TABLE_COLUMNS))
-    return "\n".join(out) + "\n"
+def stress_csv(run: Run, sep: str | None = None) -> str:
+    """The table as CSV (opens in Excel; task 0522: Windows' list separator and the decimal sign that goes with it):
+    a header line, then one row per line."""
+    from ..core import csv_out
+    rows = [list(TABLE_COLUMNS)] + [[row[c] for c in TABLE_COLUMNS] for row in stress_rows(run)]
+    return csv_out.text(rows, sep).replace("\r\n", "\n")
 
 
 def stress_text(run: Run) -> str:

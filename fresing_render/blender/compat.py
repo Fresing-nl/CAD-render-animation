@@ -101,13 +101,26 @@ def _refresh() -> None:
 
 
 def blocked(scene=None) -> str:
-    """The plain reason a write must not happen ("" = it may): the open project is from a newer app."""
+    """The plain reason a write must not happen ("" = it may): the open project is from a newer app, or (task 0522)
+    it was opened read-only while a colleague has it open."""
     try:
         _refresh()
     except Exception:  # noqa: BLE001
         pass
     st = STATE["newer"]
-    return st["note"] if st else ""
+    if st:
+        return st["note"]
+    try:
+        from . import project_lock
+        return project_lock.read_only_note()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def save_as_note() -> str:
+    """Task 0522: why Save As is refused ("" = it is not): only a project from a newer app."""
+    st = STATE["newer"]
+    return core.save_as_note(st.get("saved_by", "")) if st else ""
 
 
 def _say(text: str) -> None:

@@ -385,6 +385,8 @@ def in_use_text(context) -> str:
     """Task 0423: "In use by <who>" while a colleague has this project open (read from the kept state, never a file)."""
     try:
         from . import project_lock
+        if project_lock.read_only():        # task 0522: the look-only note says it ("Read-only – open by …")
+            return ""
         who = project_lock.warning()
         return f"In use by {who}" if who else ""
     except Exception:  # noqa: BLE001
@@ -438,6 +440,9 @@ def draw_messages(layout, context) -> None:
         col.label(text=line, icon=icon if (k == 0 and text) else "BLANK1")
     sub = row.row(align=True)
     sub.ui_units_x = 1.2
+    if in_use_text(context):                  # task 0522 (F4): Open read-only, in the button's place (nothing moves)
+        sub.operator("fresing.open_read_only", text="", icon="LOCKED")
+        return
     sub.enabled = bool(text)
     sub.operator("fresing.left_message", text="", icon="INFO" if text else "BLANK1", emboss=False)
 

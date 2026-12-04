@@ -1494,8 +1494,15 @@ your work.
 5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
    usable. <kbd>Esc</kbd> with the mouse over the view cancels.
 
-The box under the button then shows the model: its parts (placed, and how many different), its
-triangles and how long the import took. An unchanged file imports again in seconds, from a stored
+<a id="model-name"></a>
+The box under the button then shows the model: its name, the file it came from and the date, its parts (placed, and
+how many different), its triangles and how long the import took. **A model is named after its file**: `crane_revB.step`
+comes in as **crane_revB** – the name in this box, at the top of **2 Structure** and the name the first save of a new
+project proposes; the name the CAD program gave the assembly stays on the parts below it. The line under the name says
+where it came from and when: "from crane_revB.step · imported 3 Dec", after a model update "from crane_revC.step ·
+updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)". **Rename…** beside the name gives
+the model a name of your own ("Crane rev B"); the file and the parts keep theirs. A project made before 0.2.36x keeps
+the names it had. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
 
 <a id="import-settings"></a>
@@ -2483,7 +2490,10 @@ describes the weld's longest ticked seam; the weld list has all of them.
 
 **Weld list…** opens a window with one row per weld: its number (the one on the symbol), the two parts, the type
 (fillet, butt, both sides, all round, intermittent), the size, the length of all its ticked seams, the process, the
-finish and the symbol. **Export CSV…** writes it as a file that opens in Excel (the metal is in it too).
+finish and the symbol. **Export CSV…** writes it as a file that opens in Excel (the metal is in it too). The file
+follows Windows' own **list separator** (Settings > Time & language > Region, or the Control Panel's Region > Additional
+settings): a Dutch or German Windows gets ";" between the columns and "," as the decimal sign, an English one "," and
+"." – so a double-click opens it in columns. Every CSV the app writes (also the PC check's stress table) does the same.
 
 <a id="welds-from-cad"></a>
 #### Welds from the CAD file
@@ -7385,12 +7395,14 @@ start and which renders; the PC check's report names both at its top.
 <a id="newer-project"></a>
 ### Projects from a newer version
 
-A project saved by a newer Fresing Render than the one on this PC opens to look at only, with the message "Saved by
-Fresing Render 0.2.X, newer than this one (0.2.Y). Update the app to work on it – Fresing > Check for updates. Saving
-is off so nothing in it is lost." **Save** is refused, no automatic backup is made and the render queue and model
-update wait; **Save As…** makes a copy under a new name. Should the file be written over anyway (Blender's own "Save
-changes?" when closing), the file as the newer version saved it is kept next to it first, as
-"<name> (Fresing Render 0.2.X).blend". Update the app (Fresing > Check for updates) and open the project again.
+A project saved by a newer Fresing Render than the one on this PC opens to look at only, with the message "Made by
+version 0.2.X, newer than this one (0.2.Y). Saving is off – Save As too – so nothing in it is lost. Update now to work
+on it." **Save** and **Save As…** are refused – a copy would only be a look-only copy too –, with a small window
+"Made by version 0.2.X – Update now" and an **Update now** button (it looks for the new version and offers to install
+it). No automatic backup is made and the render queue and model update wait. Should the file be written over anyway
+(Blender's own "Save changes?" when closing), the file as the newer version saved it is kept next to it first, as
+"<name> (Fresing Render 0.2.X).blend", and any copy Blender writes keeps the newer mark. Update the app and open the
+project again.
 
 <a id="save-in-use"></a>
 ### Never over a colleague's project
@@ -7406,6 +7418,15 @@ closed the project and you save again, the red line is replaced by "Saved".
 
 A project whose "in use" file is old (a colleague's PC crashed or was switched off – no sign of it for 15 minutes) or
 was left by your own window that crashed is saved as always.
+
+<a id="open-read-only"></a>
+**Open read-only.** When you open a project a colleague has open, a small window says who and on which PC ("jan on
+PC-7 since 10:12 has this project open") with an **Open read-only** button; the same button sits in the red "In use
+by …" box of 1 Import and, as a lock, beside the message line at the top of the left panel. Read-only, the message line
+says "Read-only – open by jan on PC-7 since 10:12": you can look, turn, render a picture in the view – but **Save**,
+automatic backups, the render queue and a model update are off, and Blender's own "Save changes?" cannot write over
+their file either, even after they closed it. **Save As…** still makes a project of your own to work on (then it is
+yours, and read-only ends). Opening another project ends it too.
 
 <a id="self-test"></a>
 ### The self-test

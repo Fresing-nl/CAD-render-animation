@@ -153,13 +153,21 @@ def is_newer(found, fmt: int | None = None) -> bool:
     return n is not None and n > fmt
 
 
-def newer_note(saved_by: str, this_version: str) -> str:
-    """The plain message for a project from a newer app (task 0352 step 4)."""
+def _made_by(saved_by: str) -> str:
     by = (saved_by or "").strip() or "a newer version"
-    head = f"Saved by Fresing Render {by}" if by[0].isdigit() else f"Saved by {by} of Fresing Render"
-    return (f"{head}, newer than this one ({this_version}). Update the app to work on it – Fresing > Check for "
-            "updates. Saving is off so nothing in it is lost – a copy made with Save As stays look-only too, until you "
-            "update.")
+    return f"Made by version {by}" if by[0].isdigit() else f"Made by {by} of Fresing Render"
+
+
+def newer_note(saved_by: str, this_version: str) -> str:
+    """The plain message for a project from a newer app (task 0352 step 4; task 0522: Save As is off too)."""
+    return (f"{_made_by(saved_by)}, newer than this one ({this_version}). Saving is off – Save As too – so nothing "
+            "in it is lost. Update now to work on it: Fresing > Check for updates.")
+
+
+def save_as_note(saved_by: str) -> str:
+    """Task 0522 (user tests F5): Save As of a project from a newer app is refused."""
+    return (f"{_made_by(saved_by)} – Update now. Save As is off for a project from a newer Fresing Render: its copy "
+            "could only be looked at too.")
 
 
 def aside_name(path: str, saved_by: str, exists=os.path.exists) -> str:

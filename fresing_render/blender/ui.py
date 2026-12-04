@@ -252,18 +252,25 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
     def draw_header_preset(self, context):
         roots = panel_cache.model_roots(context.scene)            # task 0482: kept per file state
         if roots:
-            header_status(self.layout, roots[0].name if len(roots) == 1 else f"{len(roots)} models")
+            from . import project_name
+            header_status(self.layout, project_name.label(roots[0], context.scene) if len(roots) == 1
+                          else f"{len(roots)} models")
 
     def draw(self, context):
         layout = self.layout
         s = context.scene.fresing
         from . import ops_import, project_lock
         busy = project_lock.warning()
-        if busy:
+        if project_lock.read_only():               # task 0522 (F4)
+            box = layout.box()
+            box.label(text=project_lock.read_only_title(), icon="LOCKED")
+            wrap(box, context, "Saving is off. File > Save As… makes your own copy to work on", inset=12)
+        elif busy:
             box = layout.box()
             box.alert = True
             box.label(text=f"In use by {busy}", icon="ERROR")
             wrap(box, context, "Save your changes under another name (File > Save As)", inset=12)
+            box.operator("fresing.open_read_only", icon="LOCKED")
 
         job = ops_import._ACTIVE_JOB
         if job is not None and not job.done:
@@ -285,9 +292,17 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
         roots = panel_cache.model_roots(context.scene)
         if roots:
             gap(layout)
+        from . import project_name
+        names = project_name.labels(context.scene)
         for root in roots:
             box = layout.box()
-            box.label(text=root.name, icon="OUTLINER_OB_GROUP_INSTANCE")
+            row = box.row(align=True)                  # task 0522 (F1): named after its file, Rename… beside it
+            row.label(text=names.get(root.name, root.name), icon="OUTLINER_OB_GROUP_INSTANCE")
+            if not _client_locked(context) and not root.get("fr_lifting"):
+                row.operator("fresing.model_rename", text="Rename…").root = root.name
+            src = project_name.source_line(root)
+            if src:
+                box.label(text=src)
             try:
                 st = json.loads(root.get("fr_stats", "{}"))
             except ValueError:

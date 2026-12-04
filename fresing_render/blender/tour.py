@@ -4980,7 +4980,7 @@ def _check_mesh(scene):
     return f"ring Ø{dia:.1f} mm, axis {off:.2f}° off vertical"
 
 
-@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.218")
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.363")
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
     copy, nothing read), moved aside and turned to Y up on its line – it lies on its side, as a Y-up file would."""
@@ -5002,10 +5002,12 @@ def build_import(b: Build):
     _update()
     res = bpy.ops.fresing.model_up_axis("EXEC_DEFAULT", root=second.name, axis="Y")
     _check(res == {"FINISHED"}, f"Up axis returned {res}")
+    res = bpy.ops.fresing.model_rename("EXEC_DEFAULT", root=second.name, name=MODEL_RENAMED)   # task 0522 (F1)
+    _check(res == {"FINISHED"}, f"Rename returned {res}")
     _update()
     _surround(b, "FACTORY")
     _camera(b, "ISO", "Tour view")
-    _shot(b, "@import_again")
+    _shot(b, "@import_again")                      # the stop "model_name" shows the same scene
 
 
 @tour_set("painted", "Painted, bare and partly painted", "test_painted.step", added="0.2.305", changed="0.2.305")
@@ -5081,6 +5083,23 @@ def _check_leave_out(scene):
 
 
 IMPORT_ASIDE = 5.0                   # m: the second copy stands this far along +X
+
+
+MODEL_RENAMED = "Crane rev B"
+
+
+def _check_model_name(scene):
+    """Task 0522 (user tests F1): the first copy is named after its file, the second was renamed; both keep the STEP's
+    own root name on the object and show where they came from."""
+    from . import build, project_name
+    roots = sorted(build.model_roots(scene), key=lambda r: float(r.get(build.PROP_IMPORTED, 0)))
+    _check(len(roots) == 2, f"expected 2 copies of the crane, there are {len(roots)}")
+    names = [project_name.label(r, scene) for r in roots]
+    _check(names == ["test_crane_a", MODEL_RENAMED], f"the models are called {names}")
+    _check(all(r.get(build.PROP_NAME) == "TEST.CRANE" for r in roots), "the STEP's root name is gone from a model")
+    lines = [project_name.source_line(r) for r in roots]
+    _check(all(x.startswith("from test_crane_a.step · imported ") for x in lines), f"the models' lines read {lines}")
+    return f"{names[0]} and {names[1]}, {lines[0]}"
 
 
 def _check_import(scene):
@@ -5811,6 +5830,12 @@ stop("import_again", LOOK, "import", "Import again and Up axis",
      "lies on its side, as a model drawn Y up in its CAD would stand. Imported models lists the crane with its parts, "
      "date and size; Z up / Y up on each model's line turns it back.",
      where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", check=_check_import)
+stop("model_name", LOOK, "import", "A model named after its file",
+     "1 Import shows each model under the name of its file: the left crane \"test_crane_a\" with the line \"from "
+     "test_crane_a.step · imported <today>\" under it; the right one was given its own name with Rename… beside the "
+     "name: \"Crane rev B\". 2 Structure's top rows say the same; the parts below keep the names from the CAD file.",
+     where="1 Import: the model's name, its line and Rename…", since="0.2.363",
+     shot="Import again and Up axis", check=_check_model_name)
 stop("painted", LOOK, "painted", "Painted, bare, partly painted",
      "An invented model written the way Inventor writes paint. Orange: a bracket painted as a whole, one painted on "
      "every face, and one with only its flat faces painted – its round boss stays bare steel; the orange bracket at "

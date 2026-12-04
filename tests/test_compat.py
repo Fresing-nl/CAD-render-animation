@@ -73,10 +73,15 @@ def test_reading_stamps():
 
 def test_the_newer_note_is_plain():
     text = C.newer_note("0.3.4", "0.2.261")
-    assert text == ("Saved by Fresing Render 0.3.4, newer than this one (0.2.261). Update the app to work on it – "
-                    "Fresing > Check for updates. Saving is off so nothing in it is lost – a copy made with Save As stays "
-                    "look-only too, until you update.")
+    assert text == ("Made by version 0.3.4, newer than this one (0.2.261). Saving is off – Save As too – so nothing "
+                    "in it is lost. Update now to work on it: Fresing > Check for updates.")
     assert "newer version" in C.newer_note("", "0.2.261")
+
+
+def test_save_as_of_a_newer_project_says_made_by_and_update_now():
+    """Task 0522 (user tests F5 = 0485 B9 F3)."""
+    assert C.save_as_note("0.2.410").startswith("Made by version 0.2.410 – Update now.")
+    assert "Save As is off" in C.save_as_note("0.2.410") and "newer version" in C.save_as_note("")
 
 
 def test_aside_name_never_takes_a_name_in_use(tmp_path):

@@ -1164,8 +1164,18 @@ def looks_weld_symbols(ctx):
     with open(path, encoding="utf-8-sig") as f:
         rows = f.read().strip().splitlines()
     _check(len(rows) == 2 * n + 1, f"the weld list has {len(rows) - 1} rows, not {2 * n}")
+    from ..core import csv_out                     # task 0522 (F8): Windows' own list separator
+    sep = csv_out.separator()
+    _check(len(rows[0].split(sep)) == len(core_symbols.COLUMNS),
+           f"the weld list's header is not split by the list separator {sep!r}: {rows[0][:60]!r}")
+    import sys
+    if sys.platform.startswith("win"):
+        csv_out.forget()
+        raw = csv_out._windows_separator()
+        _check(bool(raw), "Windows' list separator could not be read (GetLocaleInfoEx)")
     ctx.metric("weld_copy_ms", round(ms), "ms")
-    return f"copy with {n} welds in {ms:.0f} ms; {p['names'][0]}; symbol '{text}'; CSV {len(rows) - 1} rows"
+    return (f"copy with {n} welds in {ms:.0f} ms; {p['names'][0]}; symbol '{text}'; CSV {len(rows) - 1} rows, "
+            f"separated by {sep!r}")
 
 
 @line("looks.weld_cad", "Welds from the CAD file: the beads of an Inventor-like STEP become welds", "0.2.251",
@@ -3965,6 +3975,58 @@ def project_in_use_save(ctx):
     return "Save refused, Blender's save refused, Save As works"
 
 
+@line("project.read_only", "Open read-only: a colleague's project is looked at, never saved over", "0.2.363",
+      what="A project with a colleague's fresh in-use file, opened read-only: the note says who and where, Save, a "
+           "backup and Blender's own save are refused (also after the colleague closed it), Save As makes your own "
+           "copy and ends read-only")
+def project_read_only(ctx):
+    import json
+    import time
+
+    import bpy
+
+    from ..blender import backups, compat, project_lock
+    ctx.fresh(CRANE_A)
+    folder = os.path.join(ctx.work, "Shared é")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "PC check read-only.blend")
+    mine = os.path.join(folder, "PC check read-only (mine).blend")
+    for p in (mine, mine + ".inuse", path + ".inuse"):
+        if os.path.exists(p):
+            os.remove(p)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    now = time.time()
+    with open(project_lock.lock_path(path), "w", encoding="utf-8") as fh:
+        json.dump({"user": "jan", "computer": "PC-7", "pid": 4242, "since": now - 600, "heartbeat": now}, fh)
+    st = os.stat(path)
+    before = (st.st_size, st.st_mtime_ns)
+    was = project_lock.GUARD_IN_BACKGROUND[0]
+    project_lock.GUARD_IN_BACKGROUND[0] = True
+    try:
+        _check(bpy.ops.fresing.open_read_only("EXEC_DEFAULT") == {"FINISHED"}, "Open read-only did nothing")
+        title = project_lock.read_only_title()
+        _check(title.startswith("Read-only – open by jan on PC-7"), f"the read-only line reads {title!r}")
+        bpy.data.objects.new("PC check change", None)
+        _check(bpy.ops.fresing.save("EXEC_DEFAULT") == {"CANCELLED"}, "Save wrote over a project opened read-only")
+        _check(bool(backups.wait_reason(bpy.context.scene)), "a backup would be made of a read-only project")
+        os.remove(project_lock.lock_path(path))       # the colleague closes it: still read-only
+        try:
+            bpy.ops.wm.save_mainfile()
+            wrote = True
+        except RuntimeError:
+            wrote = False
+        st = os.stat(path)
+        _check(not wrote and (st.st_size, st.st_mtime_ns) == before, "Blender's own save wrote over the read-only file")
+        res = bpy.ops.fresing.save_as("EXEC_DEFAULT", name=os.path.splitext(os.path.basename(mine))[0], folder=folder)
+        _check(res == {"FINISHED"} and os.path.isfile(mine), f"Save As of a read-only project did not work ({res})")
+        _check(project_lock.read_only() is None and not compat.blocked(), "the own copy is still read-only")
+    finally:
+        project_lock.GUARD_IN_BACKGROUND[0] = was
+        project_lock._unguard()
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return f"{title}; Save and Blender's save refused; Save As works"
+
+
 @line("project.newer", "A project from a newer app is only looked at", "0.2.264",
       what="A project stamped by a newer Fresing Render opens with a plain message; Save is refused, Blender's own "
            "save keeps the newer file aside first, and no backup is made of it")
@@ -3989,6 +4051,13 @@ def project_newer(ctx):
     note = compat.blocked()
     _check("newer than this one" in note, "the project from a newer app opened without its message")
     _check(bpy.ops.fresing.save("EXEC_DEFAULT") == {"CANCELLED"}, "Save wrote over a project from a newer app")
+    copy_path = os.path.join(ctx.work, "PC check newer copy.blend")    # task 0522 (F5): Save As is refused too
+    if os.path.exists(copy_path):
+        os.remove(copy_path)
+    res = bpy.ops.fresing.save_as("EXEC_DEFAULT", name="PC check newer copy", folder=ctx.work)
+    _check(res == {"CANCELLED"} and not os.path.exists(copy_path), "Save As made a copy of a project from a newer app")
+    _check(bpy.context.scene.fresing.last_message.startswith("Made by version 9.9.9 – Update now"),
+           f"Save As's refusal reads {bpy.context.scene.fresing.last_message[:60]!r}")
     _check(backups.wait_reason(bpy.context.scene) == "a project from a newer Fresing Render",
            "a backup would be made of a project from a newer app")
     bpy.ops.wm.save_mainfile()
@@ -3997,7 +4066,7 @@ def project_newer(ctx):
         _check(fh.read() == original, "the newer file was not kept aside before Blender's own save")
     bpy.ops.wm.read_homefile(use_empty=True)
     compat.check_open()
-    return "look only; the newer file kept aside"
+    return "look only; Save As refused with Update now; the newer file kept aside"
 
 
 # ---------------------------------------------------------------------------
@@ -7006,6 +7075,32 @@ def app_editors(ctx):
     else:
         overlap = "on – the app switches it off at its next start"
     return f"your choice: Blender's editors {real['editors']}; Region Overlap {overlap}"
+
+
+@line("files.model_name", "A model is named after its file, with its file and date; Rename", "0.2.363",
+      requires=("import.crane",),
+      what="Imports the test crane: the model is called test_crane_a (its STEP root TEST.CRANE stays on the object), "
+           "its line reads \"from test_crane_a.step · imported <day>\"; Rename… gives it \"Crane rev B\"; a model "
+           "update keeps that name and says \"updated <day>\"")
+def files_model_name(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import build, project_name
+    scene = ctx.fresh(CRANE_A)
+    root = build.model_roots(scene)[0]
+    lab = project_name.label(root, scene)
+    _check(lab == "test_crane_a", f"the model is called {lab!r}, not after its file test_crane_a")
+    _check(root.get(build.PROP_NAME) == "TEST.CRANE", "the STEP's own root name is gone from the model")
+    line = project_name.source_line(root)
+    _check(line.startswith("from test_crane_a.step · imported "), f"the model's line reads {line!r}")
+    res = bpy.ops.fresing.model_rename("EXEC_DEFAULT", root=root.name, name="Crane rev B")
+    _check(res == {"FINISHED"} and project_name.label(root, scene) == "Crane rev B", f"Rename did not work ({res})")
+    project_name.after_update("Crane rev B", root)
+    upd = project_name.source_line(root)
+    _check(" · updated " in upd and time.strftime("%b") in upd, f"after an update the line reads {upd!r}")
+    return f"{lab}; {line}; renamed; {upd}"
 
 
 @line("files.name", "Project names: a new project proposes its first model's name, Save As proposes \"(1)\"",

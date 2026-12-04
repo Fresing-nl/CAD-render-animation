@@ -1045,6 +1045,8 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         raise UpdateFailed(why)
     followers = [r.name for r in copy_mod.others(scene, old_root)] if copies else []
     removed = old_root.get("fr_removed", "")   # task 0292: parts Remove took out of this model
+    from . import project_name
+    own_name = str(old_root.get(project_name.MODEL_NAME, "") or "")   # task 0522: the model keeps its name
     before = {"objects": _names(bpy.data.objects), "meshes": _names(bpy.data.meshes),
               "collections": _names(bpy.data.collections)}
     build.ensure_bases(scene)
@@ -1101,6 +1103,7 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
     out["stages"] = clock.table()
     if out.get("root") is not None:
         out["root"]["fr_update_stats"] = json.dumps(out["stages"])
+        project_name.after_update(own_name, out["root"])   # task 0522: "· updated 4 Dec" on its line in 1 Import
     title = scene.fresing.report_title
     for name in followers:                       # task 0293: the copies of a whole model follow it
         other = bpy.data.objects.get(name)
