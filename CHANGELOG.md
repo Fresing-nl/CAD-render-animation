@@ -27,6 +27,8 @@ installer of that version was built from.
 - **After a sheave is let go and settles** ("A cable on a moving part"): the cable round it lies down along the seabed
   as the sheave comes down onto it – no hook, no sharp corner at the sheave, and the cable that piled up there now lies
   in one smooth bight next to it, never tighter than the cable may bend.
+- Building that learning set's animation takes about half a second longer (it works out how far the let-go sheave
+  slides before the cable lies down).
 - Try it: Learn… → "A cable on a moving part" → play to the end.
 
 ## 0.2.352 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
