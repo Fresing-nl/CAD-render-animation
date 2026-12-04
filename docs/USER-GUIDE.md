@@ -944,7 +944,8 @@ in **Fresing > Settings…**.
    own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
    empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
-   chapter of your work (CNC opens Machining). Your ticks stay on this PC. **Back** and **Next** stay at the same
+   chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
+   chapter says which ones (Lifting plans: Motion, the Lifting stops). Your ticks stay on this PC. **Back** and **Next** stay at the same
    place on every step, also when you tick a box.
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
@@ -962,7 +963,8 @@ in **Fresing > Settings…**.
    colleague: one your IT put next to the approved version is found by itself; else **Open set-up file…** or drop
    it on the window. With one, **Different from standard** lists what it sets. Then your **STEP models** folder
    (**Add my STEP models folder…**: it goes above the ready-made, empty Library folder, so **Import STEP…** opens
-   there) and **where renders go** (standard: next to the project, in a folder Renders).
+   there) and **where renders go** (standard: next to the project, in a folder Renders; **Choose a folder…** makes a folder of
+   your own – a team share – the place renders go to).
 
    <img class="panel" src="img/first_setup_company.png" alt="Step 4 Your company and your folders: the set-up file in use and what it sets, your STEP models folder, where renders go">
 
@@ -1371,6 +1373,10 @@ a newer version. When there is one, **Update available** appears at the top of t
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
+- If **Check now** says Blender's online access is off: it is Blender's own switch. Open **Fresing > Show all of Blender**
+  (Full access), then **Edit > Preferences > System > Network > Allow Online Access**.
+- After an update's restart the questions come one at a time: first the one about work that was never saved
+  (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.
 - The check needs internet access to github.com. Switch it off in **Fresing > Settings… > Updates > Check for
   updates at start-up**.
 - After an update, run the **PC check** once: it tests every main function of the new version on your PC
