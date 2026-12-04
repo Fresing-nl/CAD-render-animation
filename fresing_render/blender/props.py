@@ -3485,7 +3485,8 @@ class FRSpool(bpy.types.PropertyGroup):
     pitch: FloatProperty(name="Groove pitch", unit="LENGTH", default=0.0, min=0.0, precision=4,
                          update=_spool_changed,
                          description="Drum: the distance from one wrap to the next along the drum, in mm. 0 = the cable's "
-                                     "diameter x 1.06 (a usual spiral groove)")
+                                     "diameter x 1.06 (a usual spiral groove). A Lebus pitch under 1.01 x the diameter "
+                                     "is warned about: the wraps lean in the crossovers and come closer than the cable")
     r_in: FloatProperty(name="Inner radius", unit="LENGTH", default=0.3, min=0.001, precision=4, update=_spool_changed,
                         description="Carousel: from the axis to the middle of the innermost turn, in mm")
     r_out: FloatProperty(name="Outer radius", unit="LENGTH", default=0.8, min=0.001, precision=4,
