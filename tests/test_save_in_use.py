@@ -127,3 +127,62 @@ def test_the_left_panel_line(project):
     project_lock._STATE["other"] = project_lock.other_user(project)
     text = project_lock.in_use_text()
     assert text and text.startswith("In use by anna.berg on WS-07") and "Save As…" in text, text
+
+
+# ---- task 0494: plain messages --------------------------------------------------------------------------------
+
+def test_app_save_as_over_the_colleagues_file_is_refused_before_blender_writes(project):
+    """Row 3: Save As with the same name: the app's note only, no write, no folder made, no Blender error."""
+    _colleague(project)
+    before = _stamp(project)
+    _change()
+    s = bpy.ops.fresing.save_as
+    op = bpy.types.FRESING_OT_save_as
+    n = project_lock.REFUSED[0]
+    # the operator's own execute, as the dialog's Save button runs it
+    class Fake:
+        name = os.path.splitext(os.path.basename(project))[0]
+        folder = os.path.dirname(project)
+        reported = []
+        def report(self, kind, text):
+            self.reported.append(text)
+    res = op.execute(Fake(), bpy.context)
+    assert res == {"CANCELLED"}
+    assert project_lock.REFUSED[0] == n + 1
+    assert _stamp(project) == before
+    assert not os.path.exists(project + "@")
+    assert bpy.context.scene.fresing.last_message.startswith("In use by anna.berg")
+
+
+def test_a_good_save_clears_the_not_saved_line(project):
+    """Row 4: the colleague quits, Ctrl+S saves: the red line is gone."""
+    _colleague(project)
+    _change()
+    assert bpy.ops.fresing.save() == {"CANCELLED"}
+    assert "not saved" in bpy.context.scene.fresing.last_message
+    os.remove(project_lock.lock_path(project))
+    project_lock._STATE["other"] = None
+    assert bpy.ops.fresing.save() == {"FINISHED"}
+    msg = bpy.context.scene.fresing.last_message
+    assert "In use by" not in msg and "not saved" not in msg, msg
+
+
+def test_a_other_message_is_not_cleared_by_a_save(project):
+    bpy.context.scene.fresing.last_message = "Imported something"
+    _change()
+    assert bpy.ops.fresing.save() == {"FINISHED"}
+    assert bpy.context.scene.fresing.last_message == "Imported something"
+
+
+def test_two_pcs_the_lock_never_lets_a_file_be_overwritten(project):
+    """Save over, Save As same name, the colleague quits, then Ctrl+S."""
+    _colleague(project)
+    before = _stamp(project)
+    _change()
+    assert bpy.ops.fresing.save() == {"CANCELLED"}
+    with pytest.raises(RuntimeError):
+        bpy.ops.wm.save_mainfile()
+    assert _stamp(project) == before
+    os.remove(project_lock.lock_path(project))
+    assert bpy.ops.fresing.save() == {"FINISHED"}
+    assert _stamp(project) != before
