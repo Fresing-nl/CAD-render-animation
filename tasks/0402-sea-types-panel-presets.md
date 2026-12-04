@@ -1,6 +1,6 @@
 # 0402 – Sea S2: ocean types, the Sea panel (Simple / More) and Sea presets
 
-**Who:** worker · **Status:** running (3 Dec) · **Branch:** `task/0402-sea-types-panel`
+**Who:** worker · **Status:** done (4 Dec, 0.2.360) · **Branch:** `task/0402-sea-types-panel`
 **Started by:** lead, 3 Dec 2026 (study 0396 S2; owner's picks 29 Nov 22:07 at the top of `tasks/0396-study-sea-round-2.md`)
 · **Model:** Opus · effort Medium
 **Area:** `core/sea.py` (the types table + `Spec` from a type / the controls – additively to 0401's code), new
@@ -122,7 +122,16 @@ history; check `git branch -r` and `tasks/MERGING.md` first – a task that has 
 
 **Runs:** 1. full run red only on `test_every_line_is_complete` (the new lines said "since 0.2.335", newer than the
 app before the claim); 2. full run after that fix (green); 3. full run after the owner's foam feedback (the types'
-numbers changed after the green run).
+numbers changed after the green run). 4. full run (`[full run]`, run 47393555832, green, 61.7 min) after merging main
+(221 commits; conflicts in `form_window.py`, `tools/ci_real_app.py`, `tools/ci_check_pccheck.py` settled by hand: main's
+side + the sea's lines; `MIN_LINES_FULL` 192); 5. claim 0.2.360 (waited behind 0497, 0287, 0487), main merged once
+more (clean), version raised: catch-up run 47408218772 green (35.7 min); main had moved by task files only – merged,
+fast-forward to `main` at 89f8d6f0 (no refusal), docs run 47414416004 published **v0.2.360** and offered it to the apps.
+
+**Released:** 0.2.360 – https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.360
+
+**Owner's check:** 5 Scene & Render > Background & surroundings > Sea > Type = Severe North Sea storm on the demo
+vessel; note the Live preview frame rate on your PC.
 
 **Open points / follow-up tasks:**
 - In the two storms the waves run over the deck: the vessel does not ride the sea yet (0403).
