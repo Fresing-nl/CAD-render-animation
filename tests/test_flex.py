@@ -748,8 +748,9 @@ def test_model_update_keeps_the_hoses(hoses):
     mod = cyl.part.modifiers.get(flex.MOD)
     assert not cyl.enabled and (mod is None or not mod.show_viewport)       # off: its new CAD shape shows
     cyl.enabled = True
-    for it in flex.items(sc):                                # on the new parts, with their modifiers
-        assert it.part is not None and it.part.name in sc.objects and "fr_test_old" not in it.part
+    assert "fr_test_old" not in arm.part                     # its shape changed: a new object (task 0345)
+    for it in flex.items(sc):                                # on the new revision's parts, with their modifiers
+        assert it.part is not None and it.part.name in sc.objects
         assert it.part.get(build.PROP_NAME) in HOSE_NAMES and it.part.modifiers.get(flex.MOD) is not None
         assert it.a_part.name in sc.objects and it.b_part.name in sc.objects
         assert flex.status(sc, it) == ("follows the motion", "OK")
@@ -1157,7 +1158,7 @@ def test_model_update_keeps_the_chains(chains):
     assert bpy.ops.fresing.import_step(filepath=CHAINS, quality="draft", update_root=root.name) == {"FINISHED"}
     update()
     assert [i.name for i in flex.items(sc)] == ["CHAIN X.ASM", "CHAIN Y.ASM", "CHAIN Z.ASM"]
-    assert not [o for o in flex.flex_parts(sc) if "fr_test_old" in o]
+    assert all("fr_test_old" in o for o in flex.flex_parts(sc))     # the same file: every link kept (task 0345)
     assert old_parts == {o.name for o in flex.flex_parts(sc)} and len(flex.flex_parts(sc)) == 62
     x, y, z = flex.items(sc)
     assert z.radius == pytest.approx(0.085) and x.radius == pytest.approx(0.08, abs=1e-6)

@@ -1610,7 +1610,10 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
 1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
    are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
    an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
-   imported with an older version reads every part once.)
+   imported with an older version reads every part once.) A part that did not change stays the very same part in the
+   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
+   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
+   only missing ones are deleted.
 2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
    mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
    cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
@@ -1620,7 +1623,9 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
    again). × closes the report.
-4. The model and its parts keep their names: a part is called the same after the update as before it.
+4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+   never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
+   "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
 5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
    line says **Model update failed** and why, and the project stays exactly as it was: nothing is
    half-updated.
@@ -7093,7 +7098,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 
 | Field | What |
 | --- | --- |
-| `format`, `format_version` | always `"fresing-lifting-equipment"` and `"1.0"` |
+| `format`, `format_version` | always `"fresing-lifting-equipment"`; `"1.0"`, or `"1.1"` for the kinds format 1.1 added (`rigging_set`, `lever_hoist`, `beam_clamp`, `eye_bolt`, `swivel_point`, `hook`, `master_link`, `quad_set`) |
 | `kind`, `class`, `name` | what it is (`mobile_crane`, `crawler_crane`, `forklift`, `sling`, `shackle` …), its size class, its name |
 | `units` | `{"mass": "t", "length": "m"}` – masses t, kg or lb; lengths m, mm or ft |
 | `mass`, `cog` | mass and centre of gravity `[x, y, z]` per moving group (`{"carrier": 30.0, "upper": 8.0}`) |
@@ -7101,6 +7106,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 | `hook_blocks` | `[{"name": "main", "mass": 0.85}]` |
 | `outriggers`, `tracks`, `axles` | the footprint for the ground-pressure checks |
 | `wll` | rigging gear: the working load limit, or one per way of use (`{"straight": 8.0, "choke": 6.4}`) |
+| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the coming Lifting gear window writes it |
 | `rig`, `limits` | the joints of the model (each with its `role`: `slew`, `luff`, `telescope`, `jib`, `knuckle`, `extension`, `hoist`, `swing`, `outrigger`, `jack`, `track`, `travel` – [Set up your own crane](#lifting-own-crane) writes it), the hook point and its falls; slew range and angles |
 | `footprint` | an own crane without outriggers or tracks: the corners of the area it stands on (m) |
 | `sample`, `derived_from` | set by the app for samples and their copies |

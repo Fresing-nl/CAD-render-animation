@@ -616,10 +616,11 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
 
 def after_model_update(scene, by_uid) -> None:
     """The load's parts are new objects: the lift points go to them, the hang's constraints are put on them again."""
+    kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept
     for ld in lifting.plan(scene).loads:
         for p in ld.points:
             ob = p.obj
-            if ob is None:
+            if ob is None or ob.as_pointer() in kept:
                 continue
             uid = ob.get(build.PROP_UID)
             new = by_uid.get(uid) if uid is not None else None

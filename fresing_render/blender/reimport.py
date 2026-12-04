@@ -29,7 +29,7 @@ from mathutils import Matrix, Vector
 
 from ..core import places
 from ..core.words import plural
-from . import build, faces, joints, logic, states
+from . import build, faces, joints, logic, states, tree_maps
 
 _VERSION_SUFFIX = re.compile(r"\s+v\d+$", re.I)       # Fusion: "Bracket v12"
 _COUNT_SUFFIX = re.compile(r"[:#]\d+$")               # Inventor: "Frame:1"
@@ -71,6 +71,7 @@ def records(objs) -> list[dict]:
         inst = ["" if i.startswith("=>[") else i for i in inst]      # OpenCascade placeholders
         out.append({
             "ob": ob,
+            "uid": ob.get(build.PROP_UID),             # task 0345: a kept object takes the new ID later
             "shape": _shape(ob),
             "kind": ob.get(build.PROP_KIND),
             "key_a": tuple(inst) if all(inst) else None,
@@ -616,6 +617,281 @@ def _model_objects_of(root, tree) -> list:
     return [root] + [d for d in tree.descendants(root) if d.get(build.PROP_KIND) in build.MODEL_KINDS]
 
 
+class _NodeOb:
+    """A node of the new revision before it has an object (task 0345): what ``records`` and ``match`` read of one.
+    A model update pairs these with the old objects first and then makes objects only for what it does not keep."""
+
+    __slots__ = ("name", "parent", "type", "data", "props", "index", "_boxes", "mid")
+
+    def __init__(self, index, props: dict, parent, data, boxes: dict):
+        self.index = index
+        self.name = f"\x01node {index}"            # never an object's name: records key on names
+        self.props = props
+        self.parent = parent
+        self.data = data
+        self.type = "MESH" if data is not None else "EMPTY"
+        self._boxes = boxes
+        self.mid = -1
+
+    def get(self, key, default=None):
+        return self.props.get(key, default)
+
+    def __contains__(self, key) -> bool:
+        return key in self.props
+
+    def __getitem__(self, key):
+        return self.props[key]
+
+    @property
+    def matrix_basis(self) -> Matrix:
+        return build.list_to_mat(self.props[build.PROP_CAD_BASIS])
+
+    @property
+    def bound_box(self) -> list:
+        """The two corners of its mesh's box (an object without modifiers has its mesh's box)."""
+        me = self.data
+        if me is None or not len(me.vertices):
+            return [(0.0, 0.0, 0.0)] * 2
+        box = self._boxes.get(me.as_pointer())
+        if box is None:
+            co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+            me.vertices.foreach_get("co", co)
+            co = co.reshape(-1, 3)
+            box = self._boxes[me.as_pointer()] = (tuple(float(v) for v in co.min(axis=0)),
+                                                  tuple(float(v) for v in co.max(axis=0)))
+        return list(box)
+
+
+def _node_obs(prep) -> tuple:
+    """Stand-ins for the objects ``build.make_objects`` would make of ``prep`` (no merge): ([root] + the rest, root)."""
+    nodes, scope = prep.nodes, prep.scope
+    boxes: dict = {}
+    obs: list = []
+    for i, n in enumerate(nodes):
+        props = {build.PROP_UID: build.scoped(n["uid"], scope), build.PROP_NAME: n["name"],
+                 build.PROP_KIND: n["kind"], build.PROP_INSTANCE: n.get("instance", "") or "",
+                 build.PROP_CAD_BASIS: build.mat_to_list(build.node_matrix(n))}
+        if n.get("made_name"):
+            props[build.PROP_MADE_NAME] = True
+        data = prep.mesh_blocks.get(n["mesh"]) if n["kind"] == "part" else None
+        obs.append(_NodeOb(i, props, obs[n["parent"]] if n["parent"] >= 0 else None, data, boxes))
+        if data is not None:
+            obs[-1].mid = n["mesh"]
+    tops = [o for o, n in zip(obs, nodes) if n["parent"] < 0]
+    if len(tops) > 1:
+        root = _NodeOb("root", {build.PROP_UID: build.scoped(prep.src_name, scope), build.PROP_NAME: prep.src_name,
+                                build.PROP_KIND: "assembly", build.PROP_INSTANCE: "",
+                                build.PROP_CAD_BASIS: build.mat_to_list(Matrix.Identity(4))}, None, None, boxes)
+        for o in tops:
+            o.parent = root
+        obs.insert(0, root)
+    else:
+        root = tops[0]
+    root.props[build.PROP_ROOT] = True
+    return obs, root
+
+
+def _keepable(ob_old, node) -> bool:
+    """May the old object stand for this node (task 0345)? A part when it keeps its very mesh (the build took it from
+    the old revision: same shape, same faces – ``build._same_mesh``), an assembly when both are plain empties. Never a
+    merged object (task 0341), an object from a linked file, or a pair of kinds that differ."""
+    if getattr(ob_old, "library", None) is not None or ob_old.get("fr_merged"):
+        return False
+    kind = ob_old.get(build.PROP_KIND)
+    if kind != node.get(build.PROP_KIND) or kind not in build.MODEL_KINDS:
+        return False
+    if kind == "part":
+        return ob_old.type == "MESH" and node.data is not None and ob_old.data == node.data
+    return ob_old.type == "EMPTY" and node.data is None
+
+
+def _same_meshes(pairs, prep, nodes) -> int:
+    """Copies of one shape that are separate parts in the file (several meshes with one key) took the old meshes in
+    the order the pool had them, not each its own part's (task 0345): a pair whose old object has a mesh of the same
+    key as its node's, both from the old revision, swaps the two meshes between their nodes, so the old object keeps
+    its very mesh. Returns how many were swapped."""
+    mid_of = {me.as_pointer(): mid for mid, me in prep.mesh_blocks.items()}
+    by_mid: dict = {}
+    for nd in nodes:
+        if nd.mid >= 0:
+            by_mid.setdefault(nd.mid, []).append(nd)
+    n_swaps = 0
+    for o, n in pairs:
+        ob, node = o["ob"], n["ob"]
+        if not isinstance(node, _NodeOb) or node.data is None or ob.type != "MESH" or ob.data is None \
+                or ob.data == node.data or o.get("changed"):
+            continue
+        key = node.data.get(build.MESH_KEY)
+        if not key or ob.data.get(build.MESH_KEY) != key:
+            continue
+        mid_a, mid_b = node.mid, mid_of.get(ob.data.as_pointer())
+        me_a, me_b = node.data, ob.data
+        if mid_b is None or mid_a == mid_b or mid_of.get(me_a.as_pointer()) != mid_a:
+            continue
+        if (len(me_a.vertices), len(me_a.polygons)) != (len(me_b.vertices), len(me_b.polygons)):
+            continue
+        prep.mesh_blocks[mid_a], prep.mesh_blocks[mid_b] = me_b, me_a
+        mid_of[me_a.as_pointer()], mid_of[me_b.as_pointer()] = mid_b, mid_a
+        for nd in by_mid.get(mid_a, []):
+            nd.data = me_b
+        for nd in by_mid.get(mid_b, []):
+            nd.data = me_a
+        n_swaps += 1
+    return n_swaps
+
+
+def _kept(pairs, old_root, root_node) -> dict:
+    """{node: old object} for the pairs whose old object stays (task 0345), each object and node once; the roots
+    first (a made root pairs twice, ``_made_root``)."""
+    out: dict = {}
+    taken: set = set()
+    for ob_old, node in [(old_root, root_node)] + [(o["ob"], n["ob"]) for o, n in pairs if not o.get("changed")]:
+        if not isinstance(node, _NodeOb) or node in out or ob_old.as_pointer() in taken:
+            continue
+        if _keepable(ob_old, node):
+            out[node] = ob_old
+            taken.add(ob_old.as_pointer())
+    return out
+
+
+def _plain(v):
+    if hasattr(v, "to_dict"):
+        return v.to_dict()
+    if hasattr(v, "to_list"):
+        return v.to_list()
+    return v
+
+
+class _Kept:
+    """What a model update changes on the objects it keeps (task 0345), to put back when a later step fails: their
+    names, parent, place, locks, visibility and selectability – and every custom property (IDs, colour, CAD place,
+    exclusion, a Place's file place …; on the model root the new revision's source, cache, stats; a copy its group's
+    name): whatever a step or another module's hook writes there. The review found two such keys outside a fixed
+    list (``fr_file_basis``, exclusion)."""
+
+    def __init__(self, objs, root):
+        self.rows = []
+        for ob in objs:
+            props = {k: _plain(ob[k]) for k in ob.keys()}
+            self.rows.append((ob, ob.parent, ob.matrix_parent_inverse.copy(), ob.matrix_basis.copy(),
+                              tuple(ob.lock_location), tuple(ob.lock_rotation), tuple(ob.lock_scale), props,
+                              (ob.hide_select, ob.hide_viewport), ob.name, ob.hide_render))
+
+        self.by_ptr = {r[0].as_pointer(): r[7] for r in self.rows}
+
+    def objects(self) -> list:
+        return [r[0] for r in self.rows]
+
+    def show_moved(self) -> None:
+        """A kept object hidden only because the assembly it was in is hidden, now in another assembly: shown, as a
+        new object would be (step 4 hides what the new revision's hidden assemblies hold)."""
+        for ob, parent, *_rest in self.rows:
+            if ob.parent is not parent and ob.hide_render and not logic.is_hidden(ob) \
+                    and not ob.get(build.PROP_EXCLUDED):
+                logic.set_visible_flags(ob, False)
+
+    def props_of(self, ob) -> dict:
+        return self.by_ptr.get(ob.as_pointer(), {})
+
+    def cad_was(self, ob):
+        """The CAD matrix the kept object had before this update (None: not kept)."""
+        v = self.by_ptr.get(ob.as_pointer(), {}).get(build.PROP_CAD_BASIS)
+        return build.list_to_mat(v) if v is not None and len(v) == 16 else None
+
+    def restore(self) -> None:
+        for ob, parent, inv, basis, ll, lr, ls, props, flags, name, hidden in self.rows:
+            if not _alive(ob):
+                continue
+            for k in list(ob.keys()) + [k for k in props if k not in ob]:
+                if k in props:
+                    if k not in ob or _plain(ob[k]) != props[k]:
+                        ob[k] = props[k]
+                elif k in ob:
+                    del ob[k]
+            if ob.parent is not parent:
+                ob.parent = parent
+            ob.matrix_parent_inverse = inv
+            ob.matrix_basis = basis
+            ob.lock_location, ob.lock_rotation, ob.lock_scale = ll, lr, ls
+            if hidden is not None and ob.hide_render != hidden:
+                logic.set_visible_flags(ob, hidden)
+            if (ob.hide_select, ob.hide_viewport) != flags:
+                ob.hide_select, ob.hide_viewport = flags
+            if ob.name != name:
+                ob.name = name
+
+
+class _Gone:
+    """The old objects a model update does not keep (task 0345), out of the scene until they are deleted, so walks
+    over the scene's new model (welds, joints, the tree) see the new revision only – as the old model's collections
+    are set aside when nothing is kept. Those hanging from an object that stays are taken off it too (in the same
+    world place): walks by parent (``children_map``, ``tree_maps``) found the old parts beside the new ones (the PC
+    check's Heavy welds: 38 welds instead of 36). They still belong to the model being updated through the CAD parent
+    (``build.PROP_CAD_PARENT``, read first by ``logical_parent``), so ``model_root_of`` finds it (welds report a lost
+    part). ``put_back`` for a way back."""
+
+    def __init__(self, objs):
+        self.rows = []
+        self.lifted = []
+        maps = tree_maps.Maps()                         # one map of the file, not ``users_collection`` per object
+        gone = {ob.as_pointer() for ob in objs}
+        for ob in objs:
+            cols = maps.collections(ob)
+            self.rows.append((ob, cols))
+            for col in cols:
+                col.objects.unlink(ob)
+        for ob in objs:
+            p = ob.parent
+            if p is None or p.as_pointer() in gone:
+                continue
+            had = ob.get(build.PROP_CAD_PARENT, _NONE)
+            self.lifted.append((ob, p, ob.matrix_parent_inverse.copy(), ob.matrix_basis.copy(), had))
+            world = logic.world(ob)
+            if not isinstance(had, bpy.types.Object):
+                ob[build.PROP_CAD_PARENT] = p
+            ob.parent = None
+            ob.matrix_basis = world
+
+    def put_back(self) -> None:
+        for ob, p, inv, basis, had in reversed(self.lifted):
+            if not _alive(ob):
+                continue
+            if _alive(p):
+                ob.parent = p
+            ob.matrix_parent_inverse = inv
+            ob.matrix_basis = basis
+            if had is _NONE:
+                if build.PROP_CAD_PARENT in ob:
+                    del ob[build.PROP_CAD_PARENT]
+            else:
+                ob[build.PROP_CAD_PARENT] = had
+        self.lifted = []
+        for ob, cols in self.rows:
+            if not _alive(ob):
+                continue
+            for col in cols:
+                if _alive(col) and col.objects.get(ob.name) is None:
+                    col.objects.link(ob)
+        self.rows = []
+
+
+_NONE = object()
+
+
+class _Was:
+    """The old root as it was before the build gave it the new revision's properties (a kept root, task 0345)."""
+
+    def __init__(self, ob, props: dict):
+        self.name = ob.name
+        self.props = props
+
+    def get(self, key, default=None):
+        return self.props.get(key, default)
+
+    def __getitem__(self, key):
+        return self.props[key]
+
+
 class _Clock:
     """Seconds per stage of an update (task 0324): ``lap(name)`` adds the time since the last lap to ``name``."""
 
@@ -642,6 +918,15 @@ def _names(coll) -> set:
     return {x.name for x in coll}
 
 
+def _uid_was(ob, st):
+    """``ob``'s part ID before this update (a kept object has the new one by now, task 0345)."""
+    if st.kept is not None:
+        props = st.kept.props_of(ob)
+        if build.PROP_UID in props:
+            return props[build.PROP_UID]
+    return ob.get(build.PROP_UID)
+
+
 class _State:
     """What an update has done so far, for putting it back when a later step fails."""
 
@@ -656,6 +941,10 @@ class _State:
         self.pairs: list = []                  # (old object, new object)
         self.aside: list = []                  # old collections out of the scene: (collection, parents)
         self.clock = _Clock()
+        self.prep = None                       # task 0345: the new revision's meshes, its objects still to make
+        self.kept = None                       # task 0345: the old objects it keeps (``_Kept``), for a way back
+        self.created: list = []                # task 0345: the objects it made
+        self.gone = None                       # task 0345: the old objects it does not keep (``_Gone``)
 
 
 def _set_aside(scene, old_collections, old_names: set) -> list:
@@ -688,16 +977,18 @@ def _put_back(aside: list) -> None:
     aside.clear()
 
 
-def _remove_new(before: dict, root=None) -> None:
-    """Delete what the update made (the new model and anything left over), never what was there before."""
+def _remove_new(before: dict, root=None, extra=(), spare=()) -> None:
+    """Delete what the update made (the new model and anything left over), never what was there before. ``extra``:
+    objects it made (task 0345), ``spare``: pointers of objects never to delete (those it kept)."""
     obs = []
     if root is not None:
         try:
             obs = [root] + list(root.children_recursive)
         except ReferenceError:
             obs = []
+    obs += [ob for ob in extra if _alive(ob)]
     obs += [ob for ob in bpy.data.objects if ob.name not in before["objects"]]
-    seen, unique = set(), []
+    seen, unique = set(spare), []
     for ob in obs:
         if ob.as_pointer() not in seen:
             seen.add(ob.as_pointer())
@@ -720,6 +1011,19 @@ def _both(first, second):
         if first is not None:
             first()
     return undo
+
+
+KEEP_OFF = "FRESING_UPDATE_NEW_OBJECTS"      # hidden: "1" = every object made new (the path before task 0345)
+
+
+def keeps_objects(prep, old_root) -> bool:
+    """Task 0345: does this update keep the old objects of unchanged parts? Not on the full path (``update_full``:
+    no mesh is taken from the old revision), not when the new revision merges sub-assemblies (task 0341: a merged
+    object is made new as a whole), not for a model from a linked file."""
+    import os
+    from ..importer.runner import update_full
+    return (prep.plan is None and not update_full() and os.environ.get(KEEP_OFF) != "1"
+            and getattr(old_root, "library", None) is None)
 
 
 def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
@@ -752,15 +1056,21 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         pool = None if update_full() else build.mesh_pool(_model_objects_of(old_root, logic.Tree(scene)))
         from . import hidden_check, import_settings
         hidden_check.confirm(cache_dir)          # task 0341: parts hidden inside others (once per stored import)
-        new_root = build.build(cache_dir, scope=build.uid_scope(old_root), taken=build.used_uids(but=old_root),
-                               reuse=pool, link=False,     # in the scene once the old model is taken apart (0324)
-                               merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)))
+        prep = build.prepare(cache_dir, scope=build.uid_scope(old_root), taken=build.used_uids(but=old_root),
+                             reuse=pool,
+                             merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)))
+        if keeps_objects(prep, old_root):
+            new_root = None                      # task 0345: the objects come once the old ones are paired
+        else:                                    # every object new (as before 0345); in the scene once the old
+            new_root = build.make_objects(prep, link=False)     # model is taken apart (0324)
+            prep = None
     except Exception as exc:
         _remove_new(before)
         raise UpdateFailed(f"the new revision could not be built ({exc or type(exc).__name__}). "
                            "Nothing was changed") from exc
-    clock.lap("build new")
+    clock.lap("build new" if new_root is not None else "meshes new")
     st = _State(old_root, new_root, before)
+    st.prep = prep
     st.clock = clock
     from . import import_settings                # task 0340: the old model's import settings, read while it is there
     st.import_old = import_settings.stored_dict(old_root)
@@ -898,18 +1208,29 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
 
 
 def _roll_back(scene, st) -> None:
-    """A step failed: take apart what was built on the new model, delete it, rebuild on the old model."""
-    if st.rebuilding:
+    """A step failed: take apart what was built on the new model, delete it, rebuild on the old model. Task 0345:
+    the objects the update kept get back what it changed on them (``_Kept``); only the objects it made are deleted."""
+    if st.rebuilding and st.new_root is not None:
         _take_apart(scene, st.new_root)
-        _repoint(scene, {n.name: o for o, n in st.pairs}, [])     # labels and sharp spots back
-    _remove_new(st.before, st.new_root)
+        _repoint(scene, {n.name: o for o, n in st.pairs if n is not o}, [])     # labels and sharp spots back
+    if st.kept is not None:
+        kept = {ob.as_pointer() for ob in st.kept.objects()}
+        _remove_new(st.before, None, extra=st.created, spare=kept)
+        st.kept.restore()
+        if st.gone is not None:
+            st.gone.put_back()
+    else:
+        _remove_new(st.before, st.new_root)
     _put_back(st.aside)
     bpy.context.view_layer.update()
     old = [ob for ob in st.old_objs]
     by_uid = joints.PartLookup()
+    old_of: dict = {}                                 # one look-up, not a search per entry (task 0345's review)
+    for x in old:
+        old_of.setdefault(x.get(build.PROP_UID), x)
     for o_uid, n_uid in st.mapping.items():          # settings that already took the new part's ID
         if not str(n_uid).startswith("gone:"):
-            ob = next((x for x in old if x.get(build.PROP_UID) == o_uid), None)
+            ob = old_of.get(o_uid)
             if ob is not None:
                 by_uid[n_uid] = ob
     for ob in old:
@@ -1055,6 +1376,67 @@ def _take_names(wanted) -> int:
     return n
 
 
+def _wanted_mesh_names(pairs_ob, before: set) -> list:
+    """[(new mesh, the name of the old mesh it replaces)] for changed parts (read while the old meshes are there)."""
+    out, seen = [], set()
+    for ob_old, ob_new in pairs_ob:
+        a = ob_old.data if ob_old.type == "MESH" else None
+        b = ob_new.data if ob_new.type == "MESH" else None
+        if a is None or b is None or a == b or b.name in before or b.as_pointer() in seen or a.library is not None:
+            continue
+        seen.add(b.as_pointer())
+        out.append((b, a.name))
+    return out
+
+
+def _take_mesh_names(wanted, objs, before: set) -> int:
+    """Task 0345 (0390's open point): a mesh made for a changed or new part while the old revision's mesh of that name
+    was still there got a ".001" name; once that one is gone it takes the name of the mesh it replaces (``wanted``),
+    else its plain name (and ``fr_mesh_of`` follows, so the next update finds it). Only meshes this update made.
+    Returns how many were renamed."""
+    meshes = {}
+    taken = None
+    n = 0
+    for me, name in wanted:
+        if not _alive(me) or me.name == name:
+            continue
+        if taken is None:
+            taken = set(bpy.data.meshes.keys())
+        if name in taken:
+            continue
+        was = me.name
+        follow = me.get(build.MESH_OF) == was
+        me.rename(name, mode="NEVER")
+        if follow:
+            me[build.MESH_OF] = me.name
+        taken.discard(was)
+        taken.add(me.name)
+        n += 1
+    for ob in objs:
+        if not _alive(ob):
+            continue
+        me = ob.data if ob.type == "MESH" else None
+        if me is not None and me.name not in before and _SUFFIX.search(me.name) and me.library is None \
+                and _SUFFIX.sub("", me.name) == ob.get(build.PROP_NAME):    # never a CAD name's own ".000"
+            meshes[me.as_pointer()] = me
+    if not meshes:
+        return n
+    taken = set(bpy.data.meshes.keys()) if taken is None else taken
+    for me in sorted(meshes.values(), key=lambda m: m.name):
+        was = me.name
+        name = _SUFFIX.sub("", was)
+        if not name or name in taken:
+            continue
+        follow = me.get(build.MESH_OF) == was
+        me.rename(name, mode="NEVER")
+        if follow:
+            me[build.MESH_OF] = me.name
+        taken.discard(was)
+        taken.add(me.name)
+        n += me.name == name
+    return n
+
+
 def _carry_over(context, st) -> dict:
     scene = context.scene
     s = scene.fresing
@@ -1075,47 +1457,87 @@ def _carry_over(context, st) -> dict:
               if n in old_set}
     old_meshes = {ob.data for ob in old_objs if ob.type == "MESH" and ob.data is not None}
     old_collections = list(old_root.users_collection)
+    root_basis, root_rest = old_root.matrix_basis.copy(), build.rest_basis(old_root)
     lap("take apart")
+    old_recs = records(old_objs)
+    lap("records")
+
+    from . import copy as copy_mod
+    root_was = old_root
+    if st.prep is not None:
+        # 2. task 0345: pair the new revision's nodes with the old objects first, then make objects only for the
+        #    nodes no old object stays for (new and changed parts); the kept objects take the new IDs and places
+        nodes, root_node = _node_obs(st.prep)
+        new_recs = records(nodes)
+        lap("records")
+        pairs = match(old_recs, new_recs)
+        pairs += _made_root(old_recs, root_node, pairs)
+        _same_meshes(pairs, st.prep, nodes)
+        keep = _kept(pairs, old_root, root_node)
+        st.kept = _Kept(keep.values(), old_root)
+        if old_root in keep.values():
+            root_was = _Was(old_root, st.kept.props_of(old_root))
+        lap("match")
+        kept_ids = {ob.as_pointer() for ob in keep.values()}
+        st.gone = _Gone([ob for ob in old_objs if ob.as_pointer() not in kept_ids])
+        new_root = build.make_objects(st.prep, collection=old_collections[0] if old_collections else None,
+                                      keep={node.index: ob for node, ob in keep.items()})
+        st.new_root = new_root
+        real = st.prep.objects
+        st.created = [ob for ob in real if ob is not None and ob.as_pointer() not in kept_ids]
+        if new_root is not None and new_root.as_pointer() not in kept_ids and new_root not in st.created:
+            st.created.append(new_root)
+        for o, n in pairs:
+            node = n["ob"]
+            n["ob"] = new_root if node is root_node else real[node.index]
+        for r in new_recs:
+            if isinstance(r["ob"], _NodeOb):
+                r["ob"] = new_root if r["ob"] is root_node else real[r["ob"].index]
+        st.kept.show_moved()
+        lap("build new")
+    else:
+        kept_ids = set()
 
     # 2. the new revision (built first, in update_model, outside the scene: taking the old model apart updates the
     #    scene again and again, and need not work out 10,000 new objects each time), placed where the old one was
     for col in new_root.users_collection:
         if col is not scene.collection and col.name not in scene.collection.children:
             scene.collection.children.link(col)
-    new_root.matrix_basis = old_root.matrix_basis.copy()
-    from . import copy as copy_mod
-    kept_root = copy_mod.carry_root(old_root, new_root)     # task 0293: a copy keeps its group and name
-    build.set_mat(new_root, build.PROP_REST_BASIS, build.rest_basis(old_root))
+    new_root.matrix_basis = root_basis
+    kept_root = copy_mod.carry_root(root_was, new_root)     # task 0293: a copy keeps its group and name
+    build.set_mat(new_root, build.PROP_REST_BASIS, root_rest)
     tree = logic.Tree(scene)
     new_objs = _model_objects_of(new_root, tree)
     for ob in new_objs:
         ob.lock_location = ob.lock_rotation = ob.lock_scale = (True,) * 3
-        if ob.get(build.PROP_KIND) == "assembly":
-            ob[build.PROP_LOCKED] = True
+        if ob.get(build.PROP_KIND) == "assembly" and ob.as_pointer() not in kept_ids:
+            ob[build.PROP_LOCKED] = True         # (a kept assembly keeps its own: step 4 reads it)
 
     lap("place new")
     # 3. match
-    old_recs, new_recs = records(old_objs), records(new_objs)
-    lap("records")
-    pairs = match(old_recs, new_recs)
-    pairs += _made_root(old_recs, new_root, pairs)
+    if st.prep is None:
+        new_recs = records(new_objs)
+        lap("records")
+        pairs = match(old_recs, new_recs)
+        pairs += _made_root(old_recs, new_root, pairs)
     renamed = [f"{o['ob'].get(build.PROP_NAME, '')} is now called {n['ob'].get(build.PROP_NAME, '')}: same shape "
                "and place, it kept its work" for o, n in pairs if o.get("renamed")]      # task 0117
     renamed += _group_notes(pairs, 0.005)                                       # task 0237
-    mapping = {old_root.get(build.PROP_UID): new_root.get(build.PROP_UID)}
-    by_uid_new = joints.PartLookup({old_root.get(build.PROP_UID): new_root})
+    mapping = {_uid_was(old_root, st): new_root.get(build.PROP_UID)}
+    by_uid_new = joints.PartLookup({_uid_was(old_root, st): new_root})
     for r in old_recs:                       # parts that are gone: their IDs must not hit a new part
-        mapping[r["ob"].get(build.PROP_UID)] = "gone:" + r["ob"].get(build.PROP_UID, "")
+        mapping[r["uid"]] = "gone:" + r["uid"]
     for o, n in pairs:
-        mapping[o["ob"].get(build.PROP_UID)] = n["ob"].get(build.PROP_UID)
-        by_uid_new[o["ob"].get(build.PROP_UID)] = n["ob"]
+        mapping[o["uid"]] = n["ob"].get(build.PROP_UID)
+        by_uid_new[o["uid"]] = n["ob"]
     st.mapping = mapping
     lap("match")
 
     # 4. carry over per-part settings
     pairs_ob = [(o["ob"], n["ob"]) for o, n in pairs] + [(old_root, new_root)]
+    uids_was = [o["uid"] for o, _n in pairs] + [_uid_was(old_root, st)]
     to_hide, to_exclude = [], []
-    for ob_old, ob_new in pairs_ob:
+    for (ob_old, ob_new), uid_was in zip(pairs_ob, uids_was):
         manual = ob_old.get("fr_group_manual")
         if manual:
             ob_new["fr_group_manual"] = manual
@@ -1131,8 +1553,8 @@ def _carry_over(context, st) -> dict:
             ob_new["fr_tree_open"] = ob_old["fr_tree_open"]
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
-            place.carry_over(ob_old, ob_new)
-        d = deltas.get(ob_old.get(build.PROP_UID))
+            place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)
+        d = deltas.get(uid_was)
         if d is not None and ob_new is not new_root:
             ob_new.matrix_basis = build.rest_basis(ob_new) @ d
     if to_exclude:
@@ -1166,14 +1588,15 @@ def _carry_over(context, st) -> dict:
     matched_new = {id(n) for _o, n in pairs}
     matched_old = {id(o) for o, _n in pairs}
     new_parts = [r["ob"] for r in new_recs if id(r) not in matched_new and r["kind"] == "part"]
-    missing = [(r["ob"].get(build.PROP_NAME, r["ob"].name), r["ob"].get(build.PROP_UID, ""))
+    missing = [(r["ob"].get(build.PROP_NAME, r["ob"].name), r["uid"] or "")
                for r in old_recs if id(r) not in matched_old and r["kind"] == "part"]
     new_parts, missing, merge_notes = _merge_report(old_recs, new_recs, new_parts, missing)   # task 0341
 
     # 5. joints, mechanisms, cylinders and the rest of the set-up on the new model (the old one is still
     #    there: when this fails, it gets its set-up back)
     st.rebuilding = True
-    st.aside = _set_aside(scene, old_collections, old_set)
+    if st.prep is None:                          # (kept objects stay in their collections, task 0345)
+        st.aside = _set_aside(scene, old_collections, old_set)
     bpy.context.view_layer.update()
     lap("set aside")
     notes = _put_together(scene, st, by_uid_new, mapping)
@@ -1189,8 +1612,13 @@ def _carry_over(context, st) -> dict:
     _repoint(scene, {o.name: None for o in old_objs if o.name not in matched}, notes)   # their part is gone
     old_name = old_collections[0].name if old_collections else None
     wanted = _wanted_names(pairs_ob, new_objs)
-    bpy.data.batch_remove([ob for ob in old_objs])
-    bpy.data.batch_remove([me for me in old_meshes if me.users == 0])  # one by one was quadratic (0131 row 15)
+    wanted_meshes = _wanted_mesh_names(pairs_ob, st.before["meshes"])
+    gone = [ob for ob in old_objs if ob.as_pointer() not in kept_ids]   # task 0345: only what is not kept
+    if gone:
+        bpy.data.batch_remove(gone)
+    gone_meshes = [me for me in old_meshes if me.users == 0]
+    if gone_meshes:
+        bpy.data.batch_remove(gone_meshes)       # one by one was quadratic (0131 row 15)
     from . import hover, mesh_import
     mesh_import.release_materials()              # the old revision's file materials (0131 row 4)
     hover.clear()                                # its meshes' names may come back on new meshes (0131 row 16c)
@@ -1202,6 +1630,7 @@ def _carry_over(context, st) -> dict:
     if old_name and new_root.users_collection and old_name not in bpy.data.collections:
         new_root.users_collection[0].name = old_name
     _take_names(wanted)                          # task 0390 (0380 row 12): no ".001" names after an update
+    _take_mesh_names(wanted_meshes, new_objs, st.before["meshes"])            # task 0345: meshes too
     copy_mod.after_root(new_root, kept_root)
     bpy.context.view_layer.update()
     lap("remove old")
