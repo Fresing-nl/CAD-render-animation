@@ -211,18 +211,22 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
         try:
             h = RG.hang(scene, lifting.active_crane(scene), _load(context))
         except (ValueError, RuntimeError, lifting.LR.ReachError) as exc:
-            lifting.plan(scene).message = str(exc)
+            lifting.say(scene, str(exc), "rig", warn=True)   # task 0490: next to Hang on the hook
             self.report({"WARNING"}, str(exc))
+            _redraw()
             return {"CANCELLED"}
-        lifting.plan(scene).message = (f"{_load(context).name} hangs on the hook, tilted {h.tilts[0]:.1f}°"
-                                       + (": " + h.notes[0] if h.notes else "."))
+        ld = _load(context)
+        g = RG.ground_gap(scene, ld)
+        above = f", {g['gap']:.2f} m above {RG.where_words(g)}" if g is not None else ""
+        lifting.say(scene, f"{ld.name} hangs on the hook, tilted {h.tilts[0]:.1f}°{above}"
+                    + (": " + h.notes[0] if h.notes else "."), "rig")
         _redraw()
         return {"FINISHED"}
 
 
 class FRESING_OT_lifting_set_down(bpy.types.Operator):
-    """Takes the load off the hook where it is now: it stays there (lower the hook onto the ground first); the slings
-    and the spreader are taken off"""
+    """Puts the load down on what is under it – the ground, a deck, a truck bed: the hook goes down (or up) until the
+    load's lowest point stands on it – and takes it off the hook; the slings and the spreader are taken off"""
     bl_idname = "fresing.lifting_set_down"
     bl_label = "Set down"
     bl_options = {"REGISTER", "UNDO"}
@@ -233,7 +237,16 @@ class FRESING_OT_lifting_set_down(bpy.types.Operator):
         return _ok(context) and ld is not None and ld.rig_state == "HUNG"
 
     def execute(self, context):
-        RG.set_down(context.scene, _load(context))
+        scene = context.scene
+        try:
+            msg = RG.set_down(scene, _load(context))
+        except (ValueError, RuntimeError, lifting.LR.ReachError) as exc:
+            lifting.say(scene, str(exc), "rig", warn=True)
+            self.report({"WARNING"}, str(exc))
+            _redraw()
+            return {"CANCELLED"}
+        lifting.say(scene, msg, "rig")
+        self.report({"INFO"}, msg)
         _redraw()
         return {"FINISHED"}
 
@@ -298,6 +311,23 @@ class FRESING_OT_lifting_reeve(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     @classmethod
+    def description(cls, context, properties):
+        """Task 0490 (0483 B7 row 10): the tooltip names the selected crane and its falls."""
+        c = lifting.active_crane(context.scene) if context is not None and context.scene is not None else None
+        if c is None:
+            return ("Reeves the crane's hoist rope in its falls: from the winch drum over the head's sheaves and down "
+                    "and up through the hook block's. The drum then winds falls x the hook's travel and the line pull "
+                    "is checked (C10). New cranes are reeved when placed")
+        try:
+            n = RP.falls_of(lifting.item_at(lifting.path_of(c)).data)
+        except Exception:  # noqa: BLE001
+            n = 0
+        falls = f" ({n} fall{'s' if n != 1 else ''} on the {c.name})" if n else f" (the {c.name})"
+        return ("Reeves the hoist rope of the selected crane in its falls" + falls + ": from the winch drum over the "
+                "head's sheaves and down and up through the hook block's. The drum then winds falls x the hook's "
+                "travel and the line pull is checked (C10). New cranes are reeved when placed")
+
+    @classmethod
     def poll(cls, context):
         return _ok(context) and lifting.active_crane(context.scene) is not None
 
@@ -307,13 +337,14 @@ class FRESING_OT_lifting_reeve(bpy.types.Operator):
         try:
             r = RP.reeve(scene, c)
         except (ValueError, RuntimeError, KeyError, lifting.LR.ReachError) as exc:
+            lifting.say(scene, f"The rope cannot be reeved: {exc}", "equip", warn=True)
             self.report({"WARNING"}, f"The rope cannot be reeved: {exc}")
             return {"CANCELLED"}
         msg = (f"{c.name}: rope reeved in {r['falls']} falls over {r['head']} + {r['block']} sheaves, dead end on "
                f"the {r['dead_end']}")
         if r["guessed"]:
             msg += " (sheave and drum sizes guessed: the crane's file has none)"
-        lifting.plan(scene).message = msg + "."
+        lifting.say(scene, msg + ".", "equip")
         self.report({"INFO"}, msg)
         _redraw()
         return {"FINISHED"}

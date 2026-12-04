@@ -4574,7 +4574,9 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                    description="The worked-out centre of gravity in the carrier's coordinates")
     marker: PointerProperty(type=bpy.types.Object, description="The CoG marker (an empty that rides on the load)")
     clearance: FloatProperty(name="Above the load", default=2.0, min=0.0, soft_max=20.0, unit="LENGTH",
-                             description="How far above the load's top Above the load puts the hook, m")
+                             description="How far above where it rests the load hangs after Above the load and Hang "
+                                         "on the hook, m: Above the load adds the rigging's height (legs, shackles, "
+                                         "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
     points_index: IntProperty(name="Point row", default=0,
@@ -4648,8 +4650,9 @@ class FRLifting(bpy.types.PropertyGroup):
     path_result: StringProperty(default="", description="The checks along the path (JSON): each check's worst moment")
     data_box: BoolProperty(
         name="Lift data box", default=False, update=_lift_data_box,
-        description="A box of the lift's numbers in renders and videos: the load, the radius, the crane use and the "
-                    "worst status so far, at every frame. It is a label on the hook block (5 Scene & Render > Labels)")
+        description="A box of the lift's numbers in the finished video: the load, the radius, the crane use and the "
+                    "worst status so far, at every frame (not in a still picture or a time test). It is a label on the "
+                    "hook block (5 Scene & Render > Labels)")
     # ---- clearances, reach envelope, exclusion zone, ground footprint (task 0349) ----
     clearance_m: FloatProperty(
         name="Clearance needed", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",

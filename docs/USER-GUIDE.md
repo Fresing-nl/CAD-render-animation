@@ -6557,8 +6557,15 @@ the marker by hand (move the mouse, click to drop): it is then marked **set by h
   inside every joint's limits. Several ways reach it: the one with the **lowest crane use** on the chart that
   applies, then the shortest boom. Out of reach: it says by how much ("1.20 m further out than the hook reaches",
   "0.80 m higher than the hook reaches at this radius") and the crane stays as it was.
-- **Above the load**: the hook over the load's CoG, **Clearance** (2 m to start with) above the load's highest
-  point.
+- **Above the load**: the hook over the load's CoG (where it rests, also while it hangs), high enough for the load
+  to hang **clear of the ground**: the load's highest point + the **rigging height** (hook to the highest point once
+  it hangs on its slings – worked out from the lift points and legs; without lift points yet the slings are not
+  counted, and it says so) + the **Clearance** (2 m to start with). Its message gives the sum ("Rigging 2.60 m +
+  clearance 2.00 m over the load's top").
+
+Every message shows **next to the button** that made it (Hook to here and Above the load under Clearance, Place and
+Remove under Equipment, Hang and Set down under Rigging, Propose and Check under Lift path), on rows that are always
+there: the panel does not jump when a message comes or goes. A red message is a refusal or a problem.
 
 The box shows, live as the crane moves (also when you pose it by hand): the **radius** (slew axis to hook,
 level), the **hook height**, the **boom** length and angle (and the jib or knuckle), the **chart** and why it was
@@ -6618,12 +6625,21 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
   WLL for legs up to 45° from vertical, 1.5 x up to 60°, not rated above 60°).
 - **C4** each shackle (and with a spreader its WLL and each bottom leg).
 
+**The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
+crane, the load and its rigging are looked through): a load that would hang **into the ground** is refused, with how
+far to hoist first ("The pump skid would hang 0.84 m into the ground: hoist the hook up at least 0.84 m first"). Hang
+also refuses a hook that is **not over the load** (more than about 1 m, or the spread of the lift points, beside its
+CoG): move the hook over it first (Above the load). Its message says how high the load hangs ("1.75 m above the
+ground"). Lowered into the ground later (Hook to here, a pose, a step), the box's first line says so in red and the
+path table and the plan sheet get a red row **Load above the ground**.
+
 Plain words when something is odd: a slack leg, a leg too short to reach its point, a load that hangs on one line
 ("turns freely about the line between its lift points"), and a **CoG above the lift points** of a two-point lift:
 "The load would roll over" – lift it at points above its CoG, or with a spreader frame.
 
-**Set down** takes the load off the hook where it is now (lower the hook onto the ground first): it stays there, the
-slings and the spreader are taken off. **Remove** takes the rigging off: the parts stand where they stood before; the
+**Set down** lowers (or raises) the hook until the load stands **on the surface under it** – the ground, a deck, a
+truck bed – and takes it off the hook there; the message names the surface and how far the hook went. The slings and
+the spreader are taken off. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
@@ -6653,14 +6669,14 @@ drum's layers.
 1. **Pick**: the load where it hangs now (Rigging > **Hang on the hook**). Without a hung load the path is the hook's.
 2. **Hoist clear**: how far the load goes up first – that far above the higher of the pick and the set-down point.
 3. **Set-down point…**: click where the load goes (the ground, a deck, a truck bed; the crane and the load itself are
-   looked through). The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
+   looked through). A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
    it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
    animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
    luff", "… 2/6 telescope", "… 2/6 hoist" for the joints of one piece): change a duration, a value or the order
    there, or drag their keys in the
    timeline (Build keeps your own keys). **Propose again** works it out once more after a change of the clearance,
-   the crane's pose or the load.
+   the crane's pose or the load; when the path was already checked it asks first, as the check is then thrown away.
 4. Or **Use an animation**: any animation of your own – Go to pose steps, joint steps, lead motions – is the path.
 5. **Ground**: the **allowable ground pressure** under the mats or tracks (kPa – from the site's ground survey or a
    competent person; 0 = not entered, the pressure is then not checked) and the **mat** under each outrigger pad
@@ -6696,7 +6712,7 @@ now; the white tick is your 75 % limit). It is worked out at most five times a s
 not slower (measured on the test crane: 9.6 → 9.7 ms per mouse move).
 
 <a id="lifting-data-box"></a>
-**Lift data box.** One tick – **Lift data box in renders and videos** – puts a label on the hook block that shows, at
+**Lift data box.** One tick – **Lift data box in the finished video** – puts a label on the hook block that shows, at
 every frame of a render or video, the **load**, the **radius**, the **crane use** and the **worst status so far**
 along the path. It is an ordinary label (5 Scene & Render > Labels): move it, or untick to take it away.
 

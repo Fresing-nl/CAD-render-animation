@@ -17,6 +17,7 @@ from ..lifting_model import classes as C
 from ..lifting_model import params as P
 from .ui import gap
 
+LONG_LABEL = 24             # characters: a longer label is cut off beside its field (470 px): drawn in the field
 DIALOG_CHARS = 72           # characters per line in the dialog (470 px wide): ``ui.wrap`` measures the side panel
 
 
@@ -55,9 +56,16 @@ def load_class(m, name: str) -> None:
         setattr(m, prop_name(c.kind, f.key), f.to_ui(vals[f.key]))
 
 
+AUTO_NAME = {"name": ""}      # the name the dialog gave (task 0490: it follows Start from until the user types one)
+
+
 def _start_changed(self, context):
     if self.start in C.CLASSES:
         load_class(self, self.start)
+        if not self.name.strip() or self.name == "My crane" or self.name == AUTO_NAME["name"]:
+            from . import ops_lifting_make
+            AUTO_NAME["name"] = ops_lifting_make.unique_name(f"My {self.start}")
+            self.name = AUTO_NAME["name"]
 
 
 def _kind_changed(self, context):
@@ -166,7 +174,12 @@ def draw_dialog(layout, context, m) -> None:
         col.use_property_split = True
         col.use_property_decorate = False
         for f in P.fields_in(m.kind, fold_name):
-            col.prop(m, prop_name(m.kind, f.key))
+            if len(f.label) > LONG_LABEL:          # task 0490 (0483 B7 row 11): its label whole, in the field
+                row = col.row(align=True)
+                row.use_property_split = False
+                row.prop(m, prop_name(m.kind, f.key))
+            else:
+                col.prop(m, prop_name(m.kind, f.key))
         if fold_name == "Masses":
             body.operator("fresing.lifting_make_masses", text="Masses from the class rule", icon="FILE_REFRESH")
     gap(layout)

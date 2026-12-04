@@ -764,7 +764,7 @@ def lifting_hook(ctx):
 @line("lifting.hang", "Lifting plan: rig the pump skid and hang it on the hook", "0.2.192",
       what="The pump skid of test_loads.step (6 t) as the load, its four padeyes found by name, Above the load with "
            "the AT-40, Hang on the hook: its CoG under the hook, the legs' forces within 1 % of the hand formulas "
-           "(C3 rule), the load follows the hook; Set down leaves it where it is")
+           "(C3 rule), the load follows the hook; Set down puts it on the floor under it (task 0490)")
 def lifting_hang(ctx):
     import bpy
 
@@ -784,12 +784,61 @@ def lifting_hang(ctx):
     lifting_rig.hang(scene, c, ld)
     t_hang = time.time() - t0
     msg = lifting_rig.check_hang(scene)
-    before = lifting.cog_world(ld)
     lifting_rig.set_down(scene, ld)
-    import numpy as np
-    _check(np.linalg.norm(lifting.cog_world(ld) - before) < 1e-6, "Set down moved the load")
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and abs(g["gap"]) <= lifting_rig.GROUND_TOL,
+           f"Set down did not put the skid on the floor ({g})")
     ctx.metric("hang on the hook", round(t_hang * 1000.0), "ms")
     return msg
+
+
+@line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.344",
+      what="The pump skid of test_loads.step on the AT-40 with 4 m legs (task 0490, 0483 B7 row 1): Above the load "
+           "puts the hook high enough for the slings, Hang on the hook leaves the skid the clearance above the floor "
+           "(it hung 0.3 m in the ground before); a hook too low is refused in words; lowered into the floor it is a "
+           "red row; Set down puts it on the floor")
+def lifting_ground(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_rig, logic
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)        # the old point: no room for the slings
+    _check(a.ok, f"Hook to here: {a.reason}")
+    try:
+        lifting_rig.hang(scene, c, ld)
+        _check(False, "Hang on the hook hung the skid into the floor without a word")
+    except ValueError as exc:
+        _check("into" in str(exc), f"the refusal does not say why: {exc}")
+    t0 = time.time()
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True), ld)
+    _check(a.ok, f"Above the load: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    t_hang = time.time() - t0
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and g["gap"] > 0.5 * ld.clearance,
+           f"the hung skid is {g['gap'] if g else '?'} m above the floor, not about the clearance {ld.clearance} m")
+    hung = g["gap"]
+    hook = lifting.hook_world(scene, c)
+    lifting.hook_to(scene, c, hook - np.array([0.0, 0.0, hung + 0.5]), ld)
+    lifting._update()
+    row = LP.ground_row(scene, ld, force=True)
+    _check(row is not None and row.status == "red", "the skid lowered into the floor gives no red row")
+    lifting_rig.set_down(scene, ld)
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(abs(g["gap"]) <= lifting_rig.GROUND_TOL, f"Set down left the skid {g['gap']:.3f} m off the floor")
+    ctx.metric("above the load + hang", round(t_hang * 1000.0), "ms")
+    return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
