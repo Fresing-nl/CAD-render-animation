@@ -1324,7 +1324,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     for k in (BUILT,):
         if k in scene:
             del scene[k]
-    scene[CLEAN] = 1
+    if rec or was_baked:
+        scene[CLEAN] = 1                           # (only after a Build: a scene never built gets no new key)
     _NAMED.pop(scene.name, None)
     if PRINT in scene:
         del scene[PRINT]
