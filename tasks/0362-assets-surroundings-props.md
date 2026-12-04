@@ -1,7 +1,6 @@
 # 0362 – Assets pack P9: surroundings, props and people plug-in (+ the Person prop's place and size)
 
-**Who:** worker · **Status:** running (branch `claude/laughing-curie-f3o8hn`) – starts with `props_scale.py`, `people.py`, `person_rig.py`; **`surroundings.py`
-only after 0402 has merged** (update your branch to `main` first) · **Branch:** `task/0362-assets-surroundings-props`
+**Who:** worker · **Status:** done 4 Dec 2026 (0.2.344), branch `claude/laughing-curie-f3o8hn` · **Branch:** `task/0362-assets-surroundings-props`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "0362 now"; 0344 plan row P9; 0355 and 0361 done) · **Model:**
 Opus · effort High
 **Area:** Scene & Render – `blender/surroundings.py` (`material(key)`, the environment modules' build, `add_prop` ~3330,
@@ -195,7 +194,9 @@ small calls: the contract checks, the "keyed material" look-up and the kind hook
   passes its scene. Left as they are (below): the Person prop of Add prop stays the code figure; Tab in Full access is
   Blender's own; pack benches are not cut away.
 
-**Runs:** RUNS
+**Runs:** 2 GitHub runs, no red: `[full run]` 47227121271 (green, on 4c4e8441) and after the claim the merge of `main`
++ 0.2.344 (47253685335, full – `main` had brought `reimport.py` / `ui.py`; green, 33.9 min). Lane runs while building. Released as
+0.2.344 by the fast-forward of `main` (reuse run).
 
 **Open points / follow-up tasks:**
 - `surroundings.py`: the brief said "after 0402 has merged"; 0402 was still waiting for the owner's pictures. My hunks
