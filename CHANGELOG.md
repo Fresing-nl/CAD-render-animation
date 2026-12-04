@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.356 – 4 Dec 2026 – Keys and Client view leftovers (task 0497)
+
+- **Alt+H shows what Hide took away.** Outside Full access Alt+H is the app's Show all, so a part hidden with the right-click Hide comes back.
+- **No stray key hides the panels.** T and N do nothing outside Full access, and keys typed in a file browser's path field or in the app's own windows (Ctrl+A, Ctrl+C / V) reach the field.
+- **The Client view keeps still.** No Learning hub stops panel there, and Space no longer plays the timeline (Play does).
+- **Menus.** Unlock… is always the last row of the Fresing menu (greyed outside the Client view), so rows no longer move; Help's tester entry is "Open the test tour (tester)".
+
 ## 0.2.355 – 4 Dec 2026 – Drum settings and words (task 0492)
 
 - **A new cable diameter moves the first layer with it.** The rope now lies on the drum's barrel whatever the cable's
