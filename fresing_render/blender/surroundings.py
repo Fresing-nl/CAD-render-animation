@@ -47,6 +47,10 @@ PROP_TAG = "fr_prop"               # on props (value: prop kind)
 MAT_VERSION = 5                    # 4: the new sea (task 0109); 5: vessel at work (task 0154)
 TRANSPARENT_STEPS = 128
 CUT_ROLES = ("structure", "high", "lights", "contents")   # halls: what may stand in the camera's way
+# task 0362: the roles whose code shapes a pack environment's keyed materials may dress – never the walls and roof
+# (one-sided: a hall is seen into from outside) nor what is cut away (the app's own nodes do both)
+PACK_ROLES = ("floor",)
+ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # materials of floors and walls: never between the camera and the machine (both are inside the hall,
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
@@ -242,7 +246,7 @@ def clear(scene) -> None:
             bpy.data.batch_remove(spray)
     root = root_object()
     if root is not None:
-        for k in ("fr_kind", "fr_key", "fr_models", "fr_far", "fr_misfit", BOW_KEY):
+        for k in ("fr_kind", "fr_key", "fr_models", "fr_far", "fr_misfit", BOW_KEY, "fr_env_pack"):
             if k in root:
                 del root[k]
 
@@ -336,14 +340,28 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
     else:
         centre = (0.0, 0.0, s.floor_offset + float(size[2]) / 2)
         radius = float(np.linalg.norm(size)) / 2
+        pack, used, skip = _pack_modules(scene, kind, lay)      # task 0362: the assets pack's modules, if any
+        made = []
         for role, shapes in lay.parts.items():
+            gone = skip.get(role)
+            if gone:
+                shapes = [sh for i, sh in enumerate(shapes) if i not in gone]
             if shapes:
-                ob = _shapes_object(f"FR {S.KIND[kind].label}: {role}", role, shapes, col, root)
-                if lay.hall is not None and role in CUT_ROLES:
-                    ob["fr_cut_c"] = centre
-                    ob["fr_cut_r"] = radius
-                    if role in ("high", "lights") and lay.roof_z:
-                        ob["fr_roof"] = lay.roof_z
+                made.append(_shapes_object(f"FR {S.KIND[kind].label}: {role}", role, shapes, col, root,
+                                           of=pack if role in PACK_ROLES else ""))
+        count: dict = {}
+        for m, src in used:
+            count[m.key] = count.get(m.key, 0) + 1
+            made.append(_module_object(f"FR {S.KIND[kind].label}: {m.key} {count[m.key]}", m, src, col, root))
+        for ob in made:
+            role = ob[TAG]
+            if lay.hall is not None and role in CUT_ROLES:
+                ob["fr_cut_c"] = centre
+                ob["fr_cut_r"] = radius
+                if role in ("high", "lights") and lay.roof_z:
+                    ob["fr_roof"] = lay.roof_z
+        if pack:
+            root["fr_env_pack"] = pack
         if lay.water_level is not None:
             _build_sea(s, col, root, lay.water_level, float(max(size[0], size[1])), kind, outline)
         far = lay.extent * 1.3
@@ -636,7 +654,7 @@ def _new_object(name: str, me, role: str, col, parent) -> bpy.types.Object:
     return ob
 
 
-def _shapes_object(name, role, shapes, col, parent) -> bpy.types.Object:
+def _shapes_object(name, role, shapes, col, parent, of: str = "") -> bpy.types.Object:
     keys = sorted({sh.mat for sh in shapes})
     index = {k: i for i, k in enumerate(keys)}
     m = _Mesh()
@@ -644,8 +662,56 @@ def _shapes_object(name, role, shapes, col, parent) -> bpy.types.Object:
         m.shape(sh, index[sh.mat])
     me = m.to_mesh(name)
     for k in keys:
-        me.materials.append(material(k))
+        me.materials.append(material(k, of=of))
     return _new_object(name, me, role, col, parent)
+
+
+def _pack_modules(scene, kind: str, lay) -> tuple:
+    """Task 0362 (0344 2.3): the assets pack's environment ``kind`` replaces the layout's modules under the same key
+    (a floor, a bench) and its materials keyed like today's (``fr_env``) dress the code shapes. Returns (the pack
+    item's id or "", [(module, pack object)], {role: shape indices left to the pack}). No pack: ("", [], {})."""
+    from . import assets_scene
+    col = assets_scene.environment(scene, kind)
+    if col is None:
+        return "", [], {}
+    have = assets_scene.modules(col)
+    used, skip = [], {}
+    for m in lay.modules:
+        ob = have.get(m.key)
+        if ob is None:
+            continue
+        used.append((m, ob))
+        skip.setdefault(m.role, set()).update(range(m.first, m.first + m.count))
+    return assets_scene.item_id(col), used, skip
+
+
+def _module_object(name: str, m, src, col, parent) -> bpy.types.Object:
+    """A pack module where the code module stood: its mesh shared (never copied), turned and moved to the spot; a
+    tiled module (a floor) repeated by two Array modifiers over the code module's size, each tile stretched a little
+    so they fill it exactly."""
+    ob = _new_object(name, src.data, m.role, col, parent)
+    co = np.zeros(len(src.data.vertices) * 3, np.float32)
+    src.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    lo, hi = co.min(axis=0), co.max(axis=0)
+    if m.tile:
+        tw = np.maximum(hi - lo, 1e-3)
+        n = [max(1, int(round(m.size[i] / float(tw[i])))) for i in (0, 1)]
+        sx, sy = (m.size[i] / (n[i] * float(tw[i])) for i in (0, 1))
+        ob.scale = (sx, sy, 1.0)
+        for axis, count in enumerate(n):
+            if count > 1:
+                mod = ob.modifiers.new(f"FR tile {'xy'[axis]}", "ARRAY")
+                mod.count = count
+                mod.use_relative_offset = True
+                mod.relative_offset_displace = (1.0, 0.0, 0.0) if axis == 0 else (0.0, 1.0, 0.0)
+                mod.use_merge_vertices = False
+        # the first tile's low corner on the code module's low corner
+        ob.location = (m.x - m.size[0] / 2 - float(lo[0]) * sx, m.y - m.size[1] / 2 - float(lo[1]) * sy, m.z)
+    else:
+        ob.location = (m.x, m.y, m.z)
+        ob.rotation_euler = (0.0, 0.0, m.turn)
+    return ob
 
 
 # =============================================================================
@@ -1168,7 +1234,14 @@ def _make(key: str, mat, nt=None) -> None:
                 break
 
 
-def material(key: str) -> bpy.types.Material:
+def material(key: str, of: str = "") -> bpy.types.Material:
+    """Today's ``FR_env <key>`` material; built from the assets pack's environment ``of`` (task 0362): that item's
+    material keyed ``key`` (``fr_env``), when it has one – never for a one-sided key (``ONE_SIDED``)."""
+    if of and key not in ONE_SIDED:
+        from . import assets_scene
+        pack = assets_scene.keyed_material(None, key, ("environment",), of=of)
+        if pack is not None:
+            return pack
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
@@ -3331,11 +3404,11 @@ def add_prop(scene, kind: str) -> bpy.types.Object:
     """Put a prop next to the machine (in a row along its right-hand side, on the floor)."""
     from . import logic, props_scale
     label = S.PROPS[kind][0]
-    me = props_scale.make_mesh(kind, label, dict(props_detail.PERSON_DEFAULTS) if kind == "PERSON" else {})
+    me = props_scale.make_mesh(kind, label, dict(props_detail.PERSON_DEFAULTS) if kind == "PERSON" else {},
+                               scene=scene)
     ob = bpy.data.objects.new(label, me)
     _collection(scene, PROPS_COLLECTION).objects.link(ob)
     ob[PROP_TAG] = kind
-    ob[props_scale.VER_KEY] = props_scale.VERSION
     props_scale.ensure_modifier(ob, scene)      # task 0155: detailed near the camera, light far away
     mn, mx = logic.cached_bounds(scene)
     existing = props(scene)

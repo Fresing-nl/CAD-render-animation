@@ -1,6 +1,6 @@
 # 0490 – Lifting L-F1: the hung load stays above the ground, messages next to the button (B7 rows 1–4, 7, 8, 10–12, 20)
 
-**Who:** worker · **Status:** open – can start (0479 G1 merged 0.2.342) · **Branch:** `task/0490-lifting-load-above-ground`
+**Who:** worker · **Status:** running · **Branch:** `ccr-618c0e09-hl867e`
 **Started by:** lead, 4 Dec 2026 03:0x (0483 = AI user tests B7, fix group L-F1; worst row: the tester "would not sign"
 the plan) · **Model:** Opus · effort Medium (the rigging height and the ground / surface test)
 **Area:** `blender/lifting.py` (`above_load` ~1168), `blender/lifting_rig.py` (`hang` ~378, `set_down` ~416),

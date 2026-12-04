@@ -608,6 +608,61 @@ def stress_hover(ctx):
             f"spot ({st['objects']} objects in boxes)")
 
 
+@stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,
+             requires=("stress.import_normal",),
+             what="a part selected, then what every redraw of the side panel asks of the whole model (task 0482: the "
+                  "'Explodes:' line, the part count of 2 Structure, the model roots) – each the old way (a new part "
+                  "tree, a pass over every part, a pass over every object) and as the panel does it now, kept per file "
+                  "state; the same answers",
+             shows="The time of one side-panel redraw's whole-model work on a big model, before and after (the panel "
+                   "redraws while the mouse is over it)",
+             not_shown="Drawing the buttons themselves on your screen")
+def stress_panel(ctx):
+    import statistics
+
+    import bpy
+
+    from ..blender import build, logic, ops_motion, panel_cache
+    scene = ctx.scene_of("stress.import_normal")
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    _check(bool(parts), "the model has no parts")
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    pick = parts[len(parts) // 2]
+    pick.select_set(True)
+    bpy.context.view_layer.objects.active = pick
+    scene.fresing.pick_mode = "SUBASSEMBLY"
+    context = bpy.context
+
+    def old():
+        t0 = time.perf_counter()
+        a = ops_motion._target_subassembly(context)
+        n = sum(1 for _ in build.iter_parts(scene))
+        r = build.model_roots(scene)
+        return (time.perf_counter() - t0) * 1000.0, (a.name if a else None, n, [o.name for o in r])
+
+    def new():
+        t0 = time.perf_counter()
+        a = panel_cache.explodes_target(context)
+        n = panel_cache.part_count(scene)
+        r = panel_cache.model_roots(scene)
+        return (time.perf_counter() - t0) * 1000.0, (a.name if a else None, n, [o.name for o in r])
+
+    logic.cached_tree(scene)
+    panel_cache.drop()
+    first, mine = new()                                   # the first redraw of a file state works everything out
+    olds = [old() for _ in range(5)]
+    news = [new() for _ in range(20)]
+    _check(all(v == mine for _t, v in olds + news), "the kept answers differ from the ones worked out afresh")
+    before = statistics.mean(t for t, _v in olds)
+    after = statistics.mean(t for t, _v in news)
+    ctx.metric("before: a redraw's whole-model work, mean", before, "ms")
+    ctx.metric("after: a redraw's whole-model work, mean", after, "ms")
+    ctx.metric("the first redraw of a file state", first, "ms")
+    return (f"{len(parts)} parts: {after:.1f} ms a redraw (before {before:.1f} ms); the first redraw after a change "
+            f"{first:.1f} ms; same answers")
+
+
 @stress_line("stress.solid", "Stress model: Solid view as F12 renders", 15, 60,
              requires=("stress.import_normal",),
              what="12 F12 renders of the model with the Solid view's look (Workbench) at 1920 x 1080 while the camera "
@@ -831,6 +886,98 @@ def stress_live(ctx):
 
 
 # --- joints, Build, drag, clash -------------------------------------------------------------------------
+
+def _sheet_joint(ctx, scene, ending: str):
+    """(objects, origin, direction) of the joint sheet's joint whose name ends with ``ending``, as ``make_joints``."""
+    from mathutils import Vector
+
+    from ..blender import build, logic
+    with open(os.path.splitext(_step(ctx))[0] + ".joints.json", encoding="utf-8") as fh:
+        sheet = json.load(fh)
+    j = next(x for x in sheet["joints"] if x["name"].endswith(ending))
+    root = _root(scene)
+    scope = root.get(build.PROP_UID_SCOPE, "")
+    by_uid = {}
+    for o in [root] + list(logic.descendants(root, logic.cached_tree(scene))):
+        u = o.get(build.PROP_UID)
+        if u:
+            by_uid[u[len(scope):] if scope and u.startswith(scope) else u] = o
+    objs = [by_uid[u] for u in j["parts"] if u in by_uid]
+    _check(objs and len(objs) == len(j["parts"]), f"joint '{j['name']}': its parts are missing in the model")
+    M = root.matrix_world
+    return objs, M @ (Vector(j["axis"]["point"]) / 1000.0), (M.to_3x3() @ Vector(j["axis"]["direction"])).normalized()
+
+
+@stress_line("stress.joint_chain", "Stress model: joint on a sub-assembly: create s", 2, 10,
+             requires=("stress.import_normal",),
+             what="A rotate joint on the crane's turning part made as the button makes it, then its five edits (move "
+                  "the axis, slide / rotate, add and remove a part, a second joint on it swapped below it); task 0488: "
+                  "each touches only the parts it moves and what carries them. The same joint made once the old way "
+                  "(the whole model in its CAD pose) for comparison; both joints are removed again",
+             shows="How long making a joint takes on a big model, and that it does not grow with the model",
+             not_shown="Blender's own work after the click (undo step, drawing)")
+def stress_joint_chain(ctx):
+    from ..blender import build, joints, logic
+    scene = ctx.scene_of("stress.import_normal")
+    objs, origin, direction = _sheet_joint(ctx, scene, ": Slew")
+    sibs = logic.cached_tree(scene).children(build.logical_parent(objs[0]))
+    other = next((o for o in sibs if o not in objs and o.get(build.PROP_KIND) in build.MODEL_KINDS
+                  and not any(joints._is_cad_ancestor(x, o) or joints._is_cad_ancestor(o, x) for x in objs)), None)
+    _update()
+    done = []
+    try:
+        joints.CHAIN_STATS.clear()
+        t0 = time.perf_counter()
+        j = joints.create(scene, "ROTATE", objs, origin, direction, name="Stress chain")
+        create = time.perf_counter() - t0
+        done.append(j.name)
+        edits = [("move the axis", lambda: joints.set_axis(scene, joints.find(scene, "Stress chain"), origin,
+                                                           -direction)),
+                 ("slide", lambda: joints.set_kind(scene, joints.find(scene, "Stress chain"), "SLIDE")),
+                 ("rotate", lambda: joints.set_kind(scene, joints.find(scene, "Stress chain"), "ROTATE"))]
+        if other is not None:
+            edits += [("add a part", lambda: joints.add_members(scene, joints.find(scene, "Stress chain"), [other])),
+                      ("remove a part", lambda: joints.remove_members(scene, joints.find(scene, "Stress chain"),
+                                                                      [other]))]
+        edits += [("second joint", lambda: done.append(joints.create(scene, "SLIDE", objs, origin, direction,
+                                                                     name="Stress chain 2").name)),
+                  ("swap", lambda: joints.swap(scene, joints.find(scene, "Stress chain 2")))]
+        times = []
+        for name, f in edits:
+            t0 = time.perf_counter()
+            f()
+            times.append((name, time.perf_counter() - t0))
+        fast = sum(1 for st in joints.CHAIN_STATS if st["fast"])
+        slow = [st["why"] for st in joints.CHAIN_STATS if not st["fast"]]
+        biggest = max((st["chain"] for st in joints.CHAIN_STATS), default=0)
+        for name in reversed(done):
+            joints.remove(scene, joints.find(scene, name))
+        done.clear()
+        _update()
+        real = joints.chain_reason                     # the same joint the old way: the whole model in its CAD pose
+        joints.chain_reason = lambda _scene, _on: "the old way (PC check)"
+        try:
+            t0 = time.perf_counter()
+            j = joints.create(scene, "ROTATE", objs, origin, direction, name="Stress chain")
+            old = time.perf_counter() - t0
+            done.append(j.name)
+        finally:
+            joints.chain_reason = real
+    finally:
+        for name in reversed(done):
+            if joints.find(scene, name) is not None:
+                joints.remove(scene, joints.find(scene, name))
+        _update()
+    ctx.metric("create", create, "s")
+    ctx.metric("create the old way", old, "s")
+    for name, t in times:
+        ctx.metric(name, t * 1000.0, "ms")
+    ctx.metric("objects on the biggest chain", biggest, "")
+    _check(not slow, f"an edit took the whole-model way: {slow[0] if slow else ''}")
+    return (f"create {create:.2f} s (the old way {old:.2f} s); edits {max(t for _n, t in times) * 1000:.0f} ms at most; "
+            f"{fast} edits on chains of at most {biggest} objects")
+
+
 
 def make_joints(scene, sheet: dict) -> int:
     """The maker's joints (crane slew, boom, hoist; davit; room doors) through ``joints.create`` – the buttons' own

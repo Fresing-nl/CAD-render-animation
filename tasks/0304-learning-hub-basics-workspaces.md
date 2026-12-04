@@ -91,14 +91,40 @@ Welding, Machine builder, Video producer), the B-block reports' hub rows (0439�
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 3 Dec 2026, branch `claude/eager-babbage-jh2gkt`.
 
 **What changed:**
+- **Basics chapter** (`blender/lessons/basics.py`, set "basics" on the test crane): 7 lessons, 3–7 steps each – How the
+  app works (left panel, sections, workspace, Make, save + backups), Move the view (turn, slide, zoom, front, frame
+  selected), Select parts, Move and turn a model (unlock, 1 m, 90°, lock), A camera and a saved view, Animate a camera
+  (three cameras, a camera path, Build & play; turntable), Render a picture (Render this view, Draft, smallest size).
+- **Done checks:** a view step is done when the main 3D view itself turned / slid / zoomed / looked along an axis /
+  framed the selection since the step was pointed at (`lesson.view_changed`), whatever input did it; a "look" step
+  (`read=True`) waits for **Got it** (the Build mode's Do-it button); a workspace switch counts however it was made
+  (`lesson.seen` marks, stored in the project, so undo takes them back).
+- **Workspaces chapter** (`blender/lessons/workspaces.py`): 14 lessons (every built-in workspace but All functions, the
+  Client view and Full access), 3 steps each: switch to it, look at the one thing it is for, back to All functions.
+- **Learn window:** Basics first, then Sample projects, then the folded Workspaces chapter; window 780 px high.
+- Tour: new set "basics" (stops `basics_place`, `basics_flight`), the `lessons` stop names both chapters; function
+  entries linked (`lesson=`); `tests/test_lessons_basics.py`; real-app test `ui_test_lesson_basics.py` (group machines);
+  guide: Learn chapter (Basics, Workspaces, Sample projects, Got it) + the Learn window picture.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane):
+- `tests/test_lessons_basics.py` 40 passed (~71 s): View = Show me = Build it yourself for all 21 new lessons; every
+  step false before its do and true after; a workspace lesson's look is shown in that workspace and ends in All
+  functions. `test_lessons.py` 13 passed.
+- Real app (`--only lessonb`): 31/31 in 0.7 min – the Basics order in the window, How the app works to the end with Got
+  it and a workspace switched another way, **Move the view done by real input** (middle-mouse drag, Shift + middle drag,
+  wheel, Numpad 1, Numpad .), Move and place with Show me to the end.
+- The basics tour set builds in 0.7 s; `test_tour_clash.py` for it: 0 clashes.
 
-**Runs:**
+**Runs:** 4 test runs. 1 lane run while building; `[full run]` 1 red (tour place / camera-path checks, stop title, compat fields, stop order), 2 red (tour-b: the flown camera looked past the crane – Look now At the model; plus a flaky suite-9 test outside this task), 3 green (47236877218). Claim 0.2.349 (took over 0495's expired claim after ~6 h of others' claims); the catch-up push ran full (main brought core files): green (47304807515); main fast-forwarded to 3002555f.
 
 **Open points / follow-up tasks:**
+- **The owner's example models (item 3): not added** – no models were attached in this session. A follow-up task can add
+  them as learning sets once the owner attaches them and confirms per file that it holds nothing of the Fresing 400, an
+  employer or a client.
+- Found while testing: a simulated `WHEELINMOUSE` does nothing in the 3D view; `WHEELUPMOUSE` zooms (test uses it).
 
-**Owner's check:**
+**Owner's check:** Help/Fresing > Learn…: Basics is the first chapter; start **Move the view** with Build it yourself and
+turn, slide and zoom with your mouse – each step goes on by itself; then one Workspaces lesson start to end.

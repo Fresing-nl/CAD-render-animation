@@ -69,9 +69,9 @@ its own copy); the working state stays in `rules`, `group_aliases` and `groups`.
 starts with the saved copy's look for its name, else the built-in one (`logic.start_look`).
 Switching (`rule_sets.switch`): load rules/renames, sort, set looks (the set's, else built-in for
 rule-filled groups, hand-only groups keep theirs), remove groups left empty; `preview` runs the
-same sort without writing (`logic.sort_plan`, `faces.plan`). Projects saved before 0.2.13 get
-their rule set on open (`rule_sets.on_load` -> `adopt`: "Standard" when the rules are the
-untouched defaults, else "From this project"; nothing is re-sorted). Templates carry
+same sort without writing (`logic.sort_plan`, `faces.plan`). A project without a rule set gets
+one at its next Sort (`rule_sets.ensure` -> `adopt`: "Standard" when the rules are the untouched
+defaults, else "From this project"); nothing happens at the open (task 0350b). Templates carry
 `rule_set` (name + copy): the library version wins, the copy is the fallback; templates without
 it load as before (rule set "From template '<name>'").
 Files: a new file never replaces another (`free_path`: 'A/B' and 'A_B' both want `A_B.json`, the
