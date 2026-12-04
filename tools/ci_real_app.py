@@ -78,7 +78,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 46,
-              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17}
+              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17, "colours": 14}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -108,7 +108,7 @@ GROUPS = {
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview"],   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours"],   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -231,6 +231,10 @@ TESTS = {
     "jointfold": ("Real app: 4 Motion's Joints fold opens with a click on its title, a clicked joint shows what it "
                   "moves, 'Beyond limits' on the value row and the rows under it stay put (ui_test_joint_fold.py)",
                   "ui_test_joint_fold.py", True),
+    "colours": ("Real app: the app colour (task 0477a) – the theme's accent and the picked joint row in it at start and "
+                "after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the "
+                "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
+                "(ui_test_colours.py)", "ui_test_colours.py", True),
     "highlight": ("Real app: the lesson highlight – six looks point at a button, a folded section and a part; "
                   "nothing left after clear (ui_test_highlight.py)", "ui_test_highlight.py", True),
     "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), What's "

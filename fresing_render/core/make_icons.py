@@ -18,7 +18,8 @@ import math
 
 SIZE = 255                     # the grid: 0 … 255 both ways, y up
 INK = (225, 225, 225, 255)     # Blender's icon grey on the dark theme
-ACCENT = (98, 160, 230, 255)   # one blue detail per icon (Fresing's blue, lighter for the dark panel)
+ACCENT = (98, 160, 230, 255)   # one coloured detail per icon: the drawings' own; task 0477a: ``icon(key, accent=)``
+#                                draws it in the app colour's ``icon`` shade (core/colours.py)
 FILL = 0.74                    # the drawings are shrunk to this share (towards the left edge, where Blender starts the
 LEFT = 6                       # icon, and round the middle upwards): a button about as wide as the icon – a narrow
 #                                side panel, a large UI scale – still shows it whole (measured in task 0308)
@@ -155,10 +156,15 @@ def _clamp(v: float) -> int:
     return max(0, min(SIZE, int(round(v))))
 
 
-def icon(key: str) -> tuple:
-    """(coords, colours) of the drawing ``key`` as bytes for ``bpy.app.icons.new_triangles((0, 255), …)``."""
+def icon(key: str, accent=None) -> tuple:
+    """(coords, colours) of the drawing ``key`` as bytes for ``bpy.app.icons.new_triangles((0, 255), …)``. ``accent``:
+    the detail's colour, (r, g, b) or (r, g, b, a) 0 … 255 (task 0477a: the app colour's ``icon`` shade); None = the
+    drawing's own ``ACCENT``."""
+    acc = ACCENT if accent is None else tuple(int(v) for v in (*tuple(accent)[:3], 255))
     coords, cols = bytearray(), bytearray()
     for a, b, c, col in triangles(key):
+        if col == ACCENT:
+            col = acc
         for x, y in (a, b, c):
             mid = SIZE / 2
             coords += bytes((_clamp(LEFT + x * FILL), _clamp(mid + (y - mid) * FILL)))

@@ -8979,5 +8979,45 @@ def own_time_eevee(ctx):
         raise
 
 
+@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.361",
+      what="Settings > Colours: each of the four colours picked for the app and read back – Blender's accent (the "
+           "picked rows, ticks and blue buttons) in its button shade, the joint display and the lesson highlight in "
+           "it; a highlight colour of its own; an own colour that looks like a lesson marker is drawn a few counts "
+           "off it; Back to … puts the start colour back (your own colours are put back as they were)")
+def settings_colours(ctx):
+    import bpy
+
+    from ..blender import app_colour, highlight, joint_show, prefs, ui_settings
+    from ..core import colours as C
+    p = prefs.get()
+    _check(p is not None, "the add-on's preferences are missing")
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Colours does not draw")
+    was = (tuple(p.app_colour), p.highlight_same, tuple(p.lesson_colour))
+    themed = not bpy.app.background
+    try:
+        for key, title, hexc, _tip in C.PRESETS:
+            app_colour.set_preset("app", key, p)
+            _check(app_colour.app(p) == hexc, f"{title} picked, the app colour is {app_colour.app(p)}")
+            fill = C.shades(hexc).fill
+            if themed:
+                bad = [f"{a}.{b}" for a, b in app_colour.FIELDS if app_colour.theme_colour(a, b) != fill]
+                _check(not bad, f"{title}: Blender's accent is not {fill} in {', '.join(bad[:3])}")
+            _check(C.same(joint_show.colours()[0], hexc), f"{title}: the joint display is not drawn in it")
+            _check(C.same(highlight.colour(), hexc), f"{title}: the lesson highlight is not drawn in it")
+        app_colour.set_preset("highlight", "violet", p)
+        _check(not p.highlight_same and C.same(highlight.colour(), C.BY_KEY["violet"][1])
+               and app_colour.app(p) == C.BY_KEY["blender"][1], "a highlight colour of its own did not take")
+        p.app_colour = (1.0, 0.0, 1.0)                     # exactly the lesson's button marker
+        bad = [n for n in ("fill", "line", "rider", "icon") if not C.is_safe(getattr(app_colour.shades(p), n))]
+        _check(not bad, f"an own colour like a lesson marker is drawn as one: {bad}")
+        app_colour.back(p)
+        _check(app_colour.is_back(p), f"{app_colour.back_title()} did not put the start colour back")
+    finally:
+        with app_colour.quiet():
+            p.app_colour, p.highlight_same, p.lesson_colour = was
+        app_colour.apply(p, force=True)
+    return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
+
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

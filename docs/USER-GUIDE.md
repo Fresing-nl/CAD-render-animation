@@ -497,7 +497,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
-| **Lessons** | How a lesson shows the button, a folded section and a part; its colour; **Play on** |
+| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)) |
+| **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
 | **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
 | **My usage** | What the app counted about your work ([below](#my-usage)) |
@@ -505,7 +506,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 <img class="panel" src="img/settings_general.png" alt="Fresing Settings, tab General: the tabs along the top, template, rule set, workspace for new projects">
 <img class="panel" src="img/settings_panel.png" alt="Fresing Settings, tab Side panel: sections, How it works, the favourites bar and the questions about unused panels">
-<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, colour, Play on">
+<img class="panel" src="img/settings_colours.png" alt="Fresing Settings, tab Colours: the four colours, your own colour, the highlight colour, Back to Fresing Green">
+<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, Play on, the colour on Colours">
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
 <img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version, the Fresing assets pack box">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
@@ -523,6 +525,36 @@ again and they are kept as before. Where the file is, and how IT can give the sa
 
 **Edit > Preferences > Add-ons > Fresing Render** now only says where the settings are and has a button **Open
 Fresing Settings**. Your settings from before stay as they were.
+
+<a id="colours"></a>
+### Colours: the app colour and the highlight colour
+
+**Fresing > Settings… > Colours.** Two colours, kept for you like every setting:
+
+- **App colour** – the colour of the picked rows in lists, ticked boxes, the blue buttons (**Import STEP…**, **Render
+  image** …), the active tab, Make's icons and the "Continue" buttons on the model. Click one of the four –
+  **Fresing Green** (the start colour), **Blue**, **Violet** or **Blender blue** (plain Blender's own) – or pick **your
+  own colour** with the colour field. The grey line under it says which shades are used: a button is drawn a little
+  darker when white text would not read on your colour, lines and arrows a little lighter.
+- **Highlight colour** – the colour of what the app points at **in the model**: the parts a joint moves when you
+  click it in the list (a lighter shade for parts that ride on another joint) and the lesson highlight. **Highlight
+  in the app colour** is ticked at first; untick it to give the highlight a colour of its own (the same four, or your
+  own). The colour you had picked for lessons before this version is kept as the highlight colour.
+- **Back to Fresing Green** puts both back. When your company's set-up file brings a company colour
+  ([Locations](#locations)), the button says **Back to <company>'s colour** and puts that one back.
+
+Good to know:
+
+- **Blue** stays apart from clash red and warning amber also for people with red-green colour blindness; Fresing Green
+  comes near them then, and the grey line under the colours says so.
+- A colour close to a meaning colour (error red, clash red, warning amber, OK green) gets a red line: the app would
+  still work, but a warning would no longer stand out.
+- A colour that looks like the lessons' own markers (pure magenta, cyan, yellow …) is drawn a few steps off it, so a
+  lesson still finds its buttons; your choice itself stays as you typed it.
+- The colours are yours, not the project's: a project looks the same on a colleague's PC with other colours. Renders,
+  videos, web pages and the key sheet do not use them.
+- The app colour is written into Blender's theme. If you ever start **the plain Blender inside the Fresing Render
+  install folder** (not the Fresing Render shortcut), its buttons show your app colour too.
 
 <a id="function-windows"></a>
 ### Function windows: forms that stay open
@@ -2698,6 +2730,7 @@ longer).
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
 <img class="small" src="img/view_joints.png" alt="The boom of the test crane raised 20° by its joint">
+<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom and its pins tinted whole in the highlight colour, the column in front of it as it is">
 
 <img class="panel" src="img/panel_4_motion.png" alt="4 Motion with two joints">
 
@@ -2709,8 +2742,9 @@ longer).
 - **CAD (0)**, **Min** and **Max** jump to those positions. **Limits** keeps the joint between the two
   values next to it.
 - **Click a joint in the list** to see what it moves: its arrow shows in the view (also when the arrows are
-  switched off) and the parts it moves turn green; parts that also ride on another joint (a stack, a trolley on
-  the boom) are a lighter green. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
+  switched off) and the parts it moves are tinted whole in the [highlight colour](#colours) (Fresing Green at first);
+  parts that also ride on another joint (a stack, a trolley on the boom) in a lighter shade. A part in front of them
+  stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
   what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
   view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
 - **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).

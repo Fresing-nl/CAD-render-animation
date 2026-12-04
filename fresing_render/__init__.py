@@ -63,6 +63,7 @@ def _classes():
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
     from .blender import ops_liquid                 # task 0346: the coolant liquid's bake (Cancel)
     from .blender import keys                       # task 0295: Settings > Keys
+    from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -100,7 +101,7 @@ def _classes():
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
-            + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES)
+            + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES + app_colour.CLASSES)
 
 
 def _all_classes():
@@ -192,6 +193,8 @@ def register():
         print("Fresing Render: workspace for new projects not checked:", exc)
     from .blender import locations
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
+    from .blender import app_colour
+    app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
     from .blender import lock, ui_left, ui_top, workspaces
     from .blender import highlight
@@ -325,6 +328,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import app_colour
+    app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
     settings_store.unregister()              # task 0283: the last change written
     from .blender import locations

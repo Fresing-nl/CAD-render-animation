@@ -100,15 +100,27 @@ def load(p=None) -> bool:
     for note in res.notes:
         print("Fresing Render:", note, f"({res.detail})" if res.detail else "")
     if res.found:
-        for name, kind in spec().items():
-            want = res.values.get(name, kind.default)
+        from . import app_colour
+        with app_colour.quiet():              # task 0477a: the colours put to work once, after all values are in
+            for name, kind in spec().items():
+                want = res.values.get(name, kind.default)
+                try:
+                    if not sf.same(current_one(p, name, kind), want):
+                        setattr(p, name, want)
+                except Exception as exc:  # noqa: BLE001 - one odd value never stops the rest
+                    print(f"Fresing Render: setting {name} not restored:", exc)
             try:
-                if not sf.same(current_one(p, name, kind), want):
-                    setattr(p, name, want)
-            except Exception as exc:  # noqa: BLE001 - one odd value never stops the rest
-                print(f"Fresing Render: setting {name} not restored:", exc)
+                if app_colour.moved(p, res.values, res.version):     # an older file's own lesson colour -> the highlight colour
+                    print("Fresing Render: your lesson colour is now your highlight colour (Settings > Colours)")
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: lesson colour not moved:", exc)
+        try:
+            app_colour.apply(p)
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render: colours not set:", exc)
     _S["loaded"] = True
-    _S["written"] = None if (not res.found or res.notes) else current(p)
+    _S["written"] = None if (not res.found or res.notes or res.version < sf.VERSION) else current(p)   # 0477a: an
+    #                                         older file is written once as this version (after the colour's move)
     save(p)                                   # no file yet / a damaged one: write what is in use now
     if res.found and getattr(p, "key_changes", ""):
         try:                                  # task 0295: the user's own keys, read only now

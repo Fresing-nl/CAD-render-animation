@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets",
+    "settings.assets", "settings.colours",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -1017,6 +1017,11 @@ fn(id="help.windows", headline=True, short="Function windows", title="Function w
    "onto another screen and opens again where it was", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.learn_lessons", guide="function-windows", tour=("lessons",), pccheck=("app.windows",),
    since="0.2.217")
+fn(id="settings.colours", short="Colours", title="Colours: the app colour – Fresing Green, Blue, Violet, Blender blue "
+   "or your own – for the picked rows, ticks, blue buttons and Make's icons, and the highlight colour of what the app "
+   "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.colour_preset", guide="colours",
+   pccheck=("settings.colours",), since="0.2.361")           # task 0477a (tour stop after 0499)
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

@@ -4,7 +4,7 @@ Blender 5.2.3 does not keep an extension's own preferences over a restart while 
 finding), so every Fresing setting of ``blender/prefs.py`` is kept in one small JSON file per user in Blender's
 settings folder, ``<config>/fresing_settings.json``::
 
-    {"format": "fresing-settings", "version": 1, "settings": {"keep_sections": true, "backup_minutes": 10, ...}}
+    {"format": "fresing-settings", "version": 2, "settings": {"keep_sections": true, "backup_minutes": 10, ...}}
 
 * Only values that differ from the app's default are written: a setting the user never changed follows a new
   default of a later version, and the file shows at a glance what this user chose. IT may copy the file to another
@@ -28,7 +28,8 @@ from dataclasses import dataclass, field
 
 FILE_NAME = "fresing_settings.json"
 FORMAT = "fresing-settings"
-VERSION = 1
+VERSION = 2                    # 2 (task 0477a): "lesson_colour" is the highlight colour; a file of version 1 that holds
+#                                its own lesson colour gets "highlight_same" off once (blender/app_colour.moved)
 
 
 @dataclass(frozen=True)
