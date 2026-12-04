@@ -3347,6 +3347,11 @@ def animation_product_video(ctx):
     res = animation.bake(scene, a)
     ctx.metric("build", time.time() - t0, "s")
     _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    scene.fresing.pv_seconds = "20"                         # task 0480a: the 20 s plan fits its two cards (no render)
+    plan = product_video.plan(scene)
+    ends = max(st["start"] + st["duration"] for st in plan["steps"])
+    _check(abs(plan["seconds"] - 20.0) < 1e-6 and ends <= 14.0 + 1e-6, f"The 20 s plan is {ends:.1f} s of steps")
+    scene.fresing.pv_seconds = "60"
     return tour.check_product_video(scene)
 
 

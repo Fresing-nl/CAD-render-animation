@@ -4577,6 +4577,11 @@ the tool list". Pick a type next to **Add T7 as** and press it: the row gets the
 program has a tool comment for T7. Until then T7 is drawn from the program's sizes (or as a Ø6 mm flat end mill)
 and Build warns.
 
+**A tool is in the list but has no part**: the same step also says "T3 has no part in the model" (up to three lines)
+with a button **Which part is T3? Click it**. Press it, click the tool's part in the 3D view (for example the tool
+standing in the carousel; Esc cancels) and T3 is shown by that part, its sizes read from it as a first guess. You no
+longer have to go to 4 Motion for this.
+
 The chips (4 Motion > Milling > Chips) follow each tool's type: a face mill throws flat commas, a drill makes
 spirals; a thread mill and a slot cutter make chips like an end mill.
 
@@ -6443,7 +6448,8 @@ It works for stills and for MP4 videos (not for PNG frames).
 One button makes a first complete film from what your project already has. Open the fold **Product video settings** at the top of
 6 Animation, set the options and press the blue button **Make a product video** under it.
 
-- **Length**: about 30, 60 or 90 seconds, title and end card included. The steps share the time.
+- **Length**: about 20 (a short clip for social media), 30, 60 or 90 seconds, title and end card included. The steps
+  share the time; at 20 s the two cards take 6 s of it, so the line under the button says what was left out, if anything.
 - **Take apart**: **Biggest (automatic)** takes the biggest subassembly (at least 5 parts, not the whole model); or the one selected in 2 Structure; or none.
 - **Motions to show**: how many joints (longest travel first; each goes to its far limit and back, with the camera
   watching the moving part) and then saved poses, followed by a **Back to CAD** step that brings the machine home

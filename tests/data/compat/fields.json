@@ -7576,6 +7576,7 @@
    "default": "60",
    "file": "blender/props.py",
    "items": {
+    "20": 3,
     "30": 0,
     "60": 1,
     "90": 2
@@ -11152,6 +11153,7 @@
   "fr_cog": {
    "files": [
     "blender/lifting.py",
+    "blender/lifting_rig.py",
     "blender/ops_lifting.py"
    ],
    "kind": "derived"
