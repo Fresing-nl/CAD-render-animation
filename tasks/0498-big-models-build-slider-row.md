@@ -1,6 +1,6 @@
 # 0498 – Big models T6: Build, the lead slider and a Structure row click touch only the parts they affect (0468 T6)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0498-big-models-build-slider-row`
+**Who:** worker · **Status:** running · **Branch:** `claude/amazing-thompson-1rcbq5`
 **Started by:** lead, 4 Dec 2026 15:4x (0468's T6; Big models lane after T2 0488) · **Model:** Opus · effort Medium
 **Area:** `blender/animation.py` (`clear_keys` ~1106 and Build's save / restore of visibility, `_shared_visibility`
 ~302), `blender/lead_motions.py` (`apply` ~142, `follow` ~207, `_moved` ~288, `status` ~296), `blender/tree.py`
