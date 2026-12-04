@@ -1,0 +1,31 @@
+{
+ "beam.step": {
+  "read_s": 1.67,
+  "find_s": 0.0011,
+  "mass_cog_s": 0.0029,
+  "picture_s": 0.21,
+  "parts": 4,
+  "triangles": 652,
+  "mass_kg": 4464.5
+ }
+}{
+ "hframe.step": {
+  "read_s": 1.65,
+  "find_s": 0.0015,
+  "mass_cog_s": 0.0154,
+  "picture_s": 0.19,
+  "parts": 8,
+  "triangles": 6756,
+  "mass_kg": 4241.0
+ }
+}{
+ "yoke.step": {
+  "read_s": 1.89,
+  "find_s": 0.0015,
+  "mass_cog_s": 0.0046,
+  "picture_s": 0.24,
+  "parts": 5,
+  "triangles": 792,
+  "mass_kg": 1921.1
+ }
+}

@@ -1241,6 +1241,34 @@ def looks_materials(ctx):
     return f"{len(materials_lib.MATERIALS)} materials; render {info['seconds']} s on the {info['device']}"
 
 
+@line("looks.plain_steel", "Plain steel: bare plate, one look per weldment, no second group", "0.2.357",
+      what="Plain steel (S355J2) comes in as bare rolled plate, a machined face keeps its milled marks, one weldment's "
+           "steel parts share one group, and a part without a CAD colour gets its own group name")
+def looks_plain_steel(ctx):
+    from ..blender import build
+    from ..core import materials_lib
+
+    def groups_of(scene):
+        return {ob.get(build.PROP_NAME, ""): ob.get(build.PROP_GROUP, "") for ob in build.iter_parts(scene)}
+
+    scene = ctx.fresh(PAINTED)                 # task 0340's test file: S355J2, bare and painted
+    s = scene.fresing
+    bare = s.groups.get("S355J2")              # BRACKET BARE's bare copy (its other copy is painted in the assembly)
+    _check(bare is not None and bare.material == "steel_plate",
+           f"bare S355J2 shows '{bare.material if bare else 'nothing'}', not {materials_lib.get('steel_plate')['label']}")
+    machined = s.groups.get("Machined steel parts")
+    _check(machined is not None and machined.material == "steel_machined",
+           "the bare bore of BRACKET MACHINED has no 'Machined steel parts' look")
+    scene = ctx.fresh(WELDMENT)                # the invented weldment: plates, tubes, a post, a gusset in one colour
+    by = groups_of(scene)
+    steel = {by[n] for n in ("FIN", "GUSSET", "POST", "MAIN TUBE", "BRANCH")}
+    _check(len(steel) == 1, f"one weldment's steel parts are in {len(steel)} groups: {', '.join(sorted(steel))}")
+    scene = ctx.fresh(CRANE_B)                 # revision B: the boom's lamp has no CAD colour
+    lamp = groups_of(scene).get("BOOM.LAMP", "")
+    _check(not lamp.startswith("Welded frames"), f"the lamp without a CAD colour is in '{lamp}'")
+    return f"bare steel: {bare.name}; weldment: {steel.pop()}; lamp: {lamp}"
+
+
 @line("looks.picker", "Material picker: pictures, this project's list, an own material", "0.2.241",
       what="The built-in materials' pictures are there; a group's look saved as an own material (in the check's own "
            "folder, not in your library) gets its picture from a background Blender, another group uses it, it goes "

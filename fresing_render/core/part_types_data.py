@@ -131,7 +131,9 @@ GROUPS: dict[str, tuple[str, str, str]] = {
     "Chrome parts": ("chrome", "", ""),
     "Galvanized parts": ("galvanized", "", ""),
     "Zinc plated parts": ("zinc_plated", "", ""),
-    "Steel parts": ("steel_machined", "", "paint_satin"),
+    "Steel parts": ("steel_plate", "", "paint_satin"),           # task 0287: plain steel is bare plate
+    # task 0287: plain steel on a part the app can tell is machined (a shaft, pin, spacer, a block)
+    "Machined steel parts": ("steel_machined", "", ""),
     "Cast iron parts": ("cast_iron", "", "paint_satin"),
     "POM parts": ("pom_white", "", "plastic_matte"),
     "PE parts": ("pom_white", "", "plastic_matte"),
@@ -146,6 +148,15 @@ GROUPS: dict[str, tuple[str, str, str]] = {
     "Felt parts": ("felt", "", ""),
     "Wood parts": ("wood", "", ""),
 }
+
+
+#: task 0287: plain steel on a part that is plainly machined (``part_types.machined``) keeps the milled look
+MACHINED_STEEL = "Machined steel parts"
+#: task 0287 (hunt 0328 row 20): the parent assembly names of a weldment (a regex on the upper-case name), and the
+#: part types besides the generic shapes that are its pieces there: a tube, a gusset
+WELDMENT_NAMES = (r"WELDMENT|WELDED|WELDING ASSY|LASCONSTRUCTIE|LASSAMENSTELLING|LASDEEL|LASWERK|GELASTE?(?![A-Z])|"
+                  r"SCHWEISSKONSTRUKTION|SCHWEISSTEIL|SCHWEISSBAUGRUPPE|SCHWEISSGRUPPE|SCHWEISSBAUTEIL")
+WELDMENT_PIECES = {"pipe", "profile_connector"}
 
 
 def T(id, group, level, words="", codes=(), roles=None, absorb="shape"):

@@ -323,7 +323,9 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     L.path_anim = a.name
     L.path_result = ""
     secs = sum(s.seconds for s in pr.steps)
-    L.message = (f"Lift path: {len(pr.steps)} steps ({len(a.blocks)} joint moves), {secs:.0f} s, in the animation "
+    from .lifting_plan import PIECE
+    n = len({PIECE.sub("", st.label) for st in pr.steps})      # a long luff / telescope in pieces is ONE step (0483 B7 row 6)
+    L.message = (f"Lift path: {n} step{'s' if n != 1 else ''} ({len(a.blocks)} joint moves), {secs:.0f} s, in the animation "
                  f"'{a.name}' (6 Animation). "
                  + " ".join(pr.notes)).strip()
     return pr
