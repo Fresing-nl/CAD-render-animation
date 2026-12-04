@@ -793,7 +793,7 @@ def lifting_hang(ctx):
     return msg
 
 
-@line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.344",
+@line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.342",
       what="The pump skid of test_loads.step on the AT-40 with 4 m legs (task 0490, 0483 B7 row 1): Above the load "
            "puts the hook high enough for the slings, Hang on the hook leaves the skid the clearance above the floor "
            "(it hung 0.3 m in the ground before); a hook too low is refused in words; lowered into the floor it is a "

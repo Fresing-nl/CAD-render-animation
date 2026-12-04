@@ -750,7 +750,7 @@ fn(id="lifting.cog", short="CoG marker", title="Centre of gravity marker (comput
    pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
 fn(id="lifting.hook", short="Hook to here", title="Hook to here and the crane use at the hook", family="lifting",
    panel="FRESING_PT_lifting_hook", button="fresing.lifting_hook_here", guide="lifting-hook",
-   tour=("lifting_hook",), pccheck=("lifting.hook", "lifting.ground"), since="0.2.156", changed="0.2.344",
+   tour=("lifting_hook",), pccheck=("lifting.hook", "lifting.ground"), since="0.2.156", changed="0.2.342",
    workspaces=_LIFT)
 
 fn(id="lifting.rig", short="Lift points", title="Rigging: lift points, sling set, shackles, spreader", family="lifting",
@@ -759,7 +759,7 @@ fn(id="lifting.rig", short="Lift points", title="Rigging: lift points, sling set
 fn(id="lifting.hang", short="Hang on the hook", title="Hang the load on the hook: tilt, leg angles and forces, C2–C4",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_hang", guide="lifting-hang",
    tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground"), since="0.2.192",
-   changed="0.2.344", workspaces=_LIFT)
+   changed="0.2.342", workspaces=_LIFT)
 fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
@@ -767,7 +767,7 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="0.2.344", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.342", workspaces=_LIFT)
 fn(id="lifting.data_box", short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
