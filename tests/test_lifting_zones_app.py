@@ -147,7 +147,7 @@ def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):
     path = LZ.plan_sheet(sc, str(tmp_path / "plan.html"))
     page = open(path, encoding="utf-8").read()
     assert "Plan view" in page and "Range diagram" in page and "Clearance" in page and "Exclusion zone" in page
-    assert "1926.1408" in page and "SAMPLE" in page
+    assert "set for this plan" in page and "SAMPLE" in page          # a wall: no power-line words (0500)
     for svg in page.split("<svg")[1:]:
         xml.dom.minidom.parseString("<svg" + svg.split("</svg>")[0] + "</svg>")
     for w in core.FORBIDDEN_WORDS:

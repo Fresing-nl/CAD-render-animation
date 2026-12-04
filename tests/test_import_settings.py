@@ -75,14 +75,14 @@ def root_of(sc):
 def test_every_case_comes_in_as_the_cad_program_shows_it():
     sc = imported()
     assert group(sc, "BRACKET BARE") == "S355J2"                         # bare: the material
-    assert material_of(sc, "S355J2")[0] == "steel_machined"
+    assert material_of(sc, "S355J2")[0] == "steel_plate"                  # task 0287: bare plate, no tool marks
     assert group(sc, "BRACKET PAINTED") == "Colour #DD7100"              # every face painted: a painted part
     assert face_groups(sc, "BRACKET PAINTED") == ["Colour #DD7100"]
     assert group(sc, "BRACKET HALF") == "S355J2"                         # its flat faces painted, the rest bare
     assert face_groups(sc, "BRACKET HALF") == ["Colour #DD7100"]
     assert group(sc, "BRACKET WHOLE") == "Colour #DD7100"                # painted as a whole part (the old bug)
     assert group(sc, "BRACKET MACHINED") == "Colour #DD7100"
-    assert face_groups(sc, "BRACKET MACHINED") == ["S355J2"]             # its bore bare on the painted part
+    assert face_groups(sc, "BRACKET MACHINED") == ["Machined steel parts"]   # its bore bare (machined: task 0287)
     assert group(sc, "BRACKET BARE", 1) == "Colour #2E5B8A"              # painted in the assembly
     assert group(sc, "COVER GREY") == "Colour #CBD0CC"                   # a grey paint stays paint
     assert material_of(sc, "Colour #DD7100") == ("paint_satin", ORANGE)
@@ -186,8 +186,9 @@ def test_the_window_shows_the_cast_iron_look(tmp_path):
 
 def test_cad_material_only():
     sc = imported(choices={"finish": "MATERIAL", "paint_look": "paint_satin", "welds": True, "rows": {}})
-    for name in ("BRACKET BARE", "BRACKET PAINTED", "BRACKET HALF", "BRACKET WHOLE", "BRACKET MACHINED"):
+    for name in ("BRACKET BARE", "BRACKET PAINTED", "BRACKET HALF", "BRACKET WHOLE"):
         assert group(sc, name) == "S355J2", name
+    assert group(sc, "BRACKET MACHINED") == "Machined steel parts"       # task 0287: "machined" in its name
     assert group(sc, "BRACKET BARE", 1) == "S355J2"
     assert face_groups(sc, "BRACKET HALF") == ["S355J2"]                 # faces look like the part's material
     assert group(sc, "COVER GREY") == "Steel"
@@ -313,7 +314,7 @@ def test_bare_steel_in_a_part_type_that_paints_its_colour_comes_in_as_steel(tmp_
     path = str(tmp_path / "pipes.step")
     m.write(path, [(tube(), "PIPE 1", m.STEEL, "S355J2", None), (tube(), "PIPE 2", m.ORANGE, "S355J2", None)])
     sc = imported(path)
-    assert group(sc, "PIPE 1") == "S355J2" and material_of(sc, "S355J2")[0] == "steel_machined"
+    assert group(sc, "PIPE 1") == "S355J2" and material_of(sc, "S355J2")[0] == "steel_plate"
     assert group(sc, "PIPE 2") == "Colour #DD7100"
 
 

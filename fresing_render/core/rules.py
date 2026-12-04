@@ -209,7 +209,22 @@ def classify(parts: list[PartFacts], rules: list[Rule], fallback: str = FALLBACK
             counts[ri] += 1
         else:
             unmatched.append(idx)
-    return groups, counts, unmatched
+    return no_colour_apart(groups), counts, unmatched
+
+
+#: task 0287 (hunt 10 row 24): the group of a part without a CAD colour in a part type that paints its parts in their
+#: CAD colour, when the same model has coloured parts of that type – never a second "Welded frames & structures" next
+#: to "Welded frames & structures #F9A800" (and never a name that starts like it)
+NO_COLOUR = "No CAD colour – {}"
+
+
+def no_colour_apart(groups: list[str]) -> list[str]:
+    """``groups`` with each colourless part-type group renamed ``NO_COLOUR`` where the same list also has that group
+    with a CAD colour ("Welded frames & structures" beside "Welded frames & structures #F9A800")."""
+    coloured = {m.group(1) for g in set(groups) if (m := re.fullmatch(r"(.*) #[0-9A-Fa-f]{6}", g))}
+    if not coloured:
+        return groups
+    return [NO_COLOUR.format(g) if g in coloured and part_types.paints_cad_colour(g) else g for g in groups]
 
 
 def _fastener_rules() -> list[Rule]:

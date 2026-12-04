@@ -175,6 +175,15 @@ def _obstacles(clr) -> list:
     return out
 
 
+def _obstacle_names(scene, crane, load) -> list:
+    """The names of the obstacles the clearance looks at (for the words on what the distance stands on)."""
+    from . import lifting_zones as LZ
+    try:
+        return list(LZ.clearance_for(scene, crane, load).obstacles.names)
+    except Exception:  # noqa: BLE001 - no clearance: no obstacles named
+        return []
+
+
 def _nearest(clr, vals) -> dict | None:
     """The nearest obstacle at ``vals``: its distance and the two points of the gap."""
     try:
@@ -228,8 +237,9 @@ def moments(scene, crane) -> tuple:
     for label, e in sorted(ends.values(), key=lambda x: x[1])[:MOST_STEPS]:
         f = min(float(animation.frame_of(a, e)), float(f1))
         out.append((label[:1].upper() + label[1:], f))
-    words = (f"Along '{a.name}', frames {f0:g}–{f1:g}: the pick and the end of each of its {len(out) - 1} "
-             f"step{'s' if len(out) != 2 else ''}.")
+    n = len(out) - 1
+    words = (f"Along '{a.name}', frames {f0:.0f}–{f1:.0f}: the pick (page 1) and the end of each of its {n} "
+             f"step{'s' if n != 1 else ''} (steps 1 to {n}; a long luff or telescope done in pieces counts as one step).")
     return out, at, words
 
 
@@ -256,7 +266,7 @@ def steps(scene, crane=None, load=None) -> tuple:
     ck = LP.checks(scene, crane, load, clearance=False)
     L = lifting.plan(scene)
     out = []
-    for title, frame in mom:
+    for i, (title, frame) in enumerate(mom):
         vals = at(frame)
         d = LZ.view_data(scene, crane, load, values=vals, path=path)
         ro = LR.readout(rig, vals, ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
@@ -268,11 +278,14 @@ def steps(scene, crane=None, load=None) -> tuple:
                      hook=tuple(map(float, hook)), sheave=None if sheave is None else tuple(map(float, sheave)),
                      groups=parts.groups(vals), obstacles=obstacles,
                      nearest=_nearest(clr, vals) if clr is not None else None, required=float(L.clearance_m),
+                     searched=float(clr.need) if clr is not None else None,
+                     kind="pose" if frame is None else ("pick" if i == 0 else "step"),
                      pads=d["patches"], zone=d["zone"], rings=d["rings"],
                      path=[tuple(map(float, p)) for p in (path or [])],
                      readout={"radius": ro.radius, "height": ro.height, "use": ro.use, "status": ro.status,
                               "capacity": ro.capacity, "gross": ro.gross, "boom": ro.boom,
-                              "boom_angle": ro.boom_angle})
+                              "boom_angle": ro.boom_angle, "row": ro.row,
+                              "chart": ro.chart.name if ro.chart is not None else None})
         out.append(st)
     return out, words
 
@@ -327,30 +340,55 @@ def picture(scene, width: int = PICTURE_WIDTH):
 
 
 def rigging_words(load) -> str:
-    """The load's rigging in a few words: its gear (sling set, shackles, spreader) and the legs taut."""
+    """The load's rigging in a few words, named as in the panel (Sling / Shackles / Spreader with their labels) and
+    the legs taut."""
     if load is None:
         return "none"
     import json
+    from . import lifting_rig as RG
+    from . import ui_lifting
     gear = []
-    for attr in ("sling", "shackle", "spreader"):
-        v = str(getattr(load, attr, "") or "")
-        if v:
-            gear.append(os.path.splitext(os.path.basename(v.rstrip("/\\")))[0].split(":")[-1])   # "builtin:SH-2"
+    for attr, title in (("sling", "Sling"), ("shackle", "Shackles"), ("spreader", "Spreader")):
+        path = str(getattr(load, attr, "") or "")
+        if not path:
+            continue
+        g = RG.gear(path)
+        label = ui_lifting.gear_label(g) if g is not None else ""
+        gear.append((label if label.lower().startswith(title.lower()[:5]) else f"{title}: {label}") if g is not None else
+                    f"{title} " + os.path.splitext(os.path.basename(path.rstrip("/\\")))[0].split(":")[-1])
     try:
         got = json.loads(load.rig_result) if load.rig_result else {}
     except ValueError:
         got = {}
     legs = got.get("legs") or []
-    words = ", ".join(gear)
+    words = "; ".join(gear)
     if legs:
         taut = sum(1 for lg in legs if lg.get("taut", True))
-        words += (", " if words else "") + f"{len(legs)} legs ({taut} taut)"
+        words += ("; " if words else "") + f"{len(legs)} legs ({taut} taut)"
     if not words:
         words = "hung on the hook" if load.rig_state == "HUNG" else "not rigged"
     return words
 
 
-def info(scene, crane, load, words: str) -> LS.Info:
+def chart_line(rows, steps, ro, units: str) -> str:
+    """The chart the worst crane-use moment used: its name, the boom there and the chart row (not the pose shown's: a
+    luffing crane has another chart per boom length – 0483 B7 row 6)."""
+    c1 = next((r for r in rows if r.id == "C1" and r.t is not None), None)
+    timed = [st for st in steps if st.frame is not None]
+    st = min(timed, key=lambda x: abs(x.frame - c1.t)) if (c1 is not None and timed) else (steps[0] if steps else None)
+    rd = (st.readout if st is not None else None) or {}
+    name = rd.get("chart") if st is not None else (ro.chart.name if ro.chart is not None else None)
+    if not name:
+        return "none applies"
+    boom, row = rd.get("boom"), rd.get("row")
+    bits = [f"boom {LD.length_text(boom, units)}"] if boom else []
+    if row:
+        bits.append(f"chart row {LD.length_text(row, units)} radius")
+    at = f"frame {st.frame:.0f}" if (st is not None and st.frame is not None) else "the pose shown"
+    return f"{name} – at {'the worst moment, ' if c1 is not None and timed else ''}{at}" + (": " + ", ".join(bits) if bits else "")
+
+
+def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     """The sheet's words about the lift."""
     from .. import __version__ as version
     from . import lifting_path as LP
@@ -370,7 +408,8 @@ def info(scene, crane, load, words: str) -> LS.Info:
     u = units(scene)
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
     rig_words = rigging_words(load)
-    lines = [("Crane", crane.name), ("Chart", ro.chart.name if ro.chart is not None else "none applies"),
+    chart_words = chart_line(rows, steps or [], ro, u)
+    lines = [("Crane", crane.name), ("Chart", chart_words),
              ("Load", f"{load.name}, {core.tonnes(m):.2f} t" + (f" x {float(load.contingency):g} contingency"
                                                               if load is not None and float(load.contingency) != 1.0
                                                               else "") if load else "none"),
@@ -383,8 +422,9 @@ def info(scene, crane, load, words: str) -> LS.Info:
              ("Allowable ground pressure", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
              ("Mat", (f"{LD.length_text(L.mat_size[0], u)} x {LD.length_text(L.mat_size[1], u)}"
                       if min(L.mat_size) > 0 else "none (the pad)"))]
+    names = _obstacle_names(scene, crane, load)
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this plan is a planning aid.",
-             f"Clearance needed by default: {Z.REQUIRED_SOURCE}. A clearance is measured from points 5 cm apart on the "
+             f"Clearance needed: {Z.required_words(L.clearance_m, names)}. A clearance is measured from points 5 cm apart on the "
              "moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
@@ -411,7 +451,7 @@ def write_pdf(scene, path: str | None = None, paper: str | None = None, with_pic
     if crane is None:
         raise ValueError("No crane yet: place one under Equipment.")
     st, words = steps(scene, crane, load)
-    inf = info(scene, crane, load, words)
+    inf = info(scene, crane, load, words, st)
     pic, note = picture(scene) if with_picture else (None, "")
     inf.picture = pic
     inf.picture_note = "" if pic is not None else note
@@ -423,8 +463,19 @@ def write_pdf(scene, path: str | None = None, paper: str | None = None, with_pic
     with open(tmp, "wb") as fh:
         fh.write(data)
     os.replace(tmp, path)
-    return {"path": path, "pages": data.count(b"/Type /Page "), "steps": len(st), "picture": pic is not None,
+    return {"path": path, "pages": data.count(b"/Type /Page "), "steps": len(st), "n_steps": _count(st), "picture": pic is not None,
             "seconds": round(time.perf_counter() - t0, 3), "bytes": len(data)}
+
+
+def _count(st: list) -> int:
+    """The steps of the path (the pick, page 1 of the path, is no step; the pose shown counts as one)."""
+    return sum(1 for s in st if s.kind != "pick")
+
+
+def count_words(got: dict) -> str:
+    """"4 steps and the pick" / "1 step" (the pose shown) – one wording for every message about the files."""
+    n = got["n_steps"]
+    return f"{n} step{'s' if n != 1 else ''}" + (" and the pick" if got["steps"] > n else "")
 
 
 def _safe(s: str) -> str:
@@ -465,7 +516,7 @@ def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dic
                 fh.write(LD.to_dxf(dr, f"{s.title} – {view} view"))
             os.replace(tmp, p)
             files.append(p)
-    return {"folder": folder, "files": files, "steps": len(st), "seconds": round(time.perf_counter() - t0, 3)}
+    return {"folder": folder, "files": files, "steps": len(st), "n_steps": _count(st), "seconds": round(time.perf_counter() - t0, 3)}
 
 
 def summary(scene) -> dict:

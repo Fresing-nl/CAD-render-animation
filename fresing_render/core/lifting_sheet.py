@@ -143,21 +143,39 @@ def _pct(u) -> str:
     return "–" if u is None else f"{u * 100:.0f} %"
 
 
+def clearance_text(m: dict, units: str, long: bool = False) -> str:
+    """A step's clearance: the measured gap and what it is to; when nothing lies within the search, how far it
+    looked (never a bare dash: 0483 B7 row 6)."""
+    if m.get("clearance") is not None:
+        return LD.length_text(m["clearance"], units) + (f" to {m['nearest']}" if long and m.get("nearest") else
+                                                       f" ({m['nearest']})" if m.get("nearest") else "")
+    if m.get("searched"):
+        return "more than " + LD.length_text(m["searched"], units) + (" (nothing nearer)" if long else "")
+    return "not measured"
+
+
+def boom_text(m: dict, units: str) -> str:
+    """"10.8 m, row 12 m": the boom and the chart row (the next longer radius) the step's crane use was read at."""
+    if not m.get("boom"):
+        return "–"
+    return LD.length_text(m["boom"], units) + (f", row {LD.length_text(m['row'], units)}" if m.get("row") else "")
+
+
 def step_rows(steps_measures: list, units: str) -> list:
     rows = []
     for m in steps_measures:
         pads = [p for p in m["pads"] if p.get("pressure_kPa") is not None]
         worst = max(pads, key=lambda p: p["pressure_kPa"]) if pads else None
-        rows.append([m["title"], "–" if m.get("frame") is None else f"{m['frame']:.0f}",
+        rows.append([m["title"], "–" if m.get("frame") is None else f"{m['frame']:.0f}", boom_text(m, units),
                      LD.length_text(m["radius"], units), LD.length_text(m["hook_height"], units),
                      LD.length_text(m["tip_height"], units), LD.length_text(m["tail_swing"], units), _pct(m["use"]),
-                     LD.length_text(m["clearance"], units) + (f" ({m['nearest']})" if m.get("nearest") else ""),
+                     clearance_text(m, units),
                      (f"{LD.SHORT.get(worst['name'], worst['name'])} {worst['pressure_kPa']:.0f} kPa" if worst else "–")])
     return rows
 
 
-STEP_COLS = [("Step", 44.0), ("Frame", 11.0), ("Radius", 18.0), ("Hook", 18.0), ("Tip", 18.0), ("Tail swing", 18.0),
-             ("Crane use", 15.0), ("Clearance", 44.0), ("Ground (worst pad)", 28.0)]
+STEP_COLS = [("Step", 40.0), ("Frame", 11.0), ("Boom, chart row", 26.0), ("Radius", 18.0), ("Hook", 18.0), ("Tip", 18.0), ("Tail swing", 18.0),
+             ("Crane use", 15.0), ("Clearance", 40.0), ("Ground (worst pad)", 26.0)]
 
 
 def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
@@ -225,7 +243,7 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
     ccols = [("Check", 30.0), ("Status", 14.0), ("Use", 12.0), ("Worst value", 26.0), ("Limit", 30.0),
              ("Frame", 12.0), ("In words", full - 124.0)]
     rows = [[r.title, P.COLOUR.get(r.status, r.status), "" if (r.use is None or r.id == "CLR") else _pct(r.use),
-             r.value, r.limit, "" if r.t is None else f"{r.t:.1f}", r.words] for r in info.rows]
+             r.value, r.limit, "" if r.t is None else f"{r.t:.0f}", r.words] for r in info.rows]
     dots = [r.status for r in info.rows]
     if not rows:
         p.text(10.0, y - 4.0, "No checks: place a crane and a load.", fs, colour=GREY)
@@ -262,7 +280,8 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
         if y - need < tb_top:
             p, y = new_page(True)
         y = p.lines(10.0, y, lines, fs - 0.5, colour=GREY) - 0.8
-    # the step pages
+    # the step pages: the pick is page 1 of the path and no step; the steps are counted from 1
+    n_steps = sum(1 for v in views if v[0].kind == "step")
     for i, (st, pv, sv) in enumerate(views):
         p = doc.page(size)
         pages.append(p)
@@ -270,7 +289,13 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
             _sample(p)
         m = pv.measures
         sub = "" if st.frame is None else f"frame {st.frame:.0f}"
-        _head(p, f"Step {i + 1} of {len(views)}: {st.title}", sub)
+        if m.get("boom"):
+            sub += (", " if sub else "") + f"boom {boom_text(m, info.units)}"
+        if st.kind == "step":
+            head = f"Step {sum(1 for v in views[:i + 1] if v[0].kind == 'step')} of {n_steps}: {st.title}"
+        else:
+            head = st.title if st.kind == "pose" else f"Pick: {st.title}" if st.title.lower() != "pick" else "Pick"
+        _head(p, head, sub)
         vy = 10.0 + band + 4.0
         for (dr, bx, bw, cap) in ((pv, 10.0, plan_w, "Plan view (north up)"), (sv, 10.0 + plan_w + 4.0, side_w,
                                                                                 "Side view (in the boom's plane)")):
@@ -284,9 +309,9 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
                 ("Tail swing", LD.length_text(m["tail_swing"], info.units)),
                 ("Crane use", _pct(m["use"]) + (f" ({m['gross_t']:.2f} t of {m['capacity_t']:.2f} t)"
                                                 if m.get("capacity_t") and m.get("gross_t") is not None else "")),
-                ("Clearance", LD.length_text(m["clearance"], info.units)
-                 + (f" to {m['nearest']}" if m.get("nearest") else "")
-                 + (f", {LD.length_text(m['required'], info.units)} needed" if m.get("required") else ""))]
+                ("Clearance", clearance_text(m, info.units, long=True)
+                 + (f", {LD.length_text(m['required'], info.units)} needed" if m.get("required") else "")),
+                ("Boom, chart row", boom_text(m, info.units))]
         if m.get("spread_long") is not None:
             nums.append(("Outrigger spread", f"{LD.length_text(m['spread_long'], info.units)} x "
                                              f"{LD.length_text(m['spread_trans'], info.units)}"))
