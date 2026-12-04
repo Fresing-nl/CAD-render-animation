@@ -3564,6 +3564,9 @@ crosses over a wrap of the layer below it rides up over it (a whole cable diamet
 the valley. On a spiral-groove drum the layers cross twice a turn, so the outer layers show a gentle ripple; on a
 **Lebus** drum each layer lies half a groove over the one below, steps over one wrap in each crossover zone and
 changes layer at the flange as a Lebus drum does – the crossovers build up into the low humps a full Lebus drum shows.
+Every layer keeps a whole cable diameter from the layer below also where it crosses at a slant (the
+outer layers no longer sink in there), a crossover eases in and out without a kink, and on a carousel the climb to
+the next layer stays clear of the turn below it.
 Where the rope leaves the drum, and where it runs onto a sheave at a fleet angle, it eases out of the groove over half
 the drum's or sheave's radius instead of bending there at once.
 
@@ -3580,7 +3583,8 @@ The line under the list says how much is on it now, on which layer the cable lea
   last – or **Lebus** – parallel grooves where each wrap steps half a groove sideways twice per turn (the
   crossovers; how much of a turn one crossover takes is **Crossover** in **More**, usually 30° to 40°).
 - **Groove pitch** (drum): from one wrap to the next along the drum, in mm. 0 = the cable's diameter × 1.06, a
-  usual spiral groove.
+  usual spiral groove. A pitch smaller than the cable, or wider than the drum between its flanges, is refused with a
+  line that says why.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
 - In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel),
