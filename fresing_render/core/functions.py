@@ -1081,7 +1081,7 @@ fn(id="help.save_in_use", short="Colleague's file", title="Save never writes ove
    since="0.2.299")
 fn(id="help.open_read_only", short="Read-only", title="Open read-only: a project a colleague has open is looked at, "
    "never saved over (\"Read-only – open by jan on PC-7\"); Save As… makes your own copy", family="help",
-   panel="FRESING_PT_import", button="fresing.open_read_only", guide="open-read-only",
+   panel="FRESING_PT_left_quick", button="fresing.open_read_only", guide="open-read-only",
    pccheck=("project.read_only",), since="0.2.363")
 fn(id="help.tools", short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
