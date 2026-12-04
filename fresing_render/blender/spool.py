@@ -233,6 +233,27 @@ def rides(sp) -> bool:
     return bool(sp.get(RIDE, 0))
 
 
+def first_layer(sp, d: float, clamp: bool = True) -> tuple[float, float]:
+    """(r1, r_max) of a drum for the cable diameter ``d`` (task 0492): the rope's middle lies half a diameter over the
+    barrel, the largest radius is the flanges' edge less half a diameter – both follow a new diameter. A radius typed
+    and not taken in yet, or an old project (no barrel stored), is used as it is."""
+    r1, r_max, barrel = float(sp.r1), float(sp.r_max), float(sp.barrel)
+    if barrel > 0.0 and abs(r1 - float(sp.r1_was)) < 1e-7:
+        d0 = 2.0 * (r1 - barrel)
+        new = max(barrel + 0.5 * d, 0.5 * d)
+        far = r_max + 0.5 * d0 - 0.5 * d
+        return new, (max(far, new) if clamp else far)    # (too thick: drawn as it is; status says so)
+    return r1, r_max
+
+
+def too_thick(sp, d: float) -> bool:
+    """A drum whose barrel and flanges leave no room for the cable's diameter (first layer past the largest radius)."""
+    if sp.kind != "DRUM" or float(sp.barrel) <= 0.0 or abs(float(sp.r1) - float(sp.r1_was)) >= 1e-7:
+        return False
+    d0 = 2.0 * (float(sp.r1) - float(sp.barrel))
+    return float(sp.r_max) + 0.5 * d0 - 0.5 * d < float(sp.barrel) + 0.5 * d - 1e-9
+
+
 def core_spool(scene, sp, hand: int | None = None) -> S.Spool:
     """The core's description of this spool (its arrow's coordinates, metres)."""
     d = diameter(scene, sp)
@@ -243,8 +264,9 @@ def core_spool(scene, sp, hand: int | None = None) -> S.Spool:
         return S.Spool(kind="CAROUSEL", d=d, r_in=float(sp.r_in) - 0.5 * d, r_out=float(sp.r_out) + 0.5 * d,
                        a_bot=float(sp.a_bot),
                        a_top=float(sp.a_top), start=start, hand=h)
-    return S.Spool(kind="DRUM", d=d, r1=float(sp.r1), a_lo=float(sp.a_lo), a_hi=float(sp.a_hi),
-                   pitch=pitch_of(scene, sp), start=start, hand=h, r_max=float(sp.r_max), groove=sp.groove,
+    r1, r_max = first_layer(sp, d)
+    return S.Spool(kind="DRUM", d=d, r1=r1, a_lo=float(sp.a_lo), a_hi=float(sp.a_hi),
+                   pitch=pitch_of(scene, sp), start=start, hand=h, r_max=r_max, groove=sp.groove,
                    crossover=float(sp.crossover), ride=rides(sp))
 
 
@@ -649,11 +671,32 @@ def _read(scene, sp, item, j, memo: dict, hit=None) -> dict:
             hi = min(hi, float(above.min()))
             flange = min(flange, float(rho[big][a > a_L].max()))
     if not (np.isfinite(lo) and np.isfinite(hi)):
+        if float(sp.barrel) > 0.0 and _flanges_over(scene, turning, coil, inv, memo, float(sp.barrel) + 0.005, a_L):
+            raise SpoolError(f"The cable is too thick for this drum: its diameter ({d * 1000:.0f} mm) leaves no room "
+                             "between the barrel and the flanges' edge – set a smaller Diameter in 4 Motion > Cables "
+                             "and paths")
         raise SpoolError(f"No flanges found on both sides of where the cable leaves '{sp.part.name}': is it the "
                          "drum's barrel, and does its joint turn the flanges too?")
     out.update(r1=float(seat), a_lo=lo, a_hi=hi, r_max=float(flange) - 0.5 * d if np.isfinite(flange) else
                float(seat) + 20.0 * d)
     return out
+
+
+def _flanges_over(scene, turning, coil, inv, memo, radius: float, a_L: float) -> bool:
+    """Are there turning parts above and below ``a_L`` that reach beyond ``radius`` (flanges for a thin cable)?"""
+    below = above = False
+    for o in turning:
+        if o == coil:
+            continue
+        vv, _t = _mesh_in(o, inv, memo)
+        if not len(vv):
+            continue
+        big = np.hypot(vv[:, 0], vv[:, 1]) > radius
+        if big.any():
+            a = vv[big, 2]
+            below = below or bool((a < a_L).any())
+            above = above or bool((a > a_L).any())
+    return below and above
 
 
 def wants_flip(scene, item, line) -> bool:
@@ -1801,6 +1844,9 @@ def _setup(scene, sp, read: bool = False) -> list[str]:
                     if key in geo:
                         setattr(sp, key, float(geo[key]))
                 sp.hand = int(geo["hand"])
+                if sp.kind == "DRUM":
+                    sp.barrel = float(geo["r1"]) - 0.5 * diameter(scene, sp)
+                    sp.r1_was = float(sp.r1)
                 if geo["coil"] is not None and not _alive(scene, sp.coil):
                     sp.coil = geo["coil"]
                     sp.coil_uid = geo["coil"].get(build.PROP_UID, "")
@@ -1839,6 +1885,38 @@ def _setup(scene, sp, read: bool = False) -> list[str]:
     return notes
 
 
+def _setup_noting_build(scene, sp, read: bool = False) -> list[str]:
+    """``_setup``; when it takes a built animation off (the joint tables changed), the message line says so (0492)."""
+    was = bool(scene.fresing.anim_baked)
+    try:
+        return _setup(scene, sp, read=read)
+    except ValueError as exc:                           # the core's refusal: the numbers no longer fit the drum
+        if "largest radius" in str(exc) or "narrower" in str(exc):
+            raise SpoolError("The cable is too thick for this drum: set a smaller Diameter (4 Motion > Cables and "
+                             "paths)") from exc
+        raise SpoolError(str(exc)) from exc
+    finally:
+        if was and not scene.fresing.anim_baked:
+            scene.fresing.last_message = "The Build was taken off: Build again"
+
+
+def _keep_first_layer(scene, sp) -> None:
+    """The first layer's radius follows the cable's diameter (task 0492): the barrel's surface is what is stored, the
+    rope's middle is half a diameter over it. A typed radius sets the barrel from it (an old project's r1 is converted
+    this way once); no radius goes below half the diameter."""
+    if sp.kind != "DRUM":
+        return
+    d = diameter(scene, sp)
+    with flex._quiet(sp):
+        if abs(float(sp.r1) - float(sp.r1_was)) > 1e-7 or float(sp.barrel) <= 0.0:
+            if float(sp.r1) < 0.5 * d:                  # a plain refusal: the cable cannot sit lower than the axis
+                sp.r1 = 0.5 * d
+            sp.barrel = max(float(sp.r1) - 0.5 * d, 0.0)
+        else:
+            sp.r1, sp.r_max = first_layer(sp, d, clamp=False)
+        sp.r1_was = float(sp.r1)
+
+
 def changed(scene, sp) -> None:
     """A setting changed (props.py calls this): tables, drawing, the cable's start."""
     if _STATE["busy"] or index_of(scene, sp) < 0:
@@ -1848,6 +1926,7 @@ def changed(scene, sp) -> None:
         if sp.get("wound_was", sp.wound) != sp.wound:
             sp.wound_user = True
         sp["wound_was"] = sp.wound
+    _keep_first_layer(scene, sp)
     if not sp.enabled:
         _STATE["busy"] += 1
         try:
@@ -1862,7 +1941,7 @@ def changed(scene, sp) -> None:
         return
     it = _cable(scene, sp)
     try:
-        _setup(scene, sp, read=it is not None and it.a_kind != "SPOOL")
+        _setup_noting_build(scene, sp, read=it is not None and it.a_kind != "SPOOL")
     except (SpoolError, RuntimeError) as exc:
         sp = _spool(scene, i)
         with flex._quiet(sp):
@@ -1982,6 +2061,12 @@ def flange_name(sp, at_lo: bool) -> str:
     return "at the flange the first layer starts from" if at_lo == starts_lo else "at the other flange"
 
 
+def _fleet_over(sp, lo: float, hi: float) -> bool:
+    """The fleet angle is past the warning (0 = no warning; rounding noise never counts, task 0492)."""
+    limit = float(sp.fleet_limit)
+    return limit > 1e-6 and max(lo, hi) > limit + 1e-6
+
+
 def fleet_text(sp, lo: float, hi: float) -> str:
     return f"fleet angle {math.degrees(max(lo, hi)):.1f}° {flange_name(sp, lo >= hi)}"
 
@@ -2004,11 +2089,13 @@ def status(scene, sp, write: bool = True) -> tuple[str, str]:
     _phi, _a, _r, layer = S.at(path, np.array([min(max(on, 0.0), float(path.total))]))
     lo, hi = fleet(scene, sp)
     problem = ""
-    if st == "empty":
+    if too_thick(sp, diameter(scene, sp)):
+        problem = "the cable is too thick for this drum: its first layer would lie past the flanges – set a smaller Diameter"
+    elif st == "empty":
         problem = f"runs empty: {_metres(-on)} m more is paid out than it held"
     elif st == "full":
         problem = f"overfills: {_metres(on - float(path.total))} m more than it holds ({_metres(path.total)} m)"
-    elif sp.kind == "DRUM" and max(lo, hi) > float(sp.fleet_limit) + 1e-9:
+    elif sp.kind == "DRUM" and _fleet_over(sp, lo, hi):
         problem = (f"{fleet_text(sp, lo, hi)} (more than "
                    f"{math.degrees(sp.fleet_limit):.1f}°): the cable may not spool well – add a level wind, or move "
                    "the sheave further away")
@@ -2040,7 +2127,8 @@ def after_draw(scene, item) -> None:
             # its numbers changed outside the spool's own settings (the cable's diameter, task 0174): the tables,
             # the rope and every layer again (paths draws the cable again once more from there)
             try:
-                _setup(scene, sp)
+                _keep_first_layer(scene, sp)
+                _setup_noting_build(scene, sp)
             except (SpoolError, RuntimeError) as exc:
                 with flex._quiet(sp):
                     sp.problem = str(exc)
@@ -2086,7 +2174,7 @@ def bake(scene, anim) -> list[str]:
             elif (on > float(path.total) + 1e-6).any():
                 out.append(f"Drum or carousel '{label(sp)}' overfills in this animation")
             lo, hi = fleet(scene, sp)
-            if sp.kind == "DRUM" and max(lo, hi) > float(sp.fleet_limit) + 1e-9:
+            if sp.kind == "DRUM" and _fleet_over(sp, lo, hi):
                 out.append(f"Drum '{label(sp)}': {fleet_text(sp, lo, hi)} (more than "
                            f"{math.degrees(sp.fleet_limit):.1f}°)")
         except Exception as exc:                    # a Build never fails over a spool

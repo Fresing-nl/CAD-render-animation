@@ -78,6 +78,9 @@ You change no shared file.
 
 ## Report (filled in by the chat that did the task)
 
+**Owner's picks (4 Dec 2026 16:44, all ★):** `0477 pick: presets green+blue+violet+blender · highlight same · where tab · lesson colour fold · company colour yes · Make icons follow` → build task **0477a** (with the joint display's stripes fixed – the owner's screenshot of this study's view picture, 16:38).
+
+
 **Chat / date:** Claude Code on the web, 3 Dec 2026. Branch `ccr-da2146a4-13tbso` (every push `[skip ci]`, nothing of
 `fresing_render/` changed – the prototype loads into the installed app from `tasks/0477/`). Pick page
 `tasks/0477_page/` (28 pictures in `img/`). Subagents: none. GitHub runs: none.
