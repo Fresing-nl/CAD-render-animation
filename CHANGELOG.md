@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.353 – 4 Dec 2026 – A let-go sea cable lies down in a smooth bight (task 0491)
+
+- **A cable into the sea lies down on the seabed in a smooth curve, not a fold.** Where the cable hangs from a wheel
+  beside the lay line, it now comes onto the seabed in a gentle arc of its smallest bend radius (10 × its Ø when none
+  is set) instead of meeting the line at a corner (up to 90° before).
+- **After a sheave is let go and settles** ("A cable on a moving part"): the cable round it lies down along the seabed
+  as the sheave comes down onto it – no hook, no sharp corner at the sheave, and the cable that piled up there now lies
+  in one smooth bight next to it, never tighter than the cable may bend.
+- Try it: Learn… → "A cable on a moving part" → play to the end.
+
 ## 0.2.352 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
 
 - **"Pick in the view…" under Barrel and Rod.** Click the part you mean in the 3D view and you get that part, not its
