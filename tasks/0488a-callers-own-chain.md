@@ -1,6 +1,6 @@
 # 0488a – Big models: the other joint callers pose only their own chain; the part tree kept through a joint
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0488a-callers-own-chain`
+**Who:** worker · **Status:** running · **Branch:** `task/0488a-callers-own-chain`
 **Started by:** lead, 4 Dec 2026 15:4x (0488's report: "callers follow-up" row, row 7; 0482's open point) ·
 **Model:** Opus · effort Medium
 **Area:** the `cad_pose` callers – `blender/cylinders.py`, `ops_cylinders.py`, `linkages.py`, `ops_linkages.py`,

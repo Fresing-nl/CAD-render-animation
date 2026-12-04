@@ -135,3 +135,27 @@ def test_outlines_and_the_pose_shown(lift):
     st, words = PL.steps(sc)
     assert [s.title for s in st] == ["The pose shown"] and "out of date" in words
     a.blocks[0].duration -= 0.5
+
+
+def test_the_sheet_words_0500(lift):
+    """0483 B7 row 6: the title as Unicode, the boom + chart row per step, one step count, whole frames, a clearance
+    that is a number or says how far it looked – never a bare dash."""
+    import re
+    BL, LP, PL, LZ = _mods()
+    sc, c, ld, wall, d = lift
+    st, words = PL.steps(sc)
+    n_steps = sum(1 for s in st if s.kind == "step")
+    assert st[0].kind == "pick" and n_steps == len(st) - 1
+    assert f"{n_steps} step" in words and "frames" in words and ".0" not in words
+    for s in st:
+        assert s.readout["boom"] and s.readout["row"] and s.readout["chart"], s.readout
+        assert s.searched and s.searched > 0
+    got = PL.write_pdf(sc, os.path.join(d, "plan0500.pdf"))
+    data = open(got["path"], "rb").read()
+    m = re.search(rb"/Title <([0-9A-F]+)>", data)
+    assert m and bytes.fromhex(m.group(1).decode()).decode("utf-16-be").lstrip("﻿") == "Lift plan – Pump skid"
+    text = _pdf_text(data).replace("\\(", "(").replace("\\)", ")")
+    assert f"of {n_steps}:" in text and f"of {len(st)}:" not in text
+    assert "Boom, chart row" in text and "Œ" not in text
+    assert not re.search(r"Frame \d+\.\d", text)
+    assert "set for this plan" in text and "from power lines up to 50 kV" not in text.split("Clearance needed:")[-1][:200]

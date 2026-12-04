@@ -39,6 +39,12 @@ MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", 
 THIS = os.path.abspath(__file__)
 RESULTS = []
 STOP_WITHIN = 3.0           # seconds from the last event to the end of Blender's render job (the brief: 3 s)
+# Task 0487: Cycles stops at the end of the sample it is working on. At Final on a CPU runner ONE sample takes ~3 s
+# (measured: 2.8-3.4 s on the 4-core web machine; the control's 3.3-3.9 s on GitHub were that sample), on the owner's
+# RTX 3090 milliseconds. So a stop is also right when the Esc / ✕ came in before the next sample began (no new sample
+# after it) and Blender ended the job within END_AFTER_SAMPLE of the sample in progress: what a user sees as "it
+# stopped". The time a sample takes on this runner is in the check's line.
+END_AFTER_SAMPLE = 1.0      # measured 0.13-0.18 s from the sample's end to "Cancelled"
 
 
 def log(*a):
@@ -96,13 +102,14 @@ def start_render(kind, quality="final"):
         return bpy.ops.fresing.render("INVOKE_DEFAULT")
 
 
-TEST_STATS = {"line": ""}
+TEST_STATS = {"line": "", "log": []}
 
 
 def _test_stats(*args):
     text = next((a for a in args if isinstance(a, str)), "")
     if text:
         TEST_STATS["line"] = text
+        TEST_STATS["log"].append((time.time(), text))
 
 
 def sampling():
@@ -114,6 +121,7 @@ def sampling():
 def stats_watch():
     """The test's own look at Blender's render stats (for the control and the app alike)."""
     TEST_STATS["line"] = ""
+    TEST_STATS["log"] = []
     if _test_stats not in bpy.app.handlers.render_stats:
         bpy.app.handlers.render_stats.append(_test_stats)
 
@@ -294,6 +302,7 @@ def child():
             if bpy.app.is_job_running("RENDER") and dt < 10:
                 return 0.05
             c["stopped_after"] = round(dt, 2) if not bpy.app.is_job_running("RENDER") else None
+            c["stats"] = [(round(t - S["sent"], 3), line[-90:]) for t, line in TEST_STATS["log"]][-30:]
             S["i"] = 6
             S["t"] = time.time()
             return 0.2
@@ -389,6 +398,35 @@ def run_child():
     return got
 
 
+def _sample_no(line):
+    """The n of "Sample n/m" in a render-stats line (None: no sample count in it)."""
+    i = line.find("Sample ")
+    if i < 0:
+        return None
+    try:
+        return int(line[i + 7:].split("/")[0])
+    except ValueError:
+        return None
+
+
+def stop_split(stats, dt):
+    """Task 0487: what a stop's time holds – the event's arrival (no new sample began after it) and Blender's own end
+    of the job after the sample in progress. ``stats``: (seconds after the last event, render-stats line)."""
+    before = [(t, _sample_no(line)) for t, line in stats if t <= 0 and (_sample_no(line) or 0) > 0]
+    after = [(t, _sample_no(line)) for t, line in stats if t > 0 and (_sample_no(line) or 0) > 0]
+    steps = [b[0] - a[0] for a, b in zip(before, before[1:])]
+    one = max(steps) if steps else (after[0][0] - before[-1][0] if before and after else None)
+    end = after[0][0] if after else 0.0                    # the sample in progress ended here (none: it was between)
+    arrived = len(after) <= 1                              # no further sample began after the event
+    blender = None if dt is None else round(dt - end, 2)
+    at_end = bool(arrived and blender is not None and blender <= END_AFTER_SAMPLE)
+    words = (f"one sample took {one:.2f} s here" if one else "sample time unknown") + \
+        (f"; the sample in progress ended {end:.2f} s after the event, Blender stopped {blender} s after that"
+         if after else "") + ("" if arrived else f"; {len(after)} samples began after the event (it came late)")
+    return {"one_sample": one, "sample_end": end, "blender": blender, "arrived": arrived, "at_sample_end": at_end,
+            "words": words}
+
+
 def judge_child(got):
     check("the child ran without an error", "error" not in got and got.get("cases"), got.get("error", "")[-400:])
     cases = got.get("cases", {})
@@ -399,8 +437,10 @@ def judge_child(got):
                       ("view_esc", "a real Esc stops Render this view")):
         c = cases.get(key, {})
         dt = c.get("stopped_after")
-        check(what + f" within {STOP_WITHIN:.0f} s", c.get("sampling") and dt is not None and dt <= STOP_WITHIN,
-              f"after {dt} s; sampling {c.get('sampling')}; ✕ at {c.get('x_at')}")
+        split = stop_split(c.get("stats", []), dt)
+        ok = c.get("sampling") and dt is not None and (dt <= STOP_WITHIN or split["at_sample_end"])
+        check(what + f" within {STOP_WITHIN:.0f} s, or at the end of the sample it was working on", ok,
+              f"after {dt} s; sampling {c.get('sampling')}; ✕ at {c.get('x_at')}; {split['words']}")
         if key.startswith("blender"):
             continue
         check(f"{key}: no Fresing modal operator on any window while it rendered", c.get("sampling")

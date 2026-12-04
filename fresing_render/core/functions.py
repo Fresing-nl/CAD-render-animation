@@ -425,8 +425,8 @@ fn(id="structure.visibility", title="Visibility sets", family="import", panel="F
 
 # ----- 3 Looks -----
 fn(id="looks.materials", short="Materials", title="Material groups and their materials", family="looks", panel="FRESING_PT_looks",
-   button="fresing.materials", guide="looks", tour=("materials",), pccheck=("looks.materials",), lesson="mill:6", since="0.2.8",
-   changed="0.2.241", manual_estimate=("part", 5, "pick the part and give it its material"))
+   button="fresing.materials", guide="looks", tour=("materials",), pccheck=("looks.materials", "looks.plain_steel"),
+   lesson="mill:6", since="0.2.8", changed="0.2.357", manual_estimate=("part", 5, "pick the part and give it its material"))
 fn(id="looks.marine", title="Marine looks: growth, streaks, concrete", family="looks", panel="FRESING_PT_looks",
    button="fresing.materials", guide="looks", tour=("marine",), pccheck=("looks.marine",), since="0.2.94",
    changed="0.2.237")
@@ -479,7 +479,7 @@ fn(id="looks.cutaway", title="Slice", family="looks", panel="FRESING_PT_cutaway"
 fn(id="looks.find", short="Find & sort", title="Find & sort parts", family="looks", panel="FRESING_PT_find", button="fresing.find_word",
    guide="find", since="0.2.8")
 fn(id="looks.rules", title="Sorting rules", family="looks", panel="FRESING_PT_rules", button="fresing.rule_add",
-   guide="rules", since="0.2.8")
+   guide="rules", since="0.2.8", changed="0.2.357")
 fn(id="looks.schemes", short="Paint schemes", title="Paint schemes & templates", family="looks", panel="FRESING_PT_schemes",
    button="fresing.scheme_save", guide="schemes", lesson="ws_sales:2", since="0.2.13")
 
@@ -675,6 +675,15 @@ fn(id="animation.people", title="People walk, carry and meet", family="animation
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
+   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
+   since="0.2.360", workspaces=("offshore", "education", "product"))
+fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
+   since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.sea_presets", title="Sea presets: save a sea, use your company's", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
+   since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_ground", title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))

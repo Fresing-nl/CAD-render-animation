@@ -337,7 +337,9 @@ def draw_window(layout, context) -> None:
     g = MP.current_group(context)
     head = layout.row(align=True)
     head.scale_y = 1.2
-    head.label(text="Materials" + (f"  ·  for {g.name}" if g is not None else ""), icon="MATERIAL")
+    from ..core import colour_words           # task 0287: a colour group's colour in words too
+    head.label(text="Materials" + (f"  ·  for {colour_words.group_label(g.name)}" if g is not None else ""),
+               icon="MATERIAL")
     right = head.row(align=True)
     right.alignment = "RIGHT"
     right.operator("fresing.materials_close", text="", icon="X", emboss=False)

@@ -20,6 +20,7 @@ families (a "daffodil yellow" that looks orange) – and close RAL colours are n
 from __future__ import annotations
 
 import math
+import re
 
 from . import ral
 
@@ -108,3 +109,18 @@ def plain(hexv: str) -> str:
 def words(hexv: str) -> str:
     """The colour in words: the RAL name when one is close (``ral_name``), else ``plain``."""
     return ral_name(hexv) or plain(hexv)
+
+
+_GROUP_HEX = re.compile(r"#[0-9A-Fa-f]{6}(?![0-9A-Fa-f])")
+
+
+def group_label(name: str) -> str:
+    """A group's name with its CAD colour in words after it (task 0287, hunt 0328 row 18): "Colour #333333" ->
+    "Colour #333333 (RAL 7021 Black grey)". The name itself keeps its hex code (the owner's answer 7 in task 0340: the
+    groups keep "Colour #RRGGBB"); a name without one comes back as it is.
+
+    >>> group_label("Colour #DD7100"), group_label("Steel")
+    ('Colour #DD7100 (RAL 2000 Yellow orange)', 'Steel')
+    """
+    m = _GROUP_HEX.search(name or "")
+    return f"{name} ({words(m.group(0))})" if m else name

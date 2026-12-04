@@ -304,9 +304,10 @@ For showing a finished project, or handing the PC to someone who should only loo
 - the window stays as the app laid it out: Blender's editor keys (<kbd>Shift</kbd>+<kbd>F1</kbd> … <kbd>F12</kbd> –
   the Python console, Properties, the Text editor, the Dope Sheet …; <kbd>Shift</kbd>+<kbd>F5</kbd>, the 3D view, stays),
   <kbd>T</kbd> (left panel), <kbd>N</kbd> (side panel) and <kbd>Ctrl</kbd>+<kbd>Space</kbd> (one area full size) do
-  nothing and give the lock's message;
-- <kbd>Space</kbd> while a lead motion has set the animation aside does **Back to start** and plays it (before, the
-  playhead ran with nothing moving); otherwise it plays and pauses as always;
+  nothing and give the lock's message (<kbd>T</kbd> and <kbd>N</kbd> do nothing in every workspace but Full access);
+- <kbd>Space</kbd> does not play the timeline: **Play** in the left panel does. While a lead motion has set the
+  animation aside, Space does **Back to start** and plays it (before, the playhead ran with nothing moving); on a
+  running animation it pauses;
 - the **File** menu has only **Save** (and **Unlock…**): New, Open, Open Recent, Revert, Save As, Import, Export and
   Quit are not there, and <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>
   and <kbd>Ctrl</kbd>+<kbd>Q</kbd> give the lock's message – the customer stays in this project. **Save** (also
@@ -327,7 +328,7 @@ locked like the rest. What still gets through on purpose: the settings of a Prop
 in another area, and Blender's Python console.
 
 <a id="client-unlock"></a>
-**Leaving the Client view:** only **Fresing > Unlock…** (also at the bottom of the Workspace list and the File menu).
+**Leaving the Client view:** only **Fresing > Unlock…** (the last row of that menu; also at the bottom of the Workspace list and the File menu).
 It asks **"Leave the customer view?"**; **Leave it** switches the project to **Full access**, which undoes the lock
 completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
 own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
@@ -447,6 +448,8 @@ own things in one place, whatever workspace you are in (also in the Client view)
   (in the background: the bottom line of the window shows how far it is, and **Cancel making the Learning hub** appears
   in the menu while it runs).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
+- **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
+  leaves it (it asks first). Help's **Open the test tour (tester)** is the tester's own entry, with OK / Problem marks.
 - **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
 - **Show the Fresing panel** – brings the side panel back on the Fresing tab ([If the Fresing panel is gone](#panel-gone)).
 - **Show Blender's editors** / **Hide Blender's editors** – Blender's Outliner and Properties editor at the right
@@ -803,11 +806,10 @@ Fresing > Show all of Blender gives you Blender's keys"*:
   and nothing is lost until you click Remove ([Remove](#remove-model)).
 - **Ctrl+C** copies what is selected and **Ctrl+V** pastes a copy beside it, with its joints and mechanisms
   ([Copy and paste](#copy-paste)).
-- **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** shows everything again, **A** selects all, **Home** and the
+- **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** is the app's Show all and brings back every part that Hide took away, **A** selects all, **Home** and the
   number pad move the view, **Z** and **Ctrl+Space** for the shading and a bigger view, **Space** plays, **Ctrl+Z**
-  undoes, **N** shows or hides the side panel, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
-  Alt+H hide in the view only (the part under the mouse), and T, N and Ctrl+Space do nothing
-  ([Client view](#client-view)).
+  undoes, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
+  Alt+H hide in the view only (the part under the mouse), and Space does not play ([Client view](#client-view)).
 - **F12** renders a picture with the app – the same as the blue **Render image** button. **Ctrl+F12** renders the
   animation picked in 6 Animation in the background, as Make's **Render animation** does – only that job starts; jobs
   already waiting in the queue stay waiting. Both stay the app's in **Full access** (Blender's own render: **Render >
@@ -1976,6 +1978,17 @@ into groups by itself, with the project's **rule set** (at the top of 3 Looks, s
 - the **CAD colour**.
 
 A part that fits nothing goes to **Unsorted**; the header then says "… unsorted" in red.
+
+**Plain steel** (S235, S355, C45, St37, 42CrMo4, "Steel", "Steel, Mild" in the CAD file, or in the part's name) comes
+in as **Steel plate, bare (rolled)**: satin bare plate with a soft, even grain and no tool marks – it looks right on a
+4 m boom as on a small bracket. Only parts the app can tell are machined keep **Steel, machined** with its milled
+marks: shafts, pins, spacers, collars and blocks, and every part whose CAD material says "machined" or "milled" (group
+**Machined steel parts**); turned, ground and polished steel keep their own looks. The plates, tubes, posts and gussets
+of a **weldment** (an assembly named "… weldment", "welded …", "Lasconstructie", "Schweißbaugruppe" …) come in alike:
+one group and one look for one colour or material, never a shaft's look for its post. A part without a CAD colour in a
+part type whose other parts are painted in their CAD colour gets a group of its own, **No CAD colour – …** (for example
+**No CAD colour – Welded frames & structures** beside **Welded frames & structures #F9A800**). Groups made before
+version 0.2.357 keep their looks.
 
 Faces painted in CAD come in painted: a face with its own colour or appearance in Inventor or Fusion
 keeps it, and the rest of the part gets the part's material (see [Paint faces](#faces)).
@@ -3642,7 +3655,9 @@ The line under the list says how much is on it now, on which layer the cable lea
   line that says why.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
-- In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel),
+- In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel: a
+  new cable **Diameter** moves it with the barrel, and it cannot go below half the diameter; a cable too thick for the
+  drum says so in red – set a smaller Diameter),
   **Inner radius** and **Outer radius** (carousel), **Fleet warning** (below), and **Read it again**: reads the
   drum or carousel and the CAD cable again, after you changed them in the CAD file (a length you typed is kept).
 
@@ -3670,7 +3685,9 @@ A problem shows in red under the list, as "check" in the list line and in the pa
 - **"Fleet angle 13.8° at the other flange (more than 1.5°)"**: the rope runs from the drum to its first sheave at
   more than 1.5° from square to the drum, at one of the flanges – the rope may not spool well. The panel also
   shows the angle at both flanges. Add a level wind (**This joint follows the layer**), or move the sheave further
-  away. 1.5° is a usual limit for grooved drums; change it with **Fleet warning** in **More**.
+  away. 1.5° is a usual limit for grooved drums; change it with **Fleet warning** in **More** (0 = no warning).
+- **"The Build was taken off: Build again"** (message line): changing a setting that moves the drum's joints (for
+  example **Grooves**) takes a built animation off. Press **Build & play** again.
 - **"Runs empty: 3.20 m more is paid out than it held"**: the cable's joint pays out more than is on the drum or
   carousel. Type a bigger **On it at start (m)**, or pay out less.
 - **"Overfills: … m more than it holds"**: hauling in winds more onto it than fits between the flanges or in the
@@ -4808,7 +4825,8 @@ machine's lowest point stands on the floor, deck or quay, centred; the machine i
 
 Their settings appear under the choice:
 
-- **Sea** (a drop-down): **Calm** (a gentle breeze, Beaufort 3), **Rough** (a strong breeze, Beaufort 6) or **From the wind**
+- **Ocean type** (see [Ocean types](#ocean-types) below) – **Custom** keeps the sea of older projects:
+- **Sea** (a drop-down, with Ocean type **Custom**): **Calm** (a gentle breeze, Beaufort 3), **Rough** (a strong breeze, Beaufort 6) or **From the wind**
   (the wind of Weather & time, below: its strength and direction). The waves are many waves of different lengths
   and directions, as a real sea has them, so the sea never repeats – also seen from high above or towards the
   horizon. White caps form only where waves are steep, in patches that come and go and drift with the wind, about
@@ -4829,6 +4847,56 @@ Their settings appear under the choice:
   machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
   where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
   floor.
+
+<a id="ocean-types"></a>
+#### Ocean types
+
+**Ocean type** sets the whole sea in one click: the waves, the swell, the current, the water depth, how clear the
+water is and its colour. The types: **North Sea** (offshore wind and cable lay: a short, steep grey-green sea with a
+little old swell), **Atlantic swell** (a long ocean swell under a moderate wind sea), **Baltic** (short, choppy,
+murky green, no swell), **Harbour / port basin** (small confused ripples, murky water), **Sheltered fjord** (almost
+glassy, dark deep water), **Tropical** (a trade-wind sea and a gentle swell, clear turquoise water), **Storm** (a
+North Sea gale, Hs about 6.5 m), **Severe North Sea storm** (Hs about 11 m, Beaufort 11 – for weather limits, not for
+work), **Glassy swell** (no wind, a long smooth swell – beauty shots), **Lake** (short ripples, brown-green fresh
+water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorter, steeper, slower). **Custom** is the
+sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts as
+Custom (Calm) too, until you pick a type.
+
+Under the type:
+
+- the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's
+  own numbers back;
+- **How rough (Bft)**: the wind on the Beaufort scale. It sets the waves' height, period and groups for the fetch
+  (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
+  state (WMO 0–9, with its word) and **Hs** + **Tp**;
+- **Sea state**: type a WMO sea state (0 glassy … 9 phenomenal) and the wave height goes to the middle of its range
+  with a usual period;
+- **Waves from (°)**: where the waves come from, seen from the vessel: 0 on the bow, 90 from starboard, −90 from
+  port, 180 from astern. The swell turns with them;
+- **Swell (m)** and **Swell from (°)**: the height of long smooth waves from a far storm, and where they come from
+  (counted from the waves);
+- **Water clarity**, **Waves: Foam / Moving** as before.
+
+**More: waves, swell, current, foam** (a fold) has every other number: **Wave height (m)** (Hs, up to 20 m) and **Wave
+period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
+**Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
+period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
+be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
+**Water depth**, **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
+only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
+A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
+still drawn as typed.
+
+An ocean type's white caps follow its own wind and sea, also while Weather & time is on (its foam is for Custom).
+Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
+new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
+([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="sea-presets"></a>
+**Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
+file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;
+**Use a sea preset** lists yours and your company's and department's, and puts one into this project. A set-up file
+(`.frsetup`) can bring a company's sea presets.
 
 <a id="light"></a>
 ### Light
@@ -6794,7 +6862,9 @@ against the real crane or ground: the lift must be checked and approved by a com
   rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
   (what lies below the crane's base, under its carrier and outriggers). Type the
   **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
-  – set what your site, the line's owner or the lift plan's author asks for. The panel says the clearance **now**
+  – set what your site, the line's owner or the lift plan's author asks for. The plan sheet says what the number
+  stands on by kind of obstacle: for a power line the OSHA line; for a machine, another crane or a structure "set for
+  this plan" – the app has no separate machine distance yet, so the same number is used. The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
   gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
   amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
@@ -6829,10 +6899,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, chart, load, rigging, clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
+  clearance needed, ground), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
-  frame, the **steps** in one table (radius, hook and tip height, tail swing, crane use, clearance, the most loaded
-  pad) and the notes. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
+  frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
+  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
+  **pick** is page 1 of the path; the steps are counted from 1 (a long luff or telescope in pieces is one step), the
+  same number the panel says after **Propose steps**. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
   plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
   the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
@@ -7017,6 +7090,10 @@ opens that group.
 
 <img class="panel" src="img/hub_card_ready.png" alt="The card The Learning hub is ready with Open it now and Later">
 
+(Made from **Help > Make the Learning hub…**, **Open it now** opens the tester's hub – with OK, Problem, Note… and Copy
+results. Made from the Fresing menu or the Learn window, it opens the learner's hub. While the backup question of a
+new start is on the screen, the card waits for it.)
+
 **Next** under a stop sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
 Picking a stop in the list only shows it; then press **Go**.
 
@@ -7038,6 +7115,11 @@ shows what this version can do.
    Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
 5. **Next** goes to the next stop.
+
+**Save a learning project as your own.** File > Save As… on a project of the hub proposes its title in
+**Documents** (not the hub's folder). Saved under a new name it is yours: its cameras and saved scenes carry that name
+instead of "Tour …", renders and pictures are named after it, and it no longer shows the Learning hub stops. The
+hub's own projects are not changed.
 
 Your marks and notes are kept in a file next to the tour ("Test tour 0.2.47 results.json"), for every
 project of the tour, also when you close the app.
