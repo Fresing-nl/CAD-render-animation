@@ -1,6 +1,6 @@
 # 0503 – Study: the gear node maker top-down – pieces snap in below, a picture of the gear on every node (0478 picks)
 
-**Who:** worker · **Status:** open – can start · **Branch:** (your session's own)
+**Who:** worker · **Status:** running (4 Dec) · **Branch:** `task/0503-gear-nodes-top-down`
 **Started by:** lead, 4 Dec 2026 (owner 17:46: 0478 picked – all ★ **plus** "every node section goes from left to right;
 the nodes should snap into place from the top down to the bottom, and show a picture of the lifting tool in the node")
 · **Model:** Opus · effort High
