@@ -150,7 +150,7 @@ keep coming back:
 - **Aim ≤ 25 min:** reached only when no long job draws an EPYC 7763 (47334448838: 25.3 min). The floor is the PC check
   (23.5 min on the Xeon) – shortening it is its lane's work.
 
-**Runs:** `[full run]` 47361630445 green (33.6 min, first try); trial 47368326927 (12 groups, timing only); catch-up / merge: below.
+**Runs:** `[full run]` 47361630445 green (33.6 min, first try); trial 47368326927 (commit 944b461e, 12 groups, timing only) – red on purpose: its only failing test was `test_ci_tools.py`'s `test_matrices_start_with_the_slowest_and_one_full_run_takes_at_most_20_jobs_at_once` (22 jobs at once > 20 with 12 groups); no flake, gone with the return to 10 groups in 798bedf5; a second `[full run]` on the final code (10 groups) after it, at the owner's request; catch-up / merge: below.
 
 **Subagents:** none (the work was mostly measuring).
 
