@@ -11152,6 +11152,7 @@
   "fr_cog": {
    "files": [
     "blender/lifting.py",
+    "blender/lifting_rig.py",
     "blender/ops_lifting.py"
    ],
    "kind": "derived"
@@ -12537,7 +12538,8 @@
   },
   "fr_liquid_lab": {
    "files": [
-    "blender/liquid_lab.py"
+    "blender/liquid_lab.py",
+    "blender/tour.py"
    ],
    "kind": "derived"
   },
@@ -13749,6 +13751,12 @@
    "kind": "derived"
   },
   "fr_tour_export_": {
+   "files": [
+    "blender/tour.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_own": {
    "files": [
     "blender/tour.py"
    ],
