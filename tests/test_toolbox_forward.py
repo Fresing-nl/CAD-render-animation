@@ -83,6 +83,7 @@ def _folder(tmp: Path) -> Path:
 def _inbox(tmp_path):
     root = _folder(tmp_path)
     ti._S["forward"].clear()
+    ti._S["last"] = None                      # (a result an earlier test file left on show: not this test's row)
     return root, ti.use_folder(root, keep=tmp_path / "kept", timer=False)
 
 
