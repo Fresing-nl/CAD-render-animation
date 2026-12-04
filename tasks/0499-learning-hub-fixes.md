@@ -1,6 +1,6 @@
 # 0499 – Learning hub fixes: the tester's way in from Help, tour stops that match their cards, a learning project saved as your own (B8 F2 row 2, B9 F7, B7 H-F3, 0496's open point)
 
-**Who:** worker · **Status:** open – can start; `ops_tour.py` only after 0497 has merged (update your branch to `main`
+**Who:** worker · **Status:** done in 0.2.361 – `ops_tour.py` only after 0497 has merged (update your branch to `main`
 first) · **Branch:** `task/0499-learning-hub-fixes`
 **Started by:** lead, 4 Dec 2026 15:4x (0484 F2 row 2, 0485 F7, 0483 H-F3, 0496's open point; after 0304) ·
 **Model:** Sonnet · effort Medium
@@ -112,7 +112,7 @@ folders of a saved learning project only), `blender/ops_toolbox.py` (~91, the "n
 
 **Tested and measured** (4-core web machine, Cycles CPU): new tests in `tests/test_tour.py` (own name, atc / toolpath, lab rigs, Open it now) and `tests/test_toolbox_forward.py` (popup) pass; contact sheet `tasks/img/0499-contact-sheet.jpg` (rows: stop 87, 91, 100; left before, right after; 2560 px renders, full-size files not committed). Stop 91's render looks the same before and after – the lines are viewport-only (not in renders); the change shows in the viewport.
 
-**Runs:** see below.
+**Runs:** 3 full runs + 1 reuse. Run 1 red: tour-versions record and the compat field `fr_tour_own` (marked derived) forgotten; run 2 red once: the render-stop test's 3 s limit read 3.34 s on a busy runner (job 30 min instead of 11) – re-run of that job green; run 3 (merge + 0.2.361) green; main's fast-forward ran as reuse and published v0.2.361. Claim waited ~1.5 h behind 0487 and 0402.
 
 **Open points / follow-up tasks:**
 - Stop 100 (tilted plate): the staircase pattern ("zebra") of the thin liquid film at the last frame is still there – it is how the liquid sheet is drawn (`liquid.SHOW` cells), not the stop. Needs a liquid-lane task.
@@ -120,4 +120,4 @@ folders of a saved learning project only), `blender/ops_toolbox.py` (~91, the "n
 - The "Learning hub stops" lines go with `is_tour` (no stops panel in an own project); the left panel's lesson box is unchanged.
 - The backup wait is the 20 s after the question appears; a slower answer lets the box back.
 
-**Owner's check:** Help > Make the Learning hub… > Make it > Open it now: OK / Problem show. Stop "4th axis"... stop 93 (toolpath): Go shows the part without lines. Open the Lifting plan sample > File > Save As: it proposes "Lifting plan" in Documents; save it as "My lift": its cameras say "My lift – …" and renders go to `Exports/My lift/`.
+**Owner's check:** Help > Make the Learning hub… > Make it > Open it now: OK / Problem show. Stop 93 (toolpath): Go shows the part without lines. Open the Lifting plan sample > File > Save As: it proposes "Lifting plan" in Documents; save it as "My lift": its cameras say "My lift – …" and renders go to `Exports/My lift/`.
