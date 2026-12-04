@@ -8979,7 +8979,7 @@ def own_time_eevee(ctx):
         raise
 
 
-@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.361",
+@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.359",
       what="Settings > Colours: each of the four colours picked for the app and read back – Blender's accent (the "
            "picked rows, ticks and blue buttons) in its button shade, the joint display and the lesson highlight in "
            "it; a highlight colour of its own; an own colour that looks like a lesson marker is drawn a few counts "
