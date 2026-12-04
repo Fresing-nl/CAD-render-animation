@@ -10,7 +10,7 @@ installer of that version was built from.
 - On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
   model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
   changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
-  The PC check's Stress mode has a new line for it.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
 
 ## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
 
