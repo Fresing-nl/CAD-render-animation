@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.351 – 4 Dec 2026 – Lifting: the hung load stays above the ground (task 0490)
+
+- **Above the load** now leaves room for the slings: the hook goes to the load's top + the rigging height + the
+  clearance, measured from where the load rests. **Hang on the hook** checks the ground and the surfaces under the
+  load: it refuses a load that would hang into the ground (and says how far to hoist) and a hook that is not over the
+  load. Lowered into the ground later, the box, the lift path table and the plan sheet show a red row **Load above the
+  ground**. **Set down** puts the load on the ground, deck or truck bed under it.
+- A **set-down marker** shows the set-down point in the 3D view.
+- Every Lifting message now shows next to the button that made it, on rows that are always there; Propose again asks
+  before it throws a check away; How it works lists Hook before Rigging.
+- Clearer words: the SAMPLE line names its crane, "Chain 4-leg, X t per leg", Make a crane's name follows Start from,
+  a new crane is reeved, the data box is "in the finished video", a hint when an estimate has contingency 1.00.
+- PC check: new line "Lifting sample: the hung load is above the ground".
 ## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
 
 - **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and
