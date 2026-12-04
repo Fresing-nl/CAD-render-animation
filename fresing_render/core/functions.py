@@ -444,7 +444,7 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker",), lesson="ws_essentials:2", since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241")
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")

@@ -648,6 +648,15 @@ heights, walking and hands work the same. What the pack does not have stays the 
 of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
 Fresing looks** lists the halls, props and people the pack would change.
 
+**Materials and finishes from the pack.** In a project that uses the pack, a material or finish the pack has (paints,
+cast iron, a knurl …) takes the pack's look under the same name in the Material list. Everything you set on the group
+stays the app's own around it: its **colour**, **Wear**, **Rust**, the **Adjust** sliders and the finish's **Size** and
+**Angle**. In the **Materials** window such a material shows the pack's picture and a small **Fresing** mark next to its
+name (and *Fresing* under the large picture). A material the pack does not have keeps the app's built-in look. The
+project keeps its own copy of each pack look, so it renders the same on a PC without the pack; opening it never builds its
+looks again. A project made without the pack keeps its looks; **Use the new Fresing looks** lists the groups the pack
+would change.
+
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
 without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
@@ -2073,6 +2082,9 @@ the window follows, so you can walk through the groups with the window open.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
+- **The Fresing mark** (a small ball with a chequered pattern next to a name): in a project that uses the
+  [Fresing assets pack](#assets-pack), this material's look comes from the pack; its picture is the pack's. Without a
+  pack nothing of it shows.
 - **Filters** on the left: **Find** (words in the name, description or tags: "blue gloss", "knurl"), **Source**
   (Built-in, This project, your company's and department's folders, Mine), **Material** (Paint, Steel, Stainless,
   Aluminium, Other metals, Fastener finish, Plastic, Rubber, Glass & clear, Light, Fabric, Other), **Colour** ("Any

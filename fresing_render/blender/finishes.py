@@ -926,7 +926,9 @@ def apply(b: _Nodes, mat, bsdf, material_id: str, spec: dict, settings: dict, sr
         fb._coord, fb._attrs = b._coord, b._attrs
     s = core.pattern(material_id, settings)
     s.update(color=tuple(srgb), roughness=float(spec.get("roughness", 0.4)), metallic=float(spec.get("metallic", 0.0)))
-    got = BUILDERS[f["kind"]](fb, s)
+    from . import assets_looks               # task 0360: the pack's finish under the same id, else the code builder
+    pack = assets_looks.finish_look(fb, bsdf, spec.get("finish", ""), s, color, metallic, rough)
+    got = BUILDERS[f["kind"]](fb, s) if pack is None else dict(zip(("color", "metallic", "roughness", "normal"), pack))
     if got.get("color") is not None:
         color = got["color"]
     if got.get("metallic") is not None:
