@@ -1,6 +1,6 @@
 # 0533 – Lifting plans from the user tests: chart, boom length, crane form, clearances, sign-off, marks in the camera view
 
-**Who:** worker · **Status:** open – can start (Lifting lane: 0500 merged; G2 is not briefed yet – this task goes first) · **Branch:** `task/0533-lifting-plan-user-tests`
+**Who:** worker · **Status:** running (worker, 4 Dec) · **Branch:** `claude/cool-keller-k4y7se`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `core/lifting.py`, `core/lifting_library.py` (the chart CSV), `blender/ops_lifting_make.py`, `blender/lifting_plan.py` + `ops_lifting_plan.py`, `core/lifting_zones.py` + `blender/lifting_zones.py`, `core/lifting_sheet.py`, `blender/ui_lifting.py`, `blender/ui_lifting_make.py`, the lifting marks' drawing (grep the CoG symbol / reach rings draw handler); `props.py` additions; tests.
 **Not:** the gear node maker (G2 after 0503's picks); slings (0504's build); `lifting_rig_out.py` (0488a).
