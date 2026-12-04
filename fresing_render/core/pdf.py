@@ -80,6 +80,13 @@ def encode(s: str) -> bytes:
     return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)").replace(b"\r", b" ").replace(b"\n", b" ")
 
 
+def text_string(s: str) -> bytes:
+    """``s`` as a PDF text string for the document info (title, author …): UTF-16BE with a byte-order mark, so a
+    dash or an accent shows as written (cp1252 bytes are read as PDFDocEncoding there: an en dash came out as "Œ")."""
+    s = str(s).replace("\r", " ").replace("\n", " ")
+    return b"<" + (b"\xfe\xff" + s.encode("utf-16-be", errors="replace")).hex().upper().encode("ascii") + b">"
+
+
 def _n(x: float) -> str:
     """A number for the content stream: short, never '-0' or an exponent."""
     v = float(x)
@@ -258,8 +265,8 @@ class Document:
         objs[pages_id - 1] = (f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {len(kids)} >>"
                               ).encode("latin-1")
         objs[catalog - 1] = f"<< /Type /Catalog /Pages {pages_id} 0 R >>".encode("latin-1")
-        info = add(b"<< /Title (" + encode(self.title) + b") /Author (" + encode(self.author) + b") /Subject ("
-                   + encode(self.subject) + b") /Producer (Fresing Render) >>")
+        info = add(b"<< /Title " + text_string(self.title) + b" /Author " + text_string(self.author) + b" /Subject "
+                   + text_string(self.subject) + b" /Producer (Fresing Render) >>")
         out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
         offs = []
         for i, body in enumerate(objs, start=1):

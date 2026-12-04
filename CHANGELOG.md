@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.356 – 4 Dec 2026 – Lifting: the plan sheet's words (task 0500)
+
+- The plan sheet (PDF) names the **boom and chart row** of the worst moment and of every step, shows the **measured
+  clearance** (or how far it looked when nothing is nearer) instead of a dash, uses whole frames and one step count (the
+  pick is page 1 of the path; Propose steps counts the same steps), names the rigging as the panel does and keeps its
+  plan-view labels apart. The PDF's title now shows its dash correctly.
+- The clearance needed says what it stands on: the OSHA line for power lines, "set for this plan" for a machine, another
+  crane or a structure.
+- **Enter your chart…** opens its file window in Documents.
+
 ## 0.2.355 – 4 Dec 2026 – Drum settings and words (task 0492)
 
 - **A new cable diameter moves the first layer with it.** The rope now lies on the drum's barrel whatever the cable's
