@@ -638,8 +638,11 @@ class Clearances:
         near = [(k, r) for k, r in rows if not str(r.value).startswith("more than")]
         if not near:
             r = max((r for _k, r in rows), key=lambda r: r.use or 0.0)
-            what = ", ".join(f"{KIND_PLURAL[k]} {self.required_of[k]:.2f} m" for k, _c, _b in self.subs)
-            r.words = (f"Nothing comes near the boom, the load or the rigging (needed: {what}) – "
+            reqs = {round(self.required_of[k], 6) for k, _c, _b in self.subs}
+            what = (f"{self.required:.2f} m needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
+                    if len(reqs) == 1 else "needed: " + ", ".join(
+                f"{KIND_PLURAL[k]} {self.required_of[k]:.2f} m" for k, _c, _b in self.subs))
+            r.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({what}) – "
                        f"{P.COLOUR[lifting.OK]}.")
             r.limit = "; ".join(f"{self.required_of[k]:.2f} m ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
             return r

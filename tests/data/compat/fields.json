@@ -5284,13 +5284,13 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRLifting.approved_by": {
+  "FRLifting.approval_by": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
   },
-  "FRLifting.approved_on": {
+  "FRLifting.approval_on": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",

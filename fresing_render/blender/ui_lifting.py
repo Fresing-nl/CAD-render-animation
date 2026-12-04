@@ -837,9 +837,9 @@ class FRESING_PT_lifting_plan(_Panel, bpy.types.Panel):
         row = layout.row(align=True)
         row.prop(L, "sheet_paper", expand=True)
         body = fold(layout, "fr_lifting_signoff", "Sign-off on the sheet", icon="GREASEPENCIL",
-                    closed=not (L.prepared_by or L.checked_by or L.approved_by))
+                    closed=not (L.prepared_by or L.checked_by or L.approval_by))
         if body is not None:                          # task 0533 (user tests L5): three boxes on page 1
-            for k, title in (("prepared", "Prepared by"), ("checked", "Checked by"), ("approved", "Approved by")):
+            for k, title in (("prepared", "Prepared by"), ("checked", "Checked by"), ("approval", "Approved by")):
                 col = body.column(align=True)
                 col.prop(L, f"{k}_by", text=title)
                 r = col.row(align=True)

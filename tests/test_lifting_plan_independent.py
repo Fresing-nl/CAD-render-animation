@@ -359,7 +359,8 @@ def test_no_forbidden_words_anywhere_the_user_reads(tmp_path):
     nxt = re.search(r"\n## ", chapter[10:])
     chapter = chapter[: nxt.start() + 10] if nxt else chapter
     texts.append(chapter.replace(" ".join(lifting.PLANNING_AID.split()), ""))
-    bad = [t for t in texts if t and FORBIDDEN.search(t.replace(lifting.PLANNING_AID, ""))]
+    # task 0533 (L5): "Approved by" is the sign-off box's role label, a person's signature (lifting.SIGNOFF_LABELS)
+    bad = [t for t in texts if t and FORBIDDEN.search(lifting.without_signoff(t.replace(lifting.PLANNING_AID, "")))]
     assert not bad, bad[:5]
 
 

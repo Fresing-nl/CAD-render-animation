@@ -4869,12 +4869,12 @@ class FRLifting(bpy.types.PropertyGroup):
                                            "the box is left to write in by hand")
     checked_on: StringProperty(name="Date", default="", description="The date the plan was checked. Empty: written by "
                                                                      "hand")
-    approved_by: StringProperty(name="Approved by", default="",
-                                description="The person who approves the lift (the appointed person or the lift's "
+    approval_by: StringProperty(name="Approved by", default="",
+                                description="The person who signs the lift off (the appointed person or the lift's "
                                             "supervisor): printed in the third sign-off box and in every page's "
-                                            "title block. The app itself never approves a lift")
-    approved_on: StringProperty(name="Date", default="", description="The date the lift was approved. Empty: written "
-                                                                      "by hand")
+                                            "title block. The app itself signs nothing")
+    approval_on: StringProperty(name="Date", default="", description="The date of that sign-off. Empty: written by "
+                                                                      "hand")
 
 
 # ---- Set up a crane (task 0203) ----

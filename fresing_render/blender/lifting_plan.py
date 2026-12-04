@@ -459,7 +459,7 @@ def signoff(scene) -> list:
     """[(role, name, date)] of the plan's three sign-off boxes (task 0533, user tests L5)."""
     L = lifting.plan(scene)
     return [(role, str(getattr(L, f"{k}_by", "") or "").strip(), str(getattr(L, f"{k}_on", "") or "").strip())
-            for role, k in zip(LS.SIGN_ROLES, ("prepared", "checked", "approved"))]
+            for role, k in zip(LS.SIGN_ROLES, ("prepared", "checked", "approval"))]
 
 
 def write_pdf(scene, path: str | None = None, paper: str | None = None, with_picture: bool = True) -> dict:

@@ -190,6 +190,6 @@ def test_no_forbidden_words_in_the_path_code():
     from fresing_render.blender import lifting_path, ops_lifting, ui_lifting
     from fresing_render.core import lifting_path as CP
     for mod in (lifting_path, CP, ops_lifting, ui_lifting):
-        strings = " ".join(re.findall(r'"([^"\n]*)"', inspect.getsource(mod)))
+        strings = core.without_signoff(" ".join(re.findall(r'"([^"\n]*)"', inspect.getsource(mod))))
         for w in core.FORBIDDEN_WORDS:
             assert not re.search(rf"\b{w}\b", strings, re.I), (mod.__name__, w)

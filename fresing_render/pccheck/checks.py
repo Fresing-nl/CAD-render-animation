@@ -1112,7 +1112,7 @@ def lifting_user_tests(ctx):
     _check(clr2 is not None and clr2.status != core.RED,
            f"2 m from a power line with 1 m needed: {clr2.words if clr2 else 'no row'}")
     L.prepared_by, L.prepared_on = "PC check", "2026-12-04"
-    L.checked_by, L.approved_by = "Second person", "Third person"
+    L.checked_by, L.approval_by = "Second person", "Third person"
     got = PL.write_pdf(scene, os.path.join(ctx.work, "user tests plan.pdf"))
     data = open(got["path"], "rb").read()
     text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")

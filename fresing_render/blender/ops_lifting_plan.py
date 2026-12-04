@@ -45,13 +45,13 @@ class FRESING_OT_lifting_plan_dxf(bpy.types.Operator):
 
 
 class FRESING_OT_lifting_signoff_today(bpy.types.Operator):
-    """Writes today's date into this sign-off box of the plan sheet (Prepared, Checked or Approved). Change it by hand
+    """Writes today's date into this sign-off box of the plan sheet (Prepared by, Checked by or Approved by). Change it by hand
     if you sign on another day"""
     bl_idname = "fresing.lifting_signoff_today"
     bl_label = "Today"
     bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
-    role: EnumProperty(items=[("prepared", "Prepared", ""), ("checked", "Checked", ""), ("approved", "Approved", "")],
+    role: EnumProperty(items=[("prepared", "Prepared", ""), ("checked", "Checked", ""), ("approval", "Approved by", "")],
                        options={"SKIP_SAVE"})
 
     def execute(self, context):

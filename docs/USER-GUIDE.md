@@ -6874,7 +6874,7 @@ against the real crane or ground: the lift must be checked and approved by a com
     under it gives the table for higher voltages (to 200 kV 4.60 m, to 350 kV 6.10 m, to 500 kV 7.62 m, to 750 kV
     10.67 m, to 1,000 kV 13.72 m) – type the one for your line, or what the line's owner asks for.
   - **Machines** (machine to machine) – another crane of the plan (it counts as a machine by itself), or any part you mark as a
-    machine. Default 3.05 m; set what your site asks for.
+    machine. Default 3.05 m, set for this plan: no standard gives one number – type what your site asks for.
   - **Structures** (load to structure) – buildings, halls, masts, props and every other obstacle. Default 3.05 m.
 
   **Mark as**: select parts in the 3D view and click **Power line**, **Machine** or **Structure** (or **By name** to let
