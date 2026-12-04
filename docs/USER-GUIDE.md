@@ -6794,7 +6794,9 @@ against the real crane or ground: the lift must be checked and approved by a com
   rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
   (what lies below the crane's base, under its carrier and outriggers). Type the
   **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
-  – set what your site, the line's owner or the lift plan's author asks for. The panel says the clearance **now**
+  – set what your site, the line's owner or the lift plan's author asks for. The plan sheet says what the number
+  stands on by kind of obstacle: for a power line the OSHA line; for a machine, another crane or a structure "set for
+  this plan" – the app has no separate machine distance yet, so the same number is used. The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
   gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
   amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
@@ -6829,10 +6831,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, chart, load, rigging, clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
+  clearance needed, ground), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
-  frame, the **steps** in one table (radius, hook and tip height, tail swing, crane use, clearance, the most loaded
-  pad) and the notes. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
+  frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
+  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
+  **pick** is page 1 of the path; the steps are counted from 1 (a long luff or telescope in pieces is one step), the
+  same number the panel says after **Propose steps**. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
   plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
   the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
