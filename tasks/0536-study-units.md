@@ -1,6 +1,6 @@
 # 0536 – Study: metric and imperial units, chosen per kind of measurement
 
-**Who:** worker · **Status:** open – can start; findings only, `[skip ci]` · **Branch:** `task/0536-study-units`
+**Who:** worker · **Status:** running (4 Dec 2026) · **Branch:** `claude/upbeat-sagan-1s27q9` (the web session's branch)
 **Started by:** lead, 4 Dec 2026 (owner 22:28) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0536-study-units.md` (report), `tasks/0536/` (prototype scripts, pictures), a pick page
 `tasks/0536_page/` (index.html + img/, radios with the ★ ticked + a Copy bar). No change to `fresing_render/`.
