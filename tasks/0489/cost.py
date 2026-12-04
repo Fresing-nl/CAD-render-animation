@@ -71,6 +71,9 @@ for groove in ("SPIRAL", "LEBUS"):
     t = time.perf_counter(); animation.bake(sc, a); tb = time.perf_counter() - t
     path = spool.path_of(sc, sp)
     print("  drum table keys", {k: len(v[0]) for k, v in spool.tables(sc, sp).items()})
+    from fresing_render.blender import joints
+    print("  driver keys after thinning", {j.name: len(joints.table_of(j)[0]) for j in sc.fresing.joints
+                                           if j.couple_table == "spool:Drum"})
     print(groove, "build s", round(tb, 2), "pieces", len(path.L0), "layers", path.layer_count, "max driver keys", keys(sc),
           "frame cost ms", [round(frame_cost(sc, 40, 3, f0), 2) for f0 in (1, 100, 150)])
     # a full drum: wind time of the core (the window stop's main part) for 8 layers
