@@ -1,6 +1,6 @@
 # 0505 – Study: your own lifting gear in a few clicks – spreader beams, frames and special tools from your STEP, used once or saved for reuse
 
-**Who:** worker · **Status:** open – can start · **Branch:** (your session's own)
+**Who:** worker · **Status:** running · **Branch:** claude/hopeful-curie-4lx5sa
 **Started by:** lead, 4 Dec 2026 (owner 17:50: "load in custom lifting gear, with very easy setup, also allowed for the
 current project or save lifting equipment to the Fresing Render lifting equipment folder for reuse"; 18:0x: "two studies
 now") · **Model:** Opus · effort Medium
