@@ -187,6 +187,9 @@ def ensure(scene, s, replace: bool = False) -> None:
     if stale and _only_added(root, key, models, replace, scene):
         _note_misfit(scene, root, models)        # task 0043: a later import leaves the surroundings where they are
         stale = False
+    if stale and not replace and _sea_only(root, key, models, scene):
+        _rebuild_sea(scene, s, kind, root)       # task 0402: a new ocean type builds only the sea again
+        stale = False
     if stale:
         _build(scene, s, kind, key, models)
         root = root_object()
@@ -194,6 +197,48 @@ def ensure(scene, s, replace: bool = False) -> None:
     _vessel().after_surroundings(scene)              # task 0085: the deck (maybe new) moves with the vessel
     from . import marine_looks
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
+
+
+SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut")     # what the sea's own build reads
+SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut")
+
+
+def _sea_only(root, key: str, models: str, scene) -> bool:
+    """Task 0402: the surroundings stand and only what the sea's own build reads changed (its waves, an ocean type,
+    the water depth): then only the sea is built again, not the deck, the quay or the hall."""
+    if root is None or not root.get("fr_kind") or root.get("fr_models") != models or not root.get("fr_key"):
+        return False
+    try:
+        old, new = json.loads(root["fr_key"]), json.loads(key)
+    except (TypeError, ValueError):
+        return False
+    if old.get("kind") != new.get("kind") or old.get("kind") not in S.SEA_KINDS:
+        return False
+    rest = lambda d: {k: v for k, v in d.items() if k not in SEA_ONLY_KEYS}
+    if rest(old) != rest(new):
+        return False
+    return any(ob.get(TAG) == "sea" for ob in _objects(scene))
+
+
+def _rebuild_sea(scene, s, kind: str, root) -> None:
+    """The sea's objects (the water, hull foam, spray, seabed, cut-away) made again where they were."""
+    objs = [ob for ob in _objects(scene) if ob.get(TAG) in SEA_ROLES]
+    sea_ob = next(ob for ob in objs if ob.get(TAG) == "sea")
+    level = float(sea_ob.location.z)
+    mn, mx = np.array(root["fr_min"], float), np.array(root["fr_max"], float)
+    size = np.maximum(mx - mn, 0.05)
+    meshes = {ob.data for ob in objs if ob.type == "MESH" and ob.data is not None}
+    bpy.data.batch_remove(objs)
+    orphans = [m for m in meshes if m.users == 0]
+    if orphans:
+        bpy.data.batch_remove(orphans)
+    outline = None
+    if _wants_outline(s):
+        with _vessel().at_rest(scene):
+            outline = _waterline(scene, s, kind, root, level)
+    _build_sea(s, _collection(scene), root, level, float(max(size[0], size[1])), kind, outline)
+    root["fr_key"] = json.dumps(_settings_key(s, kind), sort_keys=True)
+    _show_in_view(scene, s)
 
 
 def _only_added(root, key: str, models: str, replace: bool, scene) -> bool:
@@ -1284,14 +1329,20 @@ HULL_FOAM_LIFT = 0.04              # m: the hull foam lies this much above the w
 RIPPLE = 0.18                      # bump strength of the small ripples near the camera
 
 
-_SPEC = [None]       # task 0401: the Spec the sea is drawn from (tests, the PC check); S2 (0402) reads the saved type
+_SPEC = [None]       # task 0401: a Spec drawn for a moment (tests, the PC check) – before the saved type (0402)
 
 
 def sea_spec(s):
     """The :class:`core.sea.Spec` the scene's sea is drawn from, or None: today's Calm / Rough / From the wind (28
-    waves). Task 0401 adds no saved setting – a Spec is drawn only inside ``spec_sea``; task 0402 makes it the
-    scene's ocean type."""
-    return _SPEC[0]
+    waves). Task 0402: the scene's ocean type (``scene.fresing.sea``, ``sea_settings.spec``; type Custom = None);
+    inside ``spec_sea`` the Spec given there (task 0401)."""
+    if _SPEC[0] is not None:
+        return _SPEC[0]
+    from . import sea_settings
+    try:
+        return sea_settings.spec(s)
+    except Exception:              # (an older project being read: no sea group yet)
+        return None
 
 
 @contextlib.contextmanager
@@ -1683,9 +1734,12 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float) -> bp
 # ---- the water's material ----------------------------------------------------
 
 
-def _foam_threshold_socket(b: _NB, bft: float, weather: bool):
+def _foam_threshold_socket(b: _NB, bft: float, weather: bool, own_th=None):
     """The white caps' threshold: the weather's ``foam`` channel (a View Layer attribute, so a Weather & time step
-    can key it) when Weather & time is on, else the sea state's own (``core/sea.foam_threshold``)."""
+    can key it) when Weather & time is on, else the sea state's own (``core/sea.foam_threshold``). An ocean type's
+    ``own_th`` (calibrated on its own sea – task 0402) always: a storm keeps its white caps under a calm weather."""
+    if own_th is not None:            # an ocean type's caps follow its own sea, Weather & time on or off (0402)
+        return float(own_th)
     const = sea_core.foam_threshold(bft)
     if not weather:
         return const
@@ -1803,7 +1857,7 @@ def _water_shader(t: _NT, mat):
     b.put(rip.inputs["W"], b.math("MULTIPLY", time, 0.45))
     bump = b.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.06
-    b.put(bump.inputs["Strength"], b.ramp(dist, 25.0, 250.0, RIPPLE, 0.0))
+    b.put(bump.inputs["Strength"], b.ramp(dist, 25.0, 250.0, RIPPLE * float(mat.get("fr_ripples", 1.0)), 0.0))
     b.put(bump.inputs["Height"], rip.outputs["Fac"])
     if normal is not None:
         b.put(bump.inputs["Normal"], normal)
@@ -1811,12 +1865,12 @@ def _water_shader(t: _NT, mat):
     # light through the thin top of a crest
     sig = math.sqrt(sum(r[0] ** 2 for r in own) / 2.0) if own else 1.0
     crest = b.ramp(height, 1.0 * sig, 3.0 * sig, 0.0, 0.55, smooth=True) if height is not None else 0.0
-    deep = sea_core.DEEP
-    lit = tuple(d + s for d, s in zip(deep, sea_core.SCATTER))
+    deep = tuple(mat.get("fr_deep", sea_core.DEEP))          # task 0402: an ocean type's water colour
+    lit = tuple(d + s for d, s in zip(deep, tuple(mat.get("fr_scatter", sea_core.SCATTER))))
     col = _mix_color(t, crest, deep, lit)
     foam = None
     if F is not None:
-        th = _foam_threshold_socket(b, bft, weather)
+        th = _foam_threshold_socket(b, bft, weather, mat.get("fr_foam_th"))
         caps = b.ramp(F, th, b.math("ADD", th, sea_core.EDGE), 0.0, 1.0, smooth=True)
         n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
         n.inputs["Scale"].default_value = 0.45
@@ -1873,8 +1927,9 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
                     wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
-                    spec_key: str = "") -> bpy.types.Material:
-    """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's."""
+                    spec_key: str = "", spec=None) -> bpy.types.Material:
+    """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's.
+    ``spec`` (task 0402): its colours, ripples and its own white caps' threshold."""
     bft, toward = wind if wind is not None else (sea_core.STATES.get(state, 3.0), sea_core.DEFAULT_TOWARD)
     own = _waves(state, (), (bft, toward)) if own is None else [tuple(float(v) for v in r) for r in own]
     rows = own + [tuple(float(v) for v in w) for w in swell]
@@ -1905,6 +1960,16 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
     mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop)
+    for k in ("fr_deep", "fr_scatter", "fr_ripples", "fr_foam_th"):      # task 0402: an ocean type's look
+        if k in mat:
+            del mat[k]
+    if spec is not None:
+        if spec.colours is not None:
+            mat["fr_deep"], mat["fr_scatter"] = [list(c) for c in spec.colours]
+        mat["fr_ripples"] = float(spec.ripples)
+        if foam:
+            from ..core import sea_types
+            mat["fr_foam_th"] = float(sea_types.foam_threshold(spec, own))
     try:
         mat.use_nodes = True
     except Exception:
@@ -2490,7 +2555,7 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
     spec_key = _spec_hash(sea_spec(s)) if sea_spec(s) is not None else ""
     me.materials.append(_water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
                                         wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
-                                        work=work, own=own, chop=chop, spec_key=spec_key))
+                                        work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s)))
     ob = _new_object("FR Sea", me, "sea", col, root)
     if work:
         ob[_work().LAYOUT_KEY] = _work().layout_json(work)

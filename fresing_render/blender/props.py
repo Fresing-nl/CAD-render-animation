@@ -4327,6 +4327,117 @@ def _weather_on_changed(self, context):
 
 
 
+# ---- the sea's ocean type and controls (task 0402) ----
+
+from ..core import sea_types as _sea_types
+
+
+def _sea_type_changed(self, context):
+    from . import sea_settings
+    sea_settings.type_changed(self, context)
+
+
+def _sea_value_changed(self, context):
+    from . import sea_settings
+    sea_settings.value_changed(self, context)
+
+
+def _sea_wind_changed(self, context):
+    from . import sea_settings
+    sea_settings.wind_changed(self, context)
+
+
+def _sea_state_get(self):
+    from . import sea_settings
+    return sea_settings.state_code(self)
+
+
+def _sea_state_set(self, value):
+    from . import sea_settings
+    sea_settings.set_state_code(self, value)
+
+
+def _sea_tip(key: str) -> str:
+    return _sea_types.BY_KEY[key].tip
+
+
+def _sea_type_items():
+    out = [(_sea_types.CUSTOM, "Custom (Calm / Rough / From the wind)",
+            "The sea of the 'Sea' choice under it: Calm, Rough or From the wind – the sea of older projects", 0)]
+    for i, tid in enumerate(_sea_types.ENUM_ORDER[1:], start=1):
+        t = _sea_types.TYPES[tid]
+        out.append((tid, t.title, t.what, i))
+    return out
+
+
+SEA_TYPE_ITEMS = _sea_type_items()
+
+
+class FRSea(bpy.types.PropertyGroup):
+    """The sea's ocean type and its controls (task 0402, ``core/sea_types.py``). Type Custom = the old ``sea_state``
+    (Calm / Rough / From the wind), drawn as before; any other type draws the sea from these values (``sea_settings``).
+    Water depth, clarity, Moving and Foam stay today's settings on scene.fresing (``sea_*``)."""
+    type: EnumProperty(name="Ocean type", items=SEA_TYPE_ITEMS, default=_sea_types.CUSTOM, update=_sea_type_changed,
+                       description=_sea_tip("type"))
+    beaufort: FloatProperty(name="How rough", default=5.0, min=0.0, max=12.0, precision=1, step=50,
+                            update=_sea_wind_changed, description=_sea_tip("beaufort"))
+    state_code: IntProperty(name="Sea state", min=0, max=9, get=_sea_state_get, set=_sea_state_set,
+                            description="The same sea as a WMO sea state (0 glassy … 9 phenomenal): typing a number "
+                                        "sets the wave height to the middle of its range and a usual period")
+    fetch: FloatProperty(name="Fetch", default=100.0, min=0.1, max=1000.0, precision=0, unit="NONE",
+                         update=_sea_wind_changed, description=_sea_tip("fetch"))
+    hs: FloatProperty(name="Wave height (Hs)", default=1.0, min=0.0, max=20.0, precision=2, step=10,
+                      update=_sea_value_changed, description=_sea_tip("hs"))
+    tp: FloatProperty(name="Wave period (Tp)", default=5.5, min=0.5, max=25.0, precision=1, unit="TIME_ABSOLUTE",
+                      update=_sea_value_changed, description=_sea_tip("tp"))
+    gamma: FloatProperty(name="Wave groups", default=3.3, min=1.0, max=7.0, precision=2,
+                         update=_sea_value_changed, description=_sea_tip("gamma"))
+    from_deg: FloatProperty(name="Waves from", default=0.0, min=-180.0, max=180.0, precision=0,
+                            update=_sea_value_changed, description=_sea_tip("from_deg"))
+    spread: FloatProperty(name="Crest length", default=10.0, min=1.0, max=75.0, precision=0,
+                          update=_sea_value_changed, description=_sea_tip("spread"))
+    seed: IntProperty(name="Another sea", default=107, min=0, max=99999, update=_sea_value_changed,
+                      description=_sea_tip("seed"))
+    bigger_wave: BoolProperty(name="One bigger wave", default=False, description=_sea_tip("bigger_wave"))
+    swell_hs: FloatProperty(name="Swell", default=0.0, min=0.0, max=8.0, precision=2, step=10,
+                            update=_sea_value_changed, description=_sea_tip("swell_hs"))
+    swell_tp: FloatProperty(name="Swell period", default=10.0, min=4.0, max=25.0, precision=1, unit="TIME_ABSOLUTE",
+                            update=_sea_value_changed,
+                            description="Seconds between the swell's crests: 8 s a young swell, 12–16 s an ocean "
+                                        "swell from a far storm")
+    swell_from: FloatProperty(name="Swell from", default=0.0, min=-180.0, max=180.0, precision=0,
+                              update=_sea_value_changed, description=_sea_types.SWELL_FROM_TIP)
+    swell2_hs: FloatProperty(name="Second swell", default=0.0, min=0.0, max=6.0, precision=2, step=10,
+                             update=_sea_value_changed, description=_sea_tip("swell2_hs"))
+    swell2_tp: FloatProperty(name="Second swell period", default=12.0, min=4.0, max=25.0, precision=1,
+                             unit="TIME_ABSOLUTE", update=_sea_value_changed,
+                             description="Seconds between the second swell's crests")
+    swell2_from: FloatProperty(name="Second swell from", default=90.0, min=-180.0, max=180.0, precision=0,
+                               update=_sea_value_changed,
+                               description="Where the second swell comes from, counted from the waves' direction")
+    swell_spread: FloatProperty(name="Swell crest length", default=40.0, min=2.0, max=100.0, precision=0,
+                                update=_sea_value_changed, description=_sea_tip("swell_spread"))
+    chop: FloatProperty(name="Sharp crests", default=0.5, min=0.0, max=1.0, subtype="FACTOR",
+                        update=_sea_value_changed, description=_sea_tip("chop"))
+    current: FloatProperty(name="Current", default=0.0, min=0.0, max=3.0, precision=2, unit="VELOCITY",
+                           update=_sea_value_changed, description=_sea_tip("current"))
+    current_from: FloatProperty(name="Current from", default=0.0, min=-180.0, max=180.0, precision=0,
+                                update=_sea_value_changed,
+                                description="Where the current comes from, seen from the vessel (0° = on the bow)")
+    ripples: FloatProperty(name="Ripples", default=1.0, min=0.0, max=2.0, subtype="FACTOR",
+                           update=_sea_value_changed, description=_sea_tip("ripples"))
+    foam_amount: FloatProperty(name="Foam amount", default=1.0, min=0.0, max=3.0, subtype="FACTOR",
+                               update=_sea_value_changed, description=_sea_tip("foam_amount"))
+    foam_fade: FloatProperty(name="Foam fade", default=4.0, min=1.0, max=10.0, precision=1, unit="TIME_ABSOLUTE",
+                             description=_sea_tip("foam_fade"))
+    height_scale: FloatProperty(name="Height for the picture", default=1.0, min=0.5, max=2.0, precision=2,
+                                update=_sea_value_changed, description=_sea_tip("height_scale"))
+    quality: EnumProperty(name="Sea quality", default="MEDIUM", description=_sea_tip("quality"),
+                          items=[("LOW", "Low", "Fewer waves near the camera: the fastest", 0),
+                                 ("MEDIUM", "Medium", "Fits a usual PC", 1),
+                                 ("HIGH", "High", "The finest waves (baked)", 2)])
+
+
 class FRWeather(bpy.types.PropertyGroup):
     """5 Scene & Render > Weather & time (task 0109). Off: the scene looks exactly as it did before."""
     enabled: BoolProperty(
@@ -5499,6 +5610,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- web 3D model (task 0099) ----
     web3d: PointerProperty(type=FRWeb3D)
     # ---- weather and time of day (task 0109) ----
+    sea: PointerProperty(type=FRSea, description="The sea's ocean type and its controls (5 Scene & Render > "
+                                                 "Background & surroundings > Sea, task 0402)")
     weather: PointerProperty(type=FRWeather, description="Weather and time of day: sun or night, clouds, fog, rain, "
                                                          "snow and wind (5 Scene & Render > Weather & time)")
     # ---- a house from House Planner (task 0114) ----
@@ -5566,7 +5679,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,

@@ -60,6 +60,7 @@ WINDOWS = (
     "fresing.import_settings",                      # task 0340: a STEP file's import settings before it is read
     "fresing.assets_use_new",                       # task 0359: Use the new Fresing looks
     "fresing.render_view",                          # task 0467: Render this view's settings
+    "fresing.sea_preset_save",                      # task 0402: Save as my sea preset…
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks

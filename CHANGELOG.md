@@ -5,6 +5,40 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.362 – 4 Dec 2026 – Materials and finishes from the Fresing assets pack (task 0360)
+
+- **Nothing changes on your PC yet:** without the Fresing assets pack every material and finish looks exactly as before.
+- **With the pack** (once it is released): a new project's paints, metals and finishes (knurls and the like) take their
+  look from the pack; your colour, wear, rust, Adjust sliders and finish settings stay as they are. Such a look is kept
+  as it is when you open the project again – also on a PC without the pack.
+- **An existing project never changes by itself:** Fresing > **Use the new Fresing looks…** now also lists the groups
+  whose material the pack has, and changes them only when you press OK (Ctrl+Z gives the old ones back).
+- **Materials window:** a look that comes from the pack shows the pack's picture and a small chequered ball with
+  "Fresing" next to its name.
+
+## 0.2.361 – 4 Dec 2026 – Learning hub fixes (task 0499)
+
+- **Help > Make the Learning hub… > Open it now** opens the tester's hub (OK, Problem, Note…, Copy results).
+- **Stops:** the tool changer starts at the first change and frames the carousel; the toolpath stop hides the lines
+  so you can judge the part; the liquid checks show only their own rig and say where their number is; the cards of the
+  house, the 4th axis and the Set-up window say what needs Live preview or what is empty on purpose.
+- The "A house arrives by itself" popup says Done / Started instead of "no longer waiting".
+- **A learning project saved under your own name is yours:** Save As proposes its title in Documents, and its cameras
+  and saved scenes carry your name instead of "Tour …".
+- The hub's progress card waits while the backup question is on the screen.
+
+## 0.2.360 – 4 Dec 2026 – Ocean types for the sea, with Simple and More controls (task 0402)
+
+- **5 Scene & Render > Background & surroundings > Sea** now has a **Type**: North Sea, Atlantic swell, Baltic,
+  Harbour, Sheltered fjord, Tropical, Storm, Glassy swell, Lake, Shallow coast and **Severe North Sea storm**
+  (waves of about 11 m). Each type is a real sea: its wave height and period come out as the type says.
+- **Simple** shows 7 rows (type, sea state, from where, swell, moving, foam, clarity); the fold **More** has 18:
+  wave height and period, swells, current, crest length, depth, ripples, foam and more. Changing one turns the type
+  into "<Type> (changed)".
+- **Sea presets:** save a sea as your own preset, or use your company's (Settings > Locations, kind Sea presets).
+- Switching the type redraws only the sea, not the whole surroundings.
+- An older project keeps its sea exactly as it was ("Custom") until you pick a type.
+
 ## 0.2.359 – 4 Dec 2026 – A logo on a changed part follows its new shape (task 0487)
 
 - After a **model update** that changes a part's shape, a logo, text or sticker on it is now cut to the part's new

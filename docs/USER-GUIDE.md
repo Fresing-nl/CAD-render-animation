@@ -651,6 +651,15 @@ heights, walking and hands work the same. What the pack does not have stays the 
 of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
 Fresing looks** lists the halls, props and people the pack would change.
 
+**Materials and finishes from the pack.** In a project that uses the pack, a material or finish the pack has (paints,
+cast iron, a knurl …) takes the pack's look under the same name in the Material list. Everything you set on the group
+stays the app's own around it: its **colour**, **Wear**, **Rust**, the **Adjust** sliders and the finish's **Size** and
+**Angle**. In the **Materials** window such a material shows the pack's picture and a small **Fresing** mark next to its
+name (and *Fresing* under the large picture). A material the pack does not have keeps the app's built-in look. The
+project keeps its own copy of each pack look, so it renders the same on a PC without the pack; opening it never builds its
+looks again. A project made without the pack keeps its looks; **Use the new Fresing looks** lists the groups the pack
+would change.
+
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
 without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
@@ -2075,6 +2084,9 @@ the window follows, so you can walk through the groups with the window open.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
+- **The Fresing mark** (a small ball with a chequered pattern next to a name): in a project that uses the
+  [Fresing assets pack](#assets-pack), this material's look comes from the pack; its picture is the pack's. Without a
+  pack nothing of it shows.
 - **Filters** on the left: **Find** (words in the name, description or tags: "blue gloss", "knurl"), **Source**
   (Built-in, This project, your company's and department's folders, Mine), **Material** (Paint, Steel, Stainless,
   Aluminium, Other metals, Fastener finish, Plastic, Rubber, Glass & clear, Light, Fabric, Other), **Colour** ("Any
@@ -4830,7 +4842,8 @@ machine's lowest point stands on the floor, deck or quay, centred; the machine i
 
 Their settings appear under the choice:
 
-- **Sea** (a drop-down): **Calm** (a gentle breeze, Beaufort 3), **Rough** (a strong breeze, Beaufort 6) or **From the wind**
+- **Ocean type** (see [Ocean types](#ocean-types) below) – **Custom** keeps the sea of older projects:
+- **Sea** (a drop-down, with Ocean type **Custom**): **Calm** (a gentle breeze, Beaufort 3), **Rough** (a strong breeze, Beaufort 6) or **From the wind**
   (the wind of Weather & time, below: its strength and direction). The waves are many waves of different lengths
   and directions, as a real sea has them, so the sea never repeats – also seen from high above or towards the
   horizon. White caps form only where waves are steep, in patches that come and go and drift with the wind, about
@@ -4851,6 +4864,56 @@ Their settings appear under the choice:
   machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
   where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
   floor.
+
+<a id="ocean-types"></a>
+#### Ocean types
+
+**Ocean type** sets the whole sea in one click: the waves, the swell, the current, the water depth, how clear the
+water is and its colour. The types: **North Sea** (offshore wind and cable lay: a short, steep grey-green sea with a
+little old swell), **Atlantic swell** (a long ocean swell under a moderate wind sea), **Baltic** (short, choppy,
+murky green, no swell), **Harbour / port basin** (small confused ripples, murky water), **Sheltered fjord** (almost
+glassy, dark deep water), **Tropical** (a trade-wind sea and a gentle swell, clear turquoise water), **Storm** (a
+North Sea gale, Hs about 6.5 m), **Severe North Sea storm** (Hs about 11 m, Beaufort 11 – for weather limits, not for
+work), **Glassy swell** (no wind, a long smooth swell – beauty shots), **Lake** (short ripples, brown-green fresh
+water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorter, steeper, slower). **Custom** is the
+sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts as
+Custom (Calm) too, until you pick a type.
+
+Under the type:
+
+- the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's
+  own numbers back;
+- **How rough (Bft)**: the wind on the Beaufort scale. It sets the waves' height, period and groups for the fetch
+  (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
+  state (WMO 0–9, with its word) and **Hs** + **Tp**;
+- **Sea state**: type a WMO sea state (0 glassy … 9 phenomenal) and the wave height goes to the middle of its range
+  with a usual period;
+- **Waves from (°)**: where the waves come from, seen from the vessel: 0 on the bow, 90 from starboard, −90 from
+  port, 180 from astern. The swell turns with them;
+- **Swell (m)** and **Swell from (°)**: the height of long smooth waves from a far storm, and where they come from
+  (counted from the waves);
+- **Water clarity**, **Waves: Foam / Moving** as before.
+
+**More: waves, swell, current, foam** (a fold) has every other number: **Wave height (m)** (Hs, up to 20 m) and **Wave
+period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
+**Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
+period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
+be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
+**Water depth**, **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
+only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
+A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
+still drawn as typed.
+
+An ocean type's white caps follow its own wind and sea, also while Weather & time is on (its foam is for Custom).
+Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
+new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
+([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="sea-presets"></a>
+**Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
+file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;
+**Use a sea preset** lists yours and your company's and department's, and puts one into this project. A set-up file
+(`.frsetup`) can bring a company's sea presets.
 
 <a id="light"></a>
 ### Light
@@ -7045,6 +7108,10 @@ opens that group.
 
 <img class="panel" src="img/hub_card_ready.png" alt="The card The Learning hub is ready with Open it now and Later">
 
+(Made from **Help > Make the Learning hub…**, **Open it now** opens the tester's hub – with OK, Problem, Note… and Copy
+results. Made from the Fresing menu or the Learn window, it opens the learner's hub. While the backup question of a
+new start is on the screen, the card waits for it.)
+
 **Next** under a stop sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
 Picking a stop in the list only shows it; then press **Go**.
 
@@ -7066,6 +7133,11 @@ shows what this version can do.
    Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
 5. **Next** goes to the next stop.
+
+**Save a learning project as your own.** File > Save As… on a project of the hub proposes its title in
+**Documents** (not the hub's folder). Saved under a new name it is yours: its cameras and saved scenes carry that name
+instead of "Tour …", renders and pictures are named after it, and it no longer shows the Learning hub stops. The
+hub's own projects are not changed.
 
 Your marks and notes are kept in a file next to the tour ("Test tour 0.2.47 results.json"), for every
 project of the tour, also when you close the app.

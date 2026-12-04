@@ -7755,6 +7755,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.sea": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRSea",
+   "type": "POINTER"
+  },
   "FRSceneSettings.sea_clarity": {
    "default": 10.0,
    "file": "blender/props.py",
@@ -8243,6 +8249,187 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSea.beaufort": {
+   "default": 5.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.bigger_wave": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSea.chop": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.current": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.current_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.fetch": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.foam_amount": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.foam_fade": {
+   "default": 4.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.from_deg": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.gamma": {
+   "default": 3.3,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.height_scale": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.hs": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSea.quality": {
+   "default": "MEDIUM",
+   "file": "blender/props.py",
+   "items": {
+    "HIGH": 2,
+    "LOW": 0,
+    "MEDIUM": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSea.ripples": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.seed": {
+   "default": 107,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRSea.spread": {
+   "default": 10.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.state_code": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRSea.swell2_from": {
+   "default": 90.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.swell2_hs": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.swell2_tp": {
+   "default": 12.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.swell_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.swell_hs": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.swell_spread": {
+   "default": 40.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.swell_tp": {
+   "default": 10.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.tp": {
+   "default": 5.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSea.type": {
+   "default": "CUSTOM",
+   "file": "blender/props.py",
+   "items": {
+    "ATLANTIC": 2,
+    "BALTIC": 3,
+    "CUSTOM": 0,
+    "FJORD": 5,
+    "GLASSY": 9,
+    "HARBOUR": 4,
+    "LAKE": 10,
+    "NORTH_SEA": 1,
+    "SEVERE_STORM": 8,
+    "SHALLOW": 11,
+    "STORM": 7,
+    "TROPICAL": 6
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRShot.camera": {
    "file": "blender/props.py",
@@ -11397,6 +11584,12 @@
    ],
    "kind": "name"
   },
+  "fr_deep": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_demo": {
    "files": [
     "blender/demo.py",
@@ -11736,6 +11929,12 @@
    "kind": "derived"
   },
   "fr_foam_k": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_th": {
    "files": [
     "blender/surroundings.py"
    ],
@@ -12539,7 +12738,8 @@
   },
   "fr_liquid_lab": {
    "files": [
-    "blender/liquid_lab.py"
+    "blender/liquid_lab.py",
+    "blender/tour.py"
    ],
    "kind": "derived"
   },
@@ -13242,6 +13442,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ripples": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_roller_still": {
    "files": [
     "blender/paths_rollers.py"
@@ -13327,6 +13533,12 @@
    ],
    "kind": "derived"
   },
+  "fr_scatter": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_scene_more": {
    "files": [
     "blender/ui.py"
@@ -13350,6 +13562,12 @@
     "blender/paths_sea.py"
    ],
    "kind": "derived"
+  },
+  "fr_sea_more": {
+   "files": [
+    "blender/ui_sea.py"
+   ],
+   "kind": "name"
   },
   "fr_sea_state": {
    "files": [
@@ -13751,6 +13969,12 @@
    "kind": "derived"
   },
   "fr_tour_export_": {
+   "files": [
+    "blender/tour.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_own": {
    "files": [
     "blender/tour.py"
    ],

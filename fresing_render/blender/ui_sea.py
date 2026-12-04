@@ -1,0 +1,128 @@
+"""The Sea's rows in 5 Scene & Render > Background & surroundings (task 0402): Ocean type, then 7 Simple controls, a
+fold More with the other 18, Sea presets and one line of warnings at the bottom (never a refusal)."""
+
+from __future__ import annotations
+
+import bpy
+
+from ..core import sea_types as T
+from ..core import weather as weather_core
+from . import sea_settings
+
+
+def draw(layout, col, context, s, bg: str) -> None:
+    """``col``: the split column of Background & surroundings (labels left); ``layout``: the panel (for the fold)."""
+    from .ops_scene import draw_start_scene
+    from .ui import fold, hint, wrap
+    sea = s.sea
+    custom = sea.type == T.CUSTOM
+    col.prop(sea, "type", text="Ocean type")
+    row = col.row(align=True)                      # always there: the panel stays still
+    changed = not custom and bool(T.changed_keys(sea_settings.values(context.scene), sea.type))
+    row.label(text=sea_settings.title(context.scene) if not custom else "The sea of older projects",
+              icon="MOD_OCEAN")
+    sub = row.row(align=True)
+    sub.enabled = changed
+    sub.operator("fresing.sea_reset", text="", icon="LOOP_BACK")
+    if custom:
+        col.prop(s, "sea_state", text="Sea")       # a drop-down: "From the wind" was cut off as a button
+        draw_start_scene(col, context, ["sea_state", "water_level"])   # Build puts the start scene's sea back (0160)
+    else:
+        col.prop(sea, "beaufort", text="How rough (Bft)")
+        col.prop(sea, "state_code", text="Sea state")
+        col.prop(sea, "from_deg", text="Waves from (°)")
+        col.prop(sea, "swell_hs", text="Swell (m)")
+        col.prop(sea, "swell_from", text="Swell from (°)")
+        draw_start_scene(col, context, ["water_level"])
+    if bg == "SEA":
+        col.prop(s, "water_level", text="Water level")
+        col.prop(s, "sea_depth", text="Water depth")
+    col.prop(s, "sea_clarity", text="Water clarity")
+    if bg == "SEA":
+        col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
+        from .ui import _shows
+        if s.sea_cutaway and _shows(context, "scene.sea_ground"):
+            col.prop(s, "sea_cut_ground", text="Show the ground in the cut-away")
+    r = col.row(heading="Waves")
+    r.prop(s, "sea_foam", text="Foam")
+    r.prop(s, "sea_moving", text="Moving")
+    if custom:
+        return
+    hint(layout, context, T.words(sea_settings.values(context.scene)))     # wraps: never cut off
+    _draw_more(layout, context, s)
+    lines = T.warnings(sea_settings.values(context.scene))
+    if lines:
+        wrap(layout, context, lines[0], icon="ERROR")
+    else:
+        hint(layout, context, "Every number is one a real sea can have.")
+
+
+def _draw_more(layout, context, s) -> None:
+    from .ui import fold, hint, split_props
+    sea = s.sea
+    body = fold(layout, "fr_sea_more", "More: waves, swell, current, foam", "PREFERENCES",
+                state=f"{len(T.MORE)} settings")
+    if not body:
+        return
+    t = T.TYPES.get(sea.type)
+    if t is not None:
+        names = [weather_core.PRESETS[w][0] for w in t.weather if w in weather_core.PRESETS]
+        hint(body, context, f"{t.title}: {t.what}. Goes with the weather {' or '.join(names)}.")
+    col = split_props(body)
+    vals = sea_settings.values(context.scene)
+    col.prop(sea, "hs", text="Wave height (m)")
+    col.prop(sea, "tp", text="Wave period (s)")
+    r = col.row()
+    r.active = False
+    r.label(text=T.wavelength_words(vals))
+    col.prop(sea, "fetch", text="Fetch (km)")
+    col.prop(sea, "gamma", text="Wave groups")
+    col.prop(sea, "spread", text="Crest length")
+    col.prop(sea, "seed", text="Another sea")
+    _later(col, sea, "bigger_wave", "Big wave")
+    col.separator()
+    col.prop(sea, "swell_tp", text="Swell period (s)")
+    col.prop(sea, "swell2_hs", text="2nd swell (m)")
+    col.prop(sea, "swell2_from", text="2nd swell from (°)")
+    col.prop(sea, "swell2_tp", text="2nd swell period")
+    col.prop(sea, "swell_spread", text="Swell crests")
+    col.separator()
+    col.prop(sea, "chop", text="Sharp crests")
+    col.prop(sea, "current", text="Current")
+    col.prop(sea, "current_from", text="Current from (°)")
+    col.prop(s, "sea_depth", text="Water depth")
+    col.separator()
+    col.prop(sea, "ripples", text="Ripples")
+    col.prop(sea, "foam_amount", text="Foam amount")
+    _later(col, sea, "foam_fade", "Foam fade")
+    col.prop(sea, "height_scale", text="Height x")
+    _later(col, sea, "quality", "Quality")
+    pr = body.column(align=True)
+    pr.menu("FRESING_MT_sea_presets", text="Use a sea preset", icon="PRESET")
+    pr.operator("fresing.sea_preset_save", text="Save as my preset…", icon="FILE_TICK")
+
+
+def _later(col, sea, key: str, label: str) -> None:
+    """A control of a later task: drawn greyed, its tooltip says when it comes."""
+    r = col.row()
+    r.enabled = False
+    r.prop(sea, key, text=f"{label} (later)")
+
+
+class FRESING_MT_sea_presets(bpy.types.Menu):
+    """The Sea presets of your Locations (Mine, Department, Company)"""
+    bl_label = "Sea presets"
+    bl_idname = "FRESING_MT_sea_presets"
+
+    def draw(self, context):
+        layout = self.layout
+        found = sea_settings.presets()
+        if not found:
+            layout.label(text="No sea presets yet: save one with 'Save as my preset…'", icon="INFO")
+            return
+        for _key, name, path, loc in found:
+            op = layout.operator("fresing.sea_preset_load", text=f"{name}  ·  {loc.badge}")
+            op.path = path
+
+
+CLASSES = (FRESING_MT_sea_presets,)

@@ -4217,6 +4217,54 @@ def scene_sea_spec(ctx):
             f"within {worst * 1000:.2f} mm of its numbers; {spec_ms:.1f} ms a frame (Calm {calm:.1f})")
 
 
+@line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
+      what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
+           "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
+           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+def scene_ocean_types(ctx):
+    import json as _json
+    import time as _time
+
+    from ..blender import sea_settings, surroundings, world
+    from ..core import sea as sea_core
+    from ..core import sea_types as T
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state = "SEA", "SIMPLE", "CALM"
+    world.apply(scene, s)
+    _update()
+
+    def water():
+        ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(ob is not None and ob.data.materials, "the sea was not built")
+        return ob.data.materials[0]
+
+    old = water()["fr_waves"]
+    worst, times = 0.0, []
+    for tid in T.ORDER:
+        t0 = _time.perf_counter()
+        sea_settings.apply_type(scene, tid)
+        times.append(_time.perf_counter() - t0)
+        mat = water()
+        spec = sea_settings.spec(scene)
+        _check(spec is not None and sea_settings.title(scene) == T.TYPES[tid].title, f"{tid}: the type was not picked")
+        rows = [tuple(r) for r in _json.loads(mat["fr_waves"])]
+        _check(len(rows) == sea_core.N_SPEC, f"{T.TYPES[tid].title}: {len(rows)} waves drawn, not {sea_core.N_SPEC}")
+        m = sea_core.measure(sea_core.as_drawn(rows, current=sea_core.current_vector(spec)), points=8, seconds=900)
+        hs, tp = sea_core.hs_total(spec), sea_core.peak_period(spec)
+        e = max(abs(m["hs"] / hs - 1.0), abs(m["tp"] / tp - 1.0))
+        _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
+                         f"{hs:.2f} m / {tp:.1f} s")
+        worst = max(worst, e)
+    sea_settings.apply_type(scene, T.CUSTOM)
+    _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
+    ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
+    ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
+    return (f"11 types made, Hs / Tp back within {worst * 100:.1f} %; a switch {sorted(times)[len(times) // 2]:.1f} s "
+            f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
+
+
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
       what="The crane on the open sea with a bright red pile that goes 30 m into the ground; the cut-away box round the "
            "pile also cuts the seabed: the soil section shows (layers) and the pile is seen down into it, rendered "
@@ -8505,6 +8553,89 @@ def assets_small(ctx):
         assets_looks.forget()
         shutil.rmtree(base, ignore_errors=True)
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
+
+
+@line("assets.looks", "Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it",
+      "0.2.362",
+      what="On the test crane with the made-up test pack: a group in satin paint and one with the diamond knurl take the "
+           "pack's look between the app's own colour, wear and BSDF, are stamped and are not built again when the "
+           "project is opened again (also with the pack hidden); the Materials window marks them; without the pack the "
+           "same groups get the built-in looks")
+def assets_looks_line(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, assets_looks, logic, materials, ui_material_picker
+    from ..core import assets_pack as ap
+    from ..core import material_files as MF
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fresing_assets_looks_")
+    old = os.environ.get(ap.ENV)
+    picks = (("paint_satin", "FRP paint_satin"), ("knurl_diamond", "FRP knurl_diamond"))
+
+    def set_up():
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        _check(len(s.groups) >= 2, "the crane has fewer than two material groups")
+        for g, (mid, _grp) in zip(s.groups, picks):
+            g.material = mid
+        logic.refresh_group_materials(scene)
+        return scene, [bpy.data.materials[materials.material_name(g.name)] for g in list(s.groups)[:2]]
+
+    def groups(mat):
+        return {getattr(n.node_tree, "name", "") for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    try:
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        assets_looks.forget()
+        t0 = time.time()
+        scene, mats = set_up()
+        assets._set_source("pack", assets.registry().version)
+        logic.refresh_group_materials(scene)                         # what a new project made with the pack gets
+        mats = [bpy.data.materials[materials.material_name(g.name)] for g in list(scene.fresing.groups)[:2]]
+        build_s = time.time() - t0
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(grp in groups(mat), f"{mid}: the pack's look was not used ({sorted(groups(mat))})")
+            _check(materials.look_src_of(mat) == "pack:1.0.0", f"{mid}: stamped {materials.look_src_of(mat)}")
+        _check(ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window does not mark the pack's satin paint")
+        for mat in mats:
+            mat.node_tree.nodes.new("NodeFrame").name = "pc probe"
+        path = os.path.join(base, "pc check pack looks.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        for folder in (pack, os.path.join(base, "none")):            # the same PC, then a PC without the pack
+            os.environ[ap.ENV] = folder
+            assets.forget()
+            bpy.ops.wm.open_mainfile(filepath=path)
+            scene = bpy.context.scene
+            logic.refresh_group_materials(scene)
+            for g in list(scene.fresing.groups)[:2]:
+                mat = bpy.data.materials[materials.material_name(g.name)]
+                _check("pc probe" in mat.node_tree.nodes, f"{g.material}: built again when the project was opened")
+        os.environ[ap.ENV] = os.path.join(base, "none")
+        assets.forget()
+        assets_looks.forget()
+        scene, mats = set_up()                                       # a PC without the pack: the built-in looks
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(not any(x.startswith("FRP ") for x in groups(mat)) and "fr_look_src" not in mat,
+                   f"{mid}: a PC without the pack took a pack look")
+        _check(not ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window marks a pack look without the pack")
+    finally:
+        if old is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = old
+        assets.forget()
+        assets_looks.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    ctx.metric("build with the pack", build_s, "s")
+    return (f"satin paint and the diamond knurl took the pack's look ({build_s:.1f} s), kept at two reloads (pack there, "
+            "pack hidden); the built-in looks without the pack")
 
 
 @line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.307",
