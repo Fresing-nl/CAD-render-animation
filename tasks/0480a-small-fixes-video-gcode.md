@@ -1,6 +1,6 @@
 # 0480a – Small fixes: a 20 s product video, and the G-code step asks for a missing tool's part itself
 
-**Who:** worker · **Status:** open – can start (lead 4 Dec 20:4x) · **Branch:** `task/0480a-small-fixes-video-gcode`
+**Who:** worker · **Status:** done 4 Dec (0.2.363) · **Branch:** `task/0480a-small-fixes-video-gcode`
 **Started by:** lead, 4 Dec 2026 (study 0480 picked by the owner 20:35, pick H) · **Model:** Sonnet · effort Medium
 **Area:** `blender/product_video.py` (`LENGTHS`), `blender/ops_product_video.py`, `blender/props.py` (`pv_seconds`:
 one enum item **appended at the end**), `blender/ui_gcode.py` (`draw_step` ~674–712), `blender/ops_gcode.py` (a missing
@@ -98,7 +98,7 @@ task that has merged frees its files):**
 
 **Tested and measured** (4-core web machine): `test_product_video.py`, `test_compat_fields.py`, `test_functions.py`,
 `test_gcode.py` pass; real-app `gcode` 33/33; PC-check line `animation.product_video` OK. One `[full run]` (run
-47412829315) green, 35.0 min. Runs needed: 1 full + the catch-up.
+47412829315) green, 35.0 min; after the merge of `main` the precheck ran full again (run 47436757836, green, 35.0 min). Runs: 2 full, no real failure; 2 hours waiting for the version claim.
 
 **Open points / follow-up tasks:** **tour stop** "the step asks for the tool's part" not done – 0499 had not merged and
 holds `tour.py` (lead: one small follow-up, mill set). Function-list `changed=` stamps for `animation.product_video` /
