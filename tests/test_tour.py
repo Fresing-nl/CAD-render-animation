@@ -394,6 +394,21 @@ def test_a_liquid_check_shows_only_its_own_rig(built):
     assert shown == {"tilt"}, shown
 
 
+def test_open_it_now_after_a_make_from_help_opens_the_testers_face(monkeypatch):
+    """Task 0499 (B8 row 2): the card's Open it now passes test=True when the hub was made from Help."""
+    import time as _t
+    from fresing_render.blender import hub_progress as hp, ops_tour
+    got = []
+    monkeypatch.setattr(hp, "_open_hub_later", lambda path, test=False: got.append((path, test)))
+    monkeypatch.setattr(hp, "dismiss", lambda: None)
+    monkeypatch.setattr(hp, "redraw", lambda: None)
+    for test in (True, False):
+        hp.STATE.update(mode="ready", hub="/x/hub.blend", test=test)
+        hp.press("open")
+    assert got == [("/x/hub.blend", True), ("/x/hub.blend", False)]
+    assert ops_tour.HELP["at"] == 0.0
+
+
 # task 0447: the Learning hub for learners
 # ---------------------------------------------------------------------------
 
