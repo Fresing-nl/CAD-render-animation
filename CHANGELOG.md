@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.362 – 4 Dec 2026 – Big models: Build, Stop, the lead slider and a Structure row faster (task 0498)
+
+- **Build animation** remembers which parts it keyed. **Stop animation** and **Build again** now put back only
+  those parts instead of going over the whole model. On the 100,000-part test ship: Build of one step 14.4 → 10.6 s,
+  Build again 24 → 16 s, Stop 12.8 → 8.4 s (web test machine). A project built with an older version is cleared the
+  old way once.
+- A **lead motion slider** step no longer makes Blender go over the whole scene: 1.0 → 0.3 s on the 100,000-part
+  ship. A **row click in 2 Structure** uses the part tree the panel already has: 1.6 → 1.1 s. The rest is Blender's own
+  selection time.
+- A new PC check Stress line times Build again and Stop.
+
 ## 0.2.361 – 4 Dec 2026 – Learning hub fixes (task 0499)
 
 - **Help > Make the Learning hub… > Open it now** opens the tester's hub (OK, Problem, Note…, Copy results).
