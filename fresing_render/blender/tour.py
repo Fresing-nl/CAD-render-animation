@@ -6011,7 +6011,7 @@ stop("flex_route", MOTION, "flex_avoid", "A route shaped by a via point",
      "at every frame, and the point rides down and up with the lift, part of the way, as the end it is nearer to.",
      where="4 Motion > Hoses and drag chains > Shape the route", animation=AVOID_ANIM, at=0.4, since="0.2.225",
      check=check_flex_route, setup=_route_on, auto="clip")
-stop("hose_clash", MOTION, "flex_avoid", "A hose through a block in the clash check",
+stop("hose_clash", MOTION, "flex_avoid", "A hose in the clash check",
      "The same hose with 'Avoid other parts' off and no via point: as the lift goes down it sags through the grey "
      "block. 6 Animation > Clash check (Check hoses ticked) lists the hose × BLOCK with the frames the lift is low; "
      "the row is clicked: the hose and the block are selected and drawn red. Its fittings are not listed.",
