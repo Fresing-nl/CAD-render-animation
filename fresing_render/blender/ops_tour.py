@@ -62,7 +62,7 @@ def progress_text() -> str:
 # ---------------------------------------------------------------------------
 
 HELP = {"at": 0.0}       # when the make window was opened from Help / the tester's entry (task 0499)
-HELP_SECONDS = 900.0
+HELP_SECONDS = 900.0            # a make window opened from Help counts for 15 minutes
 
 
 class FRESING_OT_tour_make(bpy.types.Operator):
