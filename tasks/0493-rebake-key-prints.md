@@ -1,6 +1,6 @@
 # 0493 – A re-bake keeps Build's key prints: no false "Build replaced your own change" (0486 F6)
 
-**Who:** worker · **Status:** open – can start; **`animation.py` only after 0362 has merged** (update your branch to
+**Who:** worker · **Status:** done (0.2.347); **`animation.py` only after 0362 has merged** (update your branch to
 `main` first) · **Branch:** `task/0493-rebake-key-prints`
 **Started by:** lead, 4 Dec 2026 03:0x (0486's proposed fix task 4) · **Model:** Sonnet · effort Medium
 **Area:** `blender/rebake.py`, `blender/animation.py` (a small helper that refreshes the key prints of the curves a
@@ -93,7 +93,7 @@ rewrites is still named) – fails without the fix, passes with it; with `test_c
 `test_user_keys`: 33 passed. Undo: the prints are scene properties, they go back with the keys.
 
 **Runs:** one `[full run]` (47249017284): red once on `test_drum_side_0409_independent` (a drum wind-speed number 1.543 > 1.5;
-passes locally with and without my change, a runner-dependent flake, not my area) – the failed job re-run: green.
+passes locally with and without my change, a runner-dependent flake, not my area) – the failed job re-run: green. Version claim: lost once to 0496 (it took over the claim while suite 9 hung at the 40-min limit; re-run green), claimed again as 0.2.347. Catch-up run 47275716632: `ui_test_render_stop` control (Esc stops Blender's own render within 3 s, took 3.3 s on a slow runner) failed once, re-run green – both timing flakes. Merged as 0.2.347.
 
 **Open points / follow-up tasks:** the drum test above may fail on some runners (lead: look at 0409's tolerance).
 
