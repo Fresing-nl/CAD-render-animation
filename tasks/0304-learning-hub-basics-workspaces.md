@@ -118,7 +118,7 @@ Welding, Machine builder, Video producer), the B-block reports' hub rows (0439�
   wheel, Numpad 1, Numpad .), Move and place with Show me to the end.
 - The basics tour set builds in 0.7 s; `test_tour_clash.py` for it: 0 clashes.
 
-**Runs:** see below (filled in at the merge).
+**Runs:** 4 test runs. 1 lane run while building; `[full run]` 1 red (tour place / camera-path checks, stop title, compat fields, stop order), 2 red (tour-b: the flown camera looked past the crane – Look now At the model; plus a flaky suite-9 test outside this task), 3 green (47236877218). Claim 0.2.349 (took over 0495's expired claim after ~6 h of others' claims); the catch-up push ran full (main brought core files): green (47304807515); main fast-forwarded to 3002555f.
 
 **Open points / follow-up tasks:**
 - **The owner's example models (item 3): not added** – no models were attached in this session. A follow-up task can add
