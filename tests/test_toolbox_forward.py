@@ -253,6 +253,7 @@ def _flat(rows):
 
 def test_the_popup_and_the_side_panel_draw_the_same_rows_and_import_now_imports(tmp_path, stub):
     root, ib = _inbox(tmp_path)
+    ti._S.pop("last", None)          # task 0513: an earlier test file's last result (a refused house) is not this job's
     jid = _send(root, "import-step", (STEP,))
     ti.look()
     assert stub["boxes"] == [(jid, True)]

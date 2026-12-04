@@ -735,7 +735,7 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
    lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
-   changed="0.2.363")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
+   changed="0.2.361")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
    changed="0.2.330")                                  # task 0452: the box says the picture and weather Use sets
@@ -947,16 +947,16 @@ fn(id="queue.video", title="Render queue: a video", family="queue", panel="FRESI
    changed="0.2.322")                                  # task 0445: no second copy, can wait for a later start
 fn(id="queue.time_test", title="Time test", family="queue", panel="FRESING_PT_queue", button="fresing.queue_add",
    text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4",
-   changed="0.2.363")                                  # task 0513: times only the piece From – to
+   changed="0.2.361")                                  # task 0513: times only the piece From – to
 # task 0513 (user tests V1, V2, V3): a quick look of the motion, a piece of the film, the time before every Make
 fn(id="animation.quick_look", short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4 in seconds",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.make_quick_look", guide="quick-look",
-   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.363")
+   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.361")
 fn(id="animation.piece", short="Only a piece", title="Only a piece of the film: From – to in seconds",
    family="animation", panel="FRESING_PT_make_anim", prop="piece_on", guide="film-piece", tour=("quicklook",),
-   since="0.2.363")
-fn(id="queue.time_first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
-   family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.363")
+   since="0.2.361")
+fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
+   family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.361")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
    changed="0.2.322")                                  # task 0445: Start now says the plan goes; a video can join it

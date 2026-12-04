@@ -6917,7 +6917,7 @@ def queue_time_test(ctx):
     return job.message
 
 
-@line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.363", requires=("import.crane",),
+@line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.361", requires=("import.crane",),
       what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
            "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
            "is 1080 × 1350")

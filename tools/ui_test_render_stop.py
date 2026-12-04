@@ -382,6 +382,7 @@ def run_child():
         os.remove(out)
     env = dict(os.environ, FR_RSTOP_CHILD=out)
     env.pop("FRESING_USAGE_TEST", None)
+    env["FRESING_NO_ESTIMATE"] = "1"         # task 0513: a click measures and may ask first – this test stops renders
     t = time.time()
     try:
         with open(os.path.join(OUT, "child.out"), "w", encoding="utf-8", errors="replace") as outfile:

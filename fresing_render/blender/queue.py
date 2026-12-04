@@ -1449,7 +1449,7 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
         return first, f"Time test: {r1 + s1:.0f} s for the only frame"
     if should_stop():
         raise Stopped()
-    mid = max(p0 + 1, (p0 + p1 + 1) // 2)
+    mid = max(p0 + 1, p0 + (n - 1) // 2)              # the whole film: (frames + 1) // 2, as before
     progress(50, f"Rendering frame {mid} (a typical frame)")
     path = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{mid:04d}.png")
     r2, s2 = _render_frame(scene, setup, mid, path)
