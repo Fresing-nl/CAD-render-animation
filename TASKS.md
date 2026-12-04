@@ -362,7 +362,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0534 | **Assembly instructions: a picture per Build step + a PDF with each step's part list** (user tests M7) | worker | Opus · Medium | brief later (lead) – after 0480's exploded-view builds (0480c, 0480e) | – |
 | 0535 | **Lesson: cable over sheaves and into the sea** (user tests C7) – a learning set "Lay vessel" | worker | Sonnet · Medium | brief later (lead) – after 0532's study and its build | – |
 | 0536 | **Study: metric and imperial units, a unit per kind of measurement** (owner 4 Dec 22:28: Metric / Imperial in the menu + Advanced per kind – mm, cm, m, in …) – findings only | worker | Opus · High | running (4 Dec, branch claude/upbeat-sagan-1s27q9); findings only, `[skip ci]` | tasks/0536-study-units.md |
-| 0537 | **Study: how the user guide is best made – search, finding things, keeping it current** (owner 4 Dec 22:28) – findings only | worker | Opus · Medium | open – can start; findings only, `[skip ci]` | tasks/0537-study-user-guide.md |
+| 0537 | **Study: how the user guide is best made – search, finding things, keeping it current** (owner 4 Dec 22:28) – findings only | worker | Opus · Medium | running (4 Dec, branch claude/jolly-rubin-w4s8aw); findings only, `[skip ci]` | tasks/0537-study-user-guide.md |
 
 ## Done
 

@@ -1,6 +1,6 @@
 # 0537 – Study: how the user guide is best made – search, finding things, keeping it current
 
-**Who:** worker · **Status:** open – can start; findings only, `[skip ci]` · **Branch:** `task/0537-study-user-guide`
+**Who:** worker · **Status:** running (4 Dec 2026); findings only, `[skip ci]` · **Branch:** `claude/jolly-rubin-w4s8aw`
 **Started by:** lead, 4 Dec 2026 (owner 22:28) · **Model:** Opus · effort Medium
 **Area:** findings only: `tasks/0537-study-user-guide.md` (report), `tasks/0537/` (prototype scripts, a prototype guide
 page, pictures), a pick page `tasks/0537_page/` (index.html + img/, radios with the ★ ticked + a Copy bar). No change to
