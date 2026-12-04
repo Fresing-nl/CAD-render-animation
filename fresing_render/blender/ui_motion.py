@@ -762,8 +762,8 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         gap(layout, line=True)
         layout.label(text="Exploded view", icon="FULLSCREEN_EXIT")
         box = layout.box()
-        from .ops_motion import _target_subassembly
-        target = _target_subassembly(context)
+        from . import panel_cache
+        target = panel_cache.explodes_target(context)             # task 0482: the kept part tree, not a new one
         wrap(box, context, f"Explodes: {target.get(build.PROP_NAME, target.name) if target else '-'}",
              icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
         col = split_props(box)

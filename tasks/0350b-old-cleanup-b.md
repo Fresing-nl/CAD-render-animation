@@ -1,7 +1,6 @@
 # 0350b – Old-project cleanup, round b: Import + Looks (and the spindle run-up step)
 
-**Who:** worker · **Status:** running (branch `claude/friendly-goodall-shhp05`); **`build.py` only after 0345 has merged** (update your branch to `main`
-first) · **Branch:** `task/0350b-old-cleanup-b`
+**Who:** worker · **Status:** done – released in **0.2.345** (4 Dec 2026, branch `claude/friendly-goodall-shhp05`) · **Branch:** `task/0350b-old-cleanup-b`
 **Started by:** lead, 3 Dec 2026 23:4x (owner 23:4x: "brief it now" – a must before the baseline; rows from 0416 (c)
 and 0350a's open points) · **Model:** Opus · effort Medium (removal touches load paths – read before cutting)
 **Area:** the load-time upgrade code of the Import and Looks lanes only: `blender/build.py` (`ensure_bases` ~82,
@@ -43,7 +42,7 @@ points"), CLAUDE.md section 6 ("Old projects – the baseline", "Keep saved data
 ## Done when
 
 - [ ] Every row removed or kept with a reason; no new load-time message
-- [ ] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] Tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report with the load-time numbers and an **"Owner's check"** line (open an older project of
       his: it opens; nothing he sees changed)
 - [ ] TASKS.md: this row done, the 0350 row's next round (0350c, Sea – after 0402) named
@@ -80,14 +79,54 @@ points"), CLAUDE.md section 6 ("Old projects – the baseline", "Keep saved data
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, session `claude/friendly-goodall-shhp05` (not `task/0350b-…`), 3–4 Dec 2026.
 
-**What changed:**
+**What changed (every row was kind (c) – it only upgraded projects older than the baseline):**
+- `handlers._upgrade_steps`: the rows "spindle run-up", "matrices", "part IDs", "looks", "rule set" are gone; only
+  **"paint faces"** stays – it switches *Paint faces* off after an open (a reload does not keep that mode): current
+  behaviour, no upgrade.
+- `build.py`: `repair_uids` + `_uid_strings_again` removed (two copies of one STEP with shared part IDs, before 0.2.44);
+  `ensure_bases` **kept** (joints, cylinders, copies and model updates call it; 0468 T2 will too) – only its call at
+  every open is gone (projects before 0.2 without CAD matrices).
+- `logic.upgrade_looks` removed; `materials.is_current` no longer compares `LOOK_VERSION` (the stamp is still written on
+  every material; `machining.py` keys a cache on it). A material built by an older version keeps its look until its group
+  changes – a project never changes its look by itself; new looks come through 0359.
+- `rule_sets.on_load` removed; `logic.ensure_default_rules` lost the untouched-pre-0.2.8-rules branch. A project without a
+  rule set gets one at its next Sort (`rule_sets.ensure`, unchanged). `core/rules.upgraded_rules` / `old_default_rules`
+  are now unused by the app but left in place (`core/rules.py` is 0287's file; `test_part_types.py` still tests them) –
+  take them out with the next Looks / sorting task.
+- `gcode.upgrade_runup`, `stamp_runup`, `RUNUP_MARK` (`fr_runup_v`) and the save hook removed; `fields.json` re-recorded
+  (the key dropped). **Deviation from the brief:** a project without a stored run-up reads the setting's default, **3 s**,
+  not 0 s – 0 s without an upgrade would mean changing the frozen default (0416a) and having every new machine's set-up
+  write 3 s. Nothing changes at the open; a pre-0.2.303 project with a machine gets the 3 s wait at its next Build (in the
+  CHANGELOG, with how to set 0).
+- Tests: the old-project cases dropped (`test_materials_look` 2, `test_same_step_twice` 2 → 1 "IDs kept through save and
+  open", `test_machining_fixes` 1, the run-up test's old half, `test_part_types_blender`'s upgrade test → "opens with its
+  rules untouched", `test_rule_sets` now calls `ensure` after the open); `upgrade_looks` calls replaced (finishes:
+  `_stale_looks` = the same check without rebuilding). New `tests/test_old_cleanup_b.py`: the 0.2.195 project opens with
+  no failing step and no message, every model object has its CAD place and its own ID, every group a current material,
+  its rules as saved and Sort gives it a rule set; the removed functions are gone. Docs: DEVELOPMENT.md (rule sets),
+  USER-GUIDE (spindle run-up line).
+- No new load-time message.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy as a module):
+- Locally 150 tests of the touched files green (looks fixes, part types, rule sets, old cleanup a + b, gcode run-up,
+  materials look, picker / finishes cases, same step twice, machining fixes, compat fields).
+- **Load time** (cProfile, every Fresing `load_post` handler, best of 3; before = main 0.2.340, after = this branch on
+  0.2.341): demo "Vessel in a wind park" all handlers 90 → 91 ms, `handlers._on_load` 10 → 4 ms; stress model (11,542
+  objects, `pccheck/stress`'s topside imported at Draft) all handlers **110 → 70 ms**, `handlers._on_load` **91 → 34 ms**
+  (the steps alone before: part IDs 22 ms, matrices 19 ms, looks 3 ms).
 
-**Runs:**
+**Runs:** 3, all green – the `[full run]` 47225401402 on `d8e6ec2` (30 jobs, 37 min); after the claim the merge of
+`main` + version ran **full**, not catch-up (`main` had brought core shared files), run 47258179170 (30 jobs, 35 min);
+the first fast-forward was refused (another task's report had reached `main` meanwhile), so a second claim + a
+task-files-only merge, and `main`'s run 47262744959 ran docs mode and published **0.2.345** (6.5 min). No subagents (removal of small,
+separate functions; no Windows code).
 
 **Open points / follow-up tasks:**
+- `core/rules.upgraded_rules` / `old_default_rules` unused by the app (above).
+- Next round: **0350c** (Sea – after 0402).
 
-**Owner's check:**
+**Owner's check:** open an older project of yours (made before this update): it opens, and nothing you see changed.
+Only if it has a CNC machine and was made before 0.2.303: its spindle run-up now shows 3 s – set it to 0 if you want
+the old timing.
