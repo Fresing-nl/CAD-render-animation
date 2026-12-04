@@ -8,7 +8,7 @@
   },
   "atc": {
    "added": "0.2.47",
-   "changed": "0.2.215",
+   "changed": "0.2.361",
    "fp": "5356586f2959cdcb"
   },
   "basics": {
@@ -98,7 +98,7 @@
   },
   "gantry": {
    "added": "0.2.47",
-   "changed": "0.2.215",
+   "changed": "0.2.361",
    "fp": "537fc919bf86de27"
   },
   "hoses": {
@@ -108,7 +108,7 @@
   },
   "house": {
    "added": "0.2.92",
-   "changed": "0.2.308",
+   "changed": "0.2.361",
    "fp": "4d9f0c389de34a6d"
   },
   "import": {
@@ -153,7 +153,7 @@
   },
   "liquid_lab": {
    "added": "0.2.276",
-   "changed": "0.2.276",
+   "changed": "0.2.361",
    "fp": "0ecae0382eec4220"
   },
   "looks": {
@@ -223,7 +223,7 @@
   },
   "rotary4": {
    "added": "0.2.52",
-   "changed": "0.2.303",
+   "changed": "0.2.361",
    "fp": "ffc74aa49fc6cb6b"
   },
   "rotary5": {
@@ -263,7 +263,7 @@
   },
   "toolpath": {
    "added": "0.2.55",
-   "changed": "0.2.303",
+   "changed": "0.2.361",
    "fp": "8d3e02e786c8b828"
   },
   "tools": {
@@ -303,7 +303,7 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.330",
+   "changed": "0.2.361",
    "fp": "a9ecfc07eea02b27"
   },
   "welds": {

@@ -3728,7 +3728,7 @@ def _gantry(b: Build, tools_too: bool = False):
     return tool
 
 
-@tour_set("gantry", "CNC gantry", "test_gantry.step", added="0.2.47", changed="0.2.215")
+@tour_set("gantry", "CNC gantry", "test_gantry.step", added="0.2.47", changed="0.2.361")
 def build_gantry(b: Build):
     from . import gcode, tools
     sc = b.scene
@@ -3790,7 +3790,7 @@ M30
 """
 
 
-@tour_set("atc", "Tool changer", "test_gantry.step", added="0.2.47", changed="0.2.215")
+@tour_set("atc", "Tool changer", "test_gantry.step", added="0.2.47", changed="0.2.361")
 def build_atc(b: Build):
     from mathutils import Vector
 
@@ -3889,7 +3889,7 @@ def _check_doublearm(scene):
     return f"3 changes, random pots; arm {t['back'][1] - t['grip'][0]:.1f} s per change"
 
 
-@tour_set("rotary4", "4th axis - rotary table", "test_4axis.step", added="0.2.52", changed="0.2.303")
+@tour_set("rotary4", "4th axis - rotary table", "test_4axis.step", added="0.2.52", changed="0.2.361")
 def build_rotary4(b: Build):
     from mathutils import Vector
 
@@ -3921,7 +3921,7 @@ def build_rotary5(b: Build):
     a.start_shot = _shot(b, "Tour: 5th axis").name
 
 
-@tour_set("toolpath", "The app makes the toolpath", "test_toolpath.step", added="0.2.55", changed="0.2.303")
+@tour_set("toolpath", "The app makes the toolpath", "test_toolpath.step", added="0.2.55", changed="0.2.361")
 def build_toolpath(b: Build):
     from mathutils import Vector
 
@@ -4431,7 +4431,7 @@ def _check_liquid(scene):
 LIQUID_LAB = ("pocket", "slot", "tilt", "tray", "slosh", "wall")
 
 
-@tour_set("liquid_lab", "Coolant liquid checks", added="0.2.276", changed="0.2.276")
+@tour_set("liquid_lab", "Coolant liquid checks", added="0.2.276", changed="0.2.361")
 def build_liquid_lab(b: Build):
     """Six small invented rigs, the coolant liquid worked out on each; one saved scene (camera) per check."""
     from mathutils import Vector
@@ -4698,7 +4698,7 @@ STORM_SHOT = "Storm coming"
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.330")
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.361")
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -4878,7 +4878,7 @@ def _check_storm(scene):
 HOUSE_MOMENT = "summer-evening"
 
 
-@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.308")
+@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.361")
 def build_house(b: Build):
     """The made-up example house (task 0413: three storeys, 5.9 MB; before it the brick box): imported and shown on the summer evening in the view
     from the recipe's camera. Not baked here (task 0413: baking the 5.9 MB house made the stop ~80 s longer; the bake
@@ -6400,7 +6400,7 @@ stop("atc", MACH, "atc", "Tool changer: 8-pocket carousel",
      "At each change the carousel turns the shortest way, the right pocket comes to the spindle and the old tool "
      "goes back to its own pocket. The tools stand in their pockets from the first frame of the animation.",
      where="4 Motion > CNC machine > Tool changes (Tool changer)", animation="Tool changer", at=-1.0, play=True,
-     check=_check_atc, auto="clip", since="0.2.47", changed="0.2.215")
+     check=_check_atc, auto="clip", since="0.2.47", changed="0.2.361")
 stop("doublearm", MACH, "doublearm", "Double-arm tool change",
      "Three BT40 tools: at each Tn the 24-pot side magazine turns the next tool's pot to the arm and tips it down; "
      "at M6 the head goes up, the arm turns onto both tools, pulls them out, turns half round and pushes them in. The "
@@ -6413,7 +6413,7 @@ stop("rotary4", MACH, "rotary4", "4th axis: the bar turns",
      "turns the bar half round and mills the same flat underneath. The orange toolpath lies on the bar and turns "
      "with it (the colours show with Live preview on, at the top of the left panel; the Solid view draws the lines "
      "thin and black).", where="4 Motion > CNC machine > Rotary axes (4th / 5th axis)", animation="4th axis", play=True,
-     since="0.2.52", changed="0.2.207", check=_check_rotary4, auto="clip")
+     since="0.2.52", changed="0.2.361", check=_check_rotary4, auto="clip")
 stop("rotary5", MACH, "rotary5", "5th axis: tilt and turn (TCP)",
      "The trunnion tilts the block 30° and the tool mills a pocket on its side, the table turns half round for the "
      "second pocket, then a groove is cut while the table turns 90°. With Tool follows the part the tool tip stays "
@@ -6426,7 +6426,7 @@ stop("toolpath", MACH, "toolpath", "Make a toolpath: rough + finish",
      "program's lines so you can judge the part; Show toolpath in the Run G-code step (6 Animation) draws them on "
      "the part again.",
      where="4 Motion > Milling > Make a toolpath", animation="Toolpath", at=0.75, play=True, since="0.2.55",
-     changed="0.2.205", setup=_toolpath_hide,
+     changed="0.2.361", setup=_toolpath_hide,
      check=_check_toolpath, auto="clip")
 stop("chips", MACH, "mill", "Chips fly",
      "While the bit cuts the slot, aluminium-coloured chips fly out and land on the table, the clamps and the block.",
@@ -6469,31 +6469,31 @@ stop("liquid_pocket", MACH, "liquid_lab", "Liquid: closed pocket",
      "A grey plate with a square pocket. Coolant pours into the pocket for 2 s (twice what it holds): it fills to the "
      "brim, the rest runs over the plate's edges and drips off. Then the pocket stays full. The check measures the "
      "volume held (within 2 % of the pocket's); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
-     setup=_lab_setup("pocket"), check=_lab_check("pocket"), auto="still", since="0.2.276")
+     setup=_lab_setup("pocket"), check=_lab_check("pocket"), auto="still", since="0.2.276", changed="0.2.361")
 stop("liquid_slot", MACH, "liquid_lab", "Liquid: open slot drains",
      "A grey plate with a slot open at its right end. Coolant pours into the slot for 2 s and fills it; it runs out "
      "of the open end and drips off. When the pour stops the slot drains: half is gone within a second, only a thin "
      "film is left (under 15 %).", where=_LAB_WHERE, play=True,
-     setup=_lab_setup("slot"), check=_lab_check("slot"), auto="still", since="0.2.276")
+     setup=_lab_setup("slot"), check=_lab_check("slot"), auto="still", since="0.2.276", changed="0.2.361")
 stop("liquid_tilt", MACH, "liquid_lab", "Liquid: tilted plate spills",
      "A grey plate with a square pocket half full of coolant tilts slowly from level to 30°. The liquid leans to the "
      "low side; at about 14° it reaches the rim and spills over it; at 30° what is left lies in the pocket's low "
      "corner. The check measures the angle it spilled at (14.0° ± 1.5°); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
-     setup=_lab_setup("tilt"), check=_lab_check("tilt"), auto="still", since="0.2.276")
+     setup=_lab_setup("tilt"), check=_lab_check("tilt"), auto="still", since="0.2.276", changed="0.2.361")
 stop("liquid_tray", MACH, "liquid_lab", "Liquid: tray runs to its drain",
      "A grey tray with low walls falls gently to a dark drain hole at its left end. Coolant pours onto its far end "
      "for 10 s: it spreads, runs down the slope to the drain and goes down it. Within 30 s after the pour stops the "
      "tray is empty but for a wet film.", where=_LAB_WHERE, play=True,
-     setup=_lab_setup("tray"), check=_lab_check("tray"), auto="still", since="0.2.276")
+     setup=_lab_setup("tray"), check=_lab_check("tray"), auto="still", since="0.2.276", changed="0.2.361")
 stop("liquid_slosh", MACH, "liquid_lab", "Liquid: box stopped sloshes",
      "A grey box with 10 mm of coolant slides to the right and stops hard after half a second. The liquid runs on, "
      "piles up at the right wall and sloshes back and forth, a wave about every 1.3 s, and settles. The check gives "
      "the period (within 0.1 s of 2L / sqrt(g h)); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
-     setup=_lab_setup("slosh"), check=_lab_check("slosh"), auto="still", since="0.2.276")
+     setup=_lab_setup("slosh"), check=_lab_check("slosh"), auto="still", since="0.2.276", changed="0.2.361")
 stop("liquid_wall", MACH, "liquid_lab", "Liquid: no leak through a wall",
      "A grey tank with a thin wall across its middle rocks back and forth. The coolant on the left runs up against "
      "the wall and back, but not a drop gets through to the right side (0.000 cm³ in the check); " + _LAB_NUMBER, where=_LAB_WHERE, play=True,
-     setup=_lab_setup("wall"), check=_lab_check("wall"), auto="still", since="0.2.276")
+     setup=_lab_setup("wall"), check=_lab_check("wall"), auto="still", since="0.2.276", changed="0.2.361")
 
 
 def _check_setup(scene):
@@ -6530,7 +6530,7 @@ stop("setup", MACH, "gantry", "Set-up window: step by step",
      "the buttons are the same as in the side panel. Drag the window anywhere, also onto a second screen, and click "
      "parts in the main window while it is open. The drop-down at its top switches to 'Set up a mechanism'.",
      where="Set-up window… under the section tabs; 4 Motion > CNC machine; 4 Motion > Mechanisms", since="0.2.152",
-     changed="0.2.215",
+     changed="0.2.361",
      animation="G-code", check=_check_setup, setup=_setup_first_step, auto=lambda ctx, scene, st: "")
 
 stop("still", OUT, HUB_SET, "Still picture",
@@ -6804,7 +6804,7 @@ stop("house", OUT, "house", "House from House Planner",
      "panel: the Solid view stays grey and the eye buttons of 5 Scene & Render show nothing in it). 5 Scene & Render > House from House Planner lists the seasons "
      "and moments (Preview shows each one). The tour does not bake this house: that takes minutes.",
      where="File > Import House Planner scene (Full access: File > Import > …); 5 Scene & Render > House from House Planner", since="0.2.92",
-     check=_check_house, changed="0.2.308")
+     check=_check_house, changed="0.2.361")
 stop("house_toolbox", OUT, "house", "A house arrives by itself",
      "A house sent from House Planner waits at the top of 5 Scene & Render > House from House Planner: \"From House "
      "Planner: Sample house – test tour\" with Bake now and Not now. Press Bake now: a scene \"House – Sample house – "

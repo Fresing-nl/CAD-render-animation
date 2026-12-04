@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.361 – 4 Dec 2026 – Learning hub fixes (task 0499)
+
+- **Help > Make the Learning hub… > Open it now** opens the tester's hub (OK, Problem, Note…, Copy results).
+- **Stops:** the tool changer starts at the first change and frames the carousel; the toolpath stop hides the lines
+  so you can judge the part; the liquid checks show only their own rig and say where their number is; the cards of the
+  house, the 4th axis and the Set-up window say what needs Live preview or what is empty on purpose.
+- The "A house arrives by itself" popup says Done / Started instead of "no longer waiting".
+- **A learning project saved under your own name is yours:** Save As proposes its title in Documents, and its cameras
+  and saved scenes carry your name instead of "Tour …".
+- The hub's progress card waits while the backup question is on the screen.
+
 ## 0.2.360 – 4 Dec 2026 – Ocean types for the sea, with Simple and More controls (task 0402)
 
 - **5 Scene & Render > Background & surroundings > Sea** now has a **Type**: North Sea, Atlantic swell, Baltic,
