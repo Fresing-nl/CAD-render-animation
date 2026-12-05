@@ -10938,6 +10938,12 @@
    ],
    "kind": "derived"
   },
+  "fr_anim_hand": {
+   "files": [
+    "core/hand_keys.py"
+   ],
+   "kind": "choice"
+  },
   "fr_anim_hide": {
    "files": [
     "blender/animation.py",
@@ -10968,6 +10974,12 @@
   "fr_anim_stale": {
    "files": [
     "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_anim_step_windows": {
+   "files": [
+    "core/hand_keys.py"
    ],
    "kind": "derived"
   },
@@ -14104,6 +14116,12 @@
     "blender/ui.py",
     "blender/weather_fx.py",
     "pccheck/heavy.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_step_id": {
+   "files": [
+    "core/hand_keys.py"
    ],
    "kind": "derived"
   },

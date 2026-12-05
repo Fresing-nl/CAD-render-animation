@@ -31,22 +31,38 @@ def value_text(j, label: str = "") -> str:
 
 def _value_row(layout, j, label: str):
     """The value field of a joint: a field to drag or type for a joint moved by hand, the worked-out value (greyed)
-    for a follower – and while an animation is built (task 0422, 0455 row 13: its keys set the joint; a value typed
-    there was gone at the next frame): greyed, its tooltip names the joint and says why."""
+    for a follower. While an animation is built its keys set the joint (task 0422): the field shows the keyed value,
+    and a value dragged there is kept only by a key of your own – Key next to it, or I over it (task 0527); without
+    one it is gone at the next frame."""
     if j.follows:
         row = layout.row(align=True)
         row.enabled = False
         row.label(text=value_text(j, label))
         return row
-    if animation.has_keys(bpy.context.scene):
-        row = layout.row(align=True)
-        sub = row.row(align=True)
-        sub.active = False
-        sub.operator("fresing.anim_value_note", text=f"{value_text(j, label)} · from the steps",
-                     emboss=False).joint = j.name
-        return row
     layout.prop(j.motion, f'["{joints.VALUE}"]', text=label)
     return layout
+
+
+def key_row(layout, context, j) -> None:
+    """Task 0527 (user tests M1, M4): Key (your own key at the playhead), × (takes it away) and Show its keys (the
+    Graph Editor on this joint's curve) – one row that is always there; greyed until the animation is built."""
+    scene = context.scene
+    built = animation.has_keys(scene)
+    mine = animation.hand_keys_of(scene, scene.fresing.anim_baked, j) if built else []
+    here = any(abs(f - scene.frame_current) < 1e-6 for f, _v in mine)
+    row = layout.row(align=True)
+    sub = row.row(align=True)
+    sub.enabled = not j.follows
+    op = sub.operator("fresing.joint_key", text=f"Key at {scene.frame_current}" if built else "Key (I)",
+                      icon="DECORATE_KEYFRAME" if here else "DECORATE_ANIMATE")
+    op.joint = j.name
+    x = sub.row(align=True)
+    x.enabled = here
+    op = x.operator("fresing.joint_key", text="", icon="X")
+    op.joint, op.delete = j.name, True
+    sub = row.row(align=True)
+    sub.enabled = not j.follows
+    sub.operator("fresing.joint_keys", text="Show its keys", icon="GRAPH").joint = j.name
 
 
 def limits_note(row, beyond: bool, text: str = "Beyond limits",
@@ -86,9 +102,9 @@ class FRESING_UL_joints(bpy.types.UIList):
             row.label(text="", icon="LINKED")
         sub = row.row(align=True)
         sub.ui_units_x = 4.2                   # room for "-1234 mm"; the name gets the rest of the row
-        if item.motion is not None and (item.follows or animation.has_keys(context.scene)):
+        if item.motion is not None and item.follows:
             sub.enabled = False
-            sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind; built: keys
+            sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
         elif item.motion is not None:
             sub.prop(item.motion, f'["{joints.VALUE}"]', text="")
         else:
@@ -280,6 +296,7 @@ def _draw_joints(context, layout, s):
                 sub = row.row(align=True)
                 sub.enabled = t == "ZERO" or (j.use_limits and not joints.is_motor(j))
                 sub.operator("fresing.joint_value", text=label).target = t
+        key_row(box, context, j)                     # task 0527: your own keys, its curve in the Graph Editor
         gap(box, size=0.5)
         if not joints.is_motor(j):
             row = box.row(align=True)

@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.380")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -638,6 +638,7 @@ def build_crane(b: Build):
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
+    hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     from . import build, states
     root = build.model_roots(sc)[0]
@@ -830,6 +831,46 @@ def camera_rides(scene, a) -> None:
         fly.path_points.add().co = c + Vector(d) * size
     from . import camera_path
     camera_path.show_path(scene, fly)
+
+
+HAND_ANIM = "Your own key on the boom"
+HAND_FRAME, HAND_ANGLE = 38, 8.0       # task 0527: halfway up, the boom dips back to 8° – a key set with I
+
+
+def hand_key(scene, a) -> None:
+    """Task 0527 (user tests M1): the boom goes up 30° in 3 s; while it is built, its value is dragged back to 8° at
+    frame 38 and keyed (what I on the field does); then the Build comes off – the key stays with the animation."""
+    from . import animation, joints
+    _joint_step(a, "Boom", 0.0, 3.0, math.radians(30), label="The boom goes up")
+    _bake(scene, a)
+    j = joints.find(scene, "Boom")
+    scene.frame_set(HAND_FRAME)
+    j.motion[joints.VALUE] = math.radians(HAND_ANGLE)
+    ok, msg = animation.set_hand_key(scene, j)
+    _check(ok, msg)
+    animation.clear_keys(scene)
+    scene.frame_set(1)
+
+
+def _check_hand_key(scene):
+    """The boom passes through the key of one's own (8° at frame 38) on its way up to 30°, smoothly."""
+    from . import animation, joints
+    a = scene.fresing.animations.get(HAND_ANIM)
+    _check(a is not None and scene.fresing.anim_baked == a.name, f"'{HAND_ANIM}' is not built")
+    j = joints.find(scene, "Boom")
+    vals = []
+    for f in range(1, animation.frame_of(a, 3.0) + 1):
+        scene.frame_set(f)
+        vals.append(math.degrees(joints.get_value(j)))
+    at = vals[HAND_FRAME - 1]
+    _check(abs(at - HAND_ANGLE) < 0.01, f"the boom stands at {at:.2f}° at frame {HAND_FRAME}, not at your key's "
+                                        f"{HAND_ANGLE:g}°")
+    _check(abs(vals[-1] - 30.0) < 0.01, f"the boom ends at {vals[-1]:.2f}°, not 30°")
+    jump = max(abs(x - y) for x, y in zip(vals, vals[1:]))
+    _check(jump < 3.0, f"the boom jumps {jump:.1f}° in one frame")
+    keys = animation.hand_keys_of(scene, a.name, j)
+    return f"your key at frame {HAND_FRAME}: {at:.1f}°, end {vals[-1]:.1f}°, at most {jump:.2f}° a frame; " \
+           f"{len(keys)} key of your own"
 
 
 RIDE_WHOLE_ANIM = "The camera rides the whole lift"
@@ -6174,6 +6215,13 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip")
+stop("hand_key", MOTION, HUB_SET, "Your own key with I",
+     f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
+     "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "
+     "(or I over the value), × takes it away, and Show its keys opens the Graph Editor on the boom's curve (Esc goes "
+     "back). Build & play keeps your key on top of the steps' keys.",
+     where="4 Motion > Joints (Key, Show its keys)", since="0.2.380", animation=HAND_ANIM, play=True,
+     select=("BOOM",), check=_check_hand_key, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "

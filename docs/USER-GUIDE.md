@@ -2792,6 +2792,8 @@ longer).
   what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
   view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
 - **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).
+- **Key**, **×** and **Show its keys** (under CAD (0) / Min / Max) work while an animation is built – see
+  [Your own keys with I](#hand-keys) below.
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**
   / **Slide**) and **Sits on**: the subassembly this joint is mounted on, so it moves along with it –
@@ -6150,8 +6152,9 @@ to see the drill's depth and press it. It changes only the view, never a picture
    step's **Start**, **Duration** or **Motion** while it is built and the line says **Built · changed – Build &
    play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
    as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
-   built, the joints' values in 4 Motion are greyed ("· from the steps"): the keys set them – Stop animation to move
-   a joint by hand.
+   built, the keys set the joints: a joint's value in 4 Motion shows where the keys put it, and a value you drag
+   there is gone at the next frame – unless you key it ([Your own keys with I](#hand-keys)). Stop animation to move a
+   joint by hand without keys.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
 <a id="own-keys"></a>
@@ -6175,6 +6178,35 @@ Render as you set them, even when the animation's start scene was saved with oth
 them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
 on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
 while built and the warnings name it.
+
+<a id="hand-keys"></a>
+**Your own keys with I.** While an animation is built you can key a joint yourself, as in any animation program:
+
+1. Build & play the animation, then stop it where the joint should be somewhere else (the timeline's playhead, e.g.
+   frame 38).
+2. In 4 Motion > Joints pick the joint (the boom) and drag its **Angle** / **Distance** (or type it, or **CAD (0)** /
+   **Min** / **Max**).
+3. Press **Key at 38** under it – or <kbd>I</kbd> with the mouse over the value, in every workspace. The joint now
+   passes through your value at that frame: the keys play at once (the key icon turns solid while the playhead is on
+   one of your keys). Where the joint was holding still, it now moves smoothly into your key and on to the steps'
+   next key – no jump.
+4. **Build & play** keeps your key: it lays the steps' keys first and your keys on top (a key of yours on a frame
+   where a step had one replaces it). Hoses, cables and mechanisms that follow the joint catch up at that Build: until
+   then the section says **Built · changed – Build & play**.
+
+**×** next to Key (or <kbd>Alt</kbd>+<kbd>I</kbd> over the value) takes your key at the playhead away; the next Build
+puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them, and with the
+animation not built, 6 Animation says "Your own keys of joint 'Boom' come back at the next Build & play" with
+**Forget** beside it, which lets them go. Change a step's start or **Duration** and your keys inside it move with the
+step (a key halfway through stays halfway through) – **Build & play asks first**: "Build moves your own keys: joint
+'Boom': your key at frame 51 → 76 (its step got another time)"; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) after the Build
+puts them back. When a step is added, removed or switched off, your keys stay on their frames. A key past the end of
+the steps makes the animation longer. A joint that follows another one has no keys of its own (key the one it
+follows); a joint no step moves gets a curve of its own from your first key.
+
+**Show its keys** (beside Key) opens Blender's Graph Editor over the whole window on that one joint's curve – the
+steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>. Drag
+a key there and the next Build keeps that change too, as above.
 
 To change a key (Full access):
 

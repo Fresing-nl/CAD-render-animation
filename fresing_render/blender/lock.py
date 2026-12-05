@@ -517,6 +517,19 @@ def keys_quiet() -> bool:
 TEXT_AREAS = ("FILE_BROWSER", "TEXT_EDITOR")
 
 
+def _joint_field(context) -> bool:
+    """Task 0527: is the mouse over a joint's value field in 4 Motion > Joints (outside the Client view)? I there is
+    the app's own key (``fresing.joint_key_here``), never Blender's: the lock lets it pass. (The lock's keys in the
+    "User Interface" keymap are only I and Alt+I; Blender puts the lock's items before the app's own there.)"""
+    if ON[0]:
+        return False
+    try:
+        from . import ops_motion
+        return ops_motion.hovered_joint(context) is not None
+    except (ImportError, AttributeError, ReferenceError, RuntimeError):
+        return False
+
+
 def typing_place(context) -> bool:
     """Task 0497 (0485 row 25): is the mouse over a place where keys are for typing – a file browser's path field
     (Import STEP…), one of the app's own windows (Settings, a function window, the Set-up, output and Materials windows:
@@ -692,7 +705,7 @@ class FRESING_OT_blender_key(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return keys_quiet() and not typing_place(context)
+        return keys_quiet() and not typing_place(context) and not _joint_field(context)
 
     def execute(self, context):
         LAST_KEY[0] = self.key

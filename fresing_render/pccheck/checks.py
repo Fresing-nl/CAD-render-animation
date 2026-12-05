@@ -3910,6 +3910,47 @@ def user_keys(ctx):
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
+@line("animation.hand_keys", "Your own key with I, kept by Build; Show its keys", "0.2.380",
+      what="Task 0527 (user tests M1, M4): while 'Boom up' is built the boom's value is dragged at frame 30 and keyed "
+           "(I / Key): the key plays at once, Build & play keeps it on top of the steps' keys, Stop keeps it, a step "
+           "made to start later takes it along (said first), and Show its keys selects the boom's helper for the "
+           "Graph Editor")
+def hand_keys(ctx):
+    import bpy
+
+    from ..blender import animation, joints, tour
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.fps, a.tail = "Boom up", "25", 0.0
+    tour._joint_step(a, "Boom", 0.0, 2.0, math.radians(30))
+    animation.bake(scene, a)
+    j = joints.find(scene, "Boom")
+    scene.frame_set(30)
+    j.motion[joints.VALUE] = math.radians(10)                  # dragged in 4 Motion > Joints, then I
+    ok, msg = animation.set_hand_key(scene, j)
+    _check(ok, f"the key was refused: {msg}")
+    scene.frame_set(31)
+    scene.frame_set(30)
+    _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key does not play at once")
+    w = animation.bake(scene, a)["warnings"]
+    scene.frame_set(30)
+    _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, f"Build lost your key: {w}")
+    _check(not w, f"Build said something about a key it should simply keep: {w}")
+    animation.clear_keys(scene, forget=True)
+    _check(animation.kept_edits(scene, a.name) == ["joint 'Boom'"], "Stop animation let your key go")
+    a.blocks[0].start = 1.0                                     # the step a second later: the key goes along
+    said = animation.hand_moves(scene, a)
+    _check(said and "30 → 55" in said[0], f"Build does not say first that the key moves: {said}")
+    animation.bake(scene, a)
+    scene.frame_set(55)
+    _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
+    res = bpy.ops.fresing.joint_keys(joint="Boom")
+    _check(res == {"FINISHED"} and j.motion.select_get(), f"Show its keys: {res}, the helper is not selected")
+    return "key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys"
+
+
 @line("animation.together", "Steps that start together and last to the end", "0.2.375",
       what="Task 0480b: + Move joint takes the first joint no step moves and starts after the one above; a camera "
            "riding on the boom starts with the lift and lasts to the end; the lift made longer – the camera follows "
