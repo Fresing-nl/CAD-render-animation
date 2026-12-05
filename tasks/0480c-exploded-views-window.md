@@ -212,7 +212,7 @@ models: an action touches only what it affects).
   `claude/study-whole-ship-cad-hwl39x`, made at run time; nothing of the ship is committed). Test crane: Explode 3 ms,
   a drag step 0.2 ms, release 0.3 ms.
 
-**Runs:** RUNS
+**Runs:** 5 full runs before the claim, then the catch-up. 47541821084 cancelled (my next push a few minutes later – should have waited); 47543596882 red (my version stamps were above the branch's version: set to the placeholder until the claim); 47550127798 red (the crane lesson's `app.lessons` line still asked for a second saved scene – the lead motion took the Build off because my explode step no longer ended with Reset pose –, and `poses.explode`'s favourite label was too long: `short=`); 47560662016 red (after merging 0480b: its new test checked the Poses hint that O1 took out); 47566933828 green. Catch-up: CATCHUP.
 
 **Subagents:** none.
 
