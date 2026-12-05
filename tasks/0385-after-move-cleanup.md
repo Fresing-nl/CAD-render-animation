@@ -115,3 +115,16 @@ is other tasks' already-released work plus one documentation line.
 **Owner's check:** Nothing on your PC to check for this task (workflow file, docs, a test fixture, a new README) –
 nothing it touches runs there. The branches above can be deleted on github.com (Code → Branches) once this task's
 branch shows "merged" in the PR list.
+
+**Merge (5 Dec):** claimed the version (`--claim --no-version`, no version raised – only workflow/tests/docs files
+changed, per the brief and CLAUDE.md section 2). Merged `main` into the branch (147 commits brought in by other
+tasks since the `[full run]` basis above), pushed; GitHub ran it in **lane** mode (47540254600, green, 3.7 min –
+proves only the branch's own files, which is enough here since nothing `main` brought touches this task's area).
+`main` had moved again by the time of the fast-forward (a few `TASKS.md`-only commits, task-status lines only); merged
+once more (still no code, only `TASKS.md` / `tasks/`), pushed the branch again (no run – path-ignored), then
+`git push origin HEAD:main` succeeded on the second attempt: **main is now at `de39a52f`**, confirmed with
+`git fetch origin main` + `git log`. Unclaimed right after (`--unclaim`): "The claim is free again." The push to
+`main` did start a GitHub Actions run (47540700765) despite `ci_status.py --branch main --wait` reporting "No test
+run for this commit" – this matches the documented quirk in CLAUDE.md section 8 ("`ci_status.py --wait` judges a
+commit by its OWN change … even when GitHub DID start a run for the push because the push brought code"); checked
+directly with `gh api` instead. No version was raised, so no release follows regardless of that run's outcome.
