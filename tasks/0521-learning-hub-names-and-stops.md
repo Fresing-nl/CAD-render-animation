@@ -27,10 +27,10 @@ Every learning set and lesson opens in All functions, so Education changes nothi
 
 ## Done when
 
-- [ ] a tour pass of the ~20 look stops on the web machine with Live preview by Go (pictures in the report); 114–116 make their files; find-by-number; one name
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] a tour pass of the ~20 look stops on the web machine with Live preview by Go (pictures in the report); 114–116 make their files; find-by-number; one name
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -111,7 +111,11 @@ task that has merged frees its files):**
   test_lessons, test_functions, test_user_guide, test_tour_versions, test_pccheck green.
 - Real app (locally, xvfb): **tourui 36/36** (new: Find stop no., the Help entry, Go on stop 1 turns Live preview on,
   the next stop goes back to solid); start, quiet, lesson, left, firstsetup in one job 77/148/45/55/46 all passed.
-- GitHub runs: lane run 1 red (the start/firstsetup interaction above), then the `[full run]` …
+- GitHub runs: 4 – lane run 1 red (the start/firstsetup interaction above, fixed in `ci_real_app.py`); the `[full run]`
+  47442582575 green (112 min, many tasks queued); after the claim (0.2.370, waited ~2.5 h behind 0501, 0488a, 0477a)
+  the merge of `main` ran full, not catch-up – `tools/ci_real_app.py` / `ci_check_pccheck.py` had conflicts (both
+  sides raised counts) settled by hand: 47472606028 green (34.5 min); then a docs run for main's report-only commits.
+- Released: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.370
 
 **Owner's check** (on your PC, after the update):
 1. Help > **Test the app – OK / Problem…**: the Learning hub opens (or is made first) with OK, Problem and Note…
