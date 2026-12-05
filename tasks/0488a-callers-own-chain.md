@@ -1,6 +1,6 @@
 # 0488a – Big models: the other joint callers pose only their own chain; the part tree kept through a joint
 
-**Who:** worker · **Status:** running · **Branch:** `task/0488a-callers-own-chain`
+**Who:** worker · **Status:** done – 0.2.366 · **Branch:** `task/0488a-callers-own-chain`
 **Started by:** lead, 4 Dec 2026 15:4x (0488's report: "callers follow-up" row, row 7; 0482's open point) ·
 **Model:** Opus · effort Medium
 **Area:** the `cad_pose` callers – `blender/cylinders.py`, `ops_cylinders.py`, `linkages.py`, `ops_linkages.py`,
@@ -151,7 +151,7 @@ A-frame as in 0488; Python time of the call):
   rounding – the test now compares lengths within 10 µm, and `joints.remove` / `set_base` read places as before outside a
   chain pose (`_here`). Full run 2 (173d780) green after one re-run of "real app machines" (a control check of
   Blender's own render Esc took 3.6 s for 3 s on a runner that ran the job at 30.9 min instead of 11; it passed in run 1
-  and touches nothing changed here). Then the catch-up after the claim.
+  and touches nothing changed here). After the claim (0.2.366, waited ~7 h behind 0287, 0497, 0487, 0402, 0499, 0498, 0360, 0480a, 0501): merge of main + version, run 3 (5a38495) ran full (main brought shared core files): green, 29.1 min, 30 jobs (run 47457389953). The first fast-forward was refused (main had moved by two task-list pushes) and the claim was given back by a chained command; claimed again, merged the task list, fast-forward. 4 test runs in all, 1 real failure (float noise), 1 flake re-run.
 
 **Open points / follow-up tasks:**
 - Copy after the pose: `logic.apply_rules` re-sorts the whole model after every paste (16.5 s at 100k) and `copy._tidy`
