@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.374")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6144,7 +6144,7 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "The boom goes up for 3 seconds and the camera rides on it all the way: the boom stays put in the picture while "
      "the base turns away below it, to the last frame. In 6 Animation the camera step says Starts 'With above' and "
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
-     where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
+     where="6 Animation (a step's Starts / Lasts)", since="0.2.374", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
