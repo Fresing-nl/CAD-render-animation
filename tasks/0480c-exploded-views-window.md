@@ -1,6 +1,6 @@
 # 0480c – The Exploded views window
 
-**Who:** worker · **Status:** waits – after **0477a** has merged (its `blender/tint_draw.py` and the highlight colour);
+**Who:** worker · **Status:** running (5 Dec, branch `claude/nifty-lamport-7wcf5f`) – was: waits – after **0477a** has merged (its `blender/tint_draw.py` and the highlight colour);
 `blender/form_window.py` after **0402** has merged; the Poses-box part (O1) and the crane lesson step only after
 **0480b** has merged (`ui_motion.py`, `lessons/crane.py`) – build them last · **Branch:** `task/0480c-exploded-views-window`
 **Started by:** lead, 4 Dec 2026 (study 0480 picked by the owner 20:35 – his own idea, 3 Dec) · **Model:** Opus · effort
