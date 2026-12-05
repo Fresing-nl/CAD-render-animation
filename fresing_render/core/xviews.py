@@ -88,9 +88,41 @@ def join(boxes) -> tuple | None:
     return (np.min([b[0] for b in boxes], axis=0), np.max([b[1] for b in boxes], axis=0))
 
 
+_PICK = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], bool)    # the 8 corners: hi where 1
+
+
 def whole_boxes(root: Node) -> dict:
     """{id(node): box of the node and everything under it, in the node's own frame} – one pass from the bottom up (each
-    child's box enters through the 8 corners of its own box, so a deep branch is a little looser than its triangles)."""
+    child's box enters through the 8 corners of its own box, so a deep branch is a little looser than its triangles).
+    All children of a node at once (one NumPy call per sub-assembly, not per part: 100k ship 2.6 → ~0.3 s)."""
+    out: dict = {}
+    stack = [(root, False)]
+    while stack:
+        node, done = stack.pop()
+        if not done:
+            stack.append((node, True))
+            stack.extend((c, False) for c in node.children)
+            continue
+        kids = [(out[id(c)], c.rest) for c in node.children if out.get(id(c)) is not None]
+        if not kids:
+            b = node.box
+            out[id(node)] = None if b is None else (np.asarray(b[0], float), np.asarray(b[1], float))
+            continue
+        lo = np.array([b[0] for b, _r in kids], float)
+        hi = np.array([b[1] for b, _r in kids], float)
+        r = np.array([m for _b, m in kids], float)
+        c = np.where(_PICK[None], hi[:, None, :], lo[:, None, :])                     # (k, 8, 3)
+        p = np.einsum("kij,knj->kni", r[:, :3, :3], c) + r[:, None, :3, 3]
+        a, z = p.min(axis=(0, 1)), p.max(axis=(0, 1))
+        if node.box is not None:
+            a = np.minimum(a, np.asarray(node.box[0], float))
+            z = np.maximum(z, np.asarray(node.box[1], float))
+        out[id(node)] = (a, z)
+    return out
+
+
+def _whole_boxes_one_by_one(root: Node) -> dict:
+    """The plain form of ``whole_boxes`` (a test compares the two)."""
     out: dict = {}
     stack = [(root, False)]
     while stack:

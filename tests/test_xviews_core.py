@@ -163,3 +163,26 @@ def test_along_an_axis_moves_only_along_it(kind):
     i = "XYZ".index(kind)
     for o in X.explode_pieces(boxes, kind, 1.0):
         assert all(abs(o[j]) < 1e-12 for j in range(3) if j != i)
+
+
+def test_whole_boxes_all_children_at_once_equals_one_by_one():
+    rng = np.random.default_rng(4)
+
+    def tree(depth):
+        kids = []
+        for _ in range(rng.integers(0, 4) if depth else 0):
+            kids.append(tree(depth - 1))
+        m = np.eye(4)
+        a = rng.uniform(-3, 3, 3)
+        q, _r = np.linalg.qr(rng.normal(size=(3, 3)))
+        m[:3, :3], m[:3, 3] = q, a
+        b = None if rng.random() < 0.3 else box(*rng.uniform(-1, 1, 3), *rng.uniform(0.01, 1, 3))
+        return X.Node(f"N{rng.integers(1e9)}", rest=m, box=b, children=kids, assembly=bool(kids))
+    for _ in range(20):
+        root = tree(4)
+        a, b = X.whole_boxes(root), X._whole_boxes_one_by_one(root)
+        assert a.keys() == b.keys()
+        for k in a:
+            assert (a[k] is None) == (b[k] is None)
+            if a[k] is not None:
+                assert np.allclose(a[k][0], b[k][0]) and np.allclose(a[k][1], b[k][1])

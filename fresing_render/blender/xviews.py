@@ -287,8 +287,8 @@ def node(ob, mdl: Model) -> X.Node:
     def make(o):
         box = None
         if o.type == "MESH":
-            bb = np.array([c[:] for c in o.bound_box], float)
-            box = (bb.min(axis=0), bb.max(axis=0))
+            bb = o.bound_box                         # Blender's order: corner 0 = the low end, 6 = the high end
+            box = (np.array(bb[0][:], float), np.array(bb[6][:], float))
         return X.Node(uid_of(o), assembly=o.get(build.PROP_KIND) == "assembly", rest=np.array(rest_local(o)),
                       box=box, axis=axis_of(o), merged=int(o.get("fr_merged", 0) or 0))
     top = make(ob)
