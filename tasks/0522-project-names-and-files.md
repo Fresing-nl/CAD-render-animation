@@ -1,6 +1,6 @@
 # 0522 – Projects: names from the file, open read-only, newer projects, CSV for a Dutch Excel
 
-**Who:** worker · **Status:** open – can start; the Structure tree's root name (`tree.py`) only after **0498** has merged · **Branch:** `task/0522-project-names-and-files`
+**Who:** worker · **Status:** done (0.2.373, 5 Dec 2026) · **Branch:** `claude/zealous-sagan-kfx78k`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** the import naming (`blender/ops_import.py`, `importer/` only where the root name is set, `blender/reimport.py` for the "updated" date), `blender/project_name.py` + `core/project_name.py`, the Imported models list (grep), `blender/project_lock.py` (Open read-only), `blender/compat.py` (newer project = B9 F3), every CSV writer (`blender/ops_welds.py`, `blender/weld_symbols.py`, `core/weld_symbols.py`, the lifting chart CSV only after **0533** – or leave it to 0533 with the helper), a new `core/csv_out.py` (Windows' list separator); tests.
 **Not:** Copy / Paste and placing (0523); backups (0525).
@@ -24,10 +24,10 @@ The model and the project are named after the STEP's root, not the file ("TEST.C
 
 ## Done when
 
-- [ ] a new import named after the file with its revision line; read-only open of a locked project; Save As of a newer project refused; a weld CSV with ";" on a Dutch Windows (mocked locale test + the Windows CI job)
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] a new import named after the file with its revision line; read-only open of a locked project; Save As of a newer project refused; a weld CSV with ";" on a Dutch Windows (mocked locale test + the Windows CI job)
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -100,11 +100,12 @@ risk; its two findings (read the decimal symbol too, NumPy floats) are fixed and
   without merging. One line (`walk(root, 0, -1, project_name.label(root, scene))`) for 0498 or the next task in that lane.
 - `tests/test_tour.py -k import_again` alone fails ("the copies have 20 and 18 parts") – the same on unchanged `main`;
   it passes in the whole module. Pre-existing, order-dependent.
+- 0533's `core/lifting_library.list_separator` reads Windows' separator itself: it can call `core/csv_out.separator()` now (Lifting lane).
 - Pictures of 1 Import in the guide not retaken (the model box gained a line and Rename…).
 - `tests/test_workspaces_independent.py::test_zz_switching_the_extension_off_leaves_blender_as_it_was` fails on the web
   machine when run with `test_workspaces_match_job.py` – the same on unchanged `main`; green on GitHub.
 
-**Runs:** 3 full runs + the catch-up. Run 1 red: an old test read the newer-project note's old words; the Client view
+**Runs:** 3 full runs + the merge run (full: conflicts in `ci_real_app.py`, `ci_check_pccheck.py`, `lock.py`, `tour.py` settled by hand), green; released as **0.2.373** (docs run on `main`, release published and offered). Run 1 red: an old test read the newer-project note's old words; the Client view
 showed 1 Import because `help.open_read_only` was listed there (moved to the left panel's top); a toolbox test read a
 result line another test file left (pre-existing, exposed by the new grouping – the test now forgets it). Run 2 red:
 the new PC-check lines were stamped with a version newer than the branch's (stamps now set at the claim). Run 3 green.
