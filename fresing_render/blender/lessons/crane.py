@@ -12,6 +12,7 @@ import math
 
 import bpy
 
+from ...core import places
 from ..lesson import Lesson, Step, import_model, lesson
 
 BOOM_UP = math.radians(35)
@@ -369,7 +370,8 @@ CRANE = lesson(Lesson(
              more="Build again after a change to the steps. Space plays and stops the animation in the view.",
              do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
         Step("poses.explode", "An exploded view",
-             "Explode moves the crane's subassemblies apart. Save it as a scene, then Reset pose puts it back.",
+             "Explode moves the crane's subassemblies apart. Keep it: + in "
+             f"{places.where('shots')} saves it as a scene. Everything back to CAD position puts it together again.",
              more="Distance sets how far the pieces go; Pieces picks the subassemblies or every part. The saved scene "
                   "keeps the exploded places for a picture.",
              select=_root, do=_explode, done=_exploded_scene, show=_show_explode),

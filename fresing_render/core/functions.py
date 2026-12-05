@@ -619,13 +619,13 @@ fn(id="cnc.gcode", short="Run G-code", title="Run a G-code program", family="cnc
    button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.374")
 fn(id="cnc.program_timeline", short="Next tool change", title="The program on the time line: a mark at each tool change, the line that runs",
    family="cnc", panel="FRESING_PT_animation", button="fresing.gcode_next_change", guide="program-on-timeline",
-   tour=("cnc_round",), pccheck=("gcode.round",), since="0.2.374")
+   tour=("cnc_round",), pccheck=("gcode.round",), since="0.2.376")
 fn(id="cnc.look_tool", short="Look at tool", title="Look at the tool: close to it, everything see-through", family="cnc",
    panel="FRESING_PT_animation", button="fresing.cnc_look_tool", guide="look-at-the-tool", tour=("cnc_round",),
-   pccheck=("gcode.round",), since="0.2.374")
+   pccheck=("gcode.round",), since="0.2.376")
 fn(id="cnc.travel", short="Axis travel", title="Each axis' travel: Build warns at every line past it", family="cnc", panel="FRESING_PT_cnc",
    fold="fr_cnc_machine", prop="x_travel", guide="cnc-travel", tour=("cnc_round",), pccheck=("gcode.round",),
-   since="0.2.374")
+   since="0.2.376")
 fn(id="cnc.acceleration", title="Speed up and slow down (acceleration)", family="cnc", panel="FRESING_PT_cnc",
    fold="fr_cnc_machine", prop="use_accel", guide="cnc", tour=("accel",), pccheck=("gcode.acceleration",),
    since="0.2.83")
@@ -676,7 +676,7 @@ fn(id="milling.chips", title="Chips", family="milling", panel="FRESING_PT_millin
    guide="chips", tour=("chips",), pccheck=("milling.chips",), lesson="mill:7", since="0.2.22")
 fn(id="milling.toolpath_file", short="Toolpath file", title="The made program as a file: Show in folder, Save as…", family="milling",
    panel="FRESING_PT_milling_toolpath", button="fresing.toolpath_save_as", guide="toolpath-file",
-   pccheck=("gcode.round",), since="0.2.374")
+   pccheck=("gcode.round",), since="0.2.376")
 fn(id="milling.toolpath", title="Make a toolpath", family="milling", panel="FRESING_PT_milling_toolpath",
    button="fresing.toolpath_make", guide="toolpath", tour=("toolpath",), pccheck=("milling.toolpath",),
    since="0.2.55", changed="0.2.338",
@@ -905,6 +905,9 @@ fn(id="animation.build", title="Build & play", family="animation", panel="FRESIN
 fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
    family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
    pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284", changed="0.2.315")     # task 0387 (0380 row 17); 0422
+fn(id="animation.starts_with", short="Starts / Lasts", title="Steps that start together and last to the end",
+   family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
+   pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",

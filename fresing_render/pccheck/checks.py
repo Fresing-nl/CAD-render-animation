@@ -2798,7 +2798,7 @@ M30
 """
 
 
-@line("gcode.round", "CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…", "0.2.374",
+@line("gcode.round", "CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…", "0.2.376",
       what="The test mill runs a program with two tool changes: the time line gets a mark at each M6, the Run "
            "G-code step shows the line that runs, Next tool change jumps to the marks, a Z travel 2 mm short gives "
            "\"Z goes 2.0 mm past its travel at line …\" at Build, Look at the tool goes close to the tool and back, "
@@ -3908,6 +3908,45 @@ def user_keys(ctx):
     _check(len(t.blocks) == 2 and any(b.name == "My step" for b in t.blocks),
            f"Turntable again left {len(t.blocks)} step(s): the step added by hand is gone")
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
+
+
+@line("animation.together", "Steps that start together and last to the end", "0.2.375",
+      what="Task 0480b: + Move joint takes the first joint no step moves and starts after the one above; a camera "
+           "riding on the boom starts with the lift and lasts to the end; the lift made longer – the camera follows "
+           "and rides to the new end at Build, and a key you changed on the camera stays")
+def steps_together(ctx):
+    import bpy
+
+    from ..blender import animation, build, tour
+    scene = ctx.fresh(CRANE_A)
+    _boom_joint(scene)
+    _check(bpy.ops.fresing.anim_add() == {"FINISHED"}, "+ added no animation")
+    a = animation.active(scene)
+    a.fps, a.tail = "25", 0.0
+    _check(bpy.ops.fresing.block_add(kind="JOINT") == {"FINISHED"}, "+ Move joint added no step")
+    _check(bpy.ops.fresing.block_add(kind="CAMERA") == {"FINISHED"}, "+ Camera added no step")
+    lift, cam = a.blocks
+    _check(lift.joint == "Boom" and lift.start_rule == "AFTER", f"the new step moves '{lift.joint}', starts "
+           f"'{lift.start_rule}'")
+    cam.camera_mode, cam.cam_blend = "RIDE", 0.0
+    cam.target_uid, cam.target_name = tour._ob(scene, "BOOM")[build.PROP_UID], "BOOM"
+    cam.start_rule, cam.length_rule = "WITH", "WHOLE"
+    _check((cam.start, cam.duration) == (0.0, 2.0), f"the camera step runs {cam.start}–{cam.start + cam.duration} s, "
+           "not with the 2 s lift")
+    animation.bake(scene, a)
+    ob = bpy.data.objects[animation.ANIM_CAMERA]
+    fc = animation._bag(ob).fcurves.find("location", index=2)
+    k = fc.keyframe_points[0]
+    mine = k.co[1] + 0.5
+    k.co[1] = k.handle_left[1] = k.handle_right[1] = mine         # what a change in the Graph Editor does
+    lift.duration = 3.0
+    _check(cam.duration == 3.0, f"the camera did not follow the longer lift ({cam.duration} s)")
+    r = animation.bake(scene, a)
+    fc = animation._bag(ob).fcurves.find("location", index=2)
+    end = fc.keyframe_points[-1].co[0]
+    _check(end == 76.0, f"the camera rides to frame {end:.0f}, not to the lift's end (76)")
+    _check(abs(fc.keyframe_points[0].co[1] - mine) < 1e-5, f"Build lost the camera key you changed: {r['warnings']}")
+    return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
 
 
 @line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",

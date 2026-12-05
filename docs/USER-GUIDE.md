@@ -3893,8 +3893,8 @@ A **pose** stores every joint position and every moved subassembly: "Working", "
 2. **Pieces**: **Subassemblies** (those inside it) or **Every part**. **Direction**: **Outwards**,
    **Along X**, **Along Y** or **Up / down**. **Distance**: 0.5 moves each piece half its distance
    from the centre.
-3. Click **Explode**. To keep it, save it as a pose (**+** above). **Everything back to CAD position**
-   (4 Motion) puts it together again.
+3. Click **Explode**. To keep it, save it as a scene (**+** in 5 Scene & Render > Saved scenes – the crane lesson
+   does the same). **Everything back to CAD position** (4 Motion) puts it together again.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
@@ -5992,12 +5992,14 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
 
 1. Make the joints and poses first (4 Motion), and a saved scene to start from (5 Scene & Render).
 2. Click **+** next to the animation list. Double-click its name to rename it.
-3. **Start from**: the saved scene at the first frame. **Frame rate**: 25 fps is usual in Europe.
+3. **Start scene**: the saved scene at the first frame (the one made last is at the top of the list). **Frame rate**:
+   25 fps is usual in Europe.
    **Hold at end**: how many seconds the last picture stays.
-4. Add steps with **+** next to the list of steps and pick the kind of step. A new step starts when the
-   one before it ends:
+4. Add steps with **+** next to the list of steps and pick the kind of step. A new step starts **after the one
+   above** it, and moves along when that one gets longer (see **Steps that start together** below):
 
-    - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value.
+    - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
+      joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
       A **To** beyond the joint's limits is said on the step's **Limits** line in red ("To 400° is beyond them: it
       stops at 38°") – Build stops the joint at its limit.
     - **Go to pose**: everything moves to a saved pose.
@@ -6023,10 +6025,35 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Weather & time**: the weather and the time of day change over the step – day to dusk, the rain
       starting, the fog lifting (see **Weather & time** in 5 Scene & Render).
 
-5. For each step: **Start** and **Duration** in seconds, **Motion** (**Smooth** = slow start and
+5. For each step: **Starts** and **Lasts** with their times in seconds, **Motion** (**Smooth** = slow start and
    stop, **Constant speed**, **Slow start**, **Slow stop**) and a **Label**. Untick a step to leave it
    out. The arrows change the order; the copy button copies a step (the copy starts when the original
    ends). A step for a joint that follows another joint is red: pick the joint it follows instead.
+
+<a id="steps-together"></a>
+**Steps that start together and last to the end**
+
+<img class="panel" src="img/steps_together_crop.png" alt="Starts With above, Lasts To the end">
+
+Each step has two choices beside its times, so you rarely type a time:
+
+- **Starts**: **After above** – when the step above it ends (a new step starts so); **With above** – together with
+  the step above it, so the two play at the same time; **At a time** – at the time you type.
+- **Lasts**: **Own time** – the time you type; **To the end** – from its start to the end of the last other step (the
+  whole animation); **As above** – as long as the step above it.
+
+A time set by a choice is grey: it shows the worked-out number and follows by itself. Make the lift longer and the
+step after it moves later, and a camera that lasts **To the end** rides to the new end. Your own changes to the
+camera's keys stay at the next Build, as when you type a new time. "The one above" is the nearest step above that is
+on and does not last to the end – so a step under a riding camera still follows the lift above the camera.
+
+Example (the test crane): a **Move joint** step for the boom, then a **Camera** step **Ride along** on the boom with
+**Starts: With above** and **Lasts: To the end**. Make the boom step 3 s long and press **Build & play**: the camera
+rides on the boom to the last frame.
+
+Projects made before version 0.2.375 open with every step **At a time** and **Own time**: nothing moves by itself.
+
+<img src="img/steps_together.jpg" alt="The whole window at 2560 px: the crane, and 6 Animation with a camera step that starts with the boom and lasts to the end">
 
 <a id="run-motor"></a>
 **Run a motor**
