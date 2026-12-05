@@ -147,7 +147,17 @@ class Model:
         for ob in scene.objects:
             if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
                 self.by_uid.setdefault(ob.get(build.PROP_UID) or ob.name, ob)
+        self._sig = None
         STATS["maps_s"] = time.perf_counter() - t
+
+    def sig(self) -> int:
+        """The structure the plan depends on: every piece, its CAD children, left out or merged. The part tree is made
+        again after many changes that leave this as it was (a joint's value, a view shown): the plan is kept then."""
+        if self._sig is None:
+            self._sig = hash(tuple((u, bool(o.get(build.PROP_EXCLUDED)), int(o.get("fr_merged", 0) or 0),
+                                    tuple(uid_of(c) for c in self.tree.children(o)))
+                                   for u, o in self.by_uid.items()))
+        return self._sig
 
     def ok(self, scene) -> bool:
         return self.tree is logic.cached_tree(scene)
@@ -177,9 +187,7 @@ def model(scene) -> Model:
             return m
     except ReferenceError:
         pass
-    m = _S["model"] = Model(scene)
-    _S["plan"] = None
-    _S["key"] = None
+    m = _S["model"] = Model(scene)                    # the plan stays while the structure is the same (_key)
     return m
 
 
@@ -327,7 +335,7 @@ def row_of(view, uid: str, make: bool = False):
 
 
 def _key(view, mdl) -> tuple:
-    return (id(mdl), view.name, view.target, view.kind, round(view.spread, 6),
+    return (mdl.sig(), view.name, view.target, view.kind, round(view.spread, 6),
             tuple((r.uid, tuple(round(v, 7) for v in r.offset), r.keep) for r in view.parts))
 
 

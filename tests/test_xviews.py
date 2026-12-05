@@ -323,3 +323,22 @@ def test_a_model_update_with_a_view_shown_keeps_the_rows_and_not_the_exploded_pl
     for o in sc.objects:                                              # every piece back at the new revision's CAD place
         if o.get("fr_kind") in ("part", "assembly") and not o.get("fr_root"):
             assert np.allclose(np.array(o.matrix_basis), np.array(build.rest_basis(o)), atol=1e-6), o.name
+
+
+def test_the_plan_is_kept_when_the_part_tree_is_made_again_with_the_same_structure():
+    """Stress: the first Shown move after Explode worked the plan out again (0.5 s) – the kept part tree had been dropped
+    by the update after Explode, though nothing the plan depends on changed. A changed structure still re-plans."""
+    from fresing_render.blender import logic
+    sc = load(CRANE)
+    assert bpy.ops.fresing.xv_explode() == {"FINISHED"}
+    p = xviews.plan(sc)
+    logic.drop_tree_cache()
+    assert xviews.plan(sc) is p                               # same structure: the same plan, not worked out again
+    xviews.show(sc, 0.5)
+    trolley = ob(sc, "TROLLEY.ASM")
+    trolley["fr_excluded"] = True                             # left out: the structure changed
+    logic.drop_tree_cache()
+    try:
+        assert xviews.plan(sc) is not p and trolley["fr_uid"] not in xviews.plan(sc)
+    finally:
+        del trolley["fr_excluded"]
