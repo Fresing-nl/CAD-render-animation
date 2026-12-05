@@ -223,6 +223,23 @@ def pitch_of(scene, sp) -> float:
     return float(sp.pitch) if sp.pitch > 0.0 else GROOVE * d
 
 
+TIGHT_PITCH = 1.01                  # a Lebus groove narrower than this many rope diameters is warned about (task 0501)
+
+
+def pitch_warning(scene, sp) -> str:
+    """The line for a Lebus groove nearly as narrow as the rope (task 0501; 0489 open point 3): the wraps of a crossover
+    lean, so their true distance is the pitch times the cosine of the lean – below the rope's diameter. A plain warning,
+    nothing is refused. "" when the groove is wide enough (or a spiral one: its wraps do not lean)."""
+    if sp.kind != "DRUM" or sp.groove != "LEBUS" or sp.pitch <= 0.0:
+        return ""
+    d = diameter(scene, sp)
+    if d <= 0.0 or float(sp.pitch) >= TIGHT_PITCH * d - 1e-6:   # (stored in 32 bits)
+        return ""
+    return (f"A groove pitch of {float(sp.pitch) * 1000:.1f} mm is nearly as narrow as the cable ({d * 1000:.1f} mm): "
+            f"the wraps lean in the crossovers and come a little closer than the cable's diameter. "
+            f"Use at least {TIGHT_PITCH * d * 1000:.1f} mm")
+
+
 RIDE = "fr_spool_ride"  # on a spool item: 1 = its drum is wound with layers riding over each other (task 0409)
 
 
@@ -842,12 +859,13 @@ def tables(scene, sp) -> dict:
 THIN = 0.0005     # m: a drum's table keeps the leave point (and a follower) within this of exact (task 0409, ``thin``)
 
 
-def thin(x, y, tol: float):
+def thin(x, y, tol: float, fixed=None):
     """The keys of a piecewise-straight table (x rising) that are needed to stay within ``tol`` of every key
     (Ramer-Douglas-Peucker on the values, measured up and down): a drum riding over its crossings (task 0409) has
     a key every 15° of turn or less, and Blender's driver curves cost per key (the public demo's crane drum: 3,011 keys,
     the frame +22 %; kept to ``THIN`` at the leave point: ~500 keys). Gives the indices kept (the first and the last
-    always)."""
+    always). ``fixed`` (bool mask, task 0501) marks keys that stay whatever the tolerance: where the eased move of a
+    crossover starts or stops, so a level wind stands exactly still in the parallel runs between."""
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     n = len(x)
     if n <= 2:
@@ -855,6 +873,10 @@ def thin(x, y, tol: float):
     keep = np.zeros(n, dtype=bool)
     keep[0] = keep[-1] = True
     todo = [(0, n - 1)]
+    if fixed is not None:
+        keep |= np.asarray(fixed, dtype=bool)
+        at = np.flatnonzero(keep)
+        todo = [(int(i), int(j)) for i, j in zip(at[:-1], at[1:])]
     while todo:
         i, j = todo.pop()
         if j - i < 2:
@@ -870,6 +892,24 @@ def thin(x, y, tol: float):
     return np.flatnonzero(keep)
 
 
+def _edge_keys(path, W0: float, sign: float, x) -> np.ndarray:
+    """Bool mask of the table keys ``x`` (the cable joint's values) that lie where the path's pieces change kind – a
+    Lebus crossover zone's edges, a climb (task 0501): ``thin`` keeps them, or a parallel run's level wind creeps."""
+    kinds = np.asarray(path.kind)
+    if len(kinds) < 2 or path.c is None:
+        return np.zeros(len(x), dtype=bool)
+    change = kinds[:-1] != kinds[1:]
+    pay = sign * (W0 - np.asarray(path.L1)[:-1][change])
+    if not len(pay):
+        return np.zeros(len(x), dtype=bool)
+    x = np.asarray(x, dtype=float)
+    idx = np.clip(np.searchsorted(x, pay), 1, len(x) - 1)
+    near = np.where(np.abs(x[idx - 1] - pay) <= np.abs(x[idx] - pay), idx - 1, idx)
+    fixed = np.zeros(len(x), dtype=bool)
+    fixed[near[np.abs(x[near] - pay) < 1e-6]] = True
+    return fixed
+
+
 def _write_tables(scene, sp, tab=None) -> list[str]:
     it = _cable(scene, sp)
     _top, k, c, sign = _pay_map(scene, sp)
@@ -879,6 +919,7 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
     owner = f"spool:{sp.name}"
     path = path_of(scene, sp)
     reach = max(float(np.max(path.r1)), float(np.max(path.r0)), 1e-3)
+    W0 = float(sp.wound)
     notes = []
     for name, (p, y) in tab.items():
         if name == "psi":
@@ -892,7 +933,7 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
         keep = np.r_[True, np.diff(x) > 1e-9]
         x, y = x[keep], y[keep]
         if sp.kind == "DRUM":       # (a turn: THIN along the outermost layer's circle; a slide: THIN)
-            keep = thin(x, y, THIN / reach if j.kind == "ROTATE" else THIN)
+            keep = thin(x, y, THIN / reach if j.kind == "ROTATE" else THIN, fixed=_edge_keys(path, W0, sign, x))
             keep = np.union1d(keep, [int(np.argmin(np.abs(x)))])      # (the CAD pose, nothing paid out: exact)
             x, y = x[keep], y[keep]
         joints.set_table(scene, j, it.joint, x, y, owner)
@@ -1866,6 +1907,12 @@ def _setup(scene, sp, read: bool = False) -> list[str]:
         # the rope's end at W0 leaves where the tangent to the first contact touches its layer (as the CAD cable
         # does; with a length that was typed, on that length's layer)
         path = path_of(scene, sp)
+        if not read and not sp.wound_user and any(abs(float(v)) > 0.0 for v in sp.leave):
+            # (task 0501: a groove switch – or any other change of the wound path – reads the wound amount again from
+            # where the CAD rope leaves: the amount stood for the old groove's layers)
+            with flex._quiet(sp):
+                sp.wound = float(S.wound_at(path, float(sp.leave[2]), float(math.hypot(sp.leave[0], sp.leave[1]))))
+                sp["wound_was"] = float(sp.wound)
         tab = tables(scene, sp)
         kp, psi = tab["psi"]
         phi, _a, _r, _k = S.at(path, np.array([float(sp.wound)]))

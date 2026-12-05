@@ -1114,6 +1114,16 @@ def _evaluated(objs) -> str:
     return ""
 
 
+def _here(ob) -> Matrix:
+    """Task 0488a: ``ob``'s place for remove / set_base – Blender's own in a chain pose (``logic.world``), else
+    ``matrix_world`` exactly as before (``world_of`` differs by float noise: a failed model update gave a cylinder
+    back 1e-6 m longer)."""
+    if chained():
+        from . import logic
+        return logic.world(ob)
+    return ob.matrix_world.copy()
+
+
 def _settle(ob, world: Matrix) -> None:
     """In a chain pose: ``ob`` (a joint empty just made or moved) answers ``matrix_world`` with its new place at once,
     as after a scene update (its own numbers are already set; Blender works the rest out at its next update)."""
@@ -1606,14 +1616,14 @@ def _take_out(scene, j) -> None:
     """Everything ``j`` carries goes down onto what it sat on (call in the CAD pose)."""
     if j.frame is not None:
         seat = j.frame.parent
-        above = [(r.frame, r.frame.matrix_world.copy()) for r in riders(scene, j)]
+        above = [(r.frame, _here(r.frame)) for r in riders(scene, j)]
     else:
         # broken joint (its arrow was deleted): the joints on it go onto the CAD parent of what they
         # move, at the place their parts say
         moved = moved_objects(scene, j)
         seat = default_base(moved) if moved else None
         above = [(r.frame, _true_frame_world(scene, r) or r.frame.matrix_world.copy()) for r in riders(scene, j)]
-    seat_world = seat.matrix_world.copy() if seat is not None else Matrix.Identity(4)
+    seat_world = _here(seat) if seat is not None else Matrix.Identity(4)
     below = rides_on(scene, j)
     objs = members(j)
     j.members.clear()
@@ -1622,6 +1632,7 @@ def _take_out(scene, j) -> None:
         frame.parent = seat
         frame.matrix_parent_inverse = Matrix.Identity(4)
         frame.matrix_basis = seat_world.inverted() @ world
+        _settle(frame, world)
 
 
 def remove(scene, j) -> list[str]:
@@ -1638,7 +1649,11 @@ def remove(scene, j) -> list[str]:
     for fname in freed:                            # before the leader's motion goes: keep their place
         _free(scene, find(scene, fname))
     j = find(scene, name)
-    with cad_pose(scene):
+    # task 0488a: only the chains it touches – its arrow, what it moves, the joints riding on it and what it sits on
+    # (``chain_reason`` sends a joint not at 0, a follower, keys … the old whole-model way; a broken joint too)
+    touched = ([j.motion, j.frame, *members(j), *(r.frame for r in riders(scene, j))]
+               if j.frame is not None and j.motion is not None else None)
+    with cad_pose(scene, objs=touched):
         _take_out(scene, j)
         for ob in (j.motion, j.frame):
             if ob is not None:
@@ -1672,11 +1687,12 @@ def set_base(scene, j, base) -> None:
     reason = check_members(scene, members(j), base, j, allow_empty=True)
     if reason:
         raise RuntimeError(reason)
-    with cad_pose(scene):
-        world = j.frame.matrix_world.copy()
+    with cad_pose(scene, objs=[j.frame, j.motion, base, *members(j)]):     # task 0488a: its own chains only
+        world = _here(j.frame)
         j.frame.parent = base
         j.frame.matrix_parent_inverse = Matrix.Identity(4)
-        _set_world(j.frame, world, base.matrix_world if base is not None else Matrix.Identity(4))
+        _set_world(j.frame, world, _here(base) if base is not None else Matrix.Identity(4))
+        _settle(j.frame, world)
     sync_base(j)
 
 

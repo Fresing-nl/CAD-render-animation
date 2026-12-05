@@ -9,7 +9,7 @@ import json
 import os
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntProperty, StringProperty
 from bpy_extras.io_utils import ImportHelper
 
 from ..core import functions as F
@@ -17,6 +17,7 @@ from ..core import usage as core
 from ..core import workspaces as W
 from ..core.words import plural
 from . import usage
+from .ui import wrap
 
 
 def _fn_ok(fid: str) -> bool:
@@ -113,6 +114,62 @@ class FRESING_OT_usage_declutter(bpy.types.Operator):
         if self.choice == "hide":
             self.report({"INFO"}, f"'{usage.panel_title(panel)}' is hidden. Fresing > My usage > Back to the "
                                   "workspace as it came shows it again")
+        return {"FINISHED"}
+
+
+class FRTidyRow(bpy.types.PropertyGroup):
+    """A row of "Hide what I don't use…" (task 0519): a panel and its tick, on the window manager (never saved)."""
+    panel: StringProperty()
+    title: StringProperty()
+    hide: BoolProperty(name="Hide", default=True,
+                       description="Ticked: this panel goes out of your side panel (Back as it came shows it again)")
+
+
+def fill_tidy(context):
+    """The rows of Hide what I don't use…: every panel ``usage.tidy_list`` offers, ticked."""
+    rows = context.window_manager.fresing_tidy
+    rows.clear()
+    for panel in usage.tidy_list(context.scene):
+        r = rows.add()
+        r.panel, r.title, r.hide = panel, usage.panel_title(panel), True
+    return rows
+
+
+class FRESING_OT_usage_tidy(bpy.types.Operator):
+    """Lists the panels you have not used in your last 3 starts, all ticked: Hide takes the ticked ones out of your side
+    panel (in every workspace but Full access; never one this project uses). The work stays in the project. "Back as it
+    came", in the same place, shows them again"""
+
+    bl_idname = "fresing.usage_tidy"
+    bl_label = "Hide what I don't use…"
+    bl_options = {"INTERNAL"}
+
+    def invoke(self, context, event):
+        rows = fill_tidy(context)
+        from . import form_window
+        return form_window.open(self, context, width=420, height=min(560, 170 + 22 * max(1, len(rows))),
+                                title="Hide what I don't use", confirm="Hide", icon="HIDE_ON")
+
+    def draw(self, context):
+        layout = self.layout
+        rows = context.window_manager.fresing_tidy
+        if not len(rows):
+            wrap(layout, context, "Nothing to hide: every panel here was used in your last "
+                                  f"{core.TIDY_RECENT} starts, or this project uses it.", icon="CHECKMARK")
+            return
+        wrap(layout, context, f"Not used in your last {core.TIDY_RECENT} starts. Untick what you want to keep:")
+        col = layout.column(align=True)
+        for r in rows:
+            col.prop(r, "hide", text=r.title)
+        wrap(layout, context, "Back as it came (Workspace, at the top of the Fresing tab) shows them again.",
+             icon="INFO")
+
+    def execute(self, context):
+        rows = context.window_manager.fresing_tidy
+        n = usage.hide_panels(context.scene, [r.panel for r in rows if r.hide])
+        rows.clear()
+        self.report({"INFO"}, f"{plural(n, 'panel')} hidden. Back as it came shows them again" if n
+                    else "Nothing hidden")
         return {"FINISHED"}
 
 
@@ -513,7 +570,7 @@ SETTINGS = {
 
 CLASSES = (FRESING_OT_usage_go, FRESING_OT_usage_pin, FRESING_OT_usage_declutter, FRESING_OT_usage_reset,
            FRESING_OT_usage_clear, FRESING_OT_usage_folder, FRESING_OT_usage_export, FRESING_OT_usage_import,
-           FRESING_OT_usage_window)
+           FRESING_OT_usage_window, FRTidyRow, FRESING_OT_usage_tidy)
 
 from . import ops_learning  # noqa: E402,F401 - task 0208: its classes join CLASSES below
 CLASSES = CLASSES + ops_learning.CLASSES
@@ -527,6 +584,7 @@ def _draw_usage_help(self, context):
 def register() -> None:
     for name, prop in SETTINGS.items():
         setattr(bpy.types.WindowManager, name, prop)
+    bpy.types.WindowManager.fresing_tidy = CollectionProperty(type=FRTidyRow)     # task 0519
     bpy.types.TOPBAR_MT_help.remove(_draw_usage_help)
     bpy.types.TOPBAR_MT_help.append(_draw_usage_help)
     usage.register()
@@ -537,6 +595,6 @@ def unregister() -> None:
     ops_learning.unregister()
     usage.unregister()
     bpy.types.TOPBAR_MT_help.remove(_draw_usage_help)
-    for name in SETTINGS:
+    for name in (*SETTINGS, "fresing_tidy"):
         if hasattr(bpy.types.WindowManager, name):
             delattr(bpy.types.WindowManager, name)

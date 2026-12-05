@@ -313,6 +313,9 @@ For showing a finished project, or handing the PC to someone who should only loo
   and <kbd>Ctrl</kbd>+<kbd>Q</kbd> give the lock's message – the customer stays in this project. **Save** (also
   <kbd>Ctrl</kbd>+<kbd>S</kbd>) says "Saved – it opens in the Client view, with this pose": the project keeps the
   Client view and the pose the sliders left;
+- **Looks you try here are not saved** (5 Scene & Render > Light look says so): a light look, background or camera
+  you change in the Client view shows in the view only. A save writes the project's own look, and **Fresing > Unlock…**
+  puts it back on screen;
 - the left panel has no **Learning hub** and no lesson, and the Fresing and Help menus' Learning hub, Learn…, test
   tour and demo project are greyed: each would open another project in place of the customer's;
 - right-click on a row of the parts tree (2 Structure) offers **Zoom to**, **Hide**, **Show only** and **Show all** for
@@ -434,7 +437,8 @@ while you click parts in the main window.
 
 The step you are on is saved with the project: the window opens where you left off, and a project saved
 with the window open brings it back. **Close the Set-up window** (under Back / Next, on every step) closes it; on the
-last step **Done** closes it when every step is done, else it says which steps are still open and stays. In the **Client view** the project is
+last step **Done** always closes it. Steps that are not done yet show in 4 Motion > CNC machine as **Still to set up:**
+with a button per step (Axes, Tool, Program …); a button opens the Set-up window at that step. In the **Client view** the project is
 locked against changes, so the window's buttons are grey: its last line says so (**Workspace > Full access** unlocks
 them).
 
@@ -449,7 +453,7 @@ own things in one place, whatever workspace you are in (also in the Client view)
   in the menu while it runs).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
 - **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
-  leaves it (it asks first). Help's **Open the test tour (tester)** is the tester's own entry, with OK / Problem marks.
+  leaves it (it asks first). Help's **Test the app – OK / Problem…** is the tester's own entry, with OK / Problem marks.
 - **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
 - **Show the Fresing panel** – brings the side panel back on the Fresing tab ([If the Fresing panel is gone](#panel-gone)).
 - **Show Blender's editors** / **Hide Blender's editors** – Blender's Outliner and Properties editor at the right
@@ -497,7 +501,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
-| **Lessons** | How a lesson shows the button, a folded section and a part; its colour; **Play on** |
+| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)) |
+| **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
 | **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
 | **My usage** | What the app counted about your work ([below](#my-usage)) |
@@ -505,7 +510,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 <img class="panel" src="img/settings_general.png" alt="Fresing Settings, tab General: the tabs along the top, template, rule set, workspace for new projects">
 <img class="panel" src="img/settings_panel.png" alt="Fresing Settings, tab Side panel: sections, How it works, the favourites bar and the questions about unused panels">
-<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, colour, Play on">
+<img class="panel" src="img/settings_colours.png" alt="Fresing Settings, tab Colours: the four colours, your own colour, the highlight colour, Back to Fresing Green">
+<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, Play on, the colour on Colours">
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
 <img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version, the Fresing assets pack box">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
@@ -523,6 +529,36 @@ again and they are kept as before. Where the file is, and how IT can give the sa
 
 **Edit > Preferences > Add-ons > Fresing Render** now only says where the settings are and has a button **Open
 Fresing Settings**. Your settings from before stay as they were.
+
+<a id="colours"></a>
+### Colours: the app colour and the highlight colour
+
+**Fresing > Settings… > Colours.** Two colours, kept for you like every setting:
+
+- **App colour** – the colour of the picked rows in lists, ticked boxes, the blue buttons (**Import STEP…**, **Render
+  image** …), the active tab, Make's icons and the "Continue" buttons on the model. Click one of the four –
+  **Fresing Green** (the start colour), **Blue**, **Violet** or **Blender blue** (plain Blender's own) – or pick **your
+  own colour** with the colour field. The grey line under it says which shades are used: a button is drawn a little
+  darker when white text would not read on your colour, lines and arrows a little lighter.
+- **Highlight colour** – the colour of what the app points at **in the model**: the parts a joint moves when you
+  click it in the list (a lighter shade for parts that ride on another joint) and the lesson highlight. **Highlight
+  in the app colour** is ticked at first; untick it to give the highlight a colour of its own (the same four, or your
+  own). The colour you had picked for lessons before this version is kept as the highlight colour.
+- **Back to Fresing Green** puts both back. When your company's set-up file brings a company colour
+  ([Locations](#locations)), the button says **Back to <company>'s colour** and puts that one back.
+
+Good to know:
+
+- **Blue** stays apart from clash red and warning amber also for people with red-green colour blindness; Fresing Green
+  comes near them then, and the grey line under the colours says so.
+- A colour close to a meaning colour (error red, clash red, warning amber, OK green) gets a red line: the app would
+  still work, but a warning would no longer stand out.
+- A colour that looks like the lessons' own markers (pure magenta, cyan, yellow …) is drawn a few steps off it, so a
+  lesson still finds its buttons; your choice itself stays as you typed it.
+- The colours are yours, not the project's: a project looks the same on a colleague's PC with other colours. Renders,
+  videos, web pages and the key sheet do not use them.
+- The app colour is written into Blender's theme. If you ever start **the plain Blender inside the Fresing Render
+  install folder** (not the Fresing Render shortcut), its buttons show your app colour too.
 
 <a id="function-windows"></a>
 ### Function windows: forms that stay open
@@ -650,6 +686,15 @@ pallet, for example) is the pack's model, and a person wears the pack's figure o
 heights, walking and hands work the same. What the pack does not have stays the app's own. The project keeps its own copy
 of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
 Fresing looks** lists the halls, props and people the pack would change.
+
+**Materials and finishes from the pack.** In a project that uses the pack, a material or finish the pack has (paints,
+cast iron, a knurl …) takes the pack's look under the same name in the Material list. Everything you set on the group
+stays the app's own around it: its **colour**, **Wear**, **Rust**, the **Adjust** sliders and the finish's **Size** and
+**Angle**. In the **Materials** window such a material shows the pack's picture and a small **Fresing** mark next to its
+name (and *Fresing* under the large picture). A material the pack does not have keeps the app's built-in look. The
+project keeps its own copy of each pack look, so it renders the same on a PC without the pack; opening it never builds its
+looks again. A project made without the pack keeps its looks; **Use the new Fresing looks** lists the groups the pack
+would change.
 
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
@@ -944,13 +989,19 @@ in **Fresing > Settings…**.
 
 1. **Welcome** – what the app is for, and the **language**. Fresing Render's own buttons and texts are in English;
    Nederlands or Deutsch changes only Blender's own menus under them.
+   <a id="text-size"></a>On a screen **wider than 2000 px** it also asks the **text size**: **100 %**, **125 %** or
+   **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale (change it
+   later in Blender's Preferences > Interface > Resolution Scale). If you had the app before, a small window asks this
+   once after the update – only on such a screen and only if you never changed the scale yourself.
 
    <img class="panel" src="img/first_setup_welcome.png" alt="Set up Fresing Render, step 1 Welcome: what the app is, the language, Back and Next">
 
 2. **Your work** – tick what you do (CNC & machining, Offshore & cable laying, Product design & R&D, Lifting plans,
    Education & training, Sales / presentations, Animation, Just pictures of my models, Looking at models others
-   made, Welding and fabrication, Making machines move, Videos of machines, Houses from House Planner). It sets the **workspace new projects start in**: no tick – **Essentials**; one tick – that kind of work's
-   own workspace; two or more – **All functions**. The project that is open switches with it while it is still the
+   made, Welding and fabrication, Making machines move, Videos of machines, Houses from House Planner).
+   <a id="joined-workspace"></a>It sets the **workspace new projects start in**: no tick – **Essentials**; one tick – that kind of work's
+   own workspace; two or more – **one workspace with just those kinds joined**, named after them ("Sales + Animator") and
+   saved as your own workspace (change it later with the Workspace switcher). The project that is open switches with it while it is still the
    empty start project (the line under it says "This project (still empty) uses it already"); a project with a model
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
    chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
@@ -982,11 +1033,16 @@ in **Fresing > Settings…**.
 
    <img class="panel" src="img/first_setup_hub.png" alt="Step 5 Learning hub: Making the Learning hub, project 1 of 54, go on with Next meanwhile">
 
-6. **Done** – **Import your first STEP…**, **Open the Learning hub** (greyed while it is being made) or **Open the
+6. **Done** – with **Houses from House Planner** ticked, **Open a House Planner scene** (blue; with other ticks too,
+   **Import your first STEP…** under it), else **Import your first STEP…**, **Open the Learning hub** (greyed while it is being made) or **Open the
    demo project** (**Make the demo project…** when it is not made yet), each closing the set-up. **Save my set-up as
    a file…** writes your folders and settings into one `.frsetup` file for a colleague. **Close** just closes it.
 
    <img class="panel" src="img/first_setup_done.png" alt="Step 6 Done: Import your first STEP, Open the Learning hub, Make the demo project, Save my set-up as a file, Close">
+
+**Zoom where the mouse points.** The app switches on Blender's **Zoom to Mouse Position** once (at the first start, and
+once after the update for an older install): the mouse wheel zooms towards the part under the mouse. If you switch it
+off again in Blender's Preferences > Navigation, it stays off.
 
 The window stays open until you press **Next** to the end, **Skip set-up** or **Close** (or its own ×). **Fresing >
 Set up again…** runs it again any time. Closed with the window's own X or by opening a project, it opens
@@ -1013,8 +1069,9 @@ opens it:
    the Client view, the folded sections, the Fresing menu), then the newest. The line above the list says "N new, M
    better". **Better since …** is a second short list of functions that got visibly better. **Show in guide** opens
    this guide at that function. **All release notes** opens the release page with every change.
-2. **The test models** – "2 new test models, 1 changed", with their names. Pick **Only the new and changed test
-   models** (much quicker to make than the whole tour) or **The whole tour**, then **Make the tour**. When it is
+2. **The Learning hub** – "Learning hub: 2 new lesson models, 1 changed", with their names. Pick **Only the new and
+   changed lesson models** (much quicker to make than the whole hub) or **The whole Learning hub**, then **Update the
+   Learning hub – 1 lesson model changed** (the button names what it makes). When it is
    ready, open it: the Learning hub panel marks the new stops "– New" and the changed ones "– Changed", and says
    which test models are new or changed since the version you had.
 3. **Cancel** = later: What's new stays in the **Fresing** menu (with a dot) until you open it.
@@ -1204,7 +1261,7 @@ title row says **1 question** when a question below is waiting.
 <a id="declutter"></a>
 ### A panel you never use: learn it or hide it
 
-When you have not used a panel in **10 app starts** (a setting in Settings > Side panel), a quiet question appears at the top of
+When you have not used a panel in **3 app starts** (a setting in Settings > Side panel), a quiet question appears at the top of
 the Fresing tab: *"You haven't used Way covers recently. Maybe you do not know it yet?"* – with what the function does
 in one line, and:
 
@@ -1222,6 +1279,11 @@ in one line, and:
 
 A panel that **What's new** has just listed is not asked about until 10 app starts have passed: you cannot have used
 what you have not seen yet. A panel you hid shows again by itself when the project starts using it.
+
+<a id="tidy-up"></a>
+**Tidy up at any time:** **Hide what I don't use…** in the Workspace part (top of the Fresing tab) opens a window
+listing the panels you have not used lately, each with a tick. Tick the ones to hide and press **Hide**; they go out of
+your side panel in every workspace except **Full access**, just like **Hide it** above.
 
 The three **Show me** buttons leave the question open and do not put the function on your learning list: **Add to my
 learning list** does that. At most one question per start, each panel once.
@@ -1247,7 +1309,7 @@ usage.
 
 <img class="panel" src="img/learning_list.png" alt="My learning list: each function with Guide, Tour, Show me and Build, Done and a cross">
  Each line has the function's name and **Guide** (its section in this
-guide), **Tour** (its stop in the Learning hub, with the button pointed at), **Done** (tick it yourself; click again to take
+guide), **Hub** (its stop in the Learning hub, with the button pointed at), **Done** (tick it yourself; click again to take
 the tick away) and a cross (take it off). **Show me** and **Build** open the function's [lesson](#learn) at its own
 step (greyed while its sample project has no lesson yet). **A function is
 ticked by itself when you use it on 3 different days** (a setting in Settings > My usage: *Days of use = learned*); the list says so
@@ -1501,7 +1563,7 @@ comes in as **crane_revB** – the name in this box, at the top of **2 Structure
 project proposes; the name the CAD program gave the assembly stays on the parts below it. The line under the name says
 where it came from and when: "from crane_revB.step · imported 3 Dec", after a model update "from crane_revC.step ·
 updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)". **Rename…** beside the name gives
-the model a name of your own ("Crane rev B"); the file and the parts keep theirs. A project made before 0.2.36x keeps
+the model a name of your own ("Crane rev B"); the file and the parts keep theirs. A project made before 0.2.373 keeps
 the names it had. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
 
@@ -2082,6 +2144,9 @@ the window follows, so you can walk through the groups with the window open.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
+- **The Fresing mark** (a small ball with a chequered pattern next to a name): in a project that uses the
+  [Fresing assets pack](#assets-pack), this material's look comes from the pack; its picture is the pack's. Without a
+  pack nothing of it shows.
 - **Filters** on the left: **Find** (words in the name, description or tags: "blue gloss", "knurl"), **Source**
   (Built-in, This project, your company's and department's folders, Mine), **Material** (Paint, Steel, Stainless,
   Aluminium, Other metals, Fastener finish, Plastic, Rubber, Glass & clear, Light, Fabric, Other), **Colour** ("Any
@@ -2708,6 +2773,7 @@ longer).
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
 <img class="small" src="img/view_joints.png" alt="The boom of the test crane raised 20° by its joint">
+<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom and its pins tinted whole in the highlight colour, the column in front of it as it is">
 
 <img class="panel" src="img/panel_4_motion.png" alt="4 Motion with two joints">
 
@@ -2719,8 +2785,9 @@ longer).
 - **CAD (0)**, **Min** and **Max** jump to those positions. **Limits** keeps the joint between the two
   values next to it.
 - **Click a joint in the list** to see what it moves: its arrow shows in the view (also when the arrows are
-  switched off) and the parts it moves turn green; parts that also ride on another joint (a stack, a trolley on
-  the boom) are a lighter green. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
+  switched off) and the parts it moves are tinted whole in the [highlight colour](#colours) (Fresing Green at first);
+  parts that also ride on another joint (a stack, a trolley on the boom) in a lighter shade. A part in front of them
+  stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
   what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
   view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
 - **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).
@@ -3662,7 +3729,9 @@ The line under the list says how much is on it now, on which layer the cable lea
   crossovers; how much of a turn one crossover takes is **Crossover** in **More**, usually 30° to 40°).
 - **Groove pitch** (drum): from one wrap to the next along the drum, in mm. 0 = the cable's diameter × 1.06, a
   usual spiral groove. A pitch smaller than the cable, or wider than the drum between its flanges, is refused with a
-  line that says why.
+  line that says why. On a **Lebus** drum a pitch under 1.01 × the diameter gets a warning line (nothing is
+  refused): the wraps lean in the crossovers, so they come a little closer than the cable's diameter there.
+  The usual 1.06 × is fine.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
 - In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel: a
@@ -4587,6 +4656,11 @@ the tool list". Pick a type next to **Add T7 as** and press it: the row gets the
 program has a tool comment for T7. Until then T7 is drawn from the program's sizes (or as a Ø6 mm flat end mill)
 and Build warns.
 
+**A tool is in the list but has no part**: the same step also says "T3 has no part in the model" (up to three lines)
+with a button **Which part is T3? Click it**. Press it, click the tool's part in the 3D view (for example the tool
+standing in the carousel; Esc cancels) and T3 is shown by that part, its sizes read from it as a first guess. You no
+longer have to go to 4 Motion for this.
+
 The chips (4 Motion > Milling > Chips) follow each tool's type: a face mill throws flat commas, a drill makes
 spirals; a thread mill and a slot cutter make chips like an end mill.
 
@@ -5375,7 +5449,7 @@ warnings ("Build put back from the start scene 'Overview': Vessel speed 6 kn →
 <img class="panel" src="img/panel_5_output.png" alt="Image size & render">
 
 1. **Format**: for screens (Presentation 16:9, Widescreen 21:9, Classic 4:3, Photo 3:2, Website square
-   1:1, Social story 9:16, Web banner 3:1), for print (Brochure A4, Flyer A5, Poster A3 and A2, US
+   1:1, Social story 9:16, Upright 4:5 (LinkedIn, Instagram) – 1080 × 1350 –, Web banner 3:1), for print (Brochure A4, Flyer A5, Poster A3 and A2, US
    Letter) or **Custom size**. When a new format or orientation makes the picture narrower and the whole model was in
    the camera's picture, the camera moves back along its view until the whole model fits again (the line at the
    bottom says "Camera '…' moved back …"). A camera that showed only part of the model on purpose stays where it is.
@@ -6347,7 +6421,8 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
 
 **Make the video**
 
-1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, or **9:16** upright for phones; the
+1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, **4:5** upright for LinkedIn and Instagram
+   – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
    **Finishing** fold has the framing for the last two),
    **File** (**MP4 video**, plus the single frames; or **PNG frames only**) and **Quality**.
 2. First check the motion with Quality **Fast preview (EEVEE)**: minutes instead of hours. Render the
@@ -6356,6 +6431,50 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
    how long the whole video will take. The test frame is kept, so you can check the look.
 4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay
    waiting (**Start queue** renders them all).
+
+<a id="film-piece"></a>
+**Only a piece of the film: From – to**
+
+In **Make > Animation**, tick **Only a piece of the film** under **File**. **From (s)** and **To (s)** are filled from
+the timeline's **Start** and **End** (the whole film when they cover it); change them to the seconds you want. The line
+under them says what will be rendered: "Renders 12.0 – 14.5 s (60 frames)". **Draft** and **Final** both render only
+that piece, the **Time test** times only the piece, and the file gets the piece in its name
+(`…_12.0-14.5s.mp4`), so it never overwrites the whole film. The title and end card, picture cards and music belong to
+the whole film and are left out of a piece; captions keep their times. **Build & play** still plays the whole film.
+Untick it to render the whole film again.
+
+<a id="quick-look"></a>
+**Quick look: the motion as an MP4 in seconds**
+
+**Quick look (MP4 in seconds)**, above **Time test** in **Make > Animation**, saves the 3D view's own drawing through
+the animation's camera as an MP4 in the Renders folder – the whole film, or only the piece above. It is the 3D view's
+look (Solid or Material preview; a **Live preview** view is recorded as Material preview), not a real render: use it to
+check the motion, the camera and the timing, or to send a colleague a first look. It is 540 px on its short side in the
+video's shape, without the view's grid and arrows. It builds the animation first when it is not built yet; the 3D view
+is put back as it was afterwards. **Open** beside the button opens the last quick look. Measured on a 4-core test
+machine without a graphics card (its 3D view drawn by the processor): the test crane's 4 s film (97 frames) in 17 s, a
+piece of 1 s in 4 s; the 11,228-part stress model's 5 s film in 4.7 min – a real Draft render of it would take about
+2 hours there. With a graphics card the 3D view draws much faster (not measured yet). It needs the app's window: in a
+background run (the PC check on a server) it says so and makes nothing.
+
+<a id="time-first"></a>
+**The time first**
+
+Every Make that takes a while says before it starts how long it will take: **Render image**, **Render animation**, a
+picture added to the queue, **Start queue** and **Turntable** add "about 14 min on this PC" to the line that says they
+started (the **Time test** renders only two frames). The
+number comes from a short measurement of the camera's picture at the chosen quality (two small renders, a few seconds,
+kept for half an hour while the scene does not change) – for a video from the last **Time test** of the same
+animation when it is still right. A quick Make (under a minute) says nothing extra. A picture that would take more
+than about 10 minutes, or a video or a queue that would take more than about an hour, asks first:
+
+- **Start** – start it as it is;
+- **Make it smaller** – **Only a piece** (the timeline's Start – End, or the first 5 seconds), **Draft** or **Half
+  size**, each with its own new time; a click changes that setting and asks again with the new time;
+- **Cancel** – nothing starts.
+
+The estimate is an estimate: it is never saved in the project, and the line under **Render animation** shows the last
+one ("Last estimate: about 2 h 30 min on this PC").
 
 <a id="trails"></a>
 **Trail lines: the path of a point**
@@ -6504,7 +6623,8 @@ It works for stills and for MP4 videos (not for PNG frames).
 One button makes a first complete film from what your project already has. Open the fold **Product video settings** at the top of
 6 Animation, set the options and press the blue button **Make a product video** under it.
 
-- **Length**: about 30, 60 or 90 seconds, title and end card included. The steps share the time.
+- **Length**: about 20 (a short clip for social media), 30, 60 or 90 seconds, title and end card included. The steps
+  share the time; at 20 s the two cards take 6 s of it, so the line under the button says what was left out, if anything.
 - **Take apart**: **Biggest (automatic)** takes the biggest subassembly (at least 5 parts, not the whole model); or the one selected in 2 Structure; or none.
 - **Motions to show**: how many joints (longest travel first; each goes to its far limit and back, with the camera
   watching the moving part) and then saved poses, followed by a **Back to CAD** step that brings the machine home
@@ -6692,6 +6812,13 @@ the marker by hand (move the mouse, click to drop): it is then marked **set by h
 
 <img class="panel" src="img/panel_8_lifting_hook.png" alt="Hook & capacity: radius, hook height, boom, the chart row, capacity, gross load and the crane use">
 
+<a id="lifting-boom-length"></a>
+- **Boom length** (above the buttons): **Shortest that reaches** (the first choice) lets Hook to here, Above the load
+  and Propose steps pick the boom as below. Pick one of the lengths in your crane's chart (24 m, 30 m …) and the boom
+  **stays at that length** for this plan: only the slew, the luff and the hoist move. When that boom cannot reach, the
+  message says so ("With the boom kept at 24 m: 1.20 m further out than the hook reaches … Pick a longer boom or
+  'Shortest that reaches'."). The readout and the plan sheet name the boom at every step, with "(kept)" when you chose
+  it. A crane whose boom does not telescope (a crawler's lattice boom) shows "the model's boom".
 - **Hook to here** (also the blue button of the section): click a point in the 3D view. The crane slews, luffs and
   telescopes (a crawler with a luffing jib keeps its boom at the jib charts' angle and luffs the jib; a knuckle-boom
   crane folds its booms and runs its extensions) and pays out the hoist so the hook hangs **plumb** on that point,
@@ -6870,14 +6997,25 @@ against the real crane or ground: the lift must be checked and approved by a com
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
   other models, a second crane as it stands, props, a hall's walls, a mast. Not counted: the crane's own parts, its
   rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
-  (what lies below the crane's base, under its carrier and outriggers). Type the
-  **Clearance needed**; the default is **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft from power lines up to 50 kV
-  – set what your site, the line's owner or the lift plan's author asks for. The plan sheet says what the number
-  stands on by kind of obstacle: for a power line the OSHA line; for a machine, another crane or a structure "set for
-  this plan" – the app has no separate machine distance yet, so the same number is used. The panel says the clearance **now**
+  (what lies below the crane's base, under its carrier and outriggers).
+  <a id="lifting-clearance-kinds"></a>
+  **Clearance needed** has three numbers, one per **kind of obstacle**:
+  - **Power lines** – default **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft for lines up to 50 kV. The grey line
+    under it gives the table for higher voltages (to 200 kV 4.60 m, to 350 kV 6.10 m, to 500 kV 7.62 m, to 750 kV
+    10.67 m, to 1,000 kV 13.72 m) – type the one for your line, or what the line's owner asks for.
+  - **Machines** (machine to machine) – another crane of the plan (it counts as a machine by itself), or any part you mark as a
+    machine. Default 3.05 m, set for this plan: no standard gives one number – type what your site asks for.
+  - **Structures** (load to structure) – buildings, halls, masts, props and every other obstacle. Default 3.05 m.
+
+  **Mark as**: select parts in the 3D view and click **Power line**, **Machine** or **Structure** (or **By name** to let
+  the app decide again: a part whose name says power line, cable, conductor or pylon is a power line, the other
+  cranes are machines, the rest structures). The grey line under the buttons counts the obstacles of each kind. The
+  plan sheet lists the three numbers and what each stands on; every clearance row names the kind ("… from a power
+  line", "(machines)"). The panel says the clearance **now**
   (worked out once the crane stands still for a moment, so dragging a joint stays smooth), and **Lift path & checks**
   gets a row **Clearance** with its worst moment along the whole path, in metres: red under the clearance needed,
-  amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – for example
+  amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – each obstacle
+  against the number of its kind; the row shows the one that comes nearest to its limit – for example
   *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
   2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* What the load stands on where the lift starts and
   ends does not count for it. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
@@ -6892,8 +7030,11 @@ against the real crane or ground: the lift must be checked and approved by a com
   pieces – coloured by the **ground pressure** under them at the frame shown: green, amber, red against the allowable
   pressure entered under Lift path & checks (grey when none is entered). The panel names the most loaded one.
 
-The rings, the zone and the footprint are drawn in the 3D view only – never in a render; untick any of them. They
-show where the Lifting plan's load shows.
+The rings, the zone and the footprint – like the CoG symbol and the outlines – are drawn in the 3D view, also when
+you look **through the camera** (Numpad 0), so you can frame a picture with them; they are never in a render. Untick
+any of them. They show where the Lifting plan's load shows.
+
+<img src="img/lifting_marks_camera.png" alt="The camera view of the AT-40 lift: reach rings, exclusion zone, coloured mats and the CoG symbol drawn over it">
 
 The rings, the zone and the footprint – and, with **Outlines from above** ticked, the crane's outline seen from
 above (carrier, outriggers, superstructure, counterweight, boom, hook block) and the outlines of the obstacles near the
@@ -6921,8 +7062,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
   "(3D)" where the view shows the gap at a slant), the exclusion zone, the reach rings and the hook's path; under the
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
-  lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and a free **Checked by**
-  box to sign. A SAMPLE chart prints its mark on every page.
+  lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
+  name. A SAMPLE chart prints its mark on every page.
+<a id="lifting-signoff"></a>
+- **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
+  name and a date (**Today** fills in today's date). Page 1 prints three boxes with the names, the dates and a line to
+  sign; empty boxes stay empty to fill in by pen. The names are only printed: the app checks nothing about who
+  signs.
 - **Paper: A4 / A3** – landscape; each view picks the largest standard scale (1:100, 1:200, 1:250, 1:500 …) that
   fits.
 - **Drawings (DXF)…** writes the same views as DXF files (AutoCAD R12, the oldest DXF every CAD program reads – it
@@ -7039,9 +7185,15 @@ numbers, and lands in your library like any other item.
    wind speed), **Boom** (sections, retracted and fully out lengths, section sizes, boom angles; a crawler's chart
    boom lengths typed as a list like `24, 30, 36`, and an optional luffing jib), **Carrier** / **Tracks** /
    **Truck** (axles, wheels, width; a crawler's track pitch, links, shoes and gauge), **Outriggers** /
-   **Stabilisers** (spreads full, middle, narrow; front to rear), **Counterweight** (the steps of the charts, how far
-   behind the slew axis), **Hoist & hook** (falls, line pull, hook block) and **Masses**. Lengths are in m (small
-   sizes in mm), masses in t. **Masses from the class rule** works the masses out again from the start class, scaled
+   **Stabilisers** (spreads full, middle, narrow; front to rear; the **Pad size**), **Counterweight** (the steps of
+   the charts, how far behind the slew axis), **Hoist & hook** (falls, line pull, hook block) and **Masses**. Lengths
+   are in m (small sizes in mm), masses in t.
+   <a id="lifting-make-form"></a>
+   Three helps in the folds: the **Outriggers** / **Stabilisers** fold shows a small drawing of the words (spread
+   across, front to rear pads, pad size – an invented crane seen from above); the **Counterweight** fold gives the
+   **tail swing radius** your numbers make (the counterweight's rear corner from the slew axis: keep that much room
+   behind the crane); the **Masses** fold says the masses are **without the counterweight**, with the crane's mass
+   without it and with its largest counterweight. **Masses from the class rule** works the masses out again from the start class, scaled
    by the sizes you changed – type your own if you know them.
 4. The line under the folds says **Fits** – or, in red, the first rule your numbers break, in plain words:
    sections that do not fit inside each other or keep too little of themselves in the one below, a boom fully out
@@ -7069,6 +7221,14 @@ rows. The app reads it with the rules of the [equipment file](#lifting-equipment
 the charts are your own (they differ from the sample's), the SAMPLE mark comes off; a built-in class always stays a
 sample.
 
+<a id="lifting-chart-template"></a>
+**Save an empty chart (CSV for Excel)…** (beside Enter your chart…, and under your own crane in the library) writes
+a CSV with your crane's configurations and radii and an **empty capacity column**: open it in Excel, type the
+capacities from your crane's real chart, save it as CSV and read it with **Enter your chart…**. It uses the list
+separator and decimal sign of your Windows settings (Dutch and German Windows: `;` and `,`; English: `,` and `.`),
+so Excel opens it in columns. The lines starting with `//` explain the format; Enter your chart… skips them. The
+Enter your chart… window shows the same format on its left.
+
 <a id="tour"></a>
 ## Learning hub – see every function work
 
@@ -7082,7 +7242,7 @@ bolts and screws – and the crane has a luffing cylinder that follows its boom 
 Only one group of stops is open at a time: opening a group closes the other, and picking a stop in another group
 opens that group.
 
-<img class="panel" src="img/panel_tour.png" alt="The Learning hub panel: the stops in four groups, the stop picked with Go, OK, Problem and a note">
+<img class="panel" src="img/panel_tour.png" alt="The Learning hub stops on the left panel: Go and Next, OK, Problem and Change note…, Find stop no., the stops in four groups">
 
 **Make it (once per version)**
 1. **Fresing > Open the Learning hub** (or **Help > Make the Learning hub…**, then **Make it**). A card in the middle
@@ -7100,27 +7260,38 @@ opens that group.
 
 <img class="panel" src="img/hub_card_ready.png" alt="The card The Learning hub is ready with Open it now and Later">
 
-(Made from **Help > Make the Learning hub…**, **Open it now** opens the tester's hub – with OK, Problem, Note… and Copy
-results. Made from the Fresing menu or the Learn window, it opens the learner's hub. While the backup question of a
-new start is on the screen, the card waits for it.)
+(Made from **Help > Test the app – OK / Problem…**, **Open it now** opens the tester's hub – with OK, Problem, Note…
+and Copy results; **Try again** keeps it so. Made from the Fresing menu, Help's Make the Learning hub… or the Learn
+window, it opens the learner's hub. While the backup question of a new start is on the screen, the card waits for it.)
 
 **Next** under a stop sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
 Picking a stop in the list only shows it; then press **Go**.
 
-It goes to **Documents\Fresing Render\Test tour**: "Test tour 0.2.47.blend" (the crane, the one you open)
-and a folder "Test tour 0.2.47 files" with the other projects. It is made new for every version, so it always
+It goes to **Documents\Fresing Render\Learning hub**: "Learning hub 0.2.47.blend" (the crane, the one you open)
+and a folder "Learning hub 0.2.47 files" with the other projects. It is made new for every version, so it always
 shows what this version can do.
+
+<a id="tour-test"></a>
+**Test the app – OK / Problem…** (Help menu) is the tester's way in: it opens the Learning hub of this version (and
+makes it first when it is not made yet) with **OK**, **Problem**, **Note…** and **Copy results**. A learner never sees
+these; Fresing > Open the Learning hub opens the same stops without them.
 
 **Go through the stops**
 1. The **Learning hub stops** are on the left panel, under the Learning hub switch (only in a sample project). The stops are in four
    folds: **Look**, **Motion**, **Machining**, **Pictures and videos**; the numbers in brackets say how many
    you have marked.
-2. Click a stop. Under the list you see what you should see and where the function is in the side panel.
+2. Click a stop, or type its number in **Find stop no.** (above the list). Under the list you see what you should
+   see and where the function is in the side panel. **Go** and **Next** stay in one box above the list, whatever the
+   stop (for a tester OK, Problem and Note… too).
 3. Click **Go**. The app opens the stop's project if needed, sets up its saved scene, builds and plays its
    animation, selects the part and looks through the camera. It also opens the side-panel section that holds
-   the function, so you see its settings straight away.
-4. (Task 0447: **OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened
-   from **Help > Open the Learning hub project**, the way a tester does. If you open it from the **Fresing** menu or the
+   the function, so you see its settings straight away. **Stops about a look** (materials, decals, weather, the sea,
+   props…) turn **Live preview** on, so the look shows rendered; the next stop that does not need it turns it off again
+   (unless you had it on yourself). The list says "Go turns Live preview on" under such a stop. The **web 3D model**
+   stops make their file when you press Go (5 to 40 seconds) and the bottom line says where it went: the Learning hub's
+   folder.
+4. (**OK**, **Problem**, **Note…**, the marks count and **Copy results** show only when the hub was opened from
+   **Help > Test the app – OK / Problem…**, the way a tester does. If you open it from the **Fresing** menu or the
    Learn window you see **Go** at the top of the list and **Next**.)
    Look. Then click **OK** or **Problem** (click again to take the mark off). With a problem, click
    **Note…** and write in a few words what you saw.
@@ -7131,13 +7302,13 @@ shows what this version can do.
 instead of "Tour …", renders and pictures are named after it, and it no longer shows the Learning hub stops. The
 hub's own projects are not changed.
 
-Your marks and notes are kept in a file next to the tour ("Test tour 0.2.47 results.json"), for every
+Your marks and notes are kept in a file next to the hub ("Learning hub 0.2.47 results.json"), for every
 project of the tour, also when you close the app.
 
 **Send the results.** Click **Copy results** and paste the text into the lead chat: the version, your PC,
-and every stop with OK / PROBLEM / – and your note. It is also saved as "Test tour 0.2.47 results.txt".
+and every stop with OK / PROBLEM / – and your note. It is also saved as "Learning hub 0.2.47 results.txt".
 
-**Let it run by itself (10 to 15 minutes).** **More > Run the whole tour by itself** (or **Help > Fresing
+**Let it run by itself (10 to 15 minutes).** **More > Run every stop by itself** (or **Help > Fresing
 Render PC check…** and pick **Learning hub**) makes a fresh tour in the background, goes through every stop, checks
 what can be checked with numbers (the boom turned, the rod's eye stays on its pin, the platform is at 1.5 m,
 the tools go to their pockets…) and renders a small picture of each stop, or three frames of its motion. At
@@ -7147,11 +7318,16 @@ Problem in the panel while you look at the report. Your own marks are not touche
 without a graphics card the whole run took about 3.5 minutes (measured); on your PC it uses the graphics card
 and bigger pictures.
 
-**After an update** [What's new](#whats-new-start) offers a tour of only the new and changed test models. Such a tour
-holds only those projects: the panel says so and **Make the whole tour** makes the rest. The stops that are new
+**After an update** [What's new](#whats-new-start) offers **Update the Learning hub – 2 lesson models changed** (it
+names how many are new and changed). Such a hub holds only those projects: the panel says so and **Make the whole
+Learning hub** makes the rest. The stops that are new
 since the version you had say "– New" in the list, the changed ones "– Changed".
 
-**More**: **Show the tour folder**, **Make the tour again…**.
+**More** (tester): **Run every stop by itself**, **Show the Learning hub's folder**, **Make the Learning hub
+again…**.
+
+**In the Education & training workspace** a lesson and the hub's sample projects keep that workspace (a learner stays
+in it).
 
 <a id="demo"></a>
 ## Demo project – Vessel in a wind park
@@ -7556,6 +7732,13 @@ your PC.
   Pictures\Fresing Render. Unless a **Folder** is set (Image size & render > Files & graphics card).
 - Videos: an MP4 file and a folder with the single frames. Time-test frames: in `Renders\_time_tests`.
 - Quickest: **Show in folder** under Render image, or on a finished job in the queue.
+
+<a id="whole-model"></a>
+### Show the whole model
+
+The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
+**the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
+props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd>) frames everything, the sea too.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone

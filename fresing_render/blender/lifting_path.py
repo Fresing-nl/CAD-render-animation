@@ -315,7 +315,7 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     m = lifting.load_mass(scene, load)[0] * float(load.contingency) if load is not None else 0.0
     pr = P.propose(rig, data, lifting.values(scene, crane), lifting.to_model(crane, world),
                    L.path_clearance * 1000.0, lifting.charts_of(crane), lifting.setup(scene, crane), load_kg=m,
-                   hook_block_kg=lifting.hook_block_kg(crane))
+                   hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane))
     if not pr.ok:
         L.message = f"Lift path: {pr.reason}"
         return pr
@@ -721,7 +721,7 @@ def _draw_bar():
     if scene is None or not hasattr(scene, "fresing") or not scene.fresing.lifting.cranes:
         return
     region, rv3d = ctx.region, ctx.region_data
-    if region is None or rv3d is None or rv3d.view_perspective == "CAMERA":
+    if region is None or rv3d is None:          # task 0533 (T3): a camera view too, never a render
         return
     if not lifting.cog_shown(scene) or not lifting.understood():
         return

@@ -142,7 +142,7 @@ def test_a_panel_used_recently_or_by_the_project_is_never_asked_about():
     s = _state(sessions=30)
     first = _ask(s)
     assert first
-    s["panels"][first] = [1, 25]                       # opened 5 starts ago: recent
+    s["panels"][first] = [1, 28]                       # opened 2 starts ago: recent (task 0519: 3 starts)
     second = _ask(s)
     assert second and second != first
     used = {f for f in U.panel_functions(second)}

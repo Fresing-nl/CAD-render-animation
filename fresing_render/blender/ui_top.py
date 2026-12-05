@@ -97,6 +97,7 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
         col = layout.column(align=True)
         col.operator("fresing.workspace_all", icon="HIDE_OFF")
         col.operator("fresing.workspace_show_used", icon="CHECKMARK")
+        col.operator("fresing.usage_tidy", icon="HIDE_ON")      # task 0519 (P3): tidy up at any time
         n = len({F.FUNCTIONS[h].panel for h in workspaces.PERSONAL["hide"] if h in F.FUNCTIONS})
         if n:                                    # task 0181: panels the user hid himself (declutter question)
             col.operator("fresing.usage_reset", icon="LOOP_BACK",
@@ -454,11 +455,16 @@ def draw_anim(layout, context) -> None:
     col.prop(a, "out_format", text="Shape")
     col.prop(a, "quality", text="Quality")
     col.prop(a, "video", text="File")
+    from . import ui_video                                   # task 0513: From – to, Quick look, the time first
+    ui_video.draw_piece(layout, context, a)
+    ui.gap(layout)
+    ui_video.draw_quick_look(layout, context, a)
     ui.gap(layout)
     op = layout.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
     op.kind, op.name, op.start = "TEST", a.name, True
     op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
     op.kind, op.name, op.start = "ANIMATION", a.name, True
+    ui_video.draw_time(layout, context, a)
     hint(layout, context, f"The steps, cameras and finishing are in {places.where('animation')}.")
 
 

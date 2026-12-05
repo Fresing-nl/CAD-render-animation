@@ -120,6 +120,8 @@ def _place_now_popup(context, path: str, name: str) -> None:
         lay = menu.layout
         lay.operator_context = "INVOKE_DEFAULT"
         lay.operator("fresing.lifting_place", text=f"Place {name} now…", icon="IMPORT").path = path
+        lay.operator("fresing.lifting_chart_template", text="Save an empty chart (CSV for Excel)…",
+                     icon="EXPORT").item = path
         lay.operator("fresing.lifting_chart_csv", text="Enter the chart of your real crane…",
                      icon="SPREADSHEET").item = path
     try:
@@ -266,6 +268,9 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 
+    def draw(self, context):
+        draw_format(self.layout)
+
     def execute(self, context):
         path = self._path(context)
         try:
@@ -274,6 +279,76 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         lifting.library(force=True)
+        STATE.update(message=msg, error=False)
+        self.report({"INFO"}, msg)
+        _redraw()
+        return {"FINISHED"}
+
+
+def draw_format(layout) -> None:
+    """The chart file's format, in the file window's side region (task 0533, user tests L1)."""
+    import textwrap
+    col = layout.column(align=True)
+    col.label(text="The chart file (CSV)", icon="SPREADSHEET")
+    for ln in LL.FORMAT_LINES:
+        for k, part in enumerate(textwrap.wrap(ln, 38)):
+            col.label(text=("• " if k == 0 else "   ") + part)
+    sep, dec = LL.list_separator()
+    col.separator()
+    col.label(text=f"This PC's Excel: separator '{'tab' if sep == chr(9) else sep}', decimal '{dec}'")
+
+
+class FRESING_OT_lifting_chart_template(bpy.types.Operator):
+    """Saves an empty chart to fill in with Excel: the set-ups (boom, counterweight, outriggers) and radii of the
+    picked crane with the capacity column empty, the format written at the top. Fill in the capacities from your
+    crane's data sheet, save, then Enter your chart… reads it"""
+    bl_idname = "fresing.lifting_chart_template"
+    bl_label = "Save an empty chart (CSV for Excel)…"
+    bl_options = {"REGISTER"}
+
+    item: StringProperty(options={"SKIP_SAVE"}, description="The equipment item ('' = the picked one)")
+    filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
+    filter_glob: StringProperty(default="*.csv", options={"HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return _ok(context)
+
+    def _item(self, context):
+        path = self.item or lifting.plan(context.scene).pick
+        try:
+            return lifting.item_at(path) if path else None
+        except Exception:  # noqa: BLE001 - no item: the example template
+            return None
+
+    def invoke(self, context, event):
+        it = self._item(context)
+        name = (it.name if it is not None else "My crane") + " chart.csv"
+        self.filepath = os.path.join(chart_start_folder(), "".join("_" if ch in '<>:"/\\|?*' else ch for ch in name))
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
+
+    def draw(self, context):
+        draw_format(self.layout)
+
+    def execute(self, context):
+        it = self._item(context)
+        path = self.filepath
+        if not path.lower().endswith(".csv"):
+            path += ".csv"
+        try:
+            charts = LL.charts_of(it) if it is not None else []
+        except LL.LibraryError:
+            charts = []
+        try:
+            LL.write_chart_template(path, charts, it.name if it is not None else "")
+        except OSError as exc:
+            self.report({"ERROR"}, f"The empty chart was not saved: {exc}")
+            return {"CANCELLED"}
+        n = len(charts)
+        msg = (f"Empty chart saved: {os.path.basename(path)} ({n} set-up{'s' if n != 1 else ''}"
+               f"{' of ' + it.name if it is not None else ', an example'}). Fill in the capacities in Excel, save, "
+               "then Enter your chart….")
         STATE.update(message=msg, error=False)
         self.report({"INFO"}, msg)
         _redraw()
@@ -297,4 +372,4 @@ def enter_chart(item_path: str, csv_path: str) -> str:
 
 
 CLASSES = (FRESING_OT_lifting_make, FRESING_OT_lifting_make_cancel, FRESING_OT_lifting_make_masses,
-           FRESING_OT_lifting_chart_csv)
+           FRESING_OT_lifting_chart_csv, FRESING_OT_lifting_chart_template)

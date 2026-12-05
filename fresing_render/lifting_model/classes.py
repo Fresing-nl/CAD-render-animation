@@ -57,6 +57,7 @@ class Mobile:
     block_h: float                # hook block height (top of its sheaves -> hook saddle), mm
     luff_max: float = 82.0        # deg
     wind_max: float = 9.8         # m/s, the charts' wind speed (3 s gust at the boom head)
+    pad: float | None = None      # mm, an outrigger pad's side (task 0533; None = the class rule, ``mobile_pad``)
     kind: str = "AT"
 
 
@@ -124,6 +125,7 @@ class Knuckle:
     knuckle_cad: float = -40.0    # deg: outer boom relative to the main boom (0 = in line, negative = folded down)
     knuckle_range: tuple = (-90.0, 0.0)
     wind_max: float = 12.5
+    pad: float | None = None      # mm, a stabiliser pad's side (task 0533; None = the class rule, ``knuckle_pad``)
     kind: str = "KB"
 
 
@@ -285,12 +287,25 @@ def box_clear(beam_w: float, pad_r: float) -> float:
     return max(box_half(beam_w), 0.5 * beam_w + pad_r) + 80.0
 
 
+def mobile_pad(c) -> float:
+    """An outrigger pad's side, mm: the crane's own (task 0533, Make a crane's Pad size) or the class rule."""
+    own = getattr(c, "pad", None)
+    return float(own) if own else (600.0 if c.rated <= 100 else 800.0)
+
+
+def knuckle_pad(c) -> float:
+    own = getattr(c, "pad", None)
+    return float(own) if own else 400.0
+
+
 def mobile_pad_r(c) -> float:
-    return 300.0 if c.rated <= 100 else 400.0
+    own = getattr(c, "pad", None)
+    return float(own) / 2.0 if own else (300.0 if c.rated <= 100 else 400.0)
 
 
 def knuckle_pad_r(c) -> float:
-    return 200.0 if c.moment <= 50 else 260.0
+    own = getattr(c, "pad", None)
+    return float(own) / 2.0 if own else (200.0 if c.moment <= 50 else 260.0)
 
 
 def _axle_xs(front: float, out_x, n: int, r: float, clear: float = 420.0) -> list:

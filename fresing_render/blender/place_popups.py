@@ -45,8 +45,19 @@ TEXT = (0.93, 0.93, 0.93, 1.0)
 GREY = (0.66, 0.66, 0.68, 1.0)
 BTN = (0.30, 0.30, 0.33, 1.0)
 BTN_HOVER = (0.40, 0.40, 0.45, 1.0)
-BTN_MAIN = (0.18, 0.46, 0.84, 1.0)
+BTN_MAIN = (0.18, 0.46, 0.84, 1.0)            # task 0477a: only without settings – ``main_colours`` reads the app colour
 BTN_MAIN_HOVER = (0.26, 0.55, 0.95, 1.0)
+
+
+def main_colours() -> tuple:
+    """(main button, its hover): the app colour's ``fill`` shade and a lighter one (task 0477a)."""
+    try:
+        from ..core import colours as C
+        from . import app_colour
+        fill = app_colour.shades().fill
+        return (*C.floats(fill), 1.0), (*C.floats(C.mix(fill, C.WHITE, 0.15)), 1.0)
+    except Exception:  # noqa: BLE001 - drawing never fails over a colour
+        return BTN_MAIN, BTN_MAIN_HOVER
 
 MODES = (("TRANSLATE", "Move", "G"), ("ROTATE", "Turn", "R"), ("WINDOW", "Move / turn window", "Move / turn…"))
 
@@ -362,7 +373,8 @@ def _draw_card(c: dict, text: str, button: str, hover: str, note: str = "") -> N
     gpu.state.blend_set("ALPHA")
     _rect(flat, batch_for_shader, c["box"], EDGE, grow=1.0)
     _rect(flat, batch_for_shader, c["box"], BG)
-    _rect(flat, batch_for_shader, c["button"], BTN_MAIN_HOVER if hover == "button" else BTN_MAIN)
+    main, main_hover = main_colours()
+    _rect(flat, batch_for_shader, c["button"], main_hover if hover == "button" else main)
     if hover == "x":
         _rect(flat, batch_for_shader, c["x"], BTN_HOVER)
     tx, ty, size = c["text"]

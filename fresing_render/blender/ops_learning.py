@@ -520,7 +520,7 @@ def draw_list(layout, told=()) -> None:
         g.operator("fresing.learn_show", text="Guide").fid = fid
         t = right.row(align=True)
         t.enabled = bool(f.tour)
-        op = t.operator("fresing.learn_show", text="Tour")
+        op = t.operator("fresing.learn_show", text="Hub")
         op.fid, op.how = fid, "TOUR"
         lesson = right.row(align=True)
         lesson.enabled = bool(f.lesson)

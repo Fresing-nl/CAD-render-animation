@@ -560,10 +560,10 @@ def test_the_product_video_window_shows_its_settings_open(tmp_path):
     assert any("fr_product_video" in e for e in side.seen["errors"])
 
 
-def test_close_is_on_every_step_and_done_closes_only_when_all_is_done(tmp_path, monkeypatch):
-    """Task 0448 (0441 row 3): the Set-up window had no way out on a screen without title bars – Close was registered
-    but drawn nowhere, and Done stayed. Close the Set-up window is on every step; Done closes the window when every
-    step is done, and otherwise says what is still open and stays."""
+def test_close_is_on_every_step_and_done_always_closes(tmp_path, monkeypatch):
+    """Task 0448 (0441 row 3): Close the Set-up window is on every step. Task 0519 (user tests C6): Done always closes
+    the window – what is not set up yet shows as "Still to set up" in the side panel, each a button back to its
+    step."""
     sc = new_scene(tmp_path)
     drawn = draw_every_step(sc)
     for key, seen in drawn.items():
@@ -573,7 +573,42 @@ def test_close_is_on_every_step_and_done_closes_only_when_all_is_done(tmp_path, 
     assert bpy.ops.fresing.setup_kind(kind="CNC") == {"FINISHED"}
     last = len(ui_setup.SETUPS["CNC"][1]) - 1
     assert bpy.ops.fresing.setup_go(step=last, done=True) == {"FINISHED"}
-    assert not closed, "steps still open: the window stays"
+    assert closed == [1], "steps still open: Done closes all the same"
+    left = ui_setup.still_open(bpy.context, "CNC")
+    assert [t for _i, t in left] == [t for t, _fn in ui_setup.SETUPS["CNC"][1]]      # nothing set up on an empty scene
+    fake = Fake()
+    ui_setup.draw_still(fake, bpy.context, "CNC")
+    assert not fake.seen["errors"], fake.seen["errors"]
+    assert "Still to set up:" in fake.seen["labels"]
+    got = buttons(fake.seen, "fresing.setup_window")
+    assert [b[0] for b in got] == ["Axes", "Spindle", "+3 more"]              # one row: the panel stays still
+    assert [b[1] for b in got] == [{"kind": "CNC", "step": 0}, {"kind": "CNC", "step": 1},
+                                   {"kind": "CNC", "step": 2}]
+    fake = Fake()
+    ui_setup.draw_still(fake, bpy.context, "CNC", started=False)
+    assert fake.seen["labels"] == [] and fake.seen["ops"] == []
     monkeypatch.setattr(ui_setup, "is_done", lambda context, kind, i: True)
     assert bpy.ops.fresing.setup_go(step=last, done=True) == {"FINISHED"}
-    assert closed == [1], "every step done: Done closes the window"
+    assert closed == [1, 1], "every step done: Done closes the window"
+    fake = Fake()
+    ui_setup.draw_still(fake, bpy.context, "CNC")
+    assert "Set-up: every step is done" in fake.seen["labels"] and len(fake.seen["labels"]) == 2   # the same two rows
+    assert not buttons(fake.seen, "fresing.setup_window")
+
+
+def test_a_still_to_set_up_button_opens_the_window_at_its_step(tmp_path):
+    sc = new_scene(tmp_path)
+    assert bpy.ops.fresing.setup_kind(kind="MECH") == {"FINISHED"}
+    bpy.ops.fresing.setup_window(kind="CNC", step=3)          # background: no window, but the step is set
+    assert ui_setup.current(sc)[:2] == ("CNC", 3)
+    desc = bpy.ops.fresing.setup_window.get_rna_type().properties["step"].description
+    assert "Still to set up" in desc
+
+
+def test_the_cnc_panel_shows_what_is_still_to_set_up():
+    """Task 0519 (C6): the CNC machine panel draws the Still-to-set-up row under its Set-up window button."""
+    import inspect
+    from fresing_render.blender import ui_gcode
+    src = inspect.getsource(ui_gcode)
+    assert 'ui_setup.draw_still(layout, context, "CNC")' in src
+    assert src.index('ui_setup.draw_still') > src.index('text="Set-up window…", icon="WINDOW").kind = "CNC"')

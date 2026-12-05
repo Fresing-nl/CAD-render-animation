@@ -60,10 +60,38 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
     else:
         job.quality = quality or s.quality
     job.watermark = bool(s.wm_on) and kind != "TEST"
+    if kind in ("ANIMATION", "TEST"):
+        job.piece_first, job.piece_last = piece_of(s.animations.get(animation))
     relabel(job)
     job.status = "WAITING"
     s.queue_index = len(s.queue) - 1
     return job
+
+
+def piece_of(anim) -> tuple[int, int]:
+    """Task 0513 (V2): (first, last) frame of the animation's From – to piece; (0, 0) for the whole film."""
+    if anim is None or not anim.piece_on:
+        return 0, 0
+    from ..core import estimate
+    from . import animation
+    fps = animation.fps_of(anim)
+    frames = animation.frame_of(anim, animation.length_seconds(anim))
+    first, last = estimate.piece_frames(anim.piece_from, anim.piece_to, fps, frames)
+    return (0, 0) if estimate.is_whole(first, last, frames) else (first, last)
+
+
+def piece_label(job) -> str:
+    """" (12.0 – 14.5 s)" for a job that renders a piece, '' for the whole film."""
+    if not job.piece_first:
+        return ""
+    from ..core import estimate
+    from . import animation
+    scene = job.id_data
+    anim = scene.fresing.animations.get(job.animation) if isinstance(scene, bpy.types.Scene) else None
+    fps = animation.fps_of(anim) if anim is not None else 25
+    frames = animation.frame_of(anim, animation.length_seconds(anim)) if anim is not None else job.piece_last + 1
+    a, b = estimate.piece_seconds(job.piece_first, job.piece_last, fps, frames)
+    return f" ({a:.1f} – {b:.1f} s)"
 
 
 QUEUE_ONLY = "fr_queue_only"     # on a hidden saved scene or camera made by "Add image" (not in any list)
@@ -143,7 +171,7 @@ def tidy_queue_only(scene) -> None:
 def relabel(job) -> None:
     """The job's name in the list, from what it renders (also after a rename: bug hunt row 17c)."""
     if job.kind in ("ANIMATION", "TEST"):
-        label = f"{'Time test' if job.kind == 'TEST' else 'Animation'}: {job.animation}"
+        label = f"{'Time test' if job.kind == 'TEST' else 'Animation'}: {job.animation}{piece_label(job)}"
     else:
         label = f"Image: {job.shot or job.camera or 'current view'}"
     if job.scheme:
@@ -170,11 +198,12 @@ _FIRST_SEEN: dict[str, tuple[float, float]] = {}     # job id -> (time, %) when 
 
 def find_same(scene, kind: str, animation: str = "", shot: str = ""):
     """A job of the same render that is still waiting or rendering (a second click adds no copy), or None. Pictures of
-    the current view are each a new view: never the same."""
+    the current view are each a new view: never the same. Another piece of the film (task 0513) is another render."""
+    piece = piece_of(scene.fresing.animations.get(animation)) if animation else (0, 0)
     for j in scene.fresing.queue:
         if j.status not in ("WAITING", "RUNNING") or j.kind != kind or j.scheme:
             continue
-        if kind in ("ANIMATION", "TEST") and j.animation == animation:
+        if kind in ("ANIMATION", "TEST") and j.animation == animation and (j.piece_first, j.piece_last) == piece:
             return j
         if kind == "STILL" and shot and j.shot == shot:
             return j
@@ -516,7 +545,8 @@ def start(context, only=None) -> str:
         j.message = "Waiting"
         jobs.append({"id": j.job_id, "kind": j.kind, "shot": j.shot, "animation": j.animation,
                      "camera": j.camera, "quality": j.quality, "out_dir": out_dir, "label": j.label,
-                     "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also})
+                     "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also,
+                     "piece": [j.piece_first, j.piece_last] if j.piece_first else []})
     s.queue_dir = qdir
     undo = _absolute_paths(scene)                # '//…' would point next to the copy (bug hunt row 18)
     try:
@@ -1023,6 +1053,8 @@ def sync(scene) -> bool:
             j.job_id, j.kind, j.label = qj["id"], qj["kind"], qj.get("label", "")
             j.shot, j.animation, j.camera, j.quality = qj["shot"], qj["animation"], qj["camera"], qj["quality"]
             j.watermark = bool(qj.get("watermark"))
+            if qj.get("piece"):
+                j.piece_first, j.piece_last = (int(x) for x in qj["piece"][:2])
     killed = bool(run and run["dir"] == qdir and run["killed"])
     for j in s.queue:
         info = jobs_info.get(j.job_id)
@@ -1248,25 +1280,32 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
     folder = os.path.join(job["out_dir"], f"{setup['name']}_{job['id']}")
     os.makedirs(folder, exist_ok=True)
     keep_frames(folder, fingerprint(scene, setup), f_end, progress)
+    p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
+    n = p1 - p0 + 1
     t0 = time.time()
     done = 0
-    for f in range(1, f_end + 1):
+    for f in range(p0, p1 + 1):
         if should_stop():
             raise Stopped()
         final = os.path.join(folder, f"frame_{f:04d}.png")
-        if os.path.exists(final):              # resume after a stop
+        if os.path.exists(final):              # resume after a stop (a piece reuses the film's frames too)
             continue
         _render_frame(scene, setup, f, final)
         done += 1
         per = (time.time() - t0) / done
-        left = per * (f_end - f)
-        progress(95.0 * f / f_end, f"Frame {f} of {f_end} on {device} ({per:.1f} s per frame, "
-                                   f"about {_duration(left)} left)")
+        left = per * (p1 - f)
+        progress(95.0 * (f - p0 + 1) / n, f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, "
+                                          f"about {_duration(left)} left)")
     if anim.video == "MP4":
         from . import video
         for w in video.warnings_for(scene, anim):
             progress(96, w)
         fin = video.finishing_for_animation(scene, anim, bool(job.get("watermark")))
+        steps = video.captions_of(anim, scene)
+        piece = (p0, p1) != (1, f_end)
+        if piece:                                 # task 0513: a piece is a check – no cards or music
+            video.for_piece(fin, p0, int(anim.fps))
+            steps = video.steps_for_piece(steps, p0, int(anim.fps))
         from . import callouts                    # task 0025: where the labels are in every frame
         if callouts.any_labels(scene):           # labels, or weld symbols in renders (task 0320)
             progress(95, "Working out where the labels go")
@@ -1277,11 +1316,14 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
                 progress=lambda part: progress(95 + part, "Working out where the labels go"), should_stop=should_stop)
             if should_stop():
                 raise Stopped()
+            if piece:
+                fin.label_track = {f - p0 + 1: v for f, v in fin.label_track.items() if p0 <= f <= p1}
         progress(96, "Making the video" + (" with cards, logo, captions or watermark" if fin.active else ""))
-        mp4 = folder + ".mp4"
+        from ..core import estimate
+        mp4 = folder + estimate.piece_suffix(p0, p1, int(anim.fps), f_end) + ".mp4"
         encode_mp4(folder, mp4, size.width, size.height, int(anim.fps),
                    white_under=scene.fresing.background == "TRANSPARENT", finishing=fin,
-                   steps=video.captions_of(anim, scene), last=f_end)
+                   steps=steps, last=p1, first=p0)
         return mp4
     if job.get("watermark") or anim.fin_logo != "NONE" or anim.fin_title_on or anim.fin_end_on or anim.fin_captions:
         progress(96, "Logo, cards, captions and watermark only go into MP4 videos, not into PNG frames")
@@ -1396,16 +1438,18 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     what every further frame costs. Returns (the middle frame, the estimate)."""
     setup = _setup_animation(scene, job, progress)
     f_end, size = setup["frames"], setup["size"]
+    p0, p1 = job_piece(job, f_end)                # task 0513: a piece counts only its own frames
+    n = p1 - p0 + 1
     folder = os.path.join(job["out_dir"], "_time_tests")
     os.makedirs(folder, exist_ok=True)
     progress(5, "Rendering the first frame (includes loading the model)")
-    first = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_0001.png")
-    r1, s1 = _render_frame(scene, setup, 1, first)
-    if f_end < 2:
+    first = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{p0:04d}.png")
+    r1, s1 = _render_frame(scene, setup, p0, first)
+    if n < 2:
         return first, f"Time test: {r1 + s1:.0f} s for the only frame"
     if should_stop():
         raise Stopped()
-    mid = max(2, (f_end + 1) // 2)
+    mid = max(p0 + 1, p0 + (n - 1) // 2)              # the whole film: (frames + 1) // 2, as before
     progress(50, f"Rendering frame {mid} (a typical frame)")
     path = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{mid:04d}.png")
     r2, s2 = _render_frame(scene, setup, mid, path)
@@ -1414,10 +1458,19 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     except OSError:
         pass
     per = r2 + s2
-    total = r1 + s1 + per * (f_end - 1)
-    msg = (f"{per:.1f} s per frame on {setup['device']}: about {_duration(total)} for {f_end} frames "
+    total = r1 + s1 + per * (n - 1)
+    msg = (f"{per:.1f} s per frame on {setup['device']}: about {_duration(total)} for {n} frames "
            f"at {size.width}x{size.height}")
     return path, msg
+
+
+def job_piece(job: dict, f_end: int) -> tuple[int, int]:
+    """Task 0513 (V2): the frames a job renders – its From – to piece, or 1 … the film's last frame."""
+    piece = job.get("piece") or []
+    if len(piece) >= 2 and int(piece[0]) >= 1:
+        first = min(int(piece[0]), f_end)
+        return first, max(first, min(int(piece[1]), f_end))
+    return 1, f_end
 
 
 def _duration(seconds: float) -> str:
@@ -1440,18 +1493,18 @@ def _no_frame_cache(enc) -> None:
 
 
 def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int, white_under: bool = False,
-               finishing=None, steps=None, last: int | None = None) -> str:
+               finishing=None, steps=None, last: int | None = None, first: int = 1) -> str:
     """Put numbered PNG frames into an H.264 MP4 with Blender's own video encoder.
 
     ``last``: the animation's last frame; only frame_0001 … frame_<last> go in, and all of them must be there (bug
     hunt row 8: frames of an older, longer run stayed in the folder). ``finishing`` (core.brand.Finishing) adds the
     logo, title and end card, captions (from ``steps``) and the watermark (task 0018)."""
-    files = sorted((f for f in os.listdir(frames_dir) if _frame_number(f)), key=_frame_number)
-    if last is not None:
+    files = sorted((f for f in os.listdir(frames_dir) if _frame_number(f) >= first), key=_frame_number)
+    if last is not None:                     # ``first`` … ``last``: a piece of the film (task 0513)
         files = [f for f in files if _frame_number(f) <= last]
-        missing = sorted(set(range(1, last + 1)) - {_frame_number(f) for f in files})
+        missing = sorted(set(range(first, last + 1)) - {_frame_number(f) for f in files})
         if missing:
-            raise RuntimeError(f"{len(missing)} of {last} frames are missing (first: frame {missing[0]})")
+            raise RuntimeError(f"{len(missing)} of {last - first + 1} frames are missing (first: frame {missing[0]})")
     if not files:
         raise RuntimeError("No frames to put in the video")
     enc = bpy.data.scenes.new("FR encode")

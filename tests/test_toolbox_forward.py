@@ -68,6 +68,9 @@ def stub(monkeypatch):
     monkeypatch.setattr(ti, "_headless", lambda: False)
     monkeypatch.setattr(ti, "modal_tools", lambda w: list(rec["modal"]))
     monkeypatch.setattr(ti, "open_box", lambda jid, warp=True: rec["boxes"].append((jid, warp)) and None or "popup")
+    # the last job's line ("The house could not be imported …") of a test file run before this one would show in the
+    # side panel and not in the popup (task 0477a's run: test_toolbox_blender.py ran first in the same group)
+    monkeypatch.setitem(ti._S, "last", None)
     rec["handle"] = 4242
     rec["win"] = win
     return rec
@@ -83,7 +86,7 @@ def _folder(tmp: Path) -> Path:
 def _inbox(tmp_path):
     root = _folder(tmp_path)
     ti._S["forward"].clear()
-    ti._S["last"] = None                      # a result line another test file left (it shows only in the side panel)
+    ti._S["last"] = None                      # (a result an earlier test file left on show: not this test's row)
     return root, ti.use_folder(root, keep=tmp_path / "kept", timer=False)
 
 
@@ -254,6 +257,7 @@ def _flat(rows):
 
 def test_the_popup_and_the_side_panel_draw_the_same_rows_and_import_now_imports(tmp_path, stub):
     root, ib = _inbox(tmp_path)
+    ti._S.pop("last", None)          # task 0513: an earlier test file's last result (a refused house) is not this job's
     jid = _send(root, "import-step", (STEP,))
     ti.look()
     assert stub["boxes"] == [(jid, True)]

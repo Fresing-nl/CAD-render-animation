@@ -1140,6 +1140,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         for look, (label, icon, _tip) in studio.LOOKS.items():
             grid.operator("fresing.light_look", text=label, icon=icon,
                           depress=studio.look_matches(look, s)).look = look
+        from . import lock as _lock
+        if _lock.ON[0] and _lock.scene_locked(context):    # task 0518: the whole Client view says it, the panel stays still
+            hint(layout, context, _lock.LOOKS_NOTE)
         from .ops_scene import draw_start_scene             # Build puts the start scene's light back (task 0452)
         from .states import LOOK_KEYS
         draw_start_scene(layout, context, list(LOOK_KEYS))

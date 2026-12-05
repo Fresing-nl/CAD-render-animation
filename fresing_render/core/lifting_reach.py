@@ -1138,12 +1138,51 @@ def _polish(rig: Rig, pl: Plane, vals: dict, names: tuple, R: float, Z: float) -
     return best
 
 
+BOOM_TOL = 0.005                     # m: a boom length kept by choice may differ from the chart's this much
+
+
+def boom_range(rig: Rig, current: dict | None = None):
+    """(shortest, longest) boom length the rig can have (m), or None when its boom does not telescope (a crawler's
+    model boom, a crane without a telescope joint)."""
+    if "tele" not in rig.role:
+        return None
+    pl = rig.plane(rig._base_values(dict(current or {})))
+    if pl.model_boom:
+        return None
+    lo, hi = rig.limits(rig.role["tele"])
+    return float(pl.boom_m(lo)), float(pl.boom_m(hi))
+
+
+def e_for_boom(rig: Rig, boom_m: float, current: dict | None = None):
+    """The telescope value (mm) whose boom is ``boom_m`` (m), by halving; None outside the telescope's range or when
+    the boom does not telescope (task 0533: a boom length chosen per plan)."""
+    rng = boom_range(rig, current)
+    if rng is None:
+        return None
+    pl = rig.plane(rig._base_values(dict(current or {})))
+    lo, hi = rig.limits(rig.role["tele"])
+    b = float(boom_m)
+    if not rng[0] - BOOM_TOL <= b <= rng[1] + BOOM_TOL:
+        return None
+    if pl.boom_m(hi) < pl.boom_m(lo):
+        lo, hi = hi, lo
+    a, z = float(lo), float(hi)
+    for _ in range(60):
+        m = 0.5 * (a + z)
+        if pl.boom_m(m) < b:
+            a = m
+        else:
+            z = m
+    return min(max(0.5 * (a + z), min(lo, hi)), max(lo, hi))
+
+
 def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dict | None = None,
-            load_kg: float = 0.0, hook_block_kg: float = 0.0) -> Answer:
+            load_kg: float = 0.0, hook_block_kg: float = 0.0, boom_m: float | None = None) -> Answer:
     """Joint values that put the hook (hanging plumb) on ``target`` (model frame, mm). ``current``: the joints' values
     now (deg / mm; a crawler's travel and every joint Hook to here does not solve stay). Among several answers the
     lowest crane use on the chart that applies (``chart_for`` with ``setup``; gross = load + hook block unless the chart
-    includes it), then the shortest boom. Out of reach: ``ok`` False and the reason (by how much)."""
+    includes it), then the shortest boom. ``boom_m`` (task 0533): keep the boom at that length (m) – only the luff,
+    the slew and the hoist move. Out of reach: ``ok`` False and the reason (by how much)."""
     current = dict(current or {})
     T = np.asarray(target, float)
     role = rig.role
@@ -1175,6 +1214,15 @@ def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dic
     search = _Search(rig, pl, X, Z)
     sols: list = []
     es = _candidates_e(rig, pl, charts, X)
+    kept = ""
+    if boom_m and "tele" in role and not pl.model_boom:
+        e = e_for_boom(rig, boom_m, current)
+        if e is None:
+            lo_b, hi_b = boom_range(rig, current)
+            return Answer(False, reason=f"The boom cannot be {float(boom_m):g} m: it telescopes from {lo_b:.2f} m "
+                          f"to {hi_b:.2f} m.", radius=R / 1000.0, height=height)
+        es = [e]
+        kept = f"With the boom kept at {float(boom_m):g} m: "
     if rig.mode == "jib":                                        # a luffing jib: the boom at its charts' angle
         lim1 = rig.solve_range(role["luff"])
         pref = (rig.jib_boom_angle - rig.th0) if rig.jib_boom_angle is not None else 0.5 * (lim1[0] + lim1[1])
@@ -1191,10 +1239,12 @@ def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dic
         for g in search.at(E=es):
             sols += g
     if R * R < y * y - 1e-9 and not sols:
-        return Answer(False, reason=f"Out of reach: {(abs(y) - R) / 1000:.2f} m closer to the slew axis than the hook "
+        return Answer(False, reason=f"{kept}Out of reach: {(abs(y) - R) / 1000:.2f} m closer to the slew axis than the hook "
                       "reaches.", radius=R / 1000.0, height=height)
     if not sols:
         why = _diagnose(rig, pl, R, X, Z) if "second" in role else _words_fail(search.fails, R, X, y)
+        if kept:
+            why = kept + why[0].lower() + why[1:] + " Pick a longer boom or 'Shortest that reaches'."
         return Answer(False, reason=why, radius=R / 1000.0, height=height)
     # the shortest boom that reaches: between the last telescope value that does not and the first that does
     if "tele" in role and len(es) > 1:
