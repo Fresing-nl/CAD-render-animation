@@ -224,6 +224,7 @@ READING = {
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
+    "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
 }
 
 
@@ -1131,6 +1132,13 @@ fn(id="settings.libraries", short="Libraries", title="Libraries by address: Sett
    "per library; Blender's own Online Essentials is switched off once, so a start without internet shows no red line",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="libraries-by-address",
    tour=("libraries_tab",), pccheck=("libraries.start",), since="0.2.377")       # task 0506
+fn(id="scene.add_own", short="Add my own", title="+ Add my own…: a 360° photo (.exr / .hdr), an environment or a "
+   "prop (.blend) of your own into Mine, or your department's or company's folder, in one click – it shows in the "
+   "lists at once (badge Mine …), with an asset.json beside it; a .blend's pictures come along. Keep… copies a "
+   "downloaded asset of a library the same way; a company set-up file can switch online sources off",
+   family="scene", panel="FRESING_PT_scene", button="fresing.library_add_own", guide="add-my-own",
+   tour=("add_own",), pccheck=("libraries.keep",), since="0.2.377",
+   workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

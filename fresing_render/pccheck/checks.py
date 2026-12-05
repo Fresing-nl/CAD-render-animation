@@ -9752,5 +9752,77 @@ def libraries_start(ctx):
             f"your libraries by address: {own}; a test library added, read offline from the cache, removed")
 
 
+@line("libraries.keep", "Asset libraries: Keep… a downloaded asset, + Add my own (a photo and a .blend), the stamp "
+      "fr_lib, the company switch", "0.2.377",
+      what="A made-up library's downloaded prop is kept into a test folder with its asset.json (where it came from, "
+           "its licence) – the same name twice becomes \"(2)\", nothing is overwritten; a small 360° photo of your own "
+           "and a small .blend are added the way + Add my own adds them, the photo's picture carries the stamp "
+           "fr_lib; a set-up with \"online\": false switches libraries you added off and the app asks them nothing; "
+           "the kinds Environments and Props are in the Locations list. All in a test folder: your own folders, "
+           "libraries and settings are never touched")
+def libraries_keep(ctx):
+    import bpy
+
+    from ..blender import libraries, locations, ops_library_keep, world
+    from ..core import libraries as core
+    from ..core import locations as L
+    work = os.path.join(ctx.work, "kept é")
+    cache = os.path.join(work, "cache")
+    core.sample_listing(cache, name="PC check library", files={"prop_pallet.blend": b"x" * 1500})
+    lst = core.listing(cache)
+    a = next(x for x in lst.assets if x.name == "Sample pallet")
+    _check(core.kind_of(a) == "prop" and "prop_pallet.blend" in core.on_pc(cache, lst), "the download is not seen")
+    dest = os.path.join(work, "Mine", "Props")
+    side = core.sidecar_of_asset(a, {"url": "https://pccheck.invalid/library/"}, app="pc check")
+    p1 = core.keep_file(os.path.join(cache, "prop_pallet.blend"), dest, a.name, side)
+    p2 = core.keep_file(os.path.join(cache, "prop_pallet.blend"), dest, a.name, side)
+    got = core.read_sidecar(os.path.dirname(p1))
+    _check(got is not None and got["licence"] == "CC0-1.0" and got["pass_on"] is True and got["kind"] == "prop",
+           f"the asset.json beside the kept prop says {got}")
+    _check(os.path.basename(os.path.dirname(p2)) == "Sample pallet (2)" and os.path.isfile(p1), "a keep overwrote")
+    _check(core.newer_online(got, lst) == "same", "the kept prop is not the one online")
+    photo = os.path.join(work, "own", "my photo.exr")
+    os.makedirs(os.path.dirname(photo), exist_ok=True)
+    img = bpy.data.images.new("fr pccheck photo", 8, 4, float_buffer=True)
+    img.filepath_raw, img.file_format = photo, "OPEN_EXR"
+    img.save()
+    bpy.data.images.remove(img)
+    _check(ops_library_keep.kinds_of_file(photo)[0] == ["hdri"], "a .exr is not taken as a 360° photo")
+    own = core.keep_file(photo, os.path.join(work, "Mine", "HDRI"), "my photo",
+                         core.sidecar("my photo", "hdri", core.OWN, licence=core.OWN, pass_on=True))
+    img = world._load_hdri(own, bpy.context.scene)
+    try:
+        st = core.read_stamp(img)
+        _check(st is not None and st["source"] == "own" and st["sha256"] == core.file_sha256(own),
+               f"the photo's picture carries {st}")
+    finally:
+        bpy.data.images.remove(img)
+    blend = os.path.join(work, "own", "crate.blend")
+    ob = bpy.data.objects.new("fr pccheck crate", None)
+    bpy.data.libraries.write(blend, {ob}, path_remap="NONE")
+    bpy.data.objects.remove(ob)
+    kinds, info = ops_library_keep.kinds_of_file(blend)
+    _check(kinds == ["prop"] and not info["missing"], f"the .blend was read as {kinds} {info}")
+    setup = L.Setup(id="pccheck", name="PC check", assets={"online": False, "addresses": [
+        {"name": "Ours", "url": "https://ours.invalid/"}]})
+    pol = core.allowed({"assets": L.assets_policy([(L.from_data(setup.to_data()), "", "")])})
+    calls = []
+
+    def opener(req, timeout=0):
+        calls.append(req.full_url)
+        raise OSError("the PC check asks nothing")
+    try:
+        core.probe("https://yours.invalid/", "0", opener=opener, policy=pol)
+        _check(False, "a library you added was asked although the set-up switched online sources off")
+    except ValueError:
+        pass
+    _check(not calls and not core.source_allowed("polyhaven", pol), "the company switch let a request through")
+    _check("environments" in L.KIND_KEYS and "props" in L.KIND_KEYS, "the kinds Environments and Props are missing")
+    n = len(locations.folders("props", include_off=True)) + len(locations.folders("environments", include_off=True))
+    return (f"a prop kept twice (\"(2)\"), its asset.json read back; a photo and a .blend of your own read; the "
+            f"stamp fr_lib on the photo; the company switch asked nothing; {n} Environments / Props folders; your "
+            f"{len(libraries.state()['libraries'])} libraries by address untouched")
+
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

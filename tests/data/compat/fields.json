@@ -12876,6 +12876,13 @@
    ],
    "kind": "derived"
   },
+  "fr_lib": {
+   "files": [
+    "core/libraries.py"
+   ],
+   "kind": "choice",
+   "why": "the record of a library, kept or own item placed in the project: source, licence, pass on (task 0507)"
+  },
   "fr_licence_url": {
    "files": [
     "core/libraries.py"

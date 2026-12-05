@@ -12,6 +12,10 @@
   an entry the app made whose library the user removed is taken out again. Blender itself fetches the listing and the
   pictures (only with online access on: at start, at most once a day, and when an asset list is shown), and downloads
   an asset's ``.blend`` on Use.
+* **Task 0507:** the company switch (``policy``, ``request_ok``: a set-up's ``"assets": {"online": false}`` switches the
+  user's own addresses off in Blender and the guard below never lets Blender ask them; a set-up's own addresses are
+  added like the user's, badge Company, no Remove), every Environments / Props folder as a Blender LOCAL library
+  (``sync_local``), the stamp ``fr_lib`` from an item's ``asset.json`` (``stamp_from_file``).
 * **Reading** (``rows``, ``listing_of``, ``assets_on_pc``): the app reads Blender's cache itself (``core/libraries.py``)
   – never Blender's Asset Browser, which hides even downloaded assets behind its offline dialog (snag S1).
 
@@ -96,6 +100,11 @@ def _sync_guard(fn):
                 return None          # Blender's C code asks for the Essentials listing although it is switched off
         except Exception:  # noqa: BLE001 - never stand in the way of Blender's own sync
             pass
+        try:                         # task 0507: an address the organisation's set-up switched off is never asked
+            if not request_ok(asset_library_url):
+                return None
+        except Exception:  # noqa: BLE001
+            pass
         return fn(asset_library_url, asset_library_local_path, *args, **kwargs)
     guarded.fresing_guard = fn
     return guarded
@@ -129,6 +138,62 @@ def unguard_essentials() -> None:
         bl_pkg.remote_asset_library_sync = orig
 
 
+# ---------------------------------------------------------------------------------------------- the company switch
+
+
+def policy() -> dict:
+    """Task 0507: the company switch of the set-ups in use (``core.allowed``) plus the set-ups' own addresses with
+    their badges (``"rows"``). Without set-ups: everything allowed, no own addresses."""
+    pol = {"online": True, "addresses": []}
+    try:
+        from . import locations
+        from ..core import locations as L
+        if locations.usable() or os.environ.get(ENV):
+            pol = L.assets_policy(locations.setups())
+    except Exception as exc:  # noqa: BLE001 - never stop the libraries over a set-up
+        print("Fresing Render: the set-ups' asset switch could not be read:", exc)
+    out = core.allowed({"assets": pol})
+    out["rows"] = pol["addresses"]
+    return out
+
+
+def request_ok(url: str) -> bool:
+    """May Blender (or the app) ask this address now? Online Essentials and every address that is not a library of
+    the app's list are left to the user's own settings; the app's addresses follow the company switch."""
+    pol = policy()
+    if pol["user_addresses"]:
+        return True
+    try:
+        url = core.normalise(url)[0]
+    except ValueError:
+        return True
+    users = {x["url"] for x in state()["libraries"]}
+    return url not in users or url in pol["setup_addresses"]
+
+
+def libraries_now(data: dict | None = None, pol: dict | None = None) -> list:
+    """The libraries Blender gets: the user's own (switched off while the company switch says so – kept in the file)
+    and every set-up's own addresses (``fixed``: the user cannot remove them)."""
+    data = data if data is not None else state()
+    pol = pol if pol is not None else policy()
+    out = []
+    for x in data["libraries"]:
+        out.append(dict(x, on=bool(x["on"]) and pol["user_addresses"], fixed=False, badge="",
+                        blocked=not pol["user_addresses"]))
+    for r in pol.get("rows", []):
+        if any(y["url"] == r["url"] for y in out):
+            for y in out:
+                if y["url"] == r["url"]:
+                    y.update(on=True, fixed=True, badge=r["badge"], blocked=False)
+            continue
+        name = r["name"]
+        if any(y["name"] == name for y in out):
+            name = f"{name} ({r['badge']})"
+        out.append({"name": name, "url": r["url"], "on": True, "added": "", "fixed": True, "badge": r["badge"],
+                    "blocked": False})
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- Blender's entries
 
 
@@ -159,7 +224,8 @@ def sync(data: dict | None = None) -> dict:
     if not usable():
         return done
     data = data if data is not None else state()
-    want = {x["url"]: x for x in data["libraries"]}
+    libs = libraries_now(data)
+    want = {x["url"]: x for x in libs}
     made = set(data["made"])
     for lb in list(_entries()):                      # entries the app made whose library is gone
         if (lb.name in made and lb.use_remote_url and lb.remote_url not in want
@@ -167,7 +233,7 @@ def sync(data: dict | None = None) -> dict:
             done["removed"].append(lb.name)          # only an entry with the app's own name AND an address the
             _remove_entry(lb)                        # app added: a user's own entry of the same name stays
     new_made, made_urls = [], {}
-    for x in data["libraries"]:
+    for x in libs:
         lb = entry_of(x["url"])
         if lb is not None and lb.name not in made:
             continue                                 # the user's own Blender entry for this address: left as it is
@@ -188,7 +254,7 @@ def sync(data: dict | None = None) -> dict:
         new_made.append(lb.name)
         made_urls[lb.remote_url] = lb.name
     exp = bpy.context.preferences.experimental
-    if any(x["on"] for x in data["libraries"]) and not exp.use_remote_asset_libraries:
+    if any(x["on"] for x in libs) and not exp.use_remote_asset_libraries:
         exp.use_remote_asset_libraries = True        # on by default in 5.2.3; Blender syncs nothing without it
         done["flag"] = True
     if sorted(new_made) != sorted(data["made"]) or made_urls != (data.get("made_urls") or {}):
@@ -239,15 +305,26 @@ def assets_on_pc(lib: dict) -> list:
     return core.assets_on_pc(folder, _read(folder)[0])
 
 
+BLOCKED = "switched off by your organisation's set-up"
+
+
 def rows() -> list[dict]:
-    """One row per library for Settings > Assets: name, url, on, text."""
+    """One row per library for Settings > Assets: name, url, on, text; task 0507: ``fixed`` + ``badge`` for a
+    set-up's own address (no switch, no Remove), ``blocked`` for the user's own while the company switch is off."""
     out = []
-    for x in state()["libraries"]:
+    for x in libraries_now():
         lst, n = _read(folder_of(x))
-        name = x["name"]
-        out.append({"name": name, "url": x["url"], "on": x["on"],
-                    "text": core.row_text(lst, n, online(), x["on"])})
+        text = core.row_text(lst, n, online(), x["on"])
+        if x["blocked"]:
+            text = BLOCKED + (f" – {n} on this PC" if n else "")
+        out.append({"name": x["name"], "url": x["url"], "on": x["on"], "text": text, "fixed": x["fixed"],
+                    "badge": x["badge"], "blocked": x["blocked"]})
     return out
+
+
+def library(name: str) -> dict | None:
+    """A library of the list now (the user's or a set-up's) by its name."""
+    return next((x for x in libraries_now() if x["name"] == name), None)
 
 
 def add(name: str, url: str) -> dict:
@@ -271,6 +348,116 @@ def set_on(name: str, on: bool) -> None:
     sync(data)
 
 
+# ---------------------------------------------------------------------------------------------- local libraries
+
+LOCAL_KINDS = (("environments", "Environments"), ("props", "Props"))
+_LOCAL_TRIES = [0]
+
+
+def local_wanted() -> tuple[list, bool]:
+    """[(name, folder)] every Environments and Props folder that can be read now – Blender's LOCAL asset libraries
+    (task 0507), named "Fresing <badge> <kind>"; and whether a folder was still being looked at (try again)."""
+    from . import locations
+    out, pending = [], False
+    for key, title in LOCAL_KINDS:
+        for loc in locations.folders(key):
+            if loc.reach is None:
+                pending = True
+                continue
+            if not loc.reach or any(locations.L.same_path(loc.path, p) for _n, p in out):
+                continue
+            base = f"Fresing {loc.badge} {title}"
+            name, n = base, 2
+            while any(nm == name for nm, _p in out):
+                name, n = f"{base} {n}", n + 1
+            out.append((name, os.path.normpath(loc.path)))
+    return out, pending
+
+
+def _local_entry(folder: str):
+    for lb in _entries():
+        if not lb.use_remote_url and lb.path and os.path.normcase(os.path.normpath(bpy.path.abspath(lb.path))) \
+                == os.path.normcase(folder):
+            return lb
+    return None
+
+
+def sync_local(wanted: list | None = None) -> dict:
+    """Every Environments and Props folder as a Blender LOCAL asset library, so Blender's own Asset Browser sees the
+    files that carry an asset mark (idempotent; re-added at every start from the app's own lists, never relying on
+    Blender's preference file). An entry the app made (name AND folder recorded in ``made_local``) whose folder is no
+    longer in the lists is taken out; a user's own entry for a folder is never touched."""
+    done = {"added": [], "removed": []}
+    if not usable():
+        return done
+    if wanted is None:
+        wanted = local_wanted()[0]
+    data = state()
+    made = dict(data.get("made_local") or {})                 # folder -> entry name
+    want = {os.path.normcase(p): (n, p) for n, p in wanted}
+    for folder, name in list(made.items()):
+        if os.path.normcase(folder) in want:
+            continue
+        lb = _local_entry(os.path.normpath(folder))
+        if lb is not None and lb.name == name:
+            _remove_entry(lb)
+            done["removed"].append(name)
+        made.pop(folder)
+    for name, folder in wanted:
+        lb = _local_entry(folder)
+        if lb is not None:
+            if folder in made and lb.name != made[folder]:
+                made.pop(folder)                              # the user renamed it: it is his now
+            continue
+        taken = {e.name for e in _entries()}
+        nm, n = name, 2
+        while nm in taken:
+            nm, n = f"{name} {n}", n + 1
+        bpy.ops.preferences.asset_library_add(type="LOCAL", directory=folder, name=nm)
+        lb = _local_entry(folder)
+        if lb is None:
+            continue
+        if lb.name != nm:
+            lb.name = nm
+        made[folder] = lb.name
+        done["added"].append(lb.name)
+    if made != (data.get("made_local") or {}):
+        try:
+            save(dict(data, made_local=made))
+        except OSError as exc:
+            print("Fresing Render: could not write", path(), exc)
+    return done
+
+
+def _local_at_start():
+    try:
+        wanted, pending = local_wanted()
+        sync_local(wanted)
+    except Exception as exc:  # noqa: BLE001 - never stop the start over it
+        print("Fresing Render: local asset libraries not set up:", exc)
+        return None
+    _LOCAL_TRIES[0] += 1
+    return 3.0 if pending and _LOCAL_TRIES[0] < 10 else None   # a server folder still answering: look again later
+
+
+# ---------------------------------------------------------------------------------------------- the stamp
+
+
+def stamp_from_file(idblock, file_path: str) -> dict | None:
+    """Task 0507: a datablock placed from a kept or own item (a 360° photo, a .blend's collection …) gets ``fr_lib``
+    from the item's ``asset.json``. Nothing when there is none (built in, or a file the user picked by hand)."""
+    try:
+        side = core.sidecar_beside(bpy.path.abspath(file_path))
+        if side is None or idblock is None:
+            return None
+        if core.read_stamp(idblock) is not None and idblock[core.STAMP].get("sha256") == side.get("sha256"):
+            return core.read_stamp(idblock)
+        return core.stamp(idblock, side)
+    except Exception as exc:  # noqa: BLE001 - a stamp never stops a picture from loading
+        print("Fresing Render: no library stamp on", getattr(idblock, "name", idblock), exc)
+        return None
+
+
 # ---------------------------------------------------------------------------------------------- start
 
 
@@ -279,6 +466,11 @@ def _at_start():
         sync()
     except Exception as exc:  # noqa: BLE001 - never stop the start over it
         print("Fresing Render: asset libraries not set up:", exc)
+    _LOCAL_TRIES[0] = 0
+    if bpy.app.background:
+        _local_at_start()
+    elif not bpy.app.timers.is_registered(_local_at_start):
+        bpy.app.timers.register(_local_at_start, first_interval=0.5, persistent=True)
     return None
 
 
@@ -302,5 +494,6 @@ def register() -> None:
 
 def unregister() -> None:
     unguard_essentials()
-    if bpy.app.timers.is_registered(_at_start):
-        bpy.app.timers.unregister(_at_start)
+    for fn in (_at_start, _local_at_start):
+        if bpy.app.timers.is_registered(fn):
+            bpy.app.timers.unregister(fn)

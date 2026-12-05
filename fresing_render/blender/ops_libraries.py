@@ -32,9 +32,9 @@ def _redraw() -> None:
             area.tag_redraw()
 
 
-def _check(name: str, url: str, version: str) -> None:
+def _check(name: str, url: str, version: str, pol: dict | None = None) -> None:
     try:
-        found = core.probe(url, version)
+        found = core.probe(url, version, policy=pol)
         _ANSWERS.put((name, url, found, ""))
     except (ValueError, OSError, core.NotALibrary) as exc:
         _ANSWERS.put((name, url, None, str(exc)))
@@ -79,6 +79,8 @@ def start_check(name: str, url: str) -> str:
             finish(*_ANSWERS.get_nowait())
         except queue.Empty:
             reset()
+    if not libraries.policy()["user_addresses"]:
+        return core.COMPANY_ONLY                       # task 0507: the company switch – nothing is asked
     if not libraries.online():
         return ("Online access is off, so the address cannot be checked. Allow online access (Fresing Settings > "
                 "Updates) and try again.")
@@ -92,7 +94,7 @@ def start_check(name: str, url: str) -> str:
         return str(exc)
     STATE.update(state="checking", ok=None, name=name, url=url,
                  text=f"Checking {url} …" + (f" ({note})" if note else ""))
-    t = threading.Thread(target=_check, args=(name, url, libraries._version()), daemon=True,
+    t = threading.Thread(target=_check, args=(name, url, libraries._version(), libraries.policy()), daemon=True,
                          name="fresing-library-check")
     STATE["thread"] = t
     t.start()

@@ -52,6 +52,7 @@ def _classes():
     from .blender import ops_assets                 # task 0357: Settings > Assets (Check the pack)
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
+    from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -100,7 +101,7 @@ def _classes():
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
-            + ops_libraries.CLASSES
+            + ops_libraries.CLASSES + ops_library_keep.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES

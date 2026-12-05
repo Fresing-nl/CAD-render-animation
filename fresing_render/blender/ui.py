@@ -1160,6 +1160,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             row = col.row(align=True)
             row.prop(s, "hdri_path", text="Photo")
             row.operator("fresing.pick_hdri", text="", icon="ASSET_MANAGER").target = "BACKGROUND"
+            row.operator("fresing.library_add_own", text="", icon="ADD")     # task 0507: + Add my own…
             col.prop(s, "photo_ground", text="Stand on its ground")
             if s.photo_ground:
                 col.prop(s, "photo_height", text="Photo taken at")

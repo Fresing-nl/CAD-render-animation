@@ -3,7 +3,8 @@ set-up file ``.frsetup`` that brings a company's or a department's folders and s
 No Blender here: the Blender side is ``blender/locations.py``.
 
 **Kinds** (``KINDS``): STEP models, materials, logos, stickers, backgrounds (360° photos), templates, rule sets,
-workspaces, brand kits, lifting equipment. Each has the sub-folder name it had in the old single "Shared library"
+workspaces, brand kits, lifting equipment, sea presets, environments and props (task 0507: ``.blend`` files, each
+in a folder of its own with its ``asset.json``). Each has the sub-folder name it had in the old single "Shared library"
 (``sub``), so a library folder of before keeps its layout.
 
 **Levels:** Company and Department come from set-up files, Mine are the user's own folders. A list in the app shows
@@ -77,6 +78,12 @@ KINDS = (
     Kind("lifting", "Lifting equipment", "Lifting equipment", "8 Lifting plan: cranes, slings, mats you made"),
     Kind("sea_presets", "Sea presets", "Sea presets",
          "5 Scene & Render > Background & surroundings > Sea: seas you saved (task 0402)"),
+    Kind("environments", "Environments", "Environments",
+         ".blend files with one collection – a place the machine stands in (task 0507; Blender's Asset Browser sees "
+         "them too)"),
+    Kind("props", "Props", "Props",
+         ".blend files with objects – things for scale beside the machine (task 0507; Blender's Asset Browser sees "
+         "them too)"),
 )
 KIND_KEYS = tuple(k.key for k in KINDS)
 BY_KEY = {k.key: k for k in KINDS}
@@ -121,7 +128,8 @@ class Setup:
     locations: dict = field(default_factory=dict)    # kind -> [path] (absolute, UNC, or relative to the file)
     exports: list = field(default_factory=list)      # [{"name", "path", "project_sub"}]
     first_start: dict = field(default_factory=dict)  # choices for the first-start set-up (task 0276)
-    assets: dict = field(default_factory=dict)       # task 0358: {"folder": shared pack, "update": bool} (no "use")
+    assets: dict = field(default_factory=dict)       # task 0358: {"folder": shared pack, "update": bool} (no "use");
+                                                     # task 0507: + "online": bool, "addresses": [{"name", "url"}]
     content: dict = field(default_factory=dict)      # kind -> [relative file names] packed inside
     notes: list = field(default_factory=list)        # what was left out when reading (a newer app's parts)
 
@@ -308,10 +316,63 @@ def _assets(data: dict, notes: list) -> dict:
         out["update"] = a["update"]
     elif "update" in a:
         notes.append("Left out the assets 'update' (not true or false)")
-    left = sorted(k for k in a if k not in ("folder", "update"))
+    if isinstance(a.get("online"), bool):         # task 0507: false = only Fresing + the organisation's own assets
+        out["online"] = a["online"]
+    elif "online" in a:
+        notes.append("Left out the assets 'online' (not true or false)")
+    if "addresses" in a:
+        addrs = _addresses(a.get("addresses"), notes)
+        if addrs:
+            out["addresses"] = addrs
+    left = sorted(k for k in a if k not in ("folder", "update", "online", "addresses"))
     if left:
         notes.append("Left out of 'assets': " + ", ".join(map(str, left)))
     return out
+
+
+def _addresses(value, notes: list) -> list:
+    """Task 0507: a set-up's own asset libraries by address – ``[{"name": "Our parts", "url": "https://…/"}]``. Each
+    is checked as a library the user adds is (``core/libraries.normalise``); a wrong one is left out with a note."""
+    from . import libraries
+    if not isinstance(value, list):
+        notes.append("Left out the assets 'addresses' (not a list)")
+        return []
+    out = []
+    for a in value:
+        name = a.get("name") if isinstance(a, dict) else None
+        url = a.get("url") if isinstance(a, dict) else None
+        if not isinstance(name, str) or not name.strip() or not isinstance(url, str):
+            notes.append("Left out an asset library address without a name and an address")
+            continue
+        try:
+            url = libraries.normalise(url)[0]
+        except ValueError as exc:
+            notes.append(f"Left out the asset library '{name.strip()}': {exc}")
+            continue
+        name = " ".join(name.split())[:60]
+        if any(x["url"] == url or x["name"].casefold() == name.casefold() for x in out):
+            continue
+        out.append({"name": name, "url": url})
+    return out
+
+
+def assets_policy(setups: list) -> dict:
+    """Task 0507: the company switch over every set-up in use – the strictest wins (company over department over
+    Mine). ``setups`` = [(Setup, …)] as ``locations`` takes them. Returns ``{"online": bool, "addresses": [{"name",
+    "url", "badge", "level", "setup"}]}``: online is off as soon as ONE set-up says ``"online": false`` (the user
+    cannot switch it on again); every set-up's own addresses, company ones first, one row per address."""
+    online, out = True, []
+    for lvl in ("company", "department"):
+        for item in setups:
+            s = item[0]
+            if s.level != lvl:
+                continue
+            if s.assets.get("online") is False:
+                online = False
+            for a in s.assets.get("addresses") or []:
+                if not any(x["url"] == a["url"] for x in out):
+                    out.append({"name": a["name"], "url": a["url"], "badge": s.badge, "level": lvl, "setup": s.id})
+    return {"online": online, "addresses": out}
 
 
 def _first_start(data: dict) -> dict:
@@ -472,6 +533,18 @@ def changes(old: Setup | None, new: Setup) -> list:
             out.append(f"{k.title}: {_count(len(a - b), 'file')} removed ({_few(a - b)})")
     if old.first_start != new.first_start:
         out.append("First-start choices changed")
+    a_on, b_on = old.assets.get("online", True) is not False, new.assets.get("online", True) is not False
+    if a_on != b_on:                                  # task 0507: the company switch
+        out.append("Online asset sources: " + ("allowed again" if b_on else "switched off (only Fresing and "
+                                                                           "your organisation's own assets)"))
+    ua = {x["url"]: x["name"] for x in old.assets.get("addresses") or []}
+    ub = {x["url"]: x["name"] for x in new.assets.get("addresses") or []}
+    for u in ub:
+        if u not in ua:
+            out.append(f"Asset library added: {ub[u]} ({u})")
+    for u in ua:
+        if u not in ub:
+            out.append(f"Asset library removed: {ua[u]}")
     return out
 
 

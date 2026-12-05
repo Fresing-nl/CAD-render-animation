@@ -1,4 +1,8 @@
-"""The app's side of ``ui_test_libraries.py`` (task 0506) – runs inside the real app, step LIBTEST_STEP = 1, 2 or 3.
+"""The app's side of ``ui_test_libraries.py`` (tasks 0506, 0507) – runs inside the real app, step LIBTEST_STEP = 1, 2 or 3.
+
+Task 0507: in step 1 the downloaded prop is kept into Mine (Keep…) and a small .exr is added with + Add my own…; step 2
+(offline, Blender's preference file gone) finds both with their asset.json, the photo in the list with the badge
+Mine and the Props folder as a Blender local library again; step 3 (after Remove) the kept copy is still there.
 
 Writes ``facts_<step>.json`` into LIBTEST_OUT and prints [UITEST] PASS / FAIL lines; quits Blender at the end.
 """
@@ -109,6 +113,95 @@ def s_wait_listing():
         check("the library's own name is read", lst.name == "Fresing test library", lst.name)
         row = libs.rows()[0]
         check("the row says \"4 assets, listing of <date>\"", row["text"].startswith("4 assets, listing of"), row)
+    return True
+
+
+def _mod(name):
+    import importlib
+    libs, _, _ = mods()
+    return importlib.import_module(libs.__name__.rsplit(".", 1)[0] + "." + name)
+
+
+def s_keep():
+    libs, _, _ = mods()
+    core = _mod("ops_library_keep").core
+    lib = libs.state()["libraries"][0]
+    lst = libs.listing_of(lib)
+    a = next((x for x in libs.assets_on_pc(lib) if core.kind_of(x)), None)
+    check("a downloaded asset of a kind with a folder", a is not None, FACTS.get("on_pc"))
+    if a is None:
+        return True
+    r = bpy.ops.fresing.library_keep("EXEC_DEFAULT", True, library=NAME, asset=a.name)
+    folder = _mod("locations").first_path(core.FOLDER_OF[core.kind_of(a)])
+    item = os.path.join(folder, core.item_name(a.name))
+    side = core.read_sidecar(item)
+    check("Keep… copies it into Mine with its asset.json (source, licence, author)",
+          r == {"FINISHED"} and side is not None and side["source"] == "address" and side["licence"] == "CC0-1.0"
+          and side["source_url"] == URL and os.path.isfile(os.path.join(item, a.file.split("/")[-1])),
+          (r, item, side))
+    check("the kept copy is the same as online", core.newer_online(side, lst) == "same", side)
+    FACTS["kept"] = item
+    return True
+
+
+def _exr(path):
+    img = bpy.data.images.new("own photo", 16, 8, float_buffer=True)
+    img.filepath_raw = path
+    img.file_format = "OPEN_EXR"
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def s_add_own():
+    core = _mod("ops_library_keep").core
+    src = os.path.join(OUT, "own é", "my yard.exr")
+    os.makedirs(os.path.dirname(src), exist_ok=True)
+    _exr(src)
+    r = bpy.ops.fresing.library_add_own("EXEC_DEFAULT", True, filepath=src, where="mine")
+    hdri = _mod("locations").first_path("backgrounds")
+    item = os.path.join(hdri, "my yard")
+    side = core.read_sidecar(item)
+    check("+ Add my own… puts the photo into Mine's 360° photos with asset.json (own)",
+          r == {"FINISHED"} and side is not None and side["source"] == "own" and side["kind"] == "hdri", (r, item))
+    rows = _mod("ops_main")._library_hdris()
+    check("it shows in the photo list at once, badge Mine", any(lb == "my yard  ·  Mine" for _p, lb in rows), rows)
+    s = bpy.context.scene.fresing
+    s.background = "HDRI"
+    s.hdri_path = os.path.join(item, "my yard.exr")
+    _mod("world").apply(bpy.context.scene, s)
+    img = next((i for i in bpy.data.images if i.filepath and "my yard" in i.filepath), None)
+    st = core.read_stamp(img) if img else None
+    check("the photo's picture in the project carries fr_lib", st is not None and st["source"] == "own", st)
+    names = [e.name for e in bpy.context.preferences.filepaths.asset_libraries]
+    check("Environments and Props are Blender local asset libraries",
+          "Fresing Mine Props" in names and "Fresing Mine Environments" in names, names)
+    FACTS["own"] = item
+    return True
+
+
+def _kept_after(prev_step):
+    core = _mod("ops_library_keep").core
+    prev = json.load(open(os.path.join(OUT, f"facts_{prev_step}.json"), encoding="utf-8"))
+    return core, prev.get("kept", ""), prev.get("own", "")
+
+
+def s_kept_offline():
+    core, kept, own = _kept_after("1")
+    check("after a restart offline the kept asset is still there with its asset.json",
+          bool(kept) and core.read_sidecar(kept) is not None, kept)
+    rows = _mod("ops_main")._library_hdris()
+    check("… and the own photo is in the list, badge Mine", any(lb == "my yard  ·  Mine" for _p, lb in rows), rows)
+    names = [e.name for e in bpy.context.preferences.filepaths.asset_libraries]
+    check("Blender's preference file was gone, yet Props is a local library again", "Fresing Mine Props" in names,
+          names)
+    FACTS["kept"], FACTS["own"] = kept, own
+    return True
+
+
+def s_kept_after_remove():
+    core, kept, own = _kept_after("2")
+    check("removing the library deleted nothing of the kept copy",
+          bool(kept) and core.read_sidecar(kept) is not None and own and os.path.isdir(own), (kept, own))
     return True
 
 
@@ -261,10 +354,10 @@ def s_after_remove():
     return True
 
 
-PLAN = {"1": [s_start, s_bad, s_add, s_wait_listing, s_browser, s_pick, s_download, s_wait_download,
-              s_guide_open, s_guide_scroll, s_guide_shot],
-        "2": [s_start, s_offline],
-        "3": [s_start, s_after_remove]}[STEP]
+PLAN = {"1": [s_start, s_bad, s_add, s_wait_listing, s_browser, s_pick, s_download, s_wait_download, s_keep,
+              s_add_own, s_guide_open, s_guide_scroll, s_guide_shot],
+        "2": [s_start, s_kept_offline, s_offline],
+        "3": [s_start, s_after_remove, s_kept_after_remove]}[STEP]
 I = {"i": 0}
 
 

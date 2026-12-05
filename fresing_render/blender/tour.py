@@ -7657,6 +7657,39 @@ stop("libraries_tab", OUT, HUB_SET, "Settings: libraries by address",
      shot="Tour view", check=_check_libraries_tab, auto=lambda ctx, scene, st: "")
 
 
+def _check_add_own(scene):
+    """Task 0507: + Add my own… and the kept items – reads only (the tour never adds a file to the user's folders): the
+    button is beside the 360° photo picker, the kinds Environments and Props have their folders, and every kept or own
+    item's asset.json can be read."""
+    import bpy
+
+    from ..core import libraries as core
+    from . import locations
+    for op in ("library_add_own", "library_keep", "library_add_own_kind"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    src = open(os.path.join(os.path.dirname(__file__), "ui.py"), encoding="utf-8").read()
+    _check('"fresing.library_add_own"' in src, "+ Add my own is not beside the 360° photo picker")
+    n_folders, n_items = 0, 0
+    for kind in ("backgrounds", "environments", "props"):
+        for p in locations.paths(kind):
+            n_folders += 1
+            n_items += len(core.kept_items(p))
+    _check(locations.folders("environments", include_off=True) and locations.folders("props", include_off=True),
+           "the kinds Environments and Props have no folder")
+    return f"{n_folders} folders for 360° photos, environments and props; {n_items} kept or own items"
+
+
+stop("add_own", OUT, HUB_SET, "+ Add my own (360° photo, environment, prop)",
+     "5 Scene & Render > Background & surroundings, Background \"360° photo\": beside the library button next to "
+     "Photo is a + button. It opens a file window (.exr / .hdr / .blend) with \"Put it in: Mine\" (or your "
+     "department's or company's folder when you may write to it). A photo shows in the photo list at once with the "
+     "badge Mine; a .blend goes to Environments or Props (when it fits both, it asks which). Each item gets a folder of "
+     "its own with an asset.json beside it. Fresing Settings > Locations lists the two new kinds Environments and "
+     "Props. Nothing is ever overwritten: the same name twice becomes \"name (2)\".",
+     where="5 Scene & Render > Background & surroundings > Photo (the + beside the library button)", since="0.2.377",
+     shot="Tour view", check=_check_add_own, auto=lambda ctx, scene, st: "")
+
+
 def _check_use_new_looks(scene):
     """Task 0359: Use the new Fresing looks – reads only (the tour never changes the user's project): the button is
     there, the window's list and its one line why not are worked out, and nothing in the project changed doing so."""

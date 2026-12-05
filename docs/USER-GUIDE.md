@@ -602,7 +602,8 @@ about a newer backup when a project opens – stays a small popup that closes wh
 ### Locations: the folders the app reads from
 
 Every place the app takes things from – **STEP models, materials, logos, stickers, backgrounds (360° photos),
-templates, rule sets, workspaces, brand kits, lifting equipment** – can have **several folders**, each with a badge:
+templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, environments and props** – can have
+**several folders**, each with a badge:
 
 - **Company** and **Department** folders come from a **set-up file** that whoever looks after the app at your firm
   gives you (one file, `<name>.frsetup`).
@@ -610,6 +611,12 @@ templates, rule sets, workspaces, brand kits, lifting equipment** – can have *
   `Documents\Fresing Render\Library\Logos`, `…\Rule sets`, `…\Lifting equipment` and so on – nothing to set up.
   If you had set a **Shared library** folder in an older version, that folder is your own one now (with its
   sub-folders as before); nothing is moved.
+- **Environments** (a `.blend` with one collection – a yard, a workshop, a quay the machine stands in) and **Props**
+  (a `.blend` with objects – things for scale) are two kinds of their own: `…\Library\Environments` and
+  `…\Library\Props` are made at the next start, nothing else moves. Each such folder is also a Blender **asset
+  library** ("Fresing Mine Props" …), so Blender's own Asset Browser sees the files in it that carry an asset mark.
+  Items you add with [+ Add my own…](#add-my-own) or **Keep…** each get a folder of their own with an `asset.json` beside
+  them – where they came from and their licence (a company can search its share for `"pass_on": false`).
 
 Every list in the app – logos and stickers, rule sets, templates, 360° photos, brand kits, your workspaces, lifting
 equipment – shows the items of **all** these folders together, sorted by name, each with its badge
@@ -650,6 +657,17 @@ changed on the network is updated by itself at the next start, with one line "Co
 file (so a colleague without the network share gets the logos or rule sets too). Saved over a file of the same
 set-up, its version goes up by itself. **Edit this set-up file…** does the same on a set-up in use and writes it back
 where it lies – only when Windows lets you write there.
+
+<a id="setup-assets"></a>
+**Assets in a set-up file.** Two more ticks: **My libraries by address** puts your [libraries by
+address](#libraries-by-address) in as the organisation's own – every PC that uses the set-up gets them with the set-up's
+badge (**Company**) and cannot remove them; **Only Fresing + own assets** switches the online sources (Poly Haven,
+ambientCG, Blendkit) and the libraries a user adds himself off on every such PC – the app then sends them no request
+at all, and **+ Add a library…** is greyed with one line why. Fresing's own assets, the organisation's folders and its
+own libraries stay. The strictest set-up wins: one Company or Department set-up that switches them off is enough, and
+a user cannot switch them on again. In the file it is the block `"assets": {"online": false, "addresses": [{"name":
+"Our parts", "url": "https://…/"}]}` in `setup.json`; an older app reads such a file without a fault and leaves the
+block out.
 
 <a id="export-places"></a>
 ### Exports: where pictures, videos and 3D pages go
@@ -746,7 +764,33 @@ it comes back even when Blender's preferences are lost. In the **Client view** t
 **Blender's own "Online Essentials" library is switched off** the first time the app starts (once per user – switch it on
 again in Blender's Preferences > File Paths > Asset Libraries if you want it; the app then leaves it on). Without that, a
 start without internet or behind a company firewall showed a red line *Could not read asset listing "Online
-Essentials"*. A company can switch libraries by address off for everyone in its set-up file (docs/COMPANY-USE.md).
+Essentials"*. A company can switch the libraries you add off for everyone and give everyone its own libraries in its
+set-up file ([Assets in a set-up file](#setup-assets)); its own rows show a lock and the badge **Company** and have no X.
+
+<a id="add-my-own"></a>
+#### + Add my own… and Keep…
+
+**+ Add my own…** – the **+** beside the photo picker in 5 Scene & Render > Background & surroundings (Background
+**360° photo**) – puts a file of your own into your library in one go:
+
+1. Click **+**. A file window shows `.exr`, `.hdr` and `.blend` files.
+2. On its right, **Put it in**: **Mine** (your own folder), or **Department** / **Company** when your organisation has
+   such a folder and you may write to it.
+3. Pick the file and click **Add my own…**. A photo goes to your 360° photos and shows in the photo list at once with
+   the badge **Mine**; a `.blend` goes to **Environments** (one collection) or **Props** (objects) – when it fits both,
+   one question asks which.
+
+Each item gets a folder of its own named after the file (the same name twice becomes *name (2)*: nothing is ever
+overwritten), with an `asset.json` beside it that says it is your own. A `.blend` brings the pictures that lie beside it
+along; when it uses pictures that are not found, it is not added and one line says so – pack them in Blender first
+(File > External Data > Pack Resources). A picture you then use carries its facts into the project (where it came from,
+its licence), so the check before a project leaves the PC knows it.
+
+**Keep…** does the same for an asset of a [library by address](#libraries-by-address) that is on this PC: it copies it
+into your folder of its kind with an `asset.json` that names the library, the author and the licence – so it stays
+usable offline, after a restart and when the library drops it ("no longer online (kept, still usable)"); when the
+library has a newer version, the picker says "newer version online – Update". Nothing is ever deleted from your
+folders. (The button comes in the asset picker.)
 
 <a id="make-a-library"></a>
 #### Make a library for Fresing Render
@@ -4971,6 +5015,7 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   photo you pick is kept inside the project (**Photo** then reads `fresing:` and its name), so the project opens
   with it on a PC without the pack too. The light looks above also take the pack's light pictures in a project
   made with the pack; a project made without it keeps the app's own pictures.
+  The **+** beside it is [+ Add my own…](#add-my-own): one of your own photos into your library in one click.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
 - **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.

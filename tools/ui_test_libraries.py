@@ -17,6 +17,10 @@ answers nothing (no internet: a firewall). A local web server serves a test libr
    it and what is on this PC, the row says "offline – N on this PC", no request at all, Online Essentials not touched
    again (the rule: once per user); Remove;
 3. an offline start: the library stays removed, its download is still in Blender's cache.
+
+Task 0507: in start 1 Keep… copies the downloaded prop into Mine and + Add my own… adds a small .exr (it shows in the
+photo list, badge Mine, its picture stamped ``fr_lib``); start 2 finds both again offline and the Props folder as a
+Blender local library; start 3 (after Remove) the kept copy is still there.
 """
 
 from __future__ import annotations
@@ -156,7 +160,8 @@ def main(argv=None) -> int:
     url = f"http://127.0.0.1:{port}/"
     env = dict(os.environ, BLENDER_USER_RESOURCES=user, LIBTEST_URL=url, LIBTEST_BAD=f"http://127.0.0.1:{port}/nothing/",
                LIBTEST_OUT=out, XDG_CACHE_HOME=cache, PYTHONUNBUFFERED="1",
-               FRESING_NO_WELCOME="1", FRESING_NO_USAGE="1")
+               FRESING_NO_WELCOME="1", FRESING_NO_USAGE="1",
+               HOME=os.path.join(work, "home"))      # task 0507: Mine (Documents\Fresing Render\Library) in the test
     for k in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"):
         env[k] = f"http://127.0.0.1:{pport}"
     env["no_proxy"] = env["NO_PROXY"] = "127.0.0.1,localhost"
