@@ -56,10 +56,67 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5 Dec 2026 (branch `claude/festive-davinci-guch0c` – the session's own branch name).
 
 **What changed:**
+- **One units place** `core/offshore_units.py` (no Blender): kind → unit (depth, layback, length on the seabed, bend
+  radius, Hs = m; Tp = s; tension kN; weight kg/m), `show` / `span` / `label` / `shown` / `stored`. The units build
+  (0536 route B, U3) swaps this table for `core/units.py`; nothing else changes.
+- **Metres where the user types:** "shown" fields (get / set over the stored value, store nothing, `derived` in
+  `tests/data/compat/fields.json`): `FRCable.sea_layback_m`, `sea_depth_m`, `sea_laid_m`, `mbr_m` and
+  `FRSceneSettings.sea_depth_m`; labels "Layback (m)", "Water depth (m)", "On seabed (m)", "Min. bend (m)"
+  (sea cable box, the Sea's rows and its More fold). Stored values unchanged; no new stored field.
+- **Sea state with Hs / Tp:** `core/sea.sea_state_words` ("Rough – Hs 2.5–4 m, Tp 8 s": WMO sea state code 3700 /
+  Douglas, Tp = 4.5 √Hs of the range's middle, `tp_typical`) and `hs_tp_words`; `sea_settings.state_line` (an ocean
+  type: its WMO state; Custom: Calm / Rough / From the wind with the Hs and Tp of the wind sea drawn). A grey line
+  under the Sea state / Sea row, and "Sea: …" at the top of the sea cable box.
+- **Bend radii + MBR:** `paths_sea.bends` = the tightest chute / horn / sheave the cable goes round (≥ 1°, rollers
+  left out) and the catenary's radius at the touch-down (its `a`), checked against `min_bend` (typed MBR, else
+  10 × Ø – said as such). Box of three lines in Into the sea, red "– under the MBR". **Warnings:** a cable into the
+  sea without a typed MBR is now checked against 10 × Ø on its sheaves / chutes (`paths._note`; the words say "10 × Ø,
+  from the diameter"; it comes after every other note so it hides none); a new sea note "bends tighter than its
+  smallest bend at the touch-down" (`paths_sea._tdp_tight`). A typed MBR keeps the old check and words (mm).
+  `paths_sea.default_mbr_note` / `without_default_mbr` mark the default-MBR notes.
+- **The 0.5 m sheave warns at once** (test_moving.step, 120 mm cable: "bends tighter than its smallest bend at
+  'SHEAVE': 0.5 m – MBR 1.2 m (10 × Ø, …)"); test_sea.step stays quiet (rollers 0.16 m left out, horn 2 m).
+  So the moving set now has this expected warning (and at frame 186 a touch-down bend of 1.15 m < 1.2 m while the
+  block is lowered): the moving-model checks (tour set + `_check_moving_cable`, PC check `motion.moving_cable`,
+  `test_paths_moving/_kept/_settle`, `test_moving_lowering`) set aside only the default-MBR notes.
+- Function `offshore.sea_bends` + guide anchor `sea-bends` (Into the sea) + Sea state text in Ocean types; tour stop
+  **sea_bends** (set moving_cable, `changed=`); PC-check line **motion.sea_bends**; `MIN_LINES_FULL` 205,
+  `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` 148, `MIN_CHECKS["sea"]` 37 (`tools/ui_test_sea.py`: the water depth row is
+  drawn, the state line, typed 31.5 → stored 31.5 m).
 
-**Tested and measured** (name the machine and the model):
+**Point 4 – vessel motion at Bft 12 (0486's open point): not fixed here, the cause.** `core/vessel_motion.targets`
+has two rows, Calm (Bft 3) and Rough (Bft 6), and `level` holds Rough above Bft 6: Bft 6, 8, 10 and 12 all get roll
+4°, pitch 1.5°, heave 1.2 m (measured: `targets("WIND", b)` equal for b = 6 … 12) while the sea's own wind sea grows
+from Hs 2.4 m to 6.1 m. Each channel is scaled to that same 10-minute peak, so at Bft 12 the sea's longer waves take a
+bigger share and the horn's short-window peak drops (0.017 m vs 0.025 m at Bft 8). Also found: **an ocean type (0402)
+does not reach vessel motion at all** – `vessel_motion.core_settings` reads only the old `sea_state`, so "Severe
+North Sea storm" with the default Custom state Calm moves the vessel as Calm. Both are vessel-motion maths, outside
+this brief's files, and change how saved projects move: **for 0403 (Sea S3: vessel motion follows the new sea)** – a
+table per WMO sea state / Hs (motion growing with Hs above Rough) taken from the Spec's Hs and Tp.
+
+**Tested and measured** (4-core web machine, bpy module unless said): `tests/test_offshore_units.py` 24 passed
+(0.1 s), `tests/test_sea_bends.py` 8 passed (14 s); moving / sea cable files (`test_paths_moving`, `_moving_independent`,
+`_settle`, `_seabed_speed`, `_wrap_moving`, `_sea`, `_panel`, `_kept`, `test_moving_lowering`, `test_build_any_frame`,
+`test_tight_followers_independent`, `test_sea_after_build`, `test_web3d_moving`) after the filters; `test_functions`,
+`test_user_guide`, `test_compat_fields`, `test_tour_versions`, `test_places` 65 passed; tooltip report: 0 missing.
+Real app `--only sea`: see below.
+
+**Owner's check** (on your PC, after the update):
+1. Help > Make test tour project, open it, go to stop **"Sea cable: metres, Hs / Tp and bend radii"** and press Go.
+2. In 4 Motion > Cables and paths, cable "Cable end", open **Into the sea**: the first line is "Sea: Calm – Hs 0.4 m,
+   Tp 3 s"; Layback (m) 20.0, Water depth (m) 15.0.
+3. The bend box shows "Bend at 'SHEAVE': R 0.5 m – under the MBR" in red and "Smallest bend (MBR) 1.2 m = 10 × Ø …";
+   the cable row warns.
+4. Type 0.4 in **Min. bend (m)**: the red line and the warning go.
+5. In 5 Scene & Render > Background & surroundings pick Ocean type North Sea: under Sea state a grey line like
+   "Slight – Hs 0.5–1.25 m, Tp 4 s".
 
 **Open points / follow-up tasks:**
+- 0403: vessel motion above Bft 6 and with ocean types (point 4 above).
+- Water clarity is still a Blender length field (shown in mm) – for the units build (U3), with the other 27 site-scale
+  fields; "Min. bend (MBR)" in the cable's More fold stays in mm (part-scale, every cable).
+- Not tested: the owner's private cable-lay demo (not touched; its cables have typed MBRs, so their check is
+  unchanged – the kit does not use the renamed functions).

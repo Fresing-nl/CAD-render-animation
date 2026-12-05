@@ -2542,6 +2542,40 @@ def motion_sea_cable(ctx):
     return note
 
 
+@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.378",
+      what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
+           "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
+           "at the touch-down, and warns at once that the 0.5 m sheave is under the cable's MBR (10 × Ø = 1.2 m, said "
+           "as such); a typed MBR of 0.4 m takes the warning away (task 0531)")
+def motion_sea_bends(ctx):
+    from ..blender import paths, paths_sea, sea_settings, ui_paths
+    scene = ctx.fresh(MOVING_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    t0 = time.time()
+    paths.set_up_moving_model(scene)
+    ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check(abs(item.sea_depth_m - 15.0) < 1e-4 and abs(item.sea_layback_m - 20.0) < 1e-4
+           and abs(item.sea_laid_m - item.sea_laid) < 1e-6,
+           f"water depth {item.sea_depth_m} m, layback {item.sea_layback_m} m (15 and 20 set)")
+    _check(abs(s.sea_depth_m - 15.0) < 1e-4, f"the sea's water depth shows {s.sea_depth_m} m")
+    line = sea_settings.state_line(scene)
+    _check(line.startswith("Calm – Hs ") and ", Tp " in line, f"the sea's line is '{line}'")
+    b = paths_sea.bends(scene, item)
+    _check(b["default"] and abs(b["mbr"] - 1.2) < 0.01, f"the MBR is {b['mbr']:.2f} m (10 × Ø = 1.2 m)")
+    _check(b["wheel"] == "SHEAVE" and b["wheel_low"], f"the bend at '{b['wheel']}' is {b['wheel_r']} m, not flagged")
+    _check(b["tdp_r"] is not None and b["tdp_r"] > b["mbr"], f"the bend at the touch-down is {b['tdp_r']}")
+    _check(paths_sea.default_mbr_note(item.problem) and "'SHEAVE'" in item.problem,
+           f"the cable does not warn at the sheave: '{item.problem}'")
+    lines = [t for t, _low in ui_paths.bend_lines(b)]
+    item.mbr_m = 0.4
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check("SHEAVE" not in item.problem, f"with an MBR of 0.4 m typed it still says: '{item.problem}'")
+    return "; ".join(lines) + f"; {line}"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -2549,7 +2583,7 @@ def motion_sea_cable(ctx):
            "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
            "2 s (task 0125)")
 def motion_moving_cable(ctx):
-    from ..blender import animation, cameras, paths, render, tour
+    from ..blender import animation, cameras, paths, paths_sea, render, tour
     scene = ctx.fresh(MOVING_CABLE)
     s = scene.fresing
     s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
@@ -2559,14 +2593,16 @@ def motion_moving_cable(ctx):
     ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
     for name in (made["cable"], made["wire"]):
         item = paths.find(scene, name)
-        _check(item is not None and not item.problem, f"'{name}': {item.problem if item is not None else 'missing'}")
+        _check(item is not None and (not item.problem or paths_sea.default_mbr_note(item.problem)),
+               f"'{name}': {item.problem if item is not None else 'missing'}")   # (task 0531: its 0.5 m sheave)
     s.sea_cutaway = True
     scene.camera = cameras.add_camera(scene, "ISO", 30.0, "Moving view", points=paths.moving_view_points(scene))
     a = s.animations[made["animation"]]
     t0 = time.time()
     info = animation.bake(scene, a)
     ctx.metric("build with a cable on a moving part", time.time() - t0, "s")
-    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    warnings = paths_sea.without_default_mbr(info["warnings"])
+    _check(not warnings, "; ".join(warnings[:2]))
     note = tour._check_moving_cable(scene)
     times = []
     for f in range(scene.frame_start, scene.frame_end + 1, 6):

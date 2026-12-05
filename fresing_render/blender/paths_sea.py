@@ -857,11 +857,67 @@ def straight_laid(hr: dict) -> np.ndarray:
 
 def min_bend(item) -> float:
     """m: the tightest a cable may bend – its smallest bend (MBR) when it has one, else 10 x its diameter (task 0248:
-    the bight a let-go cable lies in on the seabed is never tighter)."""
+    the bight a let-go cable lies in on the seabed is never tighter; task 0531: what a cable into the sea is checked
+    against)."""
     mbr = float(getattr(item, "mbr", 0.0) or 0.0)
     if mbr > 0.0:
         return mbr
     return C.MBR_DIAMETERS * max(float(getattr(item, "diameter", 0.0) or 0.0), 0.0)
+
+
+def mbr_default(item) -> bool:
+    """True when the smallest bend is the 10 x Ø default (no MBR typed from the data sheet)."""
+    return not float(getattr(item, "mbr", 0.0) or 0.0) > 0.0
+
+
+DEFAULT_MBR_MARK = "× Ø, from the diameter"   # in every note made against the 10 x Ø default (task 0531)
+
+
+def default_mbr_note(text: str) -> bool:
+    """True for a bend note made against the 10 x Ø default MBR (none typed from the data sheet)."""
+    return DEFAULT_MBR_MARK in str(text)
+
+
+def without_default_mbr(texts) -> list:
+    """The notes / warnings less those made against the 10 x Ø default MBR (tests and checks on a test model whose
+    sheave is smaller than its cable may bend: test_moving.step's 0.5 m sheave under a 120 mm cable, task 0531)."""
+    return [t for t in texts if not default_mbr_note(t)]
+
+
+def mbr_source(item) -> str:
+    """'(10 × Ø, from the diameter)' or '' (task 0531: a default is said as such)."""
+    return f"({C.MBR_DIAMETERS:.0f} × Ø, from the diameter)" if mbr_default(item) else ""
+
+
+def bends(scene, item, n: dict | None = None) -> dict:
+    """The two bend radii of a cable into the sea (task 0531, owner's pick O1), m: ``wheel`` / ``wheel_r`` = the
+    tightest chute, sheave or bend it goes round (1° or more; rollers it only runs over left out), else the wheel it
+    hangs from; ``tdp_r`` = the catenary's radius where it touches the seabed (its ``a``; None when it lifts its end or
+    does not hang); ``mbr`` = what both are checked against (:func:`min_bend`), ``default`` when it is 10 x Ø;
+    ``wheel_low`` / ``tdp_low``: below it."""
+    paths = _paths()
+    if n is None:
+        n = numbers(scene, item)
+    limit = min_bend(item)
+    wheel, wheel_r = None, None
+    for c in item.contacts:
+        if c.kind == "ROLLER" or float(c.wrap) < math.radians(1.0):
+            continue
+        r = paths.radius_of(item, c)
+        if wheel_r is None or r < wheel_r:
+            wheel, wheel_r = c.name, r
+    if wheel is None and n.get("hang_off"):
+        for c in item.contacts:
+            if c.name == n["hang_off"]:
+                wheel, wheel_r = c.name, paths.radius_of(item, c)
+                break
+    tdp_r = None
+    if n and n.get("kind", 0) in (C.NORMAL, C.PILED) and n.get("a") is not None \
+            and float(n.get("hanging", 0.0)) >= NO_HANG and float(n.get("height", 0.0)) >= NO_HANG:
+        tdp_r = float(n["a"])
+    low = (lambda r: r is not None and limit > 0.0 and r < limit - 1e-6)
+    return {"mbr": limit, "default": mbr_default(item), "wheel": wheel, "wheel_r": wheel_r, "tdp_r": tdp_r,
+            "wheel_low": low(wheel_r), "tdp_low": low(tdp_r)}
 
 
 def _apply_n(M, p):
@@ -912,7 +968,20 @@ def _notes(item, sea, ok, laid_down=None) -> list:
     k = first(np.asarray(sea["short"], dtype=bool) & ~calm)
     if k >= 0:
         out.append((k, f"hangs too flat to touch '{name(k)}': more cable or less bottom tension"))
+    k = first(_tdp_tight(item, sea) & ~calm)    # task 0531: the touch-down bends tighter than the cable may
+    if k >= 0:
+        out.append((k, f"bends tighter than its smallest bend at the touch-down: {float(sea['a'][k]):.2f} m, MBR "
+                       f"{min_bend(item):.2f} m {mbr_source(item)}".rstrip() + " – more bottom tension or a longer "
+                       "layback"))
     return out
+
+
+def _tdp_tight(item, sea) -> np.ndarray:
+    """(F,) bool: the catenary's radius at the touch-down (its ``a``) is below the cable's smallest bend (task 0531)."""
+    kind = np.asarray(sea["kind"])
+    a = np.asarray(sea["a"], dtype=float)
+    hangs = (np.asarray(sea["suspended"], dtype=float) >= NO_HANG) & (np.asarray(sea["h"], dtype=float) >= NO_HANG)
+    return ((kind == C.NORMAL) | (kind == C.PILED)) & hangs & (a < min_bend(item) - 1e-6)
 
 
 # ---------------------------------------------------------------------------

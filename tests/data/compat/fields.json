@@ -1278,6 +1278,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCable.mbr_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRCable.moving": {
    "default": false,
    "file": "blender/props.py",
@@ -1362,6 +1368,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCable.sea_depth_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRCable.sea_dir": {
    "default": [
     -1.0,
@@ -1384,10 +1396,22 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCable.sea_laid_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRCable.sea_layback": {
    "default": 30.0,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCable.sea_layback_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRCable.sea_mark": {
@@ -7995,6 +8019,12 @@
    "default": 30.0,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_depth_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRSceneSettings.sea_foam": {

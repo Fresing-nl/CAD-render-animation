@@ -3333,6 +3333,23 @@ class FRCableRider(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
+def _shown_get(key: str, kind: str):
+    """A "shown" field (task 0531, study 0536 route B): the stored value ``key`` in the shown unit of ``kind``
+    (``core/offshore_units.py``). Stores nothing itself; setting it sets ``key`` (its update runs as before)."""
+    from ..core import offshore_units as U
+    return lambda self: U.shown(kind, getattr(self, key))
+
+
+def _shown_set(key: str, kind: str):
+    from ..core import offshore_units as U
+
+    def setter(self, value):
+        value = U.stored(kind, value)
+        if abs(float(getattr(self, key)) - value) > 1e-9:
+            setattr(self, key, value)
+    return setter
+
+
 class FRCable(bpy.types.PropertyGroup):
     """A cable or wire rope on its path (task 0078). See blender/paths.py."""
     name: StringProperty(name="Name", description="Name of this cable. Double-click to rename it",
@@ -3543,6 +3560,28 @@ class FRCable(bpy.types.PropertyGroup):
                                                               "steps in 6 Animation. The touch-down moves further "
                                                               "back or nearer when it differs from the lay speed")])
     sea_was: StringProperty(default="")                    # b_kind before the sea end (put back when it is removed)
+    # task 0531: the sea end's numbers in metres where the user reads and types them (stored values unchanged)
+    sea_layback_m: FloatProperty(
+        name="Layback (m)", min=0.5, soft_max=500.0, precision=1, step=10,
+        get=_shown_get("sea_layback", "layback"), set=_shown_set("sea_layback", "layback"),
+        description="How far behind the last contact the cable touches the seabed, measured flat, in metres. 26 to "
+                    "39 m is usual in 20 to 50 m of water")
+    sea_depth_m: FloatProperty(
+        name="Water depth (m)", min=0.0, soft_max=500.0, precision=1, step=10,
+        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
+        description="From the water's surface down to the seabed, in metres. 0 = the water depth of the sea in 5 "
+                    "Scene & Render > Background & surroundings")
+    sea_laid_m: FloatProperty(
+        name="On the seabed (m)", min=0.0, soft_max=2000.0, precision=1, step=10,
+        get=_shown_get("sea_laid", "length"), set=_shown_set("sea_laid", "length"),
+        description="How much cable already lies on the seabed behind the touch-down, in the pose where you set the "
+                    "touch-down, in metres. Its end lies still on the seabed while more is paid out")
+    mbr_m: FloatProperty(
+        name="Smallest bend (m)", min=0.0, soft_max=10.0, precision=2, step=1,
+        get=_shown_get("mbr", "bend"), set=_shown_set("mbr", "bend"),
+        description="The cable's minimum bend radius (MBR) from its data sheet, in metres, measured to the middle of "
+                    "the cable. The panel warns when the chute, a sheave or the touch-down bends it tighter. 0 = 10 "
+                    "times the cable's diameter (a usual figure; type the data sheet's)")
     sea_mark: FloatProperty(default=0.0)                   # metres along the cable (from its start, nothing paid out)
     #                                                        of the cable's end lying on the seabed
     sea_start: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))   # that end, in the seabed's coordinates (m)
@@ -5491,6 +5530,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    sea_depth_m: FloatProperty(                            # task 0531: shown in metres (stored: sea_depth)
+        name="Water depth (m)", min=1.0, soft_max=500.0, precision=1, step=10,
+        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
+        description="From the water's surface down to the seabed, in metres. The seabed shows through the cut-away; "
+                    "a cable into the sea (4 Motion > Cables and paths) lies on it")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water (m): 5 to 10 m is a usual North Sea, 30 to 40 m very "

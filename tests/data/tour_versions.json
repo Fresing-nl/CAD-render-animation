@@ -188,8 +188,8 @@
   },
   "moving_cable": {
    "added": "0.2.95",
-   "changed": "0.2.196",
-   "fp": "df3925ce70917f2d"
+   "changed": "0.2.378",
+   "fp": "d69dd3230b999a78"
   },
   "operator": {
    "added": "0.2.132",

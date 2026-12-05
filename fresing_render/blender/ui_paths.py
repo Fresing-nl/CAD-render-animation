@@ -8,11 +8,12 @@ import time
 import bpy
 import numpy as np
 
+from ..core import offshore_units as U
 from ..core.words import plural
 from . import joints, ops_paths, paths
 from .ops_flex import _name
-from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, list_rows, split_props, steps,
-                 where, wrap)
+from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
+                 steps, where, wrap)
 
 ICON = "CURVE_PATH"
 KIND_ICONS = {"SHEAVE": "MESH_TORUS", "ROLLER": "MESH_CYLINDER", "CHUTE": "SPHERECURVE", "BEND": "MOD_CURVE"}
@@ -319,6 +320,27 @@ def _contact_details(layout, context, cb, index: int) -> None:
 SEA_KINDS = {1: "lifts its end off the seabed", 2: "piles up on the seabed", 3: "is too short"}
 
 
+def bend_lines(b: dict) -> list:
+    """[(text, low)] of the sea cable's two bend radii and its MBR (task 0531, owner's pick O1): the tightest chute /
+    sheave, the touch-down, the smallest bend it is checked against (said when it is the 10 x Ø default)."""
+    from ..core.catenary import MBR_DIAMETERS
+    wheel = (f"Bend at '{b['wheel']}': R {U.show('bend', b['wheel_r'])}" if b.get("wheel") else "Bend at the chute: –")
+    tdp = (f"Bend at the touch-down: R {U.show('bend', b['tdp_r'])}" if b.get("tdp_r") is not None
+           else "Bend at the touch-down: –")
+    mbr = f"Smallest bend (MBR) {U.show('bend', b['mbr'])}"
+    if b.get("default"):
+        mbr += f" = {MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's"
+    return [(wheel, bool(b.get("wheel_low"))), (tdp, bool(b.get("tdp_low"))), (mbr, False)]
+
+
+def _bend_box(body, context, cb, b: dict) -> None:
+    """The bend radii (always three lines: the panel stays still); a line under the MBR is red with a warning icon."""
+    box = body.box().column(align=True)
+    for k, (text, low) in enumerate(bend_lines(b)):
+        wrap(box, context, text + ("  – under the MBR" if low else ""), inset=24, alert=low,
+             icon="ERROR" if low else ("MOD_CURVE" if k == 0 else "BLANK1"))
+
+
 def _sea_fold(layout, context, cb) -> None:
     """The fold "Into the sea": the sea end's settings and numbers, then the things fitted on the cable."""
     from . import paths_riders, paths_sea
@@ -332,33 +354,37 @@ def _sea_fold(layout, context, cb) -> None:
              "lies on the seabed behind it", icon="INFO")
         big(body, "fresing.cable_sea_add", "Into the sea", "MOD_OCEAN")
     else:
+        from . import sea_settings
+        hint(body, context, f"Sea: {sea_settings.state_line(scene)}")      # task 0531: Hs and Tp beside the name
         col = split_props(body)
         col.prop(cb, "sea_mode", text="Touch-down")
         if cb.sea_mode == "TENSION":
             col.prop(cb, "sea_tension", text="Tension (kN)")
             col.prop(cb, "sea_weight", text="Weight (kg/m)")
         else:
-            col.prop(cb, "sea_layback", text="Layback")
-        col.prop(cb, "sea_depth", text="Water depth")
-        col.prop(cb, "sea_laid", text="On the seabed")
+            col.prop(cb, "sea_layback_m", text=U.label("Layback", "layback"))
+        col.prop(cb, "sea_depth_m", text=U.label("Water depth", "depth"))
+        col.prop(cb, "sea_laid_m", text=U.label("On seabed", "length"))
         col.prop(cb, "sea_speed", text="Vessel speed")
         col.prop(cb, "sea_settle", text="Settles in")       # (task 0125: what is let go sinks onto the seabed)
+        col.prop(cb, "mbr_m", text=U.label("Min. bend", "bend"))
         n = paths_sea.numbers(scene, cb)
         if n:
             if n.get("left"):                   # (task 0082: information, not a problem)
                 when = f" at frame {n['left_frame']}" if n.get("left_frame") is not None else ""
                 wrap(body, context, f"Hangs from '{n['hang_off']}': it left '{n['left']}'{when}", icon="INFO")
             box = body.box().column(align=True)
-            lines = [f"Layback {n['layback']:.1f} m, leaves at {n['angle']:.0f}° down",
+            lines = [f"Layback {U.show('layback', n['layback'])}, leaves at {n['angle']:.0f}° down",
                      ("Tension at the seabed – kN, at the top – kN" if n["top"] is None or n["bottom"] is None else
-                      f"Tension at the seabed {n['bottom']:.1f} kN, at the top {n['top']:.1f} kN"),
-                     f"Hanging {n['hanging']:.1f} m, on the seabed {n['laid']:.1f} m"]
+                      f"Tension at the seabed {U.show('tension', n['bottom'])}, at the top {U.show('tension', n['top'])}"),
+                     f"Hanging {U.show('length', n['hanging'])}, on the seabed {U.show('length', n['laid'])}"]
             if cb.sea_weight <= 0.0:
-                lines.append(f"Weight in water {n['weight']:.0f} kg/m (from the Ø)")
+                lines.append(f"Weight in water {U.show('weight', n['weight'], 0)} (from the Ø)")
             if cb.sea_depth <= 0.0:
-                lines.append(f"Water depth {n['depth']:.1f} m (from the sea)")
+                lines.append(f"Water depth {U.show('depth', n['depth'])} (from the sea)")
             for k, line in enumerate(lines):
                 wrap(box, context, line, icon="MOD_OCEAN" if k == 0 else "BLANK1", inset=24)
+            _bend_box(body, context, cb, paths_sea.bends(scene, cb, n))
             if n.get("kind", 0) in SEA_KINDS:
                 wrap(body, context, f"The cable {SEA_KINDS[n['kind']]}", icon="ERROR", alert=True)
         gap(body, size=0.5)

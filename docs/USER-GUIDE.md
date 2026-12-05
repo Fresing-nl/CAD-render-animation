@@ -3522,6 +3522,7 @@ direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, 
    layback, the angle at which it leaves the horn, the tension at the seabed and at the top, how much hangs and how
    much lies on the seabed.
 4. **On the seabed**: how much cable already lies there behind the touch-down. **Water depth** 0 takes the sea's.
+   Water depth, layback and the cable on the seabed are typed and shown **in metres** (the label says "(m)").
 5. **Vessel speed**: **With the lay** – the vessel moves as fast as the cable pays out, so the touch-down stays the
    same distance behind it; or **Vessel speed of Weather & time** – the vessel's own speed, the one the wake shows:
    5 Scene & Render > Vessel at work **Ahead** at the vessel speed of Weather & time (on or off), 0 when the vessel
@@ -3537,6 +3538,19 @@ paid out cable by hand).
 it – its yellow stripes stand still there, while they run down the curve. With **Vessel motion** on, the horn rides
 the vessel and the curve follows it; the touch-down and the cable on the seabed stay on the seabed. Nothing of this
 costs time while the animation plays: Build & play works out every frame once.
+
+<a id="sea-bends"></a>
+**Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
+Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked
+against:
+- **Bend at '…'**: the tightest chute, horn or sheave the cable goes round (rollers it only runs over are left out);
+- **Bend at the touch-down**: the radius of the curve where it reaches the seabed;
+- **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
+  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter").
+
+A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
+fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or
+type the data sheet's MBR when the cable may bend tighter than 10 × Ø.
 
 **Warnings** (in red, with the first frame it happens):
 - **"bends over the end of 'HORN' – more bottom tension or a longer chute"**: the curve is steeper than the horn's
@@ -4984,7 +4998,9 @@ Under the type:
   (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
   state (WMO 0–9, with its word) and **Hs** + **Tp**;
 - **Sea state**: type a WMO sea state (0 glassy … 9 phenomenal) and the wave height goes to the middle of its range
-  with a usual period;
+  with a usual period. The grey line under it gives its name with the wave height and period that go with it, for
+  example **"Rough – Hs 2.5–4 m, Tp 8 s"** (Hs from the WMO sea state table, Tp a usual 4.5 × √Hs). With **Custom**
+  the line names Calm, Rough or From the wind with the Hs and Tp of the sea drawn ("Calm – Hs 0.4 m, Tp 3 s");
 - **Waves from (°)**: where the waves come from, seen from the vessel: 0 on the bow, 90 from starboard, −90 from
   port, 180 from astern. The swell turns with them;
 - **Swell (m)** and **Swell from (°)**: the height of long smooth waves from a far storm, and where they come from
@@ -4996,7 +5012,7 @@ period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** 
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth**, **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
+**Water depth** (in metres), **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
 only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
 A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
 still drawn as typed.
