@@ -9553,7 +9553,7 @@ def settings_colours(ctx):
 
 
 @line("libraries.start", "Asset libraries: Blender's Online Essentials off at the start, a library by address added, "
-      "read from Blender's cache and removed", "0.2.375",
+      "read from Blender's cache and removed", "0.2.374",
       what="Blender's own \"Online Essentials\" library is switched off (no red \"Could not read asset listing\" line "
            "at the start when the PC is offline or behind a firewall) – or you switched it back on yourself; the guard "
            "that keeps Blender from asking for it anyway is in place; a made-up library by address is checked (no "

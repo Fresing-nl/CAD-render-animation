@@ -7561,7 +7561,7 @@ stop("libraries_tab", OUT, HUB_SET, "Settings: libraries by address",
      "Each library shows its name, its address and \"N assets, listing of <date>\" – or \"offline – N on this PC\" "
      "without internet – with a switch and an X to remove it (it asks once). Blender's own \"Online Essentials\" "
      "is off, so a start without internet shows no red line.",
-     where="Fresing menu > Settings… > Assets > Libraries by address", since="0.2.375",
+     where="Fresing menu > Settings… > Assets > Libraries by address", since="0.2.374",
      shot="Tour view", check=_check_libraries_tab, auto=lambda ctx, scene, st: "")
 
 

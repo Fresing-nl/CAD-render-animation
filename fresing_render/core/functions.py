@@ -1114,8 +1114,8 @@ fn(id="settings.libraries", short="Libraries", title="Libraries by address: Sett
    "libraries a company, a supplier or a partner offers on the web – each with its number of assets and the date of its "
    "listing, or \"offline – N on this PC\" –; + Add a library… checks an address before it adds it, a switch and Remove "
    "per library; Blender's own Online Essentials is switched off once, so a start without internet shows no red line",
-   family="help", panel="TOPBAR_MT_fresing", button="fresing.library_add", guide="libraries-by-address",
-   tour=("libraries_tab",), pccheck=("libraries.start",), since="0.2.375")       # task 0506
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="libraries-by-address",
+   tour=("libraries_tab",), pccheck=("libraries.start",), since="0.2.374")       # task 0506
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
