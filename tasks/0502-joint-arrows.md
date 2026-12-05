@@ -78,6 +78,76 @@ the range and where the joint is now.
       Colours > Joint arrows: switch to the solid arrows)
 - [ ] TASKS.md: this row done
 
-**Running beside it:** the lead writes this block when the task can start (after 0477a).
+**Running beside it** (owner's start sentence, 5 Dec): 0480b, 0480c, 0506 – none touches `joint_show.py`, `prefs.py`
+or `ui_settings.py`.
 
 ## Report (filled in by the chat that did the task)
+
+**State:** built and tested locally; pictures pushed for the owner's OK (**waiting**); then `[full run]`, claim, merge.
+
+**What changed**
+- New `core/joint_arrows.py` (no Blender): `shapes(origin, frame axes, size, kind, value, limits, Style, ref)` →
+  plain lists (lines 3 px, thick 7 px, thin 1.5 px, two-tone solid triangles wound outwards, the see-through wedge,
+  dots, the label's anchor). Turning plane = the frame's own x / y made square (`plane_axes`), never `orthogonal()`.
+  `ref` = the moved parts' direction at the CAD position, so the rotate arrow's "now" line lies along the boom.
+  The new styles' heads are small solid cones (strokes read as a fork); Line arrow and Axis arrow + ring are 0290's
+  drawing unchanged.
+- `blender/joint_show.py`: `_arrow()` now returns those shapes from the joint's value **at each redraw** (dot / line /
+  label follow the slider); `draw_arrow` draws per pass: dark edge (same shapes 4 px wider, solids by their edges
+  under the triangles, **only in the full-strength pass** – behind a part the rim showed through the faint solid as a
+  lattice), wedge, lines, the solid's two tones (flat colours, back faces culled – no lighting shader), dots.
+  "Fainter" = depth GREATER at 0.33 then LESS_EQUAL full, `depth_mask` off. Label: a POST_PIXEL handler added and
+  removed with the show, blf at 12 pt × UI scale, a dark box beside the tip on the side away from the arrow's middle,
+  kept inside the view; its box is kept per view region. Mechanisms: their drive joint's arrow, labelled with that
+  joint's name. Tint (`_draw_main`, `_fill`) untouched.
+- `blender/prefs.py`: six settings `joint_arrow_slide / _rotate / _edge / _behind / _label / _size`, the owner's picks
+  as defaults, each with a tooltip; kept in `fresing_settings.json` by `settings_store` (no change needed there) and a
+  `.frsetup`'s `settings` may carry them (`locations.apply_settings` takes any setting of the spec).
+- `blender/ui_settings.py`: Settings > Colours > **Joint arrows** (the six rows, between Highlight colour and Back to …).
+  No drawn preview (not required).
+- PC check `motion.joint_arrows` (MIN_LINES_FULL 202 → 203); tour stop "joint" `changed=` + an arrow / label check in
+  `_check_boom`; function `settings.joint_arrows` (guide `joint-arrows`); guide: the joint display text, a new section
+  "Joint arrows", new picture `docs/img/view_joint_shown.png`.
+- `tools/ui_test_colours.py` sets the arrow to the old look while it judges the tint (its "other parts unchanged"
+  check would count the wedge and label) and puts the user's back for its guide picture.
+
+**Tests**
+- `tests/test_joint_arrows.py` (63, pure Python: every style × with/without limits × both signs; bars at the limits,
+  heads past them, centred on now without limits, the bar's fill clamped, the curved arrow the right-hand way, wedge
+  and now-line angles with `ref`, a range over a turn drawn as one turn, sizes, the label box away from the arrow and
+  inside the view, solids facing outwards).
+- `tests/test_joint_arrows_blender.py` (7, bpy: the defaults are the owner's picks; the boom's dot along the arm at
+  CAD, 30.0° later exactly 30° on, the positive way; the wedge stays put; the trolley's dot at 250 mm; every style
+  from the settings; the label text; Fainter = two passes).
+- Real app `jointarrows` (`tools/ui_test_joint_arrows.py`, 25 checks, motion group, ~40 s): each of the 8 styles
+  changes the view only at the arrow and its label (rotate 5,200–15,300 px drawn, ≤ 12 px elsewhere; slide
+  3,000–4,300, 0 elsewhere), the label reads "Boom · 30.0°" / "Trolley · 600.0 mm" in a dark box, Fainter behind the
+  column: 7,588 of 13,598 arrow px drawn at < 60 % of Over all, 5,945 as strong; the settings written to and read back
+  from the settings file. Locally also `colours` 14/14 and `jointfold` 12/12.
+
+**Measured** (4-core web machine, real app under xvfb, test crane): the arrow per redraw – shapes 0.25 ms, drawing
+0.49 ms (median of 11 redraws, Curved + limits with edge, label, Fainter). Pure Python shapes: 0.01–0.5 ms per style
+(Solid curved arrow the most: 888 points). Nothing in it depends on the model's size (the parts' bounds are taken
+once per show, as before), so the ship and Stress pay the same; their numbers come from the Stress line
+`stress.joint_show` (it times `_arrow()` per redraw) – not run here.
+
+**Pictures for the owner:** `tasks/0502/contact_sheet.png` (12 crops at 100 %: the 4 rotate styles, the 4 slide
+styles, dark edge off / on, behind parts Over all / Fainter), `tasks/0502/view_*.png` (each of the 8 styles, 2560 px
+wide), `tasks/0502/crop_*.png`. Made with `UITEST_PICTURES=<folder>` of `tools/ui_test_joint_arrows.py` (screen
+2900 × 1800).
+
+**Proposal – "Show joint arrows in the view" (all joints, Blender's own empties):** leave them as they are. They are
+Blender objects (single arrows), drawn by Blender for every joint at once; drawing every joint in the chosen style
+would mean a draw handler over all joints at each redraw (a ship has hundreds), and the range / label make sense only
+for the one joint you look at. If wanted later: give those empties the arrow's yellow and length only.
+
+**Owner's check:** 4 Motion > Joints: click the boom joint – a curved yellow arrow round the pin with its range wedge,
+the label "Boom · …°", the arrow fainter where the column is in front; drag Angle: the line and the label follow.
+Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow, Slide joint to Solid 3D arrow.
+
+**Owner's OK on the pictures:** (waiting)
+
+**Runs:** (to come)
+
+**Subagents:** none (one module of shapes and its drawing; an independent tester was not used – no Windows code, the
+real-app test judges the pixels).
