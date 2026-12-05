@@ -1468,6 +1468,45 @@ def _anim_block_timing(self, context):
     animation.timing_changed(getattr(context, "scene", None), self)
 
 
+def _path_ease_set(self, start: bool, stop: bool) -> None:
+    """Task 0528: a Fly a path step's Slow start / Slow stop ticks are its Motion (``easing``) in two ticks; nothing
+    new is stored. A path of the built animation: its camera follows at once (no Build needed)."""
+    want = {(True, True): "SMOOTH", (True, False): "EASE_IN", (False, True): "EASE_OUT",
+            (False, False): "LINEAR"}[(bool(start), bool(stop))]
+    if self.easing == want:
+        return
+    scene = getattr(bpy.context, "scene", None)
+    from . import animation, camera_path
+    was = scene is not None and bool(scene.get(animation.STALE))
+    self.easing = want
+    if scene is not None and self.kind == "CAMERA" and self.camera_mode == "PATH" \
+            and camera_path.built_anim(scene, self) is not None and camera_path.rekey(scene) is not None and not was:
+        scene.pop(animation.STALE, None)            # (the keys are worked out again: the Build is up to date)
+
+
+def _slow_start_get(self):
+    return self.easing in ("SMOOTH", "EASE_IN")
+
+
+def _slow_start_set(self, value):
+    _path_ease_set(self, value, self.easing in ("SMOOTH", "EASE_OUT"))
+
+
+def _slow_stop_get(self):
+    return self.easing in ("SMOOTH", "EASE_OUT")
+
+
+def _slow_stop_set(self, value):
+    _path_ease_set(self, self.easing in ("SMOOTH", "EASE_IN"), value)
+
+
+def _camera_mode_changed(self, context):
+    """Task 0528: a step made Fly a path before it has points flies at an even speed (the ticks Slow start / Slow
+    stop add the ramps)."""
+    if self.camera_mode == "PATH" and not len(self.path_points) and self.easing == "SMOOTH":
+        self.easing = "LINEAR"
+
+
 class FRAnimBlock(bpy.types.PropertyGroup):
     name: StringProperty(name="Label", description="Shown in the list and as a marker on the timeline. Empty: a "
                                                    "name made from the step")
@@ -1519,7 +1558,7 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                              description="The position the joint starts at, in mm (0 = CAD position)")
     to_dist: FloatProperty(name="To", unit="LENGTH", default=0.5,
                            description="The position the joint moves to, in mm (0 = CAD position)")
-    camera_mode: EnumProperty(name="Camera", default="MOVE", items=[
+    camera_mode: EnumProperty(name="Camera", default="MOVE", update=_camera_mode_changed, items=[
         ("CUT", "Cut to", "Switches to a saved camera at once"),
         ("MOVE", "Move to", "Flies smoothly to a saved camera"),
         ("ORBIT", "Orbit", "Turns around the model"),
@@ -1569,6 +1608,13 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                     "at the path's first point (it glides there during Blend in)")
     path_points: CollectionProperty(type=FRCamPathPoint)
     path_obj: PointerProperty(type=bpy.types.Object)
+    # task 0528: the path step's speed as two ticks – they read and set ``easing`` (nothing stored)
+    path_slow_start: BoolProperty(
+        name="Slow start", get=_slow_start_get, set=_slow_start_set,
+        description="The camera speeds up gently at the start of the path (over Ramp). Off: it starts at full speed")
+    path_slow_stop: BoolProperty(
+        name="Slow stop", get=_slow_stop_get, set=_slow_stop_set,
+        description="The camera slows down gently at the end of the path (over Ramp). Off: it stops at full speed")
     orbit_angle: FloatProperty(name="Angle", subtype="ANGLE", default=math.radians(90),
                                description="How far the camera turns around the model, in degrees (360 = once "
                                            "round; negative: the other way)")

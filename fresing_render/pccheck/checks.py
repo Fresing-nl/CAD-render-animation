@@ -6144,6 +6144,48 @@ def camera_path(ctx):
     return note
 
 
+@line("camera.curve", "The camera path as a curve you drag", "0.2.378",
+      what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
+           "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
+           "Orbit step is made a curve (Make it a curve) and flies the fitted path")
+def camera_curve(ctx):
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import animation, camera_path, tour
+    from ..core import camera_path as P
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.CURVE_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    tour.camera_curve(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_camera_curve(scene)
+    fly = next(b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH")
+    p = Vector(fly.path_points[1].co)
+    t0 = time.time()
+    camera_path.move_point(scene, fly, 1, tuple(p + Vector((0.0, 0.0, 0.3))))
+    ctx.metric("follow", (time.time() - t0) * 1000, "ms")
+    orbit = a.blocks.add()
+    orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
+    fly.enabled = False
+    a.blocks_index = len(a.blocks) - 1
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    before = camera_path.keyed_places(scene, a, orbit)
+    n, worst, _look = camera_path.make_curve(scene, a, orbit)
+    after = camera_path.keyed_places(scene, a, orbit)
+    pts = [tuple(q.co) for q in orbit.path_points]
+    on = float(P.deviation(pts, after).max())
+    _check(orbit.camera_mode == "PATH" and 2 <= n <= P.FIT_MOST, f"Make it a curve gave {n} points")
+    _check(float(np.linalg.norm(after[-1] - before[-1])) < 0.01, "the curve does not end where the orbit ended")
+    _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
+    return f"{note}; Make it a curve: {n} points within {worst * 1000:.0f} mm of the orbit"
+
+
 @line("video.finishing", "Logo and watermark on a picture (brand kit)", "0.2.23",
       what="A queue picture gets the brand-kit logo in a corner and a watermark across it")
 def video_finishing(ctx):

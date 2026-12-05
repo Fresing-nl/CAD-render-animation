@@ -6208,10 +6208,24 @@ Add a **Camera** step and pick one of the three buttons on its second row:
   of that list. Or fly the view to a spot and click **Add this view**, then the next spot, and so on (the minus
   removes the last point, the bin all of them). The path shows as a thin line in the view – never in pictures or
   videos. **From where it is** (on) starts the path where the camera is, so it never jumps. **Look**:
-  **Ahead** (like a drone), **At the model** or **At a part**. **Motion** and **Ramp (s)** set the gentle start
-  and stop; in between the speed stays even.
+  **Ahead** (like a drone), **At the model** or **At a part**. A new path is flown at an even speed; tick
+  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**.
 - **Watch part**: the camera stays where it is and turns, so the part you pick stays in the middle of the
   picture – a hook, the tool, the carriage.
+
+<a id="camera-curve"></a>
+**Edit the path as a curve.** Pick the Fly a path step and click **Edit in the view**: the path's points show as
+white dots on its line in the 3D view.
+
+1. Drag a dot: the point moves with the mouse (square to the view). The line follows – and when the animation is
+   built, the camera too, at once: look through the camera or play to see it. No new Build is needed.
+2. Click on the line to add a point there (drag it right away); **X** over a dot removes it.
+3. **Enter** (or a right-click) when done – one step for Undo. **Esc** puts the path back as it was.
+
+**Make it a curve** (under a built **Move to**, **Orbit** or **Ride along** step): the step becomes a Fly a path
+step whose path runs through a few points fitted to where its camera went, so you can drag it. It looks at the
+model (a Ride along: ahead, or still at its part); change it under **Look**. Build the animation first – the curve
+is fitted to the built camera. A step you leave as it is keeps its own camera motion.
 
 **Blend in (s)**: how long the camera takes to glide from where it was into the step's view (0: it jumps). After
 the step the camera stays where the step left it; the next camera step starts from there. With background blur on,

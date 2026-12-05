@@ -28,6 +28,7 @@ def _classes():
     from .blender import ops_paths_sea              # task 0081: … > Into the sea, things on the cable
     from .blender import ops_drawn                  # task 0240: Draw hose / cable route / drag chain by clicking
     from .blender import ops_route                  # task 0298: Shape the route of a hose (via points)
+    from .blender import ops_camera_path            # task 0528: a Fly a path step's curve, edited in the view
     from .blender import ops_product_video       # task 0101: 6 Animation > Make a product video
     from .blender import ops_spool, ui_spool        # task 0080: 4 Motion > Drums and carousels (after Cables and paths)
     from .blender import ops_tracks, ui_tracks      # task 0079: 4 Motion > Tracks and belts (after Drums and carousels)
@@ -104,7 +105,8 @@ def _classes():
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES)
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_camera_path.CLASSES)
 
 
 def _all_classes():

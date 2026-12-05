@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.378")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -638,6 +638,7 @@ def build_crane(b: Build):
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
+    camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     from . import build, states
     root = build.model_roots(sc)[0]
@@ -879,6 +880,91 @@ def _check_ride_whole(scene):
     _check(ride_mm < 0.01, f"the riding camera is {ride_mm:.3f} mm off the boom")
     return f"camera {ride.start:.1f}–{ride.start + ride.duration:.1f} s with the lift, keyed to frame {last:.0f}, " \
            f"{ride_mm:.4f} mm off the boom"
+
+
+CURVE_ANIM = "The camera flies a curve"
+CURVE_LIFT = 0.25                         # the middle point "dragged" up by this share of the model's size
+
+
+def camera_curve(scene, a):
+    """Task 0528: the boom goes up while the camera flies a path through three points round the crane, looking at it,
+    at an even speed; the middle point was then dragged up (as Edit in the view does: ``camera_path.move_point``).
+    Also used by the PC check line camera.curve and the real-app test ui_test_camera_curve.py. Returns the step."""
+    from mathutils import Vector
+
+    from . import camera_path
+    _joint_step(a, "Boom", 0.0, PATH_END, math.radians(30), label="The boom goes up")
+    fly = a.blocks.add()
+    fly.kind, fly.start, fly.duration = "CAMERA", 0.0, PATH_END
+    fly.camera_mode = "PATH"                       # (a new path step: even speed)
+    fly.path_from_here, fly.cam_blend, fly.path_look = False, 0.0, "MODEL"
+    fly.name = "The camera flies a curve round the crane"
+    s = scene.fresing
+    mn, mx = Vector(s.bounds_min), Vector(s.bounds_max)
+    c, size = (mn + mx) / 2, max((mx - mn).length, 0.5)
+    for d in ((1.0, -1.2, 0.5), (-0.2, -1.5, 0.6), (-1.3, -0.4, 0.7)):
+        fly.path_points.add().co = c + Vector(d) * size
+    camera_path.show_path(scene, fly)
+    up = Vector(fly.path_points[1].co) + Vector((0.0, 0.0, CURVE_LIFT * size))
+    camera_path.move_point(scene, fly, 1, tuple(up))
+    a.blocks_index = len(a.blocks) - 1
+    return fly
+
+
+def _to_line(track, p) -> float:
+    """How close the polyline ``track`` (N x 3) comes to point ``p`` (m)."""
+    import numpy as np
+    q = np.asarray(track, dtype=float)
+    a, b = q[:-1], q[1:]
+    ab = b - a
+    t = np.clip(np.einsum("ij,ij->i", np.asarray(p) - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-12), 0, 1)
+    return float(np.linalg.norm(a + ab * t[:, None] - np.asarray(p), axis=1).min())
+
+
+def _check_camera_curve(scene):
+    """The camera flies through the dragged point, the line in the view goes through it, the speed is even, and a
+    second drag moves the built camera at once (no Build)."""
+    from mathutils import Vector
+
+    from . import animation, camera_path
+    from ..core import camera_path as P
+    a = scene.fresing.animations.get(CURVE_ANIM) or animation.active(scene)
+    fly = next(b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH")
+    _check(scene.fresing.anim_baked == a.name, f"'{a.name}' is not built")
+    _check(not fly.path_slow_start and not fly.path_slow_stop, "the path step has Slow start / Slow stop ticked")
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    f_end = animation.frame_of(a, PATH_END)
+
+    def track():
+        out = []
+        for f in range(1, f_end + 1):
+            scene.frame_set(f)
+            out.append(tuple(cam.matrix_world.translation))
+        return out
+
+    mid = Vector(fly.path_points[1].co)
+    pos = track()
+    miss = _to_line(pos, tuple(mid))
+    line = [Vector(tuple(p.co)[:3]) for p in fly.path_obj.data.splines[0].points] if fly.path_obj else []
+    on_line = min(((p - mid).length for p in line), default=1e9)
+    path = P.Path([tuple(p.co) for p in fly.path_points])
+    along = [path.locate(p) for p in pos]
+    steps = [along[i + 1] - along[i] for i in range(len(along) - 1)]
+    even = (max(steps) / max(min(steps), 1e-9) - 1.0) * 100
+    _check(miss < 0.02, f"the camera passes {miss * 1000:.0f} mm from the dragged point")
+    _check(on_line < 1e-4, f"the line in the view passes {on_line * 1000:.1f} mm from the dragged point")
+    _check(even < 2.0, f"the speed along the path changes by {even:.1f} %")
+    snap = camera_path.snapshot(fly)                 # a second drag, as Edit in the view makes it: no Build
+    again = mid + Vector((0.0, 0.0, -0.5)) * (mid - Vector(fly.path_points[0].co)).length * 0.2
+    camera_path.move_point(scene, fly, 1, tuple(again))
+    built = scene.fresing.anim_baked == a.name and not scene.get(animation.STALE)
+    miss2 = _to_line(track(), tuple(again))
+    camera_path.restore(scene, fly, snap)
+    _check(built, "dragging a point took the Build off")
+    _check(miss2 < 0.02, f"after a drag the camera passes {miss2 * 1000:.0f} mm from the point (it did not follow)")
+    return (f"through the dragged point within {miss * 1000:.1f} mm, line {on_line * 1000:.2f} mm, speed even within "
+            f"{even:.2f} %; a second drag followed within {miss2 * 1000:.1f} mm without a Build")
 
 
 def _check_camera(scene):
@@ -6174,6 +6260,14 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip")
+stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
+     "The boom goes up while the camera flies round the crane at an even speed, looking at it. The thin line in the "
+     "view is the path: its middle point was dragged up, and the camera flies through it. Try it: in 6 Animation "
+     "pick the step 'The camera flies a curve round the crane' and click Edit in the view – white dots show the "
+     "path's points. Drag one: the line and the camera follow at once (look through the camera, or play). Click on "
+     "the line to add a point, X over a dot to remove it, Enter when done, Esc to put it back.",
+     where="6 Animation (Camera step: Fly a path > Edit in the view)", since="0.2.378", animation=CURVE_ANIM,
+     play=True, check=_check_camera_curve, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "

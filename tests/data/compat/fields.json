@@ -384,6 +384,18 @@
    "of": "FRCamPathPoint",
    "type": "COLLECTION"
   },
+  "FRAnimBlock.path_slow_start": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRAnimBlock.path_slow_stop": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.pose": {
    "default": "",
    "file": "blender/props.py",

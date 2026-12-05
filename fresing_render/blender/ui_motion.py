@@ -892,9 +892,12 @@ def _draw_camera_step(context, box, b) -> None:
         row.operator("fresing.path_add_view", text="Add this view", icon="ADD")
         row.operator("fresing.path_remove_point", text="", icon="REMOVE")
         row.operator("fresing.path_clear", text="", icon="TRASH")
+        box.operator("fresing.path_edit", text="Edit in the view", icon="CURVE_BEZCURVE")   # task 0528
         col = split_props(box)
         col.prop(b, "path_from_here", text="From where it is")
         col.prop(b, "path_look", text="Look")
+    if mode in ("MOVE", "ORBIT", "RIDE"):                   # task 0528: a built step's camera as a curve to edit
+        box.operator("fresing.path_make_curve", text="Make it a curve", icon="CURVE_BEZCURVE")
     if mode == "AIM" or (mode == "RIDE" and b.ride_look == "PART") or (mode == "PATH" and b.path_look == "PART"):
         box.label(text="Keep in the middle:")
         _pick_row(box, context, b.aim_name, "Pick the part to keep in the middle", "fresing.aim_target")
@@ -1317,9 +1320,16 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 rule.prop(b, "length_rule", text="Lasts")
                 time.prop(b, "duration", text="")
                 new_cam = b.kind == "CAMERA" and b.camera_mode in ("RIDE", "PATH", "AIM")
-                if not (new_cam and b.camera_mode != "PATH"):      # a ride or a turn follows its part
+                if new_cam and b.camera_mode == "PATH":            # task 0528: even speed, two ticks for the ramps
+                    row = col.row(align=True)
+                    row.prop(b, "path_slow_start", toggle=True)
+                    row.prop(b, "path_slow_stop", toggle=True)
+                    sub = col.row()
+                    sub.active = b.easing != "LINEAR"               # (always drawn: the rows under it stay still)
+                    sub.prop(b, "ramp", text="Ramp (s)")
+                elif not new_cam:                                  # a ride or a turn follows its part
                     col.prop(b, "easing", text="Motion")
-                if (b.kind == "MOTOR" or (new_cam and b.camera_mode == "PATH")) and b.easing != "LINEAR":
+                if b.kind == "MOTOR" and b.easing != "LINEAR":
                     col.prop(b, "ramp", text="Ramp (s)")
                 if new_cam:
                     col.prop(b, "cam_blend", text="Blend in (s)")
