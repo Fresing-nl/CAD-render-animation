@@ -514,7 +514,8 @@ fn(id="joints.move", title="Move a joint: its slider, CAD (0) / Min / Max – al
    pccheck=("workspace.round3",), since="0.2.242")
 fn(id="poses.pose", title="Poses", family="motion", panel="FRESING_PT_poses", button="fresing.pose_save",
    guide="poses", tour=("update",), pccheck=("states.poses",), since="0.2.12")
-fn(id="poses.explode", title="Exploded view from a pose: Make an exploded view from this pose", family="motion",
+fn(id="poses.explode", short="View from a pose",
+   title="Exploded view from a pose: Make an exploded view from this pose", family="motion",
    panel="FRESING_PT_poses", button="fresing.xv_from_pose", guide="exploded-views", tour=("explode",),
    pccheck=("states.poses",), since="0.2.18", changed="0.2.374",   # task 0480c (O1): the Poses box opens the window
    workspaces=("offshore", "product", "education"),
