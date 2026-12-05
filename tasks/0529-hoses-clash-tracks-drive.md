@@ -87,6 +87,15 @@ brief says "Not: `flex*.py`" – only the clash rows changed, not the hose shape
 - Locally: test_tracks_drive 5, test_tracks + independent 61, flex_avoid + independent 57 (1 xfail), test_tour_clash 63,
   the tour's new stops, real-app trackdrive 23/23, PC-check lines both OK.
 
+**Runs:** 3 full runs – the first cancelled by my own push (a tour stop's title was too long for the side panel),
+the second red (tour versions not recorded after that title change; PC-check lines dated with the claimed version
+instead of today's), the third green (131 min while GitHub was busy). No subagents.
+
+**Owner's check** (on your PC, after the update): 1. Help > Make test tour project, open it. 2. Test tour > "A belt
+that follows a motor" > Go: the belt runs round with the motor, pulley A turns with it. 3. Test tour > "A hose in the
+clash check" > Go: the clash list shows HOSE × BLOCK. 4. In 6 Animation > Clash check, untick Check hoses and press
+Check for clashes: the row is gone.
+
 **Open points / follow-up tasks:**
 - Every hose is now checked: the private vessel kit's demo may list new hose rows – the lead may ask the owner to run
   the private workflow by hand.
