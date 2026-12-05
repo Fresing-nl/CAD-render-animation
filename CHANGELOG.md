@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.365 – 5 Dec 2026 – Drums: the level wind stands still, a groove switch keeps the rope's place (task 0501)
+
+- **A Lebus drum's level wind stands exactly still while the rope runs square along the drum.** It crept up to
+  0.2 mm before.
+- **Switching a drum's Grooves no longer moves where the rope leaves.** The wound length is read again for the new
+  grooves (a length you typed yourself stays).
+- **A Lebus groove nearly as narrow as the cable gets a warning line** under Groove pitch (below 1.01 × the diameter):
+  the wraps lean in the crossovers and come a little closer than the cable. Nothing is refused.
+
 ## 0.2.364 – 4 Dec 2026 – Big models: Build, Stop, the lead slider and a Structure row faster (task 0498)
 
 - **Build animation** remembers which parts it keyed. **Stop animation** and **Build again** now put back only
