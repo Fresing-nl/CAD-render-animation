@@ -1690,6 +1690,29 @@ def rules_switch(ctx):
     return f"{preview['moved']} parts moved and back"
 
 
+@line("looks.own_material", "Your own Blender material stays on its part", "0.2.378",
+      what="A material made in Blender stays through Sort parts, a group's new look and Let Sort parts set it gives it up")
+def looks_own_material(ctx):
+    import bpy
+
+    from ..blender import build, logic, materials
+    scene = ctx.fresh(MACHINE)
+    parts = [o for o in build.iter_parts(scene) if o.type == "MESH"]
+    _check(len(parts) >= 2, "the test machine has too few parts")
+    mine = bpy.data.materials.new("PC check own")
+    materials.assign(parts[0], mine, force=True)
+    res = logic.apply_rules(scene)
+    _check(res["kept_own"] == 1, f"Sort parts counted {res['kept_own']} own materials, not 1")
+    _check(parts[0].material_slots[0].material is mine, "Sort parts replaced the own material")
+    _check(materials.own_material_of(parts[1]) is None, "an app material counted as an own one")
+    bpy.ops.object.select_all(action="DESELECT")
+    parts[0].select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    _check(bpy.ops.fresing.let_group_set() == {"FINISHED"}, "Let Sort parts set it did not run")
+    _check(parts[0].material_slots[0].material is not mine, "the own material stayed after Let Sort parts set it")
+    return "1 own material kept through Sort parts, then given up"
+
+
 @line("panel.workspaces", "Workspaces: families hidden and shown, an own workspace, the Client view's lock", "0.2.152",
       what="A workspace hides panels and keeps the work; an own workspace is one file in a folder with a space and "
            "an accent; the Client view locks every part and Full access unlocks them exactly")

@@ -435,6 +435,9 @@ fn(id="structure.visibility", title="Visibility sets", family="import", panel="F
 fn(id="looks.materials", short="Materials", title="Material groups and their materials", family="looks", panel="FRESING_PT_looks",
    button="fresing.materials", guide="looks", tour=("materials",), pccheck=("looks.materials", "looks.plain_steel"),
    lesson="mill:6", since="0.2.8", changed="0.2.357", manual_estimate=("part", 5, "pick the part and give it its material"))
+fn(id="looks.own_material", short="Own material", title="Your own Blender material stays on its part", family="looks",
+   panel="FRESING_PT_looks", button="fresing.let_group_set", guide="own-material", tour=("own_material",),
+   pccheck=("looks.own_material",), since="0.2.378")
 fn(id="looks.marine", title="Marine looks: growth, streaks, concrete", family="looks", panel="FRESING_PT_looks",
    button="fresing.materials", guide="looks", tour=("marine",), pccheck=("looks.marine",), since="0.2.94",
    changed="0.2.237")
