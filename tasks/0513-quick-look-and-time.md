@@ -27,7 +27,7 @@ A Draft is the cheapest video: a 5 s film took 4.5 h on the 4-core test machine,
 - [x] Quick look of the crane demo in seconds on the web machine; From – to renders only the piece; every Make says its time first; 4:5 in the lists
 - [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
