@@ -1,6 +1,6 @@
 # 0529 – Hoses in the clash check, and a track that follows a joint
 
-**Who:** worker · **Status:** open – can start (`clash.py`, `tracks.py` free) · **Branch:** `task/0529-hoses-clash-tracks-drive`
+**Who:** worker · **Status:** running (4 Dec) · **Branch:** `claude/brave-pascal-ewqum9`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/clash.py`, `blender/ops_clash.py`, `blender/ui_clash.py`, the clash helpers (0474), `blender/tracks.py`, `blender/ops_tracks.py`, `blender/ui_tracks.py`, `blender/paths.py` only if the track's speed joint lives there; `props.py` additions; tests.
 **Not:** the hose shapes themselves (`flex*.py`).

@@ -257,3 +257,27 @@ def test_every_list_index_has_a_plain_name_and_description():
                 if not p.name or "_index" in p.name or p.name == p.identifier or not p.description:
                     bad.append(f"{cls.__name__}.{p.identifier}")
     assert not bad, bad
+
+
+# ---------------------------------------------------------------------------
+# task 0480a: About 20 s
+# ---------------------------------------------------------------------------
+
+def test_twenty_seconds_is_offered_and_keeps_the_old_numbers(sc):
+    assert pv.LENGTHS == (20, 30, 60, 90)
+    prop = sc.fresing.bl_rna.properties["pv_seconds"]
+    assert {i.identifier: i.value for i in prop.enum_items} == {"30": 0, "60": 1, "90": 2, "20": 3}
+    assert prop.enum_items[0].identifier == "20"             # listed first; 30 / 60 / 90 keep their stored numbers
+
+
+def test_the_plan_at_twenty_seconds_fits_the_cards(sc):
+    add_joint(sc)
+    sc.fresing.pv_seconds = "20"
+    p = pv.plan(sc)
+    assert p["seconds"] == 20 or abs(p["seconds"] - 20) < 1e-6
+    ends = max(st["start"] + st["duration"] for st in p["steps"])
+    assert ends <= 20.0 - 6.0 + 1e-6                          # the body leaves room for both cards
+    assert p["steps"][0]["kind"] == "CAMERA" and all(st["duration"] > 0.3 for st in p["steps"])
+    print("20 s plan:", [(st["kind"], round(st["duration"], 2)) for st in p["steps"]], "left out:", p["left_out"])
+    sc.fresing.pv_seconds = "90"
+    assert sc.fresing.pv_seconds == "90"

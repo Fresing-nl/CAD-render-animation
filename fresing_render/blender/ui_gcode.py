@@ -673,6 +673,18 @@ def draw_air(layout, context, scene, cnc) -> None:
     body.prop(cnc, "air_show", text="Show air")
 
 
+def tools_without_part(scene, info) -> list:
+    """The numbers of the program's tools that are in the tool list but have no part of the model and no STEP model
+    (task 0480a: the step asks for the part itself)."""
+    from . import tools
+    out = []
+    for n in info.get("tools", []):
+        row = tools.row_of(scene, n)
+        if row is not None and row.obj is None and row.step_mesh is None:
+            out.append(n)
+    return out
+
+
 def draw_step(context, box, scene, anim, b) -> None:
     """The settings of a Run G-code program step (6 Animation)."""
     s = scene.fresing
@@ -706,6 +718,10 @@ def draw_step(context, box, scene, anim, b) -> None:
             op = row.operator("fresing.cnc_tool_add_missing", text=f"Add T{n} as", icon="ADD")
             op.number, op.kind = n, cnc.add_kind
             row.prop(cnc, "add_kind", text="")
+    for n in tools_without_part(scene, info)[:3]:                                       # task 0480a: in the list, but no part of the model
+        wrap(box, context, f"T{n} has no part in the model", icon="INFO", inset=12)
+        box.operator("fresing.cnc_tool_part_click", text=f"Which part is T{n}? Click it",
+                     icon="EYEDROPPER").number = n
     probs = info.get("problems", [])
     if probs:
         wrap(box, context, f"Not shown: {probs[0]}", icon="ERROR", inset=12)

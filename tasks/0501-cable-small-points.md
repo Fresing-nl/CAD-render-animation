@@ -78,14 +78,38 @@ warning), `blender/ui_spool.py` if a line moves, `blender/paths.py` (`_lay_down`
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker (Claude Code on the web, Sonnet), 4 Dec 2026
 
 **What changed:**
+1. Level wind: `blender/spool.thin(…, fixed=)` keeps the keys where the path changes kind (`_edge_keys`); also a small
+   fix in `core/spool.breaks` (said here as the brief asks): the kind-change test compared W0 − (W0 − edge) exactly with
+   the edge, so an edge that came out a hair past its piece was thinned away – now with a 1e-9 relative tolerance.
+2. Groove switch: `_setup` re-reads `sp.wound` from the CAD leave point when nothing was typed (`wound_user` false).
+   A typed length stays.
+3. `spool.pitch_warning` (Lebus, 0 < pitch < 1.01 d): a plain line under the pitch field (`ui_spool.py`), the pitch
+   tooltip and the guide. Nothing refused. Spiral grooves: none (their wraps do not lean).
+4. **Not done** – see open points.
+Test change: `tests/test_spool_standins.py` fixture sets the wound amount (it had relied on the stale 50.02 m after the
+switch to Lebus; the one red check of the first full run).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test drum `test_spool.step`, Lebus):
+- Level wind inside the parallel runs: creep 0.19 mm → 0 (< 1e-9 m); key count unchanged (1,148); worst error of the
+  table anywhere 0.385 mm (limit 0.5).
+- Groove switch: leaving point read-back 32.6 mm → 0.00003 mm; wound 50.02 m → 47.76 m; back to Spiral 50.02 m.
+- Pitch: 1.0 d and 1.005 d warn, 1.01 d / 1.06 d / 0 do not.
+- New `tests/test_spool_0501.py` (6 tests); 196 spool + guide tests green locally; full run green (47393272046, 64 min).
 
-**Runs:**
+**Runs:** 3 full runs (+ one docs run on main for the release 0.2.365). The first (f15acc64) red on the standing test above (my change made its assumed wound amount
+wrong); the second green. The catch-up after the claim ran full (main brought shared files), green; `main` moved once more by a task-list-only commit (merged, docs run). Waited ~4 h for the version claim (0487, 0402, 0499, 0498, 0360, 0480a went first). No push was refused. Branch to delete on github.com: `task/0501-cable-small-points`.
 
 **Open points / follow-up tasks:**
+- **Point 4 (`_lay_down`) left as it is.** The learning set's Build is 19 solves, 0.82–0.90 s; the search takes 12 of
+  them (probes at 0, 9.71 m infeasible, then 11 more down to 6.598 m). Where it stops is a switch of the hang from
+  wheel 0 to wheel 1 at about 6.61–6.64 m of slide – a discrete change; no number of the solve (excess, tdp, T) predicts
+  it. Tried: a start from the slide stored by an earlier Build (saved nothing, the answer drifted 10 mm because the stored
+  slide steers the solve) and a coarser stop (saves 1 solve). Both reverted. Only a geometric rule for when the hang
+  changes wheels would help; or accept a coarser slide (8 halvings: 2 solves less, ≤ 4 cm less slide).
 
-**Owner's check:**
+**Owner's check:** open the test drum (4 Motion > Drums and carousels), switch **Grooves** to **Lebus**: the rope's
+leaving point stays where it was (the rope end does not jump). Set **Groove pitch** to 1.0 × the cable's diameter
+(20 mm for the 20 mm cable): a red-marked warning line appears under it; at the usual 1.06 × it is gone.

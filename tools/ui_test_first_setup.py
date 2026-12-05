@@ -126,7 +126,7 @@ def crop_page(path, name):
 
 def blue_button(path):
     """(x, y) in window pixels of the lowest blue (pressed-in) button on the set-up's page: Next, or Close on the last
-    step. Read from the screenshot (Blender's pressed buttons are its accent blue)."""
+    step. Read from the screenshot (Blender's pressed buttons are in its accent colour)."""
     win = wins()[0]
     _a, reg = page(win)
     h = screen_h(path)
@@ -135,6 +135,8 @@ def blue_button(path):
     subprocess.run(["convert", path, "-crop", f"{reg.width}x{reg.height}+{left}+{top}", "+repage", "-scale", "50%",
                     "-depth", "8", "txt:" + txt], check=False)
     best = None
+    # task 0477a: Blender's pressed buttons are in the theme's accent – the app colour, not always Blender's blue
+    acc = [v * 255 for v in bpy.context.preferences.themes[0].user_interface.wcol_tool.inner_sel[:3]]
     with open(txt, encoding="utf-8", errors="replace") as fh:
         for line in fh:
             if line.startswith("#"):
@@ -146,7 +148,7 @@ def blue_button(path):
                 r, g, b = (float(v) for v in rgb[:3])
             except (ValueError, IndexError):
                 continue
-            if b > 150 and b - r > 70 and g > 80 and b - g > 40:          # the accent blue
+            if max(abs(r - acc[0]), abs(g - acc[1]), abs(b - acc[2])) <= 30:    # the accent
                 if best is None or y > best[1]:
                     best = (x, y, [x])
                 elif y == best[1]:

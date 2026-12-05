@@ -153,6 +153,124 @@ def draw_about(layout, context) -> None:
     about.draw_about(layout, width=chars(context))
 
 
+# ---------------------------------------------------------------------------
+# Colours (task 0477a): the app colour and the highlight colour
+# ---------------------------------------------------------------------------
+
+_SWATCH: dict = {"pcoll": None, "ids": {}}
+MEANING_LINE = ("Clash red, warnings, the picking magenta and the joint's yellow arrow keep their colours: they mean "
+                "something.")
+
+
+def swatch(hex_: str) -> int:
+    """A small square icon of one colour (``bpy.utils.previews``), made once per colour; 0 where there is none."""
+    if bpy.app.background:
+        return 0
+    from ..core import colours as C
+    key = C.hexc(hex_)
+    got = _SWATCH["ids"].get(key)
+    if got:
+        return got
+    try:
+        import bpy.utils.previews as previews
+        if _SWATCH["pcoll"] is None:
+            _SWATCH["pcoll"] = previews.new()
+        r, g, b = C.floats(key)
+        n = 16
+        prev = _SWATCH["pcoll"].new(key)
+        prev.icon_size = (n, n)
+        edge = (0.08, 0.08, 0.08, 1.0)
+        px = []
+        for y in range(n):
+            for x in range(n):
+                px += edge if x in (0, n - 1) or y in (0, n - 1) else (r, g, b, 1.0)
+        prev.icon_pixels_float = px
+        _SWATCH["ids"][key] = prev.icon_id
+        return prev.icon_id
+    except Exception:  # noqa: BLE001 - a button without its swatch
+        return 0
+
+
+def free_swatches() -> None:
+    if _SWATCH["pcoll"] is not None:
+        import bpy.utils.previews as previews
+        try:
+            previews.remove(_SWATCH["pcoll"])
+        except Exception:  # noqa: BLE001
+            pass
+    _SWATCH.update(pcoll=None, ids={})
+
+
+def _presets(layout, which: str, now_hex: str, active: bool = True) -> None:
+    from ..core import colours as C
+    flow = layout.grid_flow(row_major=True, columns=4, even_columns=True, align=True)
+    for key, title, h, _tip in C.PRESETS:
+        sid = swatch(h)
+        on = active and C.same(now_hex, h)
+        kw = {"icon_value": sid} if sid else {"icon": "COLOR"}
+        op = flow.operator("fresing.colour_preset", text=title, depress=on, **kw)
+        op.which, op.key = which, key
+
+
+def _lines(layout, context, hex_: str) -> None:
+    from ..core import colours as C
+    for w in C.warnings(hex_):
+        ui.wrap(layout, context, w, icon="ERROR", alert=True)
+    for n in C.notes(hex_):
+        ui.hint(layout, context, n)
+
+
+def draw_colours(layout, context) -> None:
+    """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
+    highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
+    from ..core import colours as C
+    from . import app_colour
+    p = _prefs()
+    if p is None:
+        return _no_prefs(layout)
+    a = app_colour.app(p)
+    s = C.shades(a)
+    col = layout.column()
+    col.label(text="App colour", icon="COLOR")
+    ui.hint(col, context, "Menus, the main button of each section, ticked boxes, the picked list row, the section tabs "
+                          "and Make's icons")
+    _presets(col, "app", a)
+    row = col.row(align=True)
+    row.label(text="Own colour")
+    row.prop(p, "app_colour", text="")
+    line = col.row(align=True)
+    line.active = False
+    line.label(text=f"In use: {C.title_of(a)}")
+    line.label(text=f"buttons {s.fill}", icon_value=swatch(s.fill) or 0)
+    line.label(text=f"lines {s.line}", icon_value=swatch(s.line) or 0)
+    _lines(col, context, a)
+    ui.gap(layout, line=True)
+
+    col = layout.column()
+    col.label(text="Highlight colour", icon="LIGHT")
+    ui.hint(col, context, "A joint's parts in the view and the lesson highlight")
+    col.prop(p, "highlight_same")
+    if not p.highlight_same:
+        h = app_colour.highlight_hex(p)
+        _presets(col, "highlight", h)
+        row = col.row(align=True)
+        row.label(text="Own colour")
+        row.prop(p, "lesson_colour", text="")
+        line = col.row()
+        line.active = False
+        line.label(text=f"In use: {C.title_of(h)}", icon_value=swatch(h) or 0)
+        _lines(col, context, h)
+    ui.gap(layout, line=True)
+
+    col = layout.column()
+    row = col.row()
+    row.enabled = not app_colour.is_back(p)
+    row.operator("fresing.colours_back", text=app_colour.back_title(), icon="LOOP_BACK")
+    ui.hint(col, context, MEANING_LINE)
+    ui.hint(col, context, "Your colours are kept for you, never in a project: renders, videos and the web 3D page "
+                          "use the brand kit's colours")
+
+
 TABS = (
     ("general", "General", "PREFERENCES", draw_general),
     ("locations", "Locations", "FILE_FOLDER", draw_locations),       # task 0272
@@ -160,6 +278,7 @@ TABS = (
     ("materials", "Materials", "MATERIAL", draw_materials),          # task 0273
     ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
     ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
+    ("colours", "Colours", "COLOR", draw_colours),                    # task 0477a
     ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
     ("lessons", "Lessons", "LIGHT", draw_lessons),
     ("backups", "Backups", "FILE_BACKUP", draw_backups),

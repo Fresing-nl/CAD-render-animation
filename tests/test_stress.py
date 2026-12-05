@@ -177,7 +177,7 @@ def test_the_stress_lines_are_registered_complete_and_only_in_stress():
     assert len(ids) >= 15 and ids[0] == "stress.model" and ids[-1] == "stress.update"    # the update changes the model
     for need in ("stress.import_draft", "stress.import_normal", "stress.lists", "stress.select", "stress.hover", "stress.panel",
                  "stress.solid",
-                 "stress.orbit", "stress.live", "stress.build", "stress.sea", "stress.drag", "stress.drag_hidden", "stress.joint_show", "stress.clash", "stress.save", "stress.backup",
+                 "stress.orbit", "stress.live", "stress.build", "stress.build_again", "stress.sea", "stress.drag", "stress.drag_hidden", "stress.joint_show", "stress.clash", "stress.save", "stress.backup",
                  "stress.undo", "stress.render", "stress.web3d"):
         assert need in ids, need
     for ln in lines:

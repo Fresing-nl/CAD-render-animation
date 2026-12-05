@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.361",
-   "fp": "57259a43c1ae7e18"
+   "changed": "0.2.368",
+   "fp": "dae7b4e23f7a98f2"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -98,7 +98,7 @@
   },
   "gantry": {
    "added": "0.2.47",
-   "changed": "0.2.361",
+   "changed": "0.2.368",
    "fp": "1dda5aa018f21c3d"
   },
   "hoses": {

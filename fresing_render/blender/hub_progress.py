@@ -40,6 +40,14 @@ BTN_MAIN = (0.18, 0.46, 0.84, 1.0)
 RED = (0.95, 0.45, 0.40, 1.0)
 
 
+def main_colours() -> tuple:
+    """(main button and bar, the main button's hover): the app colour's ``fill`` shade and a lighter one (task 0477a);
+    BTN_MAIN / BAR when the colour cannot be read."""
+    from . import place_popups
+    main, hover = place_popups.main_colours()
+    return main, hover
+
+
 # ---------------------------------------------------------------------------
 # state
 # ---------------------------------------------------------------------------
@@ -253,17 +261,18 @@ def _draw() -> None:
             bx, bw, bh = x + g["pad"], w - 2 * g["pad"], 12 * s
             _rect(flat, batch_for_shader, bx, cur - 4 * s, bw, bh, BAR_BG)
             if c["bar"] > 0:
-                _rect(flat, batch_for_shader, bx, cur - 4 * s, bw * c["bar"], bh, BAR)
+                _rect(flat, batch_for_shader, bx, cur - 4 * s, bw * c["bar"], bh, main_colours()[0])
             cur -= 30 * s
         for text, col in c["foot"]:
             blf.color(font, *col)
             blf.position(font, x + g["pad"], cur, 0)
             blf.draw(font, text)
             cur -= g["lh"]
+        main, main_hover = main_colours()
         for b in g["buttons"]:
-            col = BTN_MAIN if b["main"] else BTN
+            col = main if b["main"] else BTN
             if STATE["hover"] == b["key"]:
-                col = BTN_HOVER if not b["main"] else (0.26, 0.54, 0.92, 1.0)
+                col = BTN_HOVER if not b["main"] else main_hover
             _rect(flat, batch_for_shader, b["x"] - ox, b["y"] - oy, b["w"], b["h"], col)
             tw, th = blf.dimensions(font, b["label"])
             blf.color(font, *TEXT)

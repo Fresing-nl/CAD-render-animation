@@ -605,7 +605,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.361")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.368")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -3728,7 +3728,7 @@ def _gantry(b: Build, tools_too: bool = False):
     return tool
 
 
-@tour_set("gantry", "CNC gantry", "test_gantry.step", added="0.2.47", changed="0.2.361")
+@tour_set("gantry", "CNC gantry", "test_gantry.step", added="0.2.47", changed="0.2.368")
 def build_gantry(b: Build):
     from . import gcode, tools
     sc = b.scene
@@ -6532,7 +6532,7 @@ stop("setup", MACH, "gantry", "Set-up window: step by step",
      "the last step, always closes the window; the steps not done yet show as \"Still to set up\" in the side panel, "
      "each a button that opens the window at that step.",
      where="Set-up window… under the section tabs; 4 Motion > CNC machine; 4 Motion > Mechanisms", since="0.2.152",
-     changed="0.2.361",
+     changed="0.2.368",
      animation="G-code", check=_check_setup, setup=_setup_first_step, auto=lambda ctx, scene, st: "")
 
 stop("still", OUT, HUB_SET, "Still picture",
@@ -6999,7 +6999,7 @@ stop("whole_model", OUT, HUB_SET, "Show the whole model",
      "the 3D view's header (Show the whole model): the view looks at the whole crane again, filling the view – the "
      "floor and props around it are left out. Zoom with the mouse wheel over the tip of the boom: the view zooms "
      "towards where the mouse points (Zoom to Mouse Position, switched on once by the app).",
-     where="The 3D view's header, right end", since="0.2.361", shot="Tour view", check=_check_whole_model,
+     where="The 3D view's header, right end", since="0.2.368", shot="Tour view", check=_check_whole_model,
      auto=lambda ctx, scene, st: "")
 
 
@@ -7098,7 +7098,7 @@ stop("usage", OUT, HUB_SET, "Favourites bar and My usage",
      "top: Hide / Not now / Don't ask again. Any time: Workspace (open it) > Hide what I don't use… lists the panels "
      "you did not use in your last 3 starts, all ticked – untick what you keep, press Hide.",
      where="Fresing menu > My usage…; the favourites bar on the left panel; Workspace > Hide what I don't use…",
-     since="0.2.158", changed="0.2.361",
+     since="0.2.158", changed="0.2.368",
      shot="Tour view", check=_check_usage, auto=lambda ctx, scene, st: "")
 
 
@@ -7160,6 +7160,46 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      "opens one A4 page in the browser.",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
+
+def _check_colours(scene):
+    """Task 0477a: Settings > Colours – each of the four colours picked and read back (the joint display and the lesson
+    highlight follow; Blender's accent too in the real app), Back to the start colour (the user's own colours are put
+    back as they were)."""
+    import bpy
+
+    from ..core import colours as C
+    from . import app_colour, highlight, joint_show, prefs, ui_settings
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Colours does not draw")
+    p = prefs.get()
+    if p is None:                     # no preferences (Blender as a module): the shades only
+        bad = [k for k, _t, h, _tip in C.PRESETS if not C.is_safe(C.shades(h).fill)]
+        _check(not bad, f"these colours' button shades look like a marker: {bad}")
+        return f"{len(C.PRESETS)} colours"
+    was = (tuple(p.app_colour), p.highlight_same, tuple(p.lesson_colour))
+    try:
+        for key, title, hexc, _tip in C.PRESETS:
+            app_colour.set_preset("app", key, p)
+            _check(app_colour.app(p) == hexc, f"{title} picked, the app colour is {app_colour.app(p)}")
+            _check(C.same(joint_show.colours()[0], hexc) and C.same(highlight.colour(), hexc),
+                   f"{title}: the joint display or the lesson highlight is not in it")
+            if not bpy.app.background:
+                _check(app_colour.theme_colour() == C.shades(hexc).fill, f"{title}: Blender's accent is not set")
+        app_colour.back(p)
+        _check(app_colour.is_back(p), "Back did not put the start colour back")
+    finally:
+        with app_colour.quiet():
+            p.app_colour, p.highlight_same, p.lesson_colour = was
+        app_colour.apply(p, force=True)
+    return f"{len(C.PRESETS)} colours read back, Back"
+
+
+stop("colours", OUT, HUB_SET, "Colours: app and highlight",
+     "Fresing > Settings… > Colours. Click Blue: the picked rows, the ticks and the main buttons turn blue. Click the "
+     "Boom in 4 Motion > Joints: the boom and its pins are tinted whole in blue – no stripes – and the column in front "
+     "of the boom stays as it is. Untick Highlight in the app colour and click Violet under it: the boom turns violet, "
+     "the buttons stay blue. Back to Fresing Green puts both back.",
+     where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.367",
+     shot="Tour view", check=_check_colours, auto=lambda ctx, scene, st: "")
 
 def _check_assets_update(scene):
     """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
