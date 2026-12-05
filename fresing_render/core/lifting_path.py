@@ -745,7 +745,8 @@ def _travel_for(rig: LR.Rig, data: dict, values: dict, target, radius_mm: float)
 
 
 def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float = 2000.0, charts=(),
-            setup: dict | None = None, load_kg: float = 0.0, hook_block_kg: float = 0.0) -> Proposal:
+            setup: dict | None = None, load_kg: float = 0.0, hook_block_kg: float = 0.0,
+            boom_m: float | None = None) -> Proposal:
     """Steps from the hook where it is (the pick) to ``target`` (model frame, mm: where the hook ends). The hook goes
     up ``clearance_mm`` above the higher of the two first (the boom helps when the hoist is at its top) and keeps that
     height while the crane slews, luffs and telescopes (in ``SUB`` pieces) and travels, then lowers. A target straight
@@ -783,7 +784,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             now.update(nxt)
     else:
         a0 = LR.hook_to(rig, pick + (z_clear - h0) * up, now, charts, setup, load_kg=load_kg,
-                        hook_block_kg=hook_block_kg)
+                        hook_block_kg=hook_block_kg, boom_m=boom_m)
         if a0.ok:
             nxt = {n: v for n, v in a0.values.items() if abs(v - now.get(n, 0.0)) > 1e-3}
             notes.append("The hoist is near its top: the boom raises the load clear.")
@@ -796,7 +797,8 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             now.update(nxt)
     # 2. where the hook goes, at the clearance height
     T_clear = T + (z_clear - zt) * up
-    a = LR.hook_to(rig, T_clear, now, charts, setup, load_kg=load_kg, hook_block_kg=hook_block_kg)
+    a = LR.hook_to(rig, T_clear, now, charts, setup, load_kg=load_kg, hook_block_kg=hook_block_kg,
+                   boom_m=boom_m)
     travel = None
     if not a.ok:
         r_pick, _z = rig.radius_height(now)
@@ -804,7 +806,8 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
         if got is not None and abs(got[1] - now.get(got[0], 0.0)) > 1.0:
             q = dict(now)
             q[got[0]] = got[1]
-            a2 = LR.hook_to(rig, T_clear, q, charts, setup, load_kg=load_kg, hook_block_kg=hook_block_kg)
+            a2 = LR.hook_to(rig, T_clear, q, charts, setup, load_kg=load_kg, hook_block_kg=hook_block_kg,
+                                boom_m=boom_m)
             if a2.ok:
                 a, travel = a2, got
                 notes.append(f"The crane travels {(got[1] - now.get(got[0], 0.0)) / 1000.0:+.2f} m on its tracks to "

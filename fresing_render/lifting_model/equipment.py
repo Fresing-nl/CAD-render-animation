@@ -141,7 +141,7 @@ def footprint(name) -> dict:
         return {"tracks": {"gauge": _r(c.gauge), "length": _r(tr["contact"]), "width": _r(c.shoe_w),
                            "centre": [0.0, 0.0], "joint": "Travel"}}
     jx = p["out_x"]
-    pad = 0.6 if c.kind == "AT" and c.rated <= 100 else (0.8 if c.kind == "AT" else 0.4)
+    pad = round((C.mobile_pad(c) if c.kind == "AT" else C.knuckle_pad(c)) / 1000.0, 3)   # task 0533: Pad size
     spreads = c.spread
     key = "outriggers"
     out = {key: {"centre": [_r((jx[0] + jx[1]) / 2), 0.0], "a": _r(abs(jx[0] - jx[1]) / 2),

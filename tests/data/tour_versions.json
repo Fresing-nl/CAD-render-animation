@@ -18,8 +18,8 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.321",
-   "fp": "154ee1fcb12d8ae0"
+   "changed": "0.2.370",
+   "fp": "5f9223bd64c176d9"
   },
   "chains": {
    "added": "0.2.78",
@@ -48,13 +48,13 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.349",
-   "fp": "25356a5c509962d5"
+   "changed": "0.2.371",
+   "fp": "137cb69ec183a622"
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.301",
-   "fp": "b611a28ac43ff1d1"
+   "changed": "0.2.370",
+   "fp": "b509a3a7c6dae2b6"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -68,8 +68,8 @@
   },
   "decals": {
    "added": "0.2.47",
-   "changed": "0.2.239",
-   "fp": "dc1696cbf8c3075e"
+   "changed": "0.2.370",
+   "fp": "af4c0d27ca26883c"
   },
   "doublearm": {
    "added": "0.2.51",
@@ -78,8 +78,8 @@
   },
   "faces": {
    "added": "0.2.47",
-   "changed": "0.2.292",
-   "fp": "0daa3553d20830d8"
+   "changed": "0.2.370",
+   "fp": "5a616d84fe89f89d"
   },
   "finishes": {
    "added": "0.2.229",
@@ -93,13 +93,13 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.288",
-   "fp": "5f75c53bc179f6ae"
+   "changed": "0.2.370",
+   "fp": "f705a897df0d915e"
   },
   "gantry": {
    "added": "0.2.47",
-   "changed": "0.2.361",
-   "fp": "537fc919bf86de27"
+   "changed": "0.2.368",
+   "fp": "1dda5aa018f21c3d"
   },
   "hoses": {
    "added": "0.2.78",
@@ -108,13 +108,13 @@
   },
   "house": {
    "added": "0.2.92",
-   "changed": "0.2.361",
-   "fp": "4d9f0c389de34a6d"
+   "changed": "0.2.370",
+   "fp": "99ebb07008b0f1cf"
   },
   "import": {
    "added": "0.2.218",
-   "changed": "0.2.218",
-   "fp": "fd0b70db11901d08"
+   "changed": "0.2.370",
+   "fp": "07414499f33eac9a"
   },
   "leave_out": {
    "added": "0.2.316",
@@ -123,13 +123,13 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.309",
-   "fp": "e2026b92df4f71e0"
+   "changed": "0.2.369",
+   "fp": "a6b600170b7e9fde"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.301",
-   "fp": "de5f66b49ac5f317"
+   "changed": "0.2.369",
+   "fp": "8b96a21876dd7837"
   },
   "linkage": {
    "added": "0.2.47",
@@ -158,8 +158,8 @@
   },
   "looks": {
    "added": "0.2.47",
-   "changed": "0.2.245",
-   "fp": "8e6de00d0754aa49"
+   "changed": "0.2.370",
+   "fp": "adaac9770c717a97"
   },
   "marine": {
    "added": "0.2.94",
@@ -218,8 +218,8 @@
   },
   "props": {
    "added": "0.2.124",
-   "changed": "0.2.203",
-   "fp": "f97e3ac6034ad527"
+   "changed": "0.2.370",
+   "fp": "a09ce2cb18646d98"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -283,8 +283,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.203",
-   "fp": "b23a63e7846cdf77"
+   "changed": "0.2.370",
+   "fp": "c34fa8774cc55168"
   },
   "vessel_work": {
    "added": "0.2.127",
@@ -303,13 +303,13 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.361",
-   "fp": "a9ecfc07eea02b27"
+   "changed": "0.2.370",
+   "fp": "15b80537ee57f75f"
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.314",
-   "fp": "55e8cadcfa936714"
+   "changed": "0.2.370",
+   "fp": "89115026febafdcf"
   }
  }
 }

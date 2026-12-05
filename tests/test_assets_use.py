@@ -177,21 +177,26 @@ def test_a_code_project_lists_groups_and_world_and_ok_changes_them_keeping_each_
     assert ops_assets.why_not(bpy.context) == ""
     assert ops_assets.offered(sc) == use.HINT
     rows = use.rows(ops_assets.changes(sc))
-    assert [r.text for r in rows] == ["Groups (1): Hull", "World (1): Light product studio"], rows
+    # task 0360: the plain paint_satin group ("Deck") takes the pack's look too
+    assert [r.text for r in rows] == ["Groups (2): Hull, Deck", "World (1): Light product studio"], rows
     hull = _hull()
     keep = {k: hull.get(k) for k in ("fr_material", "fr_color", "fr_wear", "fr_rust", "fr_adjust")}
     g = sc.fresing.groups["Hull"]
     group_before = (g.material, g.color, round(g.wear, 4), round(g.rust, 4))
-    deck_nodes = len(bpy.data.materials[materials.material_name("Deck")].node_tree.nodes)
+    deck = bpy.data.materials[materials.material_name("Deck")]
+    deck_keep = {k: deck.get(k) for k in ("fr_material", "fr_color", "fr_wear", "fr_rust", "fr_adjust")}
+    assert not _uses(deck, "FRP paint_satin") and "fr_look_src" not in deck
     assert "UNDO" in ops_assets.FRESING_OT_assets_use_new.bl_options          # OK is one undo step
     bpy.ops.ed.undo_push(message="before")
     assert bpy.ops.fresing.assets_use_new("EXEC_DEFAULT") == {"FINISHED"}
-    assert ops_assets.LAST["done"] == 2 and os.path.isfile(ops_assets.LAST["backup"]), ops_assets.LAST
+    assert ops_assets.LAST["done"] == 3 and os.path.isfile(ops_assets.LAST["backup"]), ops_assets.LAST
     assert _uses(_hull(), "FRP paint_marine_growth")
     assert {k: _hull().get(k) for k in keep} == keep                          # the group's own settings
     g = sc.fresing.groups["Hull"]
     assert (g.material, g.color, round(g.wear, 4), round(g.rust, 4)) == group_before
-    assert len(bpy.data.materials[materials.material_name("Deck")].node_tree.nodes) == deck_nodes   # not in the pack
+    deck = bpy.data.materials[materials.material_name("Deck")]
+    assert _uses(deck, "FRP paint_satin") and deck["fr_look_src"] == "pack:" + reg.version         # task 0360
+    assert {k: deck.get(k) for k in deck_keep} == deck_keep                   # its colour, wear, rust, Adjust
     assert _world_images(sc) == ["FRP light PRODUCT"]
     assert (assets.source(sc), assets.version(sc)) == ("pack", reg.version)
     assert ops_assets.offered(sc) == "" and assets.changes(sc) == []
@@ -201,6 +206,7 @@ def test_a_code_project_lists_groups_and_world_and_ok_changes_them_keeping_each_
     bpy.ops.ed.undo()
     sc = bpy.context.scene
     assert not _uses(_hull(), "FRP paint_marine_growth")
+    assert not _uses(bpy.data.materials[materials.material_name("Deck")], "FRP paint_satin")
     assert _world_images(sc) == ["FR Light product studio"]
     assert assets.source(sc) == "code"
 
@@ -218,7 +224,7 @@ def test_the_pictures_now_and_after_and_cancel_changes_nothing(packs, env, tmp_p
     res = ops_assets.PICTURES["result"]
     print(f"\nthe two Draft pictures: {seconds:.1f} s (open {res['t_open']} s, now {res['t_now']} s, "
           f"all {res['seconds']} s in the background Blender)")
-    assert res["done"] == 2 and os.path.isfile(res["now"]) and os.path.isfile(res["after"])
+    assert res["done"] == 3 and os.path.isfile(res["now"]) and os.path.isfile(res["after"])   # Hull, Deck, world
     means = []
     for key in ("now", "after"):
         img = bpy.data.images.load(res[key])

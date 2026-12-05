@@ -9,6 +9,8 @@ worked out while drawing: the "fits" line is ``params.validate`` (a few ms), cac
 
 from __future__ import annotations
 
+import os
+
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
@@ -180,8 +182,7 @@ def draw_dialog(layout, context, m) -> None:
                 row.prop(m, prop_name(m.kind, f.key))
             else:
                 col.prop(m, prop_name(m.kind, f.key))
-        if fold_name == "Masses":
-            body.operator("fresing.lifting_make_masses", text="Masses from the class rule", icon="FILE_REFRESH")
+        draw_fold_extra(body, m, fold_name)
     gap(layout)
     probs = problems_of(m)
     if probs:
@@ -199,6 +200,30 @@ def draw_dialog(layout, context, m) -> None:
     if why:
         lines(layout, why, icon="ERROR", alert=True)
     lines(layout, core.SAMPLE_MARK, icon="ERROR", alert=True)
+
+
+PICTURE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "lifting_pictures", "outrigger_words.png")
+
+
+def draw_fold_extra(body, m, fold_name: str) -> None:
+    """What a fold shows under its numbers (task 0533, user tests L3): the tail swing the numbers give, the masses
+    without the counterweight, the picture of the outrigger words."""
+    if fold_name == "Masses":
+        lines(body, P.mass_words(m.kind, values_of(m)), icon="INFO", grey=True)
+        body.operator("fresing.lifting_make_masses", text="Masses from the class rule", icon="FILE_REFRESH")
+    elif fold_name == "Counterweight":
+        tail = P.tail_swing(m.kind, values_of(m))
+        if tail is not None:
+            lines(body, f"Tail swing radius: {tail:.2f} m – the counterweight's rear corner from the slew axis "
+                        f"(worked out from these numbers; keep this much room behind the crane).", icon="INFO",
+                  grey=True)
+    elif fold_name in ("Outriggers", "Stabilisers"):
+        from .ui_lifting import _icon_of
+        icon = _icon_of(PICTURE)
+        if icon:
+            body.template_icon(icon_value=icon, scale=9.0)
+        lines(body, "Spread = pad centre to pad centre, across. Pad size = a pad's side (a round pad: its "
+                    "diameter); the ground pressure is worked out on it.", grey=True)
 
 
 def draw_in_equipment(layout, context) -> None:
@@ -221,6 +246,8 @@ def draw_in_equipment(layout, context) -> None:
         row = layout.row(align=True)
         row.operator("fresing.lifting_place", text="Place now…", icon="IMPORT").path = made
         row.operator("fresing.lifting_chart_csv", text="Enter your chart…", icon="SPREADSHEET").item = made
+        layout.operator("fresing.lifting_chart_template", text="Save an empty chart (CSV for Excel)…",
+                        icon="EXPORT").item = made          # task 0533 (user tests L1)
 
 
 CLASSES = (FRCraneMake,)

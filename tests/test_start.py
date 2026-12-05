@@ -192,7 +192,12 @@ def test_whats_new_lists_and_the_tour_of_only_the_new_and_changed(tmp_path):
     sets = welcome.sets_new("0.2.141")
     ids = [ts.id for ts, _k in sets]
     assert "gantry" in ids and "house" in ids and "decals" in ids   # changed in 0.2.152 / 0.2.238 (task 0235)
-    assert welcome.summary("0.2.141").count("new test model") == 1
+    assert welcome.summary("0.2.141").count("new lesson model") == 1
+    # task 0521 (P6): one name, and no "0 new …"
+    assert welcome.hub_line(0, 1) == "Learning hub: 1 lesson model changed"
+    assert welcome.update_text(0, 1) == "Update the Learning hub – 1 lesson model changed"
+    assert welcome.hub_line(2, 0) == "Learning hub: 2 new lesson models"
+    assert " 0 new" not in " " + welcome.summary("0.2.141")
     page = welcome.guide_link_file("whats-new-start")
     assert "#whats-new-start" in open(page, encoding="utf-8").read()
     out = tour.build_all(str(tmp_path / "Tour é"), "0.2.153", only=("faces",))

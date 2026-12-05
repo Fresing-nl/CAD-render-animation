@@ -6,7 +6,7 @@ import bpy
 from bpy.props import EnumProperty, IntProperty, StringProperty
 
 from ..core.words import plural
-from . import build, cylinders, hover, joints, logic
+from . import build, cylinders, hover, joints, logic, own_chain
 from .ops_motion import _redraw, over_panel, selected_movers
 
 
@@ -364,7 +364,7 @@ def repin(scene, c, barrel_click, rod_click):
     name, mode, idx = c.name, c.mode, scene.fresing.cylinders_index
     lengths = (c.closed_length, c.full_stroke, c.measured)
     parts = (cylinders.barrel_objs(c), cylinders.rod_objs(c), cylinders.stage_objs(c))
-    with joints.cad_pose(scene):
+    with own_chain.cad_pose(scene, cylinders.pose_objs(c)):           # task 0488a: its own chains only
         spec = cylinders.to_spec(cylinders.find(scene, name))
     cylinders.remove(scene, cylinders.find(scene, name))
     s = scene.fresing
@@ -503,7 +503,7 @@ class FRESING_OT_cylinder_estimate(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         name = _active(context).name
-        with joints.cad_pose(scene):
+        with own_chain.cad_pose(scene, cylinders.pose_objs(cylinders.find(scene, name))):
             measured = cylinders.estimate(scene, cylinders.find(scene, name))
         c = cylinders.find(scene, name)
         msg = cylinders.sync_limits(scene, c)
@@ -598,7 +598,7 @@ class FRESING_OT_cylinder_parts(bpy.types.Operator):
         if key in ("barrel", "rod"):
             # the travel read again from all its parts – unless it was typed (not measured) and still cannot be read
             name, was = c.name, (c.closed_length, c.full_stroke, c.measured)
-            with joints.cad_pose(scene):
+            with own_chain.cad_pose(scene, cylinders.pose_objs(cylinders.find(scene, name))):
                 now = cylinders.estimate(scene, cylinders.find(scene, name))
             c = cylinders.find(scene, name)
             if not (now or was[2]):

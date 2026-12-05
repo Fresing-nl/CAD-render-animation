@@ -135,7 +135,7 @@ def test_the_stops_panel_is_not_in_the_client_view(crane, monkeypatch):
 
 
 def test_the_tester_has_a_name_of_its_own():
-    assert ops_tour.FRESING_OT_tour_open.bl_label == "Open the test tour (tester)"
+    assert ops_tour.FRESING_OT_tour_test.bl_label == "Test the app – OK / Problem…"     # task 0521 (P7)
     assert ops_tour.FRESING_OT_tour_take.bl_label == "Open the Learning hub"
 
 

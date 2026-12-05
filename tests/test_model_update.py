@@ -313,6 +313,16 @@ def test_sharp_spot_on_a_gone_part_stays_where_it_was(tmp_path):
 # row 6: all or nothing
 # ---------------------------------------------------------------------------
 
+class _Near(float):
+    """A length that equals another within 10 µm (task 0488a): a cylinder made on its own chain (Blender's places
+    through the joint's arrow) and the same one rebuilt by a model update (the parts back on their CAD parents) sit
+    float32 noise apart – 0.5 µm on the luffer's 1.36 m."""
+    def __eq__(self, other):
+        return abs(float(self) - float(other)) < 1e-5
+
+    __hash__ = float.__hash__
+
+
 def snapshot(sc):
     s = sc.fresing
     return {
@@ -323,7 +333,7 @@ def snapshot(sc):
         "joints": [(j.name, round(joints.get_value(j), 9), sorted(m.name for m in joints.members(j)),
                     j.frame.parent.name if j.frame.parent else None, joints.rides_on(sc, j).name
                     if joints.rides_on(sc, j) else None) for j in s.joints],
-        "cylinders": [(c.name, c.mode, round(cylinders.length_now(c), 6)) for c in s.cylinders],
+        "cylinders": [(c.name, c.mode, _Near(cylinders.length_now(c))) for c in s.cylinders],
         "labels": [(c.text, c.part.name if c.part else None) for c in s.callouts],
         "sharp spots": sorted((o.name, [(c.type, c.target.name if c.target else None) for c in o.constraints],
                                tuple(round(x, 6) for x in o.matrix_world.translation), o.get(cameras.PROP_FOCUS_PART))

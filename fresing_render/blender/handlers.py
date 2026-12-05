@@ -73,6 +73,29 @@ def _on_change():
         _on_active_changed()
 
 
+def _keep_or_drop(depsgraph) -> None:
+    """A kept part tree (``logic.cached_tree``) through an update (task 0488a, study 0468 row 7).
+
+    The tree is the CAD structure: who is whose CAD parent, by name. A move changes none of it – a joint dragged,
+    Place, vessel motion, a frame change – so the tree is kept; ``logic._TREE["gen"]`` still goes up, so what depends
+    on places (the selection's size, 0482's panel answers) is worked out again. Measured in Blender 5.2.3: a re-parent,
+    a new, removed, linked or hidden object updates the scene and its collections (Blender rebuilds its relations); a
+    move updates only objects, each with ``is_updated_transform``; a rename updates only its object, with no flag. So:
+    the scene or a collection updated -> drop (re-parent, import, model update, copy, 0482's one-in-one-out);
+    an update with no flag (a rename, or something not known) -> drop; only flagged updates -> keep. No ``u.id`` is read
+    (a freed mesh's can crash, CLAUDE.md section 8). Cost of the keep: one pass over the flags, ~3 ms per 10,000
+    moved objects (a dragged joint's parts)."""
+    if depsgraph.id_type_updated("SCENE") or depsgraph.id_type_updated("COLLECTION"):
+        logic.drop_tree_cache()
+        return
+    if not depsgraph.id_type_updated("OBJECT"):
+        return                               # materials, meshes …: the structure is the same, and nothing moved
+    if any(not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading) for u in depsgraph.updates):
+        logic.drop_tree_cache()              # a rename (the tree is kept by name), or a change not known
+        return
+    logic._TREE["gen"] += 1                  # moved: the tree stays, answers that depend on places are made again
+
+
 @persistent
 def _on_depsgraph(scene, _depsgraph=None):
     logic.drop_driven()                      # parents / drivers may have changed (Hide's map of decals, task 0415 V2)
@@ -80,10 +103,7 @@ def _on_depsgraph(scene, _depsgraph=None):
         pass                                 # nothing to drop: the updates are not looked at (a joint drag, task 0326)
     elif _depsgraph is not None:
         try:
-            if _depsgraph.id_type_updated("OBJECT") and any(
-                    u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading
-                    for u in _depsgraph.updates if isinstance(u.id, bpy.types.Object)):
-                logic.drop_tree_cache()      # a re-parent / move / new object: the kept part tree may be stale
+            _keep_or_drop(_depsgraph)
         except (AttributeError, ReferenceError, RuntimeError):
             logic.drop_tree_cache()
     else:

@@ -1227,6 +1227,10 @@ def new_project(lesson_id: str):
     ts = tour.SETS[set_of(lesson_id)]
     stop()
     scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"))
+    les = LESSONS.get(lesson_id)
+    if les is None or les.chapter != WORKSPACES:      # (a workspace lesson starts from All functions on purpose)
+        from . import learning
+        learning.keep_education(scene, lesson=True)     # task 0521 (P5): a teacher's Education stays Education
     return scene
 
 

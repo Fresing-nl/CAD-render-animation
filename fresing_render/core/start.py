@@ -63,9 +63,27 @@ def fresh_setup() -> dict:
     return {"state": "", "step": "", "work": [], "version": "", "by": ""}
 
 
+# task 0519 (P4, P10): what the app does once per settings folder for the 3D view – Zoom to Mouse Position on, the
+# text-size question on a screen over WIDE_SCREEN px – each remembered here so it happens once (also after an update)
+WIDE_SCREEN = 2000
+TEXT_SIZES = (1.0, 1.25, 1.5)
+
+
+def fresh_view() -> dict:
+    return {"zoom": False, "text_size": False}
+
+
 def fresh() -> dict:
     return {"last_run": "", "welcome": {"later": 0, "never": False, "done": False},
-            "whats_new": {"from": "", "to": "", "opened": True}, "setup": fresh_setup()}
+            "whats_new": {"from": "", "to": "", "opened": True}, "setup": fresh_setup(), "view": fresh_view()}
+
+
+def text_size_asked(state: dict, screen_width: int, ui_scale: float, new_user: bool) -> bool:
+    """Task 0519 (P4): ask the text size at this start? Only on a screen over WIDE_SCREEN px, once; a user who had the
+    app before only when he never changed Blender's Resolution Scale (still 1.0)."""
+    if (state.get("view") or {}).get("text_size") or screen_width <= WIDE_SCREEN:
+        return False
+    return new_user or abs(float(ui_scale) - 1.0) < 1e-3
 
 
 def load(path: str) -> dict:
@@ -85,6 +103,9 @@ def load(path: str) -> dict:
     if isinstance(wn, dict):
         out["whats_new"].update({"from": _version(wn.get("from")), "to": _version(wn.get("to")),
                                  "opened": wn.get("opened") is not False})
+    vw = data.get("view")
+    if isinstance(vw, dict):                 # task 0519
+        out["view"].update(zoom=vw.get("zoom") is True, text_size=vw.get("text_size") is True)
     su = data.get("setup")
     if isinstance(su, dict):                 # task 0276
         work = su.get("work")
