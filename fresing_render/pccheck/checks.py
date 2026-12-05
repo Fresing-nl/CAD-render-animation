@@ -7371,7 +7371,7 @@ def video_email_clip(ctx):
     corner, rest = px[: h // 8, -w // 5:], px[: h // 8, : w // 5]
     _check(float(np.abs(corner.mean(axis=(0, 1)) - rest.mean(axis=(0, 1))).max()) > 0.02 or corner.std() > rest.std() + 0.02,
            "the Time test's picture has no logo in its bottom right corner")
-    ctx.picture(job.output, "E-mail clip: Time test picture with the logo")
+    ctx.picture(job.output, "email_clip", "E-mail clip: Time test picture with the logo")
     return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
 
 
