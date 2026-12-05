@@ -1,6 +1,6 @@
 # 0516 – For the customer: one folder, the 3D page as one file, Film ticked by itself
 
-**Who:** worker · **Status:** waits – after **0513** and **0515** have merged; `ops_web3d.py` / `web3d*.py` before **0364** starts (the lead keeps that order; 0512 then follows both) · **Branch:** `task/0516-for-the-customer`
+**Who:** worker · **Status:** open – can start (0513, 0515 done); `ops_web3d.py` / `web3d*.py` before **0364** starts (the lead keeps that order; 0512 then follows both) · **Branch:** `task/0516-for-the-customer`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** a new `core/outputs.py` (no Blender: where a finished output goes), `blender/render.py`, `blender/video.py`, `blender/queue.py` (only the output path), `blender/ops_web3d.py`, `blender/web3d.py`, `blender/web3d_film.py`, `blender/ui_web3d.py`, `core/web3d.py`, `web/fr_page.js` (load a packed model); tests.
 **Not:** the player's look; the asset cap of exports (0364); the travel check (0512).
