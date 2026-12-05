@@ -2778,6 +2778,98 @@ def motion_gcode(ctx):
     return f"tip on the path to {worst:.4f} mm, {r['frames']} frames, T1 → T2; {fusion}"
 
 
+# task 0530: the program on the time line, travel, Look at the tool, the made program as a file - on the test mill
+CNC_ROUND = """(T1 D=10. CR=0. - flat end mill)
+(T2 D=6. CR=0. - flat end mill)
+G21 G90 G94 G17 G54
+T1 M6 G43 H1
+S6000 M3
+G0 X-30 Y0 Z5
+G1 Z-1 F600
+G1 X30 F1200
+G0 Z20
+T2 M6 G43 H2
+G0 X-30 Y10 Z5
+G1 Z-1 F600
+G1 X30 F1200
+G0 Z20
+M5
+M30
+"""
+
+
+@line("gcode.round", "CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…", "0.2.375",
+      what="The test mill runs a program with two tool changes: the time line gets a mark at each M6, the Run "
+           "G-code step shows the line that runs, Next tool change jumps to the marks, a Z travel 2 mm short gives "
+           "\"Z goes 2.0 mm past its travel at line …\" at Build, Look at the tool goes close to the tool and back, "
+           "and the program saves as a copy")
+def gcode_round(ctx):
+    import types
+
+    import bpy
+    from mathutils import Quaternion, Vector
+
+    from ..blender import animation, gcode, tools, tour
+    from ..blender import toolpath as tp
+    from ..core import cnc_run
+    scene = ctx.fresh(MILL)
+    tour._xyz(scene)
+    gcode.find_axes(scene)
+    tool, stock = _ob(scene, "END MILL D10"), _ob(scene, "STOCK 200x200x40")
+    gcode.use_tool(scene, tool)
+    gcode.use_workpiece(scene, stock)
+    _check(gcode.problem(scene) == "", f"the CNC set-up is not ready: {gcode.problem(scene)}")
+    path = os.path.join(ctx.work, "pccheck cnc round.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(CNC_ROUND)
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "CNC round", 0.0
+    b = a.blocks.add()
+    b.kind = "GCODE"
+    b.gcode_file = path
+    b.gcode_tc_time = 1.0
+    gcode.tools_from_program(scene, b)
+    tools.use_part(scene, tools.row_of(scene, 1), tool)
+    r = animation.bake(scene, a)
+    marks = gcode.run_marks(scene)
+    _check([t for _f, t, _l in marks] == [1, 2], f"marks for {[t for _f, t, _l in marks]}, not T1 and T2")
+    names = sorted(m.name for m in scene.timeline_markers if m.name.endswith("(M6)"))
+    _check(names == ["T1 (M6)", "T2 (M6)"], f"the time line's marks: {names}")
+    scene.frame_set(cnc_run.mark_frame(marks[1][0]))
+    run = gcode.running(scene)
+    _check(gcode.running_text(run) == "line 10: T2 M6 G43 H2", f"at T2's mark the step shows '{gcode.running_text(run)}'")
+    scene.frame_set(1)
+    at = [cnc_run.mark_frame(m[0]) for m in marks]
+    bpy.ops.fresing.gcode_next_change()
+    first = scene.frame_current
+    bpy.ops.fresing.gcode_next_change()
+    _check((first, scene.frame_current) == (at[1], at[0]), f"Next tool change went to {first}, then "
+           f"{scene.frame_current} (the marks: {at})")
+    # travel: Z 2 mm short of the lowest point (machine coordinates)
+    mach = gcode.Machine(scene)
+    c = scene.fresing.cnc
+    low = mach.g54[2] - 1.0                              # the program's Z-1 in machine coordinates
+    c.z_travel, c.z_travel_from, c.z_travel_to = True, low + 2.0, low + 5000.0
+    r = animation.bake(scene, a)
+    warn = [w for w in r["warnings"] if "past its travel" in w]
+    _check(warn and "Z goes 2.0 mm past its travel at line 7" in warn[0], f"travel warnings: {warn or r['warnings']}")
+    c.z_travel = False
+    # Look at the tool, in a stand-in view (a check has no window), and back
+    r3d = types.SimpleNamespace(view_location=Vector((0, 0, 0)), view_distance=5.0,
+                                view_rotation=Quaternion((1, 0, 0, 0)), view_perspective="PERSP")
+    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5)
+    area = types.SimpleNamespace(type="VIEW_3D", tag_redraw=lambda: None, as_pointer=lambda: 530,
+                                 spaces=types.SimpleNamespace(active=types.SimpleNamespace(region_3d=r3d, shading=sh)))
+    _check(gcode.look_at_tool(scene, area) and sh.show_xray and r3d.view_distance < 0.5, "Look at the tool did not")
+    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0, "the view did not come back")
+    # the made program as a file: Save as… writes a copy
+    b[tp.STEP_TAG] = True
+    out = tp.save_copy(scene, os.path.join(ctx.work, "for the machine"))
+    with open(out, encoding="utf-8") as fh:
+        _check(fh.read() == CNC_ROUND, "Save as… wrote another text")
+    return f"marks T1, T2; '{gcode.running_text(run)}'; {warn[0].split(': ', 1)[1]}; Look at the tool and back; Save as…"
+
+
 # task 0461: Fusion's layout - the G43 for the new tool two lines after its M6
 GCODE_FUSION = """(T1 D=6. CR=0. - flat end mill)
 (T2 D=4. CR=2. - ball end mill)

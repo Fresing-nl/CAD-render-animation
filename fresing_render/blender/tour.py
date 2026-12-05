@@ -4224,7 +4224,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.303")
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.375")
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector
@@ -4284,6 +4284,34 @@ def _check_tools(scene):
     _check(all(r.holder == "BT40" for r in tools.rows(scene) if r.number in (1, 2, 3)), "not all three are BT40")
     return "T1 face mill, T2 end mill, T3 chamfer mill (BT40); length offsets " + ", ".join(
         f"T{k} {v * 1000:+.0f} mm" for k, v in sorted(lift.items()))
+
+
+def _check_cnc_round(scene):
+    """Task 0530: the marks, the running line, Next tool change, a travel warning worked out for a tight Z travel."""
+    import bpy
+
+    from ..core import cnc_run
+    from ..core import gcode as gcore
+    from . import gcode
+    marks = gcode.run_marks(scene)
+    _check([t for _f, t, _l in marks] == [1, 2, 3], f"marks for {[t for _f, t, _l in marks]}, not T1, T2, T3")
+    names = sorted(m.name for m in scene.timeline_markers if cnc_run.is_mark(m.name))
+    _check(names == ["T1 (M6)", "T2 (M6)", "T3 (M6)"], f"the time line's marks are {names}")
+    run = gcode.running(scene)
+    _check(run.get("line", 0) > 0 and run.get("text"), "no running line at this frame")
+    here = scene.frame_current
+    _check(bpy.ops.fresing.gcode_next_change() == {"FINISHED"}, "Next tool change did nothing")
+    _check(scene.frame_current in {cnc_run.mark_frame(f) for f, _t, _l in marks}, "Next tool change did not land on a mark")
+    scene.frame_set(here)
+    a = scene.fresing.animations.get("Three tools")
+    b = next(x for x in a.blocks if x.kind == "GCODE")
+    mach = gcode.Machine(scene)
+    sch = gcore.Schedule(gcode.read_program(scene, b, mach)[0], gcode.timing(scene, a, b, mach))
+    zs = [p.move.b[2] for p in sch.pieces if p.move.moving]
+    tight = {2: (min(zs) + 2.0, max(zs))}
+    past = cnc_run.travel_texts(cnc_run.travel_breaches([p.move for p in sch.pieces], tight))
+    _check(past and "past its travel at line" in past[0], "a Z travel 2 mm short gives no warning")
+    return f"{len(marks)} marks, {gcode.running_text(run)}; Z 2 mm short: {past[0]}"
 
 
 def _check_hand(scene):
@@ -6649,6 +6677,14 @@ stop("hand", MACH, "tools", "Tool change by hand (BT40)",
      "At a tool change a gloved hand takes the tool out by its BT40 holder and puts the next one in; for a longer "
      "tool the spindle first rises by the difference, then comes down to the program.", where="4 Motion > CNC machine > Tool changes (Manual, Show hand)", animation="Three tools",
      at=-1.0, check=_check_hand, since="0.2.47", changed="0.2.195")
+stop("cnc_round", MACH, "tools", "Program on the time line",
+     "The time line has a mark at each of the three tool changes (\"T1 (M6)\", \"T2 (M6)\", \"T3 (M6)\"). The Run G-code "
+     "step in 6 Animation shows the line that runs (\"line 13: G1 X40 F1500\") and changes while it plays; Next tool "
+     "change jumps to the next mark. Look at the tool takes the view close to the end mill with everything "
+     "see-through; pressed again the view is back. Under Machine (4 Motion > CNC machine) each axis has a travel: "
+     "Build warns at every line past it.",
+     where="6 Animation > Run G-code program (Next tool change, Look at the tool); 4 Motion > CNC machine > Machine "
+           "(Travel)", animation="Three tools", at=0.5, check=_check_cnc_round, since="0.2.375")
 stop("marks", MACH, "marks", "Tool marks on cut faces",
      "A close-up of the milled aluminium block. The faced strip shows the wide arcs of the Ø50 face mill, bulging the "
      "way it went; the pocket's floor shows the finer arcs of the Ø10 end mill; its walls show fine upright lines and "

@@ -617,6 +617,15 @@ fn(id="cnc.machine", short="CNC set-up", title="CNC machine set-up", family="cnc
    guide="cnc", lesson="ws_cnc:2", since="0.2.30")
 fn(id="cnc.gcode", short="Run G-code", title="Run a G-code program", family="cnc", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.374")
+fn(id="cnc.program_timeline", title="The program on the time line: a mark at each tool change, the line that runs",
+   family="cnc", panel="FRESING_PT_animation", button="fresing.gcode_next_change", guide="program-on-timeline",
+   tour=("cnc_round",), pccheck=("gcode.round",), since="0.2.375")
+fn(id="cnc.look_tool", short="Look at tool", title="Look at the tool: close to it, everything see-through", family="cnc",
+   panel="FRESING_PT_animation", button="fresing.cnc_look_tool", guide="look-at-the-tool", tour=("cnc_round",),
+   pccheck=("gcode.round",), since="0.2.375")
+fn(id="cnc.travel", title="Each axis' travel: Build warns at every line past it", family="cnc", panel="FRESING_PT_cnc",
+   fold="fr_cnc_machine", prop="x_travel", guide="cnc-travel", tour=("cnc_round",), pccheck=("gcode.round",),
+   since="0.2.375")
 fn(id="cnc.acceleration", title="Speed up and slow down (acceleration)", family="cnc", panel="FRESING_PT_cnc",
    fold="fr_cnc_machine", prop="use_accel", guide="cnc", tour=("accel",), pccheck=("gcode.acceleration",),
    since="0.2.83")
@@ -665,6 +674,9 @@ fn(id="milling.fast_map", title="Fast 3-axis: long programs as a height map", fa
    pccheck=("milling.fast_map",), since="0.2.117", changed="0.2.145")
 fn(id="milling.chips", title="Chips", family="milling", panel="FRESING_PT_milling_chips", prop="chips",
    guide="chips", tour=("chips",), pccheck=("milling.chips",), lesson="mill:7", since="0.2.22")
+fn(id="milling.toolpath_file", title="The made program as a file: Show in folder, Save as…", family="milling",
+   panel="FRESING_PT_milling_toolpath", button="fresing.toolpath_save_as", guide="toolpath-file",
+   pccheck=("gcode.round",), since="0.2.375")
 fn(id="milling.toolpath", title="Make a toolpath", family="milling", panel="FRESING_PT_milling_toolpath",
    button="fresing.toolpath_make", guide="toolpath", tour=("toolpath",), pccheck=("milling.toolpath",),
    since="0.2.55", changed="0.2.338",
