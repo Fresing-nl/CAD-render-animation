@@ -166,6 +166,8 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
             wrap(col, context, f"{plural(n, 'step')} with a label will get a caption. Type labels in 6 Animation "
                                "> the selected step.", icon="INFO", inset=12)
         gap(layout)
+        draw_in_view(layout, context)                                    # task 0514 (V4)
+        gap(layout)
         fps = animation.fps_of(a)
         body = animation.frame_of(a, animation.length_seconds(a))      # the animation's own frames
         fin = video.finishing_for_animation(scene, a)
@@ -209,3 +211,23 @@ def draw_time(layout, context, a) -> None:
 
 
 CLASSES = (FRESING_PT_brand, FRESING_PT_watermark, FRESING_PT_finishing)
+
+
+def draw_in_view(layout, context) -> None:
+    """Task 0514 (V4): the finishing over the camera view – on / off, and which card to look at."""
+    s = context.scene.fresing
+    col = layout.column(align=True)
+    col.prop(s, "finish_in_view", text="Show in the camera view", toggle=True, icon="HIDE_OFF")
+    row = col.row(align=True)
+    row.enabled = s.finish_in_view
+    row.prop(s, "finish_card_view", expand=True)
+
+
+def draw_email_clip(layout, context) -> None:
+    """Task 0514 (V5): Short clip for e-mail – the button and what it makes."""
+    from ..core import email_clip as EC
+    row = layout.row(align=True)
+    row.scale_y = 1.2
+    row.operator("fresing.email_clip", text="Short clip for e-mail", icon="URL")
+    hint(layout, context, f"{EC.SECONDS:.0f} s at 960 × 540 with your title card, end card and logo: "
+                          f"{EC.size_words(EC.total_seconds())}.")

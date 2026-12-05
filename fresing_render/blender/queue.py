@@ -1453,6 +1453,7 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     progress(50, f"Rendering frame {mid} (a typical frame)")
     path = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{mid:04d}.png")
     r2, s2 = _render_frame(scene, setup, mid, path)
+    _finish_test(scene, job, mid, path, size)         # task 0514 (V4): the logo and labels as the video has them
     try:
         os.remove(first)
     except OSError:
@@ -1462,6 +1463,17 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     msg = (f"{per:.1f} s per frame on {setup['device']}: about {_duration(total)} for {n} frames "
            f"at {size.width}x{size.height}")
     return path, msg
+
+
+def _finish_test(scene, job: dict, frame: int, path: str, size) -> None:
+    anim = scene.fresing.animations.get(job.get("animation", ""))
+    if anim is None or anim.video != "MP4":
+        return
+    from . import video
+    try:
+        video.finish_test_frame(scene, anim, frame, path, (size.width, size.height), bool(job.get("watermark")))
+    except (RuntimeError, OSError) as exc:          # the picture stays as rendered; the time is what matters
+        print(f"Fresing Render: the Time test's picture got no logo or labels: {exc}")
 
 
 def job_piece(job: dict, f_end: int) -> tuple[int, int]:
@@ -1536,6 +1548,10 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
         ff.codec = "H264"
         ff.constant_rate_factor = "HIGH"
         ff.ffmpeg_preset = "GOOD"
+        if finishing is not None and getattr(finishing, "kbps", 0):     # task 0514: the e-mail clip's fixed size
+            ff.constant_rate_factor = "NONE"
+            ff.video_bitrate = ff.minrate = ff.maxrate = int(finishing.kbps)
+            ff.buffersize = 2 * int(finishing.kbps)
         ff.gopsize = max(1, fps)
         if plan.music is not None:                        # task 0025: music under the video
             ff.audio_codec = "AAC"

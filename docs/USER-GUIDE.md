@@ -6489,7 +6489,26 @@ is put back as it was afterwards. **Open** beside the button opens the last quic
 machine without a graphics card (its 3D view drawn by the processor): the test crane's 4 s film (97 frames) in 17 s, a
 piece of 1 s in 4 s; the 11,228-part stress model's 5 s film in 4.7 min – a real Draft render of it would take about
 2 hours there. With a graphics card the 3D view draws much faster (not measured yet). It needs the app's window: in a
-background run (the PC check on a server) it says so and makes nothing.
+background run (the PC check on a server) it says so and makes nothing. Since 0.2.375 the quick look has the
+finished video's title card, end card, logo, captions and labels on it, in the same places (a piece leaves the cards
+out, as Render animation does).
+
+<a id="email-clip"></a>
+**Short clip for e-mail**
+
+**Short clip for e-mail**, in **Make > Animation**, makes a 5-second video small enough to send: 960 × 540, about 4 MB
+(the line under the button says the size before you click). When the project has a film it asks one question:
+
+- **Turn round the model** – the camera goes once round the model in 5 seconds;
+- **Start of my film** – the first 5 seconds of the animation selected in 6 Animation, with its own steps.
+
+The camera is fitted to the **whole** model: every part, at every moment of the clip, so a boom that swings up later
+stays in the picture. (A film whose own camera steps move the camera in those 5 seconds keeps its camera.) The clip
+gets the brand kit's title card (the film's title, or the project's name), the end card with the logo and contact line,
+and the logo in the bottom right corner. It says its time first, as every Make does, then renders in the background
+(7 Render queue); the MP4 is in the Renders folder. It is an ordinary animation called **E-mail clip** in 6 Animation,
+with its camera **E-mail clip camera** and its saved scene **E-mail clip**: change it there if you like; the button
+makes it again from your model and film.
 
 <a id="time-first"></a>
 **The time first**
@@ -6548,6 +6567,14 @@ to PNG frames.
 - **Captions from the step labels**: the **Label** of each step is shown at the bottom while that step
   happens, with a short fade. Only steps that have a label typed in get a caption; a caption stays
   at least a second and a half, and never runs into the next one.
+
+<a id="finish-in-view"></a>
+**Show in the camera view** puts what the video will have on top of the 3D view while it looks through the camera
+(Numpad 0, or the camera button): the labels, the logo in its corner and a caption, in the place, size and colours of
+the finished MP4 – both are drawn from one description, so they match. Pick **Title card** or **End card** under it to
+see that card over the view while you set it up, **Film** to go back. Only what is switched on is drawn; untick it to
+keep the camera view clean. The **Time test** picture has the logo and labels of that frame too. (The same switch is
+in 6 Animation > Labels.)
 
 The last line shows how long the finished video is: the cards come on top of the animation's own
 length.
@@ -6617,6 +6644,8 @@ A label is a few words in a box with a thin line to a spot on a part: "Gripper",
    and out. Empty: all the time. In stills every label that is on shows.
 6. **Move the point** clicks a new spot; **Select part** shows which part the label points at.
    **Text size** makes all words bigger or smaller; **Draw labels in renders** switches them all off.
+   **Show in the camera view** draws them over the 3D view's camera view as the video has them
+   ([more](#finish-in-view)).
 
 Labels do not look behind parts: a spot that is hidden behind another part still gets its line.
 

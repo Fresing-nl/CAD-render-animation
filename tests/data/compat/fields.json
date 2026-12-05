@@ -7168,6 +7168,23 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRSceneSettings.finish_card_view": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "END": 2,
+    "NONE": 0,
+    "TITLE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.finish_in_view": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.flex": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -11241,6 +11258,7 @@
     "blender/build.py",
     "blender/import_settings.py",
     "blender/ops_import.py",
+    "blender/tour.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -11285,6 +11303,7 @@
   "fr_camera": {
    "files": [
     "blender/cameras.py",
+    "blender/email_clip.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/lessons/mill.py",
@@ -11763,6 +11782,13 @@
   "fr_dtop": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_email": {
+   "files": [
+    "blender/video.py",
+    "core/email_clip.py"
    ],
    "kind": "derived"
   },
@@ -12932,7 +12958,8 @@
   "fr_look_src": {
    "files": [
     "blender/materials.py",
-    "core/assets_keep.py"
+    "core/assets_keep.py",
+    "pccheck/checks.py"
    ],
    "kind": "choice"
   },

@@ -237,6 +237,8 @@ def register():
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
+    from .blender import finish_view
+    finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
     about.register()                         # task 0206: About Fresing Render in the Help menu
     project_lock.register()
@@ -405,6 +407,8 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
+    from .blender import finish_view
+    finish_view.unregister()                 # task 0514
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup

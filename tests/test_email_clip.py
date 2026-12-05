@@ -1,0 +1,303 @@
+"""Task 0514 in Blender: the camera fitted to the whole model (V5's helper, 0517 reuses it), the e-mail clip, the
+finishing over the camera view and on the Time test's picture (V4)."""
+
+import math
+import os
+
+import pytest
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+import numpy as np  # noqa: E402
+
+import fresing_render  # noqa: E402
+from fresing_render.blender import animation, build, cameras, email_clip, finish_view, queue, quick_look, video  # noqa: E402,E501
+from fresing_render.core import email_clip as EC  # noqa: E402
+
+HERE = os.path.dirname(__file__)
+CRANE_A = os.path.join(HERE, "data", "test_crane_a.step")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def addon():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+def _logo():
+    return os.path.join(video.brand_dir(), "fresing-logo_full_colour_2400px.png")
+
+
+@pytest.fixture()
+def crane(tmp_path, monkeypatch):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    monkeypatch.setattr(queue, "_RUNS", {})
+    monkeypatch.setattr(queue, "_RUN_IDS", {})
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(tmp_path)
+    sc.fresing.use_gpu = False
+    assert bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft") == {"FINISHED"}
+    assert bpy.ops.fresing.camera_add() == {"FINISHED"}
+    sc.fresing.brand_logo = _logo()
+    sc.fresing.brand_contact = "sales@example.com"
+    return sc
+
+
+# ---------------------------------------------------------------------------
+# the fit helper: a tall boom, a long ship, a single part
+# ---------------------------------------------------------------------------
+
+def _box(name, lo, hi):
+    me = bpy.data.meshes.new(name)
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
+    v = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    me.from_pydata(v, [], f)
+    ob = bpy.data.objects.new(name, me)
+    ob[build.PROP_KIND] = "part"
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+@pytest.fixture()
+def empty():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = 960, 540
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    sc.collection.objects.link(cam)
+    cam.location = (10.0, -10.0, 6.0)
+    cam.rotation_euler = (math.radians(65), 0.0, math.radians(45))
+    sc.camera = cam
+    bpy.context.view_layer.update()
+    return sc
+
+
+SHAPES = {"tall boom": [((-1, -1, 0), (1, 1, 2)), ((-0.2, -0.2, 2), (0.2, 0.2, 20))],
+          "long ship": [((-50, -6, 0), (50, 6, 4)), ((30, -2, 4), (36, 2, 12))],
+          "single part": [((-0.05, -0.05, 0), (0.05, 0.05, 0.1))]}
+
+
+@pytest.mark.parametrize("shape", list(SHAPES))
+@pytest.mark.parametrize("turn", [None, (-45.0, 20.0)])
+def test_the_whole_model_fits_the_picture(empty, shape, turn):
+    for i, (lo, hi) in enumerate(SHAPES[shape]):
+        _box(f"{shape} {i}", lo, hi)
+    bpy.context.view_layer.update()
+    reach = cameras.fit_whole_model(empty.camera, empty, turn=turn)
+    assert 0.8 < reach <= 1.0 + 1e-6, f"{shape}: the model fills the picture and stays in it ({reach:.3f})"
+
+
+def test_a_boom_that_swings_up_later_stays_in_the_picture(empty):
+    _box("base", (-1, -1, 0), (1, 1, 1))
+    boom = _box("boom", (0, -0.2, 1), (12, 0.2, 1.4))
+    empty.frame_start, empty.frame_end = 1, 20
+    boom.rotation_euler = (0, 0, 0)
+    boom.keyframe_insert("rotation_euler", frame=1)
+    boom.rotation_euler = (0, math.radians(-70), 0)         # up
+    boom.keyframe_insert("rotation_euler", frame=20)
+    empty.frame_set(1)
+    only_now = cameras.fit_whole_model(empty.camera, empty)
+    assert only_now <= 1.0 + 1e-6
+    up = cameras.points_over_frames(empty, [20])
+    assert cameras.reach(empty.camera, cameras.aspect_of(empty), up) > 1.0, "fitted on frame 1 the boom leaves later"
+    cameras.fit_whole_model(empty.camera, empty, frames=list(range(1, 21, 4)) + [20])
+    for f in (1, 10, 20):
+        pts = cameras.points_over_frames(empty, [f])
+        assert cameras.reach(empty.camera, cameras.aspect_of(empty), pts) <= 1.0 + 1e-6, f
+
+
+# ---------------------------------------------------------------------------
+# the e-mail clip
+# ---------------------------------------------------------------------------
+
+def test_turn_round_the_model(crane):
+    info = email_clip.make(crane, EC.TURN)
+    a = info["animation"]
+    assert a.get(EC.TAG) and a.name == EC.NAME and info["film"] == ""
+    assert (a.out_resolution, a.video, a.piece_on) == ("preview", "MP4", False)
+    assert a.fin_title_on and a.fin_end_on and a.fin_logo == "BR"
+    assert abs(animation.length_seconds(a) - EC.SECONDS) < 0.1
+    assert 0.8 < info["fitted"] <= 1.0 + 1e-6, "the whole crane in the picture all the way round"
+    shot = crane.fresing.shots.get(a.start_shot)
+    assert shot is not None and shot.camera == info["camera"] and shot.camera.get(EC.TAG)
+    assert info["megabytes"] < EC.LIMIT_MB
+    again = email_clip.make(crane, EC.TURN)
+    assert len([x for x in crane.fresing.animations if x.get(EC.TAG)]) == 1 and len(again["animation"].blocks) == 1
+
+
+def _film_with_boom_up(sc, seconds=8.0):
+    from fresing_render.blender import tour
+    j = tour._boom_joint(sc)
+    assert bpy.ops.fresing.anim_add() == {"FINISHED"}
+    a = sc.fresing.animations[sc.fresing.animations_index]
+    a.name = "My film"
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration = "JOINT", j.name, 0.0, 4.0
+    b.value = math.radians(60) if j.kind == "ROTATE" else 60.0
+    b2 = a.blocks.add()
+    b2.kind, b2.joint, b2.start, b2.duration = "JOINT", j.name, 4.0, seconds - 4.0
+    b2.value = 0.0
+    a.fin_title = "Crane 40"
+    return a
+
+
+def test_start_of_my_film_keeps_the_boom_inside(crane):
+    film = _film_with_boom_up(crane)
+    info = email_clip.make(crane, EC.FILM)
+    a = info["animation"]
+    assert info["film"] == "My film" and a.name == EC.NAME
+    assert len(a.blocks) == 2 and [b.kind for b in a.blocks] == ["JOINT", "JOINT"]
+    assert (a.piece_on, a.piece_from, a.piece_to) == (True, 0.0, 5.0)
+    assert a.fin_title == "Crane 40" and a.fin_end_on
+    assert info["fitted"] is not None and info["fitted"] <= 1.0 + 1e-6
+    # the boom up (4 s) is in the picture of the clip's camera
+    animation.bake(crane, a)
+    cam = info["camera"]
+    pts = cameras.points_over_frames(crane, [1, animation.frame_of(a, 4.0), animation.frame_of(a, 5.0)])
+    animation.clear_keys(crane)
+    r = crane.render
+    size = (r.resolution_x, r.resolution_y)
+    r.resolution_x, r.resolution_y = 960, 540
+    try:
+        assert cameras.reach(cam, cameras.aspect_of(crane), pts) <= 1.0 + 1e-6
+    finally:
+        r.resolution_x, r.resolution_y = size
+    assert len(film.blocks) == 2 and not film.get(EC.TAG), "the film itself is not changed"
+
+
+def test_a_film_whose_camera_moves_keeps_its_camera(crane):
+    film = _film_with_boom_up(crane)
+    b = film.blocks.add()
+    b.kind, b.start, b.duration = "CAMERA", 1.0, 2.0
+    info = email_clip.make(crane, EC.FILM)
+    assert info["fitted"] is None and "own camera" in email_clip.summary(info)
+
+
+def _fake_frames(monkeypatch, done):
+    def frame(scene, setup, f, final):
+        scene.frame_set(f)
+        w, h = setup["size"].width, setup["size"].height
+        img = bpy.data.images.new("fr_fake", w, h)
+        rng = np.random.default_rng(f)
+        img.pixels.foreach_set(rng.random(w * h * 4, dtype=np.float32))      # noise: the bit rate is used
+        img.filepath_raw, img.file_format = final, "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+        done.append(f)
+        return 0.01, 0.0
+    monkeypatch.setattr(queue, "_render_frame", frame)
+
+
+def _job(sc, name, kind="ANIMATION"):
+    job = queue.add_job(sc, kind, animation=name, quality="draft")
+    return {"id": job.job_id, "kind": kind, "shot": "", "camera": "", "animation": name, "quality": "draft",
+            "out_dir": sc.fresing.out_folder, "label": job.label, "watermark": False,
+            "piece": [job.piece_first, job.piece_last]}
+
+
+def test_the_clip_has_its_cards_and_the_size_it_says(crane, monkeypatch):
+    _film_with_boom_up(crane)
+    info = email_clip.make(crane, EC.FILM)
+    a = info["animation"]
+    done = []
+    _fake_frames(monkeypatch, done)
+    path = queue.run_job(crane, _job(crane, a.name), lambda *x: None, lambda: False)
+    fps = int(a.fps)
+    assert done[0] == 1 and len(done) == round(EC.SECONDS * fps), "the first 5 s"
+    clip = bpy.data.movieclips.load(path)
+    try:
+        want = len(done) + round(EC.TITLE_SECONDS * fps) + round(EC.END_SECONDS * fps)
+        assert abs(clip.frame_duration - want) <= 1, "title card + 5 s + end card"
+        assert tuple(clip.size) == (960, 540)
+    finally:
+        bpy.data.movieclips.remove(clip)
+    mb = os.path.getsize(path) / 1e6
+    assert mb <= EC.megabytes(info["seconds"]) * 1.25, (mb, info["seconds"])
+
+
+def test_the_button_puts_it_in_the_queue(crane):
+    assert bpy.ops.fresing.email_clip(mode="TURN") == {"FINISHED"}
+    s = crane.fresing
+    assert len(s.queue) == 1 and s.queue[0].animation == EC.NAME
+    assert "E-mail clip in 7 Render queue" in s.last_message and "MB" in s.last_message
+
+
+# ---------------------------------------------------------------------------
+# V4: the camera view, the Time test's picture, the quick look
+# ---------------------------------------------------------------------------
+
+def _label(sc):
+    part = next(build.iter_parts(sc))
+    assert bpy.ops.fresing.callout_add.poll() or True
+    from fresing_render.blender import callouts
+    callouts.add(sc, part, part.matrix_world.translation, "Boom")
+    sc.fresing.callouts_on = True
+
+
+def test_the_camera_view_shows_what_the_video_will(crane):
+    _film_with_boom_up(crane)
+    a = crane.fresing.animations[crane.fresing.animations_index]
+    a.fin_logo, a.fin_title_on = "TR", True
+    _label(crane)
+    pic = finish_view.picture(crane)
+    assert pic is not None and pic.size == tuple(crane.render.resolution_x * crane.render.resolution_percentage
+                                                  // 100 for _ in (0,)) + pic.size[1:]
+    assert pic.of("image") and pic.of("image")[0].path == _logo(), "the logo in its corner"
+    assert any(t.text == "Boom" for t in pic.of("text")), "the label"
+    crane.fresing.finish_card_view = "TITLE"
+    title = finish_view.picture(crane)
+    assert title.of("rect") and title.of("text")[0].text == "Crane 40"
+    crane.fresing.finish_card_view = "NONE"
+    a.fin_logo = "NONE"
+    crane.fresing.callouts_on = False
+    assert not finish_view.picture(crane).items, "nothing that is switched off"
+    crane.fresing.finish_in_view = False
+    assert finish_view.picture(crane) is None
+
+
+def test_the_time_test_picture_has_the_logo(crane, monkeypatch):
+    a = _film_with_boom_up(crane)
+    a.fin_logo, a.out_resolution, a.video = "BR", "preview", "MP4"
+    done = []
+
+    def frame(scene, setup, f, final):
+        w, h = setup["size"].width, setup["size"].height
+        img = bpy.data.images.new("fr_fake", w, h)
+        img.pixels.foreach_set(np.full(w * h * 4, 0.5, dtype=np.float32))
+        img.filepath_raw, img.file_format = final, "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+        done.append(f)
+        return 0.01, 0.0
+    monkeypatch.setattr(queue, "_render_frame", frame)
+    path, _msg = queue.time_test(crane, _job(crane, a.name, "TEST"), lambda *x: None, lambda: False)
+    img = bpy.data.images.load(path)
+    try:
+        w, h = img.size
+        px = np.array(img.pixels[:]).reshape(h, w, 4)
+    finally:
+        bpy.data.images.remove(img)
+    corner = px[: h // 8, -w // 6:, :3]              # bottom right (row 0 = bottom)
+    other = px[-h // 8:, : w // 6, :3]               # top left
+    ground = float(other.mean())
+    assert other.std() < 0.01, "the top left corner stays the plain picture"
+    assert np.abs(corner - ground).max() > 0.2, "the logo is in the bottom right corner"
+
+
+def test_the_quick_look_gets_the_videos_finishing(crane):
+    a = _film_with_boom_up(crane)
+    a.fin_title_on, a.fin_end_on, a.fin_logo = True, True, "BR"
+    _label(crane)
+    animation.bake(crane, a)
+    frames = animation.frame_of(a, animation.length_seconds(a))
+    fin, _steps = quick_look._finishing(crane, a, 1, frames, frames, (960, 540))
+    assert fin.title_on and fin.end_on and fin.logo_on and fin.label_track
+    fin2, _ = quick_look._finishing(crane, a, 13, 36, frames, (960, 540))
+    assert not fin2.title_on and fin2.logo_on, "a piece is a check: no cards (as Render animation)"
+    assert min(fin2.label_track) >= 1

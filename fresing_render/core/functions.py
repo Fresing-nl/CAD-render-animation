@@ -107,6 +107,7 @@ TASK_WORKSPACES = {
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
         "animation.lead_motion_step", "animation.quick_look", "animation.piece", "queue.time_first",   # task 0513
+        "animation.finish_in_view", "animation.email_clip",                                            # task 0514
         "web.export", "web.surroundings", "web.light", "web.player", "web.view_names", "web.phone", "web.film",
     ),
     # import a STEP, sort + looks, surroundings, light, one picture or a turntable
@@ -114,6 +115,7 @@ TASK_WORKSPACES = {
         "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.up_axis", "structure.tree",
         "looks.materials", "looks.picker", "looks.find", "looks.light_look", "scene.surroundings", "scene.light", "scene.camera",
         "scene.blur", "scene.still", "scene.shapes", "scene.turntable", "queue.time_first",
+        "animation.email_clip",                                                                        # task 0514
     ),
     # motion and the video
     "animator": _COMMON + (
@@ -127,6 +129,7 @@ TASK_WORKSPACES = {
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later",
         "animation.lead_motion_step", "animation.quick_look", "animation.piece", "queue.time_first",   # task 0513
+        "animation.finish_in_view", "animation.email_clip",                                            # task 0514
         # task 0391 (owner 29 Nov): the same tools as Video producer – weather presets and the change at the playhead,
         # the weather step, people, Save start scene, Render this view, shapes, every paint scheme
         "scene.weather_presets", "animation.weather_change", "animation.weather_step", "animation.people",
@@ -180,6 +183,7 @@ TASK_WORKSPACES = {
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later", "queue.schemes",
         "animation.quick_look", "animation.piece", "queue.time_first",                                # task 0513
+        "animation.finish_in_view", "animation.email_clip",                                            # task 0514
         # task 0429 (owner 30 Nov, hunt 10 row 23): the Vessel at work step, the 3D page + Film, the weather extras
         "animation.vessel_step", "web.export", "web.film",
         "scene.night", "scene.lightning", "scene.sea_mist", "scene.hail", "scene.heat",
@@ -987,6 +991,13 @@ fn(id="animation.quick_look", short="Quick look", title="Quick look: the 3D view
 fn(id="animation.piece", short="Only a piece", title="Only a piece of the film: From – to in seconds",
    family="animation", panel="FRESING_PT_make_anim", prop="piece_on", guide="film-piece", tour=("quicklook",),
    since="0.2.371")
+# task 0514 (user tests V4, V5): the finishing before the video, the e-mail clip
+fn(id="animation.finish_in_view", short="In camera view", title="Labels, logo and title card shown in the camera view",
+   family="video", panel="FRESING_PT_finishing", prop="finish_in_view", guide="finish-in-view", tour=("finishview",),
+   pccheck=("video.email_clip",), since="0.2.375")
+fn(id="animation.email_clip", short="E-mail clip", title="Short clip for e-mail: 5 s, the whole model, your title and logo",
+   family="animation", panel="FRESING_PT_make_anim", button="fresing.email_clip", guide="email-clip", tour=("emailclip",),
+   pccheck=("video.email_clip",), since="0.2.375")
 fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
    family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.371")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",

@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.371")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -680,6 +680,7 @@ def build_crane(b: Build):
     callouts.add(sc, _ob(sc, "TROLLEY"), _ob(sc, "TROLLEY").matrix_world.translation.copy(), "Trolley")
     s.callouts_on = True
     _shot(b, "@labels")
+    _shot(b, "@finishview")                      # task 0514: the labels and logo over the camera view
     s.callouts_on = False
 
     a = _animation(b, "Queue video", "Tour view")
@@ -689,6 +690,7 @@ def build_crane(b: Build):
         s.queue.remove(i)                        # Go adds its two jobs (``_queue_jobs``)
     _shot(b, "@queue")
     _shot(b, "@startlater")
+    _shot(b, "@emailclip")                       # task 0514: Go makes the clip from here
     from . import logic                          # Every paint scheme (task 0074): two schemes to queue in
     logic.save_scheme(s, "Factory colours")
     g = s.groups.get(YELLOW) or (s.groups[0] if len(s.groups) else None)
@@ -1103,6 +1105,66 @@ def _check_quick_look(scene):
         bpy.data.movieclips.remove(clip)
     _check(n == last - first + 1, f"the quick look has {n} frames, the piece {last - first + 1}")
     return note + f"; quick look {n} frames in {took:.1f} s"
+
+
+def _finish_view_on(scene):
+    """The finishing stop's Go (task 0514, V4): the labels on, the logo in a corner of 'Queue video', the camera view."""
+    import os
+
+    import bpy
+
+    from . import video
+    s = scene.fresing
+    s.callouts_on = True
+    if not s.brand_logo:
+        s.brand_logo = os.path.join(video.brand_dir(), "fresing-logo_full_colour_2400px.png")
+    a = s.animations.get("Queue video")
+    if a is not None:
+        s.animations_index = list(s.animations).index(a)
+        a.fin_logo = "BR"
+    s.finish_in_view, s.finish_card_view = True, "NONE"
+    for win in getattr(bpy.context.window_manager, "windows", ()):
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                area.spaces.active.region_3d.view_perspective = "CAMERA"
+                area.tag_redraw()
+
+
+def _check_finish_view(scene):
+    """Task 0514 (V4): the camera view's finishing is the video's – the logo in its box, both labels, the title card."""
+    from ..core import brand
+    from . import finish_view
+    s = scene.fresing
+    if s.finish_card_view != "NONE" or not s.finish_in_view:
+        _finish_view_on(scene)
+    pic = finish_view.picture(scene)
+    _check(pic is not None, "nothing is drawn over the camera view")
+    fin, _a = finish_view.finishing(scene)
+    img = pic.of("image")
+    _check(img and fin.logo_on, "no logo over the camera view")
+    lw = finish_view.logo_size(fin.logo_file)
+    box = brand.logo_box(fin.logo_corner, *pic.size, *lw, fin.logo_size)
+    _check((img[0].x, img[0].y, img[0].w, img[0].h) == box, f"the logo is not where the video has it: {box}")
+    texts = {t.text for t in pic.of("text")}
+    _check({"Boom", "Trolley"} <= texts, f"the labels over the camera view: {sorted(texts)}")
+    s.finish_card_view = "TITLE"
+    try:
+        title = finish_view.picture(scene)
+    finally:
+        s.finish_card_view = "NONE"
+    return f"logo at {box[0]}, {box[1]}; {len(texts)} labels; title card {'shown' if title and title.items else 'off'}"
+
+
+def _check_email_clip(scene):
+    """Task 0514 (V5): the clip turns round the crane with the whole crane in the picture, and says its size."""
+    from ..core import email_clip as EC
+    from . import email_clip
+    info = email_clip.make(scene, EC.TURN)
+    a = info["animation"]
+    _check(info["fitted"] is not None and info["fitted"] <= 1.0001, f"the crane reaches {info['fitted']} of the picture")
+    _check(a.fin_title_on and a.out_resolution == EC.RESOLUTION, "the clip has no title card or is not 960 x 540")
+    _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB")
+    return f"fits at {info['fitted']:.2f}; {EC.size_words(info['seconds'])}"
 
 
 def _check_shapes(scene):
@@ -6841,6 +6903,16 @@ stop("quicklook", OUT, HUB_SET, "Quick look and a piece of film",
      "Render animation says 'about … on this PC' when it starts.",
      where="Make > Animation", animation="Queue video", setup=_quick_look_piece, check=_check_quick_look,
      since="0.2.371")
+stop("finishview", OUT, HUB_SET, "Labels and logo in camera view",
+     "The 3D view looks through the camera and shows the labels 'Boom' and 'Trolley' and the Fresing logo in the bottom "
+     "right corner, where and how big the finished video has them. In 6 Animation > Finishing, 'Show in the camera "
+     "view': pick Title card to see the title card over the view, Film to go back.",
+     where=places.where("finishing"), setup=_finish_view_on, check=_check_finish_view, since="0.2.375")
+stop("emailclip", OUT, HUB_SET, "Short clip for e-mail",
+     "Make > Animation, Short clip for e-mail: it asks 'Turn round the model' or 'Start of my film'. The animation "
+     "'E-mail clip' (6 Animation) turns once round the crane in 5 s with the whole crane in the picture, between a title "
+     "card and an end card; the message says how many MB it will be (about 4).",
+     where="Make > Animation", check=_check_email_clip, since="0.2.375")
 
 
 def _check_web3d(scene):

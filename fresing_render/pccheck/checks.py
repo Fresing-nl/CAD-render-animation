@@ -7198,6 +7198,52 @@ def video_quick_look(ctx):
     return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
 
 
+@line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.375", requires=("import.crane",),
+      what="Task 0514: the camera view shows the logo and the labels where the video has them (and the title card when "
+           "picked); Short clip for e-mail fits the camera so the whole crane stays in the picture all the way round, "
+           "says its size in MB, and its Time test picture has the logo in its corner")
+def video_email_clip(ctx):
+    import os as _os
+
+    import bpy
+    import numpy as np
+
+    from ..blender import email_clip, finish_view, video
+    from ..core import email_clip as EC
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    s.brand_logo = _os.path.join(video.brand_dir(), "fresing-logo_full_colour_2400px.png")
+    s.brand_contact = "PC check"
+    t0 = time.time()
+    info = email_clip.make(scene, EC.TURN)
+    ctx.metric("make", time.time() - t0, "s")
+    a = info["animation"]
+    _check(info["fitted"] is not None and info["fitted"] <= 1.0001,
+           f"the crane reaches {info['fitted']} of the picture: it leaves it")
+    _check(a.fin_title_on and a.fin_end_on and a.fin_logo != "NONE", "no title card, end card or logo on the clip")
+    _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB is too big for an e-mail")
+    s.finish_in_view, s.finish_card_view = True, "NONE"
+    pic = finish_view.picture(scene)
+    _check(pic is not None and pic.of("image"), "the camera view shows no logo")
+    s.finish_card_view = "TITLE"
+    _check(finish_view.picture(scene).of("rect"), "the camera view shows no title card")
+    s.finish_card_view = "NONE"
+    a.quality = "draft"
+    job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=10)
+    img = bpy.data.images.load(job.output)
+    try:
+        w, h = img.size
+        px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[:, :, :3]
+    finally:
+        bpy.data.images.remove(img)
+    corner, rest = px[: h // 8, -w // 5:], px[: h // 8, : w // 5]
+    _check(float(np.abs(corner.mean(axis=(0, 1)) - rest.mean(axis=(0, 1))).max()) > 0.02 or corner.std() > rest.std() + 0.02,
+           "the Time test's picture has no logo in its bottom right corner")
+    ctx.picture(job.output, "E-mail clip: Time test picture with the logo")
+    return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
+
+
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
       what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
            "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")

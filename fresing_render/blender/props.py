@@ -26,6 +26,14 @@ BACKGROUND_ITEMS = env.enum_items()
 # enum item builders
 # ---------------------------------------------------------------------------
 
+def _redraw_views(self, context):
+    """Task 0514: a choice that changes what the 3D view draws (the finishing over the camera view)."""
+    for win in getattr(getattr(context, "window_manager", None), "windows", ()):
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                area.tag_redraw()
+
+
 def _material_items(self, context):
     items = []
     for cat, mats in materials_lib.items_by_category():
@@ -5227,6 +5235,18 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("BR", "Bottom right", "Logo in the bottom right corner")])
     still_logo_size: FloatProperty(name="Logo size", default=0.12, min=0.03, max=0.4, precision=2, step=1,
                                    description="How wide the logo is on images, as a part of the picture width")
+    # ---- task 0514 (user tests V4): the finishing in the camera view ----
+    finish_in_view: BoolProperty(
+        name="Show in the camera view", default=True, update=_redraw_views,
+        description="Shows the labels, the logo and the captions of the video on top of the camera view, in the place "
+                    "and size the finished video has them. Only in the camera view; nothing that is switched off")
+    finish_card_view: EnumProperty(
+        name="Card in the camera view", default="NONE", update=_redraw_views,
+        description="Puts the title card or the end card over the camera view, as the video will show it, while you "
+                    "set it up. Film: the picture with the logo and labels",
+        items=[("NONE", "Film", "The camera view with the logo, labels and captions", 0),
+               ("TITLE", "Title card", "The title card as the video starts", 1),
+               ("END", "End card", "The end card as the video ends", 2)])
     wm_on: BoolProperty(name="Watermark on the next renders", default=False,
                         description="Puts the watermark across images and videos you render or add to the queue "
                                     "while this is on. Each queued job remembers it, so you can send a draft and "
