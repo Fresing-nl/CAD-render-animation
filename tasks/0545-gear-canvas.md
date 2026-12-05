@@ -1,0 +1,153 @@
+# 0545 – Lifting G2a: the gear canvas, top-down – each piece snaps in below, one calm node look, a big gear strip
+
+**Who:** worker · **Status:** open – can start (waits for nothing; runs beside 0544) · **Branch:** `task/0545-gear-canvas`
+**Started by:** lead, 6 Dec 2026 (study 0503 picked 5 Dec 17:17 – all ★ + notes a–c) · **Model:** Opus · effort High
+**Area:** new `fresing_render/core/gear_layout.py` (no Blender: layout, snap rules, remove rules – the study's
+`topdown.py`), new `fresing_render/blender/gear_nodes.py` (the node tree, the nodes, our drawing layer, the gear strip),
+new `fresing_render/blender/ops_gear_nodes.py`, **`core/lifting_set.py`** (the format additions below) +
+`tests/test_lifting_set.py`, new `tests/test_gear_layout.py`, `tests/test_gear_nodes.py`, a new real-app test
+`tools/ui_test_gear_nodes.py` (+ its lines in `tools/ci_real_app.py`: `TESTS`, `MIN_CHECKS`, the lightest `GROUPS`
+entry – add only), `__init__.py` module lines (add), `tests/data/compat/fields.json` only if you add a saved field.
+**Not:** the gear window, its cards and the load's 3D view, Put on the load, the lifting points picked in the preview
+(0546); the pictures themselves (0544 – you use its interface); the plan sheet (0547); folding repeated legs "× 4"
+(pick 4 – 0548, later; keep the layout able to do it); the function list / tour stop / PC-check line / guide (0546 –
+nobody can open the canvas before the window exists); `prefs.py` / `ui_settings.py` (the Colours chain); the user's
+own node editors and theme.
+
+## Owner's picks (study 0503, 5 Dec 2026 17:17)
+
+`0503 pick: 1 compact · 2 click-strip · 3 app · 4 fold` **+ his notes (must-haves in this task):**
+- **Pick 1 = compact node:** picture + one line ("Bow · 30 %") + the status dot; the values stay in the "Gear" side panel.
+- **Pick 2 = click-strip:** click a node, then a picture in a gear strip beside the canvas – the piece snaps in below (or
+  in between); Shift+A with search and a drag still work.
+- **(a) "the menu to select the lifting gear in preview is not large enough"** → the gear strip gets **bigger pictures
+  and its own width** (study's strip: 58 px with letters). Pictures ~72–96 px at 100 % with the name under each, grouped
+  (Hooks and fixed points · Links and shackles · Legs and slings · Hoists and swivels · Spreaders · Lift points · My
+  items), its width remembered. **The nodes stay compact.**
+- **(b) "not a fan of all the colours for the nodes"** → **one calm node look for every kind**: no body tinted by kind,
+  no custom colour, the start node like the others. **Colour only where it means something:** the status dot (green /
+  amber / red), the use % in amber / red over its limits, a refusal in red, the snap mark. This replaces 0478's pick 5 A
+  (body tinted by kind, start in the app colour).
+- **(c)** lifting points picked in the small 3D preview → 0546 (the window). You only keep a lift-point node selectable
+  from outside (0546 calls it).
+- **Pick 3 = "app"** (0544 makes the pictures) · **pick 4 = fold** (later, 0548).
+- The lead's notes on the pick page (4 Dec): the node picture is small at 100 % (34 px – check it is readable; the
+  study's numbers: compact rows 84 apart, 8.7 rows fit); **the refusal text beside the mouse must wrap, not run off the
+  canvas**; the window layout is 0546's.
+
+## Read first
+
+- CLAUDE.md sections 2, 6 (projects keep choices; compat fields), 8
+- `tasks/0503-study-gear-nodes-top-down.md` – the whole report; the prototype on `main` in **`tasks/0503/`** – start
+  from it: `topdown.py` (layout + rules, 32 tests in `test_topdown.py`), `canvas.py` (socket-less nodes, our lines, the
+  end-of-move tidy-up, undo), `sets.py`, `drive.py` (the 28 real-app checks), `window.py` (only to see how the canvas
+  sat in the window)
+- `tasks/0478-study-gear-node-editor.md` (where the tree lives, delete-at-save, the click hook) and its prototype on
+  branch `claude/charming-clarke-9kkdhu` (`tasks/0478/gear_nodes.py`)
+- G1: `core/lifting_set.py` (`Graph`, `KINDS`, `TITLES`, `MAX_OUTS`, `problems`, `rate`, `template`, `TEMPLATES`,
+  the graph text, `pos`), `core/lifting_gear.py` (`list_catalogue` – the strip's items incl. the user's own),
+  `tasks/0479-lifting-g1-gear-core.md` ("What G2 and G3 must wire")
+- 0544's brief (`tasks/0544-gear-pictures.md`) – the picture interface you call
+- `blender/quiet.py` `swap` (how the app swaps one of Blender's draw functions), `blender/lock.py` (Client view)
+
+## Do
+
+1. **G1's format** (`core/lifting_set.py`, additions only – a 1.1 set file stays readable both ways):
+   - **a node hung by two** (a spreader or frame on two legs) – today "Two ways meet again …"; an **in-port per top
+     padeye** so the order is known; `problems` / `rate` / the solver accept it (the frame's legs share the load by
+     geometry as G1's spreader does – say in the report what G1's maths does with it);
+   - **children order = port order** (links without a port keep their order in the list);
+   - **`pos` is no longer used** – keep reading it, never require or write it;
+   - a group's inner set needs a start (G1 already asks); the master link takes 2 below (a 3-leg set needs a quad set
+     – the message says so).
+2. **`core/gear_layout.py`** = the study's `topdown.py` made real: `slots` (rows by depth, children centred, a node hung
+   by two centred under both, branches packed), `decide` (below · in between · refused, with 0478's plain messages),
+   the remove rules (in a chain the rest moves up · with several below it goes with its branch · the start stays), the
+   "× n" fold left open for 0548. Its 32 tests and more: every template, the study's sets, a spreader under a spreader,
+   41 and 190 nodes – no overlap, no crossing, centred.
+3. **`blender/gear_nodes.py` / `ops_gear_nodes.py`** = the study's canvas made real: the "Lifting gear" tree with
+   **socket-less nodes** (Blender's links never used), layout after every change, **our elbow lines** (`POST_VIEW`,
+   only in this tree), the **end-of-move tidy-up** (`window.modal_operators`, a timer that waits while a transform
+   runs), the **snap mark and the outcome beside the mouse while dragging** (wrapped, inside the canvas), **one undo
+   step per snap** and **"the text wins" after Ctrl+Z / Ctrl+Shift+Z** (keep a test of `ed.undo` from a timer after
+   `undo_post`); **find the extra empty Ctrl+Z step the study saw once and remove it**; X / Ctrl+C / Ctrl+V by the
+   rules; the Client view read-only (a drag is put back); **`ON_CLICK`** hooks (a clicked node's id – 0476b wires them);
+   **our own Home** (fit, up to 100 %); where the tree lives: the set's text on the load is the truth, the canvas tree is
+   made from it (decide delete-at-save or derived, as 0478's open point says; a saved field → `fields.json`). Give 0546
+   an interface: `canvas(area, load)`, `select_node(id)`, `selected()`, `add(kind, under=id)`, `on_change` hooks.
+4. **The calm compact node (pick 1 + note b):** picture + "name · use %" + dot. The picture drawn by **our own layer**
+   (one batch per picture – the study's fast way; Blender's icon per node was too slow at 190 nodes) from
+   `gear_pictures.texture(kind, node, 128)` (0544) – **until 0544 has merged**, call it through a small guard that falls
+   back to a plain grey square; if 0544 merges before you take the owner's pictures, merge `main` first and use it.
+   **Blender draws every Python node's title bar in one red** (the study's open point – route 1 cannot colour it per
+   node): find a calm way – e.g. a node base class Blender draws with a neutral theme colour, the header hidden with our
+   own title line in our layer, or a neutral strip drawn over it if that holds at every zoom, collapsed node and
+   selection – **never by changing the user's theme or any user-wide setting** (their Shader / Geometry editors stay as
+   they are). Write in the report what you tried and what each cost in ms.
+5. **The gear strip (pick 2 + note a):** in the node editor's toolbar region beside the canvas (the study's place):
+   pictures from `gear_pictures.icon_id(kind, node, 256)` (or our layer) at ~72–96 px at 100 % with the name under each,
+   2 columns, grouped as above, the user's own items under "My items" (`list_catalogue(user_items)`); its width set by
+   us at open and **remembered when the user drags it** – without `prefs.py` / `ui_settings.py` (a small JSON of its
+   own under `<config>`, or the window's own screen data – say which); a click on a picture with a node selected =
+   snaps in under it (or in between / refused in words), one Ctrl+Z; with nothing selected: "Click a piece of the set
+   first – the new piece hangs under it." Hover = the item's name + WLL as a tooltip.
+6. **Speed** (web machine, software drawing, the study's way of measuring): a drop → drawn ≤ 50 ms at 41 nodes,
+   ≤ 150 ms at 190 nodes, with the calm look, our pictures and the strip shown. Report before / after.
+7. **Tests:** `test_gear_layout.py` (pure Python), `test_gear_nodes.py` (bpy module: canvas ↔ text without loss for every
+   template and the study's sets, snap / in between / every refusal, a move with its branch, the remove rules,
+   register / unregister / register, save + reopen, a file without the tree types, a Shader editor untouched),
+   `tools/ui_test_gear_nodes.py` (real app: the study's 28 checks that do not need the window – Ctrl+Z after a snap / X /
+   a move / a strip click, the drag mark, the Client view).
+
+## Pictures for the owner's OK – before you claim
+
+2560 px wide + 100 % crops (look at a contact sheet yourself first and name what looks wrong): (1) the 0478 (b) set
+(8 rows) at 100 % in the calm look – no kind colours, no red title bars; (2) the same with one node amber and one red
+(the only colours); (3) the gear strip at 100 % and 200 %, with a node selected; (4) a drop in progress with its mark and
+its message, and after; (5) a refused drop with a long message (wrapped); (6) a set with a frame hung by two legs. Push
+them to `tasks/img/0545_*`, list them in the report and say **"WAITING FOR YOU: pictures"** – the owner may want the
+look or the strip changed. His reply goes into the report.
+
+## Done when
+
+- [ ] G1's additions (hung by two, port order, `pos` unused) with tests; a 1.1 file read both ways
+- [ ] the canvas as above; the calm look (no kind colours, no red title bar); the strip with big pictures, its width
+      remembered; one undo step per snap, text wins, no empty step; Client view; `ON_CLICK`; our Home
+- [ ] times ≤ 50 / ≤ 150 ms (web machine) in the report; tests as in step 7 green locally
+- [ ] the owner's OK on the pictures (his reply in the report)
+- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
+      ("nothing to open yet – the canvas comes with the gear window, 0546") and the interface 0546 calls
+- [ ] TASKS.md: this row done; the Lifting lane line updated (0546 can start once 0544 has merged too)
+
+**Running beside it now (lead 6 Dec 01:0x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
+task that has merged frees its files):**
+- merging (claim 0.2.378): **0515** `lock.py`, `props.py`, `quiet.py`, `queue.py`, `ui_motion.py`
+- green, waiting for the claim: **0502** `prefs.py`, `ui_settings.py`, `joint_show.py`, `core/joint_arrows.py` ·
+  **0523** `form_window.py`, `props.py` · **0514** `props.py`, `queue.py`, `video.py`, new `finish_view.py` · **0480c**
+  `form_window.py`, `props.py` (waits for the owner's OK on its pictures)
+- full runs: **0526**, **0527** (`lock.py`), **0528**, **0531** (`paths.py`, `kinds.py`, …), **0507** (`form_window.py`),
+  **0536a** (new `core/units.py`; one-line `_mm()` changes in several files, `blender/lifting.py` among them)
+- **0532a** (from 6 Dec 00:18): `flex.py`, `joints.py`, `tracks.py`, `spool.py`
+- **None of them touches** `core/lifting_set.py`, `core/lifting_shapes.py`, `core/lifting_snap.py`,
+  `core/lifting_library.py`, `blender/lifting_rig.py`, `ui_lifting.py`, `lifting_plan.py` or any `gear_*` file (6 Dec 01:0x).
+- shared append files (`core/functions.py`, `core/places.py`, `pccheck/checks.py`, `tools/ci_check_pccheck.py`
+  `MIN_LINES_FULL`, `tools/ci_real_app.py` `TESTS` / `MIN_CHECKS` / `GROUPS`, `__init__.py` module lines, `props.py`
+  additions, `lock.ALLOWED`, `blender/tour.py` new stops): add only; whoever merges second adds one more to the counts.
+- **0544 / 0545 / 0546 (this lane):** 0544 and 0545 run beside each other – 0544 owns `core/lifting_shapes.py` (add only)
+  and the picture files, 0545 owns `core/lifting_set.py` and the canvas files; 0546 starts after both have merged.
+
+---
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:**
+
+**What changed:**
+
+**Tested and measured:**
+
+**Owner's OK on the pictures:**
+
+**Owner's check:**
+
+**Open points / follow-up tasks:**
