@@ -1256,13 +1256,69 @@ def anim_of_block(scene, b):
     return None
 
 
+_RESOLVING = [0]                   # task 0480b: resolve_times is writing the worked-out times (no second pass)
+
+
+def _step_of(b):
+    from ..core import step_times
+    return step_times.Step(start=b.start, duration=b.duration, start_rule=b.start_rule, length_rule=b.length_rule,
+                           enabled=b.enabled, instant=is_instant(b), own_length=b.kind in ("GCODE", "SEQUENCE"))
+
+
+def step_times_of(anim) -> list:
+    """Task 0480b: every step's worked-out start and length (``core.step_times.Times``), in the list's order."""
+    from ..core import step_times
+    return step_times.work_out([_step_of(b) for b in anim.blocks])
+
+
+def follows_rules(b) -> tuple[bool, bool]:
+    """(start set by a rule, length set by a rule) of a step: its typed fields show the numbers greyed."""
+    from ..core import step_times
+    return step_times.follows(_step_of(b))
+
+
+def resolve_times(anim) -> bool:
+    """Task 0480b: write every step's start and length worked out from its rules (Starts / Lasts) into its typed Start
+    and Duration, top to bottom. Each write is a change like a typed one (``timing_changed``: the built animation is
+    out of date, and the next Build carries the user's own keys along, task 0422). Returns True when a time changed."""
+    if _RESOLVING[0]:
+        return False
+    changed = False
+    _RESOLVING[0] += 1
+    try:
+        for b, t in zip(list(anim.blocks), step_times_of(anim)):
+            by_start, by_length = follows_rules(b)
+            if by_start and abs(b.start - t.start) > 1e-6:
+                b.start = t.start
+                changed = True
+            if by_length and abs(b.duration - t.duration) > 1e-6:
+                b.duration = t.duration
+                changed = True
+    finally:
+        _RESOLVING[0] -= 1
+    return changed
+
+
+def time_problem(anim, b) -> str:
+    """Task 0480b: why a step's rule could not be worked out ("" when it could), for the red line under its times."""
+    for x, t in zip(anim.blocks, step_times_of(anim)):
+        if x == b:
+            return t.problem
+    return ""
+
+
 def timing_changed(scene, b) -> None:
     """A step's start, length or motion changed (the ``update`` of ``FRAnimBlock``'s timing, task 0422): a Build of
-    its animation is out of date, and so is its time test."""
-    if _BAKING[0] or scene is None:
+    its animation is out of date, and so is its time test. Task 0480b: the steps whose times follow by a rule follow
+    at once (``resolve_times``)."""
+    if scene is None:
         return
     a = anim_of_block(scene, b)
     if a is None:
+        return
+    if not _RESOLVING[0] and any(x.start_rule != "AT" or x.length_rule != "OWN" for x in a.blocks):
+        resolve_times(a)
+    if _BAKING[0]:
         return
     from . import queue
     test = queue.last_time_test(scene, a.name)
@@ -1755,8 +1811,10 @@ def _bake(scene, anim) -> dict:
     _fresh_blur(scene, anim)
 
     from . import gcode
+    resolve_times(anim)                                  # task 0480b: the steps' times from their rules …
     atc_blocks = gcode.prepare(scene, anim, warnings)    # G-code steps: their length from the program
     sequence.prepare(scene, anim)                        # Assembly sequence steps: their length from the parts
+    resolve_times(anim)                                  # … again, now that programs and sequences have a length
     sequence.tidy_trails(scene)
     fps = fps_of(anim)
     scene.render.fps = fps

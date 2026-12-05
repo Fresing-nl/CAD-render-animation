@@ -1,6 +1,6 @@
 # 0531 – Offshore numbers in offshore units, and the bend-radius warning
 
-**Who:** worker · **Status:** waits – after **0501** has merged · **Branch:** `task/0531-offshore-units`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/festive-davinci-guch0c`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/paths_sea.py`, `blender/ops_paths_sea.py`, `blender/ui_paths.py` (the sea cable's box), `core/catenary.py`, the sea state's names (`core/sea_types.py` / `sea.py` – after **0404** if it has started), `blender/ui_sea.py` (one line beside the name); tests.
 **Not:** one continuous cable (0532); the sea's look.

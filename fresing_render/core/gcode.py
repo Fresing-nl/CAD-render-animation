@@ -1840,7 +1840,7 @@ def plan_accel(prog: Program, accel, rot_accel=DEFAULT_ROT_ACCEL) -> Program:
 
 def read_ini(text: str) -> dict:
     """The axes' limits from a LinuxCNC machine file (.ini, task 0103): {letter: {"velocity": per minute,
-    "accel": per s²}} for the letters x y z a b c it gives. Linear axes in mm (``[TRAJ] LINEAR_UNITS`` inch is turned
+    "accel": per s², "travel": (MIN_LIMIT, MAX_LIMIT) – task 0530, X / Y / Z only}} for the letters x y z a b c it gives. Linear axes in mm (``[TRAJ] LINEAR_UNITS`` inch is turned
     into mm), rotary axes in degrees. ``MAX_VELOCITY`` is per second in the file (× 60 here, as the app's rapid speeds
     are per minute). Read from ``[AXIS_X]`` … (LinuxCNC 2.8 and newer), else from ``[JOINT_n]`` with ``[TRAJ]
     COORDINATES`` (or ``[KINS] COORDINATES``) saying which letter each joint is, else from the old ``[AXIS_n]``
@@ -1897,6 +1897,9 @@ def read_ini(text: str) -> dict:
             row["velocity"] = vel * k * 60.0
         if acc is not None and acc > 0:
             row["accel"] = acc * k
+        lo, hi = num(sec, "MIN_LIMIT"), num(sec, "MAX_LIMIT")      # task 0530: the axis' travel (machine coords)
+        if letter in "xyz" and lo is not None and hi is not None and hi > lo:
+            row["travel"] = (lo * k, hi * k)
         if row:
             out[letter] = row
     return out

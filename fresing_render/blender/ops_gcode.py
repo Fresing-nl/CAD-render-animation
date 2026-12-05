@@ -294,8 +294,9 @@ class FRESING_OT_cnc_tool_read(_CncOp, bpy.types.Operator):
 
 
 class FRESING_OT_cnc_read_ini(_CncOp, bpy.types.Operator):
-    """Reads the machine's LinuxCNC file (.ini) and fills in the rapid speed (MAX_VELOCITY) and the acceleration
-    (MAX_ACCELERATION) of every axis it gives. The file itself is not stored or copied into the project"""
+    """Reads the machine's LinuxCNC file (.ini) and fills in the rapid speed (MAX_VELOCITY), the acceleration
+    (MAX_ACCELERATION) and the travel (MIN_LIMIT / MAX_LIMIT) of every axis it gives. The file itself is not stored or
+    copied into the project"""
 
     bl_idname = "fresing.cnc_read_ini"
     bl_label = "Read from LinuxCNC INI"
@@ -314,7 +315,7 @@ class FRESING_OT_cnc_read_ini(_CncOp, bpy.types.Operator):
             self.report({"WARNING"}, f"The file could not be read: {exc}")
             return {"CANCELLED"}
         if not res:
-            self.report({"WARNING"}, "No axis with MAX_VELOCITY or MAX_ACCELERATION found in this file "
+            self.report({"WARNING"}, "No axis with MAX_VELOCITY, MAX_ACCELERATION or MIN_LIMIT / MAX_LIMIT found in this file "
                                      "(looked in [AXIS_X] …, [JOINT_n])")
             return {"CANCELLED"}
         self.report({"INFO"}, f"Read {', '.join(sorted(k.upper() for k in res))}: "
@@ -667,6 +668,69 @@ class FRESING_OT_gcode_go_line(_CncOp, bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_gcode_next_change(_CncOp, bpy.types.Operator):
+    """Puts the time line at the next tool change (a mark "T2 (M6)" at every M6 of the built program; after the last
+    one, back to the first)"""
+
+    bl_idname = "fresing.gcode_next_change"
+    bl_label = "Next tool change"
+
+    @classmethod
+    def poll(cls, context):
+        return super().poll(context) and bool(gcode.run_marks(context.scene))
+
+    def execute(self, context):
+        from ..core import cnc_run
+        scene = context.scene
+        marks = gcode.run_marks(scene)
+        f = cnc_run.next_mark([cnc_run.mark_frame(m[0]) for m in marks], scene.frame_current)
+        if f is None:
+            self.report({"WARNING"}, "No tool change in the built program")
+            return {"CANCELLED"}
+        scene.frame_set(int(f))
+        tool, line = next(((t, ln) for fr, t, ln in marks if cnc_run.mark_frame(fr) == f), (0, 0))
+        self.report({"INFO"}, f"T{tool} (M6 on line {line}) at frame {int(f)}")
+        return {"FINISHED"}
+
+
+class FRESING_OT_cnc_look_tool(_CncOp, bpy.types.Operator):
+    """Looks at the tool: the view goes close to the tool where the time line stands, from a little above, and
+    everything turns see-through (X-ray) so the stock and the head no longer hide it – in the view only, never in a
+    picture. Press it again to get the view back as it was"""
+
+    bl_idname = "fresing.cnc_look_tool"
+    bl_label = "Look at the tool"
+
+    @classmethod
+    def description(cls, context, properties):
+        if context is not None and gcode.looking(_view_area(context)):
+            return "Puts the view back as it was before Look at the tool (the place, the zoom and the shading)"
+        return cls.__doc__.replace("\n", " ")
+
+    def execute(self, context):
+        area = _view_area(context)
+        if area is None:
+            self.report({"WARNING"}, "No 3D view to look in")
+            return {"CANCELLED"}
+        if gcode.looking(area):
+            gcode.look_back(area)
+            return {"FINISHED"}
+        if not gcode.look_at_tool(context.scene, area):
+            self.report({"WARNING"}, "Click the tool in the spindle, then press Tool (4 Motion > CNC machine)")
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+def _view_area(context):
+    """The 3D view a view button acts on: the one it was pressed in, else the main one."""
+    area = getattr(context, "area", None)
+    if area is not None and area.type == "VIEW_3D":
+        return area
+    from . import ops_setup
+    _w, area, _r = ops_setup.main_view(context)
+    return area
+
+
 class FRESING_OT_cnc_air_nozzle(_CncOp, bpy.types.Operator):
     """Makes the part you clicked last the air nozzle: the air comes out of the end of it nearest the
     workpiece and blows along it. It moves with the part (on the head or the frame). Check the aim below"""
@@ -982,5 +1046,6 @@ CLASSES = (FRESING_OT_cnc_rotary_check, FRESING_OT_cnc_air_nozzle, FRESING_OT_cn
            FRESING_OT_cnc_tool_copy, FRESING_OT_cnc_tool_sort, FRESING_OT_cnc_tool_read, FRESING_OT_cnc_read_ini, FRESING_OT_cnc_tool_step,
            FRESING_OT_cnc_tool_flip, FRESING_OT_cnc_tool_part, FRESING_OT_cnc_tool_part_click,
            FRESING_OT_cnc_tools_from_program, FRESING_OT_gcode_toolpath, FRESING_OT_gcode_report,
-           FRESING_OT_gcode_reload, FRESING_OT_gcode_go_line, FRESING_OT_cnc_change_here, FRESING_OT_cnc_pocket_click,
+           FRESING_OT_gcode_reload, FRESING_OT_gcode_go_line, FRESING_OT_gcode_next_change,
+           FRESING_OT_cnc_look_tool, FRESING_OT_cnc_change_here, FRESING_OT_cnc_pocket_click,
            FRESING_OT_cnc_fill_carousel, FRESING_OT_cnc_pocket_remove)

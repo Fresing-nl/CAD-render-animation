@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.376 – 5 Dec 2026 – The CNC program on the time line, axis travel, Look at the tool (task 0530)
+
+- **Tool changes on the time line.** Build puts a mark "T2 (M6)" at every tool change. **Next tool change** in 6 Animation > Run G-code program jumps to the next one.
+- **The line that runs.** The Run G-code step shows the program line at the playhead ("line 29: T2 M6") and follows it while it plays; a problem of that line (a tool length, an M-code) shows right under it.
+- **Each axis's travel.** Under 4 Motion > CNC machine > Machine (and in the Set-up window) X, Y and Z get a travel From / To in mm; Read from LinuxCNC INI fills them. Build then warns "X goes 40 mm past its travel at line 112" – the first five, then "and 12 more".
+- **Look at the tool.** One button takes the view close to the tool with everything see-through; pressed again the view is back as it was. Only the view changes.
+- **The made program as a file.** **Show in folder** and **Save as…** right under Make toolpath.
+- **The mill lesson's real numbers.** The slot is cut at 0.05 mm per tooth and 5 mm per pass: a Ø10 end mill in steel at 3,820 rpm, 760 mm/min, about 37 s for the five passes (the lesson still plays 15 times faster and says so).
+
+## 0.2.375 – 5 Dec 2026 – Steps that start together and last to the end (task 0480b)
+
+- **Steps that start together.** In 6 Animation every step has **Starts**: after the one above, with the one above, or at a time you type. A camera that should run along with a lift: put it on top, set the lift's step to **With above** – no more typing start times.
+- **Steps that last the whole animation.** **Lasts**: its own time, to the end of the animation, or as long as the one above. A camera set to **To the end** keeps riding when you make the other steps longer or shorter; a key you changed on the camera stays.
+- **Times follow by themselves.** Make a step longer, move one up or down, switch one off: the steps after it move along. Projects made earlier keep their typed times (every old step is "At a time" / "Own time").
+- **A new Move joint step takes the first free joint**, and starts after the step above.
+- **Start scene** (was "Start from") lists the newest scene first.
+
 ## 0.2.374 – 5 Dec 2026 – Every hose in the clash check, a track that follows a joint (task 0529)
 
 - **Every hose in the clash check.** 6 Animation > Clash check has a tick **Check hoses** (on by default): every hose is checked against the parts near it, its own end parts left out. A hose that sags through a part shows as a row with the hose's name and the frames.

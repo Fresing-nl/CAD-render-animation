@@ -1,6 +1,6 @@
 # 0532 – Study: one continuous cable – drum → sheaves → chute → seabed
 
-**Who:** worker · **Status:** waits – after **0501** has merged; findings only, `[skip ci]` · **Branch:** `task/0532-study-one-continuous-cable`
+**Who:** worker · **Status:** running (5 Dec, branch `claude/admiring-faraday-uqrjuk`); findings only, `[skip ci]` · **Branch:** `task/0532-study-one-continuous-cable`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0532-study-one-continuous-cable.md` (report), `tasks/0532/` (prototype scripts, pictures, a pick page `tasks/0532_page/` with radios + a Copy bar). No change to `fresing_render/`.
 **Not:** any code in the app.

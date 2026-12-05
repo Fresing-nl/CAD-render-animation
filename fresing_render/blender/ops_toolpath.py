@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 import bpy
-from bpy.props import BoolProperty
+from bpy.props import BoolProperty, StringProperty
 
 from ..core import toolpath as core
 from . import toolpath
@@ -156,4 +156,62 @@ class FRESING_OT_toolpath_go_step(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_toolpath_make, FRESING_OT_toolpath_cancel, FRESING_OT_toolpath_go_step)
+class FRESING_OT_toolpath_show_folder(bpy.types.Operator):
+    """Opens the folder the made program is in (next to the project: '<project> toolpath.ngc'), the file selected,
+    so you can copy it to the machine"""
+
+    bl_idname = "fresing.toolpath_show_folder"
+    bl_label = "Show in folder"
+
+    @classmethod
+    def poll(cls, context):
+        return bool(toolpath.program_file(context.scene))
+
+    def execute(self, context):
+        import os
+
+        from . import files
+        path = toolpath.program_file(context.scene)
+        if not os.path.isfile(path):
+            self.report({"WARNING"}, f"The program file is not there ({path}): press Make toolpath again, or "
+                                     "Save as… writes the copy the project keeps")
+            return {"CANCELLED"}
+        msg = files.show_in_folder(path)
+        if msg:
+            self.report({"WARNING"}, msg)
+        return {"FINISHED"}
+
+
+class FRESING_OT_toolpath_save_as(bpy.types.Operator):
+    """Saves the made program under a name and in a folder you pick (for the machine's USB stick or the network).
+    The step keeps using its own file next to the project"""
+
+    bl_idname = "fresing.toolpath_save_as"
+    bl_label = "Save as…"
+
+    filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
+    filter_glob: StringProperty(default="*.ngc;*.nc;*.tap;*.txt", options={"HIDDEN"})
+    check_existing: BoolProperty(default=True, options={"HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return bool(toolpath.program_file(context.scene))
+
+    def invoke(self, context, event):
+        import os
+        self.filepath = os.path.basename(toolpath.program_file(context.scene)) or "toolpath.ngc"
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        try:
+            path = toolpath.save_copy(context.scene, self.filepath)
+        except (OSError, FileNotFoundError) as exc:
+            self.report({"WARNING"}, f"Not saved: {exc}")
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Program saved: {path}")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_toolpath_make, FRESING_OT_toolpath_cancel, FRESING_OT_toolpath_go_step,
+           FRESING_OT_toolpath_show_folder, FRESING_OT_toolpath_save_as)

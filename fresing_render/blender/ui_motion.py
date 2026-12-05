@@ -772,7 +772,8 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         col.prop(s, "explode_factor", text="Distance")
         gap(box, size=0.5)
         big(box, "fresing.explode", "Explode", "FULLSCREEN_EXIT")
-        hint(box, context, "Keep it: + above saves it as a pose", inset=12)
+        hint(box, context, f"Keep it: + in {where('shots')} saves it as a scene. Everything back to CAD position puts it together "
+             "again", inset=12)
 
 
 # =============================================================================
@@ -1074,6 +1075,18 @@ def _secs(t: float) -> str:
     return f"{t:.1f}".rstrip("0").rstrip(".")
 
 
+def _time_row(col, by_rule: bool, alert: bool = False):
+    """Task 0480b: one row "Starts [After above] [2.00]" – the rule, then the time; the time is greyed when the rule
+    sets it (it shows the worked-out number). Returns (row for the rule, row for the time)."""
+    row = col.row(align=True)
+    row.alert = alert
+    rule = row.row(align=True)
+    sub = row.row(align=True)
+    sub.enabled = not by_rule
+    sub.ui_units_x = 2.6                       # (the rule's words get the rest of the width)
+    return rule, sub
+
+
 class FRESING_UL_blocks(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
@@ -1155,7 +1168,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         if a is None:
             return
         col = split_props(layout)
-        col.prop_search(a, "start_shot", s, "shots", text="Start from", icon="SCENE_DATA")
+        col.prop(a, "start_shot_pick", text="Start scene", icon="SCENE_DATA")     # task 0480b: the newest first
         col.prop(a, "fps", text="Frame rate")
         col.prop(a, "tail", text="Hold at end (s)")
 
@@ -1290,13 +1303,19 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                     _draw_sequence(context, box, b)
             gap(box, size=0.5)
             col = split_props(box)
-            col.prop(b, "start", text="Start (s)")
+            by_start, by_length = animation.follows_rules(b)        # task 0480b: Starts / Lasts beside the times
+            problem = animation.time_problem(a, b)
+            rule, time = _time_row(col, by_start)
+            rule.prop(b, "start_rule", text="Starts")
+            time.prop(b, "start", text="")
             if b.kind == "GCODE":
                 pass                                # its length follows from the program (shown above)
             elif b.kind == "SEQUENCE":
                 col.prop(b, "easing", text="Motion")        # its length follows from the parts (shown above)
             elif b.kind not in ("SHOW", "HIDE") and not (b.kind == "CAMERA" and b.camera_mode == "CUT"):
-                col.prop(b, "duration", text="Duration (s)")
+                rule, time = _time_row(col, by_length, alert=bool(problem))
+                rule.prop(b, "length_rule", text="Lasts")
+                time.prop(b, "duration", text="")
                 new_cam = b.kind == "CAMERA" and b.camera_mode in ("RIDE", "PATH", "AIM")
                 if not (new_cam and b.camera_mode != "PATH"):      # a ride or a turn follows its part
                     col.prop(b, "easing", text="Motion")
@@ -1305,6 +1324,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 if new_cam:
                     col.prop(b, "cam_blend", text="Blend in (s)")
             col.prop(b, "name", text="Label")
+            if problem:                             # (rare: at the bottom of the box, so nothing above it moves)
+                wrap(box, context, problem, icon="ERROR", alert=True, inset=12)
 
         # -- check it: Build & play is on the left panel (task 0278: once, top left); here the state and the X
         gap(layout)
@@ -1356,6 +1377,9 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         op.kind, op.name, op.start = "TEST", a.name, True
         op = big(box, "fresing.queue_add", "Render animation", "RENDER_ANIMATION")
         op.kind, op.name, op.start = "ANIMATION", a.name, True
+        from . import ui_video                                          # task 0514 (V5): the short clip
+        gap(box, size=0.5)
+        ui_video.draw_email_clip(box, context)
 
 
 # =============================================================================

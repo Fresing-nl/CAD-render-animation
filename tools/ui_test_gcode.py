@@ -491,6 +491,31 @@ def s_playing():
 
 
 @step
+def s_round():
+    """Task 0530 (C1, C4): the M6 mark, the running line, Next tool change and Look at the tool in the real window."""
+    sc = bpy.context.scene
+    gcode = mod("blender.gcode")
+    marks = [m for m in sc.timeline_markers if m.name == "T2 (M6)"]
+    check("a mark 'T2 (M6)' on the time line at the tool change", len(marks) == 1, [m.name for m in sc.timeline_markers])
+    sc.frame_set(1)
+    r = op("fresing.gcode_next_change")
+    run = gcode.running(sc)
+    check("Next tool change goes to the mark; the step shows the M6 line", r == {"FINISHED"} and marks
+          and sc.frame_current == marks[0].frame and run.get("text", "").startswith("T2 M6"), (sc.frame_current, run))
+    _w, area, _r, _sb = ui()
+    r3d = area.spaces.active.region_3d
+    was = (tuple(r3d.view_location), r3d.view_distance, area.spaces.active.shading.show_xray)
+    r1 = op("fresing.cnc_look_tool")
+    close = r3d.view_distance < 0.5 and area.spaces.active.shading.show_xray
+    r2 = op("fresing.cnc_look_tool")
+    back = (tuple(r3d.view_location), r3d.view_distance, area.spaces.active.shading.show_xray)
+    check("Look at the tool: close, see-through; pressed again the view is back",
+          r1 == r2 == {"FINISHED"} and close and all(abs(a - b) < 1e-5 for a, b in zip(back[0], was[0]))
+          and abs(back[1] - was[1]) < 1e-5 and back[2] == was[2], (was, back))
+    return 0.5
+
+
+@step
 def s_step_shot():
     sidebar_shot("panel6_gcode", 1400)
     print_png("panel6_gcode")

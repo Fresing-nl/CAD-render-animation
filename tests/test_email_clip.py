@@ -228,6 +228,30 @@ def test_the_button_puts_it_in_the_queue(crane):
     assert "E-mail clip in 7 Render queue" in s.last_message and "MB" in s.last_message
 
 
+def test_the_video_box_has_the_button(crane):
+    """6 Animation's Video box shows Short clip for e-mail under Render animation (the Make list has it too)."""
+    from test_web3d_panel import Rec
+    from fresing_render.blender import ui_motion
+
+    class Rec2(Rec):
+        def _child(self, *a, **k):
+            Rec._n[0] += 1
+            return Rec2(self.items, self._on(), Rec._n[0])
+
+        row = column = box = split = grid_flow = _child
+
+        def __getattr__(self, name):                 # template_list, template_* … draw nothing here
+            return lambda *a, **k: None
+
+        def prop(self, data, name, *a, **k):
+            self.items.append(("prop", name, k.get("text", ""), self._on(), self.rid))
+    bpy.ops.fresing.anim_add()
+    items = []
+    ui_motion.FRESING_PT_animation.draw(type("P", (), {"layout": Rec2(items)})(), bpy.context)
+    ops = [i[1] for i in items if i[0] == "op"]
+    assert "fresing.email_clip" in ops
+    assert ops.index("fresing.email_clip") > ops.index("fresing.queue_add")
+
 # ---------------------------------------------------------------------------
 # V4: the camera view, the Time test's picture, the quick look
 # ---------------------------------------------------------------------------
