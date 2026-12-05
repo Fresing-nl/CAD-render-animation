@@ -3975,7 +3975,7 @@ def project_in_use_save(ctx):
     return "Save refused, Blender's save refused, Save As works"
 
 
-@line("project.read_only", "Open read-only: a colleague's project is looked at, never saved over", "0.2.363",
+@line("project.read_only", "Open read-only: a colleague's project is looked at, never saved over", "0.2.361",
       what="A project with a colleague's fresh in-use file, opened read-only: the note says who and where, Save, a "
            "backup and Blender's own save are refused (also after the colleague closed it), Save As makes your own "
            "copy and ends read-only")
@@ -7077,7 +7077,7 @@ def app_editors(ctx):
     return f"your choice: Blender's editors {real['editors']}; Region Overlap {overlap}"
 
 
-@line("files.model_name", "A model is named after its file, with its file and date; Rename", "0.2.363",
+@line("files.model_name", "A model is named after its file, with its file and date; Rename", "0.2.361",
       requires=("import.crane",),
       what="Imports the test crane: the model is called test_crane_a (its STEP root TEST.CRANE stays on the object), "
            "its line reads \"from test_crane_a.step · imported <day>\"; Rename… gives it \"Crane rev B\"; a model "
