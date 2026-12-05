@@ -147,7 +147,14 @@ Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid cur
 
 **Owner's OK on the pictures:** 5 Dec 2026 – "keep the defaults as shown".
 
-**Runs:** (to come)
+**Runs:** lane 47542765991 (red: the new PC-check line named the next version before it was raised – expected);
+`[full run]` 47544109247 (green on the 3rd try of one job: `test_drum_side_0409_independent::test_wind_speed_ten_layers_twenty_turns[LEBUS]`
+took 1.58 / 1.62 s against its 1.5 s box – 0.9 s on the web machine; nothing of this task in that code); after the claim
+a `[full run]` at the owner's word 47575693641 (green after a re-run of the same job, 1.50 s); while that one job
+re-ran, task 0515 took the claim over and the number 0.2.378 (open point for the CI lane: a re-run of a failed job
+does not count as "a run of its branch going" for the claim's run-out); claimed again: (to come).
+**Open:** the drum speed check is near its box on GitHub's slower runners (3 of 4 tries over 1.5 s here) – a CI-lane
+point, not changed in this task.
 
 **Subagents:** none (one module of shapes and its drawing; an independent tester was not used – no Windows code, the
 real-app test judges the pixels).
