@@ -1,6 +1,6 @@
 # 0530 – CNC round: the program on the timeline, the file, travel limits, look at the tool, the lesson's numbers
 
-**Who:** worker · **Status:** waits – after **0480a** has merged (`ops_gcode.py`, `ui_gcode.py`); after **0519** for the set-up window's travel fields (`ops_setup.py`) · **Branch:** `task/0530-cnc-round`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/gracious-thompson-0zls9k`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/gcode.py` + `core/gcode.py`, `blender/ops_gcode.py`, `blender/ui_gcode.py`, `blender/toolpath.py` / `ops_toolpath.py` (Show in folder / Save as…), `blender/ops_setup.py` (each axis's travel), the mill lesson (`blender/lessons/` – grep the mill), `props.py` additions; tests. **The Fresing 400 stays out: invented mills only.**
 **Not:** the product video (0480a); the CNC set-up window's Done (0519).

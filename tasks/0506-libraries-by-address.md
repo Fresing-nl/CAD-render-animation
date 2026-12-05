@@ -1,6 +1,6 @@
 # 0506 – Asset libraries 1: Blender's Online Essentials off, libraries by address, never Blender's offline dialog
 
-**Who:** worker · **Status:** open – can start (lead 4 Dec 21:0x); `__init__.py` only after **0402** has merged (it
+**Who:** worker · **Status:** running (5 Dec, branch `claude/brave-ride-mcm8jq`) – was: open – can start (lead 4 Dec 21:0x); `__init__.py` only after **0402** has merged (it
 holds the claim now); tour stop after **0499** · **Branch:** `task/0506-libraries-by-address`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked by the owner 4 Dec 20:48 – all ★) · **Model:** Opus · effort High
 **Area:** new `core/libraries.py` (no Blender), new `blender/libraries.py`, new `blender/ops_libraries.py`,
