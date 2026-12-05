@@ -5182,6 +5182,43 @@ class FRPlaceSettings(bpy.types.PropertyGroup):
                                      "drag one to move it along or turn it about that axis. Snap applies")
 
 
+# ---- exploded views (task 0480c): choices only – every place is worked out again from them (blender/xviews.py) ----
+
+class FRExplodedPart(bpy.types.PropertyGroup):
+    """One piece the user moved in an exploded view (or kept in place): its part ID and offset in its sub-assembly's
+    frame."""
+    uid: StringProperty(description="The part or sub-assembly's ID (fr_uid): it keeps its row through a model update")
+    offset: FloatVectorProperty(name="Offset", size=3, subtype="TRANSLATION", unit="LENGTH",
+                                description="How far the piece is from its CAD place, in its sub-assembly's frame, "
+                                            "when the view is shown at 100 %")
+    keep: BoolProperty(name="Keep in place", default=False,
+                       description="This piece stays where the CAD file has it, whatever Explode does")
+
+
+def _xv_clicked(self, context):
+    from . import xviews
+    xviews.view_clicked(context.scene)
+
+
+def _xv_kinds():
+    from ..core import xviews as _xv
+    return [(k, label, tip, n) for k, label, tip, n in _xv.KINDS]
+
+
+class FRExplodedView(bpy.types.PropertyGroup):
+    """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
+    name: StringProperty(name="Name", default="Exploded view",
+                         description="The exploded view's name. Double-click to rename")
+    target: StringProperty(description="The ID of the sub-assembly it explodes ('' = the whole model)")
+    kind: EnumProperty(name="Kind", items=_xv_kinds(), default="LEVELS",
+                       description="How the pieces move apart. Press Explode to see a new kind")
+    spread: FloatProperty(name="Spread", default=1.0, min=0.0, soft_max=3.0, precision=2,
+                          description="How far the pieces move apart (1 = a gap of about a third of a piece; 2 = "
+                                      "twice as far). Press Explode to see it – pieces you moved stay where you put "
+                                      "them")
+    parts: CollectionProperty(type=FRExplodedPart)
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -5635,6 +5672,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                             "or every single part", items=[
         ("CHILDREN", "Subassemblies", "Move the subassemblies inside it"),
         ("PARTS", "Every part", "Move every single part")])
+    # task 0480c: named exploded views (the Exploded views window); explode_* above keep their meaning, no longer shown
+    exploded_views: CollectionProperty(type=FRExplodedView)
+    exploded_views_index: IntProperty(name="Exploded view", default=0, update=_xv_clicked,
+                                      description="Click an exploded view to show it and edit it below")
 
     # ---- visibility sets & scenes ----
     visibility_sets: CollectionProperty(type=FRVisSet)
@@ -5834,6 +5875,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
+           FRExplodedPart, FRExplodedView,
            FRPlaceSettings, FRSceneSettings)
 
 

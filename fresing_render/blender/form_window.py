@@ -62,6 +62,7 @@ WINDOWS = (
     "fresing.render_view",                          # task 0467: Render this view's settings
     "fresing.sea_preset_save",                      # task 0402: Save as my sea preset…
     "fresing.usage_tidy", "fresing.text_size",      # task 0519: Hide what I don't use…, the text size
+    "fresing.xv_window",                            # task 0480c: Exploded views
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks

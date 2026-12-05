@@ -84,6 +84,7 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         layout.menu("TOPBAR_MT_fresing_tools", icon="TOOL_SETTINGS")    # task 0212: self-test, PC check, app folder
         _op(layout, "fresing.update_check", text="Check for updates", icon="FILE_REFRESH")
         _op(layout, "fresing.backups_window", text="Restore a backup…", icon="FILE_BACKUP")   # task 0246
+        _op(layout, "fresing.xv_window", text="Exploded views…", icon="FULLSCREEN_EXIT")      # task 0480c
         _op(layout, "fresing.assets_use_new", text="Use the new Fresing looks…", icon="MATERIAL")   # task 0359
         _op(layout, "fresing.usage_window", text="My usage…", icon="TIME")
         _op(layout, "fresing.learn_window", text="My learning list…", icon="BOOKMARKS")
