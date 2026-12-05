@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import bpy
-from bpy.props import StringProperty
+from bpy.props import EnumProperty, StringProperty
 
 from ..core import brand
 from . import video
@@ -104,4 +104,106 @@ class FRESING_MT_brand_kits(bpy.types.Menu):
             op.name, op.folder = kit.name, folder
 
 
-CLASSES = (FRESING_OT_brand_save, FRESING_OT_brand_load, FRESING_OT_brand_delete, FRESING_MT_brand_kits)
+# ---------------------------------------------------------------------------
+# task 0513: Quick look (V1) and the question before a long Make (V3)
+# ---------------------------------------------------------------------------
+
+def _active_anim(context):
+    from . import animation
+    return animation.active(context.scene)
+
+
+class FRESING_OT_make_quick_look(bpy.types.Operator):
+    """Records the 3D view's own drawing of this animation through its camera as an MP4 in the Renders folder, in
+    seconds: a quick look at the motion before the real render. It looks as the 3D view looks (no real light); with
+    'Only a piece' on, only that piece"""
+    bl_idname = "fresing.make_quick_look"
+    bl_label = "Quick look"
+    bl_options = {"REGISTER"}
+
+    name: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        if _active_anim(context) is None:
+            cls.poll_message_set("Make an animation first in 6 Animation")
+            return False
+        return True
+
+    def execute(self, context):
+        from . import quick_look
+        s = context.scene.fresing
+        a = s.animations.get(self.name) if self.name else _active_anim(context)
+        if a is None:
+            self.report({"WARNING"}, "Make an animation first in 6 Animation")
+            return {"CANCELLED"}
+        try:
+            info = quick_look.make(context, a)
+        except RuntimeError as exc:
+            s.last_message = str(exc)
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        s.last_quick_look = info["path"]
+        msg = (f"Quick look saved in {info['seconds']:.0f} s ({info['frames']} frames"
+               + (", built first" if info["built"] else "") + f"): {info['path']}")
+        s.last_message = msg
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+class FRESING_OT_make_estimate_start(bpy.types.Operator):
+    """Starts it as it is, with the time said above"""
+    bl_idname = "fresing.make_estimate_start"
+    bl_label = "Start"
+    bl_options = {"INTERNAL"}
+
+    token: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        from . import estimate
+        make = estimate.pending(self.token)
+        if make is None:
+            self.report({"WARNING"}, "This question is out of date: click the button again")
+            return {"CANCELLED"}
+        estimate.start(make)
+        return {"FINISHED"}
+
+
+class FRESING_OT_make_estimate_cancel(bpy.types.Operator):
+    """Starts nothing: the picture or video stays as it is, and you can change its settings first"""
+    bl_idname = "fresing.make_estimate_cancel"
+    bl_label = "Cancel"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        return {"CANCELLED"}
+
+
+class FRESING_OT_make_smaller(bpy.types.Operator):
+    """Makes it smaller and asks again with the new time: only a piece of the film (From – to), Draft quality, or
+    half the size. The change is kept in the settings, so you can put it back there"""
+    bl_idname = "fresing.make_smaller"
+    bl_label = "Make it smaller"
+    bl_options = {"REGISTER", "UNDO", "INTERNAL"}
+
+    token: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    what: EnumProperty(items=[("PIECE", "Only a piece", ""), ("DRAFT", "Draft", ""), ("HALF", "Half size", "")],
+                       default="DRAFT", options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        from . import estimate
+        make = estimate.pending(self.token)
+        if make is None:
+            self.report({"WARNING"}, "This question is out of date: click the button again")
+            return {"CANCELLED"}
+        words = estimate.smaller(context.scene, make, self.what)
+        if words:
+            context.scene.fresing.last_message = words
+            self.report({"INFO"}, words)
+        estimate.start(make, checked=False)          # the time again, with the change
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_brand_save, FRESING_OT_brand_load, FRESING_OT_brand_delete, FRESING_MT_brand_kits,
+           FRESING_OT_make_quick_look, FRESING_OT_make_estimate_start, FRESING_OT_make_estimate_cancel,
+           FRESING_OT_make_smaller)

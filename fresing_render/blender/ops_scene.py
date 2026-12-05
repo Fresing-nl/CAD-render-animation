@@ -4,7 +4,7 @@ turntable video. (Background, camera and render buttons of earlier versions: ops
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty
+from bpy.props import BoolProperty, EnumProperty
 
 from ..core import studio
 from ..core import surroundings as env
@@ -150,13 +150,22 @@ class FRESING_OT_turntable(bpy.types.Operator):
     bl_label = "Make turntable video"
     bl_options = {"REGISTER", "UNDO"}
 
+    checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
+
     @classmethod
     def poll(cls, context):
         return context.scene.fresing.model_count > 0
 
+    def invoke(self, context, event):
+        from . import estimate                       # task 0513 (V3): about N min on this PC; over ~1 h it asks
+        if not estimate.before(self, context, estimate.Make("TURNTABLE", self.bl_idname)):
+            return {"CANCELLED"}
+        return self.execute(context)
+
     def execute(self, context):
         context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
-        from . import queue
+        from . import estimate, queue
+        took = estimate.said(self.bl_idname)
         scene = context.scene
         s = scene.fresing
         if turntable.is_turntable_running(scene):
@@ -168,7 +177,7 @@ class FRESING_OT_turntable(bpy.types.Operator):
         turntable.drop_unfinished_jobs(scene, a)     # else Start queue would render an old one again
         job_id = queue.add_job(scene, "ANIMATION", animation=a.name).job_id
         msg = (f"Turntable video in 7 Render queue: {info['seconds']:.0f} s, {info['frames']} frames, "
-               f"{info['size'].width} × {info['size'].height}")
+               f"{info['size'].width} × {info['size'].height}" + (f" – {took}" if took else ""))
         note = turntable.slow_note(s)
         if queue.is_running(scene):
             msg += ". It starts when you press Start queue (another render is running)"

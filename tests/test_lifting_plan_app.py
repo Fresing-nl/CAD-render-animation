@@ -94,7 +94,7 @@ def test_the_pdf(lift):
             "No 3D picture")
     missing = [w for w in want if w not in text]
     assert not missing, missing
-    bad = [w for w in core.FORBIDDEN_WORDS if w.lower() in text.lower()]
+    bad = [w for w in core.FORBIDDEN_WORDS if w.lower() in core.without_signoff(text).lower()]
     assert not bad, bad
     assert not got["picture"]
     # the operator writes it next to the project's outputs

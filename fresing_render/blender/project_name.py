@@ -49,14 +49,79 @@ def first_model(scene=None):
     return min(roots, key=lambda r: (float(r.get(build.PROP_IMPORTED, 1e18)), r.name))
 
 
+# ---------------------------------------------------------------------------
+# task 0522 (user tests F1): a model is named after its file
+# ---------------------------------------------------------------------------
+
+MODEL_NAME = "fr_model_name"      # on a model root: the model's name as the user sees it (the file's at the import)
+UPDATED = "fr_updated"            # on a model root: when the last model update was made (seconds)
+
+
+def name_new(root) -> str:
+    """A new import: the model is named after its file ("crane_revB"); the STEP's own root name stays the object's
+    and the part tree's. Returns the name ("" = the file gave none: the old way)."""
+    from . import build
+    name = core.from_file(str(root.get(build.PROP_SOURCE, "") or ""))
+    if name:
+        root[MODEL_NAME] = name
+    return name
+
+
+def own_name(root) -> str:
+    """The model's own name (a new import's file name, or what Rename gave it); a project made before 0522: its
+    CAD name, as it always showed."""
+    from . import build
+    name = str(root.get(MODEL_NAME, "") or "")
+    return name or str(root.get(build.PROP_NAME, "") or root.name)
+
+
+def labels(scene=None) -> dict:
+    """{root object name: the model's name as shown} – two models of one file: "crane_revB", "crane_revB (2)"."""
+    from . import build, panel_cache
+    scene = scene if scene is not None else bpy.context.scene
+    try:                                   # the panel's kept list: never a pass over the scene per redraw (0482)
+        roots = sorted(panel_cache.model_roots(scene), key=lambda r: (float(r.get(build.PROP_IMPORTED, 1e18)), r.name))
+    except Exception:  # noqa: BLE001
+        return {}
+    return dict(zip((r.name for r in roots), core.labels([own_name(r) for r in roots])))
+
+
+def label(root, scene=None) -> str:
+    """The model's name as shown (1 Import, 2 Structure's top row, the project's proposal)."""
+    if root is None:
+        return ""
+    if MODEL_NAME not in root:
+        return own_name(root)          # an older project: as it was (no other model's name to tell apart from)
+    return labels(scene).get(root.name, own_name(root))
+
+
+def source_line(root) -> str:
+    """"from crane_revB.step · updated 4 Dec" for a model's line in 1 Import."""
+    from . import build
+    upd = root.get(UPDATED)
+    imp = root.get(build.PROP_IMPORTED)
+    return core.source_line(str(root.get(build.PROP_SOURCE, "") or ""), float(imp) if imp else None,
+                            float(upd) if upd else None)
+
+
+def after_update(old_name: str, new_root) -> None:
+    """A model update keeps the model's own name and notes its date (the root may be a new object)."""
+    if new_root is None:
+        return
+    import time
+    if old_name:
+        new_root[MODEL_NAME] = old_name
+    new_root[UPDATED] = time.time()
+
+
 def model_name(scene=None) -> str:
-    """The first model's name as a file name ("" when there is none): its CAD name, else its object name, else its
-    STEP file's name."""
+    """The first model's name as a file name ("" when there is none): its own name (task 0522: the file's), else its
+    CAD name, else its object name, else its STEP file's name."""
     from . import build
     root = first_model(scene)
     if root is None:
         return ""
-    for raw in (root.get(build.PROP_NAME, ""), root.name,
+    for raw in (root.get(MODEL_NAME, ""), root.get(build.PROP_NAME, ""), root.name,
                 os.path.splitext(os.path.basename(str(root.get(build.PROP_SOURCE, ""))))[0]):
         name = core.clean(str(raw or ""))
         if name:
@@ -240,6 +305,8 @@ class FRESING_OT_save_as(bpy.types.Operator):
         return not _locked()             # the Client view: Save As is off (lock.py)
 
     def invoke(self, context, event):
+        if refuse_newer(self):           # task 0522 (F5): a newer project's copy would be look-only too
+            return {"CANCELLED"}
         if not bpy.data.filepath:
             return _invoke_browser(proposed_path(context.scene))
         self.name = save_as_proposal()
@@ -265,6 +332,8 @@ class FRESING_OT_save_as(bpy.types.Operator):
             row.label(text=problem, icon="ERROR")
 
     def execute(self, context):
+        if refuse_newer(self):
+            return {"CANCELLED"}
         if not bpy.data.filepath:
             return _invoke_browser(proposed_path(context.scene))
         problem = core.typed_problem(self.name)
@@ -294,6 +363,55 @@ class FRESING_OT_save_as(bpy.types.Operator):
         return {"FINISHED"}
 
 
+REFUSED_AS = [0]                          # Save As refused for a newer project (tests, the PC check)
+
+
+def refuse_newer(op=None) -> bool:
+    """Task 0522 (user tests F5): Save As of a project from a newer app is refused – its copy could only be looked at
+    too (``compat.save_hook`` keeps the newer stamp). The message offers Update now."""
+    from . import compat
+    st = compat.newer()
+    if not st:
+        return False
+    REFUSED_AS[0] += 1
+    note = compat.save_as_note()
+    if op is not None:
+        try:
+            op.report({"WARNING"}, note)
+        except Exception:  # noqa: BLE001
+            pass
+    compat._say(note)
+    _offer_update(note)
+    return True
+
+
+def _offer_update(note: str) -> None:
+    """A small window with the reason and Update now (``fresing.update_check``: looks for the new version, then
+    offers to install it)."""
+    if bpy.app.background:
+        return
+
+    def show():
+        try:
+            wm = bpy.context.window_manager
+            win = wm.windows[0] if wm and wm.windows else None
+            if win is None:
+                return None
+
+            def draw(menu, _context):
+                col = menu.layout.column()
+                for part in note.split(". "):
+                    col.label(text=part.rstrip(".") + ".")
+                col.operator_context = "EXEC_DEFAULT"
+                col.operator("fresing.update_check", text="Update now", icon="FILE_REFRESH")
+            with bpy.context.temp_override(window=win, screen=win.screen):
+                wm.popup_menu(draw, title="Not saved: a project from a newer Fresing Render", icon="ERROR")
+        except Exception as exc:  # noqa: BLE001
+            print(f"Fresing Render: {exc}")
+        return None
+    bpy.app.timers.register(show, first_interval=0.1)
+
+
 def target(name: str, project_path: str | None = None, folder: str | None = None) -> str:
     p = project_path if project_path is not None else bpy.data.filepath
     return os.path.join(folder or os.path.dirname(p), core.file_name(name))
@@ -317,6 +435,8 @@ class FRESING_OT_save_as_browse(bpy.types.Operator):
         return self.execute(context)
 
     def execute(self, context):
+        if refuse_newer(self):
+            return {"CANCELLED"}
         if self.filepath:
             return _invoke_browser(self.filepath)
         if bpy.data.filepath:
@@ -513,7 +633,83 @@ def _remove_keys() -> None:
     _S["keys"].clear()
 
 
-CLASSES = (FRESING_OT_save, FRESING_OT_save_as, FRESING_OT_save_as_browse)
+class FRESING_OT_model_rename(bpy.types.Operator):
+    """Gives the model another name – the name 1 Import, 2 Structure's top row and a new project's first save use.
+    Its file and its parts' names stay as they are"""
+
+    bl_idname = "fresing.model_rename"
+    bl_label = "Rename…"
+    bl_options = {"REGISTER", "UNDO", "INTERNAL"}
+
+    root: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+    name: StringProperty(name="Name", description="The model's new name, e.g. \"Crane rev B\"")
+
+    @classmethod
+    def poll(cls, context):
+        return not _locked()             # the Client view renames nothing
+
+    def invoke(self, context, event):
+        root = bpy.data.objects.get(self.root)
+        if root is None:
+            return {"CANCELLED"}
+        self.name = label(root, context.scene)
+        return context.window_manager.invoke_props_dialog(self, width=360, title="Rename the model",
+                                                          confirm_text="Rename")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.activate_init = True
+        layout.prop(self, "name", text="")
+        problem = core.rename_problem(self.name)
+        if problem:
+            row = layout.row()
+            row.alert = True
+            row.label(text=problem, icon="ERROR")
+
+    def execute(self, context):
+        root = bpy.data.objects.get(self.root)
+        if root is None:
+            self.report({"ERROR"}, "That model is not in the project any more")
+            return {"CANCELLED"}
+        problem = core.rename_problem(self.name)
+        if problem:
+            self.report({"ERROR"}, problem)
+            return {"CANCELLED"}
+        root[MODEL_NAME] = self.name.strip()
+        try:
+            from . import panel_cache
+            panel_cache.drop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            from . import logic
+            logic.rebuild_tree(context.scene)
+        except Exception:  # noqa: BLE001
+            pass
+        self.report({"INFO"}, f"The model is now called {self.name.strip()}")
+        return {"FINISHED"}
+
+
+class FRESING_OT_open_read_only(bpy.types.Operator):
+    """Keeps this project read-only while a colleague has it open: nothing is saved over their file (Save, backups,
+    the render queue and model updates are off). Save As… still makes your own copy to work on"""
+
+    bl_idname = "fresing.open_read_only"
+    bl_label = "Open read-only"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        from . import project_lock
+        note = project_lock.open_read_only()
+        if not note:
+            self.report({"WARNING"}, "Nobody else has this project open: it is yours to work on")
+            return {"CANCELLED"}
+        self.report({"INFO"}, note)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_save, FRESING_OT_save_as, FRESING_OT_save_as_browse, FRESING_OT_model_rename,
+           FRESING_OT_open_read_only)
 
 
 def register() -> None:

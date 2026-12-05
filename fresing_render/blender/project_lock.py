@@ -19,6 +19,13 @@ Task 0419 (hunt 10 row 1): **a project someone else has open is never saved over
 * A stale lock (15 minutes, ``STALE_SECONDS``) or this user's own crashed window keeps today's rules (0394):
   ``other_user`` is None, nothing is refused. Automatic backups write elsewhere and are left alone.
 * ``in_use_text()`` = the line for the left panel's message row (task 0423), or None.
+
+Task 0522 (user tests F4): **Open read-only.** Opening a project someone else has open shows who and where in a small
+window with **Open read-only** (also in the "In use by …" lines of the left panel and 1 Import). Read-only
+(``open_read_only``, kept in memory for that file only): ``compat.blocked`` gives ``read_only_note`` – "Read-only – open
+by jan on PC-7 since 10:12" –, so Save, backups, the queue and model updates are off; Blender's own save over the file
+is refused even after the colleague closed it (``_guard``), and this window never takes the lock. Save As… to another
+file ends it (the copy is yours). Opening another project ends it.
 """
 
 from __future__ import annotations
@@ -34,9 +41,10 @@ from bpy.app.handlers import persistent
 
 HEARTBEAT_SECONDS = 120
 STALE_SECONDS = 15 * 60
-_STATE = {"path": "", "other": None}
+_STATE = {"path": "", "other": None, "read_only": None}   # read_only: {"path", "who"} (task 0522)
 GUARDS: list = []                       # the "<file>@" folders _guard made (taken away by _unguard)
 REFUSED = [0]                           # saves refused (tests, the PC check)
+OFFERED = [0]                           # task 0522: "Open read-only" windows shown (real-app test)
 GUARD_IN_BACKGROUND = [False]           # tests: guard a background Blender too
 
 
@@ -159,6 +167,8 @@ def warning() -> str:
 # ---------------------------------------------------------------------------
 
 def save_note(info: dict) -> str:
+    if "read_only" in info:
+        return f"Opened read-only (open by {info['read_only']}) – not saved: use Save As… to keep your changes"
     return f"In use by {describe(info)} – not saved: use Save As… to keep your changes"
 
 
@@ -169,6 +179,88 @@ def in_use_text() -> str | None:
     if not info or not bpy.data.filepath:
         return None
     return f"In use by {describe(info)} – Save As… keeps your changes"
+
+
+# ---------------------------------------------------------------------------
+# task 0522 (user tests F4): Open read-only
+# ---------------------------------------------------------------------------
+
+def read_only() -> dict | None:
+    """{"path", "who"} while the open project was opened read-only, else None (a Save As to another file ends it)."""
+    st = _STATE.get("read_only")
+    if not st:
+        return None
+    try:
+        here = bpy.data.filepath
+    except Exception:  # noqa: BLE001
+        return None
+    return st if here and _same_file(here, st["path"]) else None
+
+
+def _same_file(a: str, b: str) -> bool:
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def read_only_title() -> str:
+    """"Read-only – open by jan on PC-7 since 10:12" (the line at the top of the left panel and 1 Import), or ""."""
+    st = read_only()
+    return f"Read-only – open by {st['who']}" if st else ""
+
+
+def read_only_note() -> str:
+    """The plain reason a write must not happen while read-only ("" = not read-only)."""
+    title = read_only_title()
+    return f"{title}. Saving is off: Save As… makes your own copy to work on" if title else ""
+
+
+def open_read_only(path: str | None = None) -> str:
+    """Make the open project read-only while someone else has it open (the "In use by …" message's button). Returns
+    the note ("" = nobody else has it: nothing changed)."""
+    path = path if path is not None else bpy.data.filepath
+    info = _STATE.get("other") if path and path == _STATE.get("path") else None
+    if info is None and path:
+        info = other_user(path)
+    if not path or info is None:
+        return ""
+    _STATE["read_only"] = {"path": path, "who": describe(info)}
+    note = read_only_note()
+    _say(note)
+    return note
+
+
+def offer_read_only(info: dict) -> None:
+    """When a project a colleague has open is opened: a small window with who and where, Open read-only and Keep
+    working (Save As… later keeps your changes)."""
+    if bpy.app.background or not info:
+        return
+    who = describe(info)
+
+    def show():
+        try:
+            if read_only() or _STATE.get("other") is None:
+                return None
+            wm = bpy.context.window_manager
+            win = wm.windows[0] if wm and wm.windows else None
+            if win is None:
+                return None
+
+            def draw(menu, _context):
+                col = menu.layout.column()
+                col.label(text=f"{who[:1].upper()}{who[1:]} has this project open.")
+                col.label(text="Open read-only to look without saving over their file,")
+                col.label(text="or keep working and use Save As… for your changes.")
+                col.operator_context = "EXEC_DEFAULT"
+                col.operator("fresing.open_read_only", icon="LOCKED")
+            with bpy.context.temp_override(window=win, screen=win.screen):
+                wm.popup_menu(draw, title="In use by someone else", icon="ERROR")
+            OFFERED[0] += 1
+        except Exception as exc:  # noqa: BLE001
+            print(f"Fresing Render: {exc}")
+        return None
+    try:
+        bpy.app.timers.register(show, first_interval=1.2)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def blocker(target: str | None = None) -> dict | None:
@@ -260,6 +352,9 @@ def _guard(target: str) -> bool:
     if backups.saving():
         return False
     info = blocker(target)
+    ro = read_only()
+    if info is None and ro is not None and target and _same_file(target, ro["path"]):
+        info = {"read_only": ro["who"]}            # task 0522: opened read-only – never saved over, whoever left
     if info is None:
         return False
     tmp = target + "@"
@@ -307,7 +402,10 @@ def _take(path: str) -> None:
         return
     _STATE["other"] = other_user(path)
     if _STATE["other"] is None:
-        write(path)
+        if read_only() is None:            # task 0522: a read-only window never holds the lock
+            write(path)
+    else:
+        offer_read_only(_STATE["other"])   # task 0522 (F4): who and where, Open read-only
     _STATE["path"] = path
 
 
@@ -317,7 +415,7 @@ def _heartbeat():
     if path and bpy.data.filepath == path:
         other = other_user(path)
         _STATE["other"] = other
-        if other is None:
+        if other is None and read_only() is None:
             write(path)
             clear_note("")                  # the colleague is gone: the old "not saved" line is stale
     return HEARTBEAT_SECONDS
@@ -333,7 +431,7 @@ def _after_load(_dummy=None):
 def _before_load(_dummy=None):
     if _STATE.get("path"):
         release(_STATE["path"])
-    _STATE.update(path="", other=None)
+    _STATE.update(path="", other=None, read_only=None)
 
 
 @persistent
@@ -351,14 +449,14 @@ def _after_save(_dummy=None):
         if _STATE.get("path"):
             release(_STATE["path"])         # "Save as": the old file is free again
         _take(path)
-    elif _STATE.get("other") is None:
+    elif _STATE.get("other") is None and read_only() is None:
         write(path)
 
 
 def _let_go() -> None:
     """Take this window's "in use" file away and forget the project (never raises)."""
     path = _STATE.get("path")
-    _STATE.update(path="", other=None)
+    _STATE.update(path="", other=None, read_only=None)
     if path:
         try:
             release(path)

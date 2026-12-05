@@ -339,6 +339,42 @@ def s_zero_clicked():
 
 
 @step
+def s_part_click_start():
+    """Task 0480a: the step asks for a listed tool's part and takes it by a click."""
+    sc = bpy.context.scene
+    a = mod("blender.animation").active(sc)
+    b = a.blocks[a.blocks_index]
+    info = mod("blender.gcode").info(sc, b)
+    lines = mod("blender.ui_gcode").tools_without_part(sc, info)
+    check("the step lists T2 as a tool without a part", 2 in lines, lines)
+    with override():
+        r = bpy.ops.fresing.cnc_tool_part_click("INVOKE_DEFAULT", number=2)
+    check("'Which part is T2? Click it' waits for a click", r == {"RUNNING_MODAL"}, r)
+    return 0.8
+
+
+@step
+def s_part_click():
+    click(*to_window(find("TOOL T2 BALL D4").matrix_world @ Vector((0, 0, 0.012))))
+    return 1.0
+
+
+@step
+def s_part_clicked():
+    wiggle()
+    sc = bpy.context.scene
+    c = sc.fresing.cnc
+    t2 = next(t for t in c.tools if t.number == 2)
+    check("the click makes the carousel's ball mill T2", t2.obj is find("TOOL T2 BALL D4"), t2.obj)
+    a = mod("blender.animation").active(sc)
+    info = mod("blender.gcode").info(sc, a.blocks[a.blocks_index])
+    check("the line for T2 is gone", 2 not in mod("blender.ui_gcode").tools_without_part(sc, info))
+    c.tools_index = next(i for i, t in enumerate(c.tools) if t.number == 2)
+    op("fresing.cnc_tool_part", clear=True)               # the next steps use the old way
+    return 0.5
+
+
+@step
 def s_click_t2():
     deselect()
     click(*to_window(find("TOOL T2 BALL D4").matrix_world @ Vector((0, 0, 0.012))))

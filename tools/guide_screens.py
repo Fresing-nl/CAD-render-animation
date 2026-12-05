@@ -72,6 +72,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   tracks_panel   the panel 4 Motion > Tracks and belts (panel_tracks; as "panels", on test_tracks.step, task 0079).
   people_panel   6 Animation > People (panel_6_people; as "panels", the example "two people meet" on the crane, Anna
       selected, task 0157).
+  lifting_camera   task 0533 (T3): the lift of lifting_panel seen through a camera, the marks drawn
+      (lifting_marks_camera.png; as "window").
   lifting_panel   8 Lifting plan (task 0201): the section with Equipment, Load, Hook & capacity (panel_8_lifting*; as
       "panels", the AT-40 beside the test crane, the boom as the load, the hook above it); task 0232: Rigging with the
       boom on a 2-leg sling, hung (panel_8_lifting_rigging); task 0348: the boom lifted 4 m aside, the path checked
@@ -1855,7 +1857,7 @@ elif MODE == "tour":
             if os.path.isfile(p):
                 os.remove(p)
         with override():
-            bpy.ops.fresing.tour_open(filepath=tour.hub_path(folder, version))
+            bpy.ops.fresing.tour_open(filepath=tour.hub_path(folder, version), test=True)   # the tester's face (0521)
         return 3.0
     step(_tour_make)
 
@@ -1871,6 +1873,8 @@ elif MODE == "tour":
         tour.save_results(folder, version, data)
         all_functions()
         # task 0260 moved the stops into the LEFT panel (the 3D view's toolbar region): the picture is that region
+        win, area, region, sb = areas()
+        mod("blender.ui_left").set_width(area, 300)          # task 0521: wide enough to read the stops
         wiggle()
         return 3.0
     step(_tour_marks)
@@ -1882,12 +1886,13 @@ elif MODE == "tour":
             log("PICTURE WRONG panel_tour no left panel")
             BAD.append("panel_tour")
             return 0.5
-        im = trim_sidebar(crop_region(grab_screen(), left, win.height))
-        bad = picture_problem(im)
+        im = crop_region(grab_screen(), left, win.height)   # (no trim_sidebar: the left panel has no tab strip, and
+        bad = picture_problem(im)                       # a column of the long list was taken for one; judged on the
+        im = im[:1700]                                  # whole region) task 0521: the list, the stop's box, buttons
         if bad:
             log("PICTURE WRONG panel_tour", bad)
             BAD.append("panel_tour")
-        else:
+        if not bad or os.environ.get("GUIDE_KEEP_WRONG") == "1":
             save_png(im, "panel_tour")
         return 0.5
     step(_tour_shoot)
@@ -1964,9 +1969,13 @@ elif MODE == "people_panel":
     step(_people_setup)
     step(lambda: (shoot_sidebar("panel_6_people"), 0.5)[1])
 
-elif MODE == "lifting_panel":
+elif MODE in ("lifting_panel", "lifting_camera"):
     # task 0201: 8 Lifting plan on the test crane – the AT-40 placed beside it, the crane's boom as the load, the hook
     # above it (lifting.set_up_example, as the tour and the PC check). Same command as "panels".
+    # task 0533 (T3): "lifting_camera" makes the same lift and pictures it through a camera (lifting_marks_camera.png:
+    # the CoG symbol, the rings, the zone and the mats drawn in the camera view); as "window" (1920 x 1200).
+    if MODE == "lifting_camera":
+        globals()["shoot_sidebar"] = lambda name: None
     step(_start)
     step(lambda: _import(CRANE))
     step(_wait_import)
@@ -2051,6 +2060,50 @@ elif MODE == "lifting_panel":
         return 2.5
     step(_zones_setup)
     step(lambda: (shoot_sidebar("panel_8_lifting_zones"), 0.5)[1])
+
+    def _camera_setup():
+        # task 0533 (T3): a camera where the view looks from, high over the crane's back, then the camera view
+        import math as _m
+        from mathutils import Euler
+        L = mod("blender.lifting")
+        sc = bpy.context.scene
+        c = L.active_crane(sc)
+        hook = Vector(L.hook_world(sc, c))
+        base = Vector(c.root.matrix_world.translation)
+        mid = (hook + base) / 2.0
+        cam_data = bpy.data.cameras.new("Guide camera")
+        cam_data.lens = 24.0
+        cam = bpy.data.objects.new("Guide camera", cam_data)
+        sc.collection.objects.link(cam)
+        away = (base - hook)
+        away.z = 0.0
+        away = away.normalized() if away.length > 1e-6 else Vector((1.0, 0.0, 0.0))
+        side = Vector((-away.y, away.x, 0.0))
+        dist = max(12.0, (hook - base).length * 1.6)
+        cam.location = mid + away * dist * 0.75 + side * dist * 0.55 + Vector((0.0, 0.0, dist * 0.8))
+        d = (mid - cam.location).normalized()
+        cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+        sc.camera = cam
+        _w, area, _r, _sb = areas()
+        area.spaces.active.region_3d.view_perspective = "CAMERA"
+        with override():
+            bpy.ops.view3d.view_center_camera()
+        if MODE == "lifting_camera":
+            show_only([])
+        wiggle()
+        return 3.0
+    def _camera_shot():
+        if MODE != "lifting_camera":
+            return 0.2
+        win, area, region, _sb = areas()
+        im = grab_screen()
+        crop = crop_region(im, region, win.height)
+        save_png(crop, "lifting_marks_camera")
+        return 0.5
+    if MODE == "lifting_camera":
+        step(_camera_setup)
+        step(_camera_shot)
+        step(lambda: s_quit())
 
     def _plan_setup():
         # task 0412: Plan and drawings of the same lift – the PDF and the DXF written (into GUIDE_PLAN_OUT, default a
@@ -2822,6 +2875,6 @@ elif MODE in ("render", "looks", "decals", "cutaway"):
         log("ERROR", traceback.format_exc())
         sys.exit(1)
 else:
-    bpy.context.preferences.view.ui_scale = float(os.environ.get("GUIDE_SCALE", "1.0" if MODE in ("window", "hover") or MODE.endswith("_view") else "1.5"))
+    bpy.context.preferences.view.ui_scale = float(os.environ.get("GUIDE_SCALE", "1.0" if MODE in ("window", "hover", "lifting_camera") or MODE.endswith("_view") else "1.5"))
     bpy.context.preferences.system.use_region_overlap = False      # side panel on a plain background
     bpy.app.timers.register(driver, first_interval=4.0, persistent=True)

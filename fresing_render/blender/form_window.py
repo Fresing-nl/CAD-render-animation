@@ -61,6 +61,7 @@ WINDOWS = (
     "fresing.assets_use_new",                       # task 0359: Use the new Fresing looks
     "fresing.render_view",                          # task 0467: Render this view's settings
     "fresing.sea_preset_save",                      # task 0402: Save as my sea preset…
+    "fresing.usage_tidy", "fresing.text_size",      # task 0519: Hide what I don't use…, the text size
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks
@@ -69,6 +70,7 @@ POPUPS = {
     "fresing.colleague_workspace": "a notice when a colleague's project opens: OK or Switch to theirs (task 0333)",
     "fresing.backup_offer": "a question when a project opens: Open the backup or not",
     "fresing.save_as": "one name, selected to type over, then Save (task 0291)",
+    "fresing.model_rename": "one name, selected to type over, then Rename (task 0522)",
     "fresing.lifting_understand": "one click: I understand",
     "fresing.loc_setup_update": "a question: Update the set-up (with what changes) or keep the old one",
     "fresing.loc_setup_changes": "a short list of what the last update changed",

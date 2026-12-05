@@ -417,6 +417,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         saved = _took_saved(job.step_path)
         root = finish_import(context, job.cache_dir, self.up_axis)
         root["fr_quality"] = self.quality
+        from . import project_name
+        project_name.name_new(root)                # task 0522 (F1): the model is named after its file
         s.last_message = f"Imported {os.path.basename(job.step_path)}" + (
             self._note or (" (from cache: file unchanged since last import)" if cached else ""))
         if saved:                                  # task 0342: the window was skipped
@@ -784,6 +786,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
             return {"FINISHED"}
         root = finish_import(context, job.cache_dir, "Z")
         root["fr_quality"] = "mesh"
+        from . import project_name
+        project_name.name_new(root)                # task 0522 (F1): the model is named after its file
         mesh_import.start_from_file(context.scene, before)
         mesh_import.write_credits(context.scene)
         s.last_message = f"Imported {os.path.basename(job.step_path)}" + (

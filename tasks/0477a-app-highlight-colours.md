@@ -91,10 +91,10 @@ branch **`ccr-488c55f8-9mgm2n`** `tasks/0476/proto_show.py` ~60–70 (the shader
 
 ## Done when
 
-- [ ] the six picks above work; a user's colour is set at every start; the lesson colour moved once
-- [ ] the joint display tints **whole parts** in the highlight colour – before / after pictures at 2560 px + 100 % crops
+- [x] the six picks above work; a user's colour is set at every start; the lesson colour moved once
+- [x] the joint display tints **whole parts** in the highlight colour – before / after pictures at 2560 px + 100 % crops
       (crane boom, a close-up, the 100k ship) in the report; the pixel test fails on old `main`, passes here
-- [ ] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
+- [x] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
       released (CLAUDE.md section 2); report with an **"Owner's check"** line (Settings > Colours: pick Blue → menus,
       main buttons, the picked list row and a shown joint turn blue; Back to Fresing Green; a joint's parts tinted
       whole, no stripes)
@@ -123,3 +123,75 @@ task that has merged frees its files):**
   it only if you must, then after 0402.
 
 ## Report (filled in by the chat that did the task)
+
+**What changed**
+- **Settings > Colours** (new tab after Side panel): **App colour** – Fresing Green (start), Blue, Violet, Blender blue
+  or your own; a grey line names the shades in use (button / lines); **Highlight colour** – "Highlight in the app
+  colour" ticked at first, else the same four or your own; **Back to Fresing Green** (or "Back to <company>'s colour"
+  when a set-up file brings one – `app_colour` / `highlight_colour` as "#RRGGBB" or 0…1 numbers, the old
+  `lesson_colour` too). A red line for a colour near error red / clash red / warning amber / OK green (ΔE < 25), a grey
+  note for colour blindness (Fresing Green near clash red), for a dark colour and for a light one.
+- **One colour → shades** (`core/colours.py`): `fill` (white text ≥ 4.5 : 1, darkened when needed), `line` (≥ 6 : 1 on
+  the darker rows), `rider`, `icon`; every shade nudged off the marker colours (lesson markers, side step / function /
+  fold) **and off the lesson's greyed-marker test** – including the pixels where a colour blends into the grey panel or
+  white text (found by this task's real-app marker check: a magenta and a teal own colour gave 3 + 2 false "greyed
+  marker" spots at the edges of the picked row and the ticks; now 0). Presets unchanged by it (Green fill #3C8323 /
+  line #91C37F as study 0477; Blue #1773E3; Violet #8563CD; Blender blue #4772B3).
+- **What follows the app colour:** Blender's accent – 21 theme fields (16 `wcol_*` `inner_sel` / `item`, panel_active,
+  playhead, file browser, the two search matches; alpha kept) – so picked rows, ticks, the blue buttons, tabs; Make's
+  large icons (made again); the "Continue" card buttons (`place_popups`) and the Learning hub card's main button and
+  progress bar (`hub_progress`, after 0499 merged). **The highlight colour:** the joint display
+  (main + the lighter rider shade) and the lesson highlight (through `highlight.set_colour`, `highlight.py` untouched).
+- **The lesson colour is the highlight colour now** (Lessons tab: one line + a button to Colours). An older user's own
+  lesson colour is moved once: settings file `VERSION` 2 – a version-1 file with a lesson colour other than Fresing
+  Green unticks "Highlight in the app colour", so the user keeps their colour; written back as version 2, never moved
+  again.
+- **The joint display tints whole parts** (`blender/tint_draw.py`, shared with 0476's coming `part_show`): one shader
+  that writes the tint's depth a hair towards the camera – **slope 1 x fwidth(depth) + 2 steps of a 24-bit depth
+  buffer**. Why: measured on the test crane at 2560 px (6 views, 1 m to 110 m): slope 1 + 0…4 steps all gave 99.9–100 %
+  of the boom's visible pixels tinted near and 98.7–99.1 % far (the rest are edge pixels); a constant of 64 steps let the
+  boom's tint show through the trolley at 77 m; 2 steps is the smallest with no stripe at any of the views and nothing
+  shown through a part in front beyond the old drawing's own edge pixels. Old drawing: 70–90 % tinted (the stripes).
+- **Not touched** (as the brief said): `highlight.py`, the side panel's new look (0481), the joint arrow (0502),
+  renders / videos / web page / key sheet, Blender's orange selection outline. `core/locations.py` (0402's) untouched:
+  the company colour is read from the set-up's `settings` through `blender/locations.setups()`.
+
+**Tests**
+- `tests/test_colours.py` (35: presets, contrast for every preset and 11 awkward colours, study numbers, marker nudge,
+  teal greyed case, every shade's blend with any grey never a greyed marker, warnings / notes, values, set-up colours,
+  Make's icon accent), `tests/test_app_colour.py` (8: defaults, the lesson colour's one move, kept over a restart and
+  only changed values written, presets / Back / readers, an own colour like a marker, a company set-up, the tab).
+- **Real app `tools/ui_test_colours.py`** (14 checks, ~0.5 min; group motion): the accent in all 21 theme fields at
+  start; the picked joint row drawn in the button shade (4,486 px) and in Blue's after Blue is picked (4,433 px, 0 of
+  the old colour); magenta and teal own colours: no false marker spot in the side panel; **the whole part**: test
+  crane, boom joint shown, 3D-view pictures with / without the show, flat-colour mask, anti-aliasing off – whole view
+  99.99 % of 8,844 boom px tinted, column-in-front view 100 % of 13,924 px; other parts changed 0.20 % / 0.02 % (edges).
+  **On old `main`'s `joint_show.py` the same test fails: 80.2 % / 96.2 %.**
+- Tour stop **"Colours"** in the crane set (after 0499; `MIN_LINES_TOUR` 139 → 140, `MIN_CHECKS["tour"]` 140).
+- PC-check line `settings.colours` (each preset set and read back – theme, joint display, lesson highlight –, a
+  highlight colour of its own, a marker-like own colour, Back); `MIN_LINES_FULL` → 194 (other tasks merged lines first).
+- `ui_test_first_setup.py` and `ui_test_setup.py` found "the blue button" by Blender's blue: they read the theme's
+  accent now (both green locally, 46/46 and 48/48).
+
+**Measured on the 100k test ship** (0465's generator, 98,933 placed parts, draft import; deck crane's boom luff joint
+– its boom is drawn as riders there; 2560 px): old drawing speckled all over the lattice, new tint whole
+(`tasks/img/0477a_ship100k_*`: boom and lattice crops only – no deck equipment in the pictures). Full ship views are
+left out of the report on purpose (the generated ship carries cable-lay-like equipment).
+
+**Pictures** (`tasks/img/`): `0477a_trolley_before/after.jpg` and `0477a_close_before/after.jpg` (2556 px, the test
+crane), `0477a_boom_crop_100.png` and `0477a_close_crop_100.png` (100 % crops, before | after),
+`0477a_ship100k_boom_crop_100.png`, `0477a_ship100k_crane_crop_100.png`. Guide: `settings_colours.png`, the other
+Settings tabs again (green accent), `view_joint_shown.png` (new).
+
+**Owner's check:** Fresing > Settings… > **Colours**: click **Blue** – menus' picked items, the main (blue) buttons, the
+picked row in a list and the ticks turn blue; click a joint in 4 Motion > Joints – its parts are tinted **whole** in
+blue, no stripes, the column in front of the boom stays as it is; **Back to Fresing Green** – all green again.
+
+**Released as 0.2.367** (main 3b205472). **GitHub runs: 2 lane runs** while building, **2 `[full run]`s** (the first red
+on `tests/test_toolbox_forward.py` – it also failed on `main` in that file order: a job line left by an earlier test
+file; fixed in the test's fixture, the second green, run 47438794926), **1 catch-up push** after the claim (it ran as a
+full run – `main` brought core shared files – green in 35 min). Waited ~4 h for the claim (0498, 0501, 0488a ahead).
+
+**Left open:** none in this task; 0502 (joint arrows) can start.
+
+**Subagents:** none (one area, written and tested in this session).

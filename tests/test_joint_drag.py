@@ -136,10 +136,13 @@ def test_the_click_handler_looks_at_updates_only_when_a_tree_is_kept(scene):
     assert logic.tree_kept()
     handlers._on_depsgraph(scene, Graph())
     assert Graph.looked > 0
-    # a moved part still drops the kept tree (a re-parent shows as a transform update)
+    # task 0488a: a moved part keeps the tree (the structure is the same); a re-parent drops it
     tr, _w = trolley_and_wheel(scene)
     logic.cached_tree(scene)
     tr.location.x += 0.01
+    update()
+    assert logic.tree_kept()
+    tr.parent = None
     update()
     assert not logic.tree_kept()
 

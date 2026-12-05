@@ -40,7 +40,8 @@ WORK_KEYS = tuple(w[0] for w in WORK)
 BY_WORK = {w[0]: w for w in WORK}
 
 RULE = ("No tick: Essentials (the start – a first picture and a simple motion). One tick: its own workspace. Two or "
-        "more: All functions. Change it any time at the top of the Fresing tab or in Fresing Settings > General.")
+        "more: one workspace with just those kinds joined, saved as your own (\"Sales + Animator\"). Change it any "
+        "time at the top of the Fresing tab or in Fresing Settings > General.")
 
 # the PC check's Quick lines the set-up runs (task 0276: the PC part of Quick – no video, a few seconds' work)
 PROBE_LINES = ("app.start", "gpu.device", "pc.gpu", "import.crane", "render.gpu")
@@ -61,12 +62,23 @@ def workspace_for(ticks) -> tuple[str, str]:
     if len(ticks) == 1:
         name = W.NAMES[BY_WORK[ticks[0]][2]]
         return name, f"One tick: new projects start in {name}"
-    return W.DEFAULT, f"{len(ticks)} ticks: new projects start in {W.DEFAULT}"
+    name = W.joined_name(joined_keys(ticks))            # task 0519 (P1): the ticked kinds joined
+    return name, f"{len(ticks)} ticks: new projects start in {name}, a workspace of your own"
+
+
+def joined_keys(ticks) -> list:
+    """The built-in workspace keys of the ticks, in the order of the list of work (task 0519)."""
+    t = set(ticks)
+    return [w[2] for w in WORK if w[0] in t]
 
 
 def ticks_for(workspace: str) -> list:
-    """The ticks that give ``workspace`` (a set-up file that names a workspace pre-fills step 2)."""
+    """The ticks that give ``workspace`` (a set-up file that names a workspace pre-fills step 2; a joined workspace
+    gives its ticks back, task 0519)."""
     from . import workspaces as W
+    keys = W.joined_keys(workspace) if workspace else []
+    if keys:
+        return [w[0] for w in WORK if w[2] in keys]
     key = W.key_of(workspace) if workspace else ""
     return [w[0] for w in WORK if w[2] == key]
 

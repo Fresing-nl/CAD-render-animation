@@ -91,6 +91,8 @@ ALLOWED = {
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
     "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
+    "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
+    "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
                     "fresing.make_", "fresing.usage_",
@@ -974,6 +976,98 @@ def _editors(on: bool) -> None:
         print("Fresing Render: Blender's editors not followed:", exc)
 
 
+# ---------------------------------------------------------------------------
+# task 0518 (owner's pick S6): looks tried in the Client view change only the view
+# ---------------------------------------------------------------------------
+
+LOOK_PROPS = ("background", "background_color", "lighting", "sky_weather", "hdri_path", "light_hdri_path",
+              "light_rotation", "light_strength", "sun_elevation", "exposure", "floor", "floor_offset",
+              "floor_use_own_color", "floor_color")        # what a light look / the background rows write
+_OWN = {}                    # scene name -> the project's own look when the lock went on (never saved to the file)
+_TRIED = {}                  # scene name -> the look shown, while a save puts the project's own one in the file
+LOOKS_NOTE = "Looks you try here are not saved"
+
+
+def _read_look(scene) -> dict:
+    s = scene.fresing
+    out = {k: (tuple(v) if hasattr(v, "__len__") and not isinstance(v, str) else v)
+           for k, v in ((k, getattr(s, k)) for k in LOOK_PROPS)}
+    out["_camera"] = scene.camera.name if scene.camera is not None else ""
+    return out
+
+
+def _put_look(scene, look: dict) -> None:
+    s = scene.fresing
+    live = s.live_update
+    s.live_update = False
+    try:
+        for k in LOOK_PROPS:
+            if k in look and getattr(s, k) != look[k]:
+                setattr(s, k, look[k])
+    finally:
+        s.live_update = live
+    cam = bpy.data.objects.get(look.get("_camera", ""))
+    if cam is not None and scene.camera is not cam:
+        scene.camera = cam
+    from . import world
+    world.apply(scene, s)
+
+
+def keep_own_look(scene) -> None:
+    """The lock went on: remember the project's own look (once – a repeated ``apply`` keeps the first)."""
+    if scene.name not in _OWN:
+        _OWN[scene.name] = _read_look(scene)
+
+
+def own_look(scene):
+    return _OWN.get(scene.name)
+
+
+def restore_own_look(scene) -> bool:
+    """The lock went off (Fresing > Unlock…): the project's own look is back. True when something changed."""
+    own = _OWN.pop(scene.name, None)
+    if own is None or own == _read_look(scene):
+        return False
+    _put_look(scene, own)
+    return True
+
+
+@persistent
+def _before_save(*_args):
+    """A save in the Client view writes the project's own look, not the one tried (``_after_save`` puts it back)."""
+    _TRIED.clear()
+    if not ON[0]:
+        return
+    try:
+        for scene in bpy.data.scenes:
+            own = _OWN.get(scene.name)
+            if own is not None and getattr(scene, "fresing", None) is not None:
+                now = _read_look(scene)
+                if now != own:
+                    _TRIED[scene.name] = now
+                    _put_look(scene, own)
+    except Exception as exc:  # noqa: BLE001 - never stop a save over a look
+        print("Fresing Render: the Client view's looks not set aside for the save:", exc)
+
+
+@persistent
+def _after_save(*_args):
+    for name, look in list(_TRIED.items()):
+        scene = bpy.data.scenes.get(name)
+        if scene is not None:
+            try:
+                _put_look(scene, look)
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: the looks tried in the Client view not put back:", exc)
+    _TRIED.clear()
+
+
+@persistent
+def _forget_looks(*_args):
+    _OWN.clear()
+    _TRIED.clear()
+
+
 def apply(scene, on: bool) -> None:
     """Put the lock on or off for the open project. Safe to call again: only what is not locked yet is locked, and
     only what the lock changed is put back."""
@@ -982,6 +1076,7 @@ def apply(scene, on: bool) -> None:
     try:
         if on:
             ON[0] = True
+            keep_own_look(scene)             # task 0518: looks tried here are never saved
             _lock_all()
             _hold()                          # task 0227: an object that kept the mark but lost hide_select
             LAST_PICK[0] = ""                # what was selected before the lock is no click in the Client view
@@ -989,6 +1084,12 @@ def apply(scene, on: bool) -> None:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
         else:
             ON[0] = False
+            for sc in list(bpy.data.scenes):   # task 0518: leaving the Client view puts the project's own look back
+                if sc.name in _OWN and getattr(sc, "fresing", None) is not None:
+                    try:
+                        restore_own_look(sc)
+                    except Exception as exc:  # noqa: BLE001
+                        print("Fresing Render: the project's own look not put back:", exc)
             if marked():
                 _unlock_all()
             try:                             # task 0253: what the Client view's right-click menu hid in the view
@@ -1079,11 +1180,19 @@ def register() -> None:
         bpy.app.handlers.depsgraph_update_post.append(_after_change)
     if _on_render_done not in bpy.app.handlers.render_complete:
         bpy.app.handlers.render_complete.append(_on_render_done)
+    for lst, fn in ((bpy.app.handlers.save_pre, _before_save), (bpy.app.handlers.save_post, _after_save),
+                    (bpy.app.handlers.load_pre, _forget_looks)):
+        if fn not in lst:
+            lst.append(fn)
     if not bpy.app.background:
         _add_keys()
 
 
 def unregister() -> None:
+    for lst, fn in ((bpy.app.handlers.save_pre, _before_save), (bpy.app.handlers.save_post, _after_save),
+                    (bpy.app.handlers.load_pre, _forget_looks)):
+        while fn in lst:
+            lst.remove(fn)
     while _after_change in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.remove(_after_change)
     while _on_render_done in bpy.app.handlers.render_complete:

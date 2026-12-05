@@ -24,8 +24,6 @@ viewport draws them on a drawn reference line, a render puts them in a label box
 
 from __future__ import annotations
 
-import csv
-import io
 from dataclasses import dataclass, field
 
 FILLET = "◸"                 # arrow side: below the line (the right angle at the top left)
@@ -238,17 +236,15 @@ def _safe_cell(text: str) -> str:
     return "'" + text if text[:1] in ("=", "+", "-", "@") else text
 
 
-def to_csv(welds: list) -> str:
-    """The weld list as CSV text (comma-separated, a header row; UTF-8 with a byte-order mark when written, so Excel
-    reads the symbols right)."""
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\r\n")
-    for r in table(welds):
-        w.writerow([_safe_cell(c) for c in r])
-    return buf.getvalue()
+def to_csv(welds: list, sep: str | None = None) -> str:
+    """The weld list as CSV text (a header row; task 0522: Windows' list separator – ";" on a Dutch Excel –,
+    ``core/csv_out``; UTF-8 with a byte-order mark when written, so Excel reads the symbols right)."""
+    from . import csv_out
+    return csv_out.text([[_safe_cell(c) for c in r] for r in table(welds)], sep)
 
 
-def write_csv(path: str, welds: list) -> str:
+def write_csv(path: str, welds: list, sep: str | None = None) -> str:
+    from . import csv_out
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
-        f.write(to_csv(welds))
+        f.write(to_csv(welds, sep if sep is not None else csv_out.separator()))
     return path

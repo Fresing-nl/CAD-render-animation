@@ -1,6 +1,6 @@
 # 0480a – Small fixes: a 20 s product video, and the G-code step asks for a missing tool's part itself
 
-**Who:** worker · **Status:** open – can start (lead 4 Dec 20:4x) · **Branch:** `task/0480a-small-fixes-video-gcode`
+**Who:** worker · **Status:** done 4 Dec (0.2.363) · **Branch:** `task/0480a-small-fixes-video-gcode`
 **Started by:** lead, 4 Dec 2026 (study 0480 picked by the owner 20:35, pick H) · **Model:** Sonnet · effort Medium
 **Area:** `blender/product_video.py` (`LENGTHS`), `blender/ops_product_video.py`, `blender/props.py` (`pv_seconds`:
 one enum item **appended at the end**), `blender/ui_gcode.py` (`draw_step` ~674–712), `blender/ops_gcode.py` (a missing
@@ -79,10 +79,30 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet · Medium, 4 Dec 2026.
 
 **What changed:**
+- **Product video: About 20 s** (listed first, then 30 / 60 / 90). `pv_seconds` items now carry explicit numbers: 30 = 0,
+  60 = 1, 90 = 2 (unchanged, so saved projects read the same) and 20 = 3; `fields.json` re-recorded.
+  The plan at 20 s on the sequence test model with one joint: 8 steps (orbit 3.1 s, joint 2.5 s, close-up camera 5.0 s,
+  joint back 2.5 s, camera 0.9 s, take-apart 1.9 s + put-together 1.9 s, camera 1.4 s) = 14 s + 2 cards of 3 s; nothing
+  left out. At 20 s the body is 14 s (the cards take 6 s); with the cards off it gets more.
+- **G-code step asks for a tool's part**: for each program tool that is in the list but has no part and no STEP model,
+  a line "T3 has no part in the model" and a button "Which part is T3? Click it" (up to 3). New operator
+  `fresing.cnc_tool_part_click` (`number=`): a click pick in the view (as `cnc_zero_click`), then `tools.use_part` on
+  that tool's row – `cnc_tool_part` took only the selected part, so a new operator was needed; "Add Tn as" stays.
+  `ui_gcode.tools_without_part` is the check. The mill walk: 3 section changes → 1.
+- Tests/docs: `tests/test_product_video.py` (numbers, 20 s plan), `tools/ui_test_gcode.py` +4 checks (MIN 29 → 33): the
+  step lists T2, the click starts, the clicked carousel part becomes T2, the line goes; PC-check line product video
+  also checks the 20 s plan; guide (Length, the G-code step).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine): `test_product_video.py`, `test_compat_fields.py`, `test_functions.py`,
+`test_gcode.py` pass; real-app `gcode` 33/33; PC-check line `animation.product_video` OK. One `[full run]` (run
+47412829315) green, 35.0 min; after the merge of `main` the precheck ran full again (run 47436757836, green, 35.0 min). Runs: 2 full, no real failure; 2 hours waiting for the version claim.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** **tour stop** "the step asks for the tool's part" not done – 0499 had not merged and
+holds `tour.py` (lead: one small follow-up, mill set). Function-list `changed=` stamps for `animation.product_video` /
+`cnc.gcode` set at the claim.
+
+**Owner's check:** Make > Product video: Length "About 20 s". The test mill's G-code step with a tool without a part:
+click "Which part is T…? Click it", then click the spindle's tool (or the tool in the carousel).

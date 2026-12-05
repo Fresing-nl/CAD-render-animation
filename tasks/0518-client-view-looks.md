@@ -55,10 +55,12 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 5 Dec 2026. Released as 0.2.372.
 
-**What changed:**
+**What changed:** `blender/lock.py` remembers the project's own light look, background, floor and camera when the Client view goes on. At every save the own look is put in place and the look on screen is put back afterwards, so a look tried in the Client view never reaches the file. Unlock puts the own look back. The Light look section shows one grey line while locked: "Looks you try here are not saved". `lock.ALLOWED` is untouched and there is no unlock code. User guide bullet, function-list stamp (`looks.light_look` changed 0.2.372), a check inside the PC check's workspaces line (no new line), CHANGELOG.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured:** `tests/test_client_view_looks_0518.py` (2 tests, 35 s on the 4-core web machine): lock, pick another look, save, reopen gives the project's look; the view still shows the tried look after the save; unlock gives the own look. The related Client-view tests and `test_functions.py` pass (56). Runs: 1 full run + 1 catch-up. The full run needed 2 attempts of one job (a timing flake in test suite 8, unrelated). Tour stop: none added (the existing "looks" stop is unchanged).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** Blender's "unsaved changes" mark cannot be cleared from Python, so closing after look-only changes still asks "Save changes?". Waiting for the claim took several hours (6 other merges ahead).
+
+**Owner's check:** 1. Open a project, switch to the Client view. 2. In the Light look section click another look (the line "Looks you try here are not saved" is shown). 3. Press Ctrl+S, close and reopen the project. 4. Check that the look is the one the project had before. 5. In the Client view use Fresing > Unlock… and check the project's own look is back.

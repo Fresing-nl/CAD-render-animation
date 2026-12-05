@@ -12,6 +12,11 @@ from ..core import places
 ADDON_ID = __package__.rsplit(".", 1)[0]
 
 
+def _colour_changed(self, context):
+    from . import app_colour
+    app_colour.on_change(self, context)
+
+
 class FRESING_AP_prefs(bpy.types.AddonPreferences):
     bl_idname = ADDON_ID
 
@@ -81,9 +86,23 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="Show me goes on to the next step by itself after a short pause, instead of waiting for Next. "
                     "Remembered for your next lessons")
     lesson_colour: FloatVectorProperty(
-        name="Colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
-        description="The colour of the lesson highlight (Fresing Green to start with)")
+        name="Highlight colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
+        update=_colour_changed,
+        description="The highlight colour when it is not the app colour: a joint's parts in the view and the lesson "
+                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Colours; it keeps its old "
+                    "name, so an older settings file keeps your lesson colour)")
 
+    # ---- colours (task 0477a): kept per user in the settings file, never in a project ----
+    app_colour: FloatVectorProperty(
+        name="App colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
+        update=_colour_changed,
+        description="The app's colour: menus, the main button of each section, ticked boxes, the picked list row, the "
+                    "section tabs and Make's icons. Click to pick any colour; the app works out a darker shade for "
+                    "buttons with white text and a lighter one for lines on the dark panel")
+    highlight_same: BoolProperty(
+        name="Highlight in the app colour", default=True, update=_colour_changed,
+        description="On: a joint's parts in the view and the lesson highlight show in the app colour. Off: pick a "
+                    "highlight colour of its own below – e.g. one that stands out from your models' paint")
     import_ask: BoolProperty(                                   # task 0342
         name="Ask for import settings at each import", default=True,
         description="On: the import settings window opens after you pick or drop a STEP file (paint, part size, bolts, "
@@ -233,7 +252,9 @@ def draw_lessons(layout, p) -> None:
     col.prop(p, "lesson_button")
     col.prop(p, "lesson_section")
     col.prop(p, "lesson_part")
-    col.prop(p, "lesson_colour")
+    row = col.row(align=True)                   # task 0477a: the colour is the highlight colour of the Colours tab
+    row.label(text="Colour: the highlight colour", icon="COLOR")
+    row.operator("fresing.settings_tab", text="Colours", icon="RIGHTARROW").tab = "colours"
     col.separator()
     col.prop(p, "lesson_play_on")
 

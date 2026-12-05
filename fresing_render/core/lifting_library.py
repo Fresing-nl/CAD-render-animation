@@ -997,9 +997,10 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
     if not body:
         entry.errors.append("The CSV is empty.")
         return entry
-    if any(";" in ln for ln in body):
+    data = [ln for ln in body if not ln.strip().startswith("//")] or body   # notes may name every separator (0533)
+    if any(";" in ln for ln in data):
         delim, dec_comma = ";", True
-    elif any("\t" in ln for ln in body):
+    elif any("\t" in ln for ln in data):
         delim, dec_comma = "\t", True
     else:
         delim, dec_comma = ",", False
@@ -1009,7 +1010,7 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
         s = raw.strip()
         if not s or s.startswith("//"):
             continue
-        cells = next(csv.reader(io.StringIO(s), delimiter=delim))
+        cells = next(csv.reader(io.StringIO(raw.strip(" \r\n") if delim == "\t" else s), delimiter=delim))
         cells = [c.strip() for c in cells]
         while len(cells) > 2 and cells[-1] == "":
             cells.pop()
@@ -1077,3 +1078,96 @@ def set_charts(data: dict, entry: Entry, replace: bool = True) -> dict:
     new = entry.dicts(mass, length)
     data["charts"] = new if replace else list(data.get("charts") or []) + new
     return data
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0533 (user tests L1): an empty chart to fill in Excel, and the format in words
+
+FORMAT_LINES = (
+    "A chart file is a table: one row per radius, two columns.",
+    "Column 1: the radius in m (or ft). Column 2: the capacity in t (or kg, lb).",
+    "A header row names the units: 'radius (m); capacity (t)'.",
+    "A row 'boom 30.4 m; counterweight 40 t; outriggers 7.2 m' starts the next chart (one per set-up).",
+    "Example row: '8; 45' = at 8 m the crane lifts 45 t.",
+    "An empty capacity is a gap; rows starting with // are notes.",
+    "Separator ; (then 8,5 is allowed), a tab, or , (then 8.5).",
+)
+
+
+def list_separator() -> tuple[str, str]:
+    """(list separator, decimal mark) Excel uses on this PC: Windows' own settings (Control Panel > Region), so a
+    double-click opens the CSV in columns; elsewhere ';' and ','. A ',' separator always takes a '.' decimal mark."""
+    sep, dec = ";", ","
+    try:
+        import winreg  # Windows only
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\International") as k:
+            got_sep = str(winreg.QueryValueEx(k, "sList")[0] or "").strip()
+            got_dec = str(winreg.QueryValueEx(k, "sDecimal")[0] or "").strip()
+        if got_sep in (";", ",", "\t"):
+            sep = got_sep
+        if got_dec in (",", "."):
+            dec = got_dec
+    except (ImportError, OSError, IndexError, TypeError):
+        pass
+    if sep == ",":
+        dec = "."
+    return sep, dec
+
+
+def _num_text(x: float, dec: str) -> str:
+    t = f"{float(x):g}"
+    return t.replace(".", ",") if dec == "," else t
+
+
+def _config_cells(config: dict, dec: str) -> list[str]:
+    """A chart's set-up as cells the reader takes back ('boom 30.4 m', 'counterweight 40 t'); words it cannot read
+    back (a '360°' slew range) become a note."""
+    out = []
+    for k, v in config.items():
+        if not _num(v):
+            continue
+        if k in ("boom", "jib", "outriggers"):
+            out.append(f"{k} {_num_text(v, dec)} m")
+        elif k == "hs":
+            out.append(f"Hs {_num_text(v, dec)} m")
+        elif k == "counterweight":
+            out.append(f"{k} {_num_text(lifting.tonnes(v), dec)} t")
+        else:
+            out.append(f"{k} {_num_text(v, dec)}")
+    return out
+
+
+def chart_template(charts=(), sep: str = ";", dec: str = ",", name: str = "") -> str:
+    """The empty chart (CSV text, Windows line ends): the format as notes, the header row, and for each of
+    ``charts`` (core ``Chart``s – the crane's set-ups) its set-up row and its radii with the capacity left empty.
+    Without charts: one example set-up with radii 3 … 30 m. Filled in, ``chart_csv`` reads it back; left empty it is
+    refused ("has no capacity at all")."""
+    rows = [f"// Load chart{' of ' + name if name else ''} for Fresing Render – fill in column 2 (the capacity) "
+            "from your crane's data sheet"]
+    rows += ["// " + ln for ln in FORMAT_LINES]
+    rows.append(sep.join(["radius (m)", "capacity (t)"]))
+    charts = list(charts or ())
+    if not charts:
+        rows.append(sep.join(["boom 30 m", "counterweight 40 t", f"outriggers {_num_text(7.2, dec)} m"]))
+        rows.append("// change the set-up row to your crane's; add one per boom length, counterweight and spread")
+        rows += [sep.join([_num_text(r, dec), ""]) for r in (3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30)]
+    for c in charts:
+        cells = _config_cells(c.config or {}, dec)
+        if cells:
+            rows.append(sep.join(cells))
+        rows += [sep.join([_num_text(r, dec), ""]) for r in c.radius]
+    return "\r\n".join(rows) + "\r\n"
+
+
+def write_chart_template(path: str, charts=(), name: str = "", sep: str | None = None, dec: str | None = None) -> str:
+    """Write ``chart_template`` (UTF-8 with a byte-order mark: Excel then reads 'ö' and '–' right). Returns the
+    path."""
+    if sep is None or dec is None:
+        s, d = list_separator()
+        sep, dec = sep or s, dec or d
+    text = chart_template(charts, sep, dec, name)
+    tmp = path + ".part"
+    with open(tmp, "w", encoding="utf-8-sig", newline="") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+    return path
