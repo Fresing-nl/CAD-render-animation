@@ -8,6 +8,22 @@ code, measurements, pictures) and `tasks/0480_page/` (the pick page) on your bra
 `tools/`, `tests/` or workflows on `main`. Every push `[skip ci]`.
 **Not:** the Fresing 400 or a model of its size class; the private vessel's equipment; the owner's own STEP files.
 
+## Owner's picks (4 Dec 2026 20:35 – all ★)
+
+`0480 pick: A H D B C+ X1 W1 K1 E1 R1 M1 O1 P1 P2 P3 S1 G I J`
+
+- Builds (lead 4 Dec 20:4x): **0480a** H (Sonnet · Medium, can start) · **0480b** A + H's "Start scene" label (Opus ·
+  Medium, after 0498) · **0480c** C+ with X1 W1 K1 E1 R1 M1 O1 (Opus · High, after 0477a; `form_window.py` after 0402;
+  Poses box after 0480b) · then, briefed by the lead later: **0480d** D (+E) step bars – starts with a short drawing
+  test in the real app (no study tried bars on Blender's time line) · **0480e** B ready-made steps (after 0480b; its
+  "explode · hold · back" after 0480f) · **0480f** P1 + S1 (after 0480b + 0480c) · **0480g** P2 + P3 (after 0480c) ·
+  **0480h** G (after 0480f) · **0480i** I (after 0480c) · **0480j** J (after 0480i). F not picked.
+- **X1 for now – owner 20:35:** "keep it as is for now but later the entire app should get improvements on this, I'm
+  not currently happy with how it works now" → a later app-wide item (TASKS.md "Problems found"); 0480c keeps the pick
+  rule in one call so that change reaches the window by itself.
+- The lead's check of the page's pictures: the drag crop shows the trolley almost without its tint mid-drag, plus
+  Blender's orange outline → 0480c draws through 0477a's `tint_draw`, whole at every drag step.
+
 ## Why
 
 Study **0305** (23 Nov, app 0.2.214) looked at the animation panel and exploded views and proposed build tasks A–L; its

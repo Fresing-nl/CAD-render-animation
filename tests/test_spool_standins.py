@@ -127,6 +127,8 @@ def lebus(tmp_path_factory):
     sp = spool.find(sc, "Drum")
     sp.r1 = R1
     sp = spool.find(sc, "Drum")
+    sp.wound = 0.98 * float(sp.capacity)    # (task 0501: a groove switch reads the wound amount again; the test wants it nearly full)
+    sp = spool.find(sc, "Drum")
     assert not sp.problem, sp.problem
     yield sc
     fresing_render.unregister()

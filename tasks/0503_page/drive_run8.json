@@ -1,0 +1,1448 @@
+{
+ "checks": [
+  [
+   "the extension is on",
+   true,
+   ""
+  ],
+  [
+   "the gear window opened and was laid out",
+   true,
+   "6 steps"
+  ],
+  [
+   "Shift+A: the new node hangs on the mouse and the snap mark shows its place",
+   true,
+   "{'transforming': True, 'hot': 'n13', 'hot_msg': 'Snaps in under the shackle', 'hot_ok': True}"
+  ],
+  [
+   "the dropped lift point snapped in below shackle D",
+   true,
+   "Lift point snapped in under the shackle."
+  ],
+  [
+   "the set is whole again (no problems)",
+   true,
+   "[]"
+  ],
+  [
+   "Ctrl+Z after a snap: the drop and the snap go back together (text and canvas)",
+   true,
+   "text same True, nodes 13"
+  ],
+  [
+   "Ctrl+Shift+Z: the drop comes back snapped",
+   true,
+   "Lift point snapped in under the shackle."
+  ],
+  [
+   "in between: the swivel went between the shackle and the hoist, the hoist moved one row down",
+   true,
+   "{'msg': 'Swivel snapped in under the shackle (put in between).', 'bad': False, 'changed': True}"
+  ],
+  [
+   "refused drop: nothing changes and the reason is said",
+   true,
+   "{'msg': 'A round sling cannot hang straight from a chain leg: put a shackle or a master link between them.', 'bad': True, 'changed': False}"
+  ],
+  [
+   "mid-drag the refusal shows in red before the drop",
+   true,
+   "{'hot': 'n5', 'msg': 'A round sling cannot hang straight from a chain leg: put a shackle or a master link between them.', 'ok': False}"
+  ],
+  [
+   "a node moved onto a full node is put back with the reason",
+   true,
+   "{'msg': 'The shackle is full: drop the lift point on a node with a free place below.', 'bad': True, 'changed': False}"
+  ],
+  [
+   "no crooked leftovers: every node is back in its place",
+   true,
+   "[]"
+  ],
+  [
+   "a node moved onto a node with room hangs there with what hangs below it",
+   true,
+   "{'msg': 'Shackle now hangs from the crane hook.', 'bad': False, 'changed': True}"
+  ],
+  [
+   "Ctrl+Z after a move: back where it was",
+   true,
+   ""
+  ],
+  [
+   "a click on a node reaches the 0476 hook (ON_CLICK)",
+   true,
+   "['n5', 'n13', 'n3']"
+  ],
+  [
+   "gear strip: a piece added below the clicked node (in between: the hoist's place was taken)",
+   true,
+   "Swivel snapped in under the hoist (put in between)."
+  ],
+  [
+   "Ctrl+Z after the gear strip: the piece is gone",
+   true,
+   ""
+  ],
+  [
+   "X on a piece in a chain: the rest moves up",
+   true,
+   "{'before': 10, 'after': 9, 'msg': 'Removed \u2013 the rest moved up.', 'bad': False, 'canvas': 9}"
+  ],
+  [
+   "Ctrl+Z after X: the piece is back, text and canvas",
+   true,
+   "{'text_same': True, 'nodes_text': 10, 'canvas': 10}"
+  ],
+  [
+   "X on a piece with several below: it and everything below it go",
+   true,
+   "{'before': 10, 'after': 3, 'msg': 'Removed with the 6 pieces below it.', 'bad': False, 'canvas': 3}"
+  ],
+  [
+   "X on the start: it stays, with the reason",
+   true,
+   "{'before': 10, 'after': 10, 'msg': 'The crane hook stays: a set starts at the top.', 'bad': True, 'canvas': 10}"
+  ],
+  [
+   "Ctrl+V: the pasted piece snaps in (or is refused) \u2013 never left lying free",
+   true,
+   "{'before': 14, 'after': 15, 'msg': 'Shackle snapped in under the crane hook.', 'reconcile': ('new', 'shackle', 'n1', True)}"
+  ],
+  [
+   "a change at 40 nodes: layout + solve + redraw <= 50 ms",
+   true,
+   "{'nodes': 41, 'change_total_ms': 32.0, 'layout_and_places_ms': 0.9, 'layout_only_ms': 0.38, 'solve_ms': 2.5, 'redraw_canvas_ms': 27.8, 'our_connectors_draw_ms': 1.07}"
+  ],
+  [
+   "a change at 200 nodes: <= 150 ms",
+   true,
+   "{'nodes': 190, 'change_total_ms': 141.1, 'layout_and_places_ms': 7.0, 'layout_only_ms': 5.24, 'solve_ms': 23.4, 'redraw_canvas_ms': 109.3, 'our_connectors_draw_ms': 3.13}"
+  ],
+  [
+   "Client view: a drag changes nothing (put back, said)",
+   true,
+   "{'msg': 'Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.', 'bad': False, 'changed': False}"
+  ],
+  [
+   "the user's Shader editor: its nodes stay where they are, our layout and lines never touch it",
+   true,
+   "[(-200.0, 100.0), (200.0, 100.0)]"
+  ],
+  [
+   "save + reopen: the same set, every node in its place",
+   true,
+   "16 nodes"
+  ],
+  [
+   "an own item's picture is made from its STEP model",
+   true,
+   "{'make_step_s': 0.91, 'step_kb': 290, 'read_and_mesh_ms': 667.7, 'draw_ms': 15.0, 'hash_and_preview_ms': 0.9, 'triangles': 1136}"
+  ]
+ ],
+ "times": {
+  "open_and_lay_out_s": 2.65,
+  "build_13_ms": 2.3,
+  "draw_13": {
+   "pictures": 20.8,
+   "gpu": 12.6,
+   "nopic": 10.1,
+   "none": 7.8,
+   "blender_own_math_nodes": 11.5,
+   "route2_redraw_ms": 5.7,
+   "route2_boxes_pictures_lines_ms": 0.36,
+   "route2_text_ms": 3.39,
+   "empty_editor_ms": 1.5
+  },
+  "change_13": {
+   "nodes": 14,
+   "change_total_ms": 18.0,
+   "layout_and_places_ms": 0.4,
+   "layout_only_ms": 0.13,
+   "solve_ms": 0.8,
+   "redraw_canvas_ms": 16.5,
+   "our_connectors_draw_ms": 0.53
+  },
+  "build_41_ms": 7.3,
+  "draw_41": {
+   "pictures": 53.1,
+   "gpu": 28.4,
+   "nopic": 23.9,
+   "none": 18.2,
+   "blender_own_math_nodes": 29.0,
+   "route2_redraw_ms": 4.0,
+   "route2_boxes_pictures_lines_ms": 0.57,
+   "route2_text_ms": 0.02,
+   "empty_editor_ms": 2.8
+  },
+  "change_41": {
+   "nodes": 41,
+   "change_total_ms": 32.0,
+   "layout_and_places_ms": 0.9,
+   "layout_only_ms": 0.38,
+   "solve_ms": 2.5,
+   "redraw_canvas_ms": 27.8,
+   "our_connectors_draw_ms": 1.07
+  },
+  "build_190_ms": 55.3,
+  "draw_190": {
+   "pictures": 129.6,
+   "gpu": 107.6,
+   "nopic": 84.9,
+   "none": 74.1,
+   "blender_own_math_nodes": 92.3,
+   "route2_redraw_ms": 5.2,
+   "route2_boxes_pictures_lines_ms": 1.68,
+   "route2_text_ms": 0.02,
+   "empty_editor_ms": 3.4
+  },
+  "change_190": {
+   "nodes": 190,
+   "change_total_ms": 141.1,
+   "layout_and_places_ms": 7.0,
+   "layout_only_ms": 5.24,
+   "solve_ms": 23.4,
+   "redraw_canvas_ms": 109.3,
+   "our_connectors_draw_ms": 3.13
+  },
+  "all_pictures_s": 0.37
+ },
+ "sets": {
+  "a_4leg_master_link": {
+   "nodes": 14,
+   "columns": 4.0,
+   "rows": 5,
+   "zoom_after_home": 0.942,
+   "text_px_after_home": 10.8,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 6.62 t \u00b7 load 3 t"
+  },
+  "b_hoist_2legs_tall": {
+   "nodes": 10,
+   "columns": 2.0,
+   "rows": 7,
+   "zoom_after_home": 1.141,
+   "text_px_after_home": 13.1,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 4.41 t \u00b7 load 3 t"
+  },
+  "c_0478b_set": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 8,
+   "zoom_after_home": 0.71,
+   "text_px_after_home": 8.1,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 5.00 t \u00b7 load 3 t"
+  },
+  "s_spreader_on_2legs": {
+   "nodes": 14,
+   "columns": 4.0,
+   "rows": 7,
+   "zoom_after_home": 0.755,
+   "text_px_after_home": 8.7,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [
+    "Two ways meet again at the spreader (from chain leg and chain leg): a set that splits and joins again is not solved yet."
+   ],
+   "summary": "Two ways meet again at the spreader (from chain leg and chain leg): a set that splits and joins again is not solved yet."
+  },
+  "u_spreader_under_spreader": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 8,
+   "zoom_after_home": 0.71,
+   "text_px_after_home": 8.1,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 4.41 t \u00b7 load 3 t"
+  },
+  "g_group_node": {
+   "nodes": 8,
+   "columns": 4.0,
+   "rows": 5,
+   "zoom_after_home": 0.942,
+   "text_px_after_home": 10.8,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 5.00 t \u00b7 load 3 t"
+  },
+  "h_tandem": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 5,
+   "zoom_after_home": 0.942,
+   "text_px_after_home": 10.8,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [
+    "2 starts (crane hook, crane hook): two hoists or cranes on one load are solved in a later version."
+   ],
+   "summary": "2 starts (crane hook, crane hook): two hoists or cranes on one load are solved in a later version."
+  },
+  "c_0478b_set_tall_look": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 8,
+   "zoom_after_home": 0.483,
+   "text_px_after_home": 5.5,
+   "node_height_px_100": 127.0,
+   "rows_fit_at_100": 4.25,
+   "cols_fit_at_100": 5.73,
+   "look": "tall",
+   "problems": [],
+   "summary": "Rating 5.00 t \u00b7 load 3 t"
+  },
+  "b_hoist_2legs_tall_look": {
+   "nodes": 10,
+   "columns": 2.0,
+   "rows": 7,
+   "zoom_after_home": 0.555,
+   "text_px_after_home": 6.4,
+   "node_height_px_100": 127.0,
+   "rows_fit_at_100": 4.25,
+   "cols_fit_at_100": 5.73,
+   "look": "tall",
+   "problems": [],
+   "summary": "Rating 4.41 t \u00b7 load 3 t"
+  },
+  "c_0478b_set_compact_look": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 8,
+   "zoom_after_home": 0.71,
+   "text_px_after_home": 8.1,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 5.00 t \u00b7 load 3 t"
+  },
+  "c_0478b_set_wide_look": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 8,
+   "zoom_after_home": 0.634,
+   "text_px_after_home": 7.3,
+   "node_height_px_100": 77.0,
+   "rows_fit_at_100": 6.52,
+   "cols_fit_at_100": 5.03,
+   "look": "wide",
+   "problems": [],
+   "summary": "Rating 5.00 t \u00b7 load 3 t"
+  },
+  "c_0478b_set_blender_icons": {
+   "nodes": 16,
+   "columns": 4.0,
+   "rows": 8,
+   "zoom_after_home": 0.705,
+   "text_px_after_home": 8.1,
+   "node_height_px_100": 70.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 5.00 t \u00b7 load 3 t"
+  },
+  "t_190_compact_look": {
+   "nodes": 190,
+   "columns": 52.0,
+   "rows": 9,
+   "zoom_after_home": 0.083,
+   "text_px_after_home": 1.0,
+   "node_height_px_100": 56.0,
+   "rows_fit_at_100": 8.7,
+   "cols_fit_at_100": 5.03,
+   "look": "compact",
+   "problems": [],
+   "summary": "Rating 6.62 t \u00b7 load 3 t"
+  }
+ },
+ "events": [
+  [
+   2537.884,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2544.067,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2546.219,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2548.32,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2550.423,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2552.523,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2554.629,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2556.715,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2558.811,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2560.916,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2563.044,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2565.158,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2567.365,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2569.617,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2571.683,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2575.92,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2577.196,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2577.575,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2577.92,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2578.295,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2580.834,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2581.23,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2581.624,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2582.025,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2583.176,
+   "A lift point is an end: nothing hangs below it.",
+   true
+  ],
+  [
+   2585.721,
+   "Put back in its place.",
+   false
+  ],
+  [
+   2586.791,
+   "Put back in its place.",
+   false
+  ],
+  [
+   2589.426,
+   "A lift point is an end: nothing hangs below it.",
+   true
+  ],
+  [
+   2589.794,
+   "Lift point snapped in under the shackle.",
+   false
+  ],
+  [
+   2591.389,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2591.74,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2595.536,
+   "Swivel snapped in under the shackle (put in between).",
+   false
+  ],
+  [
+   2599.629,
+   "A round sling cannot hang straight from a chain leg: put a shackle or a master link between them.",
+   true
+  ],
+  [
+   2601.053,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2603.38,
+   "The shackle is full: drop the lift point on a node with a free place below.",
+   true
+  ],
+  [
+   2605.53,
+   "Shackle now hangs from the crane hook.",
+   false
+  ],
+  [
+   2606.424,
+   "Shackle now hangs from the crane hook.",
+   false
+  ],
+  [
+   2606.849,
+   "Shackle now hangs from the crane hook.",
+   false
+  ],
+  [
+   2607.221,
+   "Shackle now hangs from the crane hook.",
+   false
+  ],
+  [
+   2607.557,
+   "Shackle now hangs from the crane hook.",
+   false
+  ],
+  [
+   2608.545,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2610.54,
+   "Swivel snapped in under the hoist (put in between).",
+   false
+  ],
+  [
+   2612.324,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2613.882,
+   "Removed \u2013 the rest moved up.",
+   false
+  ],
+  [
+   2615.323,
+   "Removed \u2013 the rest moved up.",
+   false
+  ],
+  [
+   2615.755,
+   "Removed \u2013 the rest moved up.",
+   false
+  ],
+  [
+   2616.165,
+   "Removed \u2013 the rest moved up.",
+   false
+  ],
+  [
+   2616.559,
+   "Removed \u2013 the rest moved up.",
+   false
+  ],
+  [
+   2618.482,
+   "Removed with the 6 pieces below it.",
+   false
+  ],
+  [
+   2619.377,
+   "Removed with the 6 pieces below it.",
+   false
+  ],
+  [
+   2619.743,
+   "Removed with the 6 pieces below it.",
+   false
+  ],
+  [
+   2620.106,
+   "Removed with the 6 pieces below it.",
+   false
+  ],
+  [
+   2620.456,
+   "Removed with the 6 pieces below it.",
+   false
+  ],
+  [
+   2622.614,
+   "The crane hook stays: a set starts at the top.",
+   true
+  ],
+  [
+   2623.69,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2624.527,
+   "Shackle snapped in under the crane hook.",
+   false
+  ],
+  [
+   2640.741,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2647.686,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ],
+  [
+   2653.008,
+   "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+   false
+  ]
+ ],
+ "ui_scale": 1.0416666269302368,
+ "fac": 1.0416666269302368,
+ "window": [
+  2,
+  435,
+  1715,
+  978
+ ],
+ "areas": [
+  [
+   "NODE_EDITOR",
+   "FRGearTopDownTree",
+   2,
+   2,
+   1026,
+   761
+  ],
+  [
+   "VIEW_3D",
+   "VIEW_3D",
+   2,
+   766,
+   1711,
+   210
+  ],
+  [
+   "VIEW_3D",
+   "VIEW_3D",
+   1031,
+   2,
+   682,
+   761
+  ]
+ ],
+ "canvas_px": [
+  1026,
+  761,
+  968,
+  734
+ ],
+ "shift_a_translate_running": true,
+ "modal_operators_during_drop": [
+  "NODE_OT_translate_attach_remove_on_cancel"
+ ],
+ "d_mid_drag": {
+  "transforming": true,
+  "hot": "n13",
+  "hot_msg": "Snaps in under the shackle",
+  "hot_ok": true
+ },
+ "undo_walk": [
+  "undo after",
+  "undo before",
+  "undo before",
+  "undo other",
+  "undo other",
+  "redo other",
+  "redo other",
+  "redo other",
+  "redo before",
+  "redo after",
+  "end after"
+ ],
+ "undo_pushes": 10,
+ "e_in_between_mid": {
+  "hot": "n2",
+  "msg": "Snaps in under the shackle (in between)",
+  "ok": true
+ },
+ "e_in_between_after": {
+  "msg": "Swivel snapped in under the shackle (put in between).",
+  "bad": false,
+  "changed": true
+ },
+ "f_refused_mid": {
+  "hot": "n5",
+  "msg": "A round sling cannot hang straight from a chain leg: put a shackle or a master link between them.",
+  "ok": false
+ },
+ "f_refused_after": {
+  "msg": "A round sling cannot hang straight from a chain leg: put a shackle or a master link between them.",
+  "bad": true,
+  "changed": false
+ },
+ "m1_refused_move_mid": {
+  "transforming": true,
+  "hot": "n7",
+  "msg": "The shackle is full: drop the lift point on a node with a free place below.",
+  "ok": false,
+  "dbg": {
+   "node": "n5",
+   "pt": [
+    -102.3,
+    329.8
+   ],
+   "sel": [
+    "n5"
+   ],
+   "boxes": {
+    "n1": [
+     -91.7,
+     -0.0,
+     91.7,
+     56.0
+    ],
+    "n2": [
+     -91.7,
+     87.5,
+     91.7,
+     143.5
+    ],
+    "n3": [
+     -397.9,
+     175.0,
+     -214.6,
+     231.0
+    ]
+   }
+  }
+ },
+ "m1_refused_move_after": {
+  "msg": "The shackle is full: drop the lift point on a node with a free place below.",
+  "bad": true,
+  "changed": false
+ },
+ "m2_move_branch_mid": {
+  "transforming": true,
+  "hot": "n1",
+  "msg": "Snaps in under the crane hook",
+  "ok": true,
+  "dbg": {
+   "node": "n13",
+   "pt": [
+    41.8,
+    62.8
+   ],
+   "sel": [
+    "n13"
+   ],
+   "boxes": {
+    "n1": [
+     -91.7,
+     -0.0,
+     91.7,
+     56.0
+    ],
+    "n2": [
+     -91.7,
+     87.5,
+     91.7,
+     143.5
+    ],
+    "n3": [
+     -397.9,
+     175.0,
+     -214.6,
+     231.0
+    ]
+   }
+  }
+ },
+ "m2_move_branch_after": {
+  "msg": "Shackle now hangs from the crane hook.",
+  "bad": false,
+  "changed": true
+ },
+ "click_hook": [
+  "n5",
+  "n13",
+  "n3"
+ ],
+ "gear_strip_px": [
+  58,
+  734
+ ],
+ "x_chain": {
+  "before": 10,
+  "after": 9,
+  "msg": "Removed \u2013 the rest moved up.",
+  "bad": false,
+  "canvas": 9
+ },
+ "x_branch": {
+  "before": 10,
+  "after": 3,
+  "msg": "Removed with the 6 pieces below it.",
+  "bad": false,
+  "canvas": 3
+ },
+ "x_start": {
+  "before": 10,
+  "after": 10,
+  "msg": "The crane hook stays: a set starts at the top.",
+  "bad": true,
+  "canvas": 10
+ },
+ "paste": {
+  "before": 14,
+  "after": 15,
+  "msg": "Shackle snapped in under the crane hook.",
+  "reconcile": [
+   "new",
+   "shackle",
+   "n1",
+   true
+  ]
+ },
+ "client_lock_on": true,
+ "client_window_open": true,
+ "k_client_drag_mid": {
+  "transforming": false,
+  "hot": null,
+  "msg": "Snaps in under the crane hook",
+  "ok": true,
+  "dbg": {
+   "node": "n13",
+   "pt": [
+    41.8,
+    62.8
+   ],
+   "sel": [
+    "n13"
+   ],
+   "boxes": {
+    "n1": [
+     -91.7,
+     -0.0,
+     91.7,
+     56.0
+    ],
+    "n2": [
+     -91.7,
+     87.5,
+     91.7,
+     143.5
+    ],
+    "n3": [
+     -397.9,
+     175.0,
+     -214.6,
+     231.0
+    ]
+   }
+  }
+ },
+ "k_client_drag_after": {
+  "msg": "Drag a piece onto a node, or click a node and then a piece of gear: it snaps in below.",
+  "bad": false,
+  "changed": false
+ },
+ "theme_noodle_curving": 4,
+ "blend_kb": 98,
+ "reconciles": [
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.15
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.16
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.85
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.1
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.18
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.4
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   4.86
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   3.37
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   4.66
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n11",
+    false
+   ],
+   1.06
+  ],
+  [
+   [
+    "move",
+    "n2",
+    "n1"
+   ],
+   4.05
+  ],
+  [
+   [
+    "move",
+    "n2",
+    "n1"
+   ],
+   3.53
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n11",
+    false
+   ],
+   0.9
+  ],
+  [
+   [
+    "new",
+    "lift_point",
+    "n13",
+    true
+   ],
+   7.58
+  ],
+  [
+   [
+    "new",
+    "swivel",
+    "n2",
+    true
+   ],
+   4.07
+  ],
+  [
+   [
+    "new",
+    "round_sling",
+    "n5",
+    false
+   ],
+   1.87
+  ],
+  [
+   [
+    "move",
+    "n5",
+    "n7"
+   ],
+   2.54
+  ],
+  [
+   [
+    "move",
+    "n13",
+    "n1"
+   ],
+   3.15
+  ],
+  [
+   [
+    "move",
+    "n13",
+    "n1"
+   ],
+   3.4
+  ],
+  [
+   [
+    "move",
+    "n13",
+    "n1"
+   ],
+   2.88
+  ],
+  [
+   [
+    "move",
+    "n13",
+    "n1"
+   ],
+   2.9
+  ],
+  [
+   [
+    "move",
+    "n13",
+    "n1"
+   ],
+   2.65
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed \u2013 the rest moved up."
+    ]
+   ],
+   2.8
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed \u2013 the rest moved up."
+    ]
+   ],
+   4.41
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed \u2013 the rest moved up."
+    ]
+   ],
+   2.97
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed \u2013 the rest moved up."
+    ]
+   ],
+   3.01
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed \u2013 the rest moved up."
+    ]
+   ],
+   2.84
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed with the 6 pieces below it."
+    ]
+   ],
+   2.24
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed with the 6 pieces below it."
+    ]
+   ],
+   2.22
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed with the 6 pieces below it."
+    ]
+   ],
+   2.39
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed with the 6 pieces below it."
+    ]
+   ],
+   2.31
+  ],
+  [
+   [
+    "remove",
+    [
+     "Removed with the 6 pieces below it."
+    ]
+   ],
+   2.35
+  ],
+  [
+   [
+    "remove",
+    [
+     "The crane hook stays: a set starts at the top."
+    ]
+   ],
+   1.71
+  ],
+  [
+   [
+    "new",
+    "shackle",
+    "n1",
+    true
+   ],
+   4.74
+  ]
+ ],
+ "picture_times": {
+  "chain": [
+   0.029038810999736597,
+   1760
+  ],
+  "master_link": [
+   0.014856228000098781,
+   416
+  ],
+  "quad_set": [
+   0.01758357300013813,
+   1120
+  ],
+  "spreader/4": [
+   0.012379399000110425,
+   84
+  ],
+  "hoist/chain_hoist": [
+   0.020448708000003535,
+   3984
+  ],
+  "shackle/bow": [
+   0.021483434999936435,
+   1428
+  ],
+  "hook/clevis": [
+   0.014719776999754686,
+   628
+  ],
+  "swivel": [
+   0.01337986099997579,
+   784
+  ],
+  "wire": [
+   0.013581107999925734,
+   1128
+  ],
+  "round_sling/2": [
+   0.012023236000004545,
+   520
+  ],
+  "lift_point/padeye": [
+   0.012370449999707489,
+   312
+  ],
+  "crane_hook": [
+   0.013181851000354072,
+   800
+  ],
+  "spreader/2": [
+   0.017960741000024427,
+   60
+  ],
+  "group": [
+   0.040420164999886765,
+   13088
+  ],
+  "own//tmp/claude-0/s/172143811338/scratchpad/run8/own/Spreader frame 3x2 (invented)/Spreader frame 3x2 (invented).step": [
+   0.07359737099977792,
+   1136
+  ]
+ },
+ "picture_each": {
+  "crane_hook": {
+   "shape_ms": 1.8,
+   "draw_ms": 16.8,
+   "triangles": 800
+  },
+  "hoist_hook": {
+   "shape_ms": 1.4,
+   "draw_ms": 13.5,
+   "triangles": 908
+  },
+  "fixed_point": {
+   "shape_ms": 0.9,
+   "draw_ms": 12.5,
+   "triangles": 368
+  },
+  "master_link": {
+   "shape_ms": 0.6,
+   "draw_ms": 11.7,
+   "triangles": 416
+  },
+  "quad_set": {
+   "shape_ms": 1.6,
+   "draw_ms": 12.6,
+   "triangles": 1120
+  },
+  "shackle/bow": {
+   "shape_ms": 2.7,
+   "draw_ms": 13.9,
+   "triangles": 1428
+  },
+  "shackle/d": {
+   "shape_ms": 2.1,
+   "draw_ms": 13.2,
+   "triangles": 1524
+  },
+  "hook/clevis": {
+   "shape_ms": 1.2,
+   "draw_ms": 12.1,
+   "triangles": 628
+  },
+  "hook/eye": {
+   "shape_ms": 1.3,
+   "draw_ms": 12.3,
+   "triangles": 908
+  },
+  "swivel": {
+   "shape_ms": 1.5,
+   "draw_ms": 11.4,
+   "triangles": 784
+  },
+  "chain": {
+   "shape_ms": 2.4,
+   "draw_ms": 12.0,
+   "triangles": 1760
+  },
+  "wire": {
+   "shape_ms": 1.6,
+   "draw_ms": 12.0,
+   "triangles": 1128
+  },
+  "round_sling/1": {
+   "shape_ms": 0.8,
+   "draw_ms": 11.8,
+   "triangles": 520
+  },
+  "round_sling/2": {
+   "shape_ms": 0.7,
+   "draw_ms": 11.8,
+   "triangles": 520
+  },
+  "round_sling/5": {
+   "shape_ms": 0.7,
+   "draw_ms": 12.5,
+   "triangles": 520
+  },
+  "spreader/2": {
+   "shape_ms": 0.5,
+   "draw_ms": 11.9,
+   "triangles": 60
+  },
+  "spreader/4": {
+   "shape_ms": 0.5,
+   "draw_ms": 11.1,
+   "triangles": 84
+  },
+  "hoist/chain_hoist": {
+   "shape_ms": 5.4,
+   "draw_ms": 15.4,
+   "triangles": 3984
+  },
+  "hoist/lever_hoist": {
+   "shape_ms": 6.5,
+   "draw_ms": 16.4,
+   "triangles": 4112
+  },
+  "lift_point/padeye": {
+   "shape_ms": 0.8,
+   "draw_ms": 16.4,
+   "triangles": 312
+  },
+  "lift_point/eye_bolt": {
+   "shape_ms": 1.5,
+   "draw_ms": 13.2,
+   "triangles": 608
+  },
+  "lift_point/swivel": {
+   "shape_ms": 1.6,
+   "draw_ms": 14.0,
+   "triangles": 484
+  },
+  "group": {
+   "shape_ms": 21.2,
+   "draw_ms": 21.3,
+   "triangles": 13088
+  }
+ },
+ "picture_px_on_node_100": 35,
+ "picture_order": [
+  "crane_hook",
+  "hoist_hook",
+  "fixed_point",
+  "master_link",
+  "quad_set",
+  "shackle/bow",
+  "shackle/d",
+  "hook/clevis",
+  "hook/eye",
+  "swivel",
+  "chain",
+  "wire",
+  "round_sling/1",
+  "round_sling/2",
+  "round_sling/5",
+  "spreader/2",
+  "spreader/4",
+  "hoist/chain_hoist",
+  "hoist/lever_hoist",
+  "lift_point/padeye",
+  "lift_point/eye_bolt",
+  "lift_point/swivel",
+  "group"
+ ],
+ "own_item": {
+  "make_step_s": 0.91,
+  "step_kb": 290,
+  "read_and_mesh_ms": 667.7,
+  "draw_ms": 15.0,
+  "hash_and_preview_ms": 0.9,
+  "triangles": 1136
+ }
+}

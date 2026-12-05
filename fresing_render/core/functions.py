@@ -425,8 +425,8 @@ fn(id="structure.visibility", title="Visibility sets", family="import", panel="F
 
 # ----- 3 Looks -----
 fn(id="looks.materials", short="Materials", title="Material groups and their materials", family="looks", panel="FRESING_PT_looks",
-   button="fresing.materials", guide="looks", tour=("materials",), pccheck=("looks.materials",), lesson="mill:6", since="0.2.8",
-   changed="0.2.241", manual_estimate=("part", 5, "pick the part and give it its material"))
+   button="fresing.materials", guide="looks", tour=("materials",), pccheck=("looks.materials", "looks.plain_steel"),
+   lesson="mill:6", since="0.2.8", changed="0.2.357", manual_estimate=("part", 5, "pick the part and give it its material"))
 fn(id="looks.marine", title="Marine looks: growth, streaks, concrete", family="looks", panel="FRESING_PT_looks",
    button="fresing.materials", guide="looks", tour=("marine",), pccheck=("looks.marine",), since="0.2.94",
    changed="0.2.237")
@@ -444,7 +444,7 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker",), lesson="ws_essentials:2", since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241")
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -479,7 +479,7 @@ fn(id="looks.cutaway", title="Slice", family="looks", panel="FRESING_PT_cutaway"
 fn(id="looks.find", short="Find & sort", title="Find & sort parts", family="looks", panel="FRESING_PT_find", button="fresing.find_word",
    guide="find", since="0.2.8")
 fn(id="looks.rules", title="Sorting rules", family="looks", panel="FRESING_PT_rules", button="fresing.rule_add",
-   guide="rules", since="0.2.8")
+   guide="rules", since="0.2.8", changed="0.2.357")
 fn(id="looks.schemes", short="Paint schemes", title="Paint schemes & templates", family="looks", panel="FRESING_PT_schemes",
    button="fresing.scheme_save", guide="schemes", lesson="ws_sales:2", since="0.2.13")
 
@@ -605,7 +605,7 @@ fn(id="offshore.thrusters", short="Thrusters", title="The vessel's thrusters", f
 fn(id="cnc.machine", short="CNC set-up", title="CNC machine set-up", family="cnc", panel="FRESING_PT_cnc", button="fresing.cnc_find_axes",
    guide="cnc", lesson="ws_cnc:2", since="0.2.30")
 fn(id="cnc.gcode", short="Run G-code", title="Run a G-code program", family="cnc", panel="FRESING_PT_animation",
-   button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.313")
+   button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.363")
 fn(id="cnc.acceleration", title="Speed up and slow down (acceleration)", family="cnc", panel="FRESING_PT_cnc",
    fold="fr_cnc_machine", prop="use_accel", guide="cnc", tour=("accel",), pccheck=("gcode.acceleration",),
    since="0.2.83")
@@ -675,6 +675,15 @@ fn(id="animation.people", title="People walk, carry and meet", family="animation
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
+   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
+   since="0.2.360", workspaces=("offshore", "education", "product"))
+fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
+   since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.sea_presets", title="Sea presets: save a sea, use your company's", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
+   since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_ground", title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
@@ -924,7 +933,7 @@ fn(id="animation.clash_model", title="Clash check: overlaps in the model itself"
    since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
-   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.336",
+   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.363",
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 
 # ----- 7 Render queue -----

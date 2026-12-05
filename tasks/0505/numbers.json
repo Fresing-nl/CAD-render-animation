@@ -1,0 +1,349 @@
+{
+ "hframe": {
+  "read_step_s": 0.72,
+  "find_points_s": 0.0013,
+  "mass_cog_s": 0.0169,
+  "mass_kg": 4241.0,
+  "mass_true_kg_steel": 4241.6,
+  "cog": [
+   0.0006,
+   -0.0,
+   -0.1548
+  ],
+  "open_parts": [],
+  "top": [
+   [
+    "PADEYE TOP",
+    [
+     0.0,
+     0.0,
+     0.15
+    ],
+    true,
+    "a round hole with a level axis, \u00d8260 mm as read and its name"
+   ]
+  ],
+  "bottom": [
+   [
+    "HOOK A",
+    [
+     -1.5,
+     -1.2,
+     -0.7033
+    ],
+    true,
+    "a hook (its name, its bowl's round face)"
+   ],
+   [
+    "HOOK B",
+    [
+     -1.5,
+     1.2,
+     -0.7033
+    ],
+    true,
+    "a hook (its name, its bowl's round face)"
+   ],
+   [
+    "HIJSHAAK C",
+    [
+     1.5,
+     -1.2,
+     -0.7033
+    ],
+    true,
+    "a hook (its name, its bowl's round face)"
+   ],
+   [
+    "HAKEN D",
+    [
+     1.5,
+     1.2,
+     -0.7033
+    ],
+    true,
+    "a hook (its name, its bowl's round face)"
+   ]
+  ],
+  "left_out": [
+   [
+    "CROSS BEAM",
+    "a round hole \u00d840 mm at mid height \u2013 not at the top or the bottom"
+   ],
+   [
+    "CROSS BEAM",
+    "a round hole \u00d840 mm at mid height \u2013 not at the top or the bottom"
+   ]
+  ],
+  "top_error_mm": [
+   0.0
+  ],
+  "bottom_error_mm": [
+   0.3,
+   0.3,
+   0.3,
+   0.3
+  ],
+  "checks": [],
+  "checks_no_wll": [
+   [
+    "red",
+    "Type the WLL from the item's plate or certificate \u2013 the app never guesses it."
+   ]
+  ],
+  "tilt_each_top": [
+   0.1
+  ],
+  "picture_s": 0.38,
+  "validate_problems": [],
+  "validate_notes": [],
+  "gear_problems": [],
+  "save_s": 0.0177,
+  "read_back": {
+   "ok": true,
+   "kind": "lifting_frame",
+   "model": "HF-12 H-frame.step",
+   "picture": "HF-12 H-frame.png",
+   "notes": [],
+   "folder_kb": 536.1
+  },
+  "set_default_lookup": [
+   "'/tmp/fr0505/lib/HF-12 H-frame' is not in the library: pick the item again."
+  ],
+  "set_own_lookup": {
+   "wll_kg": 12000.0,
+   "mass_kg": 4241.0,
+   "problems": [],
+   "bottom": 4
+  },
+  "item_meshes_kb": 710.2,
+  "item_meshes_kb_compressed": 172.5,
+  "once_blend_kb": 33946.3,
+  "json_bytes": 556,
+  "triangles": 6756
+ },
+ "yoke": {
+  "read_step_s": 0.84,
+  "find_points_s": 0.0007,
+  "mass_cog_s": 0.003,
+  "mass_kg": 1921.1,
+  "mass_true_kg_steel": 1921.0,
+  "cog": [
+   0.0706,
+   0.0,
+   -0.1865
+  ],
+  "open_parts": [],
+  "top": [
+   [
+    "HIJSOOG PLAAT",
+    [
+     -0.36,
+     0.0,
+     0.15
+    ],
+    false,
+    "a round hole with a level axis, \u00d890 mm as read and its name \u2013 another hole of the same plate; the one over the centre of gravity is ticked"
+   ],
+   [
+    "HIJSOOG PLAAT",
+    [
+     0.0,
+     0.0,
+     0.15
+    ],
+    true,
+    "a round hole with a level axis, \u00d890 mm as read and its name"
+   ],
+   [
+    "HIJSOOG PLAAT",
+    [
+     0.36,
+     0.0,
+     0.15
+    ],
+    false,
+    "a round hole with a level axis, \u00d890 mm as read and its name \u2013 another hole of the same plate; the one over the centre of gravity is ticked"
+   ]
+  ],
+  "bottom": [
+   [
+    "ANSCHLAGLASCHE 1",
+    [
+     -1.0,
+     0.0,
+     -0.49
+    ],
+    true,
+    "a round hole with a level axis, \u00d8200 mm as read and its name"
+   ],
+   [
+    "ANSCHLAGLASCHE 2",
+    [
+     1.0,
+     0.0,
+     -0.49
+    ],
+    true,
+    "a round hole with a level axis, \u00d8200 mm as read and its name"
+   ]
+  ],
+  "left_out": [],
+  "top_error_mm": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "bottom_error_mm": [
+   0.0,
+   0.0
+  ],
+  "checks": [
+   [
+    "amber",
+    "Empty, it hangs 11.9\u00b0 tilted: its centre of gravity is 71 mm beside the top eye. With the load it may hang level \u2013 the plan checks that."
+   ]
+  ],
+  "checks_no_wll": [
+   [
+    "red",
+    "Type the WLL from the item's plate or certificate \u2013 the app never guesses it."
+   ],
+   [
+    "amber",
+    "Empty, it hangs 11.9\u00b0 tilted: its centre of gravity is 71 mm beside the top eye. With the load it may hang level \u2013 the plan checks that."
+   ]
+  ],
+  "tilt_each_top": [
+   52.0,
+   11.9,
+   40.7
+  ],
+  "picture_s": 0.12,
+  "validate_problems": [],
+  "validate_notes": [
+   "Fields this version does not know are kept but not used: own."
+  ],
+  "gear_problems": [
+   "'YK-3 yoke' is not rigging gear (kind 'lifting_tool')."
+  ],
+  "save_s": 0.0017,
+  "read_back": {
+   "ok": true,
+   "kind": "lifting_tool",
+   "model": "YK-3 yoke.step",
+   "picture": "YK-3 yoke.png",
+   "notes": [
+    "Fields this version does not know are kept but not used: own."
+   ],
+   "folder_kb": 359.8
+  },
+  "set_default_lookup": [
+   "'/tmp/fr0505/lib/YK-3 yoke' is not in the library: pick the item again."
+  ],
+  "set_own_lookup": {
+   "wll_kg": 8000.0,
+   "mass_kg": 1921.1,
+   "problems": [],
+   "bottom": 2
+  },
+  "item_meshes_kb": 362.2,
+  "item_meshes_kb_compressed": 84.2,
+  "once_blend_kb": 33595.7,
+  "json_bytes": 521,
+  "triangles": 792
+ },
+ "beam": {
+  "read_step_s": 0.69,
+  "find_points_s": 0.0008,
+  "mass_cog_s": 0.0025,
+  "mass_kg": 4464.5,
+  "mass_true_kg_steel": 4464.6,
+  "cog": [
+   0.0,
+   0.0,
+   -0.2001
+  ],
+  "open_parts": [],
+  "top": [
+   [
+    "PADEYE",
+    [
+     0.0,
+     0.0,
+     0.14
+    ],
+    true,
+    "a round hole with a level axis, \u00d8240 mm as read and its name"
+   ]
+  ],
+  "bottom": [
+   [
+    "PADEYE 1",
+    [
+     -3.0,
+     0.0,
+     -0.52
+    ],
+    true,
+    "a round hole with a level axis, \u00d8200 mm as read and its name"
+   ],
+   [
+    "PADEYE 2",
+    [
+     3.0,
+     0.0,
+     -0.52
+    ],
+    true,
+    "a round hole with a level axis, \u00d8200 mm as read and its name"
+   ]
+  ],
+  "left_out": [],
+  "top_error_mm": [
+   0.0
+  ],
+  "bottom_error_mm": [
+   0.0,
+   0.0
+  ],
+  "checks": [],
+  "checks_no_wll": [
+   [
+    "red",
+    "Type the WLL from the item's plate or certificate \u2013 the app never guesses it."
+   ]
+  ],
+  "tilt_each_top": [
+   0.0
+  ],
+  "picture_s": 0.12,
+  "validate_problems": [],
+  "validate_notes": [],
+  "gear_problems": [],
+  "save_s": 0.0016,
+  "read_back": {
+   "ok": true,
+   "kind": "spreader_beam",
+   "model": "LB-6 lifting beam.step",
+   "picture": "LB-6 lifting beam.png",
+   "notes": [],
+   "folder_kb": 333.9
+  },
+  "set_default_lookup": [
+   "'/tmp/fr0505/lib/LB-6 lifting beam' is not in the library: pick the item again."
+  ],
+  "set_own_lookup": {
+   "wll_kg": 10000.0,
+   "mass_kg": 4464.5,
+   "problems": [],
+   "bottom": 2
+  },
+  "item_meshes_kb": 296.5,
+  "item_meshes_kb_compressed": 78.5,
+  "once_blend_kb": 33525.6,
+  "json_bytes": 505,
+  "triangles": 652
+ },
+ "empty_blend_kb": 480.2
+}

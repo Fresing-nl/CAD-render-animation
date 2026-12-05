@@ -1,11 +1,25 @@
 # 0478 – Study: the lifting-gear node maker in Blender's own node editor (0458 pick 2 D)
 
-**Who:** worker · **Status:** done – findings (3 Dec 2026) · **Branch:** `claude/charming-clarke-9kkdhu`
+**Who:** worker · **Status:** done – findings (3 Dec 2026); **owner's picks 4 Dec (box below)** → 0503 (top-down study) → G2 · **Branch:** `claude/charming-clarke-9kkdhu`
 **Started by:** lead, 3 Dec 2026 (owner 22:32: "a standard set like this but also a node set-up maker") · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0478-study-gear-node-editor.md` (this file's report), `tasks/0478/` (prototype code,
 pictures) and `tasks/0478_page/` (pictures for the owner) on your branch. No change to `fresing_render/`, `tools/`,
 `tests/` or workflows on `main`. Every push `[skip ci]`.
 **Not:** the Fresing 400 or a model of its size class; the private vessel's equipment; a maker's catalogue copied.
+
+## Owner's picks (4 Dec 2026, 17:46 – lead chat)
+
+`0478 pick: 1 kept A · 2 layout A · 3 node look A · 4 client view A · 5 colours A` – **all ★, plus two wishes:**
+
+- **Top-down, snapping:** "every node section goes from left to right – the nodes should snap into place from the top
+  down to the bottom". He confirmed the lead's mock-up (`tasks/0503/lead_mockup.html`): the start at the top, each piece
+  below the piece it hangs from, a dropped piece snaps in below (or in between when the place is taken), no free placing.
+- **A picture of the gear in every node:** small renders of the app's own gear shapes (G1), not line drawings. The
+  compact node (pick 3 A) becomes picture + name + dot + use %.
+
+This report found that Blender's links only run side to side (a top-down layout tangled them), so **study 0503** finds
+the top-down way in the real app first (route 1: Blender's node editor laid out by us; route 2: our own canvas). **G2 is
+briefed after 0503's picks.**
 
 ## Why
 

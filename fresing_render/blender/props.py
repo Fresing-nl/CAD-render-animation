@@ -742,7 +742,18 @@ class FRFoundPart(bpy.types.PropertyGroup):
 
 def _tree_index_changed(self, context):
     from . import tree as tree_mod
-    tree_mod.on_index_changed(context)
+    tree_mod.on_index_changed(context or bpy.context)
+
+
+def _tree_index_get(self):
+    return int(self.get("tree_index", 0))
+
+
+def _tree_index_set(self, value):
+    # task 0498: a get/set instead of an update – Blender works the whole scene out again after any scene setting
+    # with an update (0.15 s at 25k parts, ~0.7 s at 100k), even when the update does nothing
+    self["tree_index"] = int(value)
+    _tree_index_changed(self, None)
 
 
 def _find_changed(self, context):
@@ -1388,6 +1399,17 @@ def _lead_position_changed(self, context):
     lead_motions.position_changed(self)
 
 
+def _lead_position_get(self):
+    return float(self.get("position", 0.0))
+
+
+def _lead_position_set(self, value):
+    # task 0498: a get/set instead of an update (see ``_tree_index_set``): a slider step at 100k parts 1.0 s -> the joints'
+    # own scene update
+    self["position"] = min(max(float(value), 0.0), 100.0)
+    _lead_position_changed(self, None)
+
+
 class FRLeadRow(bpy.types.PropertyGroup):
     joint: StringProperty(name="Joint", update=_lead_rows_changed,
                           description="The joint this row moves. Joints that follow another joint (couplings, "
@@ -1431,7 +1453,7 @@ class FRLeadMotion(bpy.types.PropertyGroup):
                            description="How long ▶ takes to play it from 0 to 100 %, and how long the step Add to "
                                        "animation makes")
     position: FloatProperty(name="Position", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
-                            update=_lead_position_changed,
+                            get=_lead_position_get, set=_lead_position_set,
                             description="Drag to move the whole function: every joint of this lead motion moves "
                                         "together, in its own part of the slider")
     rows: CollectionProperty(type=FRLeadRow)
@@ -3475,14 +3497,18 @@ class FRSpool(bpy.types.PropertyGroup):
     r1: FloatProperty(name="First layer radius", unit="LENGTH", default=0.1, min=0.001, precision=4,
                       update=_spool_changed,
                       description="Drum: from the axis to the middle of the cable on the first layer, in mm. Read "
-                                  "from the barrel")
+                                  "from the barrel; a new cable diameter moves it with the barrel. It cannot be "
+                                  "smaller than half the cable's diameter")
+    barrel: FloatProperty(default=0.0)                     # the barrel's surface radius (task 0492; 0 = not stored yet)
+    r1_was: FloatProperty(default=0.0)                     # the r1 the barrel was stored for (a typed r1 differs)
     a_lo: FloatProperty(default=-0.2)
     a_hi: FloatProperty(default=0.2)
     r_max: FloatProperty(default=1.0)
     pitch: FloatProperty(name="Groove pitch", unit="LENGTH", default=0.0, min=0.0, precision=4,
                          update=_spool_changed,
                          description="Drum: the distance from one wrap to the next along the drum, in mm. 0 = the cable's "
-                                     "diameter x 1.06 (a usual spiral groove)")
+                                     "diameter x 1.06 (a usual spiral groove). A Lebus pitch under 1.01 x the diameter "
+                                     "is warned about: the wraps lean in the crossovers and come closer than the cable")
     r_in: FloatProperty(name="Inner radius", unit="LENGTH", default=0.3, min=0.001, precision=4, update=_spool_changed,
                         description="Carousel: from the axis to the middle of the innermost turn, in mm")
     r_out: FloatProperty(name="Outer radius", unit="LENGTH", default=0.8, min=0.001, precision=4,
@@ -3516,7 +3542,7 @@ class FRSpool(bpy.types.PropertyGroup):
     fleet_limit: FloatProperty(
         name="Fleet angle warning", subtype="ANGLE", default=0.02617994, min=0.0, max=0.5, update=_spool_changed,
         description="A warning when the cable runs to its first sheave at more than this angle from square to the "
-                    "drum, at either flange (1.5° is a usual limit for grooved drums)")
+                    "drum, at either flange (1.5° is a usual limit for grooved drums). 0 = no warning")
     followers: CollectionProperty(type=FRSpoolFollower)
     followers_index: IntProperty(name="Follower row", default=0,
         description="Which row of the follower list is selected")
@@ -4324,6 +4350,117 @@ def _weather_on_changed(self, context):
 
 
 
+# ---- the sea's ocean type and controls (task 0402) ----
+
+from ..core import sea_types as _sea_types
+
+
+def _sea_type_changed(self, context):
+    from . import sea_settings
+    sea_settings.type_changed(self, context)
+
+
+def _sea_value_changed(self, context):
+    from . import sea_settings
+    sea_settings.value_changed(self, context)
+
+
+def _sea_wind_changed(self, context):
+    from . import sea_settings
+    sea_settings.wind_changed(self, context)
+
+
+def _sea_state_get(self):
+    from . import sea_settings
+    return sea_settings.state_code(self)
+
+
+def _sea_state_set(self, value):
+    from . import sea_settings
+    sea_settings.set_state_code(self, value)
+
+
+def _sea_tip(key: str) -> str:
+    return _sea_types.BY_KEY[key].tip
+
+
+def _sea_type_items():
+    out = [(_sea_types.CUSTOM, "Custom (Calm / Rough / From the wind)",
+            "The sea of the 'Sea' choice under it: Calm, Rough or From the wind – the sea of older projects", 0)]
+    for i, tid in enumerate(_sea_types.ENUM_ORDER[1:], start=1):
+        t = _sea_types.TYPES[tid]
+        out.append((tid, t.title, t.what, i))
+    return out
+
+
+SEA_TYPE_ITEMS = _sea_type_items()
+
+
+class FRSea(bpy.types.PropertyGroup):
+    """The sea's ocean type and its controls (task 0402, ``core/sea_types.py``). Type Custom = the old ``sea_state``
+    (Calm / Rough / From the wind), drawn as before; any other type draws the sea from these values (``sea_settings``).
+    Water depth, clarity, Moving and Foam stay today's settings on scene.fresing (``sea_*``)."""
+    type: EnumProperty(name="Ocean type", items=SEA_TYPE_ITEMS, default=_sea_types.CUSTOM, update=_sea_type_changed,
+                       description=_sea_tip("type"))
+    beaufort: FloatProperty(name="How rough", default=5.0, min=0.0, max=12.0, precision=1, step=50,
+                            update=_sea_wind_changed, description=_sea_tip("beaufort"))
+    state_code: IntProperty(name="Sea state", min=0, max=9, get=_sea_state_get, set=_sea_state_set,
+                            description="The same sea as a WMO sea state (0 glassy … 9 phenomenal): typing a number "
+                                        "sets the wave height to the middle of its range and a usual period")
+    fetch: FloatProperty(name="Fetch", default=100.0, min=0.1, max=1000.0, precision=0, unit="NONE",
+                         update=_sea_wind_changed, description=_sea_tip("fetch"))
+    hs: FloatProperty(name="Wave height (Hs)", default=1.0, min=0.0, max=20.0, precision=2, step=10,
+                      update=_sea_value_changed, description=_sea_tip("hs"))
+    tp: FloatProperty(name="Wave period (Tp)", default=5.5, min=0.5, max=25.0, precision=1, unit="TIME_ABSOLUTE",
+                      update=_sea_value_changed, description=_sea_tip("tp"))
+    gamma: FloatProperty(name="Wave groups", default=3.3, min=1.0, max=7.0, precision=2,
+                         update=_sea_value_changed, description=_sea_tip("gamma"))
+    from_deg: FloatProperty(name="Waves from", default=0.0, min=-180.0, max=180.0, precision=0,
+                            update=_sea_value_changed, description=_sea_tip("from_deg"))
+    spread: FloatProperty(name="Crest length", default=10.0, min=1.0, max=75.0, precision=0,
+                          update=_sea_value_changed, description=_sea_tip("spread"))
+    seed: IntProperty(name="Another sea", default=107, min=0, max=99999, update=_sea_value_changed,
+                      description=_sea_tip("seed"))
+    bigger_wave: BoolProperty(name="One bigger wave", default=False, description=_sea_tip("bigger_wave"))
+    swell_hs: FloatProperty(name="Swell", default=0.0, min=0.0, max=8.0, precision=2, step=10,
+                            update=_sea_value_changed, description=_sea_tip("swell_hs"))
+    swell_tp: FloatProperty(name="Swell period", default=10.0, min=4.0, max=25.0, precision=1, unit="TIME_ABSOLUTE",
+                            update=_sea_value_changed,
+                            description="Seconds between the swell's crests: 8 s a young swell, 12–16 s an ocean "
+                                        "swell from a far storm")
+    swell_from: FloatProperty(name="Swell from", default=0.0, min=-180.0, max=180.0, precision=0,
+                              update=_sea_value_changed, description=_sea_types.SWELL_FROM_TIP)
+    swell2_hs: FloatProperty(name="Second swell", default=0.0, min=0.0, max=6.0, precision=2, step=10,
+                             update=_sea_value_changed, description=_sea_tip("swell2_hs"))
+    swell2_tp: FloatProperty(name="Second swell period", default=12.0, min=4.0, max=25.0, precision=1,
+                             unit="TIME_ABSOLUTE", update=_sea_value_changed,
+                             description="Seconds between the second swell's crests")
+    swell2_from: FloatProperty(name="Second swell from", default=90.0, min=-180.0, max=180.0, precision=0,
+                               update=_sea_value_changed,
+                               description="Where the second swell comes from, counted from the waves' direction")
+    swell_spread: FloatProperty(name="Swell crest length", default=40.0, min=2.0, max=100.0, precision=0,
+                                update=_sea_value_changed, description=_sea_tip("swell_spread"))
+    chop: FloatProperty(name="Sharp crests", default=0.5, min=0.0, max=1.0, subtype="FACTOR",
+                        update=_sea_value_changed, description=_sea_tip("chop"))
+    current: FloatProperty(name="Current", default=0.0, min=0.0, max=3.0, precision=2, unit="VELOCITY",
+                           update=_sea_value_changed, description=_sea_tip("current"))
+    current_from: FloatProperty(name="Current from", default=0.0, min=-180.0, max=180.0, precision=0,
+                                update=_sea_value_changed,
+                                description="Where the current comes from, seen from the vessel (0° = on the bow)")
+    ripples: FloatProperty(name="Ripples", default=1.0, min=0.0, max=2.0, subtype="FACTOR",
+                           update=_sea_value_changed, description=_sea_tip("ripples"))
+    foam_amount: FloatProperty(name="Foam amount", default=1.0, min=0.0, max=3.0, subtype="FACTOR",
+                               update=_sea_value_changed, description=_sea_tip("foam_amount"))
+    foam_fade: FloatProperty(name="Foam fade", default=4.0, min=1.0, max=10.0, precision=1, unit="TIME_ABSOLUTE",
+                             description=_sea_tip("foam_fade"))
+    height_scale: FloatProperty(name="Height for the picture", default=1.0, min=0.5, max=2.0, precision=2,
+                                update=_sea_value_changed, description=_sea_tip("height_scale"))
+    quality: EnumProperty(name="Sea quality", default="MEDIUM", description=_sea_tip("quality"),
+                          items=[("LOW", "Low", "Fewer waves near the camera: the fastest", 0),
+                                 ("MEDIUM", "Medium", "Fits a usual PC", 1),
+                                 ("HIGH", "High", "The finest waves (baked)", 2)])
+
+
 class FRWeather(bpy.types.PropertyGroup):
     """5 Scene & Render > Weather & time (task 0109). Off: the scene looks exactly as it did before."""
     enabled: BoolProperty(
@@ -5005,7 +5142,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- structure ----
     tree: CollectionProperty(type=FRTreeItem)
-    tree_index: IntProperty(name="Structure row", default=0, update=_tree_index_changed,
+    tree_index: IntProperty(name="Structure row", default=0, get=_tree_index_get, set=_tree_index_set,
                             description="Which row of the structure list is selected")
     tree_depth: IntProperty(name="Levels", default=3, min=1, max=20,
                             description="How many levels of the assembly tree to show (older versions)")
@@ -5256,8 +5393,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- one-click product video (task 0101) ----
     pv_seconds: EnumProperty(
         name="Length", default="60",
-        items=[("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart"),
-               ("60", "About 60 s", "A full first video"), ("90", "About 90 s", "A long video with time for each piece")],
+        items=[("20", "About 20 s", "A very short clip for social media: one turn, one or two motions, a quick "
+                                    "take-apart. Cards included, so less is left out when you switch the cards off", "", 3),
+               ("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart", "", 0),
+               ("60", "About 60 s", "A full first video", "", 1),
+               ("90", "About 90 s", "A long video with time for each piece", "", 2)],
         description="About how long the video is, cards included. The steps share the time between them")
     pv_sub: EnumProperty(
         name="Take apart", default="AUTO",
@@ -5493,6 +5633,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- web 3D model (task 0099) ----
     web3d: PointerProperty(type=FRWeb3D)
     # ---- weather and time of day (task 0109) ----
+    sea: PointerProperty(type=FRSea, description="The sea's ocean type and its controls (5 Scene & Render > "
+                                                 "Background & surroundings > Sea, task 0402)")
     weather: PointerProperty(type=FRWeather, description="Weather and time of day: sun or night, clouds, fog, rain, "
                                                          "snow and wind (5 Scene & Render > Weather & time)")
     # ---- a house from House Planner (task 0114) ----
@@ -5560,7 +5702,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,

@@ -385,6 +385,9 @@ def _eevee_glass(b: _Nodes, out, spec: dict, lin) -> None:
     b.put(eo.inputs["Surface"], mix.outputs[0])
 
 
+TWEAK_KEEPS_PACK = frozenset(("toolmarks", "marks_look"))   # task 0360: tweak keys that leave the pack's base look
+
+
 def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "", wear: float = 0.0,
                 tweak: dict | None = None, finish: str = "", rust: float = 0.0, adjust: str = "") -> None:
     """``tweak``: settings that replace the library's for this material only (milled faces, task 0051). Its
@@ -439,32 +442,42 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     rough = float(spec.get("roughness", 0.4))
     normal = None
 
-    var = spec.get("variation")
-    if var:
-        fac = b.noise(None, var.get("scale", 20.0), 4.0, x=-500, y=150)
-        rough = b.map(fac, 0.0, 1.0, var.get("roughness_min", 0.3), var.get("roughness_max", 0.5), x=-250, y=0)
-        amount = var.get("color_amount", 0.0)
-        if amount:
-            f = b.map(fac, 0.0, 1.0, 0.0, amount * 2, x=-450, y=350)
-            mix = b.node("ShaderNodeMix", -250, 250)
-            mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
-            b.put(mix.inputs["Factor"], f)
-            mix.inputs["A"].default_value = (*lin, 1.0)
-            mix.inputs["B"].default_value = (0.55, 0.55, 0.56, 1.0)
-            color = mix.outputs["Result"]
-
-    marks = spec.get("marks")
+    from . import assets_looks             # task 0360: the pack's base look under the same id, else today's block
+    # a cut face's tweak that changes the base look itself (roughness, marks, colour …: machining.cut_look) keeps the
+    # code look – the pack group would hide it; one that only adds the tool marks takes the pack's (review of 0360)
+    own = bool(set(tweak or {}) - TWEAK_KEEPS_PACK)
+    pack = None if own else assets_looks.material_look(b, bsdf, material_id, color, coat=bool(spec.get("coat")))
     plain_rough, tangent = rough, None
-    if marks:
-        fac, tangent = _marks(b, marks)
-        amt = float(marks.get("rough", 0.05))
-        base_r = rough
-        mr = b.map(fac, 0.3, 0.7, -amt, amt, x=-500, y=600)
-        rough = b.math("ADD", base_r, mr, x=-300, y=600, clamp=True)
-        if marks.get("bump"):
-            normal = _bump(b, fac, float(marks["bump"]), 0.0002, normal, -100, -500)
-        if tangent is not None and spec.get("anisotropic"):
-            nt.links.new(tangent, bsdf.inputs["Tangent"])
+    if pack is not None:
+        color, metallic, rough, normal = pack
+        plain_rough = rough
+    else:
+        var = spec.get("variation")
+        if var:
+            fac = b.noise(None, var.get("scale", 20.0), 4.0, x=-500, y=150)
+            rough = b.map(fac, 0.0, 1.0, var.get("roughness_min", 0.3), var.get("roughness_max", 0.5), x=-250, y=0)
+            amount = var.get("color_amount", 0.0)
+            if amount:
+                f = b.map(fac, 0.0, 1.0, 0.0, amount * 2, x=-450, y=350)
+                mix = b.node("ShaderNodeMix", -250, 250)
+                mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+                b.put(mix.inputs["Factor"], f)
+                mix.inputs["A"].default_value = (*lin, 1.0)
+                mix.inputs["B"].default_value = (0.55, 0.55, 0.56, 1.0)
+                color = mix.outputs["Result"]
+
+        marks = spec.get("marks")
+        plain_rough, tangent = rough, None
+        if marks:
+            fac, tangent = _marks(b, marks)
+            amt = float(marks.get("rough", 0.05))
+            base_r = rough
+            mr = b.map(fac, 0.3, 0.7, -amt, amt, x=-500, y=600)
+            rough = b.math("ADD", base_r, mr, x=-300, y=600, clamp=True)
+            if marks.get("bump"):
+                normal = _bump(b, fac, float(marks["bump"]), 0.0002, normal, -100, -500)
+            if tangent is not None and spec.get("anisotropic"):
+                nt.links.new(tangent, bsdf.inputs["Tangent"])
 
     tm = spec.get("toolmarks")
     if tm is not None:      # cut faces (task 0061): where the face knows its move, the tool's marks replace the above
@@ -473,18 +486,19 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
         rough, normal, metallic = toolmarks.apply(b, bsdf, {**tm_core.look(material_id), **tm}, rough, normal,
                                                   plain_rough, tangent if spec.get("anisotropic") else None, metallic)
 
-    bump = spec.get("bump")
-    if bump:
-        h = b.noise(None, bump.get("scale", 500.0), 3.0, x=-500, y=-250)
-        normal = _bump(b, h, bump.get("strength", 0.05), 0.0005, normal, 0, -250)
+    if pack is None:
+        bump = spec.get("bump")
+        if bump:
+            h = b.noise(None, bump.get("scale", 500.0), 3.0, x=-500, y=-250)
+            normal = _bump(b, h, bump.get("strength", 0.05), 0.0005, normal, 0, -250)
 
-    peel = spec.get("peel")
-    if peel:        # orange peel: soft, wide waves in the sprayed paint, seen in the reflections
-        h = b.noise(None, peel.get("scale", 600.0), 1.0, x=-500, y=-700)
-        pn = _bump(b, h, peel.get("strength", 0.04), 0.0003, None, 0, -700)
-        if spec.get("coat"):
-            nt.links.new(pn, bsdf.inputs["Coat Normal"])
-        normal = pn if normal is None else normal
+        peel = spec.get("peel")
+        if peel:        # orange peel: soft, wide waves in the sprayed paint, seen in the reflections
+            h = b.noise(None, peel.get("scale", 600.0), 1.0, x=-500, y=-700)
+            pn = _bump(b, h, peel.get("strength", 0.04), 0.0003, None, 0, -700)
+            if spec.get("coat"):
+                nt.links.new(pn, bsdf.inputs["Coat Normal"])
+            normal = pn if normal is None else normal
 
     if spec.get("cable"):   # a cable look whose pattern moves along the cable (task 0078), where the mesh knows it
         from . import cable_looks
@@ -545,6 +559,7 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     mat["fr_rust"] = float(rust)                 # 0 where it does not rust; the welds read it (task 0319)
     mat["fr_finish_set"] = fin_core.key(material_id, **fin_settings) if spec.get("finish") else ""
     mat[PROP_LOOK] = LOOK_VERSION
+    assets_looks.stamp_material(mat)            # task 0360: ``pack:<version>`` with a pack group, else no stamp (code)
     if mat.get("fr_weather_wrap"):              # wet / snow look (task 0109), innermost: keep it after a rebuild
         from . import weather_look
         weather_look.wrap(mat)
@@ -670,7 +685,16 @@ def is_current(mat, material_id: str, color_text: str = "", wear: float = 0.0, f
                 material_id, fin_core.parse(material_id, finish) if fin_core.get(material_id) else {}) else 0.0)) < 1e-4
             and mat.get("fr_finish_set", "") == want
             and mat.get("fr_adjust", "") == LA.key(LA.effective(material_id, LA.parse(adjust)))
-            and mat.node_tree is not None and bool(mat.node_tree.nodes))
+            and mat.node_tree is not None and bool(mat.node_tree.nodes)
+            and _look_src_current(mat))
+
+
+def _look_src_current(mat) -> bool:
+    """Task 0360: a code look stays (only "Use the new Fresing looks" swaps it); a pack look while its copy answers."""
+    if mat.get(PROP_LOOK_SRC) is None:
+        return True                                 # code (no stamp): no question to the pack at all
+    from . import assets_looks
+    return assets_looks.look_src_current(mat)
 
 
 def ensure_material(group: str, material_id: str, color_text: str = "", wear: float = 0.0,

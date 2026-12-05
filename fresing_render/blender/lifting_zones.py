@@ -666,6 +666,13 @@ def sheet_path(scene) -> str:
     return os.path.join(render.default_output_dir(scene), f"{base} – lift plan.html")
 
 
+def _names(scene, crane, load) -> list:
+    try:
+        return list(clearance_for(scene, crane, load).obstacles.names)
+    except Exception:  # noqa: BLE001 - no clearance: no obstacles named
+        return []
+
+
 def plan_sheet(scene, path: str | None = None) -> str:
     """Write the plan sheet (HTML): the checked path's rows and view when they are fresh, else the pose shown.
     Returns the file's path."""
@@ -700,13 +707,15 @@ def plan_sheet(scene, path: str | None = None) -> str:
     plan = Z.plan_svg(view)
     m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
     lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
-             ("Checked:", when), ("Chart:", ro.chart.name if ro.chart is not None else "none applies"),
+             ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {ro.boom:.1f} m" + (f", chart row {ro.row:g} m radius" if ro.row
+                                                                                       else "")) if ro.chart is not None
+                else "none applies"),
              ("Clearance needed:", f"{L.clearance_m:.2f} m"), ("Exclusion zone margin:", f"{L.zone_margin:.2f} m"),
              ("Allowable ground pressure:", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
              ("Mat:", f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if min(L.mat_size) > 0 else "none (the pad)"),
              ("Made:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this sheet is a planning aid.",
-             f"Clearance needed by default: {Z.REQUIRED_SOURCE}. A clearance is measured from points 5 cm apart on "
+             f"Clearance needed: {Z.required_words(L.clearance_m, _names(scene, crane, load))}. A clearance is measured from points 5 cm apart on "
              "the moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
