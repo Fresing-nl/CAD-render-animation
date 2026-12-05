@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.366 – 5 Dec 2026 – Big models: cylinders, mechanisms, Place, copy and a crane set-up touch only their own chain (task 0488a)
+
+- **Making, measuring and removing a cylinder, a mechanism, Place, a copy of a part and the crane set-up** now put
+  only the parts they work on in their CAD place, not the whole model. On the 100,000-part test model: a joint's
+  base set 14.3 s → under 0.01 s, Place 5.4 → 0.5 s, a cylinder made 23.5 → 10–12 s, "From the model" 6.0 → 0.5 s,
+  a cylinder removed 14.1 → 0.7–1.1 s, a joint removed 21.9 → 8–11 s, a copy 55 → 37–49 s.
+- **The part tree is kept when parts only moved** (a joint dragged, a pose): the next click in 2 Structure takes
+  0.01 s instead of 0.57 s on that model.
+
 ## 0.2.365 – 5 Dec 2026 – Drums: the level wind stands still, a groove switch keeps the rope's place (task 0501)
 
 - **A Lebus drum's level wind stands exactly still while the rope runs square along the drum.** It crept up to
