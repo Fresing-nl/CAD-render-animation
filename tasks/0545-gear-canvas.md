@@ -1,6 +1,6 @@
 # 0545 – Lifting G2a: the gear canvas, top-down – each piece snaps in below, one calm node look, a big gear strip
 
-**Who:** worker · **Status:** open – can start (waits for nothing; runs beside 0544) · **Branch:** `task/0545-gear-canvas`
+**Who:** worker · **Status:** running (6 Dec) · **Branch:** `claude/dreamy-tesla-myfj7h`
 **Started by:** lead, 6 Dec 2026 (study 0503 picked 5 Dec 17:17 – all ★ + notes a–c) · **Model:** Opus · effort High
 **Area:** new `fresing_render/core/gear_layout.py` (no Blender: layout, snap rules, remove rules – the study's
 `topdown.py`), new `fresing_render/blender/gear_nodes.py` (the node tree, the nodes, our drawing layer, the gear strip),
