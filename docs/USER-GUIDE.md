@@ -1562,7 +1562,8 @@ how many different), its triangles and how long the import took. **A model is na
 comes in as **crane_revB** – the name in this box, at the top of **2 Structure** and the name the first save of a new
 project proposes; the name the CAD program gave the assembly stays on the parts below it. The line under the name says
 where it came from and when: "from crane_revB.step · imported 3 Dec", after a model update "from crane_revC.step ·
-updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)". **Rename…** beside the name gives
+updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)", and the second **lands beside the first** (along X,
+a tenth of its width between) instead of inside it. **Rename…** beside the name gives
 the model a name of your own ("Crane rev B"); the file and the parts keep theirs. A project made before 0.2.373 keeps
 the names it had. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
@@ -1928,7 +1929,10 @@ panel opens in a window of its own from the right-click menu: **Move / turn…**
 5. Or move it with the mouse: **Move with mouse** / **Turn with mouse** (X / Y / Z keeps to that axis, type a number,
    click to place, Esc cancels), or drag the **arrows and rings** that show on it while Place is open (switch them
    off with **Arrows and rings**).
-6. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the surroundings'
+6. **Move by**: type a distance (e.g. 4000 mm) and pick **X**, **Y**, **Z** (World or the model's own axes, as step 2
+   says) or **Edge**: **Pick an edge**, then click an edge of a part in the view – a deck's side, a rail – and **Move
+   by** moves it that far along that edge. A minus distance moves the other way.
+7. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the surroundings'
    floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
    for a whole model the button is **Back to where it was imported**.
 
@@ -1969,7 +1973,8 @@ outside Full access **Ctrl+C** / **Ctrl+V** – make a second one of a model, a 
 and mechanisms**:
 
 1. Select what you want twice (click it, or its row in 2 Structure) and click **Copy** (or press **Ctrl+C**).
-2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original**. Right-click a spot and **Paste here**:
+2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original** (along X, a tenth of its width
+   between). Right-click a spot and **Paste here**:
    it stands there (the middle of its box over the spot, on it).
 3. The copy is selected, free to move, and **Move / turn** opens for it: type where it goes, or drag its arrows.
    At the bottom the window says what came along and what was left out. **Ctrl+Z** takes the copy away again.
@@ -1995,6 +2000,34 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="from-project"></a>
+### Add model from project – a model from another project
+
+**1 Import > Add model from project…** brings a model or a subassembly that you set up in **another project** into
+this one – with everything a copy brings: its **joints, cylinders, mechanisms, way covers, hoses and drag chains,
+cables with their drums and carousels, labels, logos and welds**, and its **looks**. Build a ship's modules – the crane,
+the deck machine, the hull – in projects of their own and put them together here.
+
+1. Click **Add model from project…**. A window opens with your **recent projects** at the top: click one, or pick a
+   file with the folder button.
+2. The window shows the project's picture and **its models** with their part counts. Tick the models you want; the
+   arrow beside a model shows its subassemblies, to bring only one of them.
+3. **Beside what is there** off (the default): each model stands at **its own coordinates** – modules drawn on one
+   ship's coordinates line up as on the ship. Ticked: it lands beside the models already here.
+4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
+   window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
+
+- **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
+  other project is not changed and need not stay where it is.
+- **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
+  a group of their own ("Yellow paint (2)") – the window says so. Own materials and the paint schemes that name its
+  groups come along.
+- **Model updates:** a brought whole model follows **its own STEP file** with **Update to new revision…**, as an
+  imported one. A brought subassembly is a model of its own with its own parts and does not follow updates.
+- **Left out**, as for a copy: what reaches outside what you brought, drawn cables, cables into the sea, tracks,
+  animation steps and cameras. A project from a newer Fresing Render is refused (update the app first), as is the
+  project that is open (use Copy and Paste there).
 
 <a id="cleanup"></a>
 ### Clean-up

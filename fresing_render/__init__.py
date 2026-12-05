@@ -59,6 +59,7 @@ def _classes():
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
     from .blender import ops_copy                   # task 0293: Copy / Paste with joints and mechanisms
+    from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
@@ -104,7 +105,8 @@ def _classes():
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES)
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_from_project.CLASSES)
 
 
 def _all_classes():
@@ -331,6 +333,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ops_from_project
+    ops_from_project.unregister_previews()
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store

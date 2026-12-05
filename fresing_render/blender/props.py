@@ -5180,6 +5180,20 @@ class FRPlaceSettings(bpy.types.PropertyGroup):
     arrows: BoolProperty(name="Arrows and rings", default=True,
                          description="Shows arrows (move) and rings (turn) on what is selected while Place is open: "
                                      "drag one to move it along or turn it about that axis. Snap applies")
+    # task 0523: Move by… – a distance along X / Y / Z (as Measured says) or along an edge picked on a part
+    by_distance: FloatProperty(name="Distance", default=1.0, soft_min=-100.0, soft_max=100.0, precision=1,
+                               subtype="DISTANCE", unit="LENGTH",
+                               description="How far Move by moves what is selected (a minus moves it the other way)")
+    by_axis: EnumProperty(name="Along", default="X", items=[
+        ("X", "X", "Along X (World: the world's X; Model axes: the model's own X)", 0),
+        ("Y", "Y", "Along Y (World: the world's Y; Model axes: the model's own Y)", 1),
+        ("Z", "Z", "Along Z (World: up; Model axes: the model's own Z)", 2),
+        ("EDGE", "Edge", "Along an edge you pick on a part with Pick an edge (e.g. a deck's side, a rail)", 3)],
+        description="Which way Move by moves it")
+    by_edge: FloatVectorProperty(name="Edge", size=3, default=(1.0, 0.0, 0.0),
+                                 description="The direction of the edge picked for Move by (world)")
+    by_edge_part: StringProperty(name="Edge on", default="",
+                                 description="The part whose edge was picked for Move by")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):

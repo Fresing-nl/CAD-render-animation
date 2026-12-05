@@ -975,23 +975,26 @@ def for_copy(scene, names) -> tuple[list, list]:
     return keys, left
 
 
-def copy_to(scene, keys, copies: dict) -> list:
+def copy_to(scene, keys, copies: dict, src=None) -> list:
     """Copies of the welds ``keys`` on the copied parts (``copies``: original object name -> copy). The parts share
     their meshes with the originals, so the picked faces, the seams kept where they were found (``seam_data``, ``rel``)
-    and every setting stay true: only the parts change. Returns the new weld keys."""
+    and every setting stay true: only the parts change. ``src``: the scene the originals are in (task 0523: a scene of
+    another project appended for a moment; None = ``scene``). Returns the new weld keys."""
     s = settings(scene)
+    from_scene = scene if src is None else src
     new = []
     for key in keys:
-        src = find_item(scene, key)
+        src = find_item(from_scene, key)
         if src is None or src.part_a is None or src.part_b is None:
             continue
         a, b = copies.get(src.part_a.name), copies.get(src.part_b.name)
         if a is None or b is None:
             continue
         nk = _new_key(scene)
-        name = _copy_name(scene, src.name)
+        name = src.name if from_scene is not scene and src.name not in {it.name for it in items(scene)} \
+            else _copy_name(scene, src.name)                # task 0523: brought from another project
         dst = s.items.add()                 # (an item held across add() is no longer valid: CLAUDE.md 8)
-        src = find_item(scene, key)
+        src = find_item(from_scene, key)
         _BUSY[0] = True
         try:
             for k in src.keys():

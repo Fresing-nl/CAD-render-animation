@@ -7878,6 +7878,60 @@ def place_copy_cable(ctx):
     return f"model copied with its wire rope and winch drum ({len(new.contacts)} contacts), runs by itself"
 
 
+@line("place.from_project", "Add model from project: the winch with its wire rope and drum brought from another project",
+      "0.2.375",
+      what="The cable paths test model with its wire rope and winch drum is saved as a project; in a new project with the "
+           "test crane, Add model from project brings it at its own coordinates: the rope is read on the brought parts "
+           "with its drum and pays out, the crane stays as it was, nothing of the other project is left behind; a second "
+           "bring with 'Beside what is there' lands beside")
+def place_from_project(ctx):
+    import time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, copy, joints, paths, place
+    scene = ctx.fresh(PATHS)
+    paths.set_up_test_model(scene, winch=True)
+    path = os.path.join(ctx.work, "PC check winch.blend")
+    bpy.data.libraries.write(path, {scene})
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    s = scene.fresing
+    crane = build.model_roots(scene)[0]
+    w0 = crane.matrix_world.copy()
+    t0 = time.time()
+    listing = copy.read_project(path)
+    ctx.metric("read the project", time.time() - t0, "s")
+    _check(not listing["error"] and listing["scenes"], f"the project could not be read: {listing['error']}")
+    t0 = time.time()
+    p = copy.bring(scene, path)
+    ctx.metric("bring with a cable", time.time() - t0, "s")
+    _check(p["cables"] == 1 and p["drums"] == 1,
+           f"brought {p['cables']} cables, {p['drums']} drums; left out: {'; '.join(p['left']) or 'nothing'}")
+    _check(len(bpy.data.scenes) == 1 and not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)],
+           "something of the other project was left in this one")
+    rope = paths.find(scene, "Wire rope")
+    _check(rope is not None and paths.broken(scene, rope) == "",
+           f"the brought rope says: {paths.broken(scene, rope) if rope else 'not there'}")
+    _check(any(sp.cable == rope.name for sp in s.spools), "the winch drum did not come along")
+    before = np.array(paths.shape_now(scene, rope))
+    joints.set_value(joints.find(scene, rope.joint), 0.5)
+    _update()
+    paths.refresh(scene)
+    after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
+    _check(float(np.abs(after - before).max()) > 1e-4, "paying out the brought rope did not move it")
+    _check(all(abs(w0[r][c] - crane.matrix_world[r][c]) < 1e-6 for r in range(4) for c in range(4)),
+           "the crane that was here moved")
+    first = bpy.data.objects[p["roots"][0]]
+    q = copy.bring(scene, path, beside=True)
+    _update()
+    second = bpy.data.objects[q["roots"][0]]
+    (al, ah), (bl, bh) = place.bounds(scene, first), place.bounds(scene, second)
+    _check(any(ah[i] <= bl[i] + 1e-6 or bh[i] <= al[i] + 1e-6 for i in range(3)),
+           "the second bring with 'Beside what is there' landed inside the first")
+    return f"winch brought with its rope ({len(rope.contacts)} contacts) and drum, pays out; a second one beside"
+
+
 @line("place.remove", "Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing",
       "0.2.219",
       what="On the test crane with the crane lesson's set-up and a label: the window's list (parts, joints, cylinder, "

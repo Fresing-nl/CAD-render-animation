@@ -3489,7 +3489,7 @@ def _check_full_spools(scene, sps) -> str:
             f"layers), one cable to {worst * 1000:.2f} mm")
 
 
-@tour_set("copies", "Two copies", "test_crane_a.step", "test_crane_a.step", added="0.2.47", changed="0.2.203")
+@tour_set("copies", "Two copies", "test_crane_a.step", "test_crane_a.step", added="0.2.47", changed="0.2.375")
 def build_copies(b: Build):
     from mathutils import Vector
 
@@ -3497,7 +3497,8 @@ def build_copies(b: Build):
     sc = b.scene
     _look("PRODUCT")
     first, second = sorted(build.model_roots(sc), key=build.uid_scope)
-    second.location = second.location + Vector((0.0, 4.5, 0.0))      # 1.5 m between the bases
+    second.location = first.location + Vector((0.0, 4.5, 0.0))       # 1.5 m between the bases (task 0523: the
+    # second import of the same file now lands beside the first along X by itself – this set keeps them side by side)
     _update()
     cover = next(o for o in sc.objects if o.get(build.PROP_NAME) == "COVER" and build.model_root_of(o) == second)
     logic.set_hidden(cover, True)
@@ -5189,10 +5190,11 @@ def _check_mesh(scene):
     return f"ring Ø{dia:.1f} mm, axis {off:.2f}° off vertical"
 
 
-@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.373")
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.375")
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
-    copy, nothing read), moved aside and turned to Y up on its line – it lies on its side, as a Y-up file would."""
+    copy, nothing read) – it lands beside the first by itself (task 0523) – turned to Y up on its line: it lies on its
+    side, as a Y-up file would."""
     import bpy
 
     from . import build, ops_import
@@ -5211,8 +5213,6 @@ def build_import(b: Build):
     res = bpy.ops.fresing.import_step("EXEC_DEFAULT", again=e.id)
     _check(res == {"FINISHED"}, f"Import again returned {res}")
     second = build.model_roots(sc)[1]
-    second.location.x += IMPORT_ASIDE
-    build.set_mat(second, build.PROP_REST_BASIS, second.matrix_basis)
     _update()
     res = bpy.ops.fresing.model_up_axis("EXEC_DEFAULT", root=second.name, axis="Y")
     _check(res == {"FINISHED"}, f"Up axis returned {res}")
@@ -5296,9 +5296,6 @@ def _check_leave_out(scene):
     return f"cylinder left out, 8 simple bolts (at most {tris} triangles each), {len(lines)} report line(s)"
 
 
-IMPORT_ASIDE = 10.0                  # m: the second copy stands this far along +X (the crane is 8 m long; task 0521)
-
-
 MODEL_RENAMED = "Crane rev B"
 
 
@@ -5322,6 +5319,9 @@ def _check_import(scene):
     _check(len(roots) == 2, f"expected 2 copies of the crane, there are {len(roots)}")
     axes = [logic.up_axis_of(r) for r in roots]
     _check(axes == ["Z", "Y"], f"the copies' up axes are {axes}, expected Z and Y")
+    from . import place                      # task 0523: the second import landed beside the first
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x or lo1.x > hi2.x, "the second copy stands in the first (it should land beside it)")
     n = [len([o for o in build.iter_parts(scene) if build.logical_parent(o) is not None and _root_is(o, r)])
          for r in roots]
     _check(n[0] == n[1] and n[0] > 10, f"the copies have {n[0]} and {n[1]} parts")
@@ -6044,10 +6044,11 @@ stop("looks", LOOK, HUB_SET, "Light looks",
 
 stop("import_again", LOOK, "import", "Import again and Up axis",
      "Two copies of the test crane. The left one was imported as usual; the right one came from 1 Import > Imported "
-     "models > Import again – the stored copy, in a second, nothing read – and its line's Up axis was set to Y up: it "
+     "models > Import again – the stored copy, in a second, nothing read –, landed beside the first by itself (the "
+     "same file is never put on top of itself), and its line's Up axis was set to Y up: it "
      "lies on its side, as a model drawn Y up in its CAD would stand. Imported models lists the crane with its parts, "
      "date and size; Z up / Y up on each model's line turns it back.",
-     where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", check=_check_import)
+     where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", changed="0.2.375", check=_check_import)
 stop("model_name", LOOK, "import", "A model named after its file",
      "1 Import shows each model under the name of its file: the left crane \"test_crane_a\" with the line \"from "
      "test_crane_a.step · imported <today>\" under it; the right one was given its own name with Rename… beside the "
@@ -6510,6 +6511,60 @@ stop("copy", MOTION, "copy", "Copy: crane and its own joints",
      "'TEST.CRANE' and 'TEST.CRANE (2)'. Its parts share their shapes with the original.",
      where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.227", select=("TEST.CRANE (2)",),
      check=_check_copy, setup=_copy_setup)
+
+# ---------------------------------------------------------------------------
+# task 0523: Add model from project… – a model of another project with its set-up
+# ---------------------------------------------------------------------------
+
+FROM_PROJECT = "winch project.blend"
+
+
+@tour_set("from_project", "Add model from project", "test_paths_a.step", added="0.2.375", changed="0.2.375")
+def build_from_project(b: Build):
+    """The cable paths model with its wire rope read from CAD and the winch drum is saved as a project of its own
+    ("winch project.blend", next to the tour), then brought into this project with 1 Import > Add model from
+    project… with "Beside what is there" ticked: a second winch beside the first with its own wire rope
+    "Wire rope (2)", its own drum and its own sheaves' joints."""
+    import bpy
+
+    from . import copy, paths
+    sc = b.scene
+    paths.set_up_test_model(sc, winch=True)
+    _studio(b)
+    path = b.file(FROM_PROJECT)
+    bpy.data.libraries.write(path, {sc}, compress=False)
+    copy.bring(sc, path, beside=True)
+    _update()
+    _camera(b, "ISO", "Tour view")
+    _shot(b, "@from_project")
+
+
+def _check_from_project(scene):
+    import bpy
+
+    from . import build, copy, paths, place
+    s = scene.fresing
+    roots = sorted(build.model_roots(scene), key=lambda r: r.matrix_world.translation.x)
+    _check(len(roots) == 2, f"expected the winch and the one brought beside it, there are {len(roots)} models")
+    names = sorted(c.name for c in s.cables)
+    _check(names == ["Wire rope", "Wire rope (2)"], f"the cables are {names}")
+    broken = [paths.broken(scene, c) for c in s.cables]
+    _check(not any(broken), f"a cable is broken: {broken}")
+    _check(len(s.spools) == 2 and len({sp.cable for sp in s.spools}) == 2, "the brought winch has no drum of its own")
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x, "the brought winch stands in the first (Beside what is there was ticked)")
+    _check(not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)], "something of the other project was left")
+    return f"2 winches {(lo2.x - hi1.x) * 1000:.0f} mm apart, cables {names}, {len(s.spools)} drums"
+
+
+stop("from_project", MOTION, "from_project", "Add model from project: a winch with its cable and drum",
+     "Two winches with their wire ropes: the right one was brought from the project \"winch project.blend\" with 1 "
+     "Import > Add model from project… (Beside what is there ticked). It came with its own wire rope 'Wire rope (2)' "
+     "(4 Motion > Cables and paths), its own winch drum (4 Motion > Drums and carousels) and its sheaves' joints: "
+     "drag its Pay out and only its rope moves and its drum turns. Without the tick it would stand where it stands "
+     "in its own project – modules of one ship line up that way.",
+     where=places.where("FRESING_PT_import") + " > Add model from project…", since="0.2.375",
+     select=("TEST.PATHS (2)",), check=_check_from_project)
 
 # ---------------------------------------------------------------------------
 # task 0304: Basics – how the app works, the lessons of the Learn window's first chapter on one crane
