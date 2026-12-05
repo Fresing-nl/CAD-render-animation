@@ -6085,7 +6085,7 @@ stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
      "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
      where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
-     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.375")
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.374")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",

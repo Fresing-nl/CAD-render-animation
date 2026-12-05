@@ -2014,7 +2014,7 @@ def joints_show(ctx):
     return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
 
 
-@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.375",
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.374",
       what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
            "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
            "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "

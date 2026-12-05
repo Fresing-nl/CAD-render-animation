@@ -1093,7 +1093,7 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
-   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.375")       # task 0502
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.374")       # task 0502
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
