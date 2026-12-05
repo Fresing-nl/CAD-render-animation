@@ -2014,6 +2014,69 @@ def joints_show(ctx):
     return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
 
 
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.375",
+      what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
+           "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
+           "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "
+           "name and value")
+def joint_arrows(ctx):
+    import math
+
+    from mathutils import Vector
+
+    from ..blender import joint_show, joints, prefs
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    boom = jb.name
+    trolley_ob = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [trolley_ob], trolley_ob.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    s = scene.fresing
+    jb, jt = s.joints[boom], s.joints["Trolley"]
+    jb.use_limits, jt.use_limits = True, True
+    jb.rot_min, jb.rot_max = math.radians(-10), math.radians(60)
+    jt.slide_min, jt.slide_max = 0.0, 1.5
+    joints.set_value(jb, math.radians(30))
+    joints.set_value(jt, 0.6)
+    p = prefs.get()
+    keys = ("joint_arrow_slide", "joint_arrow_rotate", "joint_arrow_label")
+    was = {k: getattr(p, k) for k in keys} if p is not None else {}
+    styles = {}
+
+    def use(kind, st):
+        if p is not None:
+            setattr(p, "joint_arrow_" + kind, st)
+            p.joint_arrow_label = "NAME_VALUE"
+            return joint_show._arrow()
+        from ..core import joint_arrows as A               # no preferences (Blender as a module): the shapes alone
+        j = joint_show.shown_joint()
+        m = j.frame.matrix_world
+        return A.shapes(m.translation, tuple(tuple(m.col[k][:3]) for k in range(3)), joint_show._arrow_size(),
+                        j.kind, joints.get_value(j), joint_show._limits(j),
+                        A.Style(**{("rotate" if kind == "rotate" else "slide"): st}))
+    try:
+        names = [j.name for j in s.joints]
+        for name, kind, sts, label in ((boom, "rotate", ("LIMITS", "CURVED", "RING", "SOLID"), f"{boom} · 30.0°"),
+                                       ("Trolley", "slide", ("LIMITS", "LINE", "SOLID", "BAR"),
+                                        "Trolley · 600.0 mm")):
+            s.joints_index = names.index(name)               # as a click on the list row
+            _check(joint_show.active()["name"] == name, f"'{name}' is not shown")
+            for st in sts:
+                sh = use(kind, st)
+                _check(sh is not None and (sh.lines or sh.light), f"{name}: the style {st} draws nothing")
+                if st == "LIMITS":
+                    _check(sh.dots and (sh.fill if kind == "rotate" else True),
+                           f"{name}: the range or the mark at now is missing")
+                styles[f"{kind} {st}"] = sh.points()
+            if p is not None:
+                _check(joint_show.label() == label, f"the label reads {joint_show.label()!r}, not {label!r}")
+    finally:
+        joint_show.clear()
+        for k, v in was.items():
+            setattr(p, k, v)
+    return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")

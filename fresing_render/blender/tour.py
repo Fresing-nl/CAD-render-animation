@@ -904,6 +904,15 @@ def _check_boom(scene):
     _check(moved > 2.5, f"the boom's tip moved only {moved * 1000:.0f} mm")
     off = luff_eye_off(scene)
     _check(off < 0.05, f"the luffing cylinder's rod eye is {off:.2f} mm off its pin under the boom")
+    from . import joint_show                                # task 0502: the clicked joint's arrow and its label
+    joint_show.show(scene, "joint", j.name)
+    try:
+        sh = joint_show._arrow()
+        _check(sh is not None and (sh.lines or sh.light), "the boom's arrow draws nothing")
+        _check(joint_show.label().startswith(f"{j.name} · ") or joint_show.style()["label"] == "NONE",
+               f"the label reads {joint_show.label()!r}")
+    finally:
+        joint_show.clear()
     return f"tip moved {moved * 1000:.0f} mm, {end} frames; rod eye on its pin to {off:.3f} mm"
 
 
@@ -6071,9 +6080,12 @@ stop("leave_out", LOOK, "leave_out", "Import options: simple bolts",
            "options)", since="0.2.316", check=_check_leave_out)
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
-     "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom.",
-     where="4 Motion > Joints; 6 Animation", animation="Boom up", play=True, select=("BOOM",), check=_check_boom,
-     auto="clip", since="0.2.47", changed="0.2.224")
+     "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
+     "Motion > Joints: a curved yellow arrow round the pin with a dark edge, a see-through wedge for its range, a line "
+     "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
+     "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
+     where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.375")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",

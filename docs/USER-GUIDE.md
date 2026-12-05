@@ -560,6 +560,25 @@ Good to know:
 - The app colour is written into Blender's theme. If you ever start **the plain Blender inside the Fresing Render
   install folder** (not the Fresing Render shortcut), its buttons show your app colour too.
 
+<a id="joint-arrows"></a>
+### Joint arrows: how a clicked joint's arrow looks
+
+**Fresing > Settings… > Colours > Joint arrows.** How the arrow of a joint you click in 4 Motion > Joints is drawn
+in the view – six settings, kept for you like the colours (never in a project); a company's set-up file may bring
+them. The arrow stays yellow: yellow means "this moves".
+
+| Setting | Choices (★ = at first) |
+| --- | --- |
+| **Slide joint** | **Both ways + limits ★** (heads at both ends, a bar at each limit, a dot at now) · **Line arrow** (the thin arrow of earlier versions) · **Solid 3D arrow** (a shaded shaft and cone from where the joint is now, like a CAD move handle) · **Travel bar** (a rail from the lowest to the highest limit, filled up to now, a mark at now and a + at the positive end) |
+| **Rotate joint** | **Curved + limits ★** (a ¾ curved arrow, a cross at the pivot, the range as a see-through wedge, a line at the angle now) · **Curved arrow** (no range) · **Axis arrow + ring** (the straight arrow and ring of earlier versions) · **Solid curved arrow** (a shaded band with a head, like a CAD turn handle) |
+| **Dark edge round it** | **On ★** – a thin dark rim, so the yellow reads on yellow and green paint · Off |
+| **Where it passes behind parts** | **Fainter ★** – about a third of its strength where a part is in front · **Over all** – over everything, as in earlier versions |
+| **Label beside it** | **Name + value ★** ("Trolley · 300.0 mm") · None |
+| **Size** | **Auto ★** (about a third of the moved parts' size) · Small (60 %) · Large (160 %) |
+
+Without limits a slide joint's arrow points both ways round where it is now, and a rotate joint shows the curved
+arrow alone. The arrow is only drawn in the view: never in a render, a video or the web 3D page.
+
 <a id="function-windows"></a>
 ### Function windows: forms that stay open
 
@@ -2773,7 +2792,7 @@ longer).
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
 <img class="small" src="img/view_joints.png" alt="The boom of the test crane raised 20° by its joint">
-<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom and its pins tinted whole in the highlight colour, the column in front of it as it is">
+<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom tinted whole in the highlight colour, its curved arrow with the range wedge and the label Boom · 0.0°">
 
 <img class="panel" src="img/panel_4_motion.png" alt="4 Motion with two joints">
 
@@ -2790,6 +2809,13 @@ longer).
   stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
   what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
   view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
+  **The arrow shows the range and where the joint is now** (at first – change it in
+  [Joint arrows](#joint-arrows)): a rotate joint gets a ¾ curved arrow round its axis, its head the positive way, a
+  small cross at the pivot, a see-through wedge from its lowest to its highest angle and a line at the angle now; a
+  slide joint a straight arrow with heads at both ends, a short bar at each limit and a dot where it is now (without
+  limits: the arrow both ways round now). A label beside it says **"Boom · 35.0°"** – the name and the value as the
+  panel shows it; drag the value and the line, the dot and the label follow. Where a part is in front of the arrow,
+  it is drawn fainter.
 - **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**

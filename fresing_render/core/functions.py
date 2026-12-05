@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets", "settings.colours",
+    "settings.assets", "settings.colours", "settings.joint_arrows",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -1089,6 +1089,11 @@ fn(id="settings.colours", short="Colours", title="Colours: the app colour – Fr
    "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="colours",
    tour=("colours",), pccheck=("settings.colours",), since="0.2.367")           # task 0477a
+fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a clicked joint's arrow looks – both "
+   "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
+   "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.375")       # task 0502
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

@@ -220,6 +220,22 @@ def _lines(layout, context, hex_: str) -> None:
         ui.hint(layout, context, n)
 
 
+ARROW_SETTINGS = ("joint_arrow_slide", "joint_arrow_rotate", "joint_arrow_edge", "joint_arrow_behind",
+                  "joint_arrow_label", "joint_arrow_size")
+
+
+def draw_joint_arrows(layout, context, p) -> None:
+    """Task 0502 (owner's picks 4 Dec 2026): how a clicked joint's arrow is drawn in the view – six settings, kept per
+    user like the colours."""
+    col = layout.column()
+    col.label(text="Joint arrows", icon="EMPTY_SINGLE_ARROW")
+    ui.hint(col, context, "The arrow of a joint you click in 4 Motion > Joints. It stays yellow: yellow means \"this "
+                          "moves\"")
+    sp = ui.split_props(col)
+    for name in ARROW_SETTINGS:
+        sp.prop(p, name)
+
+
 def draw_colours(layout, context) -> None:
     """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
     highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
@@ -260,6 +276,9 @@ def draw_colours(layout, context) -> None:
         line.active = False
         line.label(text=f"In use: {C.title_of(h)}", icon_value=swatch(h) or 0)
         _lines(col, context, h)
+    ui.gap(layout, line=True)
+
+    draw_joint_arrows(layout, context, p)
     ui.gap(layout, line=True)
 
     col = layout.column()
