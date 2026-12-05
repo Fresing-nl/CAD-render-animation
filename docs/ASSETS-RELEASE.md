@@ -1,6 +1,6 @@
 # Publishing a Fresing assets pack (task 0356)
 
-A pack is built from the private working files (`smholte/fresing-assets-src`, no workflows there) and published as a
+A pack is built from the private working files (`Fresing-nl/fresing-assets-src`, no workflows there) and published as a
 **pre-release** `assets-<version>` of this public repository: `FresingAssets-<version>.zip`, `LICENSE-ASSETS.txt`,
 `assets.json`. All checks run here (CLAUDE.md section 5, "Assets pack checks").
 
@@ -16,7 +16,7 @@ A worker makes the key pair in its session and gives you the two parts; or on yo
 
 1. Open **PowerShell** and run `ssh-keygen -t ed25519 -N "" -C "assets release" -f assets_src_key`.
    You should see two new files in that folder: `assets_src_key` (private) and `assets_src_key.pub` (public).
-2. On github.com open **smholte/fresing-assets-src** → **Settings** → **Deploy keys** → **Add deploy key**.
+2. On github.com open **Fresing-nl/fresing-assets-src** → **Settings** → **Deploy keys** → **Add deploy key**.
    Title: `assets release (read-only)`. Key: the whole text of `assets_src_key.pub`. Leave **Allow write access**
    **unticked**. Click **Add key**.
 3. On github.com open **Fresing-nl/CAD-render-animation** → **Settings** → **Secrets and variables** → **Actions** →

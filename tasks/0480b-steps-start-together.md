@@ -1,7 +1,7 @@
 # 0480b – Animation steps that start together and last the whole animation
 
-**Who:** worker · **Status:** waits – after **0498** has merged (it holds `blender/animation.py`) · **Branch:**
-`task/0480b-steps-start-together`
+**Who:** worker · **Status:** done 5 Dec 2026 – 0.2.375. Was: running (5 Dec) · **Branch:**
+`claude/laughing-hamilton-w2fs3y`
 **Started by:** lead, 4 Dec 2026 (study 0480 picked by the owner 20:35, pick A + the label of pick H) · **Model:**
 Opus · effort Medium
 **Area:** `blender/props.py` (`FRAnimBlock` additions under **new names**), `blender/animation.py` (the times follow),
@@ -82,10 +82,46 @@ merge); `props.py` is shared – add only.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5 Dec 2026, branch `claude/laughing-hamilton-w2fs3y`.
 
 **What changed:**
+- Every animation step has two drop-downs in 6 Animation's steps box: **Starts** (After above / With above / At a time) and
+  **Lasts** (Own time / To the end / As above); the long words ("After the one above", "the whole animation") are in their
+  tooltips – the long names were cut off at the default panel width. When a rule sets a time, the time field beside it is
+  grey and shows the worked-out value.
+- `core/step_times.py` (no Blender) works the times out: "the one above" = the nearest step above that is on and does not
+  last to the end, so the rules can never go round in a circle. Three plain problems instead (no step above, a step
+  after one that lasts to the end, "as above" with nothing above) shown red at the bottom of the step's box.
+- Times follow by themselves (`animation.resolve_times`): from `timing_changed`, the step operators (add, remove, move,
+  duplicate), a step switched off, and twice in Build (around the G-code / Assembly sequence step's own length). A built
+  animation is re-timed through 0422's key keeping: a riding camera's own changed key stays ("your own keys … kept").
+- **Old and new steps:** the defaults are "At a time / Own time" (Blender does not store a default), so every old step and
+  every step made by code keeps its typed times. Only the + sets "After above". No upgrade code (before the baseline).
+- The + "Move a joint" takes the first free joint (no follower, no cable joint, not used by another joint / motor step);
+  none free → the active one as before.
+- "Start from" is now **Start scene**, newest scene first (scenes only for the queue are left out unless picked).
+- The Poses hint and the crane lesson's explode step say the same: "Keep it: + in 5 Scene & Render > Saved scenes saves it
+  as a scene. Everything back to CAD position puts it together again." The Poses box's Explode is left to 0480c.
+- Tour stop `ride_whole` (crane set: the camera rides the whole lift, Lasts: To the end), PC-check line
+  `animation.together`, function `animation.starts_with` (the repository's `animation.` prefix, not the brief's `anim.`),
+  guide section "Steps that start together" (`steps-together`, 2560 px picture + 100 % crop), compat fields
+  `start_rule` / `length_rule` (choice), `start_shot_pick` (derived).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane / mill / product models):
+- `tests/test_step_times.py` 19 tests (table of rules, save + reopen of an old project, the +, follow on change / move /
+  off / remove, the riding camera 51 → 76 frames with its own key kept, Start scene order, hint = lesson). The related
+  files (copy, couplings, fade, lead motions, lessons, phase2, sequence, set-up window, usage, anim edits): 282 passed.
+  `test_copy.py` changed on purpose: its + now takes the free trolley joint, the test picks the boom again.
+- Real-app test `tools/ui_test_steps.py` (14 checks, group motion): 14/14.
+- Tour (crane set build, Go of `ride_whole` and the camera stops), tour clash of the crane sets, lessons, functions,
+  compat fields, user guide, PC-check line `animation.together` locally: all OK.
+- **Walk of task 0480** again (`tasks/0480b/walk.py`, real app): crane 23 actions / 6 typed → 25 / 4 typed (two ▲ to put
+  the camera on top, then Lasts To the end); mill 25 / 2 typed → 27 / 0 typed (G-code step's length followed by the
+  camera); product video 49 / 12 unchanged (it has one step, nothing to start together).
+- GitHub runs: 3. Full run 1 (47543605496) red on one check only – the new stamps said 0.2.375 while the branch was
+  still 0.2.374 (`test_pccheck` "since a later version"); full run 2 (47547411070) green; claim 0.2.375, merge of main,
+  catch-up (47556868517) green, 17 jobs, 33 min; main fast-forwarded to 474e1f04.
 
 **Open points / follow-up tasks:**
+- 0480c may now use the Poses box and the crane lesson; 0480d (step bars) can be briefed; 0527 / 0528 can start.
+- Subagents: none.

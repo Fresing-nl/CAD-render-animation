@@ -923,8 +923,18 @@ class FRESING_OT_anim_remove(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def first_free_joint(scene, anim):
+    """Task 0480b (0305 point 4): the first joint in 4 Motion's order that no step of ``anim`` moves yet (a joint that
+    follows another is left out: a step on it moves nothing), or None when every joint has a step."""
+    from . import paths
+    used = {b.joint for b in anim.blocks if b.kind in ("JOINT", "MOTOR") and b.joint}
+    return next((j for j in scene.fresing.joints if not j.follows and j.name not in used
+                 and not paths.is_cable_joint(scene, j)), None)        # (a cable's speed is a Run motor step)
+
+
 class FRESING_OT_block_add(bpy.types.Operator):
-    """Adds a step to the animation; it starts when the last step ends. Pick the kind of step in the list"""
+    """Adds a step to the animation; it starts after the step above it, and moves along when that one gets longer.
+    Pick the kind of step in the list"""
 
     bl_idname = "fresing.block_add"
     bl_label = "Add step"
@@ -944,6 +954,7 @@ class FRESING_OT_block_add(bpy.types.Operator):
         b = a.blocks.add()
         b.kind = self.kind
         b.start = round(prev_end, 2)
+        b.start_rule = "AFTER"                       # task 0480b: a new step follows the one above it
         b.duration = {"SHOW": 0.0, "HIDE": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0}.get(self.kind, 2.0)
         if self.kind == "MOTOR":
             # the selected joint when it is a motor, else the first motor, else the selected joint
@@ -959,7 +970,7 @@ class FRESING_OT_block_add(bpy.types.Operator):
             b.duration = 0.0                         # follows from the program once a file is picked
             b.easing = "LINEAR"
         elif self.kind == "JOINT":
-            j = _active_joint(context)
+            j = first_free_joint(context.scene, a) or _active_joint(context)     # task 0480b
             if j is not None:
                 b.joint = j.name
                 if j.kind == "ROTATE":
@@ -1031,6 +1042,7 @@ class FRESING_OT_block_add(bpy.types.Operator):
                 b.easing = "SMOOTH"
                 sequence.count(context.scene, b)       # its length follows from the parts
         a.blocks_index = len(a.blocks) - 1
+        animation.resolve_times(a)
         return {"FINISHED"}
 
 
@@ -1047,6 +1059,7 @@ class FRESING_OT_block_remove(bpy.types.Operator):
             return {"CANCELLED"}
         a.blocks.remove(a.blocks_index)
         a.blocks_index = max(0, a.blocks_index - 1)
+        animation.resolve_times(a)                 # task 0480b: the steps under it follow
         from . import camera_path, sequence
         camera_path.tidy_paths(context.scene)      # a Fly a path step's line goes with it (task 0087)
         sequence.end_preview(context.scene)
@@ -1064,7 +1077,8 @@ class FRESING_OT_block_move(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         way = "up" if properties.direction == "UP" else "down"
-        return f"Moves the selected step {way} the list. When it plays is set by its Start time"
+        return (f"Moves the selected step {way} the list. A step that starts after or with the one above it "
+                "follows its new neighbour; one at a time keeps its Start")
 
     def execute(self, context):
         a = _active_anim(context)
@@ -1075,6 +1089,7 @@ class FRESING_OT_block_move(bpy.types.Operator):
         if 0 <= k < len(a.blocks):
             a.blocks.move(i, k)
             a.blocks_index = k
+            animation.resolve_times(a)             # task 0480b: "the one above" changed
         return {"FINISHED"}
 
 
@@ -1108,6 +1123,7 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
             from . import camera_path               # its own points and its own line (task 0087)
             camera_path.copy_path(context.scene, a.blocks[src], nb)
         a.blocks_index = len(a.blocks) - 1
+        animation.resolve_times(a)
         return {"FINISHED"}
 
 

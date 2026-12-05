@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.371",
-   "fp": "f2fe6d5f67c2c6e3"
+   "changed": "0.2.378",
+   "fp": "adaf55d0481c57ee"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -268,8 +268,8 @@
   },
   "tools": {
    "added": "0.2.47",
-   "changed": "0.2.303",
-   "fp": "11b371ebc7c1533e"
+   "changed": "0.2.376",
+   "fp": "47b364189564b6e0"
   },
   "tracks": {
    "added": "0.2.87",

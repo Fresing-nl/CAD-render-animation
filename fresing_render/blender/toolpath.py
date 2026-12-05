@@ -151,6 +151,28 @@ def program_path() -> tuple[str, str]:
     return p, p
 
 
+def program_file(scene) -> str:
+    """The absolute path of the program the app made (task 0530, C2), '' before Make toolpath."""
+    _a, b = step(scene)
+    if b is None or not b.gcode_file:
+        return ""
+    return gcode.file_path(b.gcode_file, b.get(gcode.PROGRAM_ABS, ""))
+
+
+def save_copy(scene, path: str) -> str:
+    """Writes the made program to ``path`` (Save as…, task 0530): the file next to the project, else the copy the
+    project keeps. The step keeps its own file. Returns the path written."""
+    _a, b = step(scene)
+    if b is None:
+        raise FileNotFoundError("no toolpath made yet")
+    text, _note = gcode.program_text(b.gcode_file, b.get(gcode.PROGRAM_ABS, ""))
+    if not os.path.splitext(path)[1]:
+        path += ".ngc"
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    return path
+
+
 def sig(text: str) -> str:
     return hashlib.blake2b(text.encode("utf-8", "replace"), digest_size=12).hexdigest()
 

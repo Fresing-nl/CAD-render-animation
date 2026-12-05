@@ -1471,10 +1471,32 @@ def _anim_block_timing(self, context):
 class FRAnimBlock(bpy.types.PropertyGroup):
     name: StringProperty(name="Label", description="Shown in the list and as a marker on the timeline. Empty: a "
                                                    "name made from the step")
-    enabled: BoolProperty(name="On", default=True,
+    enabled: BoolProperty(name="On", default=True, update=_anim_block_timing,
                           description="Switches this step on or off. A step that is off is left out of Build & play "
                                       "and the video")
     kind: EnumProperty(name="Type", default="JOINT", items=BLOCK_KINDS)
+    # task 0480b: when a step starts and how long it lasts, by a rule (core/step_times.py). The defaults read "At a
+    # time" + "Its own time" – what every step made before this task was – so an old project keeps every step where it
+    # was; the + button gives a new step "After the one above"
+    start_rule: EnumProperty(
+        name="Starts", default="AT", update=_anim_block_timing,
+        items=[("AFTER", "After above", "After the one above: starts when the step above it ends. When that step gets longer or "
+                "moves, this one moves along", 0),
+               ("WITH", "With above", "With the one above: starts together with the step above it, so the two play at the same "
+                "time (a camera that rides along a lift)", 1),
+               ("AT", "At a time", "Starts at the time you type in Start (seconds from the beginning of the video)",
+                2)],
+        description="When this step starts: after the step above it, together with it, or at a time you type. "
+                    "Steps that are off and steps that last the whole animation are skipped as 'the one above'")
+    length_rule: EnumProperty(
+        name="Lasts", default="OWN", update=_anim_block_timing,
+        items=[("OWN", "Own time", "Its own time: lasts the time you type in Duration", 0),
+               ("WHOLE", "To the end", "The whole animation: lasts from its start to the end of the last other step, and follows "
+                "when the animation gets longer (a camera that rides along to the end)", 1),
+               ("SAME", "As above", "As long as the one above: lasts as long as the step above it, and follows when that step "
+                "gets longer or shorter", 2)],
+        description="How long this step lasts: the time you type, the whole animation (it follows when the "
+                    "animation gets longer), or as long as the step above it")
     start: FloatProperty(name="Start (s)", default=0.0, min=0.0, soft_max=120.0, step=10, precision=2,
                          update=_anim_block_timing,
                          description="When this step starts, in seconds from the beginning of the video")
@@ -1866,6 +1888,35 @@ def _piece_switched(self, context):
     self.piece_from, self.piece_to = a, b
 
 
+_START_SHOT_ITEMS: list = []           # (Blender needs the items of a dynamic enum kept alive)
+
+
+def _start_shot_names(anim) -> list[str]:
+    """Task 0480b (0480 pick H): the saved scenes a video can start from, the one made last first (a scene kept for a
+    render job only is left out, unless it is the one picked)."""
+    scene = anim.id_data
+    shots = getattr(getattr(scene, "fresing", None), "shots", ())
+    return [sh.name for sh in reversed(list(shots)) if not sh.get("fr_queue_only") or sh.name == anim.start_shot]
+
+
+def _start_shot_items(self, context):
+    items = [("NONE", "As the model is now", "No saved scene: the video starts as the model is now", "X", 0)]
+    items += [(f"S{i}", name, f"Starts from the saved scene '{name}'", "SCENE_DATA", i + 1)
+              for i, name in enumerate(_start_shot_names(self))]
+    _START_SHOT_ITEMS[:] = items
+    return items
+
+
+def _start_shot_get(self) -> int:
+    names = _start_shot_names(self)
+    return names.index(self.start_shot) + 1 if self.start_shot in names else 0
+
+
+def _start_shot_set(self, value: int) -> None:
+    names = _start_shot_names(self)
+    self.start_shot = names[value - 1] if 0 < value <= len(names) else ""
+
+
 class FRAnimation(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", default="Animation", update=_renamer("animation"),
                          description="Name of the animation, shown in the queue and the video's file name. "
@@ -1877,6 +1928,10 @@ class FRAnimation(bpy.types.PropertyGroup):
     start_shot: StringProperty(name="Start from scene",
                                description="The saved scene (colours, pose, visibility, camera, background) the video "
                                            "starts from. Empty: as the model is now")
+    start_shot_pick: EnumProperty(
+        name="Start scene", items=_start_shot_items, get=_start_shot_get, set=_start_shot_set,
+        description="The saved scene the video starts from (colours, pose, visibility, camera, background) – the one "
+                    "made last is at the top. As the model is now: no saved scene")
     tail: FloatProperty(name="Hold at end (s)", default=1.0, min=0.0, soft_max=10.0,
                         description="How many seconds the last picture stays at the end of the video")
     blocks: CollectionProperty(type=FRAnimBlock)
@@ -2501,6 +2556,40 @@ class FRCnc(bpy.types.PropertyGroup):
     rapid_z: FloatProperty(name="Z rapid (mm/min)", default=3000.0, min=1.0, soft_max=60000.0, precision=0,
                            step=10000, update=_cnc_changed,
                            description="The machine's rapid speed on Z in mm per minute")
+    # ---- travel (task 0530, C3): where each axis can go, machine coordinates (mm) as G53 counts them ----
+    x_travel: BoolProperty(
+        name="X travel", default=False,
+        description="Gives the X axis its travel: Build then warns at every line where the program takes X past it "
+                    "(\"X goes 40 mm past its travel at line 112\"). Set From and To in machine coordinates (mm, as "
+                    "G53 counts them; 0 = the machine's home)")
+    x_travel_from: FloatProperty(
+        name="X from (mm)", default=-500.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The lowest the X axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis)")
+    x_travel_to: FloatProperty(
+        name="X to (mm)", default=0.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The highest the X axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axis)")
+    y_travel: BoolProperty(
+        name="Y travel", default=False,
+        description="Gives the Y axis its travel: Build then warns at every line where the program takes Y past it "
+                    "(\"Y goes 40 mm past its travel at line 112\"). Set From and To in machine coordinates (mm, as "
+                    "G53 counts them; 0 = the machine's home)")
+    y_travel_from: FloatProperty(
+        name="Y from (mm)", default=-500.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The lowest the Y axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis)")
+    y_travel_to: FloatProperty(
+        name="Y to (mm)", default=0.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The highest the Y axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axis)")
+    z_travel: BoolProperty(
+        name="Z travel", default=False,
+        description="Gives the Z axis its travel: Build then warns at every line where the program takes Z past it "
+                    "(\"Z goes 40 mm past its travel at line 112\"). Set From and To in machine coordinates (mm, as "
+                    "G53 counts them; 0 = the machine's home)")
+    z_travel_from: FloatProperty(
+        name="Z from (mm)", default=-500.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The lowest the Z axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis)")
+    z_travel_to: FloatProperty(
+        name="Z to (mm)", default=0.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The highest the Z axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axis)")
     # ---- acceleration (task 0103) ----
     use_accel: BoolProperty(
         name="Speed up and slow down (acceleration)", default=True, update=_cnc_changed,

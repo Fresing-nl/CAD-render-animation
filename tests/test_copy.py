@@ -136,6 +136,8 @@ def test_the_crane_copied_with_its_joints_and_cylinder(crane):
     s.animations_index = 0
     assert bpy.ops.fresing.block_add(kind="JOINT") == {"FINISHED"}
     blk = a.blocks[len(a.blocks) - 1]
+    blk.joint = "Boom (2)"                       # (task 0480b: the + takes the first free joint – here the trolley)
+    blk.start_rule = "AT"                        # (its Start typed: at 0 s)
     blk.start, blk.duration, blk.use_from, blk.to_angle = 0.0, 2.0, True, math.radians(40.0)
     info = animation.bake(scene, a)
     scene.frame_set(1)

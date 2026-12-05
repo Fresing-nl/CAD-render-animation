@@ -667,9 +667,9 @@ def test_tool_switcher(built, tmp_path):
     assert "<summary>More tools</summary>" in fold and 'href="https://smholte.github.io/house-planner/"' in fold
     assert "Viewer" not in bar                                             # its page does not exist yet
     # one line more = a direct button; a tool without an https address is refused
-    more = tools + [{"name": "Fresing Viewer", "url": "https://smholte.github.io/viewer/", "direct": True}]
+    more = tools + [{"name": "Fresing Viewer", "url": "https://fresing-nl.github.io/viewer/", "direct": True}]
     html = build_site.tools_html(more)
-    assert '<a class="tool" href="https://smholte.github.io/viewer/">Fresing Viewer</a>' in html
+    assert '<a class="tool" href="https://fresing-nl.github.io/viewer/">Fresing Viewer</a>' in html
     assert html.index("Fresing Viewer") < html.index("More tools")
     bad = tmp_path / "tools.json"
     bad.write_text(json.dumps({"tools": tools + [{"name": "X", "url": "http://x"}]}), encoding="utf-8")

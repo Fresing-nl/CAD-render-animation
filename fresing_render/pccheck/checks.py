@@ -2014,7 +2014,7 @@ def joints_show(ctx):
     return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
 
 
-@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.374",
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.378",
       what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
            "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
            "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "
@@ -2839,6 +2839,98 @@ def motion_gcode(ctx):
     _check(gcode.path_object() is not None, "no toolpath drawn")
     fusion = _gcode_fusion_g43(ctx, scene, a, b, t1)
     return f"tip on the path to {worst:.4f} mm, {r['frames']} frames, T1 → T2; {fusion}"
+
+
+# task 0530: the program on the time line, travel, Look at the tool, the made program as a file - on the test mill
+CNC_ROUND = """(T1 D=10. CR=0. - flat end mill)
+(T2 D=6. CR=0. - flat end mill)
+G21 G90 G94 G17 G54
+T1 M6 G43 H1
+S6000 M3
+G0 X-30 Y0 Z5
+G1 Z-1 F600
+G1 X30 F1200
+G0 Z20
+T2 M6 G43 H2
+G0 X-30 Y10 Z5
+G1 Z-1 F600
+G1 X30 F1200
+G0 Z20
+M5
+M30
+"""
+
+
+@line("gcode.round", "CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…", "0.2.376",
+      what="The test mill runs a program with two tool changes: the time line gets a mark at each M6, the Run "
+           "G-code step shows the line that runs, Next tool change jumps to the marks, a Z travel 2 mm short gives "
+           "\"Z goes 2.0 mm past its travel at line …\" at Build, Look at the tool goes close to the tool and back, "
+           "and the program saves as a copy")
+def gcode_round(ctx):
+    import types
+
+    import bpy
+    from mathutils import Quaternion, Vector
+
+    from ..blender import animation, gcode, tools, tour
+    from ..blender import toolpath as tp
+    from ..core import cnc_run
+    scene = ctx.fresh(MILL)
+    tour._xyz(scene)
+    gcode.find_axes(scene)
+    tool, stock = _ob(scene, "END MILL D10"), _ob(scene, "STOCK 200x200x40")
+    gcode.use_tool(scene, tool)
+    gcode.use_workpiece(scene, stock)
+    _check(gcode.problem(scene) == "", f"the CNC set-up is not ready: {gcode.problem(scene)}")
+    path = os.path.join(ctx.work, "pccheck cnc round.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(CNC_ROUND)
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "CNC round", 0.0
+    b = a.blocks.add()
+    b.kind = "GCODE"
+    b.gcode_file = path
+    b.gcode_tc_time = 1.0
+    gcode.tools_from_program(scene, b)
+    tools.use_part(scene, tools.row_of(scene, 1), tool)
+    r = animation.bake(scene, a)
+    marks = gcode.run_marks(scene)
+    _check([t for _f, t, _l in marks] == [1, 2], f"marks for {[t for _f, t, _l in marks]}, not T1 and T2")
+    names = sorted(m.name for m in scene.timeline_markers if m.name.endswith("(M6)"))
+    _check(names == ["T1 (M6)", "T2 (M6)"], f"the time line's marks: {names}")
+    scene.frame_set(cnc_run.mark_frame(marks[1][0]))
+    run = gcode.running(scene)
+    _check(gcode.running_text(run) == "line 10: T2 M6 G43 H2", f"at T2's mark the step shows '{gcode.running_text(run)}'")
+    scene.frame_set(1)
+    at = [cnc_run.mark_frame(m[0]) for m in marks]
+    bpy.ops.fresing.gcode_next_change()
+    first = scene.frame_current
+    bpy.ops.fresing.gcode_next_change()
+    _check((first, scene.frame_current) == (at[1], at[0]), f"Next tool change went to {first}, then "
+           f"{scene.frame_current} (the marks: {at})")
+    # travel: Z 2 mm short of the lowest point (machine coordinates)
+    mach = gcode.Machine(scene)
+    c = scene.fresing.cnc
+    low = mach.g54[2] - 1.0                              # the program's Z-1 in machine coordinates
+    c.z_travel, c.z_travel_from, c.z_travel_to = True, low + 2.0, low + 5000.0
+    r = animation.bake(scene, a)
+    warn = [w for w in r["warnings"] if "past its travel" in w]
+    _check(warn and "Z goes 2.0 mm past its travel at line 7" in warn[0], f"travel warnings: {warn or r['warnings']}")
+    c.z_travel = False
+    # Look at the tool, in a stand-in view (a check has no window), and back
+    r3d = types.SimpleNamespace(view_location=Vector((0, 0, 0)), view_distance=5.0,
+                                view_rotation=Quaternion((1, 0, 0, 0)), view_perspective="PERSP")
+    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5)
+    area = types.SimpleNamespace(type="VIEW_3D", tag_redraw=lambda: None, as_pointer=lambda: 530,
+                                 spaces=types.SimpleNamespace(active=types.SimpleNamespace(region_3d=r3d, shading=sh)))
+    _check(gcode.look_at_tool(scene, area) and sh.show_xray and r3d.view_distance < 0.5, "Look at the tool did not")
+    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0, "the view did not come back")
+    # the made program as a file: Save as… writes a copy
+    b[tp.STEP_TAG] = True
+    out = tp.save_copy(scene, os.path.join(ctx.work, "for the machine"))
+    with open(out, encoding="utf-8") as fh:
+        _check(fh.read() == CNC_ROUND, "Save as… wrote another text")
+    return f"marks T1, T2; '{gcode.running_text(run)}'; {warn[0].split(': ', 1)[1]}; Look at the tool and back; Save as…"
 
 
 # task 0461: Fusion's layout - the G43 for the new tool two lines after its M6
@@ -3879,6 +3971,45 @@ def user_keys(ctx):
     _check(len(t.blocks) == 2 and any(b.name == "My step" for b in t.blocks),
            f"Turntable again left {len(t.blocks)} step(s): the step added by hand is gone")
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
+
+
+@line("animation.together", "Steps that start together and last to the end", "0.2.375",
+      what="Task 0480b: + Move joint takes the first joint no step moves and starts after the one above; a camera "
+           "riding on the boom starts with the lift and lasts to the end; the lift made longer – the camera follows "
+           "and rides to the new end at Build, and a key you changed on the camera stays")
+def steps_together(ctx):
+    import bpy
+
+    from ..blender import animation, build, tour
+    scene = ctx.fresh(CRANE_A)
+    _boom_joint(scene)
+    _check(bpy.ops.fresing.anim_add() == {"FINISHED"}, "+ added no animation")
+    a = animation.active(scene)
+    a.fps, a.tail = "25", 0.0
+    _check(bpy.ops.fresing.block_add(kind="JOINT") == {"FINISHED"}, "+ Move joint added no step")
+    _check(bpy.ops.fresing.block_add(kind="CAMERA") == {"FINISHED"}, "+ Camera added no step")
+    lift, cam = a.blocks
+    _check(lift.joint == "Boom" and lift.start_rule == "AFTER", f"the new step moves '{lift.joint}', starts "
+           f"'{lift.start_rule}'")
+    cam.camera_mode, cam.cam_blend = "RIDE", 0.0
+    cam.target_uid, cam.target_name = tour._ob(scene, "BOOM")[build.PROP_UID], "BOOM"
+    cam.start_rule, cam.length_rule = "WITH", "WHOLE"
+    _check((cam.start, cam.duration) == (0.0, 2.0), f"the camera step runs {cam.start}–{cam.start + cam.duration} s, "
+           "not with the 2 s lift")
+    animation.bake(scene, a)
+    ob = bpy.data.objects[animation.ANIM_CAMERA]
+    fc = animation._bag(ob).fcurves.find("location", index=2)
+    k = fc.keyframe_points[0]
+    mine = k.co[1] + 0.5
+    k.co[1] = k.handle_left[1] = k.handle_right[1] = mine         # what a change in the Graph Editor does
+    lift.duration = 3.0
+    _check(cam.duration == 3.0, f"the camera did not follow the longer lift ({cam.duration} s)")
+    r = animation.bake(scene, a)
+    fc = animation._bag(ob).fcurves.find("location", index=2)
+    end = fc.keyframe_points[-1].co[0]
+    _check(end == 76.0, f"the camera rides to frame {end:.0f}, not to the lift's end (76)")
+    _check(abs(fc.keyframe_points[0].co[1] - mine) < 1e-5, f"Build lost the camera key you changed: {r['warnings']}")
+    return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
 
 
 @line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",
@@ -9612,6 +9743,76 @@ def settings_colours(ctx):
             p.app_colour, p.highlight_same, p.lesson_colour = was
         app_colour.apply(p, force=True)
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
+
+
+
+@line("libraries.start", "Asset libraries: Blender's Online Essentials off at the start, a library by address added, "
+      "read from Blender's cache and removed", "0.2.377",
+      what="Blender's own \"Online Essentials\" library is switched off (no red \"Could not read asset listing\" line "
+           "at the start when the PC is offline or behind a firewall) – or you switched it back on yourself; the guard "
+           "that keeps Blender from asking for it anyway is in place; a made-up library by address is checked (no "
+           "network: its files are handed over on this PC), added as a Blender library, read from Blender's cache "
+           "the way the app reads it offline, drawn in Settings > Assets and removed (your own libraries and settings "
+           "are never touched)")
+def libraries_start(ctx):
+    import io
+
+    import bpy
+
+    from ..blender import libraries, ops_libraries, ui_settings
+    from ..core import libraries as core
+    real = core.read(os.path.join(bpy.utils.user_resource("CONFIG"), core.FILE_NAME))
+    ess = libraries.essentials_on()
+    if "essentials_off" in real:
+        state = "off" if not ess else "switched back on by you in Blender's Preferences (your choice is kept)"
+    else:
+        _check(not ess or bpy.app.background, "Online Essentials is on and the app never switched it off")
+        state = "off" if not ess else "on – the app switches it off at its next normal start"
+    try:
+        import bl_pkg
+        guarded = getattr(bl_pkg.remote_asset_library_sync, "fresing_guard", None) is not None
+    except ImportError:
+        guarded = None
+    _check(guarded is not False, "the guard against Blender's own Essentials request is not in place")
+    own = len(real["libraries"])
+    was_env = os.environ.get(libraries.ENV)
+    folder = os.path.join(ctx.work, "library by address é")
+    core.sample_listing(folder, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+    url = "https://pccheck.invalid/library/"
+
+    def opener(req, timeout=0):                    # the library's files from this PC: no network
+        rel = req.full_url[len(url):]
+        return io.BytesIO(open(os.path.join(folder, *rel.split("/")), "rb").read())
+
+    found = core.probe(url, "0.0.0", opener=opener)
+    _check(found.name == "PC check library" and found.count == 2, f"the check read {found}")
+    os.environ[libraries.ENV] = os.path.join(ctx.work, core.FILE_NAME)
+    try:
+        libraries.add("PC check library", url)
+        lb = libraries.entry_of(url)
+        _check(lb is not None and lb.import_method == "PACK", "the library is not a Blender library that packs")
+        lib = libraries.state()["libraries"][0]
+        cache = libraries.folder_of(lib)
+        core.sample_listing(cache, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+        lst = libraries.listing_of(lib)
+        _check(lst is not None and len(lst.assets) == 2, "the app's reader did not read the cache")
+        _check([a.name for a in libraries.assets_on_pc(lib)] == ["Sample pallet"], "the download is not seen")
+        _check(lst.assets[0].licence == "CC0-1.0" and lst.assets[0].size_m == (1.2, 0.8, 0.144),
+               "licence or size not read from the listing")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        libraries.remove("PC check library")
+        _check(libraries.entry_of(url) is None and not libraries.state()["libraries"], "Remove left it behind")
+    finally:
+        shutil.rmtree(core.cache_dir(url, bpy.app.cachedir), ignore_errors=True)   # nothing left in Blender's cache
+        if libraries.entry_of(url) is not None:
+            libraries.remove("PC check library")
+        if was_env is None:
+            os.environ.pop(libraries.ENV, None)
+        else:
+            os.environ[libraries.ENV] = was_env
+        ops_libraries.reset()
+    return (f"Online Essentials {state}; guard {'in place' if guarded else 'not needed (no Blender add-on)'}; "
+            f"your libraries by address: {own}; a test library added, read offline from the cache, removed")
 
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)

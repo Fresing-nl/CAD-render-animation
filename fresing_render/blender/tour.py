@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.371")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.378")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -637,6 +637,7 @@ def build_crane(b: Build):
     _joint_step(a, "Trolley", 0.0, 3.0, TROLLEY_RUN, slide=True)
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
+    ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     from . import build, states
     root = build.model_roots(sc)[0]
@@ -829,6 +830,55 @@ def camera_rides(scene, a) -> None:
         fly.path_points.add().co = c + Vector(d) * size
     from . import camera_path
     camera_path.show_path(scene, fly)
+
+
+RIDE_WHOLE_ANIM = "The camera rides the whole lift"
+RIDE_LIFT = 3.0                          # the lift, made longer than the 2 s a new step gets
+
+
+def ride_whole(scene, a) -> None:
+    """Task 0480b: the boom goes up after the one above (the first step: at 0 s), made 3 s long; a camera rides on the
+    boom 'With the one above' and lasts 'To the end' – its times follow the lift by themselves."""
+    from . import animation, build
+    lift = _joint_step(a, "Boom", 0.0, RIDE_LIFT, math.radians(30), label="The boom goes up")
+    lift.start_rule = "AFTER"
+    ride = a.blocks.add()
+    ride.kind, ride.camera_mode, ride.cam_blend = "CAMERA", "RIDE", 0.0
+    ride.start, ride.duration = 0.0, 2.0
+    ride.target_uid, ride.target_name = _ob(scene, "BOOM")[build.PROP_UID], "BOOM"
+    ride.name = "The camera rides on the boom to the end"
+    ride.start_rule, ride.length_rule = "WITH", "WHOLE"
+    animation.resolve_times(a)
+
+
+def _check_ride_whole(scene):
+    """The riding camera's times follow the lift, it is keyed to the lift's last frame and stays on the boom."""
+    from . import animation, camera_path
+    a = scene.fresing.animations.get(RIDE_WHOLE_ANIM) or animation.active(scene)
+    lift, ride = a.blocks[0], a.blocks[1]
+    _check((ride.start, ride.duration) == (lift.start, lift.duration),
+           f"the camera runs {ride.start:.2f}–{ride.start + ride.duration:.2f} s, the lift "
+           f"{lift.start:.2f}–{lift.start + lift.duration:.2f} s")
+    f_end = animation.frame_of(a, lift.start + lift.duration)
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    fc = animation._bag(cam).fcurves.find("location", index=0)
+    last = fc.keyframe_points[-1].co[0] if fc is not None and len(fc.keyframe_points) else 0
+    _check(last == f_end, f"the camera's last key is at frame {last:.0f}, the lift ends at {f_end}")
+    boom = _ob(scene, "BOOM")
+    scene.frame_set(1)
+    offset = boom.matrix_world.inverted() @ cam.matrix_world
+    ride_mm = 0.0
+    for f in range(1, f_end + 1, 5):
+        scene.frame_set(f)
+        want = boom.matrix_world @ offset
+        ride_mm = max(ride_mm, (cam.matrix_world.translation - want.translation).length * 1000)
+    scene.frame_set(f_end)
+    want = boom.matrix_world @ offset
+    ride_mm = max(ride_mm, (cam.matrix_world.translation - want.translation).length * 1000)
+    _check(ride_mm < 0.01, f"the riding camera is {ride_mm:.3f} mm off the boom")
+    return f"camera {ride.start:.1f}–{ride.start + ride.duration:.1f} s with the lift, keyed to frame {last:.0f}, " \
+           f"{ride_mm:.4f} mm off the boom"
 
 
 def _check_camera(scene):
@@ -4233,7 +4283,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.303")
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.376")
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector
@@ -4293,6 +4343,34 @@ def _check_tools(scene):
     _check(all(r.holder == "BT40" for r in tools.rows(scene) if r.number in (1, 2, 3)), "not all three are BT40")
     return "T1 face mill, T2 end mill, T3 chamfer mill (BT40); length offsets " + ", ".join(
         f"T{k} {v * 1000:+.0f} mm" for k, v in sorted(lift.items()))
+
+
+def _check_cnc_round(scene):
+    """Task 0530: the marks, the running line, Next tool change, a travel warning worked out for a tight Z travel."""
+    import bpy
+
+    from ..core import cnc_run
+    from ..core import gcode as gcore
+    from . import gcode
+    marks = gcode.run_marks(scene)
+    _check([t for _f, t, _l in marks] == [1, 2, 3], f"marks for {[t for _f, t, _l in marks]}, not T1, T2, T3")
+    names = sorted(m.name for m in scene.timeline_markers if cnc_run.is_mark(m.name))
+    _check(names == ["T1 (M6)", "T2 (M6)", "T3 (M6)"], f"the time line's marks are {names}")
+    run = gcode.running(scene)
+    _check(run.get("line", 0) > 0 and run.get("text"), "no running line at this frame")
+    here = scene.frame_current
+    _check(bpy.ops.fresing.gcode_next_change() == {"FINISHED"}, "Next tool change did nothing")
+    _check(scene.frame_current in {cnc_run.mark_frame(f) for f, _t, _l in marks}, "Next tool change did not land on a mark")
+    scene.frame_set(here)
+    a = scene.fresing.animations.get("Three tools")
+    b = next(x for x in a.blocks if x.kind == "GCODE")
+    mach = gcode.Machine(scene)
+    sch = gcore.Schedule(gcode.read_program(scene, b, mach)[0], gcode.timing(scene, a, b, mach))
+    zs = [p.move.b[2] for p in sch.pieces if p.move.moving]
+    tight = {2: (min(zs) + 2.0, max(zs))}
+    past = cnc_run.travel_texts(cnc_run.travel_breaches([p.move for p in sch.pieces], tight))
+    _check(past and "past its travel at line" in past[0], "a Z travel 2 mm short gives no warning")
+    return f"{len(marks)} marks, {gcode.running_text(run)}; Z 2 mm short: {past[0]}"
 
 
 def _check_hand(scene):
@@ -6085,7 +6163,7 @@ stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
      "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
      where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
-     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.374")
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.378")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",
@@ -6102,6 +6180,12 @@ stop("camera", MOTION, HUB_SET, "Camera rides and flies",
      "keeping the trolley in the middle of the picture. The thin line in the view is the path (never in renders).",
      where="6 Animation (Camera step: Ride along, Fly a path, Watch part)", since="0.2.62", animation=CAMERA_ANIM,
      play=True, check=_check_camera, auto="clip")
+stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
+     "The boom goes up for 3 seconds and the camera rides on it all the way: the boom stays put in the picture while "
+     "the base turns away below it, to the last frame. In 6 Animation the camera step says Starts 'With above' and "
+     "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
+     where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
+     check=_check_ride_whole, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "
@@ -6661,6 +6745,14 @@ stop("hand", MACH, "tools", "Tool change by hand (BT40)",
      "At a tool change a gloved hand takes the tool out by its BT40 holder and puts the next one in; for a longer "
      "tool the spindle first rises by the difference, then comes down to the program.", where="4 Motion > CNC machine > Tool changes (Manual, Show hand)", animation="Three tools",
      at=-1.0, check=_check_hand, since="0.2.47", changed="0.2.195")
+stop("cnc_round", MACH, "tools", "Program on the time line",
+     "The time line has a mark at each of the three tool changes (\"T1 (M6)\", \"T2 (M6)\", \"T3 (M6)\"). The Run G-code "
+     "step in 6 Animation shows the line that runs (\"line 13: G1 X40 F1500\") and changes while it plays; Next tool "
+     "change jumps to the next mark. Look at the tool takes the view close to the end mill with everything "
+     "see-through; pressed again the view is back. Under Machine (4 Motion > CNC machine) each axis has a travel: "
+     "Build warns at every line past it.",
+     where="6 Animation > Run G-code program (Next tool change, Look at the tool); 4 Motion > CNC machine > Machine "
+           "(Travel)", animation="Three tools", at=0.5, check=_check_cnc_round, since="0.2.376")
 stop("marks", MACH, "marks", "Tool marks on cut faces",
      "A close-up of the milled aluminium block. The faced strip shows the wide arcs of the Ø50 face mill, bulging the "
      "way it went; the pocket's floor shows the finer arcs of the Ø10 end mill; its walls show fine upright lines and "
@@ -7544,6 +7636,37 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      "everything else works as before.",
      where="Fresing menu > Settings… > Assets", since="0.2.294",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
+
+
+def _check_libraries_tab(scene):
+    """Task 0506: Settings > Assets > Libraries by address – reads only (the tour never adds, removes or switches a
+    library): the box draws, its buttons are there, each row has its text, and Blender's Online Essentials is off – or
+    the user switched it back on."""
+    import bpy
+
+    from . import libraries, ui_settings
+    _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+    for op in ("library_add", "library_remove", "library_switch"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    rows = libraries.rows()
+    _check(all(r["text"] for r in rows), f"a row without its text: {rows}")
+    ess = libraries.essentials_on()
+    if ess:
+        _check("essentials_off" in libraries.state() or bpy.app.background,
+               "Blender's Online Essentials is on and the app never switched it off")
+    return (f"{len(rows)} librar{'y' if len(rows) == 1 else 'ies'} by address; Online Essentials "
+            + ("on (switched back on by you)" if ess else "off"))
+
+
+stop("libraries_tab", OUT, HUB_SET, "Settings: libraries by address",
+     "Fresing > Settings… > the tab Assets has a box Libraries by address under the assets pack. With none yet it "
+     "says so and offers + Add a library…, which asks for a name and the address a company, a supplier or a partner "
+     "gave you; the app checks the address before it adds it (a wrong one gives one plain line, nothing is added). "
+     "Each library shows its name, its address and \"N assets, listing of <date>\" – or \"offline – N on this PC\" "
+     "without internet – with a switch and an X to remove it (it asks once). Blender's own \"Online Essentials\" "
+     "is off, so a start without internet shows no red line.",
+     where="Fresing menu > Settings… > Assets > Libraries by address", since="0.2.377",
+     shot="Tour view", check=_check_libraries_tab, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):
