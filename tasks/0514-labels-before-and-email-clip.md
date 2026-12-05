@@ -55,10 +55,37 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5 Dec 2026. **State: draft – everything built except the one button in
+6 Animation's Video box (`ui_motion.py`), which waits for 0480b to merge.** Branch `task/0514-labels-before-and-email-clip`.
 
 **What changed:**
+- `core/finish_layout.py` – ONE description of the finishing (title card, end card, logo in its corner, captions,
+  labels with lines) in picture pixels. `video.py` builds the MP4's strips from its numbers; the new overlay
+  `blender/finish_view.py` draws the same items over the camera's frame in the 3D view (POST_PIXEL, gpu + blf). Labels
+  are worked out once per frame / camera / scene change, not at every redraw. Off with 6 Animation > Finishing > "Show
+  in the camera view" (also in 5 > Labels); a pick Title card / End card / Film shows a card over the view.
+- The Time test picture gets the logo and labels of its frame (`video.finish_test_frame`); the quick look (0513) now
+  puts the cards, logo, captions and labels on its MP4.
+- **Short clip for e-mail** (`fresing.email_clip`; Make > Animation, and 6 Animation > Finishing): asks "Turn round the
+  model / Start of my film" when there is a film, makes the animation "E-mail clip" (5 s turn, or a copy of the film with
+  a piece 0–5 s), the camera "E-mail clip camera" fitted with the new `cameras.fit_whole_model` (over the turn, or over
+  the clip's frames, so a swinging boom stays in), the saved scene "E-mail clip", the brand kit's title / end card and
+  logo, 960 x 540 at a fixed 3,500 kbit/s (about 4.6 MB for 1.5 + 5 + 2 s, said before it starts), the 0513 estimate
+  first, then into the render queue. A film whose own camera steps move the camera in the first 5 s keeps its camera.
+- `queue.py` (0515's file – two small additions, no change of what was there): a fixed bit rate when the finishing asks
+  for one; the Time test calls `_finish_test`.
+- PC-check line `video.email_clip`, tour stops `finishview` and `emailclip` (crane set), function entries
+  `animation.finish_in_view` / `animation.email_clip` + guide anchors, guide sections, compat fields recorded
+  (`finish_in_view`, `finish_card_view` choices; `fr_email` derived).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy module, test crane): `test_finish_layout.py` 8, `test_email_clip.py`
+15 (fit on a tall boom / long ship / one part, turned and not; boom swing; TURN; FILM; camera that moves; the queue run
+with cards and size; button; camera-view picture; Time-test logo; quick-look finishing), tour stops of the crane set,
+`test_lessons.py`, `test_functions.py`, `test_tour_versions.py`, `test_compat_fields.py` – all pass. GitHub lane run
+47543965464: green except `test_pccheck` "since a later version" (the line says 0.2.375 before the version is raised –
+goes away with the raise).
 
 **Open points / follow-up tasks:**
+- The Video box button in `ui_motion.py` after 0480b (merge main first).
+- Picture cards (corner pictures) are drawn in the MP4 only, not in the camera view overlay.
+- Guide pictures of the changed panels not made again yet.
