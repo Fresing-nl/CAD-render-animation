@@ -1,0 +1,738 @@
+"""Real-app test, task 0480c: the Exploded views window on the test crane (tests/data/test_crane_a.step).
+
+1. **An old project with an exploded pose opens unchanged** – a pose made with the Poses box's Explode, saved, opened
+   again: the parts where the pose put them, no exploded view made by itself. Then everything back to CAD.
+2. **The window** – Fresing > Exploded views… opens a window of its own; Blender's orange selection outline is off in
+   the main 3D view while it is open.
+3. **Explode** – one click: a view in the list, the pieces moved.
+4. **A click in the 3D view** – one click on a wheel picks what the app's click picks (the trolley, its sub-assembly)
+   as the window's piece; the window stays open.
+5. **A simulated drag** – Drag in the view, the mouse moved: at a frame in the middle of the drag ≥ 99 % of the
+   piece's visible pixels are tinted towards the highlight colour and the other parts' pixels are unchanged
+   (pictures without / with the tint and a mask in flat colours, as ``ui_test_colours.py``). The click keeps the move
+   as the piece's row; the piece stands where the row says.
+6. **Ctrl+Z** puts the drag back (row and place).
+7. **Save + reopen** – after a save the view still shows and the project is not "changed"; the file holds the CAD
+   places (places are derived); reopened and the window opened again: every place as before (< 1e-5 m). Closing the
+   window puts the outline back.
+8. **A merged sub-assembly** (imported as one object per sub-assembly, 0341) – a click picks it, Explode moves it as a
+   whole, the window offers Import settings….
+
+    BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/xv xvfb-run -a -s "-screen 0 1800x1300x24" blender \\
+        -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_xviews.py
+Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews).
+"""
+
+import importlib
+import os
+import subprocess
+import time
+import traceback
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_xviews"))
+MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
+os.makedirs(OUT, exist_ok=True)
+LOG = open(os.path.join(OUT, "ui_test_xviews.log"), "w")
+RESULTS = []
+S = {}
+STEPS = []
+KEPT = {}
+
+TINTED = 0.99              # share of the piece's visible pixels that must change towards the highlight colour
+REST_MAX = 0.003           # share of the other parts' pixels that may change (edges)
+PLACE = 1e-5               # metres
+
+
+def log(*a):
+    msg = " ".join(str(x) for x in a)
+    print("[UITEST]", msg, flush=True)
+    LOG.write(msg + "\n")
+    LOG.flush()
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), detail))
+    log(("PASS " if ok else "FAIL ") + name + (f" ({detail})" if detail else ""))
+
+
+def mod(name):
+    import addon_utils
+    pkg = next((m.__name__ for m in addon_utils.modules() if m.__name__.endswith("fresing_render")), None)
+    return importlib.import_module(pkg + "." + name)
+
+
+def main_win():
+    ops_setup = mod("blender.ops_setup")
+    return next(w for w in bpy.context.window_manager.windows if not ops_setup.tab_of(w))
+
+
+def ui():
+    win = main_win()
+    area = next(a for a in win.screen.areas if a.type == "VIEW_3D")
+    return win, area, next(r for r in area.regions if r.type == "WINDOW")
+
+
+def override():
+    win, area, region = ui()
+    return bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region, scene=win.scene)
+
+
+def step(fn):
+    STEPS.append(fn)
+    return fn
+
+
+def redraw():
+    for w in bpy.context.window_manager.windows:
+        for a in w.screen.areas:
+            a.tag_redraw()
+
+
+def xv():
+    return mod("blender.xviews")
+
+
+def st():
+    return bpy.context.window_manager.fresing_xv
+
+
+def grab_view(name):
+    win, _area, region = ui()
+    path = os.path.join(OUT, name)
+    subprocess.run(["import", "-window", "root", "-crop",
+                    f"{region.width}x{region.height}+{win.x + region.x}+{win.y + win.height - (region.y + region.height)}",
+                    "+repage", path], check=False)
+    return path
+
+
+def grab_all(name):
+    path = os.path.join(OUT, name)
+    subprocess.run(["import", "-window", "root", path], check=False)
+    return path
+
+
+def pixels(path):
+    raw = subprocess.run(["convert", path, "-depth", "8", "rgb:-"], capture_output=True).stdout
+    w, h = map(int, subprocess.run(["identify", "-format", "%w %h", path], capture_output=True,
+                                   text=True).stdout.split())
+    return np.frombuffer(raw, np.uint8).reshape(h, w, 3).astype(np.int16)
+
+
+def erode(m, n):
+    for _ in range(n):
+        e = m.copy()
+        e[1:, :] &= m[:-1, :]
+        e[:-1, :] &= m[1:, :]
+        e[:, 1:] &= m[:, :-1]
+        e[:, :-1] &= m[:, 1:]
+        m = e
+    return m
+
+
+def dilate(m, n):
+    return ~erode(~m, n)
+
+
+def one(name):
+    key = mod("blender.build").PROP_NAME
+    return sorted((o for o in bpy.context.scene.objects if o.get(key) == name), key=lambda o: o.name)[0]
+
+
+def places():
+    bpy.context.view_layer.update()
+    return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+            if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+
+def diff(a, b):
+    keys = set(a) & set(b)
+    return max((float(np.abs(a[k] - b[k]).max()) for k in keys), default=0.0), len(keys)
+
+
+def screen_xy(o):
+    """Window coordinates of the middle of a part's visible mesh in the main 3D view."""
+    from bpy_extras.view3d_utils import location_3d_to_region_2d
+    bpy.context.view_layer.update()
+    _w, area, region = ui()
+    me = o.data
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    c = Vector(co.reshape(-1, 3).mean(axis=0).tolist())
+    p = location_3d_to_region_2d(region, area.spaces.active.region_3d, o.matrix_world @ c)
+    return int(region.x + p.x), int(region.y + p.y)
+
+
+def frame_on(objs, scale=1.0, rot=(1.13, 0.0, 0.70)):
+    from mathutils import Euler
+    bpy.context.view_layer.update()
+    pts = []
+    for o in objs:
+        if o.type == "MESH":
+            m = np.array(o.matrix_world)
+            pts.append(np.array([c[:] for c in o.bound_box]) @ m[:3, :3].T + m[:3, 3])
+    p = np.concatenate(pts)
+    lo, hi = p.min(axis=0), p.max(axis=0)
+    rv = ui()[1].spaces.active.region_3d
+    rv.view_perspective = "PERSP"
+    rv.view_rotation = Euler(rot).to_quaternion()
+    rv.view_location = Vector(((lo + hi) / 2).tolist())
+    rv.view_distance = float(np.linalg.norm(hi - lo)) * 1.25 * scale
+
+
+def model_meshes():
+    return [o for o in bpy.context.scene.objects if o.type == "MESH" and o.get("fr_kind") == "part"]
+
+
+def event(t, v, x, y, **kw):
+    main_win().event_simulate(type=t, value=v, x=x, y=y, **kw)
+
+
+# ---------------------------------------------------------------------------
+# 1 – start, an old project with an exploded pose
+# ---------------------------------------------------------------------------
+
+@step
+def s_esc_press():
+    event("ESC", "PRESS", 700, 500)
+    return 0.3
+
+
+@step
+def s_esc_release():
+    event("ESC", "RELEASE", 700, 500)
+    return 0.5
+
+
+@step
+def s_start():
+    sysp = bpy.context.preferences.system
+    KEPT.update(overlap=sysp.use_region_overlap, scale=bpy.context.preferences.view.ui_scale, aa=sysp.viewport_aa)
+    sysp.use_region_overlap = False
+    bpy.context.preferences.view.ui_scale = 1.0
+    sysp.viewport_aa = "OFF"
+    mod("blender.workspaces").use_all(bpy.context.scene)
+    with override():
+        bpy.ops.fresing.import_step(filepath=MODEL, quality="draft")
+    return 1.0
+
+
+@step
+def s_imported():
+    if bpy.context.scene.fresing.model_count == 0:
+        return "wait"
+    sc = bpy.context.scene
+    states, logic, build = mod("blender.states"), mod("blender.logic"), mod("blender.build")
+    S["cad"] = places()
+    top = logic.top_level(build.model_roots(sc)[0])
+    states.explode(sc, top, 0.6)
+    with override():
+        bpy.ops.fresing.pose_save("EXEC_DEFAULT", True, name="Exploded")
+    S["old"] = places()
+    S["old_path"] = os.path.join(OUT, "old_pose.blend")
+    with override():
+        bpy.ops.wm.save_as_mainfile(filepath=S["old_path"])
+    return 0.5
+
+
+@step
+def s_open_old():
+    with override():
+        bpy.ops.wm.open_mainfile(filepath=S["old_path"])
+    return 1.5
+
+
+@step
+def s_old_opened():
+    sc = bpy.context.scene
+    d, n = diff(places(), S["old"])
+    check("an old project with an exploded pose opens unchanged (its parts where the pose put them)",
+          d < PLACE and n > 10, f"{d:.2e} m over {n} pieces")
+    check("…and no exploded view is made by itself", len(sc.fresing.exploded_views) == 0
+          and "Exploded" in sc.fresing.poses, f"{len(sc.fresing.exploded_views)} views")
+    mod("blender.states").reset_pose(sc)
+    d, n = diff(places(), S["cad"])
+    check("back to CAD (Poses > reset)", d < PLACE, f"{d:.2e} m")
+    _w, area, _r = ui()
+    sp = area.spaces.active
+    sp.show_region_ui = False
+    ov = sp.overlay
+    ov.show_floor = ov.show_axis_x = ov.show_axis_y = ov.show_text = ov.show_cursor = False
+    sp.shading.type = "SOLID"
+    S["outline_was"] = ov.show_outline_selected = True
+    frame_on(model_meshes(), 1.45)
+    redraw()
+    return 0.5
+
+
+# ---------------------------------------------------------------------------
+# 2, 3 – the window, Explode
+# ---------------------------------------------------------------------------
+
+@step
+def s_open_window():
+    S["n_win"] = len(bpy.context.window_manager.windows)
+    S["t_open"] = time.time()
+    with override():
+        r = bpy.ops.fresing.xv_window("INVOKE_DEFAULT")
+    log("open window", r)
+    return 0.5
+
+
+@step
+def s_window_open():
+    fw = mod("blender.form_window")
+    if not fw.is_open("fresing.xv_window"):
+        return "wait"
+    check("Fresing > Exploded views… opens a window of its own",
+          len(bpy.context.window_manager.windows) == S["n_win"] + 1, f"{time.time() - S['t_open']:.1f} s")
+    check("…and Blender's orange selection outline is off in the main 3D view while it is open",
+          not ui()[1].spaces.active.overlay.show_outline_selected)
+    t = time.perf_counter()
+    with override():
+        r = bpy.ops.fresing.xv_explode("EXEC_DEFAULT", True)
+    S["explode_s"] = time.perf_counter() - t
+    sc = bpy.context.scene
+    S["exploded"] = places()
+    d, _n = diff(S["exploded"], S["cad"])
+    pieces = xv().STATS.get("show_pieces", 0)
+    check("Explode in one click: a view in the list, the pieces moved",
+          r == {"FINISHED"} and len(sc.fresing.exploded_views) == 1 and pieces >= 10 and d > 0.05,
+          f"{pieces} pieces, {S['explode_s'] * 1000:.0f} ms, furthest {d:.2f} m")
+    log("METRIC explode_ms", round(S["explode_s"] * 1000, 1))
+    tro = one("TROLLEY.ASM")
+    frame_on(xv()._piece_objects(tro, xv().model(sc)), 4.0, rot=(1.05, 0.0, 0.55))
+    redraw()
+    grab_all("01_exploded.png")
+    return 0.8
+
+
+# ---------------------------------------------------------------------------
+# 4 – one click in the 3D view
+# ---------------------------------------------------------------------------
+
+@step
+def s_click_move():
+    S["xy"] = screen_xy(one("WHEEL"))
+    log("wheel at", S["xy"])
+    event("MOUSEMOVE", "NOTHING", *S["xy"])
+    return 0.4
+
+
+@step
+def s_click_press():
+    event("LEFTMOUSE", "PRESS", *S["xy"])
+    return 0.1
+
+
+@step
+def s_click_release():
+    event("LEFTMOUSE", "RELEASE", *S["xy"])
+    return 0.8
+
+
+@step
+def s_clicked():
+    sc = bpy.context.scene
+    tro, uid = one("TROLLEY.ASM"), None
+    uid = tro.get("fr_uid")
+    check("one click on a wheel picks its sub-assembly (the app's click) as the window's piece",
+          st().current == uid and "WHEEL" in (xv().name_of(xv().model(sc).by_uid.get(st().clicked)) or ""),
+          f"current {st().current!r}, clicked {st().clicked!r}")
+    check("…and the window stays open", mod("blender.form_window").is_open("fresing.xv_window")
+          and len(bpy.context.window_manager.windows) == S["n_win"] + 1)
+    S["explode_off"] = Vector(xv().current_offset(sc) or (0, 0, 0))
+    return 0.3
+
+
+# ---------------------------------------------------------------------------
+# 5 – the drag, the tint at a frame in the middle of it
+# ---------------------------------------------------------------------------
+
+@step
+def s_drag_start():
+    xv().STATS["drag_steps"] = []
+    with override():
+        r = bpy.ops.fresing.xv_drag("INVOKE_DEFAULT")
+    log("drag", r)
+    S["drag_i"] = 0
+    return 0.2
+
+
+@step
+def s_drag_moves():
+    x, y = S["xy"]
+    i = S["drag_i"]
+    if i < 14:
+        S["drag_i"] = i + 1
+        event("MOUSEMOVE", "NOTHING", x + 3 * (i + 1), y + 2 * (i + 1))
+        _i[0] -= 1
+        return 0.06
+    S["mid"] = places()
+    tro = one("TROLLEY.ASM")
+    S["mid_moved"] = float(np.abs(S["mid"][tro["fr_uid"]] - S["exploded"][tro["fr_uid"]]).max())
+    check("the drag moves the piece while the mouse moves", S["mid_moved"] > 0.01, f"{S['mid_moved']:.3f} m")
+    S["jobs"] = ["on", "off", "mask"]
+    redraw()
+    return 1.2
+
+
+def _mask(on):
+    sp = ui()[1].spaces.active
+    sc = bpy.context.scene
+    if on:
+        S["shade"] = (sp.shading.light, sp.shading.color_type, sp.overlay.show_overlays)
+        sp.shading.light, sp.shading.color_type, sp.overlay.show_overlays = "FLAT", "OBJECT", False
+        piece = {o.name for o in xv()._piece_objects(one("TROLLEY.ASM"), xv().model(sc))}
+        S["colour"] = {}
+        for o in sc.objects:
+            if o.type == "MESH":
+                S["colour"][o.name] = tuple(o.color)
+                o.color = (1, 0, 0, 1) if o.name in piece else (0, 0, 1, 1)
+    else:
+        sp.shading.light, sp.shading.color_type, sp.overlay.show_overlays = S["shade"]
+        for n, c in S["colour"].items():
+            sc.objects[n].color = c
+
+
+@step
+def s_tint():
+    if not S["jobs"]:
+        return 0.1
+    job = S["jobs"][0]
+    if job == "off":
+        S["cur"] = st().current
+        st().current = ""                         # the overlay draws nothing: the plain picture
+    elif job == "mask":
+        _mask(True)
+    redraw()
+    return 1.0
+
+
+@step
+def s_tint_grab():
+    job = S["jobs"].pop(0)
+    grab_view(f"view_mid_drag_{job}.png")
+    if job == "on":
+        grab_all("02_mid_drag.png")
+    if job == "off":
+        st().current = S["cur"]
+    if job == "mask":
+        _mask(False)
+    if S["jobs"]:
+        _i[0] -= 2
+    redraw()
+    return 0.6
+
+
+def _judge():
+    m = pixels(os.path.join(OUT, "view_mid_drag_mask.png"))
+    off = pixels(os.path.join(OUT, "view_mid_drag_off.png"))
+    on = pixels(os.path.join(OUT, "view_mid_drag_on.png"))
+    piece = erode((m[:, :, 0] > 200) & (m[:, :, 1] < 60) & (m[:, :, 2] < 60), 2)
+    rest = erode((m[:, :, 2] > 200) & (m[:, :, 0] < 60) & (m[:, :, 1] < 60), 2)
+    line = dilate((on[:, :, 0] > 200) & (on[:, :, 1] > 150) & (on[:, :, 2] < 90), 3)   # the yellow axis line
+    piece, rest = piece & ~line, rest & ~line
+    d = np.abs(on - off).sum(axis=2)
+    tinted = float((d[piece] > 8).mean()) if piece.any() else 0.0
+    changed = float((d[rest] > 8).mean()) if rest.any() else 1.0
+    toward = 0.0
+    if piece.any():
+        h = np.array(mod("core.colours").rgb(mod("blender.app_colour").highlight_hex()), np.float64)
+        toward = float((np.abs(on[piece] - h).sum(axis=1) < np.abs(off[piece] - h).sum(axis=1)).mean())
+    log(f"METRIC tint_mid_drag {tinted:.4f} toward {toward:.4f} rest {changed:.4f} "
+        f"({int(piece.sum())} piece px, {int(rest.sum())} other px)")
+    check("mid-drag: the piece's visible pixels are tinted whole", tinted >= TINTED and toward >= TINTED
+          and piece.sum() > 500, f"{tinted:.4f} changed, {toward:.4f} towards the highlight of {int(piece.sum())} px")
+    check("mid-drag: the parts it does not move are unchanged", changed <= REST_MAX,
+          f"{changed:.4f} of {int(rest.sum())} px")
+
+
+@step
+def s_drag_end():
+    try:
+        _judge()
+    except Exception:
+        check("mid-drag: judged", False, traceback.format_exc()[-300:])
+    x, y = S["xy"]
+    event("MOUSEMOVE", "NOTHING", x + 50, y + 33)
+    return 0.3
+
+
+@step
+def s_drag_release_press():
+    x, y = S["xy"]
+    event("LEFTMOUSE", "PRESS", x + 50, y + 33)
+    return 0.1
+
+
+@step
+def s_drag_release():
+    x, y = S["xy"]
+    event("LEFTMOUSE", "RELEASE", x + 50, y + 33)
+    return 0.8
+
+
+@step
+def s_dragged():
+    sc = bpy.context.scene
+    tro = one("TROLLEY.ASM")
+    v = xv().active_view(sc)
+    r = xv().row_of(v, tro["fr_uid"])
+    steps = xv().STATS.get("drag_steps", [])
+    if steps:
+        log("METRIC drag_step_ms_median", round(1000 * sorted(steps)[len(steps) // 2], 3), "steps", len(steps))
+    log("METRIC release_ms", round(1000 * xv().STATS.get("release_s", 0.0), 3))
+    ok = r is not None and (Vector(r.offset) - S["explode_off"]).length > 0.01
+    S["row"] = tuple(r.offset) if r is not None else None
+    bpy.context.view_layer.update()
+    want = xv().world_at(tro, Vector(r.offset), 1.0) if r is not None else None
+    d = float(np.abs(np.array(tro.matrix_world) - np.array(want)).max()) if want is not None else 1.0
+    check("the click ends the drag and keeps the move as the piece's row; the piece stands there", ok and d < PLACE,
+          f"row {S['row']}, place off by {d:.2e} m")
+    S["dragged"] = places()
+    grab_all("03_dragged.png")
+    win, _area, region = ui()
+    S["mid_xy"] = (region.x + region.width // 2, region.y + region.height // 2)
+    event("MOUSEMOVE", "NOTHING", *S["mid_xy"])
+    return 0.3
+
+
+# ---------------------------------------------------------------------------
+# 6 – Ctrl+Z
+# ---------------------------------------------------------------------------
+
+@step
+def s_undo_press():
+    event("Z", "PRESS", *S["mid_xy"], ctrl=True)
+    return 0.1
+
+
+@step
+def s_undo_release():
+    event("Z", "RELEASE", *S["mid_xy"], ctrl=True)
+    return 1.0
+
+
+@step
+def s_undone():
+    sc = bpy.context.scene
+    tro = one("TROLLEY.ASM")
+    v = xv().active_view(sc)
+    r = xv().row_of(v, tro["fr_uid"]) if v is not None else None
+    d, n = diff(places(), S["exploded"])
+    check("Ctrl+Z puts the drag back: no row, every piece where Explode put it",
+          v is not None and r is None and d < PLACE, f"row {tuple(r.offset) if r else None}, {d:.2e} m over {n}")
+    with override():
+        bpy.ops.ed.redo()
+    return 1.0
+
+
+@step
+def s_redone():
+    sc = bpy.context.scene
+    r = xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"])
+    d, _n = diff(places(), S["dragged"])
+    check("…and redo brings it again", r is not None and d < PLACE, f"{d:.2e} m")
+    return 0.3
+
+
+# ---------------------------------------------------------------------------
+# 7 – save, reopen
+# ---------------------------------------------------------------------------
+
+@step
+def s_save():
+    S["path"] = os.path.join(OUT, "exploded_views.blend")
+    with override():
+        bpy.ops.wm.save_as_mainfile(filepath=S["path"])
+    return 0.6
+
+
+@step
+def s_saved():
+    d, _n = diff(places(), S["dragged"])
+    check("after a save the view still shows (the pieces where they were)", d < PLACE, f"{d:.2e} m")
+    check("…and the project does not count as changed", not bpy.data.is_dirty)
+    with override():
+        bpy.ops.wm.open_mainfile(filepath=S["path"])
+    return 1.5
+
+
+@step
+def s_reopened():
+    sc = bpy.context.scene
+    d, n = diff(places(), S["cad"])
+    check("the file holds the CAD places (an exploded view's places are worked out, not saved)", d < PLACE,
+          f"{d:.2e} m over {n}")
+    check("…and its view and the moved row", len(sc.fresing.exploded_views) == 1
+          and xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"]) is not None)
+    with override():
+        bpy.ops.fresing.xv_window("INVOKE_DEFAULT")
+    return 1.0
+
+
+@step
+def s_reopened_window():
+    if not mod("blender.form_window").is_open("fresing.xv_window"):
+        return "wait"
+    d, n = diff(places(), S["dragged"])
+    check("reopened, the window shows the view again: every place as before", d < PLACE, f"{d:.2e} m over {n}")
+    mod("blender.form_window").close("fresing.xv_window")
+    return 1.0
+
+
+@step
+def s_closed():
+    if mod("blender.form_window").is_open("fresing.xv_window"):
+        return "wait"
+    check("closing the window puts Blender's selection outline back",
+          ui()[1].spaces.active.overlay.show_outline_selected)
+    d, _n = diff(places(), S["dragged"])
+    check("…and the view stays shown (a picture can be made)", d < PLACE, f"{d:.2e} m")
+    return 0.5
+
+
+# ---------------------------------------------------------------------------
+# 8 – a merged sub-assembly
+# ---------------------------------------------------------------------------
+
+@step
+def s_new_project():
+    with override():
+        bpy.ops.wm.read_homefile(app_template="fresing_render")
+    return 1.5
+
+
+@step
+def s_import_merged():
+    mod("blender.workspaces").use_all(bpy.context.scene)
+    IS = mod("blender.import_settings")
+    path = os.path.abspath(MODEL)
+    data = IS.defaults()
+    data.update({"picked": [], "paint_look_changed": False, "merge": True, "merge_level": 1})
+    data["leave"] = IS.leave_of(data)
+    IS.PENDING[IS.path_key(path)] = data
+    with override():
+        bpy.ops.fresing.import_step(filepath=path, quality="draft")
+    return 1.0
+
+
+@step
+def s_merged_imported():
+    sc = bpy.context.scene
+    if sc.fresing.model_count == 0:
+        return "wait"
+    merged = [o for o in sc.objects if o.get("fr_merged")]
+    S["merged"] = merged[0].name if merged else ""
+    check("the crane imported with one object per sub-assembly", bool(merged), f"{len(merged)} merged")
+    if not merged:
+        return 0.1
+    _w, area, _r = ui()
+    area.spaces.active.show_region_ui = False
+    frame_on(model_meshes(), 1.45)
+    with override():
+        bpy.ops.fresing.xv_window("INVOKE_DEFAULT")
+    return 1.0
+
+
+@step
+def s_merged_explode():
+    if not S.get("merged"):
+        return 0.1
+    if not mod("blender.form_window").is_open("fresing.xv_window"):
+        return "wait"
+    with override():
+        bpy.ops.fresing.xv_explode("EXEC_DEFAULT", True)
+    sc = bpy.context.scene
+    o = sc.objects[S["merged"]]
+    S["merged_before"] = np.array(o.matrix_world)
+    S["xy"] = screen_xy(o)
+    event("MOUSEMOVE", "NOTHING", *S["xy"])
+    return 0.4
+
+
+@step
+def s_merged_press():
+    if S.get("merged"):
+        event("LEFTMOUSE", "PRESS", *S["xy"])
+    return 0.1
+
+
+@step
+def s_merged_release():
+    if S.get("merged"):
+        event("LEFTMOUSE", "RELEASE", *S["xy"])
+    return 0.8
+
+
+@step
+def s_merged_clicked():
+    if not S.get("merged"):
+        return 0.1
+    sc = bpy.context.scene
+    o = sc.objects[S["merged"]]
+    check("a click on a merged sub-assembly picks it (it is one object)", st().current == o.get("fr_uid"),
+          f"current {st().current!r}")
+    before = np.array(o.matrix_world)
+    with override():
+        st().z_mm = st().z_mm + 120.0                 # the window's Z mm field
+    bpy.context.view_layer.update()
+    after = np.array(o.matrix_world)
+    moved = after[:3, 3] - before[:3, 3]
+    check("…and moves as a whole (its own place, turn kept)", abs(moved[2] - 0.12) < 1e-4
+          and np.abs(after[:3, :3] - before[:3, :3]).max() < 1e-6, f"moved {moved.round(4)}")
+    redraw()
+    grab_all("04_merged.png")
+    return 0.5
+
+
+@step
+def s_finish():
+    try:
+        mod("blender.form_window").close("fresing.xv_window")
+    except Exception:  # noqa: BLE001
+        pass
+    failed = [r for r in RESULTS if not r[1]]
+    log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
+    LOG.close()
+    if KEPT:
+        sysp = bpy.context.preferences.system
+        sysp.use_region_overlap = KEPT["overlap"]
+        bpy.context.preferences.view.ui_scale = KEPT["scale"]
+        sysp.viewport_aa = KEPT["aa"]
+    bpy.ops.wm.quit_blender()
+    return None
+
+
+_i = [0]
+_w = [0.0]
+
+
+def driver():
+    if _i[0] >= len(STEPS):
+        return None
+    fn = STEPS[_i[0]]
+    try:
+        r = fn()
+    except Exception:
+        log("ERROR in", fn.__name__, traceback.format_exc())
+        check(fn.__name__, False, "exception")
+        r = 0.5
+    if r == "wait":
+        if not _w[0]:
+            _w[0] = time.time()
+        if time.time() - _w[0] > 120:
+            check(fn.__name__ + " timeout", False)
+            _i[0] += 1
+            _w[0] = 0.0
+        return 1.0
+    _w[0] = 0.0
+    _i[0] += 1
+    return r
+
+
+bpy.app.timers.register(driver, first_interval=3.0, persistent=True)

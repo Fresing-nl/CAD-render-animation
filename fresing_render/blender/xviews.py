@@ -596,7 +596,9 @@ def _draw() -> None:
             return
         from . import form_window
         if not form_window.is_open(WINDOW):
-            bpy.app.timers.register(overlay_off, first_interval=0.0)
+            from . import ops_setup                  # the window is made from a timer: not "closed" while it opens
+            if not ops_setup.busy() and time.monotonic() - _S.get("on_at", 0.0) > 3.0:
+                bpy.app.timers.register(overlay_off, first_interval=0.0)
             return
         scene = context.scene
         if not hasattr(scene, "fresing"):
@@ -680,6 +682,7 @@ def outline(hide: bool) -> None:
 def overlay_on() -> None:
     if bpy.app.background:
         return
+    _S["on_at"] = time.monotonic()
     if _S["draw"] is None:
         _S["draw"] = bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_VIEW")
     _S["batch"]["key"] = None
