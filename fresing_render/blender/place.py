@@ -325,15 +325,17 @@ def _take_build_off(scene) -> bool:
 def _rederive(scene, before: dict | None = None) -> int:
     """A joint's frame moved: work the CAD places out again in the CAD pose (``cad = CAD parent⁻¹ @ world`` for
     every part a joint carries). A part whose CAD place changes keeps its file place first. Returns how many."""
-    from . import joints
+    from . import joints, own_chain
     n = 0
-    with joints.cad_pose(scene):
-        bpy.context.view_layer.update()
-        for ob in scene.objects:
+    # task 0488a: only the parts a joint carries (they alone have a CAD parent of their own) and their chains; the
+    # frames Place moved are evaluated first. A joint on them not at 0, a free move … goes the old whole-model way
+    bpy.context.view_layer.update()
+    carried = [ob for ob in scene.objects if isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object)
+               and ob.get(build.PROP_KIND) in build.MODEL_KINDS]
+    with own_chain.cad_pose(scene, carried):            # (the whole pose updates the scene on its way in)
+        for ob in carried:
             cp = ob.get(build.PROP_CAD_PARENT)
-            if not isinstance(cp, bpy.types.Object) or ob.get(build.PROP_KIND) not in build.MODEL_KINDS:
-                continue
-            new = cp.matrix_world.inverted() @ ob.matrix_world
+            new = joints._place(scene, cp).inverted() @ joints._place(scene, ob)
             old = build.cad_basis(ob)
             if joints._same(new, old):
                 continue

@@ -56,10 +56,21 @@ def test_dropped_by_a_reparent(scene):
     assert moved in b.children(new_parent)
 
 
-def test_dropped_by_a_transform(scene):
+def test_kept_through_a_transform(scene):
+    """Task 0488a: a move changes no CAD parent – the tree is kept, the generation still goes up."""
     a = logic.cached_tree(scene)
+    gen = logic._TREE["gen"]
     p = parts(scene)[0]
     p.location.x += 0.001
+    bpy.context.view_layer.update()
+    assert logic.cached_tree(scene) is a
+    assert logic._TREE["gen"] > gen
+
+
+def test_dropped_by_a_rename(scene):
+    a = logic.cached_tree(scene)
+    p = parts(scene)[0]
+    p.name = p.name + " renamed"
     bpy.context.view_layer.update()
     assert logic.cached_tree(scene) is not a
 

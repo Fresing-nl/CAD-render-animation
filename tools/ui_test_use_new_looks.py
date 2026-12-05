@@ -214,8 +214,8 @@ def s_window():
     log(f"pictures: {p.get('seconds')} s in all, the background Blender {res.get('seconds')} s "
         f"(opened {res.get('t_open')} s, first picture at {res.get('t_now')} s)")
     rows = fw()._FORMS.get(OP, {}).get("extra", {}).get("rows") or []
-    check("the list names the group and the world", [r.text for r in rows] ==
-          ["Groups (1): Hull", "World (1): Light product studio"], str([r.text for r in rows]))
+    check("the list names the groups and the world", [r.text for r in rows] ==       # task 0360: Deck's paint too
+          ["Groups (2): Hull, Deck", "World (1): Light product studio"], str([r.text for r in rows]))
     check("nothing changed while the window is open", looks() == S["before"])
     redraw()
     return 1.0

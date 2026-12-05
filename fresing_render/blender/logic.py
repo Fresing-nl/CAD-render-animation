@@ -325,11 +325,14 @@ def tree_kept() -> bool:
 
 
 def cached_tree(scene=None) -> Tree:
-    """A Tree reused while the model is unchanged (a click's selection handler, task 0210). The key is the scene, its
-    object count and a counter that handlers.py raises at every object transform / geometry update and every
-    undo / redo / load; when unsure the Tree is built again."""
+    """A Tree reused while the model is unchanged (a click's selection handler, task 0210). It is dropped
+    (``drop_tree_cache``) at every re-parent, new or removed object, rename, undo / redo / load (handlers.py), and kept
+    through moves (task 0488a: a joint dragged). The key is the scene and its object count – a script that adds or
+    removes objects and asks before any scene update; when unsure the Tree is built again. (0482's open point: the
+    count costs ~13 ms at 100,000 objects; ``len(bpy.data.objects)`` ~8 ms and ``len(view_layer.objects)`` ~3 ms are
+    cheaper but miss an object linked into or unlinked from the scene, or one in an excluded collection: kept.)"""
     scene = scene or bpy.context.scene
-    key = (scene.name, len(scene.objects), _TREE["gen"])
+    key = (scene.name, len(scene.objects))
     if _TREE["key"] == key and _TREE["tree"] is not None:
         return _TREE["tree"]
     tree = Tree(scene)

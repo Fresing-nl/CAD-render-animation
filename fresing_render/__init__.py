@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.361"
+__version__ = "0.2.368"
 
 _modules = []
 
@@ -54,6 +54,7 @@ def _classes():
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
+    from .blender import view_start                 # task 0519: text size on a big screen, zoom to the mouse
     from .blender import place                      # task 0307: G / R / S say why something cannot move
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
@@ -64,6 +65,7 @@ def _classes():
     from .blender import ops_liquid                 # task 0346: the coolant liquid's bake (Cancel)
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
     from .blender import keys                       # task 0295: Settings > Keys
+    from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -97,12 +99,12 @@ def _classes():
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
-            + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
+            + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES)
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES)
 
 
 def _all_classes():
@@ -194,6 +196,8 @@ def register():
         print("Fresing Render: workspace for new projects not checked:", exc)
     from .blender import locations
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
+    from .blender import app_colour
+    app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
     from .blender import lock, ui_left, ui_top, workspaces
     from .blender import highlight
@@ -327,6 +331,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import app_colour
+    app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
     settings_store.unregister()              # task 0283: the last change written
     from .blender import locations

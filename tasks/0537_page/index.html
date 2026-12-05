@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0537 – The user guide: search and finding things</title>
+<style>
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 120px;color:#1c2430;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}figure{margin:16px 0}figure img{width:100%;border:1px solid #cfd5df}figcaption{font-size:14px;color:#4a5566}
+.row{display:flex;gap:16px;align-items:flex-start}.row figure{flex:1}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#c47f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center}
+#bar code{flex:1;background:#2c3646;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap}
+#bar input{width:220px;padding:5px}#bar button{padding:7px 16px;font-weight:600;cursor:pointer}
+table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left}
+</style>
+</head>
+<body>
+<h1>0537 – The user guide: search and finding things</h1>
+<p class="lead">Study, 4 Dec 2026. How the guide is best made so you find a function in seconds. Three working prototypes on
+the real guide (version 0.2.361), measured on the 4-core web machine. Pick below and press <b>Copy</b>.</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>Today:</b> one page of 10.9 MB, 259 screens long. It opens in 0.44 s here – fast enough. The problem is finding:
+a function's section lies on average <b>121 screens</b> down.</li>
+<li>With Ctrl+F, <b>8 of 24</b> everyday searches find nothing (a typo like "turntabel", or "crane capacity", "stl export"),
+and you press Enter <b>18 times</b> on average to reach the right place ("camera": 80 times).</li>
+<li><b>With a search box</b> (prototype A): <b>16 of 24</b> right at the top, <b>23 of 24</b> in the first five, typos too.
+The page grows by 0.64 MB and still works offline as one file.</li>
+<li><b>Search inside the app</b> (prototype C): finds functions, guide sections and lessons together; each function has
+<b>Go there</b> (opens its panel), <b>Show me</b> and <b>Guide</b>.</li>
+<li>The guide is in good shape: no broken links or pictures; 49 of 142 sections have no picture; 10 sections may be behind
+their function.</li>
+<li>About 14 tasks change the guide every day. One file per chapter would let them meet in the same file 6 x less often.</li>
+</ul>
+
+<h2>Today</h2>
+<figure><img src="today.png"><figcaption>Today's page: the contents list is 139 lines – 4.7 screens long by itself – and does not show where you are.</figcaption></figure>
+
+<h2>Prototype A – the same page, with a search box and folding contents ★</h2>
+<div class="row">
+<figure><img src="a_search_typo.png"><figcaption>"turntabel" (typo) – Turntable video is first. Press Ctrl+K anywhere to search.</figcaption></figure>
+<figure><img src="a_search_chain.png"><figcaption>"drag chain" – every result shows its chapter, a line of text with your words marked, and its first picture.</figcaption></figure>
+</div>
+<figure><img src="a_contents.png"><figcaption>Reading Cylinders: only the chapter you read is open in the contents, your section marked.</figcaption></figure>
+
+<h2>Prototype B – a small site, one page per chapter</h2>
+<figure><img src="b_page.png"><figcaption>Each chapter its own page (the biggest opens in 0.09 s), the same search across all pages. Old links still land right. But: a second "whole guide" page is needed for printing / PDF and e-mail, and the install changes from one file to a folder.</figcaption></figure>
+
+<h2>Prototype C – search inside the app</h2>
+<figure><img src="c_chain_crop.png"><figcaption>"drag chain" – drawn by real Blender 5.2.3 (a mock panel, not the app yet). Functions first: Go there opens the panel, Show me plays the lesson step or Learning-hub stop, Guide opens the guide at the section.</figcaption></figure>
+<figure><img src="c_turntabel_crop.png"><figcaption>"turntabel" – the typo is understood here too.</figcaption></figure>
+
+<h2>The test: 24 everyday searches</h2>
+<table>
+<tr><th>You type</th><th>Ctrl+F today: Enter presses</th><th>A: place</th><th>C: place</th></tr>
+<tr><td>turntable</td><td>18</td><td>1</td><td>1</td></tr>
+<tr><td>turntabel</td><td>nothing found</td><td>1</td><td>1</td></tr>
+<tr><td>exploded view</td><td>12</td><td>1</td><td>1</td></tr>
+<tr><td>hose</td><td>72</td><td>5</td><td>3</td></tr>
+<tr><td>change colour of a part</td><td>nothing found</td><td>3</td><td>4</td></tr>
+<tr><td>crane capacity</td><td>nothing found</td><td>1</td><td>1</td></tr>
+<tr><td>camera</td><td>80</td><td>1</td><td>3</td></tr>
+<tr><td>joint</td><td>66</td><td>1</td><td>1</td></tr>
+<tr><td>stl export</td><td>nothing found</td><td>1</td><td>1</td></tr>
+<tr><td>label arrow</td><td>nothing found</td><td>–</td><td>–</td></tr>
+<tr><td colspan="4">… all 24 in the report (tasks/0537-study-user-guide.md). Totals – Ctrl+F: 8 not found, 3 right at once. A: 16 first, 23 in the top 5. C: 15 first, 22 in the top 5.</td></tr>
+</table>
+
+<h2>Your picks</h2>
+
+<div class="choice" data-q="1"><h3>1 · Search in the guide</h3>
+<div class="opt"><label><input type="radio" name="q1" value="A-one-page" checked> <span class="star">★</span> A: today's one page + a search box + folding contents</label>
+<p><b>Why ★</b>: finds 23 of 24 in the top five, still one file that works offline, e-mails and prints as today; only the guide's build changes, no task has extra work.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="B-site"> B: a small site, one page per chapter, the same search</label>
+<p><b>Pick if</b> the guide should feel like a website. <b>Leave empty if</b> you print or e-mail the guide: it then needs a second "whole guide" page.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="none"> No search – keep Ctrl+F</label>
+<p>8 of 24 everyday searches find nothing today.</p></div></div>
+
+<div class="choice" data-q="2"><h3>2 · Search inside the app</h3>
+<div class="opt"><label><input type="radio" name="q2" value="full" checked> <span class="star">★</span> One search in the Fresing menu and the Learning hub: functions, guide sections and lessons, with Go there · Show me · Guide</label>
+<p><b>Why ★</b>: you find a button without knowing its panel, and land on it; the function list it reads is already kept up to date by every task.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="guide-only"> Only "Search the guide…" – opens the guide with your words already in its search box</label>
+<p><b>Pick if</b> you want the small step first; finds the text, not the button.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="none"> No search in the app</label></div></div>
+
+<div class="choice" data-q="3"><h3>3 · The search engine</h3>
+<div class="opt"><label><input type="radio" name="q3" value="minisearch" checked> <span class="star">★</span> MiniSearch (MIT licence, free to ship inside the app) in the guide; a small Python search in the app</label>
+<p><b>Why ★</b>: well tested, handles typos and word beginnings; used in the prototypes.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="own"> Our own small search, the same rules in the guide and in the app</label>
+<p><b>Pick if</b> the guide and the app must give exactly the same results. More to write and test.</p></div></div>
+
+<div class="choice" data-q="4"><h3>4 · Split the guide's source file</h3>
+<div class="opt"><label><input type="radio" name="q4" value="chapters-sections" checked> <span class="star">★</span> One file per chapter; 4 Motion and 5 Scene &amp; Render one file per section</label>
+<p><b>Why ★</b>: tasks would meet in the same file in 5 % of cases instead of all; you see no difference in the guide. Done once, at a quiet moment the lead picks; tasks still running get a tool that carries their text over.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="chapters"> One file per chapter only (17 %)</label>
+<p><b>Pick if</b> you want fewer files; 4 Motion stays busy (48 edits in 14 days).</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="keep"> Keep one file</label>
+<p>Today 10 merges in 14 days had to settle the guide by hand.</p></div></div>
+
+<div class="choice" data-q="5"><h3>5 · A "How do I …" chapter</h3>
+<div class="opt"><label><input type="radio" name="q5" value="one-chapter" checked> <span class="star">★</span> One short chapter at the top: ~30 questions for Sales, Engineers and Animators, each 3–6 steps and links</label>
+<p><b>Why ★</b>: the rest of the guide follows the panels; this answers "how do I make a turntable for a client?" directly. The questions also test the search.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="per-group"> Three chapters, one per group</label>
+<p><b>Pick if</b> you will hand one group's chapter to a colleague.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="none"> No – the search is enough</label></div></div>
+
+<div class="choice" data-q="6"><h3>6 · The contents column</h3>
+<div class="opt"><label><input type="radio" name="q6" value="folding" checked> <span class="star">★</span> Chapters folded; the chapter you read opens by itself and your section is marked</label>
+<p><b>Why ★</b>: one screen instead of 4.7, and you always see where you are.</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="today"> Today's full list</label></div></div>
+
+<div class="choice" data-q="7"><h3>7 · Checks on the guide</h3>
+<div class="opt"><label><input type="radio" name="q7" value="full" checked> <span class="star">★</span> Every link works, every section is searchable, the test questions find their section in the top 3, and a list (not an error) of sections behind their function or without a picture</label>
+<p><b>Why ★</b>: keeps the search good while ~14 tasks a day change the guide; the list tells the lead which sections to look at.</p></div>
+<div class="opt"><label><input type="radio" name="q7" value="links"> Only that every link and picture works</label></div></div>
+
+<h2>The build tasks this leads to</h2>
+<ol>
+<li><b>0537a</b> Search + folding contents in the guide (<code>tools/build_guide.py</code>, its tests) – Opus · Medium.</li>
+<li><b>0537b</b> Split the guide's source (<code>docs/guide/</code>, a carry-over tool for running tasks) – at a quiet moment – Opus · Medium.</li>
+<li><b>0537c</b> Search in the app (Fresing menu, Learning hub; Go there · Show me · Guide) – after 0537a – Opus · Medium.</li>
+<li><b>0537d</b> "How do I …" chapter – after 0537b – Sonnet · Low.</li>
+</ol>
+<p><b>Later:</b> the guide in Dutch / German, short videos per function, "new in 0.2.x" marks beside sections, the same search on the website, asking questions in your own words.</p>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="note (optional)"><button id="copy">Copy</button></div>
+<script>
+function line(){let s="0537 pick:";for(let i=1;i<=7;i++){const r=document.querySelector('input[name=q'+i+']:checked');s+=(i>1?" ·":"")+" "+i+" "+(r?r.value:"-");}
+const n=document.getElementById('note').value.trim();return s+" · note: "+(n||"-");}
+function show(){document.getElementById('out').textContent=line();}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',show));
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(line());document.getElementById('copy').textContent="Copied";setTimeout(()=>document.getElementById('copy').textContent="Copy",1500);};
+show();
+</script>
+</body>
+</html>

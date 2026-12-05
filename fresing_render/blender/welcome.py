@@ -164,6 +164,11 @@ def at_start(force: bool = False) -> str:
     state = core.started(state, version(), shows)
     save(state)
     _RUN.update(shows=shows, since=state["whats_new"].get("from", ""), now=version())
+    try:
+        from . import view_start
+        view_start.zoom_once()               # task 0519 (P10): Zoom to Mouse Position on, once
+    except Exception as exc:  # noqa: BLE001 - never break the start of the app
+        print("Fresing Render: zoom to the mouse:", exc)
     return shows
 
 
@@ -237,6 +242,8 @@ def _tick():
             _RUN["quick_setup"] = _quick_setup_open()
         kind = _RUN["shows"]
         if not kind:
+            from . import view_start
+            view_start.ask_once(kind)      # task 0519 (P4): the text size, once, at a start that shows nothing else
             return None
         if kind == "setup":                # task 0276: its own window, whether a splash shows or not
             from . import editors, first_setup, ops_setup

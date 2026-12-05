@@ -7637,6 +7637,7 @@
    "default": "60",
    "file": "blender/props.py",
    "items": {
+    "20": 3,
     "30": 0,
     "60": 1,
     "90": 2
@@ -10753,6 +10754,12 @@
    ],
    "kind": "derived"
   },
+  "fr_anim_built": {
+   "files": [
+    "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
   "fr_anim_camera": {
    "files": [
     "blender/animation.py",
@@ -10769,6 +10776,12 @@
     "blender/tour.py",
     "blender/web3d.py",
     "blender/web3d_film.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_anim_clean": {
+   "files": [
+    "blender/animation.py"
    ],
    "kind": "derived"
   },
@@ -12147,6 +12160,12 @@
    "kind": "stamp"
   },
   "fr_graph_shown": {
+   "files": [
+    "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_graph_shown_list": {
    "files": [
     "blender/animation.py"
    ],

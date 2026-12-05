@@ -1239,8 +1239,9 @@ def breaks(path: Path, W0: float, p_lo: float, p_hi: float):
         # stands exactly still in the parallel runs
         L = W0 - out
         last = len(path.L1) - 1
-        before = np.clip(np.searchsorted(path.L1, L, side="left"), 0, last)
-        after = np.clip(np.searchsorted(path.L1, L, side="right"), 0, last)
+        eps = 1e-9 * max(float(path.total), 1.0)      # (task 0501: W0 - (W0 - edge) is not exactly the edge)
+        before = np.clip(np.searchsorted(path.L1, L - eps, side="left"), 0, last)
+        after = np.clip(np.searchsorted(path.L1, L + eps, side="right"), 0, last)
         out = out[_thin(out, [(phi, THIN_TURN), (a, tol), (r, tol)], path.kind[before] != path.kind[after])]
     return out
 

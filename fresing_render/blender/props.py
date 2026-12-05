@@ -742,7 +742,18 @@ class FRFoundPart(bpy.types.PropertyGroup):
 
 def _tree_index_changed(self, context):
     from . import tree as tree_mod
-    tree_mod.on_index_changed(context)
+    tree_mod.on_index_changed(context or bpy.context)
+
+
+def _tree_index_get(self):
+    return int(self.get("tree_index", 0))
+
+
+def _tree_index_set(self, value):
+    # task 0498: a get/set instead of an update – Blender works the whole scene out again after any scene setting
+    # with an update (0.15 s at 25k parts, ~0.7 s at 100k), even when the update does nothing
+    self["tree_index"] = int(value)
+    _tree_index_changed(self, None)
 
 
 def _find_changed(self, context):
@@ -1388,6 +1399,17 @@ def _lead_position_changed(self, context):
     lead_motions.position_changed(self)
 
 
+def _lead_position_get(self):
+    return float(self.get("position", 0.0))
+
+
+def _lead_position_set(self, value):
+    # task 0498: a get/set instead of an update (see ``_tree_index_set``): a slider step at 100k parts 1.0 s -> the joints'
+    # own scene update
+    self["position"] = min(max(float(value), 0.0), 100.0)
+    _lead_position_changed(self, None)
+
+
 class FRLeadRow(bpy.types.PropertyGroup):
     joint: StringProperty(name="Joint", update=_lead_rows_changed,
                           description="The joint this row moves. Joints that follow another joint (couplings, "
@@ -1431,7 +1453,7 @@ class FRLeadMotion(bpy.types.PropertyGroup):
                            description="How long ▶ takes to play it from 0 to 100 %, and how long the step Add to "
                                        "animation makes")
     position: FloatProperty(name="Position", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
-                            update=_lead_position_changed,
+                            get=_lead_position_get, set=_lead_position_set,
                             description="Drag to move the whole function: every joint of this lead motion moves "
                                         "together, in its own part of the slider")
     rows: CollectionProperty(type=FRLeadRow)
@@ -3485,7 +3507,8 @@ class FRSpool(bpy.types.PropertyGroup):
     pitch: FloatProperty(name="Groove pitch", unit="LENGTH", default=0.0, min=0.0, precision=4,
                          update=_spool_changed,
                          description="Drum: the distance from one wrap to the next along the drum, in mm. 0 = the cable's "
-                                     "diameter x 1.06 (a usual spiral groove)")
+                                     "diameter x 1.06 (a usual spiral groove). A Lebus pitch under 1.01 x the diameter "
+                                     "is warned about: the wraps lean in the crossovers and come closer than the cable")
     r_in: FloatProperty(name="Inner radius", unit="LENGTH", default=0.3, min=0.001, precision=4, update=_spool_changed,
                         description="Carousel: from the axis to the middle of the innermost turn, in mm")
     r_out: FloatProperty(name="Outer radius", unit="LENGTH", default=0.8, min=0.001, precision=4,
@@ -5191,7 +5214,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- structure ----
     tree: CollectionProperty(type=FRTreeItem)
-    tree_index: IntProperty(name="Structure row", default=0, update=_tree_index_changed,
+    tree_index: IntProperty(name="Structure row", default=0, get=_tree_index_get, set=_tree_index_set,
                             description="Which row of the structure list is selected")
     tree_depth: IntProperty(name="Levels", default=3, min=1, max=20,
                             description="How many levels of the assembly tree to show (older versions)")
@@ -5442,8 +5465,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- one-click product video (task 0101) ----
     pv_seconds: EnumProperty(
         name="Length", default="60",
-        items=[("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart"),
-               ("60", "About 60 s", "A full first video"), ("90", "About 90 s", "A long video with time for each piece")],
+        items=[("20", "About 20 s", "A very short clip for social media: one turn, one or two motions, a quick "
+                                    "take-apart. Cards included, so less is left out when you switch the cards off", "", 3),
+               ("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart", "", 0),
+               ("60", "About 60 s", "A full first video", "", 1),
+               ("90", "About 90 s", "A long video with time for each piece", "", 2)],
         description="About how long the video is, cards included. The steps share the time between them")
     pv_sub: EnumProperty(
         name="Take apart", default="AUTO",

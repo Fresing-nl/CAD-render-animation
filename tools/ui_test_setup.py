@@ -175,8 +175,9 @@ def blue_button(path):
     finally:
         bpy.data.images.remove(img)
     px = px.reshape(h, w, 4)                                  # rows from the bottom, as Blender's window
-    r, g, b = px[..., 0], px[..., 1], px[..., 2]
-    blue = (b > 0.5) & (b - r > 0.25) & (b - g > 0.12)
+    # task 0477a: Blender's pressed buttons are in the theme's accent – the app colour, not always Blender's blue
+    acc = np.array(bpy.context.preferences.themes[0].user_interface.wcol_tool.inner_sel[:3], np.float32)
+    blue = np.all(np.abs(px[..., :3] - acc) < 0.12, axis=2)
     rows = np.where(blue.sum(axis=1) > 40)[0]                 # rows with a long run of button blue
     if not len(rows):
         return None
