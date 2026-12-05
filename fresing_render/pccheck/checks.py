@@ -9551,5 +9551,75 @@ def settings_colours(ctx):
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
 
 
+
+@line("libraries.start", "Asset libraries: Blender's Online Essentials off at the start, a library by address added, "
+      "read from Blender's cache and removed", "0.2.375",
+      what="Blender's own \"Online Essentials\" library is switched off (no red \"Could not read asset listing\" line "
+           "at the start when the PC is offline or behind a firewall) – or you switched it back on yourself; the guard "
+           "that keeps Blender from asking for it anyway is in place; a made-up library by address is checked (no "
+           "network: its files are handed over on this PC), added as a Blender library, read from Blender's cache "
+           "the way the app reads it offline, drawn in Settings > Assets and removed (your own libraries and settings "
+           "are never touched)")
+def libraries_start(ctx):
+    import io
+
+    import bpy
+
+    from ..blender import libraries, ops_libraries, ui_settings
+    from ..core import libraries as core
+    real = core.read(os.path.join(bpy.utils.user_resource("CONFIG"), core.FILE_NAME))
+    ess = libraries.essentials_on()
+    if "essentials_off" in real:
+        state = "off" if not ess else "switched back on by you in Blender's Preferences (your choice is kept)"
+    else:
+        _check(not ess or bpy.app.background, "Online Essentials is on and the app never switched it off")
+        state = "off" if not ess else "on – the app switches it off at its next normal start"
+    try:
+        import bl_pkg
+        guarded = getattr(bl_pkg.remote_asset_library_sync, "fresing_guard", None) is not None
+    except ImportError:
+        guarded = None
+    _check(guarded is not False, "the guard against Blender's own Essentials request is not in place")
+    own = len(real["libraries"])
+    was_env = os.environ.get(libraries.ENV)
+    folder = os.path.join(ctx.work, "library by address é")
+    core.sample_listing(folder, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+    url = "https://pccheck.invalid/library/"
+
+    def opener(req, timeout=0):                    # the library's files from this PC: no network
+        rel = req.full_url[len(url):]
+        return io.BytesIO(open(os.path.join(folder, *rel.split("/")), "rb").read())
+
+    found = core.probe(url, "0.0.0", opener=opener)
+    _check(found.name == "PC check library" and found.count == 2, f"the check read {found}")
+    os.environ[libraries.ENV] = os.path.join(ctx.work, core.FILE_NAME)
+    try:
+        libraries.add("PC check library", url)
+        lb = libraries.entry_of(url)
+        _check(lb is not None and lb.import_method == "PACK", "the library is not a Blender library that packs")
+        lib = libraries.state()["libraries"][0]
+        cache = libraries.folder_of(lib)
+        core.sample_listing(cache, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+        lst = libraries.listing_of(lib)
+        _check(lst is not None and len(lst.assets) == 2, "the app's reader did not read the cache")
+        _check([a.name for a in libraries.assets_on_pc(lib)] == ["Sample pallet"], "the download is not seen")
+        _check(lst.assets[0].licence == "CC0-1.0" and lst.assets[0].size_m == (1.2, 0.8, 0.144),
+               "licence or size not read from the listing")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        libraries.remove("PC check library")
+        _check(libraries.entry_of(url) is None and not libraries.state()["libraries"], "Remove left it behind")
+    finally:
+        shutil.rmtree(core.cache_dir(url, bpy.app.cachedir), ignore_errors=True)   # nothing left in Blender's cache
+        if libraries.entry_of(url) is not None:
+            libraries.remove("PC check library")
+        if was_env is None:
+            os.environ.pop(libraries.ENV, None)
+        else:
+            os.environ[libraries.ENV] = was_env
+        ops_libraries.reset()
+    return (f"Online Essentials {state}; guard {'in place' if guarded else 'not needed (no Blender add-on)'}; "
+            f"your libraries by address: {own}; a test library added, read offline from the cache, removed")
+
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

@@ -7534,6 +7534,37 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
 
 
+def _check_libraries_tab(scene):
+    """Task 0506: Settings > Assets > Libraries by address – reads only (the tour never adds, removes or switches a
+    library): the box draws, its buttons are there, each row has its text, and Blender's Online Essentials is off – or
+    the user switched it back on."""
+    import bpy
+
+    from . import libraries, ui_settings
+    _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+    for op in ("library_add", "library_remove", "library_switch"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    rows = libraries.rows()
+    _check(all(r["text"] for r in rows), f"a row without its text: {rows}")
+    ess = libraries.essentials_on()
+    if ess:
+        _check("essentials_off" in libraries.state() or bpy.app.background,
+               "Blender's Online Essentials is on and the app never switched it off")
+    return (f"{len(rows)} librar{'y' if len(rows) == 1 else 'ies'} by address; Online Essentials "
+            + ("on (switched back on by you)" if ess else "off"))
+
+
+stop("libraries_tab", OUT, HUB_SET, "Settings: libraries by address",
+     "Fresing > Settings… > the tab Assets has a box Libraries by address under the assets pack. With none yet it "
+     "says so and offers + Add a library…, which asks for a name and the address a company, a supplier or a partner "
+     "gave you; the app checks the address before it adds it (a wrong one gives one plain line, nothing is added). "
+     "Each library shows its name, its address and \"N assets, listing of <date>\" – or \"offline – N on this PC\" "
+     "without internet – with a switch and an X to remove it (it asks once). Blender's own \"Online Essentials\" "
+     "is off, so a start without internet shows no red line.",
+     where="Fresing menu > Settings… > Assets > Libraries by address", since="0.2.375",
+     shot="Tour view", check=_check_libraries_tab, auto=lambda ctx, scene, st: "")
+
+
 def _check_use_new_looks(scene):
     """Task 0359: Use the new Fresing looks – reads only (the tour never changes the user's project): the button is
     there, the window's list and its one line why not are worked out, and nothing in the project changed doing so."""
