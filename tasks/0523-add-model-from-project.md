@@ -57,10 +57,70 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5 Dec 2026 (one worker session, no subagents).
 
 **What changed:**
+- **The core** (`copy.py`): `copy.bring(scene, path, uids=None, scene_name="", beside=False)` brings models,
+  subassemblies or parts of a project file on disk with everything Copy / Paste carries (joints with pose, limits and
+  couplings inside, cylinders, mechanisms, way covers, hoses / drag chains, cables read from CAD with their drums,
+  labels, logos, welds) and their looks. It appends the other project's scene for a moment (every appended datablock
+  renamed with a temporary prefix at once, so nothing is found by name instead of this project's), reads the set-up
+  there with the paste's own code in that scene's context, makes the copies here, then removes the appended scene and
+  every appended datablock nothing uses; what the copies use stays (appended, never linked) and gets its own name back.
+  One undo step; a failure rolls everything back. `copy.read_project(path)` lists a file's models (name, part count,
+  first subassemblies) without leaving anything behind (read once per file version). **0524 only needs a file path:**
+  `bring` takes a path and part IDs.
+- **Looks:** a brought part keeps its look: when this project's group of the same name looks different, its parts go
+  to "<name> (2)" with their own look (the window says so); own materials and the paint schemes naming its groups come
+  along.
+- **Refused, in plain words:** no file, not a .blend, the open project, a project from a newer app (its format stamp is
+  read and taken off the appended scene, so this project never turns look-only).
+- **The window** (`ops_from_project.py`, 1 Import > **Add model from project…**, a function window – the one entry at
+  the end of `form_window.WINDOWS`): Recent projects first (Blender's own list), the file, its saved thumbnail, its
+  models with part counts (ticks; an arrow shows the subassemblies), **Beside what is there**, Add; Move / turn opens
+  for it.
+- **Where it lands:** at its own coordinates by default (modules line up); ticked, beside. **Beside** for Copy / Paste
+  and for a second import of the same file (STEP and mesh, `ops_import._beside`): along +X, clear of every model's box,
+  a tenth of its width between (Paste used 20 %).
+- **Move by** in Place / Move / turn: Distance + X / Y / Z (World or Model axes) or **Edge** (Pick an edge: click an
+  edge of a part in the view; works from the Move / turn window too). New saved fields `FRPlaceSettings.by_distance`,
+  `by_axis` (items X 0, Y 1, Z 2, EDGE 3), `by_edge`, `by_edge_part` – in `tests/data/compat/fields.json`.
+- A brought whole model keeps its STEP source path, so Update to new revision… follows its own file; a brought
+  subassembly is frozen as a copied one ("copy of BOOM.ASM (module 1.blend)").
+- Guide: new section "Add model from project" (anchor `from-project`), Move by in Place, "beside" for Paste and a second
+  import; pictures `panel_1_import.png`, `panel_2_place.png`. Function `import.from_project` (+ `structure.place`,
+  `import.two_copies` changed); PC-check line `place.from_project` (`MIN_LINES_FULL` 203); tour set + stop
+  `from_project` (`MIN_LINES_TOUR` 146); the import set's second crane now lands beside by itself (its manual shift
+  removed, its check tests that they do not overlap).
 
-**Tested and measured** (name the machine and the model):
+**Names in the brief that differ on main:** `ops_copy.clipboard()` is `copy.CLIP` (a dict); 0465's ship generator is
+not on main, so the modules test makes its own two module projects (the test crane at x 5 m, the cable paths model at
+y -3 m turned 90°); the "vessel project" is private / too heavy for a test: the drum + cable case is the cable paths
+model's winch drum and wire rope brought into a crane project (pure test, PC-check line, real-app test).
+
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module and the real app under xvfb):
+- `tests/test_from_project.py` (9 tests): the winch's drum + rope brought into a crane project – the rope pays out, the
+  drum turns, no appended scene or datablock left; two modules from two projects at their own coordinates (same world
+  matrices to 1e-5); beside (whole steps of width + 10 %, along X only); a different look kept in "<group> (2)"; a
+  subassembly frozen; refusals (not a .blend, no file, the open project, a newer format); a second import beside; Move
+  by along Y and along a picked edge; names this project has too ("Scene", "TEST.PATHS").
+- Real app `fromproject` (`tools/ui_test_from_project.py`, 19 checks, ~40 s): Recent projects, the window, Add,
+  beside, Move / turn opens, Ctrl+Z one step, the Client view refuses. Its first run found two faults the module tests
+  had not: a project whose scene and model have this project's names listed them as "Scene.001" / "TEST.PATHS.001"
+  and Add then failed – fixed (each appended object's and scene's own name is read from the file).
+- PC check `place.from_project` here: OK, 10.5 s (read 0.06 s, bring with a cable 1.4 s).
+- Tour sets `import` and `from_project`: built, Go + check, no clashes.
+- Runs: RUNS
 
 **Open points / follow-up tasks:**
+- Painted faces (face groups) of a brought part keep their face data, but a face group that only the other project has
+  is not created here: such faces take this project's look (small; 0524 can take it).
+- `logic.apply_rules` runs over the whole scene after a bring (as Paste does); on a very big project that is the slow
+  part (not measured on the stress model).
+- A cable into the sea, drawn cables, tracks, animation steps and cameras are left out and said (as Paste).
+
+**Owner's check** (on your PC, ≤ 5 steps): 1. Open a project with a model and its joints, save it, then File > New
+project. 2. 1 Import > **Add model from project…**: your project is at the top – click it, the model is ticked. 3. Click
+**Add**: the model stands where it stood, with its joints (4 Motion) – Move / turn opens. 4. Import the same STEP file
+twice: the second lands beside the first. 5. In Move / turn: Distance 2000 mm, Edge, **Pick an edge**, click a long
+edge, **Move by**: it moves 2 m along that edge.
