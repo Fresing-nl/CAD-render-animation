@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.377 – 5 Dec 2026 – Libraries by address, no red "Online Essentials" line (task 0506)
+
+- **Libraries by address.** Fresing Settings > Assets has a new box at the bottom: **+ Add a library…** takes a name and the web address of an asset library a company, a supplier or a partner offers. The app checks the address first; each library then shows how many assets it has and the date of its list – or, without internet, "offline – N on this PC" (what was downloaded before still works, no "Internet Access Required" window). Switch a library off, or remove it with the X (its downloads stay on this PC). The list is kept by the app itself, so it is never lost with Blender's settings.
+- **No red line at a start without internet.** Blender's own "Online Essentials" library is switched off once, so a start offline or behind a company firewall no longer shows "Could not read asset listing 'Online Essentials'". Switch it back on in Blender's Preferences if you want it; the app then leaves it on.
+- The user guide has a short section for a company that wants to make its own library.
+
 ## 0.2.376 – 5 Dec 2026 – The CNC program on the time line, axis travel, Look at the tool (task 0530)
 
 - **Tool changes on the time line.** Build puts a mark "T2 (M6)" at every tool change. **Next tool change** in 6 Animation > Run G-code program jumps to the next one.

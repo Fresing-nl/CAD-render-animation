@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets", "settings.colours",
+    "settings.assets", "settings.libraries", "settings.colours",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -223,6 +223,7 @@ READING = {
                           # functions have their own sections)
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
+    "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
 }
 
 
@@ -1130,6 +1131,12 @@ fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settin
    "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="assets-pack", tour=("assets_tab",),
    pccheck=("assets.pack",), since="0.2.294")           # task 0357
+fn(id="settings.libraries", short="Libraries", title="Libraries by address: Settings > Assets lists the asset "
+   "libraries a company, a supplier or a partner offers on the web – each with its number of assets and the date of its "
+   "listing, or \"offline – N on this PC\" –; + Add a library… checks an address before it adds it, a switch and Remove "
+   "per library; Blender's own Online Essentials is switched off once, so a start without internet shows no red line",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="libraries-by-address",
+   tour=("libraries_tab",), pccheck=("libraries.start",), since="0.2.377")       # task 0506
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

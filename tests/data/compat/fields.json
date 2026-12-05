@@ -12785,7 +12785,8 @@
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "core/libraries.py"
    ],
    "kind": "derived"
   },
@@ -12884,6 +12885,12 @@
   "fr_let_go_lay": {
    "files": [
     "blender/paths.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_licence_url": {
+   "files": [
+    "core/libraries.py"
    ],
    "kind": "derived"
   },
@@ -13417,6 +13424,12 @@
   "fr_park": {
    "files": [
     "blender/demo_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pass_on": {
+   "files": [
+    "core/libraries.py"
    ],
    "kind": "derived"
   },
@@ -13976,6 +13989,7 @@
   },
   "fr_size_m": {
    "files": [
+    "core/libraries.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
