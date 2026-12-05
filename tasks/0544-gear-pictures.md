@@ -1,6 +1,6 @@
 # 0544 – Lifting G2p: the gear pictures – the app draws a picture of every piece of gear
 
-**Who:** worker · **Status:** open – can start (waits for nothing; runs beside 0545) · **Branch:** `task/0544-gear-pictures`
+**Who:** worker · **Status:** running (6 Dec) · **Branch:** `claude/jolly-wozniak-r6aw10`
 **Started by:** lead, 6 Dec 2026 (study 0503 picked 5 Dec 17:17 – all ★ + notes a–c) · **Model:** Opus · effort Medium
 **Area:** new `fresing_render/core/lifting_pictures.py` (no Blender: which settings change a picture – `key_of(kind,
 node)` –, the camera / light set-up per kind, the picture sizes), new `fresing_render/blender/gear_pictures.py` (the
