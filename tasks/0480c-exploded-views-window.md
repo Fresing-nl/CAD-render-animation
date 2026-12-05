@@ -166,7 +166,15 @@ models: an action touches only what it affects).
   `exploded_stack` (spindle / sequence set), function `poses.exploded_views`, guide 4 Motion > Exploded views (two
   pictures), real-app test `ui_test_xviews.py` (25 checks, group motion), pytest `test_xviews_core.py` (16) +
   `test_xviews.py` (9).
-- O1 (the Poses box + "Make an exploded view from this pose") and the crane lesson's explode step: see below.
+- **O1** (after 0480b): the Poses box's Explode settings are gone (`explode_*` keep their meaning, no longer shown); in
+  their place one box "Exploded views" – a line (how many views the project has) and the button **Exploded views…**. A
+  pose with moved parts gets **Make an exploded view from this pose** (`fresing.xv_from_pose`: a view named after the
+  pose, its moves as rows, By levels at Spread 0 – so it looks the same –, shown in the window). The old exploded pose
+  stays a pose. Function `poses.explode` now names this button (changed); the tour's `explode` stop shows it.
+- **The crane lesson's explode step** uses the window's Explode: a view "Crane taken apart" of the whole crane, then
+  together again and Reset pose (as before, so the lead motion after it keeps the Build); Show me shows the view coming
+  apart. Its step names `poses.exploded_views` (`lesson="crane:10"`). The PC check's `app.lessons` and the real-app
+  lesson test count one exploded view instead of the second saved scene.
 
 **Tested and measured** (name the machine and the model):
 - Locally (web session, 4 cores, no graphics card): `test_xviews_core.py`, `test_xviews.py`, `test_model_update.py`,
@@ -229,6 +237,9 @@ models: an action touches only what it affects).
 7. **The tooltip report** does not read the window's page (it found nothing missing, but it does not look there);
    every button and setting of the window has its tooltip by hand.
 8. Ask for 0477a: none – `tint_draw` was enough as it is.
+9. Found on the way (not changed): making a **lead motion** takes off a standing Build whenever a joint it moves is
+   not where the slider puts it – e.g. after Build & play was stopped at a frame with the boom up. The lesson now ends its
+   explode step with Reset pose (as its old step did); a user doing the same by hand still loses the Build (Motion lane).
 
 **Owner's check** (Windows, after the update – the study's checklist):
 1. Fresing > **Exploded views…**: the window opens; put it on the second monitor, Close, open again: it comes back there
