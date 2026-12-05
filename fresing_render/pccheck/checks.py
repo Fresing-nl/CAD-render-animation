@@ -8868,9 +8868,10 @@ def app_lessons(ctx):
             _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
         build_s = time.time() - t0
         s = scene.fresing
-        _check(len(s.joints) >= 2 and len(s.shots) >= 2 and s.anim_baked and len(s.queue) == 1
-               and len(s.lead_motions) == 1,
-               "the crane lesson's project misses its joints, scenes, built animation, queued picture or lead motion")
+        _check(len(s.joints) >= 2 and len(s.shots) >= 1 and len(s.exploded_views) == 1 and s.anim_baked
+               and len(s.queue) == 1 and len(s.lead_motions) == 1,      # (task 0480c: an exploded view, not a scene)
+               "the crane lesson's project misses its joints, scene, exploded view, built animation, queued picture or "
+               "lead motion")
     finally:
         lesson.stop(forget=True)
     _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],

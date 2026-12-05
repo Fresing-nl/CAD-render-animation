@@ -246,6 +246,9 @@ def _explode(scene):
     v = xviews.active_view(scene)
     v.name = EXPLODED_VIEW                            # (a double-click on its name in the window's list)
     xviews.reset(scene)                               # (Shown 0 %: together again for the next steps)
+    from .. import states
+    states.reset_pose(scene)                          # (Reset pose, as the step before 0480c: the joints at CAD, so
+    #                                                    the lead motion's slider at 0 % does not take the Build off)
 
 
 def _show_explode(scene, t):
