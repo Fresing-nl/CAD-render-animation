@@ -1,7 +1,7 @@
 # 0480b – Animation steps that start together and last the whole animation
 
-**Who:** worker · **Status:** waits – after **0498** has merged (it holds `blender/animation.py`) · **Branch:**
-`task/0480b-steps-start-together`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:**
+`claude/laughing-hamilton-w2fs3y`
 **Started by:** lead, 4 Dec 2026 (study 0480 picked by the owner 20:35, pick A + the label of pick H) · **Model:**
 Opus · effort Medium
 **Area:** `blender/props.py` (`FRAnimBlock` additions under **new names**), `blender/animation.py` (the times follow),
