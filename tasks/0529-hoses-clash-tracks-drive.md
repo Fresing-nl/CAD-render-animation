@@ -1,6 +1,6 @@
 # 0529 – Hoses in the clash check, and a track that follows a joint
 
-**Who:** worker · **Status:** running (4 Dec) · **Branch:** `claude/brave-pascal-ewqum9`
+**Who:** worker · **Status:** done (5 Dec, 0.2.374) · **Branch:** `claude/brave-pascal-ewqum9`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/clash.py`, `blender/ops_clash.py`, `blender/ui_clash.py`, the clash helpers (0474), `blender/tracks.py`, `blender/ops_tracks.py`, `blender/ui_tracks.py`, `blender/paths.py` only if the track's speed joint lives there; `props.py` additions; tests.
 **Not:** the hose shapes themselves (`flex*.py`).
@@ -22,10 +22,10 @@ https://claude.ai/artifact/P5mGwr9tqDx8v46RzUwwFU (private to the owner – the 
 
 ## Done when
 
-- [ ] a hose through a part is found; a track driven by a motor joint moves with it in Build and the video
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] a hose through a part is found; a track driven by a motor joint moves with it in Build and the video
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -89,7 +89,9 @@ brief says "Not: `flex*.py`" – only the clash rows changed, not the hose shape
 
 **Runs:** 3 full runs – the first cancelled by my own push (a tour stop's title was too long for the side panel),
 the second red (tour versions not recorded after that title change; PC-check lines dated with the claimed version
-instead of today's), the third green (131 min while GitHub was busy). No subagents.
+instead of today's), the third green (131 min while GitHub was busy). After the claim (0.2.374, waited ~5 h behind
+other claims): the merge of main settled a conflict in the CI count files by hand, so the catch-up ran as a full run –
+green (36 min); main's run (docs mode) published 0.2.374 and the update check passed. No subagents.
 
 **Owner's check** (on your PC, after the update): 1. Help > Make test tour project, open it. 2. Test tour > "A belt
 that follows a motor" > Go: the belt runs round with the motor, pulley A turns with it. 3. Test tour > "A hose in the
