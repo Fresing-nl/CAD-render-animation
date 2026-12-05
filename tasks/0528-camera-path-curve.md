@@ -1,6 +1,6 @@
 # 0528 – The camera path as an editable curve
 
-**Who:** worker · **Status:** waits – after **0480b** has merged (`ui_motion.py`); `camera_path.py` is free – start there earlier if you like · **Branch:** `task/0528-camera-path-curve`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/affectionate-gates-pmtqqi`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/camera_path.py`, `blender/ops_scene.py` / `ops_motion.py` (Fly a path – only after 0480b), `blender/ui_motion.py` (one box), `props.py` additions; tests.
 **Not:** the operator camera (0313 study – later).
