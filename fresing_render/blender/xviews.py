@@ -442,6 +442,27 @@ def reset(scene) -> int:
     return n
 
 
+def put_aside(scene):
+    """Before a model update: the shown view's pieces back where they were (the update keeps the places it finds as
+    the user's work). Returns the Shown fraction to show it again at, or None."""
+    if scene is None or not _S["touched"] or not hasattr(scene, "fresing"):
+        return None
+    shown = (_S["stand"] or {}).get("shown", state().shown / 100.0) if shown_now(scene) else None
+    reset(scene)
+    return shown
+
+
+def show_again(scene, shown) -> None:
+    """After a model update: the view shown again from its rows on the updated model (a part that is gone waits)."""
+    forget()
+    if shown is None or scene is None or active_view(scene) is None:
+        return
+    try:
+        show(scene, shown)
+    except Exception as exc:  # noqa: BLE001 - the update itself is done
+        print("Fresing Render (exploded views):", exc)
+
+
 def shown_now(scene=None) -> bool:
     """A view's places stand in the scene (not since overwritten by a pose, a saved scene, Build …)."""
     if not _S["touched"]:

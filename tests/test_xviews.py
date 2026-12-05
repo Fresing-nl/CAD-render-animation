@@ -297,3 +297,29 @@ def test_a_pose_applied_over_a_shown_view_wins(tmp_path):
     path = str(tmp_path / "pose.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     assert same(places(sc), cad)                                      # not re-shown after the save
+
+
+def test_a_model_update_with_a_view_shown_keeps_the_rows_and_not_the_exploded_places():
+    """0480's open point: rows are kept by the parts' identity (0345); the update never takes a shown view's places
+    for the user's own moves."""
+    sc = load(CRANE)
+    new_view(sc)
+    bpy.ops.fresing.xv_explode()
+    tro = ob(sc, "TROLLEY.ASM")
+    off = Vector(xviews.plan(sc)[tro["fr_uid"]][0]) + Vector((0.0, 0.0, 0.4))
+    xviews.move_piece(sc, tro["fr_uid"], off)
+    root = build.model_roots(sc)[0]
+    crane_b = os.path.join(HERE, "data", "test_crane_b.step")
+    assert bpy.ops.fresing.import_step(filepath=crane_b, quality="draft", update_root=root.name) == {"FINISHED"}
+    sc = bpy.context.scene
+    v = xviews.active_view(sc)
+    tro = ob(sc, "TROLLEY.ASM")
+    assert [r.uid for r in v.parts] == [tro["fr_uid"]] and not xviews.gone(sc, v)
+    assert xviews.shown_now(sc)                                       # shown again on the new revision
+    bpy.context.view_layer.update()
+    want = xviews.world_at(tro, off, 1.0)
+    assert (tro.matrix_world.translation - want.translation).length < 1e-5
+    xviews.reset(sc)
+    for o in sc.objects:                                              # every piece back at the new revision's CAD place
+        if o.get("fr_kind") in ("part", "assembly") and not o.get("fr_root"):
+            assert np.allclose(np.array(o.matrix_basis), np.array(build.rest_basis(o)), atol=1e-6), o.name
