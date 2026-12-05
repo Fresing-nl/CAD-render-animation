@@ -204,6 +204,18 @@ def _nearest(clr, vals) -> dict | None:
             "body": n.body, "obstacle": n.obstacle}
 
 
+def _required(clr, vals, L) -> float:
+    """The distance needed from the obstacle that matters most at ``vals`` (its kind's, task 0533)."""
+    try:
+        n = clr.nearest(vals) if clr is not None else None
+    except Exception:  # noqa: BLE001
+        n = None
+    k = getattr(n, "kind_of", "") if n is not None else ""
+    if k and hasattr(clr, "required_of"):
+        return float(clr.required_of[k])
+    return float(max(L.clearance_m, getattr(L, "clear_machine_m", 0.0), getattr(L, "clear_structure_m", 0.0)))
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # the moments drawn
 
@@ -277,7 +289,7 @@ def steps(scene, crane=None, load=None) -> tuple:
         st = LD.Step(title=title, frame=frame, slew=tuple(d["slew"]), ground=float(d["z"]) - LZ.LIFT_GAP,
                      hook=tuple(map(float, hook)), sheave=None if sheave is None else tuple(map(float, sheave)),
                      groups=parts.groups(vals), obstacles=obstacles,
-                     nearest=_nearest(clr, vals) if clr is not None else None, required=float(L.clearance_m),
+                     nearest=_nearest(clr, vals) if clr is not None else None, required=_required(clr, vals, L),
                      searched=float(clr.need) if clr is not None else None,
                      kind="pose" if frame is None else ("pick" if i == 0 else "step"),
                      pads=d["patches"], zone=d["zone"], rings=d["rings"],
@@ -392,6 +404,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     """The sheet's words about the lift."""
     from .. import __version__ as version
     from . import lifting_path as LP
+    from . import lifting_zones as LZ
     L = lifting.plan(scene)
     rig = lifting.rig_of(crane)
     vals = lifting.values(scene, crane)
@@ -409,7 +422,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
     rig_words = rigging_words(load)
     chart_words = chart_line(rows, steps or [], ro, u)
-    lines = [("Crane", crane.name), ("Chart", chart_words),
+    lines = [("Crane", f"{crane.name} – {lifting.boom_words(crane)}"), ("Chart", chart_words),
              ("Load", f"{load.name}, {core.tonnes(m):.2f} t" + (f" x {float(load.contingency):g} contingency"
                                                               if load is not None and float(load.contingency) != 1.0
                                                               else "") if load else "none"),
@@ -417,14 +430,13 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              ("Steps drawn", words),
              ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
-             ("Clearance needed", LD.length_text(float(L.clearance_m), u)),
+             ("Clearance needed", LZ.needed_line(scene, u)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
              ("Allowable ground pressure", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
              ("Mat", (f"{LD.length_text(L.mat_size[0], u)} x {LD.length_text(L.mat_size[1], u)}"
                       if min(L.mat_size) > 0 else "none (the pad)"))]
-    names = _obstacle_names(scene, crane, load)
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this plan is a planning aid.",
-             f"Clearance needed: {Z.required_words(L.clearance_m, names)}. A clearance is measured from points 5 cm apart on the "
+             f"Clearance needed: {LZ.needed_words(scene, crane, load)}. A clearance is measured from points 5 cm apart on the "
              "moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
@@ -440,7 +452,14 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
                    crane=crane.name, load=(f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
-                   lines=lines, rows=rows, notes=notes, sample=sample, units=u)
+                   lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene))
+
+
+def signoff(scene) -> list:
+    """[(role, name, date)] of the plan's three sign-off boxes (task 0533, user tests L5)."""
+    L = lifting.plan(scene)
+    return [(role, str(getattr(L, f"{k}_by", "") or "").strip(), str(getattr(L, f"{k}_on", "") or "").strip())
+            for role, k in zip(LS.SIGN_ROLES, ("prepared", "checked", "approval"))]
 
 
 def write_pdf(scene, path: str | None = None, paper: str | None = None, with_picture: bool = True) -> dict:

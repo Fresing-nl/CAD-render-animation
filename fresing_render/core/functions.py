@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets",
+    "settings.assets", "settings.colours",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -320,12 +320,16 @@ fn(id="scene.render_view", short="Render this view", title="Render this view: wh
    changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
-   since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.319")
+   since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.368")   # 0519: Done closes
 fn(id="usage.favourites", title="Favourites bar: your most used buttons on top", family="panel",
    panel="FRESING_PT_favourites", button="fresing.usage_go", guide="favourites", tour=("usage",),
    pccheck=("app.usage",), since="0.2.158", changed="0.2.204")      # task 0278: folds, kept over a restart
 fn(id="usage.declutter", title="Offer to hide what you never use", family="panel", panel="FRESING_PT_favourites",
-   button="fresing.usage_declutter", guide="declutter", tour=("usage",), pccheck=("app.usage",), since="0.2.158", changed="0.2.197")
+   button="fresing.usage_declutter", guide="declutter", tour=("usage",), pccheck=("app.usage",), since="0.2.158",
+   changed="0.2.368")                                  # task 0519: after 3 starts, not 10
+fn(id="usage.tidy", short="Hide unused…", title="Hide what I don't use…: the panels you did not use lately, hidden at any time",
+   family="panel", panel="FRESING_PT_workspace", button="fresing.usage_tidy", guide="tidy-up", tour=("usage",),
+   pccheck=("app.first_start_view",), since="0.2.368")             # task 0519 (user tests P3)
 
 # task 0260: two panels – the left panel, the Learning hub's switch
 fn(id="panel.left", headline=True, title="The left panel: Live preview, Build & play, Workspace, Learning hub, Favourites, "
@@ -444,7 +448,7 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker",), lesson="ws_essentials:2", since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241")
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -605,7 +609,7 @@ fn(id="offshore.thrusters", short="Thrusters", title="The vessel's thrusters", f
 fn(id="cnc.machine", short="CNC set-up", title="CNC machine set-up", family="cnc", panel="FRESING_PT_cnc", button="fresing.cnc_find_axes",
    guide="cnc", lesson="ws_cnc:2", since="0.2.30")
 fn(id="cnc.gcode", short="Run G-code", title="Run a G-code program", family="cnc", panel="FRESING_PT_animation",
-   button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.313")
+   button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.363")
 fn(id="cnc.acceleration", title="Speed up and slow down (acceleration)", family="cnc", panel="FRESING_PT_cnc",
    fold="fr_cnc_machine", prop="use_accel", guide="cnc", tour=("accel",), pccheck=("gcode.acceleration",),
    since="0.2.83")
@@ -809,6 +813,25 @@ fn(id="lifting.make", short="Make a crane", title="Make a crane from numbers (ty
 fn(id="lifting.chart_entry", short="Crane chart", title="Enter the chart of your real crane (CSV) – the SAMPLE mark comes off",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_chart_csv", guide="lifting-make-chart",
    since="0.2.159", workspaces=_LIFT)
+# task 0533 (user tests L1–L5, T3)
+fn(id="lifting.chart_template", short="Empty chart", title="Save an empty chart (CSV for Excel) to fill in your crane's "
+   "capacities", family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_chart_template",
+   guide="lifting-chart-template", pccheck=("lifting.user_tests",), since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.boom_length", short="Boom length", title="Boom length per plan: shortest that reaches, or a chart length "
+   "kept", family="lifting", panel="FRESING_PT_lifting_hook", prop="boom_pick", guide="lifting-boom-length",
+   tour=("lifting_hook",), pccheck=("lifting.user_tests",), since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.crane_form", short="Crane form", title="Make a crane: pad size, tail swing radius, masses without the "
+   "counterweight, the outrigger words drawn", family="lifting", panel="FRESING_PT_lifting_equipment",
+   button="fresing.lifting_make", guide="lifting-make-form", tour=("lifting_make",), pccheck=("lifting.user_tests",),
+   since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.clearance_kinds", short="Clearance kinds", title="Clearance by kind: power lines (OSHA table), machine "
+   "to machine, load to structure; Mark as", family="lifting", panel="FRESING_PT_lifting_zones",
+   button="fresing.lifting_clear_kind", guide="lifting-clearance-kinds", tour=("lifting_zones",),
+   pccheck=("lifting.user_tests",), since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.signoff", short="Sign-off", title="Sign-off on the plan sheet: Prepared by, Checked by, Approved by, "
+   "each with a date", family="lifting", panel="FRESING_PT_lifting_plan", button="fresing.lifting_signoff_today",
+   guide="lifting-signoff", tour=("lifting_plan",), pccheck=("lifting.user_tests",), since="0.2.369",
+   workspaces=_LIFT)
 
 fn(id="house.import", short="House import", title="House from House Planner", family="house", panel="FRESING_PT_house",
    button="fresing.house_import", guide="house", tour=("house",), pccheck=("house.bake",), lesson="ws_houses:2", since="0.2.92", changed="0.2.318")
@@ -933,7 +956,7 @@ fn(id="animation.clash_model", title="Clash check: overlaps in the model itself"
    since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
-   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.336",
+   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.363",
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 
 # ----- 7 Render queue -----
@@ -960,11 +983,11 @@ fn(id="help.updates", title="Updates", family="help", panel="TOPBAR_MT_help", bu
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
-   guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.361")
+   guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.370")
 fn(id="help.tour_test", short="Test the app",
    title="Test the app – OK / Problem…: the Learning hub with OK, Problem and notes; Go shows the look and makes the file, "
          "Find stop no.", family="help", panel="TOPBAR_MT_help", button="fresing.tour_test", guide="tour-test",
-   pccheck=("tour.go_shows",), since="0.2.361")
+   pccheck=("tour.go_shows",), since="0.2.370")
 fn(id="help.demo", title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_help",
    button="fresing.demo_project", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
    changed="0.2.329")
@@ -979,8 +1002,20 @@ fn(id="help.welcome", short="Welcome", title="Welcome for a new user: take the L
 fn(id="help.first_setup", headline=True, short="Set up again",
    title="First-start set-up: your work, your PC, your company's set-up file and folders, the Learning hub "
          "(Fresing > Set up again…)", family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup",
-   guide="first-start", tour=("start_here",), pccheck=("app.first_setup", "app.window_place"), since="0.2.235", changed="0.2.319",
+   guide="first-start", tour=("start_here",), pccheck=("app.first_setup", "app.window_place"), since="0.2.235", changed="0.2.368",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
+# task 0519 (user tests P1, P2, P4, P10, P11)
+fn(id="help.joined_workspace", short="Joined workspace", title="Two or more kinds of work ticked at the first start: one workspace with just those "
+   "joined (\"Sales + Animator\"), saved as your own; the House Planner scene on the last page", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.first_setup", guide="joined-workspace",
+   pccheck=("app.first_start_view",), since="0.2.368", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="help.text_size", short="Text size", title="Text size on a big screen: 100, 125 or 150 %, asked once",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup", guide="text-size",
+   pccheck=("app.first_start_view",), since="0.2.368", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="help.view_whole", short="Whole model", title="Show the whole model: the view frames the model, not the "
+   "surroundings; the mouse wheel zooms where the mouse points", family="help", panel="VIEW3D_HT_header",
+   button="fresing.view_whole", guide="whole-model", tour=("whole_model",), pccheck=("app.first_start_view",),
+   since="0.2.368")
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -1030,6 +1065,11 @@ fn(id="help.windows", headline=True, short="Function windows", title="Function w
    "onto another screen and opens again where it was", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.learn_lessons", guide="function-windows", tour=("lessons",), pccheck=("app.windows",),
    since="0.2.217")
+fn(id="settings.colours", short="Colours", title="Colours: the app colour – Fresing Green, Blue, Violet, Blender blue "
+   "or your own – for the picked rows, ticks, blue buttons and Make's icons, and the highlight colour of what the app "
+   "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="colours",
+   tour=("colours",), pccheck=("settings.colours",), since="0.2.367")           # task 0477a
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

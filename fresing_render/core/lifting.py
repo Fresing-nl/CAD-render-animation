@@ -113,6 +113,16 @@ NOT_CHECKED_BY_APP = "not checked by Fresing Render – competent person"
 # Words the app never uses about a plan (section 8). The planning-aid line above is the one place "approved" appears:
 # it says a competent person approves the plan, never the app.
 FORBIDDEN_WORDS = ("safe", "approved", "certified", "compliant", "OK to lift", "passed")
+# Task 0533 (user tests L5, owner's pick): the plan sheet has a box for a PERSON's sign-off, "Approved by" – the role's
+# label, never the app's own claim. Word checks look at a text with these labels taken out (``without_signoff``).
+SIGNOFF_LABELS = ("Approved by",)
+
+
+def without_signoff(text: str) -> str:
+    """``text`` without the sign-off boxes' role labels (what the FORBIDDEN_WORDS checks look at)."""
+    for w in SIGNOFF_LABELS:
+        text = text.replace(w, "")
+    return text
 # What the app does not check: shown grey with NOT_CHECKED_BY_APP (study 0180 section 3).
 NOT_DONE = (
     "Soil bearing capacity and slopes",

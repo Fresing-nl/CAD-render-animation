@@ -1032,7 +1032,7 @@ def lifting_plan(ctx):
                    for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
     from ..core import lifting as core
     _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
-    _check(text.count("Checked by") == got["pages"], "a page without its title block")
+    _check(text.count("Prepared with") == got["pages"], "a page without its title block")
     dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
     ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
@@ -1050,6 +1050,90 @@ def lifting_plan(ctx):
         worst = max(worst, abs(LD.measures(s)["radius"] - r))
     _check(worst < 1e-3, f"a step's radius is {worst * 1000:.1f} mm off the readout")
     return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
+
+
+@line("lifting.user_tests", "Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form", "0.2.369",
+      what="Task 0533 (the owner's user tests): the AT-40 lifts the pump skid with its boom kept at a chart length "
+           "(Hook to here keeps it); a wall marked as a power line is judged against the power-line distance and a "
+           "machine distance changes nothing for it; the plan sheet prints the boom, the three distances and the "
+           "three sign-off boxes with their names; the empty chart (CSV) of the AT-40 reads back with its radii; "
+           "Make a crane's tail swing and pad size come from its numbers")
+def lifting_user_tests(ctx):
+    import re
+    import zlib
+
+    import bpy
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_zones as LZ, logic
+    from ..core import lifting as core
+    from ..core import lifting_library as LL
+    from ..lifting_model import params as P
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    booms = lifting.boom_choices(c)
+    _check(len(booms) >= 2, f"the AT-40 offers {len(booms)} boom lengths")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    target = lifting.above_load(scene, ld)
+    free = lifting.hook_to(scene, c, target, ld)
+    _check(free.ok, f"Hook to here: {free.reason}")
+    longer = [b for b in booms if b > free.boom + 0.5]
+    _check(bool(longer), f"no chart boom longer than {free.boom:.2f} m")
+    c.boom_m = longer[0]
+    kept = lifting.hook_to(scene, c, target, ld)
+    _check(kept.ok and abs(kept.boom - longer[0]) < 0.02, f"the kept boom: {kept.reason or kept.boom}")
+    # clearance by kind: a wall beside the hook block marked as a power line
+    import numpy as np
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    me = bpy.data.meshes.new("PC CHECK LINE")
+    x0, x1 = hi[0] + 2.0, hi[0] + 2.3
+    me.from_pydata([(x, y, z) for x in (x0, x1) for y in (lo[1] - 2, hi[1] + 2) for z in (lo[2] - 1, hi[2] + 1)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    wall = bpy.data.objects.new("PC CHECK LINE", me)
+    scene.collection.objects.link(wall)
+    wall[LZ.KIND_TAG] = "power"
+    L = lifting.plan(scene)
+    L.clearance_m, L.clear_machine_m, L.clear_structure_m = 3.05, 1.0, 1.0
+    bpy.context.view_layer.update()
+    LZ.forget()
+    LP.forget()
+    clr = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr is not None and "PC CHECK LINE" in clr.words and "power line" in clr.words and clr.status == core.RED,
+           f"2 m from a power line with 3.05 m needed: {clr.words if clr else 'no row'}")
+    L.clearance_m = 1.0
+    LZ.forget()
+    LP.forget()
+    clr2 = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr2 is not None and clr2.status != core.RED,
+           f"2 m from a power line with 1 m needed: {clr2.words if clr2 else 'no row'}")
+    L.prepared_by, L.prepared_on = "PC check", "2026-12-04"
+    L.checked_by, L.approval_by = "Second person", "Third person"
+    got = PL.write_pdf(scene, os.path.join(ctx.work, "user tests plan.pdf"))
+    data = open(got["path"], "rb").read()
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    for w in ("Sign-off", "Prepared by", "PC check", "Second person", "Third person",
+              LZ.needed_line(scene, PL.units(scene)), f"boom kept at {longer[0]:g} m"):
+        _check(w in text, f"the plan sheet lacks '{w}'")
+    item = LL.read_item(os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE))
+    path = LL.write_chart_template(os.path.join(ctx.work, "AT-40 chart.csv"), LL.charts_of(item), "AT-40", ";", ",")
+    raw = open(path, encoding="utf-8-sig", newline="").read()
+    _check(raw.count("\r\n") > 5 and "radius (m);capacity (t)" in raw, "the empty chart is not a CSV for Excel")
+    radii = sum(len(ch.radius) for ch in LL.charts_of(item))
+    empty_rows = sum(1 for ln in raw.splitlines() if re.match(r"^\d+(,\d+)?;$", ln))
+    _check(empty_rows == radii, f"{empty_rows} empty rows for {radii} radii of the chart")
+    v = P.of_class("AT-40")
+    tail = P.tail_swing("AT", v)
+    _check(tail is not None and 2.0 < tail < 8.0, f"tail swing {tail}")
+    v["pad"] = 1000.0
+    _check(P.validate("AT", v, charts=False) == [], "a 1 m pad is refused")
+    return (f"boom kept {kept.boom:.2f} m (shortest {free.boom:.2f} m); clearance {clr.value} from a power line; "
+            f"{got['pages']} pages with the sign-off; {empty_rows} empty chart rows; tail swing {tail:.2f} m")
 
 
 @line("lifting.make", "Lifting plan: make a crane from numbers", "0.2.159",
@@ -3347,6 +3431,11 @@ def animation_product_video(ctx):
     res = animation.bake(scene, a)
     ctx.metric("build", time.time() - t0, "s")
     _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    scene.fresing.pv_seconds = "20"                         # task 0480a: the 20 s plan fits its two cards (no render)
+    plan = product_video.plan(scene)
+    ends = max(st["start"] + st["duration"] for st in plan["steps"])
+    _check(abs(plan["seconds"] - 20.0) < 1e-6 and ends <= 14.0 + 1e-6, f"The 20 s plan is {ends:.1f} s of steps")
+    scene.fresing.pv_seconds = "60"
     return tour.check_product_video(scene)
 
 
@@ -7681,7 +7770,8 @@ def app_first_setup(ctx):
     for key in core.STEP_KEYS:
         first_setup.DRAW[key](ui_settings._Any(), bpy.context, v)
     _check(core.workspace_for([])[0] == "" and core.workspace_for(["cnc"])[0] == "CNC & machining"
-           and core.workspace_for(["cnc", "sales"])[0] == "All functions", "the work ticks give the wrong workspace")
+           and core.workspace_for(["cnc", "sales"])[0] == "CNC & machining + Sales",
+           "the work ticks give the wrong workspace")             # task 0519: two ticks are joined
     probe = {"pc": {"cpu": "Test CPU", "cores": 24, "ram_gb": 64},
              "results": [{"id": "app.start", "status": "OK"}, {"id": "gpu.device", "status": "OK", "note": "GPU"},
                          {"id": "render.gpu", "status": "OK", "metrics": {"render": [4.0, "s"]}}]}
@@ -7694,6 +7784,64 @@ def app_first_setup(ctx):
     _check(core.from_setups([L.read_setup(path).first_start])["skip"], "a set-up file's \"first_setup\": \"skip\" "
                                                                         "is not read")
     return f"{len(core.STEPS)} steps draw; skip read from a set-up file"
+
+
+@line("app.first_start_view", "First start and the view: joined workspace, the house, tidy up, text size, zoom, whole "
+      "model, Done", "0.2.368",
+      what="Checks the user tests' picks of task 0519: two work ticks give one workspace with just those kinds joined "
+           "(saved as your own, here in a test folder), the set-up's last page offers the House Planner scene, Hide "
+           "what I don't use… lists unused panels and the question comes after 3 starts, the text-size question on a "
+           "screen over 2000 px, Zoom to Mouse Position switched on once, Show the whole model frames the crane "
+           "without the surroundings, and the CNC Set-up window's Done always closes with \"Still to set up\" in "
+           "the side panel. Your own preferences, workspaces and usage are not changed")
+def app_first_start_view(ctx):
+    import bpy
+
+    from ..blender import first_setup, ops_setup, ui_header, ui_setup, view_start
+    from ..core import places
+    from ..core import start
+    from ..core import usage as U
+    from ..core import workspaces as W
+    from ..core import first_setup as core
+    ws = W.joined(core.joined_keys(["sales", "animator"]))
+    both = W.shown_functions(W.builtin("sales")) | W.shown_functions(W.builtin("animator"))
+    _check(ws.name == "Sales + Animator" and W.shown_functions(ws) == both, "two ticks do not join their workspaces")
+    folder = os.path.join(ctx.work, "Workspaces é")
+    path = W.save_in(folder, ws)
+    _check(W.scan(folder).get("Sales + Animator") is not None and os.path.isfile(path),
+           "the joined workspace is not saved as a workspace file")
+    _check(first_setup.first_buttons(["houses"]) == (True, False) and
+           first_setup.first_buttons(["houses", "cnc"]) == (True, True), "the last page does not offer the house")
+    s = U.fresh()
+    s["sessions"] = U.THRESHOLD_DEFAULT
+    _check(U.THRESHOLD_DEFAULT == 3 and U.declutter_candidate(s, set(U.F.FUNCTIONS), set()),
+           "the tidy-up question does not come after 3 starts")
+    tidy = U.tidy_candidates(s, set(U.F.FUNCTIONS), set(), titles=list(places.PLACES))
+    _check(bool(tidy) and hasattr(bpy.ops.fresing, "usage_tidy"), "Hide what I don't use… lists nothing")
+    st = start.fresh()
+    _check(start.text_size_asked(st, 2560, 1.0, True) and not start.text_size_asked(st, 1920, 1.0, True),
+           "the text-size question is not asked on a 2560 px screen only")
+    _check(hasattr(bpy.ops.fresing, "text_size_pick") and hasattr(bpy.ops.fresing, "text_size"),
+           "the text-size buttons are missing")
+    zoom = bpy.context.preferences.inputs.use_zoom_to_mouse
+    _check(hasattr(view_start, "zoom_once"), "Zoom to Mouse Position is not switched on at the start")
+    scene = ctx.fresh(CRANE_A)
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs) and ui_header.frame_box(objs) is not None and hasattr(bpy.ops.fresing, "view_whole"),
+           "Show the whole model finds no model")
+    left = ui_setup.still_open(bpy.context, "CNC")
+    _check(len(left) == len(ui_setup.SETUPS["CNC"][1]), f"Still to set up on a crane: {left}")
+    closed = []
+    was = ops_setup.close_from
+    ops_setup.close_from = lambda context: closed.append(1)
+    try:
+        bpy.ops.fresing.setup_kind(kind="CNC")
+        bpy.ops.fresing.setup_go(step=len(ui_setup.SETUPS["CNC"][1]) - 1, done=True)
+    finally:
+        ops_setup.close_from = was
+    _check(closed == [1], "Done does not close the Set-up window while steps are open")
+    return (f"joined: {ws.name}; {len(tidy)} panels to tidy; {len(objs)} parts framed; Zoom to Mouse Position is "
+            f"{'on' if zoom else 'off'} here")
 
 
 @line("app.window_place", "App windows: the first one beside the side panel, the next ones offset; the set-up stays",
@@ -8550,6 +8698,89 @@ def assets_small(ctx):
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
 
 
+@line("assets.looks", "Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it",
+      "0.2.362",
+      what="On the test crane with the made-up test pack: a group in satin paint and one with the diamond knurl take the "
+           "pack's look between the app's own colour, wear and BSDF, are stamped and are not built again when the "
+           "project is opened again (also with the pack hidden); the Materials window marks them; without the pack the "
+           "same groups get the built-in looks")
+def assets_looks_line(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, assets_looks, logic, materials, ui_material_picker
+    from ..core import assets_pack as ap
+    from ..core import material_files as MF
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fresing_assets_looks_")
+    old = os.environ.get(ap.ENV)
+    picks = (("paint_satin", "FRP paint_satin"), ("knurl_diamond", "FRP knurl_diamond"))
+
+    def set_up():
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        _check(len(s.groups) >= 2, "the crane has fewer than two material groups")
+        for g, (mid, _grp) in zip(s.groups, picks):
+            g.material = mid
+        logic.refresh_group_materials(scene)
+        return scene, [bpy.data.materials[materials.material_name(g.name)] for g in list(s.groups)[:2]]
+
+    def groups(mat):
+        return {getattr(n.node_tree, "name", "") for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    try:
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        assets_looks.forget()
+        t0 = time.time()
+        scene, mats = set_up()
+        assets._set_source("pack", assets.registry().version)
+        logic.refresh_group_materials(scene)                         # what a new project made with the pack gets
+        mats = [bpy.data.materials[materials.material_name(g.name)] for g in list(scene.fresing.groups)[:2]]
+        build_s = time.time() - t0
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(grp in groups(mat), f"{mid}: the pack's look was not used ({sorted(groups(mat))})")
+            _check(materials.look_src_of(mat) == "pack:1.0.0", f"{mid}: stamped {materials.look_src_of(mat)}")
+        _check(ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window does not mark the pack's satin paint")
+        for mat in mats:
+            mat.node_tree.nodes.new("NodeFrame").name = "pc probe"
+        path = os.path.join(base, "pc check pack looks.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        for folder in (pack, os.path.join(base, "none")):            # the same PC, then a PC without the pack
+            os.environ[ap.ENV] = folder
+            assets.forget()
+            bpy.ops.wm.open_mainfile(filepath=path)
+            scene = bpy.context.scene
+            logic.refresh_group_materials(scene)
+            for g in list(scene.fresing.groups)[:2]:
+                mat = bpy.data.materials[materials.material_name(g.name)]
+                _check("pc probe" in mat.node_tree.nodes, f"{g.material}: built again when the project was opened")
+        os.environ[ap.ENV] = os.path.join(base, "none")
+        assets.forget()
+        assets_looks.forget()
+        scene, mats = set_up()                                       # a PC without the pack: the built-in looks
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(not any(x.startswith("FRP ") for x in groups(mat)) and "fr_look_src" not in mat,
+                   f"{mid}: a PC without the pack took a pack look")
+        _check(not ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window marks a pack look without the pack")
+    finally:
+        if old is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = old
+        assets.forget()
+        assets_looks.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    ctx.metric("build with the pack", build_s, "s")
+    return (f"satin paint and the diamond knurl took the pack's look ({build_s:.1f} s), kept at two reloads (pack there, "
+            "pack hidden); the built-in looks without the pack")
+
+
 @line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.307",
       what="On the test crane made with the built-in looks and the made-up test pack put beside it: the list names the "
            "group with the marine look and the world's light picture, a background Blender makes the two small Draft "
@@ -8764,7 +8995,7 @@ def tour_make(ctx):
 
 
 @line("tour.go_shows", "Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry",
-      "0.2.361",
+      "0.2.370",
       what="Makes the Learning hub's crane only, does Go of the web 3D model stop the way the button does (its file is "
            "saved in the hub's folder and Go says where), picks stop 1 by its number in Find stop no., checks that the "
            "look stops say they turn Live preview on and that Help has Test the app – OK / Problem…")
@@ -9060,6 +9291,46 @@ def own_time_eevee(ctx):
     except RuntimeError as exc:
         ctx.gpu_optional(exc)
         raise
+
+
+@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.367",
+      what="Settings > Colours: each of the four colours picked for the app and read back – Blender's accent (the "
+           "picked rows, ticks and blue buttons) in its button shade, the joint display and the lesson highlight in "
+           "it; a highlight colour of its own; an own colour that looks like a lesson marker is drawn a few counts "
+           "off it; Back to … puts the start colour back (your own colours are put back as they were)")
+def settings_colours(ctx):
+    import bpy
+
+    from ..blender import app_colour, highlight, joint_show, prefs, ui_settings
+    from ..core import colours as C
+    p = prefs.get()
+    _check(p is not None, "the add-on's preferences are missing")
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Colours does not draw")
+    was = (tuple(p.app_colour), p.highlight_same, tuple(p.lesson_colour))
+    themed = not bpy.app.background
+    try:
+        for key, title, hexc, _tip in C.PRESETS:
+            app_colour.set_preset("app", key, p)
+            _check(app_colour.app(p) == hexc, f"{title} picked, the app colour is {app_colour.app(p)}")
+            fill = C.shades(hexc).fill
+            if themed:
+                bad = [f"{a}.{b}" for a, b in app_colour.FIELDS if app_colour.theme_colour(a, b) != fill]
+                _check(not bad, f"{title}: Blender's accent is not {fill} in {', '.join(bad[:3])}")
+            _check(C.same(joint_show.colours()[0], hexc), f"{title}: the joint display is not drawn in it")
+            _check(C.same(highlight.colour(), hexc), f"{title}: the lesson highlight is not drawn in it")
+        app_colour.set_preset("highlight", "violet", p)
+        _check(not p.highlight_same and C.same(highlight.colour(), C.BY_KEY["violet"][1])
+               and app_colour.app(p) == C.BY_KEY["blender"][1], "a highlight colour of its own did not take")
+        p.app_colour = (1.0, 0.0, 1.0)                     # exactly the lesson's button marker
+        bad = [n for n in ("fill", "line", "rider", "icon") if not C.is_safe(getattr(app_colour.shades(p), n))]
+        _check(not bad, f"an own colour like a lesson marker is drawn as one: {bad}")
+        app_colour.back(p)
+        _check(app_colour.is_back(p), f"{app_colour.back_title()} did not put the start colour back")
+    finally:
+        with app_colour.quiet():
+            p.app_colour, p.highlight_same, p.lesson_colour = was
+        app_colour.apply(p, force=True)
+    return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
 
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)

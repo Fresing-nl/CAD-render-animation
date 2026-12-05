@@ -97,6 +97,7 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
         col = layout.column(align=True)
         col.operator("fresing.workspace_all", icon="HIDE_OFF")
         col.operator("fresing.workspace_show_used", icon="CHECKMARK")
+        col.operator("fresing.usage_tidy", icon="HIDE_ON")      # task 0519 (P3): tidy up at any time
         n = len({F.FUNCTIONS[h].panel for h in workspaces.PERSONAL["hide"] if h in F.FUNCTIONS})
         if n:                                    # task 0181: panels the user hid himself (declutter question)
             col.operator("fresing.usage_reset", icon="LOOP_BACK",

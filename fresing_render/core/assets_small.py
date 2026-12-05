@@ -55,6 +55,9 @@ def sockets_of(full_id: str) -> dict | None:
     if (kind == "effect" and code != "toolmarks") or (kind == "material" and code in MARINE.values()):
         s = ap.SOCKETS["material"]
         return dict(inputs=s["inputs"], outputs=s["outputs"])
+    if kind in ("material", "finish"):          # task 0360: every library material and finish (0344 2.3's contract)
+        s = ap.SOCKETS[kind]
+        return dict(inputs=s["inputs"], outputs=s["outputs"])
     return None
 
 

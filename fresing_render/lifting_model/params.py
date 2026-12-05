@@ -123,6 +123,8 @@ AT_FIELDS = (
     _F("spread_narrow", "Spread narrow", "m", "Outriggers", 2.4, 14),
     _F("span_x", "Front to rear pads", "m", "Outriggers", 3, 14,
        tip="The front pads stand right behind the front axles, the rear pads this far behind them"),
+    _F("pad", "Pad size", "m", "Outriggers", 0.3, 2.0, digits=0,
+       tip="An outrigger pad's side (a round pad: its diameter) – the ground pressure under it is worked out on it"),
     _F("cw_1", "Counterweight step 1", "t", "Counterweight", 0, 300, digits=3),
     _F("cw_2", "Counterweight step 2", "t", "Counterweight", 0, 300, digits=3),
     _F("cw_3", "Counterweight step 3", "t", "Counterweight", 0, 300, digits=3, tip="The model carries the largest"),
@@ -188,6 +190,8 @@ KB_FIELDS = (
     _F("width", "Truck width", "m", "Truck", 2.2, 2.6),
     _F("spread_full", "Spread full", "m", "Stabilisers", 2.5, 14, tip="Pad centre to pad centre, across"),
     _F("spread_narrow", "Spread narrow", "m", "Stabilisers", 2.2, 14),
+    _F("pad", "Pad size", "m", "Stabilisers", 0.2, 1.5, digits=0,
+       tip="A stabiliser pad's side (a round pad: its diameter) – the ground pressure under it is worked out on it"),
     _F("line_pull", "Winch line pull", "t", "Hoist & hook", 0.2, 20, digits=3),
     _F("block_h", "Hook block height", "m", "Hoist & hook", 0.2, 2),
     _F("hook_mass", "Hook block mass", "t", "Masses", 0.01, 2, digits=3),
@@ -222,6 +226,7 @@ def of_class(name_or_cls) -> dict:
     if c.kind == "AT":
         v["spread_full"], v["spread_middle"], v["spread_narrow"] = c.spread
         v["cw_1"], v["cw_2"], v["cw_3"] = c.counterweights
+        v["pad"] = C.mobile_pad(c)
     elif c.kind == "CC":
         v["cw_1"], v["cw_2"] = c.counterweights
         v["boom_lengths"] = tuple(float(x) for x in c.boom_lengths)
@@ -230,6 +235,7 @@ def of_class(name_or_cls) -> dict:
         v["spread_full"], v["spread_narrow"] = c.spread
         v["main_min"], v["main_max"] = c.main_range
         v["knuckle_min"], v["knuckle_max"] = c.knuckle_range
+        v["pad"] = C.knuckle_pad(c)
     for f in FIELDS[c.kind]:
         if f.integer:
             v[f.key] = int(v[f.key])
@@ -250,7 +256,9 @@ def to_class(kind: str, values: dict, name: str = "Crane"):
                     counterweights=(v["cw_1"], v["cw_2"], v["cw_3"]))
         args.pop("name", None)
         args.pop("kind", None)
-        return C.Mobile(name=name, **args)
+        c = C.Mobile(name=name, **args)
+        return dataclasses.replace(c, pad=None) if c.pad and c.pad == C.mobile_pad(
+            dataclasses.replace(c, pad=None)) else c
     if kind == "CC":
         keys = {f.name for f in dataclasses.fields(C.Crawler)}
         args = {k: v[k] for k in keys if k in v}
@@ -270,7 +278,9 @@ def to_class(kind: str, values: dict, name: str = "Crane"):
                 knuckle_range=(v["knuckle_min"], v["knuckle_max"]))
     args.pop("name", None)
     args.pop("kind", None)
-    return C.Knuckle(name=name, **args)
+    c = C.Knuckle(name=name, **args)
+    return dataclasses.replace(c, pad=None) if c.pad and c.pad == C.knuckle_pad(
+        dataclasses.replace(c, pad=None)) else c
 
 
 def _num(x):
@@ -285,11 +295,57 @@ def class_of_data(data: dict):
     mf = data.get("made_from") if isinstance(data, dict) else None
     if isinstance(mf, dict) and mf.get("kind") in FIELDS and isinstance(mf.get("values"), dict):
         v = {k: (tuple(x) if isinstance(x, list) else x) for k, x in mf["values"].items()}
+        v = with_defaults(mf["kind"], v)
         if not validate(mf["kind"], v, charts=False):
             return to_class(mf["kind"], v, str(data.get("name", "Crane")))
         return None
     cls = data.get("class") if isinstance(data, dict) else None
     return C.CLASSES.get(cls) if isinstance(cls, str) else None
+
+
+def with_defaults(kind: str, values: dict) -> dict:
+    """``values`` with the numbers later versions added filled in as the maker took them then (task 0533: a crane
+    made before Pad size gets the class rule's pad)."""
+    v = dict(values)
+    if kind == "AT" and "pad" not in v:
+        v["pad"] = 600.0 if float(v.get("rated", 0)) <= 100 else 800.0
+    elif kind == "KB" and "pad" not in v:
+        v["pad"] = 400.0
+    return v
+
+
+def tail_swing(kind: str, values: dict) -> float | None:
+    """The tail swing radius the numbers give, m: the counterweight's rear corner from the slew axis, as the maker
+    draws it (``mobile.py`` / ``crawler.py``). None for a knuckle-boom crane (no counterweight; its column turns in
+    place). Task 0533 (user tests L3): shown in Make a crane's Counterweight fold."""
+    v = values
+    try:
+        if kind == "AT":
+            cw_x = float(v["cw_x"])
+            l_cw = 0.45 * cw_x + 600.0
+            return math.hypot(cw_x + l_cw / 2.0, (float(v["width"]) - 300.0) / 2.0) / 1000.0
+        if kind == "CC":
+            cw_x = float(v["cw_x"])
+            cw_l = min(0.5 * cw_x, 0.35 * cw_x + 900.0)
+            g = float(v["gauge"])
+            return math.hypot(cw_x + cw_l / 2.0, min(0.85 * g, g - 400.0) / 2.0) / 1000.0
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
+def mass_words(kind: str, values: dict) -> str:
+    """The Masses fold's line on the counterweight (task 0533, user tests L3): the masses are without it."""
+    try:
+        own = sum(float(values[k]) for k in MASS_KEYS[kind] if k != "hook_mass")
+        cws = [float(values[k]) for k in ("cw_1", "cw_2", "cw_3") if k in values]
+    except (KeyError, TypeError, ValueError):
+        return "These masses are without the counterweight."
+    if not cws:
+        return f"No counterweight: the crane is {own:g} t without its hook block."
+    top = max(cws)
+    return (f"These masses are without the counterweight: the crane is {own:.1f} t without it, {own + top:.1f} t "
+            f"with its largest counterweight ({top:g} t, the Counterweight fold); the hook block comes on top.")
 
 
 def class_word(kind: str, values: dict) -> str:

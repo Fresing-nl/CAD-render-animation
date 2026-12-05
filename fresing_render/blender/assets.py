@@ -807,6 +807,9 @@ def _restamp(reg: areg.Registry) -> list:
                     idb[STAMP] = {**st, "version": reg.version}
         done.append(aid)
     _INDEX.clear()
+    if done:        # task 0360 (additive, its review): a material's fr_look_src follows its groups' new version
+        from . import assets_looks
+        assets_looks.restamp_materials()
     return done
 
 

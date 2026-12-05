@@ -386,6 +386,44 @@ def is_done(context, kind: str, k: int) -> bool:
         return False
 
 
+def still_open(context, kind: str) -> list:
+    """Task 0519 (C6): [(step index, title)] of the steps of ``kind`` that have a check and are not done."""
+    steps = SETUPS.get(kind, ("", []))[1]
+    checks = CHECKS.get(kind, [])
+    return [(i, steps[i][0]) for i in range(len(steps))
+            if i < len(checks) and checks[i] is not None and not is_done(context, kind, i)]
+
+
+SHORT = {"Axes X, Y, Z": "Axes", "Tool and workpiece": "Tool", "G-code program": "Program"}   # the buttons' words
+STILL_MAX = 3                  # buttons in the row; more: the last one says "+N more" and opens at the next of them
+
+
+def draw_still(layout, context, kind: str, started: bool = True) -> None:
+    """Task 0519 (C6): "Still to set up:" and under it a button per step not done yet, each opening the Set-up window
+    at that step – or "every step is done". Always the same two rows, so the panel stays still; nothing before the
+    set-up is started (``started`` False)."""
+    if not started:
+        return
+    left = still_open(context, kind)
+    col = layout.column(align=True)
+    head = col.row()
+    if not left:
+        head.active = False
+        head.label(text="Set-up: every step is done", icon="CHECKMARK")
+        col.label(text="")
+        return
+    head.label(text="Still to set up:", icon="INFO")
+    row = col.row(align=True)
+    shown = left if len(left) <= STILL_MAX else left[:STILL_MAX - 1]
+    for i, title in shown:
+        op = row.operator("fresing.setup_window", text=SHORT.get(title, title))
+        op.kind, op.step = kind, i
+    if len(shown) < len(left):
+        i, _t = left[len(shown)]
+        op = row.operator("fresing.setup_window", text=f"+{len(left) - len(shown)} more")
+        op.kind, op.step = kind, i
+
+
 def draw_setup(layout, context) -> None:
     """The whole Set-up: the kind, the step numbers, the current step, Back / Next."""
     scene = context.scene

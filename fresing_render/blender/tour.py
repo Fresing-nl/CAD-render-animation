@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.361")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.370")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1069,7 +1069,7 @@ def _check_shapes(scene):
 
 # ----- the other test models -----
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.361")
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.370")
 def build_materials(b: Build):
     from . import logic
     sc, s = b.scene, b.s
@@ -1161,7 +1161,7 @@ def _check_materials(scene):
     return f"{len(mats)} materials, Wear {worn[0].wear:.1f} on '{worn[0].name}'"
 
 
-@tour_set("faces", "Painted faces", "test_faces_r.step", added="0.2.47", changed="0.2.361")
+@tour_set("faces", "Painted faces", "test_faces_r.step", added="0.2.47", changed="0.2.370")
 def build_faces(b: Build):
     import bpy
 
@@ -1189,7 +1189,7 @@ def _check_faces(scene):
     return "2 CAD faces, 1 by hand"
 
 
-@tour_set("decals", "Logos and stickers", "test_decals_r.step", added="0.2.47", changed="0.2.361")
+@tour_set("decals", "Logos and stickers", "test_decals_r.step", added="0.2.47", changed="0.2.370")
 def build_decals(b: Build):
     from . import decals, welds
     sc = b.scene
@@ -1220,7 +1220,7 @@ def _round_face(ob) -> int:
     return -1
 
 
-@tour_set("welds", "Welds", "test_weldment.step", added="0.2.231", changed="0.2.361")
+@tour_set("welds", "Welds", "test_weldment.step", added="0.2.231", changed="0.2.370")
 def build_welds(b: Build):
     import bpy
 
@@ -2298,7 +2298,7 @@ def _check_chains(scene):
 CABLE_ANIM = "Cable over sheaves"
 
 
-@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.361")
+@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.370")
 def build_cables(b: Build):
     from . import paths
     sc = b.scene
@@ -2511,7 +2511,7 @@ def drawn_motion(a, cable_joint: str) -> None:
 
 
 @tour_set("flex_drawn", "Hoses drawn by clicking", "test_flex_hoses_a.step",
-          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.361")
+          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.370")
 def build_flex_drawn(b: Build):
     from mathutils import Vector
 
@@ -3765,7 +3765,7 @@ def _gantry(b: Build, tools_too: bool = False):
     return tool
 
 
-@tour_set("gantry", "CNC gantry", "test_gantry.step", added="0.2.47", changed="0.2.361")
+@tour_set("gantry", "CNC gantry", "test_gantry.step", added="0.2.47", changed="0.2.368")
 def build_gantry(b: Build):
     from . import gcode, tools
     sc = b.scene
@@ -4579,7 +4579,7 @@ VESSEL_ANIM = "Vessel at sea"
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.361")
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.370")
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -4654,7 +4654,7 @@ WEATHER_ANIM = "Weather changes"
 # ----- props for scale in detail (task 0155) -----
 
 
-@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.361")
+@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.370")
 def build_props(b: Build):
     import bpy
     from mathutils import Vector
@@ -4751,7 +4751,7 @@ STORM_SHOT = "Storm coming"
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.361")
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.370")
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -4931,7 +4931,7 @@ def _check_storm(scene):
 HOUSE_MOMENT = "summer-evening"
 
 
-@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.361")
+@tour_set("house", "House from House Planner", "example-house.hpscene", added="0.2.92", changed="0.2.370")
 def build_house(b: Build):
     """The made-up example house (task 0413: three storeys, 5.9 MB; before it the brick box): imported and shown on the summer evening in the view
     from the recipe's camera. Not baked here (task 0413: baking the 5.9 MB house made the stop ~80 s longer; the bake
@@ -5033,7 +5033,7 @@ def _check_mesh(scene):
     return f"ring Ø{dia:.1f} mm, axis {off:.2f}° off vertical"
 
 
-@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.361")
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.370")
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
     copy, nothing read), moved aside and turned to Y up on its line – it lies on its side, as a Y-up file would."""
@@ -5247,7 +5247,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.309")
+          changed="0.2.369")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -5429,7 +5429,7 @@ def _lift_spreader(scene) -> None:
 
 
 @tour_set("crane_setup", "Set up a crane from a STEP", "lifting/KB-20/KB-20.step",
-          added="0.2.161", changed="0.2.361")
+          added="0.2.161", changed="0.2.370")
 def build_crane_setup(b: Build):
     """Task 0203: the built-in KB-20's bare STEP rigged through Set up a crane's own buttons, by names (the steps of
     a knuckle-boom crane), checked; the Set-up window would open on its Check step."""
@@ -5472,7 +5472,7 @@ def _check_crane_setup(scene):
     _check(not red, "Check: " + "; ".join(red[:2]))
     return f"{len(js)} joints with {len(roles)} roles, hook point set, Check: nothing wrong"
 @tour_set("lifting_make", "Lifting plan, crane from numbers", "test_loads.step", added="0.2.159",
-          changed="0.2.301")
+          changed="0.2.369")
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
     to the tour, placed on mats beside the yard's container and set up; its boom stands out, slewed over the yard (pose 'Working' + slew 90°) and
@@ -5714,7 +5714,7 @@ stop("material_picker", LOOK, "looks", "Material picker, project list",
      "opens the Materials window: a picture of every material, filters Source / Material / Colour / Look on the left, "
      "the picked one large on the right with Use for <group>, Add to this project and Save as my material….",
      where="3 Looks > a group > This project's materials, More materials…", check=_check_picker, since="0.2.241",
-     changed="0.2.361")
+     changed="0.2.370")
 stop("look_adjust", LOOK, "looks", "Adjust a look",
      "The blue anodised covers look duller and dusty, with a clear coat on top (Shine −0.5, Dirt 0.6, Clear coat "
      "0.8; render to see it). 3 Looks > Covers > More materials…: under 'Use for Covers' the box Adjust shows Shine, "
@@ -5736,7 +5736,7 @@ stop("welds", LOOK, "welds", "Welds",
      "symbol with its number 1–7: 'a5' and a triangle on both sides of the line for the fin, a circle at the bend for "
      "the three all-round welds, the process number (135, 141, 131) in the tail. They show in the view only. (The "
      "second weldment, of the next stop, is hidden here.)",
-     where="3 Looks > Welds (Weld symbols, Weld list…)", check=_check_welds, since="0.2.231", changed="0.2.361")
+     where="3 Looks > Welds (Weld symbols, Weld list…)", check=_check_welds, since="0.2.231", changed="0.2.370")
 stop("welds_cad", LOOK, "welds", "Welds from the CAD file",
      "A second invented weldment, exported as Inventor does (all its solid welds one part 'Welds'), seen close up. Its "
      "six beads came in with the import as welds: a fillet along the rib's foot, four short pieces on its other side "
@@ -5745,7 +5745,7 @@ stop("welds_cad", LOOK, "welds", "Welds from the CAD file",
      "and has the app's looks: painted blue like the plate, ripples showing through, a narrow tint strip beside it. "
      "In the list they have the import icon; open one: 'From the CAD file (by its name) · fillet a4 · legs 10 × 6 mm'. "
      "Their symbols carry the numbers 8 to 13 (the first weldment's welds are 1 to 7; it is hidden here).",
-     where="3 Looks > Welds (From the CAD file)", check=_check_welds_cad, since="0.2.251", changed="0.2.361")
+     where="3 Looks > Welds (From the CAD file)", check=_check_welds_cad, since="0.2.251", changed="0.2.370")
 stop("workspace_welding", LOOK, "welds", "The workspace Welding",
      "The same weldment, the Workspace row on the left panel now says 'Welding' (its small arrow open). The side "
      "panel shows only what welding needs: 1 Import, 2 Structure, 3 Looks with Welds open, 5 Scene & Render (light, "
@@ -5819,7 +5819,7 @@ stop("weather_step", LOOK, "weather", "Weather changes in a video",
      "turns orange, clouds come in, the rain starts and the crane gets wet. Go shows it about halfway: the light is "
      "already lower and the rain is just starting. Press Play (Space) to watch the whole change.",
      where="6 Animation > Weather & time step", since="0.2.88", animation=WEATHER_ANIM, at=0.6, play=False,
-     check=_check_weather, auto="clip", changed="0.2.361")
+     check=_check_weather, auto="clip", changed="0.2.370")
 stop("start_scene", LOOK, "weather", "Save into start scene",
      "Weather & time shows a box under its tick: \"Build puts back the start scene 'Clear day': Weather Grey sea "
      "→ Clear day …\" with the button Save into start scene. Clicking it would keep the grey weather at Build (leave it "
@@ -5833,7 +5833,7 @@ stop("wx_thunder", LOOK, "weather", "Thunderstorm in a video",
      "thunderstorm over four seconds – dark clouds, a downpour – and a lightning flash lights the whole quay while a "
      "bolt strikes in the distance. Go stands at the moment of the flash; press Play (Space) to watch the storm come.",
      where="5 Scene & Render > Weather & time > Change to … Add at playhead", since="0.2.228",
-     animation="Weather", at=STORM_AT, play=False, check=_check_storm, auto="clip", changed="0.2.361")
+     animation="Weather", at=STORM_AT, play=False, check=_check_storm, auto="clip", changed="0.2.370")
 stop("wx_sunrise", LOOK, "weather", "Sunrise",
      "The quay just after sunrise: a low golden sun from the east, long shadows across the quay, a few clouds lit "
      "from below, dew on the crane.", where="5 Scene & Render > Weather & time > Presets (Sunrise)",
@@ -5862,7 +5862,7 @@ stop("props", LOOK, "props", "Props for scale and people",
      "gas bottles, a red tool trolley and, at the far end, a container with ribbed walls. Faces, fingers and shoe soles show close "
      "up; nothing floats or sinks into the floor.",
      where="5 Scene & Render > Props for scale (click a person for its pose and clothes)", since="0.2.124",
-     check=_check_props, changed="0.2.361")
+     check=_check_props, changed="0.2.370")
 stop("looks", LOOK, HUB_SET, "Light looks",
      "The Dark studio look: a dark background with rim lights. The other looks are one click each in 5 Scene & Render > Light look.",
      where="5 Scene & Render > Light look", check=_check_looks, since="0.2.47")
@@ -5965,17 +5965,17 @@ stop("drawn_hose", MOTION, "flex_drawn", "A drawn hose through two clips",
      "Front: a hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the "
      "arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both "
      "fittings, and keeps its length.", where="4 Motion > Hoses and drag chains > Draw hose", animation=DRAWN_ANIM,
-     play=True, since="0.2.180", changed="0.2.361", check=check_drawn_hose, auto="clip", setup=_close_view("drawn_hose"))
+     play=True, since="0.2.180", changed="0.2.370", check=check_drawn_hose, auto="clip", setup=_close_view("drawn_hose"))
 stop("drawn_chain", MOTION, "flex_drawn", "A drawn drag chain",
      "Left: the gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out "
      "and back: the chain rolls over its bend, link by link, and its moving end stays on its bracket.",
      where="4 Motion > Hoses and drag chains > Draw drag chain", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.180", changed="0.2.361", check=check_drawn_chain, auto="clip", setup=_close_view("drawn_chain"))
+     since="0.2.180", changed="0.2.370", check=check_drawn_chain, auto="clip", setup=_close_view("drawn_chain"))
 stop("drawn_cable", MOTION, "flex_drawn", "A drawn cable route",
      "Right: the wire rope was drawn by clicking the drum, the two sheaves and the chute. It runs at 10 m/min: the "
      "drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame leans.",
      where="4 Motion > Cables and paths > Draw cable route", animation=DRAWN_ANIM, play=True, at=0.6,
-     since="0.2.180", check=check_drawn_cable, auto="clip", changed="0.2.361", setup=_close_view("drawn_cable"))
+     since="0.2.180", check=check_drawn_cable, auto="clip", changed="0.2.370", setup=_close_view("drawn_cable"))
 stop("drawn_replace", MOTION, "flex_drawn", "Replaced CAD parts are hidden",
      "The CAD hose, the gantry's 24 CAD chain links and the CAD rope do not show: the drawn ones replace them – also "
      "in renders, the clash check and the web 3D model. Remove a drawn one and its CAD part shows again.",
@@ -5987,13 +5987,13 @@ stop("flex_kinds", MOTION, "flex_drawn", "Hose and cable kinds and sizes",
      "machine cable and a black power cable. The hydraulic hose has a red ID band near each end. The drawn rope on "
      "the right is a galvanised 16 mm wire rope (duller than bright steel).",
      where="4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band", shot="Tour: drawn hose, chain and cable",
-     since="0.2.182", changed="0.2.361", check=check_flex_kinds, setup=_close_view("flex_kinds"))
+     since="0.2.182", changed="0.2.370", check=check_flex_kinds, setup=_close_view("flex_kinds"))
 stop("chain_types", MOTION, "flex_drawn", "Drag chain types",
      "The drawn chain on the gantry is a closed chain now: lids top and bottom, a closed tube. Its Type can be "
      "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, "
      "half-open and steel show a row of dark cables inside (Cables inside).",
      where="4 Motion > Hoses and drag chains > Type", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.182", changed="0.2.361", check=check_chain_types, auto="clip", setup=_close_view("chain_types"))
+     since="0.2.182", changed="0.2.370", check=check_chain_types, auto="clip", setup=_close_view("chain_types"))
 stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "Left, the winch: the wire comes off the drum wrap by wrap and the level wind goes along with it, so the wire "
      "runs straight to its sheave. Right, the carousel: its top layer gets smaller turn by turn (paid out "
@@ -6077,8 +6077,9 @@ stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "Above the skid: the AT-40 slewed, luffed and telescoped so its hook block hangs plumb 2 m above the skid's "
      "top, over the CoG. Hook & capacity shows the radius, the hook height, the boom, the chart row (next longer "
      "radius), the gross load (6 t + the rigging picked for it + the 0.45 t hook block), the crane use in % with "
-     "'Within entered limits' and the hoist line pull on its 4 falls.",
-     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.192", check=_check_lifting_hook,
+     "'Within entered limits' and the hoist line pull on its 4 falls. Boom length above the buttons says 'Shortest "
+     "that reaches'; its list offers the chart's boom lengths to keep for the plan.",
+     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.369", check=_check_lifting_hook,
      setup=_lift_rest)
 stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "The pump skid hangs on the AT-40's hook on a 4-leg grade 8 chain set (4 m legs, a 4.75 t bow shackle in each "
@@ -6107,32 +6108,38 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "The same lift seen from above. On the ground: a red dashed outline – the exclusion zone round the crane's tail "
      "swing, its outriggers and the skid's path, 1 m wider; two rings round the slew axis – red where the chart still "
      "carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan "
-     "> Clearance & zones shows the clearance now (3.05 m needed) and the table of Lift path & checks has its row "
-     "'Clearance'. Plan sheet… opens the plan view, the range diagram and the checks to print.",
-     where="8 Lifting plan > Clearance & zones", since="0.2.275", check=_check_lifting_zones, setup=_lift_zones)
+     "> Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m "
+     "each, the OSHA voltage table under them), the Mark as buttons and how many obstacles of each kind the lift has "
+     "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera "
+     "view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to "
+     "print.",
+     where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.369", check=_check_lifting_zones, setup=_lift_zones)
 stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
      "The same lift from above, now with the outlines of the crane (carrier, outriggers, superstructure, "
      "counterweight, boom, hook block) and of the skid on the ground, as the printed plan draws them. 8 Lifting plan > "
      "Plan and drawings: Plan sheet (PDF)… opens the lift plan – page 1 with every check and the steps, then a page "
      "per step (the pick, hoist clear, slew, luff / telescope, lower) with a plan and a side view to scale, the "
-     "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block to "
-     "sign; Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
-     where="8 Lifting plan > Plan and drawings", since="0.2.309", check=_check_lifting_plan, setup=_lift_plan)
+     "radius, the hook and tip height, the tail swing, the outrigger spread and the pads measured, a title block "
+     "naming who approved it; the fold Sign-off on the sheet takes Prepared by, Checked by and Approved by with their "
+     "dates (page 1 prints three boxes); Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
+     where="8 Lifting plan > Plan and drawings", since="0.2.309", changed="0.2.369", check=_check_lifting_plan, setup=_lift_plan)
 stop("crane_setup", MOTION, "crane_setup", "Set up a crane: KB-20 rigged",
      "The built-in KB-20's bare STEP made a lifting-plan crane through Set up a crane (8 Lifting plan > Equipment > Set "
      "up a crane… > Knuckle-boom crane): its slew, main boom, knuckle, five extensions, hoist with two hook swings and "
      "four stabiliser corners are app joints with their roles (4 Motion > Joints), its two cylinders, poses, masses and "
      "chart are in; the crane stands in its pose 'Working'. Set up a crane… opens the Set-up window on its step "
      "Check: nothing wrong.",
-     where="8 Lifting plan > Equipment > Set up a crane…", since="0.2.161", changed="0.2.361", check=_check_crane_setup)
+     where="8 Lifting plan > Equipment > Set up a crane…", since="0.2.161", changed="0.2.370", check=_check_crane_setup)
 stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      "On the yard stands 'AT-100 with 5 sections': made with 8 Lifting plan > Equipment > Make a crane… from the "
      "AT-100's numbers with 5 boom sections instead of 7 (boom 50 m fully out). It is set up on its outriggers and "
      "mats, its boom raised, slewed over the yard and telescoped out; the panel shows its radius and chart. Its boom "
      "has 5 sections (joints Telescope … Telescope 5) and the panel shows the SAMPLE line: its chart is invented. "
      "Make a crane… opens its form in a window of its own: it stays open while you click in the main window, can be "
-     "dragged onto another screen and opens again where it was.",
-     where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.217",
+     "dragged onto another screen and opens again where it was. Its Outriggers fold has Pad size and a small drawing "
+     "of the words, Counterweight the tail swing radius, Masses the line 'without the counterweight'. Under the crane "
+     "Equipment offers Save an empty chart (CSV for Excel)….",
+     where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.369",
      check=_check_lifting_make)
 
 stop("clash", MOTION, "clash", "Clash check: two arms meet",
@@ -6591,14 +6598,16 @@ stop("setup", MACH, "gantry", "Set-up window: step by step",
      "green tick). Next goes through the spindle (this test gantry has none, so that step is empty), the tool and "
      "the workpiece (picked), the work zero and the G-code program; "
      "the buttons are the same as in the side panel. Drag the window anywhere, also onto a second screen, and click "
-     "parts in the main window while it is open. The drop-down at its top switches to 'Set up a mechanism'.",
+     "parts in the main window while it is open. The drop-down at its top switches to 'Set up a mechanism'. Done, on "
+     "the last step, always closes the window; the steps not done yet show as \"Still to set up\" in the side panel, "
+     "each a button that opens the window at that step.",
      where="Set-up window… under the section tabs; 4 Motion > CNC machine; 4 Motion > Mechanisms", since="0.2.152",
-     changed="0.2.361",
+     changed="0.2.368",
      animation="G-code", check=_check_setup, setup=_setup_first_step, auto=lambda ctx, scene, st: "")
 
 stop("still", OUT, HUB_SET, "Still picture",
      "The crane in the Product studio look from the stop's camera. Render picture (F12) makes it in full quality.",
-     where="5 Scene & Render > Image size & render", check=_check_still, since="0.2.47", changed="0.2.361")
+     where="5 Scene & Render > Image size & render", check=_check_still, since="0.2.47", changed="0.2.370")
 stop("blur", OUT, HUB_SET, "Camera views and blur",
      "A long lens close on the crane; the trolley is sharp, the background softly blurred (in the camera view and "
      "the rendered picture).", where="5 Scene & Render > Camera", check=_check_blur, since="0.2.47")
@@ -6610,7 +6619,7 @@ stop("finishing", OUT, HUB_SET, "Finished video: cards, captions",
      "logo, the logo as a picture card in a corner and a soft chord as music (no watermark: Watermark says off). They "
      "are put on in the rendered MP4 video: render it with the queue (Render queue stop).",
      where=f"{places.where('finishing')}; {places.where('brand')}; {places.where('cards')}; {places.where('music')}",
-     animation="Finished video", check=_check_finishing, since="0.2.47", changed="0.2.361")
+     animation="Finished video", check=_check_finishing, since="0.2.47", changed="0.2.370")
 stop("labels", OUT, HUB_SET, "Labels with lines",
      "Two labels, 'Boom' and 'Trolley', with lines to their parts. Labels are drawn in rendered pictures and "
      "videos: press Render picture to see them.", where=places.where("labels"), check=_check_labels,
@@ -6771,7 +6780,7 @@ stop("web3d", OUT, HUB_SET, "Web 3D model",
      "to start: drag 'Boom up and out' and the boom goes up, then the trolley runs out; then drag 'Boom up' – the boom "
      "follows and the trolley stays out. A slider pauses the animation; Play gives it back.",
      where="5 Scene & Render > Web 3D model", since="0.2.77", shot="Tour view", animation=CAMERA_ANIM,
-     check=_check_web3d, changed="0.2.361")
+     check=_check_web3d, changed="0.2.370")
 
 stop("web3d_env", OUT, "vessel", "Web 3D model with surroundings",
      "Go saves the crane on the vessel deck as a web 3D model with its surroundings in the Learning hub's folder "
@@ -6780,7 +6789,7 @@ stop("web3d_env", OUT, "vessel", "Web 3D model with surroundings",
      "under a sky with some clouds; the deck rolls gently with the waves, it rains lightly and the horizon is hazy; "
      "the sun's shadows move with the boom. Drag to turn, scroll to zoom. The fold Surroundings on the page shows "
      "what was picked.", where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.86",
-     check=_check_web3d_env, changed="0.2.361")
+     check=_check_web3d_env, changed="0.2.370")
 
 stop("web3d_light", OUT, HUB_SET, "Web 3D model with baked light",
      "Go saves the crane as a web 3D model with Light: Soft light baked, sun live (Bake quality Draft; about 40 s) in "
@@ -6789,7 +6798,7 @@ stop("web3d_light", OUT, HUB_SET, "Web 3D model with baked light",
      "darker corners and inside edges, and a little coloured light bounced from the yellow parts; turn it – the "
      "sun's sharp shadows still move with the view as before. The fold Light shows the choice, the bake quality and "
      "the estimate.", where="5 Scene & Render > Web 3D model > Light", since="0.2.89", shot="Tour view",
-     check=_check_web3d_light, changed="0.2.361")
+     check=_check_web3d_light, changed="0.2.370")
 TOOLBOX_TITLE = "Sample house – Learning hub"
 
 
@@ -6954,7 +6963,7 @@ stop("workspace", OUT, HUB_SET, "Functions in this project",
      "away). "
      f"Sections 1 to {len(places.SECTIONS)} start folded: click a title to open it, Ctrl+click keeps only that one open, the tabs "
      "All · 1 … 8 under Make show one section at a time.",
-     where="The Workspace row on the left panel", since="0.2.152", changed="0.2.361", shot="Tour view",
+     where="The Workspace row on the left panel", since="0.2.152", changed="0.2.370", shot="Tour view",
      check=_check_workspace, setup=_workspace_open, auto=lambda ctx, scene, st: "")
 stop("make", OUT, HUB_SET, "Make: each output in a window",
      "At the top of the Fresing panel is Make: one row of six large icons – Picture, Product video, Turntable, 3D page, "
@@ -7041,6 +7050,32 @@ stop("panel_back", OUT, HUB_SET, "Fresing panel always back",
      where="The 3D view's header (right end) while the side panel is hidden", since="0.2.150", changed="0.2.197",
      shot="Tour view", check=_check_panel_back, auto=lambda ctx, scene, st: "")
 
+def _check_whole_model(scene):
+    """Task 0519 (P11, P10): Show the whole model frames the model and leaves the surroundings out."""
+    import bpy
+
+    from . import ui_header
+    _check(hasattr(bpy.ops.fresing, "view_whole"), "the button Show the whole model is missing")
+    _check(ui_header._draw_header in bpy.types.VIEW3D_HT_header._dyn_ui_initialize(),
+           "the 3D view's header has no Show the whole model")
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs), "the crane's parts are not found")
+    _check(not any(o.name.startswith("FR ") for o in objs), "the surroundings are framed with the model")
+    lo, hi = ui_header.frame_box(objs)
+    size = max(hi - lo)
+    _check(0.5 < size < 200, f"the crane's box is {size:.1f} m")
+    return f"{len(objs)} parts framed, {size:.1f} m across"
+
+
+stop("whole_model", OUT, HUB_SET, "Show the whole model",
+     "Turn and zoom the view far away from the crane, then click the button with the magnifier at the right end of "
+     "the 3D view's header (Show the whole model): the view looks at the whole crane again, filling the view – the "
+     "floor and props around it are left out. Zoom with the mouse wheel over the tip of the boom: the view zooms "
+     "towards where the mouse points (Zoom to Mouse Position, switched on once by the app).",
+     where="The 3D view's header, right end", since="0.2.368", shot="Tour view", check=_check_whole_model,
+     auto=lambda ctx, scene, st: "")
+
+
 def _check_start_here(scene):
     import bpy
 
@@ -7118,8 +7153,12 @@ def _check_usage(scene):
            f"the bar of a made-up user is {s['bar']['order']}")
     s["sessions"] = core.THRESHOLD_DEFAULT
     panel = core.declutter_candidate(s, set(core.F.FUNCTIONS), set(), titles=set(places.PLACES))
-    _check(bool(panel), "no unused panel is offered after 10 starts")
-    return f"bar of 3 favourites; after 10 starts '{places.PLACES[panel][1]}' would be offered for hiding"
+    _check(bool(panel), f"no unused panel is offered after {core.THRESHOLD_DEFAULT} starts")
+    _check(hasattr(bpy.ops.fresing, "usage_tidy"), "Hide what I don't use… is missing")          # task 0519 (P3)
+    tidy = core.tidy_candidates(s, set(core.F.FUNCTIONS), set(), titles=list(places.PLACES))
+    _check(panel in tidy, "Hide what I don't use… does not list the panel the question asks about")
+    return (f"bar of 3 favourites; after {core.THRESHOLD_DEFAULT} starts '{places.PLACES[panel][1]}' would be offered "
+            f"for hiding; Hide what I don't use… lists {len(tidy)} panels")
 
 
 stop("usage", OUT, HUB_SET, "Favourites bar and My usage",
@@ -7128,9 +7167,11 @@ stop("usage", OUT, HUB_SET, "Favourites bar and My usage",
      "(bars; only while you use the app – a played animation with nobody at the mouse adds nothing), and the "
      "time saved, marked as an estimate with how it is worked out. Use a button a few times (for example Render image "
      "twice): at the next start of the app it is on the favourites bar on the left panel; a click on it opens "
-     "its section and points at the button. After 10 starts a panel you never used gets one quiet question at the "
-     "top: Hide / Not now / Don't ask again.",
-     where="Fresing menu > My usage…; the favourites bar on the left panel", since="0.2.158", changed="0.2.201",
+     "its section and points at the button. After 3 starts a panel you never used gets one quiet question at the "
+     "top: Hide / Not now / Don't ask again. Any time: Workspace (open it) > Hide what I don't use… lists the panels "
+     "you did not use in your last 3 starts, all ticked – untick what you keep, press Hide.",
+     where="Fresing menu > My usage…; the favourites bar on the left panel; Workspace > Hide what I don't use…",
+     since="0.2.158", changed="0.2.368",
      shot="Tour view", check=_check_usage, auto=lambda ctx, scene, st: "")
 
 
@@ -7152,7 +7193,7 @@ stop("settings", OUT, HUB_SET, "Fresing Settings",
      "About. Click a tab: its page shows. Close the "
      "window with its X and open it again: it opens on the same tab. Drag it elsewhere, click in the main window: it "
      "stays open.",
-     where="Fresing menu > Settings…; the gear on the left panel", since="0.2.201", changed="0.2.361",
+     where="Fresing menu > Settings…; the gear on the left panel", since="0.2.201", changed="0.2.370",
      shot="Tour view", check=_check_settings, auto=lambda ctx, scene, st: "")
 
 def _check_keys_tab(scene):
@@ -7193,6 +7234,46 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      "opens one A4 page in the browser.",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
+
+def _check_colours(scene):
+    """Task 0477a: Settings > Colours – each of the four colours picked and read back (the joint display and the lesson
+    highlight follow; Blender's accent too in the real app), Back to the start colour (the user's own colours are put
+    back as they were)."""
+    import bpy
+
+    from ..core import colours as C
+    from . import app_colour, highlight, joint_show, prefs, ui_settings
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Colours does not draw")
+    p = prefs.get()
+    if p is None:                     # no preferences (Blender as a module): the shades only
+        bad = [k for k, _t, h, _tip in C.PRESETS if not C.is_safe(C.shades(h).fill)]
+        _check(not bad, f"these colours' button shades look like a marker: {bad}")
+        return f"{len(C.PRESETS)} colours"
+    was = (tuple(p.app_colour), p.highlight_same, tuple(p.lesson_colour))
+    try:
+        for key, title, hexc, _tip in C.PRESETS:
+            app_colour.set_preset("app", key, p)
+            _check(app_colour.app(p) == hexc, f"{title} picked, the app colour is {app_colour.app(p)}")
+            _check(C.same(joint_show.colours()[0], hexc) and C.same(highlight.colour(), hexc),
+                   f"{title}: the joint display or the lesson highlight is not in it")
+            if not bpy.app.background:
+                _check(app_colour.theme_colour() == C.shades(hexc).fill, f"{title}: Blender's accent is not set")
+        app_colour.back(p)
+        _check(app_colour.is_back(p), "Back did not put the start colour back")
+    finally:
+        with app_colour.quiet():
+            p.app_colour, p.highlight_same, p.lesson_colour = was
+        app_colour.apply(p, force=True)
+    return f"{len(C.PRESETS)} colours read back, Back"
+
+
+stop("colours", OUT, HUB_SET, "Colours: app and highlight",
+     "Fresing > Settings… > Colours. Click Blue: the picked rows, the ticks and the main buttons turn blue. Click the "
+     "Boom in 4 Motion > Joints: the boom and its pins are tinted whole in blue – no stripes – and the column in front "
+     "of the boom stays as it is. Untick Highlight in the app colour and click Violet under it: the boom turns violet, "
+     "the buttons stay blue. Back to Fresing Green puts both back.",
+     where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.367",
+     shot="Tour view", check=_check_colours, auto=lambda ctx, scene, st: "")
 
 def _check_assets_update(scene):
     """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):
@@ -7451,7 +7532,7 @@ stop("backups", OUT, "faces", "Automatic backups",
      "Fresing Settings > Backups the switch Automatic backups is, every 5 minutes, keep the last 5 "
      "and one a day for 7 days.",
      where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
-     since="0.2.187", changed="0.2.361", shot="Painted faces", check=_check_backups, setup=_backup_setup)
+     since="0.2.187", changed="0.2.370", shot="Painted faces", check=_check_backups, setup=_backup_setup)
 
 #: task 0521 (T1, B8 F1 row 4): the stops whose look shows only rendered – Go turns Live preview on for them (and back
 #: to solid at the next stop that does not need it, when Go turned it on)

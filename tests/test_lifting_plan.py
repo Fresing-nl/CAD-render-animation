@@ -328,7 +328,7 @@ def test_no_forbidden_words_in_the_panel_and_operators():
     from fresing_render.blender import lifting as BL, ops_lifting, ui_lifting
     for mod in (BL, ops_lifting, ui_lifting, LR, LD):
         src = inspect.getsource(mod)
-        strings = " ".join(s for s in __import__("re").findall(r'"([^"\n]*)"', src))
+        strings = lifting.without_signoff(" ".join(s for s in __import__("re").findall(r'"([^"\n]*)"', src)))
         for w in lifting.FORBIDDEN_WORDS:
             assert not __import__("re").search(rf"\b{w}\b", strings, __import__("re").I), (mod.__name__, w)
 
