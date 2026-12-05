@@ -371,7 +371,7 @@ def heavy_work(ctx):
     return f"{found} names found, explode moved {n}"
 
 
-@line("heavy.explode", "Big machine: exploded views", "0.2.375", (H,), requires=("heavy.import",), expected=60,
+@line("heavy.explode", "Big machine: exploded views", "0.2.374", (H,), requires=("heavy.import",), expected=60,
       what="Exploded views on the 3,000-part machine: Explode the whole machine, Explode one module, a piece dragged "
            "20 steps and let go, the Shown slider at 50 % and 100 %, the view deleted",
       shows="Whether Explode and dragging a piece stay quick on a big machine (the aim: Explode within a second, a drag "

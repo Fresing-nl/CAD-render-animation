@@ -520,7 +520,7 @@ fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
 fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
-   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), since="0.2.375",
+   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), since="0.2.374",
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 

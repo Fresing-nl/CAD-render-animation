@@ -48,7 +48,7 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.375",
+   "changed": "0.2.374",
    "fp": "3bc853a4bb10fc69"
   },
   "crane_setup": {
@@ -238,7 +238,7 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.375",
+   "changed": "0.2.374",
    "fp": "d044547dde77711d"
   },
   "sequenceframe": {

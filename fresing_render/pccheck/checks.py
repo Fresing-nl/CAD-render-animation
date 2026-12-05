@@ -3914,7 +3914,7 @@ def states_all(ctx):
     return f"explode moved {n}"
 
 
-@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.375",
+@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.374",
       what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
            "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
