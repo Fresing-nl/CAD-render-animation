@@ -174,3 +174,18 @@ def test_the_renderer_waits_for_the_start_when_the_app_closes(tmp_path, store):
     assert queue.is_running(sc)
     queue.kill(sc)
     assert sc.fresing.queue[0].status == "STOPPED" and qs.read(store)["jobs"][0]["status"] == "STOPPED"
+
+
+def test_a_change_to_a_waiting_job_of_this_project_reaches_the_pc_queue(tmp_path, store):
+    """A script (or an undo) that sets a waiting row's quality after Add: the renderer gets it (found by
+    ui_test_app.py on GitHub – the picture rendered at Final)."""
+    a = project(tmp_path, "Alpha")
+    queue.add_job(a, "STILL", quality="final")
+    a.fresing.queue[-1].quality = "draft"
+    queue.refresh(a)
+    assert qs.read(store)["jobs"][0]["quality"] == "draft"
+    qs.edit(store, lambda d: qs.update(d, d["jobs"][0]["id"], status="DONE"))
+    queue.pull(a, force=True)
+    a.fresing.queue[-1].quality = "final"                    # a rendered job is never changed again
+    queue.refresh(a)
+    assert qs.read(store)["jobs"][0]["quality"] == "draft"

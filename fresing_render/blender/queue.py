@@ -219,6 +219,22 @@ def pull(scene, force: bool = False) -> bool:
     return True
 
 
+def _edited(data: dict, rows: dict, own_ids: set) -> dict:
+    """What the open project changed on its own waiting rows since they were written (a script or an undo setting
+    the quality, the shot …): {job id: changed fields}. The renderer's fields (status, progress …) never go this way."""
+    out = {}
+    for jid in own_ids:
+        r = rows.get(jid)
+        j = qs.find(data, jid)
+        if r is None or j is None or j.get("status") not in qs.PENDING:
+            continue
+        mine = _row_dict(r)
+        vals = {k: mine[k] for k in qs.SPEC_KEYS if mine[k] != (j.get(k) if k != "piece" else (j.get("piece") or []))}
+        if vals:
+            out[jid] = vals
+    return out
+
+
 def push(scene, others: bool = False) -> list[str]:
     """The open project's own changes to the shown list go into the PC queue: rows taken out (the Remove buttons,
     an undo of an Add) leave it, rows an undo of a Remove brought back return. ``others``: rows of other projects
@@ -235,7 +251,8 @@ def push(scene, others: bool = False) -> list[str]:
     gone = sorted((_MIRRORED & takeable) - rows.keys())
     back = [r for r in s.queue if is_own(scene, r) and r.job_id not in own_in_store and r.job_id not in _MIRRORED
             and qs.find(data, r.job_id) is None]
-    if not gone and not back:
+    edited = _edited(data, rows, own_in_store)
+    if not gone and not back and not edited:
         return []
     new = [_job_dict(scene, r) for r in back]
 
@@ -243,6 +260,10 @@ def push(scene, others: bool = False) -> list[str]:
         qs.remove(d, gone)
         for j in new:
             qs.add(d, j)
+        for jid, vals in edited.items():
+            j = qs.find(d, jid)
+            if j is not None and j.get("status") in qs.PENDING:
+                j.update(vals)
     qs.edit(path, change)
     _MIRRORED.difference_update(gone)
     _MIRRORED.update(j["id"] for j in new)

@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.371")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.374")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6824,12 +6824,12 @@ stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
      "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
      "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.335")
+     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.374")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
      "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
      "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
-     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.335")
+     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.374")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "

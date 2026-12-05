@@ -7239,7 +7239,7 @@ def queue_words(ctx):
 
 
 @line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
-      "0.2.375", requires=("import.crane",),
+      "0.2.374", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
            "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
            "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
