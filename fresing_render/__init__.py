@@ -21,6 +21,7 @@ def _classes():
     from .blender import ops_section                # task 0086: 3 Looks > Slice
     from .blender import import_settings            # task 0340: the import settings window
     from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
+    from .blender import ops_queue_pc               # task 0515: the PC's one queue – move a job, keep the start at Quit
     from .blender import ops_vessel_motion, ui_vessel_motion   # task 0085: 5 Scene & Render > Vessel motion
     from .blender import ops_vessel_work                # task 0154: 5 Scene & Render > Vessel at work
     from .blender import ops_flex, ui_flex          # task 0058: 4 Motion > Hoses and drag chains
@@ -93,7 +94,7 @@ def _classes():
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
             + ops_callouts.CLASSES + ops_clash.CLASSES + ops_fade.CLASSES + ops_section.CLASSES + ui_section.CLASSES + ops_toolpath.CLASSES + ops_web3d.CLASSES + ops_product_video.CLASSES + tuple(looks) + ui_web3d.CLASSES + ui_motion.CLASSES + ui_machining.CLASSES
             + ui_gcode.CLASSES + ui_coolant.CLASSES + ui_waycover.CLASSES + ui_flex.CLASSES + ui_paths.CLASSES + ui_spool.CLASSES + ui_tracks.CLASSES + ui_video.CLASSES + ui_callouts.CLASSES
-            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
+            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_queue_pc.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
             + ops_house.CLASSES + ops_toolbox.CLASSES + ops_tc_person.CLASSES + ops_lifting.CLASSES + ops_lifting_rig.CLASSES + ui_lifting.CLASSES
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
@@ -229,6 +230,8 @@ def register():
     from .blender import ops_motion
     ops_motion.register()                    # task 0422: Esc in the maximised Graph Editor goes back
     ops_settings.register()                  # task 0271: the presence marks in the keymap (only real input counts)
+    from .blender import ops_queue_pc
+    ops_queue_pc.register()                  # task 0515: Ctrl+Q asks to keep a later start of the PC's one queue
     from .blender import keys
     keys.register()                          # task 0295: Settings > Keys (its search field)
     from .blender import ui_material_picker
@@ -412,6 +415,8 @@ def unregister():
     from .blender import ops_settings
     from .blender import ops_motion
     ops_motion.unregister()
+    from .blender import ops_queue_pc
+    ops_queue_pc.unregister()
     ops_settings.unregister()
     from .blender import keys
     keys.unregister()

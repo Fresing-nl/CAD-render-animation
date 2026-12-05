@@ -305,6 +305,8 @@ def queue_seconds(scene) -> float | None:
         if size is None:
             continue
         if j.kind in ("ANIMATION", "TEST"):
+            if not queue.is_own(scene, j):          # task 0515: another project's film – its length is not known here
+                continue
             a = _anim(scene, j.animation)
             if a is None:
                 continue

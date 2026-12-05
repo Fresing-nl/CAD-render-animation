@@ -1997,6 +1997,9 @@ class FRQueueJob(bpy.types.PropertyGroup):
     # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
     piece_first: IntProperty(default=0, min=0)
     piece_last: IntProperty(default=0, min=0)
+    # task 0515 (V9): the job's project in the PC's one queue (its file, or "<unsaved …>"); '' = a row saved by an app
+    # before the PC queue (moved into it once, at open). The list is the PC queue as shown – worked out, not a choice
+    project: StringProperty()
 
 
 class FRReportLine(bpy.types.PropertyGroup):

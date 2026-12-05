@@ -685,8 +685,9 @@ def build_crane(b: Build):
     a = _animation(b, "Queue video", "Tour view")
     _joint_step(a, "Boom", 0.0, 0.4, math.radians(20))
     a.video = "MP4"
-    for i in reversed(range(len(s.queue))):      # task 0450: the project opens with an empty queue; the queue stop's
-        s.queue.remove(i)                        # Go adds its two jobs (``_queue_jobs``)
+    from . import queue as _queue                # task 0450: the project opens with an empty queue; the queue stop's
+    _queue.remove_jobs(b.scene, [j.job_id for j in s.queue if _queue.is_own(b.scene, j)])   # Go adds its two jobs (task 0515:
+    #                                               out of the PC's one queue too; other projects' jobs stay)
     _shot(b, "@queue")
     _shot(b, "@startlater")
     from . import logic                          # Every paint scheme (task 0074): two schemes to queue in
@@ -1014,18 +1015,21 @@ def _queue_jobs(scene):
     """The queue stop's Go (task 0450): a picture and a short video wait, as the stop says – the project itself opens
     with an empty queue, so a copy shown to a customer holds nothing nobody asked for."""
     from . import queue
-    s = scene.fresing
-    if not any(j.kind == "STILL" for j in s.queue):
+    own = [j for j in scene.fresing.queue if queue.is_own(scene, j)]     # task 0515: this project's jobs
+    if not any(j.kind == "STILL" for j in own):
         queue.add_job(scene, "STILL", shot="Still picture", quality="draft")
-    if not any(j.kind == "ANIMATION" for j in s.queue):
+    if not any(j.kind == "ANIMATION" for j in own):
         queue.add_job(scene, "ANIMATION", animation="Queue video", quality="draft")
 
 
 def _check_queue(scene):
+    from . import queue
     s = scene.fresing
-    kinds = sorted(j.kind for j in s.queue)
+    kinds = sorted(j.kind for j in s.queue if queue.is_own(scene, j))     # task 0515: other projects' jobs may wait too
     _check(kinds == ["ANIMATION", "STILL"], f"the queue holds {kinds}, not a picture and a video")
-    return "a picture and a video waiting"
+    _check(all(j.project for j in s.queue), "a job of the queue does not name its project")
+    others = len(s.queue) - len(kinds)
+    return "a picture and a video waiting" + (f" (+ {others} of other projects)" if others else "")
 
 
 def _check_start_later(scene):
@@ -1055,8 +1059,7 @@ def _check_schemes(scene):
                f"the queue got {got}, not one video per scheme")
         _check(all(j.label.endswith(f"in {j.scheme}") for j in s.queue[before:]), "a job does not name its scheme")
     finally:
-        for i in reversed(range(before, len(s.queue))):
-            s.queue.remove(i)
+        queue.remove_jobs(scene, [j.job_id for j in s.queue[before:]])
     _check([(g.name, g.color, g.material) for g in s.groups] == looks, "queueing changed the project's colours")
     return f"{len(names)} videos: " + ", ".join(names)
 
@@ -6819,11 +6822,13 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
      setup=_labels_on, since="0.2.47", changed="0.2.152")
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
-     "while you keep working; the finished files open from the list.", where="7 Render queue",
+     "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
+     "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
      check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.335")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
-     "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. The app must stay open for a delayed start.",
+     "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
+     "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
      where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.335")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "

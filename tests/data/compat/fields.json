@@ -6667,6 +6667,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRQueueJob.project": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRQueueJob.quality": {
    "default": "final",
    "file": "blender/props.py",
@@ -11241,6 +11247,7 @@
     "blender/build.py",
     "blender/import_settings.py",
     "blender/ops_import.py",
+    "blender/tour.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -12932,7 +12939,8 @@
   "fr_look_src": {
    "files": [
     "blender/materials.py",
-    "core/assets_keep.py"
+    "core/assets_keep.py",
+    "pccheck/checks.py"
    ],
    "kind": "choice"
   },

@@ -6689,6 +6689,18 @@ any animation. Other animations are never touched.
 The queue renders pictures and videos with a second copy of the app in the background. Keep working,
 or close the app and let it run overnight: the PC stays awake while it renders.
 
+<a id="queue-pc"></a>
+**One queue for the whole PC.** Jobs you add in any project wait in the same list: open another project and its
+jobs join the same queue, and one **Start queue** (or one start at 22:00) renders them all, one after the other.
+When the list holds jobs of more than one project, every row ends with its project's name ("Turntable · crane"), and
+the box under the list says which project a job belongs to. A job of another project can be **removed** (**−**) or
+**moved** up or down (**▲** / **▼** – the queue renders from the top), but it is changed only in its own project.
+Each job takes a copy of its project at the moment you add it, so it renders the project as it was then, also when
+you close the project or keep working on it (the project you have open when the queue starts renders as it is at
+that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
+("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
+version brings its own queue into the PC's queue once, when you open it (one line says so).
+
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
@@ -6717,10 +6729,14 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   mixes old and new frames (the job's message says so).
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
   time (today, or tomorrow when it has passed), then click **Start later**. The panel shows "Starts in 2 h 14 min –
-  at 18:30" with **Start now** (starts at once) and **Cancel**. **The app must stay open and the PC on** until the
-  time comes: a delayed start is not kept when you close the project or the app, and the panel says so if that
-  happened. While it waits, Windows does not go to sleep by itself (shutting the PC down or closing the lid still
-  stops it). Saving the project, also under a new name (**Save As**), keeps the delayed start.
+  at 18:30" with **Start now** (starts at once) and **Cancel**. **The PC must stay on** until the time comes.
+  Opening, closing or switching projects keeps the start (it belongs to the PC's queue, not to a project). Closing
+  the app with **Ctrl+Q** or **File > Quit** asks "3 jobs wait for 22:00 – keep the start?": **Keep the start and
+  quit** starts the background renderer now, and it waits for 22:00 by itself (the app may stay closed; **Stop now**
+  in the queue cancels it when the app is open again); **Cancel the start and quit** drops it. Closing the window
+  with its **×** cannot ask: then the start is kept. While it waits, Windows does not go to sleep by itself (shutting
+  the PC down or closing the lid still stops it). Saving the project, also under a new name (**Save As**), keeps the
+  delayed start.
   At the time it does exactly what **Start queue** does; if a render is still going then (a time test of the day),
   it starts as soon as that one has finished. The same while a **House bake**, a **Web 3D model** export or a
   **Clash check** runs: they change the project for a while (temporary objects, the weather, hidden parts), so the
@@ -6738,12 +6754,10 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   The brush removes all finished jobs.
 - **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.
-- The queue belongs to its project: open another project while it renders and that project keeps its own
-  list (open the first project again to follow it, also after closing and starting the app again). Starting a
-  second project's queue while the first still renders asks first: both share the graphics card, so both take
-  longer. The same jobs are never rendered twice: Start queue says so when they are already being rendered (also
-  by a colleague's PC from the same shared folder). Files typed as `//…` (next to the project: 360°
-  photo, logo, font, music, pictures) are found by the queue too.
+- The queue belongs to the PC: open another project while it renders and the list still shows it rendering (also
+  after closing and starting the app again). There is only ever one renderer, so two queues never share the graphics
+  card. The list itself is kept in the app's settings folder, not in a project. Files typed as `//…` (next to the
+  project: 360° photo, logo, font, music, pictures) are found by the queue too.
 - A video's sharp spot stays on its part, also when the part moves during the video or the start scene
   puts it elsewhere.
 
