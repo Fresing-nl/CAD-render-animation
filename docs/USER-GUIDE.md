@@ -1233,8 +1233,9 @@ move the right joint the right way (the boom up; in the mill the head down on Z 
 
 What the lesson adds to your own work by itself: in the mill, once your three axes are right the two Y way covers follow
 Y, and once the block is the workpiece the finished part and the second bit are hidden (the bit would cut them too). The
-Raw steel step picks the block's group in the list first. The mill's cut is shown about 23 x faster than a real one; its
-card gives the real numbers (passes of about 5 mm at about 500 mm/min). Its last step puts a quick **Draft** picture in
+Raw steel step picks the block's group in the list first. The mill's cut is shown about 15 x faster than a real one; its
+card gives the real numbers: a Ø10 four-flute carbide end mill in steel at 3,820 rpm (120 m/min), **0.05 mm per tooth**
+(760 mm/min) and **5 mm depth per pass** – the 25 mm deep slot in 5 passes, about 37 s. Its last step puts a quick **Draft** picture in
 the render queue, and the card says so – only when you do that step in Show me or Build it yourself; View's finished
 sample has an empty queue.
 
@@ -3935,8 +3936,8 @@ A **pose** stores every joint position and every moved subassembly: "Working", "
 2. **Pieces**: **Subassemblies** (those inside it) or **Every part**. **Direction**: **Outwards**,
    **Along X**, **Along Y** or **Up / down**. **Distance**: 0.5 moves each piece half its distance
    from the centre.
-3. Click **Explode**. To keep it, save it as a pose (**+** above). **Everything back to CAD position**
-   (4 Motion) puts it together again.
+3. Click **Explode**. To keep it, save it as a scene (**+** in 5 Scene & Render > Saved scenes – the crane lesson
+   does the same). **Everything back to CAD position** (4 Motion) puts it together again.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
@@ -4475,6 +4476,11 @@ never into the part. Good for a video of a part that has not been programmed in 
    (**Fit into**; change it in the step). Press **Build & play**: spindle, tool change, coolant, chips and the
    drawn toolpath work as for any program.
 
+<a id="toolpath-file"></a>
+**Show in folder** (under Make toolpath) opens the folder with the program selected, to copy it to the machine.
+**Save as…** writes it under a name and in a folder you pick (a USB stick, the network); the step keeps its own file
+next to the project. Without the file (the project moved) Save as… writes the copy the project keeps.
+
 The settings
 
 - **Leave stock** (0.3 mm): what roughing leaves on the part for the finishing tool.
@@ -4558,9 +4564,15 @@ next to its field (**Reverse**).
 - **Spindle run-up (s)** (3 s for a new project): the seconds the machine waits each time the spindle starts or
   changes speed (M3, M4, S) before it cuts on. Real spindles take about 1 to 5 s; without it a program with many tool
   changes runs shorter in the app than on the machine. 0 = no wait. Stopping the spindle (M5) takes no time.
-- **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed and the acceleration
-  of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with `COORDINATES`; inch is turned into mm). The file is
-  only read, not kept in the project.
+<a id="cnc-travel"></a>
+- **Travel** (X, Y, Z): tick an axis and give its **From** and **To** in machine coordinates (mm, as `G53` counts them;
+  0 = the machine zero below). **Build & play** then warns at every line where the program takes that axis past it:
+  "X goes 40 mm past its travel at line 112" – the first five, then "and 12 more". The same lines show at the bottom of
+  the Run G-code step in 6 Animation, and a line that runs past it says so while it plays. The Set-up window's first
+  CNC step has the same fields.
+- **Read from LinuxCNC INI…**: pick your machine's `.ini` file; the app fills in the rapid speed, the acceleration
+  and the travel (`MIN_LIMIT` / `MAX_LIMIT`) of every axis it finds (`[AXIS_X]` …, or `[JOINT_n]` with
+  `COORDINATES`; inch is turned into mm). The file is only read, not kept in the project.
 - **Shift zero**: moves the work zero along X, Y and Z, for a zero that is not on a corner or the centre.
 - **Machine zero** (where `G53 X0 Y0 Z0` and `G28` go): the CAD position, or **Axes now** after
   you moved the joints to the machine's home position (usually Z right up). It keeps the rotary axes' A0 B0 C0
@@ -6023,12 +6035,14 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
 
 1. Make the joints and poses first (4 Motion), and a saved scene to start from (5 Scene & Render).
 2. Click **+** next to the animation list. Double-click its name to rename it.
-3. **Start from**: the saved scene at the first frame. **Frame rate**: 25 fps is usual in Europe.
+3. **Start scene**: the saved scene at the first frame (the one made last is at the top of the list). **Frame rate**:
+   25 fps is usual in Europe.
    **Hold at end**: how many seconds the last picture stays.
-4. Add steps with **+** next to the list of steps and pick the kind of step. A new step starts when the
-   one before it ends:
+4. Add steps with **+** next to the list of steps and pick the kind of step. A new step starts **after the one
+   above** it, and moves along when that one gets longer (see **Steps that start together** below):
 
-    - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value.
+    - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
+      joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
       A **To** beyond the joint's limits is said on the step's **Limits** line in red ("To 400° is beyond them: it
       stops at 38°") – Build stops the joint at its limit.
     - **Go to pose**: everything moves to a saved pose.
@@ -6054,10 +6068,35 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Weather & time**: the weather and the time of day change over the step – day to dusk, the rain
       starting, the fog lifting (see **Weather & time** in 5 Scene & Render).
 
-5. For each step: **Start** and **Duration** in seconds, **Motion** (**Smooth** = slow start and
+5. For each step: **Starts** and **Lasts** with their times in seconds, **Motion** (**Smooth** = slow start and
    stop, **Constant speed**, **Slow start**, **Slow stop**) and a **Label**. Untick a step to leave it
    out. The arrows change the order; the copy button copies a step (the copy starts when the original
    ends). A step for a joint that follows another joint is red: pick the joint it follows instead.
+
+<a id="steps-together"></a>
+**Steps that start together and last to the end**
+
+<img class="panel" src="img/steps_together_crop.png" alt="Starts With above, Lasts To the end">
+
+Each step has two choices beside its times, so you rarely type a time:
+
+- **Starts**: **After above** – when the step above it ends (a new step starts so); **With above** – together with
+  the step above it, so the two play at the same time; **At a time** – at the time you type.
+- **Lasts**: **Own time** – the time you type; **To the end** – from its start to the end of the last other step (the
+  whole animation); **As above** – as long as the step above it.
+
+A time set by a choice is grey: it shows the worked-out number and follows by itself. Make the lift longer and the
+step after it moves later, and a camera that lasts **To the end** rides to the new end. Your own changes to the
+camera's keys stay at the next Build, as when you type a new time. "The one above" is the nearest step above that is
+on and does not last to the end – so a step under a riding camera still follows the lift above the camera.
+
+Example (the test crane): a **Move joint** step for the boom, then a **Camera** step **Ride along** on the boom with
+**Starts: With above** and **Lasts: To the end**. Make the boom step 3 s long and press **Build & play**: the camera
+rides on the boom to the last frame.
+
+Projects made before version 0.2.375 open with every step **At a time** and **Own time**: nothing moves by itself.
+
+<img src="img/steps_together.jpg" alt="The whole window at 2560 px: the crane, and 6 Animation with a camera step that starts with the boom and lasts to the end">
 
 <a id="run-motor"></a>
 **Run a motor**
@@ -6131,6 +6170,20 @@ rounded off in the picture): time one program on your machine and compare with t
 Measured on the 4-core cloud test machine (test gantry): a program of 20,000 lines (short moves and arcs,
 about 30 minutes on the machine, 45,349 frames at 25 fps) builds in 2–3 s, toolpath included; reading
 60,000 lines takes under a second.
+
+<a id="program-on-timeline"></a>
+**The program on the time line.** After **Build & play** the time line has a mark at every tool change ("T2 (M6)"),
+and the step shows the line the machine runs at the frame you are on – "line 29: T2 M6" – changing while it plays
+("Not running at this frame" before or after the step). A line the app does not show as on the machine (cutter
+compensation G41, an M-code it does not know, a tool change without G43) says so under it while it runs; a problem on
+a line without a move (G41 on its own line) shows with the next line that moves, with its own line number. **Next
+tool change** jumps to the next mark (after the last one, back to the first).
+
+<a id="look-at-the-tool"></a>
+**Look at the tool** (beside it) takes the view close to the tool where the time line stands, from a little above, with
+everything see-through (X-ray), so the stock and the spindle head no longer hide it – put the time line where you want
+to see the drill's depth and press it. It changes only the view, never a picture or the project. The button then reads
+**Back from the tool**: the view, its zoom and its shading come back as they were.
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**

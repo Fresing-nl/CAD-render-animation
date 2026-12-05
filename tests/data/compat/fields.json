@@ -326,6 +326,17 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRAnimBlock.length_rule": {
+   "default": "OWN",
+   "file": "blender/props.py",
+   "items": {
+    "OWN": 0,
+    "SAME": 2,
+    "WHOLE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRAnimBlock.mechanism": {
    "default": "",
    "file": "blender/props.py",
@@ -559,6 +570,17 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRAnimBlock.start_rule": {
+   "default": "AT",
+   "file": "blender/props.py",
+   "items": {
+    "AFTER": 0,
+    "AT": 2,
+    "WITH": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRAnimBlock.target_name": {
    "default": "",
@@ -962,6 +984,13 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRAnimation.start_shot_pick": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRAnimation.tail": {
    "default": 1.0,
@@ -2548,6 +2577,24 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRCnc.x_travel": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCnc.x_travel_from": {
+   "default": -500.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCnc.x_travel_to": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCnc.y_joint": {
    "default": "",
    "file": "blender/props.py",
@@ -2560,6 +2607,24 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRCnc.y_travel": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCnc.y_travel_from": {
+   "default": -500.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCnc.y_travel_to": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCnc.z_joint": {
    "default": "",
    "file": "blender/props.py",
@@ -2571,6 +2636,24 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRCnc.z_travel": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCnc.z_travel_from": {
+   "default": -500.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCnc.z_travel_to": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRCnc.zero_empty": {
    "file": "blender/props.py",
@@ -13656,6 +13739,24 @@
    "files": [
     "blender/coolant.py",
     "blender/liquid.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_lines": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_marks": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_steps": {
+   "files": [
+    "blender/gcode.py"
    ],
    "kind": "derived"
   },

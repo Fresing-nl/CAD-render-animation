@@ -334,6 +334,9 @@ class FRESING_PT_milling_toolpath(_Panel, bpy.types.Panel):
         row = big_row(layout)                       # (grey: the section's one blue button is Build & play)
         row.enabled = not why
         row.operator("fresing.toolpath_make", text="Make toolpath", icon="PLAY")
+        row = layout.row(align=True)                # task 0530 (C2): the made program as a file
+        row.operator("fresing.toolpath_show_folder", text="Show in folder", icon="FILE_FOLDER")
+        row.operator("fresing.toolpath_save_as", text="Save as…", icon="FILE_TICK")
         lines = toolpath.result_lines(scene)
         a, b = toolpath.step(scene)
         if lines and b is not None:
