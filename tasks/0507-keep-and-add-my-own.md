@@ -1,6 +1,6 @@
 # 0507 – Asset libraries 2: "Keep…", "+ Add my own…", the kinds Environments and Props, the company switch
 
-**Who:** worker · **Status:** waits – after **0506** and **0402** have merged (`core/locations.py`,
+**Who:** worker · **Status:** open – can start (0402 merged in 0.2.360, 0506 in 0.2.377) – was: waits – after **0506** and **0402** have merged (`core/locations.py`,
 `blender/locations.py`, `blender/ui.py`); tour stop after 0499 · **Branch:** `task/0507-keep-and-add-my-own`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, picks keep, add-own, company-switch) · **Model:** Opus ·
 effort Medium

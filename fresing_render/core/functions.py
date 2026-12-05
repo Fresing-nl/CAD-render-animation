@@ -1008,6 +1008,10 @@ fn(id="queue.time_first", short="Time first", title="Every Make says its time fi
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
    changed="0.2.322")                                  # task 0445: Start now says the plan goes; a video can join it
+# task 0515 (user tests V9): one queue for the PC – every project's jobs, the later start kept
+fn(id="queue.one_queue", short="One queue", title="One render queue for the PC: every project's jobs, one start at 22:00",
+   family="queue", panel="FRESING_PT_queue", button="fresing.queue_move", guide="queue-pc", tour=("queue",),
+   pccheck=("queue.one_queue",), since="0.2.378")
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))
@@ -1109,7 +1113,7 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
-   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.378")       # task 0502
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

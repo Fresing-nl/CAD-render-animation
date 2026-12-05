@@ -5,12 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.378 – 5 Dec 2026 – Joint arrows you can choose (task 0502)
+## 0.2.379 – 6 Dec 2026 – Joint arrows you can choose (task 0502)
 
 - **A clearer arrow on a clicked joint.** A joint that turns now shows a curved arrow round its pin with its range as a light wedge and a line where it stands now; a joint that slides shows arrows both ways with stops at its travel limits. Both follow the slider as you drag it.
 - **A label beside it** with the joint's name and value, for example "Boom · 30.0°", on a dark box so it reads on any colour.
 - **A dark edge** keeps the yellow arrow visible on a yellow machine, and the arrow is drawn **fainter where a part hides it**.
 - **Fresing Settings > Colours > Joint arrows** lets you pick: the arrow of before (a line, or an axis arrow with a ring), solid 3D arrows, a travel bar, the dark edge on or off, over all parts or fainter behind them, the label (name and value, value only, none) and the size (Auto, Small, Large). The arrow stays yellow.
+## 0.2.378 – 5 Dec 2026 – One night queue for the whole PC (task 0515)
+
+- **One render queue for the PC.** 7 Render queue now shows the jobs of every project you added them in, in one list – each row names its project. Start queue renders them all from the top; ▲ / ▼ change the order. Jobs of another project can be moved or removed here, and changed in their own project.
+- **The night start is kept.** Start later (say at 22:00) no longer stops when you open another project. Closing the app with Ctrl+Q or File > Quit asks "3 jobs wait for 22:00 – keep the start?" – keep it, and the renderer waits for the time by itself (leave the PC on).
+- **A project moved or deleted before its turn** fails with one plain line; the other jobs still render.
+- An older project's own queue moves into the PC's queue once, when you open it.
 
 ## 0.2.377 – 5 Dec 2026 – Libraries by address, no red "Online Essentials" line (task 0506)
 

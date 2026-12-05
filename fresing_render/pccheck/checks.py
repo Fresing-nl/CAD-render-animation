@@ -2014,7 +2014,7 @@ def joints_show(ctx):
     return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
 
 
-@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.378",
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.379",
       what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
            "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
            "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "
@@ -7430,6 +7430,60 @@ def queue_words(ctx):
     queue.sync(scene)
     _check(len(s.queue) == n, "− did not take the job out")
     return f"{len(s.queue)} jobs, row: {row}"
+
+
+@line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
+      "0.2.378", requires=("import.crane",),
+      what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
+           "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
+           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
+def queue_one_queue(ctx):
+    import bpy
+
+    from ..blender import queue
+    from ..core import queue_store as qs
+    folder = os.path.join(ctx.work, "one_queue")
+    os.makedirs(folder, exist_ok=True)
+    queue.use_store(os.path.join(folder, "pc_queue", "queue.json"))
+    try:
+        scene = ctx.fresh(CRANE_A)
+        _small_output(scene.fresing)
+        alpha, beta = os.path.join(folder, "Alpha.blend"), os.path.join(folder, "Beta.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=alpha)
+        queue.on_load(bpy.context.scene)
+        scene = bpy.context.scene
+        queue.add_job(scene, "STILL", quality="draft")
+        _check(queue.snapshot(scene), "no copy of Alpha was made when its job was added")
+        bpy.ops.wm.save_mainfile()
+        bpy.ops.wm.save_as_mainfile(filepath=beta)            # another project from here on
+        scene = bpy.context.scene
+        queue.add_job(scene, "STILL", quality="draft")
+        names = [queue.project_label(j) for j in scene.fresing.queue]
+        _check(names == ["Alpha", "Beta"], f"the list names the projects {names}, not Alpha and Beta")
+        _check(queue.several_projects(scene), "the list does not see two projects")
+        queue.schedule(scene, 3600)
+        bpy.ops.wm.save_mainfile()
+        bpy.ops.wm.open_mainfile(filepath=alpha)
+        scene = bpy.context.scene
+        _check(queue.delay_pending(), "opening Alpha cancelled the later start set in Beta")
+        _check(len(scene.fresing.queue) == 2, f"Alpha's list shows {len(scene.fresing.queue)} jobs, not both")
+        queue.cancel_delay()
+        os.remove(beta)
+        t0 = time.time()
+        queue.start(bpy.context)
+        _wait_queue(scene, 10)
+        queue.refresh(scene)
+        got = [(queue.project_label(j), j.status) for j in scene.fresing.queue]
+        _check(got == [("Alpha", "DONE"), ("Beta", "FAILED")], f"after the queue: {got}")
+        _check("moved or deleted before its turn" in scene.fresing.queue[1].message,
+               f"Beta's job says: {scene.fresing.queue[1].message}")
+        ctx.metric("two-project queue", time.time() - t0, "s")
+        stored = sorted(j["status"] for j in qs.read(queue.store_path())["jobs"])
+        _check(stored == ["DONE", "FAILED"], f"the PC queue's file holds {stored}")
+        return "Alpha rendered, Beta failed alone; the later start was kept"
+    finally:
+        queue.cancel_delay()
+        queue.use_store("", pc=None)
 
 
 @line("app.layout", "The Fresing panel always comes back (layout on open, Live preview kept, header button)", "0.2.150",

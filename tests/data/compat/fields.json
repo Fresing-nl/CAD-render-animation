@@ -6750,6 +6750,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRQueueJob.project": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRQueueJob.quality": {
    "default": "final",
    "file": "blender/props.py",

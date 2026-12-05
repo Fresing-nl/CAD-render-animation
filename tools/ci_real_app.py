@@ -78,7 +78,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "sea": 34, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 37,
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 37, "queuepc": 21,
               "jointarrows": 24}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
@@ -109,7 +109,7 @@ GROUPS = {
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "steps", "libraries", "jointarrows"],   # jointarrows: task 0502 (~1.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook", "steps", "libraries", "queuepc", "jointarrows"],   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -117,6 +117,10 @@ GROUPS = {
 }
 
 TESTS = {
+    "queuepc": ("Real app: one render queue for the PC – a picture queued in project Alpha shows in a new project Beta's "
+                "list, the later start keeps waiting through New and Open, Beta's job moved to the top (the PC's file "
+                "follows), Ctrl+Q asks \"2 jobs wait for HH:MM – keep the start?\" instead of quitting, Keep starts a "
+                "renderer that waits for the time (ui_test_queue_pc.py)", "ui_test_queue_pc.py", True),
     "libraries": ("Real app: libraries by address (task 0506) – a new user through the installer's preference step, every "
                   "request through a proxy that answers nothing: no request for Blender's Online Essentials (no red "
                   "line), + Add a library… refuses a wrong address and adds a local test library, Blender fetches its "
@@ -474,6 +478,9 @@ def main(argv=None) -> int:
         folder = os.path.join(out, key)
         os.makedirs(folder, exist_ok=True)
         env = dict(base_env, UITEST_OUT=folder)
+        # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
+        # (the tests before it in the same job would otherwise leave their jobs in its list)
+        env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
         if key == "start":                           # task 0199: the welcome shows although events are simulated

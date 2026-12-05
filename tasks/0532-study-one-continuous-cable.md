@@ -1,11 +1,46 @@
 # 0532 – Study: one continuous cable – drum → sheaves → chute → seabed
 
-**Who:** worker · **Status:** done – findings (5 Dec, branch `claude/admiring-faraday-uqrjuk`); the owner's picks on `tasks/0532_page/` · **Branch:** `task/0532-study-one-continuous-cable`
+**Who:** worker · **Status:** done – findings (5 Dec, branch `claude/admiring-faraday-uqrjuk`); **picked 5 Dec 23:53 (all ★ + notes) → 0532a–h, 0535** · **Branch:** `task/0532-study-one-continuous-cable`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0532-study-one-continuous-cable.md` (report), `tasks/0532/` (prototype scripts, pictures, a pick page `tasks/0532_page/` with radios + a Copy bar). No change to `fresing_render/`.
 **Not:** any code in the app.
 
-## Owner's picks (4 Dec 2026 21:52)
+## Owner's picks on the study page (5 Dec 2026 23:53) – read this first
+
+Pasted line: `0532 pick: 1 A · 2 grip · 3 warn · 4 stations · 5 straight · 6 later · 7 workboat · note: carousel with loading
+arm instead of the reel; stern chute; quadrant for the second end – the one cable must run through all of them as on
+the demo vessel; two tensioners in a row; pads close on the cable; cut-away shows the touch-down; first-end pull-in at a
+turbine; lesson model with a small carousel too` – **every pick ★**, plus eight notes. Page:
+https://claude.ai/artifact/YMwxUyKrqtKGNfH5qfS2W8 (private to the owner – this table is what you read).
+
+| # | Asked | Pick | In words | Task |
+| --- | --- | --- | --- | --- |
+| 1 | How the line is built | A ★ | ONE cable item from the start of the line to the seabed, made complete (route A); the "Lay line" helper (route C) later | 0532b–d; C = 0532e later |
+| 2 | The tensioner | grip ★ | the tensioner is a GRIP on the cable: the cable runs straight between the pads, the tracks follow, the tension steps there | 0532c |
+| 3 | Smallest bend (MBR) | warn ★ | checked along the whole cable, a warning naming where (Build does not refuse) | 0532d (after 0531's MBR field) |
+| 4 | Tension shown | stations ★ | at every station (start of the line, each tensioner, chute top, touch-down), in the panel and as lay-data-label fields | 0532d |
+| 5 | The vessel's route | straight ★ | straight in the first build; a curved route later | 0532f later |
+| 6 | Changes during a lay | later ★ | speed steps now (as today); layback / tension steps in a later task | 0532f later |
+| 7 | Learning set "Lay vessel" | workboat ★ | this study's invented line on the workboat (public, small) | 0535 |
+
+**The owner's notes (each a must-have of the task named):**
+
+| Note | Means | Task |
+| --- | --- | --- |
+| n1 carousel with loading arm instead of the reel | the line starts on a **carousel with a loading arm** (0080's carousel + the loading-arm follower), not on the reel; the invented test line gets one; F3 (a click under a reel) is still fixed for drums | 0532b (model + drawing), 0532d (MBR on the carousel's inner turns and the loading arm) |
+| n2 stern chute | the lay goes over the **stern chute** (as in the study) | 0532b |
+| n3 quadrant for the second end – the one cable must run through all of them as on the demo vessel | the same ONE cable item runs carousel → loading arm → tensioners → rollers → chute → sea, and at the end of the lay its **second end goes over the quadrant** (0082 / 0125's quadrant operations) – no second cable item. The private demo vessel's line is the reference for the order of the stations (attach `Fresing-nl/fresing-render-vessel` read-only to compare; copy nothing of it into this repository – the test line stays invented) | 0532b (a quadrant on the test line), **0532g** (the second end over the quadrant) |
+| n4 two tensioners in a row | the test line gets **two tensioners one behind the other**; both grip, the tension steps at each | 0532b (model), 0532c (grip), 0532d (tension at each) |
+| n5 pads close on the cable | the pads **close onto the cable's diameter** (squeeze to Ø) – today the cable runs slanted across them and they never touch it | 0532c |
+| n6 cut-away shows the touch-down | the sea cut-away is placed so the **touch-down is in view** (today the cable goes behind the cut-away's near edge) | 0532d (`sea_view_cut.py`), 0535's camera |
+| n7 first-end pull-in at a turbine | the lay starts with the cable's **first end pulled in at a turbine** (into its J-tube, as in the public demo park's turbine A), then the vessel lays away | **0532h** (findings first, inside the task) |
+| n8 lesson model with a small carousel too | the learning set's workboat starts its line on a **small carousel** (+ loading arm), not on a reel | 0535 |
+
+L0 (**0532a**, faster in big projects) goes ahead whatever was picked. The rest waits for 0531 (it changes `paths.py`,
+`paths_sea.py`, `kinds.py`, `ui_paths.py`) and then runs one after the other: **0532b → 0532c → 0532d → 0532g → 0532h**;
+0535 after 0532b (its steps for c / d when they are in).
+
+## Owner's picks before the study (4 Dec 2026 21:52)
 
 O2 yes ★ (then a learning set "Lay vessel" with it – C7 cable ★). The whole line and every pick in words: `tasks/user_tests_picks.md`; the page:
 https://claude.ai/artifact/P5mGwr9tqDx8v46RzUwwFU (private to the owner – the picks file is what you read).
