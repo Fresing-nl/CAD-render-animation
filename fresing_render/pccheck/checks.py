@@ -1690,7 +1690,7 @@ def rules_switch(ctx):
     return f"{preview['moved']} parts moved and back"
 
 
-@line("looks.own_material", "Your own Blender material stays on its part", "0.2.378",
+@line("looks.own_material", "Your own Blender material stays on its part", "0.2.376",
       what="A material made in Blender stays through Sort parts, a group's new look and Let Sort parts set it gives it up")
 def looks_own_material(ctx):
     import bpy
