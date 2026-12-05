@@ -1,7 +1,7 @@
 name: Release an assets pack
 
 # Task 0356 (study 0344 1.6, the session route was refused): builds a Fresing assets pack from the PRIVATE working files
-# (smholte/fresing-assets-src, made by the owner when the first set starts – task 0365), checks it with the public
+# (Fresing-nl/fresing-assets-src, made by the owner when the first set starts – task 0365), checks it with the public
 # checks and publishes it as the PRE-RELEASE assets-<version> of this repository: FresingAssets-<version>.zip,
 # LICENSE-ASSETS.txt and assets.json. By hand only (Actions → "Release an assets pack" → Run workflow), from main,
 # never on a push or a pull request.
@@ -87,7 +87,7 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/assets_src && chmod 600 ~/.ssh/assets_src
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/assets_src -o IdentitiesOnly=yes"
-          git clone -q --no-tags git@github.com:smholte/fresing-assets-src.git "$RUNNER_TEMP/src"
+          git clone -q --no-tags git@github.com:Fresing-nl/fresing-assets-src.git "$RUNNER_TEMP/src"
           git -C "$RUNNER_TEMP/src" checkout -q "$REF"
           rm -f ~/.ssh/assets_src
           echo "working files at $(git -C "$RUNNER_TEMP/src" rev-parse --short HEAD)"

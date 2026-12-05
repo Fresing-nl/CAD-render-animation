@@ -1,6 +1,6 @@
 # 0515 – One night queue for the PC
 
-**Who:** worker · **Status:** waits – after **0513** has merged (`queue.py`) · **Branch:** `task/0515-one-night-queue`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `task/0515-one-night-queue`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/queue.py`, `fresing_render/queue_runner.py`, `blender/ops_queue_schemes.py` (only if its jobs need the new project field), the queue's part of `blender/ui_motion.py` (render queue box, after 0480b), a new `core/queue_store.py` (no Blender) for the PC-wide list; tests.
 **Not:** the weather panel's "each weather" button (0517); output folders (0516).

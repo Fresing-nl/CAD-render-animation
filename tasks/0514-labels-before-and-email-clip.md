@@ -1,6 +1,6 @@
 # 0514 – Labels and logo before the finished video, and "Short clip for e-mail"
 
-**Who:** worker · **Status:** waits – after **0513** has merged · **Branch:** `task/0514-labels-before-and-email-clip`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `task/0514-labels-before-and-email-clip`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/callouts.py`, `blender/ops_callouts.py`, `blender/ui_callouts.py`, `blender/video.py` (the title / end card and logo drawing), `blender/cameras.py` (a "fit the camera to the model" helper – 0517 reuses it), `blender/turntable.py` if the clip builds on it, `blender/ui_motion.py` (the Video box, one button); `props.py` additions; tests.
 **Not:** `product_video.py` (0480a – read how it frames a model, reuse don't copy); the queue (0515); output folders (0516).
