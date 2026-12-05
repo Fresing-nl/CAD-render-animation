@@ -1,6 +1,6 @@
 # 0523 – Bring a model from another project, and copies land beside
 
-**Who:** worker · **Status:** waits – after **0488a** has merged (`copy.py`, `place.py`) · **Branch:** `task/0523-add-model-from-project`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `task/0523-add-model-from-project`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** `blender/copy.py` (a shared core: bring a set of objects with its set-up from a project file), `blender/ops_copy.py`, a new `blender/ops_from_project.py` (the window), `blender/ops_import.py` / the 1 Import panel (one button "Add model from project…"), `blender/place.py` + `ops_place.py` ("Move by…"), `form_window.WINDOWS` (one entry, after 0480c if it is running); `props.py` additions; tests.
 **Not:** Ctrl+C / Ctrl+V across projects (0524 – but build the core so it only needs a file path); the model update itself.
