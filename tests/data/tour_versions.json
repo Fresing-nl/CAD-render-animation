@@ -38,7 +38,7 @@
   },
   "copies": {
    "added": "0.2.47",
-   "changed": "0.2.375",
+   "changed": "0.2.374",
    "fp": "6897e8fdb9e6fc78"
   },
   "copy": {
@@ -97,9 +97,9 @@
    "fp": "f705a897df0d915e"
   },
   "from_project": {
-   "added": "0.2.375",
-   "changed": "0.2.375",
-   "fp": "2ad6677889764307"
+   "added": "0.2.374",
+   "changed": "0.2.374",
+   "fp": "5140753ffbe32e15"
   },
   "gantry": {
    "added": "0.2.47",
@@ -118,7 +118,7 @@
   },
   "import": {
    "added": "0.2.218",
-   "changed": "0.2.375",
+   "changed": "0.2.374",
    "fp": "e554256309ef09ca"
   },
   "leave_out": {

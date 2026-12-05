@@ -378,7 +378,7 @@ fn(id="import.update", short="Update revision", title="Model update to a new rev
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44",
-   changed="0.2.375")
+   changed="0.2.374")
 fn(id="import.drop", short="Drop a file", title="Drop a STEP or mesh file on the view", family="import",
    panel="FRESING_PT_import", button="fresing.import_step", text="Import STEP…", guide="drop-a-file",
    pccheck=("import.drop",), since="0.2.218", changed="0.2.305")
@@ -388,7 +388,7 @@ fn(id="import.model_name", short="Model name", title="A model is named after its
 fn(id="import.from_project", short="From project", title="Add model from project: a model or subassembly of another "
    "project with its joints, cylinders, mechanisms, way covers, hoses, cables, drums, labels and looks", family="import",
    panel="FRESING_PT_import", button="fresing.add_from_project", text="Add model from project…", guide="from-project",
-   tour=("from_project",), pccheck=("place.from_project",), since="0.2.375")
+   tour=("from_project",), pccheck=("place.from_project",), since="0.2.374")
 fn(id="import.again", short="Import again", title="Imported models: import again from the cache", family="import",
    panel="FRESING_PT_import", fold="fr_import_cached", button="fresing.import_step", text="Import again", guide="imported-models",
    tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.305")
@@ -419,7 +419,7 @@ fn(id="structure.place", short="Place", title="Place a model, subassembly or par
    "Move by a distance along X / Y / Z or an edge, move and turn with the mouse, arrows and rings, Put on the floor, "
    "Back to the CAD place", family="import",
    panel="FRESING_PT_place", button="fresing.place_floor", guide="place", tour=("place", "basics_place"), pccheck=("place.move",),
-   lesson="basics_place:3", since="0.2.219", changed="0.2.375", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   lesson="basics_place:3", since="0.2.219", changed="0.2.374", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.remove", short="Remove", title="Remove a model, subassembly or parts with what lives on them (a window "
    "lists what goes; Delete / X open it)", family="import", panel="FRESING_PT_place", button="fresing.remove",
    guide="remove-model", tour=("remove",), pccheck=("place.remove",), since="0.2.219",

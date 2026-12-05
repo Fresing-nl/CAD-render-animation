@@ -7879,7 +7879,7 @@ def place_copy_cable(ctx):
 
 
 @line("place.from_project", "Add model from project: the winch with its wire rope and drum brought from another project",
-      "0.2.375",
+      "0.2.374",
       what="The cable paths test model with its wire rope and winch drum is saved as a project; in a new project with the "
            "test crane, Add model from project brings it at its own coordinates: the rope is read on the brought parts "
            "with its drum and pays out, the crane stays as it was, nothing of the other project is left behind; a second "
