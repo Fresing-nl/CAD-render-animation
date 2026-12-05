@@ -722,6 +722,49 @@ Your projects keep their looks – they hold their own copies. **Use the new Fre
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
 set-up brings the pack (a shared folder, or "no downloads"), the box says so and offers nothing. **Help > About** names
 the pack in use.
+
+<a id="libraries-by-address"></a>
+#### Libraries by address
+
+A company, a supplier or a partner can offer its own asset library on the web – machines, props, materials – at an
+address such as `https://example.com/assets/`. **Fresing Settings > Assets** has a box **Libraries by address** at the
+bottom:
+
+<img class="panel" src="img/settings_libraries.png" alt="Fresing Settings, tab Assets, the box Libraries by address: a library with its switch, name, 4 assets, listing of 5 Dec 2026, its address, X to remove it, and + Add a library…">
+
+1. Click **+ Add a library…**. A window asks for a **Name** (how it shows in the list) and the **Address** you were given.
+2. Click **Add**. The app asks the address whether a library is there (at most 10 seconds, in the background; online
+   access must be on). A wrong address gives one plain line and adds nothing; what you typed stays for the next try.
+3. Once added, the row shows the name, the address and *N assets, listing of 5 Dec 2026*. The pictures come in the
+   background; an asset downloads the first time you use it.
+
+Each row has a switch (off: the library is left out and nothing is fetched for it) and an **X** to remove it (it asks
+once; what it downloaded stays on this PC). **Without internet** a row says *offline – N on this PC*: what was downloaded
+before still works, and no "Internet Access Required" window ever comes up. The list is kept in the app's own file, so
+it comes back even when Blender's preferences are lost. In the **Client view** the box shows the facts only.
+
+**Blender's own "Online Essentials" library is switched off** the first time the app starts (once per user – switch it on
+again in Blender's Preferences > File Paths > Asset Libraries if you want it; the app then leaves it on). Without that, a
+start without internet or behind a company firewall showed a red line *Could not read asset listing "Online
+Essentials"*. A company can switch libraries by address off for everyone in its set-up file (docs/COMPANY-USE.md).
+
+<a id="make-a-library"></a>
+#### Make a library for Fresing Render
+
+For a company or supplier that wants to offer its own assets:
+
+1. Put each asset in a `.blend` file of its own, with its pictures packed inside (File > External Data > Pack
+   Resources), and mark it as an asset (right-click > Mark as Asset). Fill in its **Author**, **License** (for example
+   `CC0-1.0` or `CC-BY-4.0`) and **Copyright**. The app also reads these custom properties when they are there:
+   `fr_kind` (prop, material, world …), `fr_size_m` (width, depth, height in metres), `fr_licence_url` and
+   `fr_pass_on` (may a project with it be given to a client).
+2. Put the files in one folder and run Blender once on it: `blender -c asset_listing generate <folder>`. It writes the
+   listing (`_asset-library-meta.json` and the folder `_v1`).
+3. Open `_asset-library-meta.json` and change its name **"Your Asset Library"** (what Blender writes) to your library's
+   name – the app shows it.
+4. Put the whole folder on any web server that serves plain files (https), and send the folder's address. Run step 2
+   again after every change.
+
 <a id="use-new-looks"></a>
 ### Use the new Fresing looks
 

@@ -1,0 +1,231 @@
+{
+ "import_s": 0.8708978390000084,
+ "objects": 135,
+ "timings": {
+  "clicks": 0.006277769999996963,
+  "draw_cable": 1.4133910870000364,
+  "sea_end": 0.06817667199993593,
+  "tracks": 0.37218624599995564
+ },
+ "notes": [
+  "Cable 'Lay cable': 1 sheave, 4 rollers, 1 chute; \u00d8 120 mm, 28.42 m; the path is at most 1.7 mm off the route as drawn",
+  "Cable 'Lay cable': 5 new joints so that what it touches turns with it"
+ ],
+ "cables": [
+  "Lay cable"
+ ],
+ "joint": "Cable Lay cable",
+ "spools": [
+  "Drum"
+ ],
+ "tracks": [
+  "Bottom track",
+  "Top track"
+ ],
+ "animation": "Lay",
+ "cable": {
+  "Lay cable": {
+   "length": 97.74029541015625,
+   "contacts": [
+    [
+     "CABLE ROLLER",
+     "ROLLER",
+     0.1599
+    ],
+    [
+     "CABLE ROLLER",
+     "ROLLER",
+     0.1599
+    ],
+    [
+     "DECK ROLLER",
+     "ROLLER",
+     0.2101
+    ],
+    [
+     "DECK ROLLER",
+     "ROLLER",
+     0.21
+    ],
+    [
+     "STERN CHUTE",
+     "CHUTE",
+     2.9998
+    ]
+   ],
+   "a_kind": "SPOOL",
+   "b_kind": "SEA",
+   "problem": "",
+   "moving": true,
+   "problem_after": ""
+  }
+ },
+ "sea_numbers_pose": {
+  "layback": 29.999998581773752,
+  "angle": 60.23817200708605,
+  "bottom": 3.037817297209464,
+  "top": 6.1197491510344975,
+  "laid": 39.99999907126903,
+  "hanging": 39.586432197463,
+  "kind": 0,
+  "a": 22.636352976736998,
+  "height": 22.965073428714014,
+  "depth": 20.0,
+  "weight": 13.68000278592124,
+  "hang_off": "STERN CHUTE"
+ },
+ "spool": {
+  "Drum": {
+   "kind": "DRUM",
+   "cable": "Lay cable",
+   "layers": 8,
+   "layer": 1,
+   "on_spool": 87.85337829589844,
+   "capacity": 1789.2784423828125,
+   "problem": "fleet angle 4.4\u00b0 at the other flange (more than 1.5\u00b0): the cable may not spool well \u2013 add a level wind, or move the sheave further away",
+   "r1": 1.5600001811981201,
+   "pitch": 0.0,
+   "problem_after": "fleet angle 4.4\u00b0 at the other flange (more than 1.5\u00b0): the cable may not spool well \u2013 add a level wind, or move the sheave further away"
+  }
+ },
+ "build_s": 0.5682364570000118,
+ "warnings": [
+  "Drum 'Drum': fleet angle 4.4\u00b0 at the other flange (more than 1.5\u00b0)"
+ ],
+ "frames": 251,
+ "playback_ms": 4.0643708087647425,
+ "playback_ms_2": 4.047236007968006,
+ "sea_numbers_end": {
+  "layback": 30.000059038296147,
+  "angle": 60.23811611728827,
+  "bottom": 3.0378279233989343,
+  "top": 6.119760118119257,
+  "laid": 41.99994006728092,
+  "hanging": 39.58648105860913,
+  "kind": 0,
+  "a": 22.636432157988573,
+  "height": 22.965075968901694,
+  "depth": 20.0,
+  "weight": 13.68000278592124,
+  "hang_off": "STERN CHUTE"
+ },
+ "bends": {
+  "Lay cable": {
+   "1": {
+    "deck": [
+     2.849,
+     15.45,
+     [
+      1.55,
+      0.0,
+      4.47
+     ]
+    ],
+    "water": [
+     5.97,
+     51.0,
+     [
+      -23.96,
+      0.0,
+      -18.99
+     ]
+    ],
+    "seabed": [
+     5.508,
+     56.9,
+     [
+      -29.76,
+      0.0,
+      -19.96
+     ]
+    ],
+    "over the stern": [
+     19.799,
+     21.1,
+     [
+      -2.11,
+      0.0,
+      0.46
+     ]
+    ]
+   },
+   "251": {
+    "deck": [
+     2.856,
+     15.45,
+     [
+      1.55,
+      0.0,
+      4.47
+     ]
+    ],
+    "water": [
+     5.972,
+     51.0,
+     [
+      -23.96,
+      0.0,
+      -18.99
+     ]
+    ],
+    "seabed": [
+     5.502,
+     56.9,
+     [
+      -29.76,
+      0.0,
+      -19.96
+     ]
+    ],
+    "over the stern": [
+     19.804,
+     21.1,
+     [
+      -2.11,
+      0.0,
+      0.46
+     ]
+    ]
+   }
+  }
+ },
+ "rope_meets_cable": {
+  "1": {
+   "nearest_rope_vertex_mm": 60.0,
+   "cable_radius_mm": 60.0,
+   "rope_vertices": 6696
+  },
+  "251": {
+   "nearest_rope_vertex_mm": 60.0,
+   "cable_radius_mm": 60.0,
+   "rope_vertices": 6552
+  }
+ },
+ "pads": {
+  "Top track": [
+   8,
+   8
+  ],
+  "Bottom track": [
+   8,
+   8
+  ],
+  "pay_per_frame_m": 0.008000001311302185,
+  "pad_dx_per_frame_m": [
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008
+  ]
+ },
+ "marks": {
+  "Lay cable": {
+   "length": 97.828,
+   "pay": 0.08800005912780762
+  }
+ }
+}
