@@ -99,8 +99,8 @@ switch to Lebus; the one red check of the first full run).
 - Pitch: 1.0 d and 1.005 d warn, 1.01 d / 1.06 d / 0 do not.
 - New `tests/test_spool_0501.py` (6 tests); 196 spool + guide tests green locally; full run green (47393272046, 64 min).
 
-**Runs:** 2 full runs. The first (f15acc64) red on the standing test above (my change made its assumed wound amount
-wrong); the second green. Waited for the version claim afterwards (held by others).
+**Runs:** 3 full runs (+ one docs run on main for the release 0.2.365). The first (f15acc64) red on the standing test above (my change made its assumed wound amount
+wrong); the second green. The catch-up after the claim ran full (main brought shared files), green; `main` moved once more by a task-list-only commit (merged, docs run). Waited ~4 h for the version claim (0487, 0402, 0499, 0498, 0360, 0480a went first). No push was refused. Branch to delete on github.com: `task/0501-cable-small-points`.
 
 **Open points / follow-up tasks:**
 - **Point 4 (`_lay_down`) left as it is.** The learning set's Build is 19 solves, 0.82–0.90 s; the search takes 12 of
