@@ -417,7 +417,8 @@ def s_tint_grab():
     job = S["jobs"].pop(0)
     grab_view(f"view_mid_drag_{job}.png")
     if job == "on":
-        grab_all("02_mid_drag.png")
+        full = grab_all("02_mid_drag.png")
+        _guide_pictures(full)
     if job == "off":
         st().current = S["cur"]
     if job == "mask":
@@ -426,6 +427,25 @@ def s_tint_grab():
         _i[0] -= 2
     redraw()
     return 0.6
+
+
+def _guide_pictures(full):
+    """GUIDE_OUT set: the guide's two pictures from the mid-drag screen – the window's page and the dragged trolley."""
+    out = os.environ.get("GUIDE_OUT")
+    fw = mod("blender.form_window").windows("fresing.xv_window")
+    log("function window", [(w.x, w.y, w.width, w.height) for w in fw], "main", (main_win().x, main_win().y,
+                                                                              main_win().width, main_win().height))
+    if not out or not fw:
+        return
+    os.makedirs(out, exist_ok=True)
+    w, mw = fw[0], main_win()
+    top = mw.y + mw.height - (w.y + w.height)
+    subprocess.run(["convert", full, "-crop", f"{w.width}x{min(w.height, 600)}+{w.x}+{top}", "+repage",
+                    os.path.join(out, "xviews_window.png")], check=False)
+    x, y = S["xy"]
+    cx, cy = x + 30, mw.height - y - 10
+    subprocess.run(["convert", full, "-crop", f"760x400+{max(0, cx - 380)}+{max(0, cy - 230)}", "+repage",
+                    os.path.join(out, "xviews_drag.png")], check=False)
 
 
 def _judge():
@@ -537,6 +557,10 @@ def s_redone():
     r = xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"])
     d, _n = diff(places(), S["dragged"])
     check("…and redo brings it again", r is not None and d < PLACE, f"{d:.2e} m")
+    X = xv()
+    by = X.model(sc).by_uid
+    ours = sum(1 for u in X._S["touched"] if by.get(u) is not None and X._ours(by[u], u))
+    log("after redo: touched", len(X._S["touched"]), "ours", ours, "put", len(X._S["put"]))
     return 0.3
 
 
@@ -685,9 +709,38 @@ def s_merged_clicked():
     moved = after[:3, 3] - before[:3, 3]
     check("…and moves as a whole (its own place, turn kept)", abs(moved[2] - 0.12) < 1e-4
           and np.abs(after[:3, :3] - before[:3, :3]).max() < 1e-6, f"moved {moved.round(4)}")
+    S["merged_after"] = after
     redraw()
     grab_all("04_merged.png")
-    return 0.5
+    win, _area, region = ui()
+    S["mid_xy"] = (region.x + region.width // 2, region.y + region.height // 2)
+    event("MOUSEMOVE", "NOTHING", *S["mid_xy"])
+    return 0.6
+
+
+@step
+def s_mm_undo_press():
+    if S.get("merged"):
+        event("Z", "PRESS", *S["mid_xy"], ctrl=True)
+    return 0.1
+
+
+@step
+def s_mm_undo_release():
+    if S.get("merged"):
+        event("Z", "RELEASE", *S["mid_xy"], ctrl=True)
+    return 1.0
+
+
+@step
+def s_mm_undone():
+    if not S.get("merged"):
+        return 0.1
+    bpy.context.view_layer.update()
+    o = bpy.context.scene.objects[S["merged"]]
+    d = float(np.abs(np.array(o.matrix_world) - S["merged_before"]).max())
+    check("Ctrl+Z puts back a distance typed in the window's mm field", d < PLACE, f"{d:.2e} m")
+    return 0.3
 
 
 @step

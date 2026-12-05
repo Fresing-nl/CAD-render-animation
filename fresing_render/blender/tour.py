@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.371")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -645,6 +645,17 @@ def build_crane(b: Build):
     _camera(b, "ISO", CRANE_CAMERAS["explode"], lens=40.0)
     _shot(b, "@explode")
     states.reset_pose(sc)
+    from mathutils import Vector
+
+    from . import xviews                         # task 0480c: an exploded view, the trolley lifted by hand
+    v = _xv_make(sc, XV_CRANE)
+    tro = _ob(sc, "TROLLEY.ASM")
+    xviews.forget()
+    off = Vector(xviews.plan(sc, v)[tro["fr_uid"]][0]) + Vector((0.0, 0.0, XV_LIFT))
+    r = v.parts.add()
+    r.uid, r.offset = tro["fr_uid"], off
+    xviews.forget()
+    _shot(b, "@exploded_views")                  # the explode camera, CAD places: Go shows the view
     sc.camera = view
 
     # Output: still, blur, turntable, finished video, labels, queue, shapes
@@ -945,6 +956,69 @@ def _check_explode(scene):
     n = len(joints.free_moves(scene))
     _check(n >= 3, f"the exploded view moved only {n} subassemblies")
     return f"{n} subassemblies moved"
+
+
+XV_CRANE = "Crane taken apart"           # task 0480c: the crane set's exploded view (the trolley lifted by hand)
+XV_SPINDLE = "Spindle along its shaft"    # task 0480c: the sequence set's (along the shared axis)
+XV_LIFT = 0.4                             # m the trolley is lifted above where Explode puts it
+
+
+def _xv_view(scene, name: str):
+    s = scene.fresing
+    i = next((k for k, v in enumerate(s.exploded_views) if v.name == name), -1)
+    _check(i >= 0, f"no exploded view '{name}'")
+    return i, s.exploded_views[i]
+
+
+def _xv_show(name: str):
+    """A stop's set-up: its exploded view shown (places are worked out, never saved – Go shows it)."""
+    def setup(scene):
+        from . import xviews
+        _i, v = _xv_view(scene, name)
+        xviews.explode(scene, v)
+    return setup
+
+
+def _xv_make(scene, name: str, target=None):
+    """An exploded view in the project (its rows only: nothing is moved while the set is built)."""
+    from . import xviews
+    v = scene.fresing.exploded_views.add()
+    v.name = name
+    v.target = target.get("fr_uid", "") if target is not None else ""
+    v.kind = xviews.guess_kind(scene, v.target)
+    return v
+
+
+def _check_xviews_crane(scene):
+    from mathutils import Vector
+
+    from . import xviews
+    _i, v = _xv_view(scene, XV_CRANE)
+    _check(xviews.shown_now(scene), "the exploded view is not shown")
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(n >= 10, f"the exploded view moved only {n} pieces")
+    tro = _ob(scene, "TROLLEY.ASM")
+    r = xviews.row_of(v, tro.get("fr_uid"))
+    _check(r is not None, "the trolley's own move is missing")
+    _update()
+    want = xviews.world_at(tro, Vector(r.offset), 1.0).translation
+    d = (tro.matrix_world.translation - want).length
+    _check(d < 1e-5, f"the trolley stands {d * 1000:.2f} mm from where it was put")
+    return f"{n} pieces, the trolley {Vector(r.offset).length * 1000:.0f} mm out ({v.kind})"
+
+
+def _check_xviews_spindle(scene):
+    from mathutils import Vector
+
+    from . import xviews
+    _i, v = _xv_view(scene, XV_SPINDLE)
+    _check(v.kind == "STACK", f"the spindle's view is '{v.kind}', not along its shaft")
+    p = xviews.plan(scene) or {}
+    _check(len(p) >= 3, f"only {len(p)} pieces of the spindle moved")
+    dirs = [Vector(off).normalized() for off, _why in p.values() if Vector(off).length > 1e-6]
+    bad = [d for d in dirs if abs(d.dot(dirs[0])) < 0.999]
+    _check(not bad, f"{len(bad)} pieces moved off the shaft's line")
+    return f"{len(p)} pieces along the shaft"
 
 
 def _check_still(scene):
@@ -3712,7 +3786,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.314")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.375")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -3727,6 +3801,9 @@ def build_sequence(b: Build):
     follow.kind, follow.camera_mode, follow.camera = "CAMERA", "MOVE", wide
     follow.start, follow.duration = 0.0, max(apart.duration, 1.0)
     follow.name = "The camera follows the parts out"
+    _xv_make(sc, XV_SPINDLE, _ob(sc, SEQUENCE_UNIT))     # task 0480c: along the shaft (guessed)
+    _camera(b, "ISO", "Tour exploded", points=_tall_view_points(sc))
+    _shot(b, "@exploded_stack")
 
 
 PRODUCT_ANIM = "Product video"
@@ -6099,6 +6176,12 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
 stop("explode", MOTION, HUB_SET, "Exploded view",
      "The crane's subassemblies are pulled apart outwards; Reset pose puts them back.",
      where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47")
+stop("exploded_views", MOTION, HUB_SET, "Exploded views window",
+     "The crane taken apart by assembly level: the base stays, the boom, the column and the trolley move out, and the "
+     "trolley's wheels and the pins come off inside their sub-assemblies. The trolley stands 400 mm higher than "
+     "Explode put it – moved by hand. Open Fresing > Exploded views…: the view 'Crane taken apart' in the list; click "
+     "a wheel in the 3D view: the whole trolley turns green and its row shows in the window; Drag in the view moves it.",
+     where="Fresing > Exploded views…", setup=_xv_show(XV_CRANE), check=_check_xviews_crane, since="0.2.375")
 stop("cylinder", MOTION, "cylinder", "Cylinder: stroke drives the arm",
      "The rod comes out of the cylinder 450 mm and pushes the arm up; the rod's eye stays on its pin all the way and "
      "the barrel, with its oil ports and pipe, tilts about its own pin.",
@@ -6349,6 +6432,12 @@ stop("sequence", MOTION, "sequence", "Assembly sequence",
      "on its way (the pulley's key slides up out of the shaft's keyway); a thin blue line draws each part's path. Then it all comes back down in the reverse order and "
      "ends exactly where it was.", where="6 Animation (Add step > Assembly sequence)", since="0.2.79",
      animation=SEQUENCE_ANIM, at=0.5, play=True, check=lambda scene: check_sequence(scene), auto="clip", changed="0.2.101")
+
+stop("exploded_stack", MOTION, "sequence", "Exploded view along a shaft",
+     "The spindle unit taken apart along its shaft: the pulley, the cover, the bearings and the spacer slide off one "
+     "after the other on the shaft's line, with a gap between each two and in their order, the housing stays. The app "
+     "chose 'Along the stack' by itself because the parts share one round axis.",
+     where="Fresing > Exploded views…", setup=_xv_show(XV_SPINDLE), check=_check_xviews_spindle, since="0.2.375")
 
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "

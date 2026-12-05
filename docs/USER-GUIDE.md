@@ -3895,6 +3895,46 @@ A **pose** stores every joint position and every moved subassembly: "Working", "
 3. Click **Explode**. To keep it, save it as a pose (**+** above). **Everything back to CAD position**
    (4 Motion) puts it together again.
 
+<a id="exploded-views"></a>
+### Exploded views
+
+<img class="panel" src="img/xviews_window.png" alt="The Exploded views window: the list of views, Explode, Shown, and the clicked piece's row">
+
+An **exploded view** takes the model apart for a picture: every sub-assembly and part pulled out so you can see how it
+goes together. Open it from the **Fresing** menu > **Exploded views…** – a window of its own beside the 3D view. Each
+view keeps its name in the project: open the window again later and it is there, ready to change.
+
+1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
+   each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
+   the parts.
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+   whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
+   **Level** row goes down to the part you clicked and back up to its sub-assembly.
+3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
+   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
+   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
+   the distance in **X mm**, **Y mm**, **Z mm**.
+4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
+
+<img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
+
+- **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
+  back to the whole model).
+- **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
+  **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
+  gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**. **Spread** sets
+  how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+- **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
+- **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
+  rename it. Ctrl+Z undoes every change.
+- The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
+  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
+  open the window.
+- A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
+  says so and offers **Import settings…** to take it apart at the next import.
+- On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you
+  stop or let go.
+
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
 

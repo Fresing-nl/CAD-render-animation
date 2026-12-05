@@ -3914,6 +3914,80 @@ def states_all(ctx):
     return f"explode moved {n}"
 
 
+@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.375",
+      what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
+           "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
+           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
+           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
+           "draft): judge the crane taken apart, the trolley lifted off its boom")
+def motion_exploded_views(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import cameras, render, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("explode_ms", ms, "ms")
+    views = scene.fresing.exploded_views
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(len(views) == 1 and views[0].kind == "LEVELS" and n >= 10,
+           f"Explode made {len(views)} views ({views[0].kind if views else '-'}), {n} pieces moved")
+    first = places()
+    _check(off(first, cad) > 0.05, "Explode moved nothing")
+    bpy.ops.fresing.xv_explode()
+    _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
+    wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
+    xviews.clicked(scene, wheel)
+    st = xviews.state()
+    _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
+    at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
+    xviews.move_piece(scene, st.current, at)
+    _update()
+    moved = trolley.matrix_world.translation.copy()
+    bpy.ops.fresing.xv_explode()
+    views[0].spread = 2.0
+    bpy.ops.fresing.xv_explode()
+    _update()
+    _check((trolley.matrix_world.translation - moved).length < 1e-5,
+           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+    views[0].spread = 1.0
+    bpy.ops.fresing.xv_explode()
+    st.shown = 0.0
+    _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    st.shown = 100.0
+    shown = places()
+    path = os.path.join(ctx.work, "PC check exploded views.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    xviews.show(scene, 1.0)
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "exploded_views.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
+                model_check=False)
+    return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
+
+
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
       what="A new revision of the crane: joints, poses and hidden parts are kept")
 def model_update(ctx):

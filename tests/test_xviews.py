@@ -274,3 +274,26 @@ def test_bytes_and_counts_of_rows_are_choices_only():
         r.uid, r.offset = f"X#{i}", (0.01 * i, 0, 0)
     assert X.counts(xviews.rows_of(v)) == (5, 0)
     assert all(len(p.offset) == 3 for p in v.parts)
+
+
+def test_a_pose_applied_over_a_shown_view_wins(tmp_path):
+    """A pose, a saved scene or Build that moves the pieces after a view showed them: their places stay (a save does
+    not put back the places from before the view), and the view no longer counts as shown."""
+    sc = load(CRANE)
+    cad = places(sc)
+    new_view(sc)
+    bpy.ops.fresing.xv_explode()
+    assert xviews.shown_now(sc)
+    tro = ob(sc, "TROLLEY.ASM")
+    lifted = tro.matrix_basis.copy()
+    lifted.translation.z += 0.5                                       # something else moves one piece
+    tro.matrix_basis = lifted
+    xviews.reset(sc)
+    bpy.context.view_layer.update()
+    assert (tro.matrix_basis.translation - lifted.translation).length < 1e-6
+    bpy.ops.fresing.xv_explode()
+    joints.apply_free_moves(sc, {}, reset_others=True)                # a pose with no moves: everything at CAD
+    assert not xviews.shown_now(sc)
+    path = str(tmp_path / "pose.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    assert same(places(sc), cad)                                      # not re-shown after the save

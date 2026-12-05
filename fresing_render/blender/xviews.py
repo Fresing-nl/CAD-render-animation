@@ -43,6 +43,7 @@ _S: dict = {
     "plan": None,            # {uid: (Vector offset, why)} of the active view
     "key": None,             # what the plan was made from
     "touched": {},           # {uid: Matrix} – the matrix_basis a piece had before a view moved it
+    "put": {},               # {uid: Matrix} – the matrix_basis the view gave it (to see whether something moved it since)
     "drag": None,            # {"uid", "world": Matrix} while a drag runs (the overlay draws this matrix)
     "stand": None,           # {"shown": s, "since": t} while the slider waits on a big model
     "outline": {},           # {space pointer: (space, was)} – Blender's selection outline, put back on close
@@ -82,7 +83,29 @@ def _mm_set(i):
         if uid:
             move_piece(scene, uid, o, store=True)
             redraw()
+            _undo_later("Move a piece")
     return set_
+
+
+def _undo_later(text: str) -> None:
+    """A field of the window (it lives on the window manager, which Blender's undo leaves out) changed the project:
+    one undo step for it, pushed once the field's edit has ended (Ctrl+Z puts the piece back)."""
+    if bpy.app.background or _S.get("undo_pending"):
+        return
+    _S["undo_pending"] = True
+
+    def push():
+        _S["undo_pending"] = False
+        try:
+            from . import ops_setup
+            win, area, region = ops_setup.main_view(bpy.context)
+            if win is not None:
+                with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+                    bpy.ops.ed.undo_push(message=text)
+        except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
+            print("Fresing Render (exploded views):", exc)
+        return None
+    bpy.app.timers.register(push, first_interval=0.05)
 
 
 class FRXVWindow(bpy.types.PropertyGroup):
@@ -346,11 +369,22 @@ def gone(scene, view) -> list:
 # showing a view (derived places) and putting the places back
 # ---------------------------------------------------------------------------
 
+def _ours(ob, uid: str) -> bool:
+    """The piece still stands where a view put it (a pose, a saved scene, Build or Ctrl+Z may have moved it since:
+    then that place is the one to keep)."""
+    put = _S["put"].get(uid)
+    if put is None:
+        return False
+    m = ob.matrix_basis
+    return all(abs(m[i][j] - put[i][j]) <= 1e-7 * (1.0 + abs(put[i][j])) for i in range(3) for j in range(4))
+
+
 def _set_basis(ob, m: Matrix) -> None:
     uid = uid_of(ob)
-    if uid not in _S["touched"]:
-        _S["touched"][uid] = ob.matrix_basis.copy()
+    if uid not in _S["touched"] or not _ours(ob, uid):
+        _S["touched"][uid] = ob.matrix_basis.copy()      # where it stood before (CAD, or what moved it since)
     ob.matrix_basis = m
+    _S["put"][uid] = ob.matrix_basis.copy()                # as Blender keeps it (32-bit)
 
 
 def show(scene, shown: float | None = None) -> int:
@@ -377,9 +411,11 @@ def show(scene, shown: float | None = None) -> int:
         m = _S["touched"].pop(uid)
         if ob is not None:
             try:
-                ob.matrix_basis = m
+                if _ours(ob, uid):
+                    ob.matrix_basis = m
             except ReferenceError:
                 pass
+        _S["put"].pop(uid, None)
     _S["batch"]["key"] = None
     STATS["show_s"] = time.perf_counter() - t0
     STATS["show_pieces"] = len(now)
@@ -394,18 +430,27 @@ def reset(scene) -> int:
         ob = mdl.by_uid.get(uid)
         if ob is not None:
             try:
-                ob.matrix_basis = m
-                n += 1
+                if _ours(ob, uid):                     # moved by something else since: that place stays
+                    ob.matrix_basis = m
+                    n += 1
             except ReferenceError:
                 pass
     _S["touched"].clear()
+    _S["put"].clear()
     _S["stand"] = None
     _S["batch"]["key"] = None
     return n
 
 
-def shown_now() -> bool:
-    return bool(_S["touched"])
+def shown_now(scene=None) -> bool:
+    """A view's places stand in the scene (not since overwritten by a pose, a saved scene, Build …)."""
+    if not _S["touched"]:
+        return False
+    try:
+        by = model(scene or bpy.context.scene).by_uid
+    except (AttributeError, ReferenceError):
+        return False
+    return any(ob is not None and _ours(ob, uid) for uid, ob in ((u, by.get(u)) for u in _S["touched"]))
 
 
 def big(scene) -> bool:
@@ -417,7 +462,7 @@ def view_clicked(scene) -> None:
     if _S.get("quiet"):
         return
     from . import form_window
-    if shown_now() or form_window.is_open(WINDOW):
+    if shown_now(scene) or form_window.is_open(WINDOW):
         _S["plan"] = None
         show(scene)
         redraw()
@@ -773,6 +818,7 @@ def _subscribe() -> None:
 def _on_load(_dummy=None):
     forget()
     _S["touched"].clear()
+    _S["put"].clear()
     _S["stand"] = None
     _S["drag"] = None
     _S["outline"].clear()
@@ -780,7 +826,23 @@ def _on_load(_dummy=None):
 
 @persistent
 def _on_undo(_dummy=None):
+    """Ctrl+Z / redo put back the places and the views' rows of that moment: the shown view is laid out again from
+    those rows, so what the view put and what stands agree (a save then keeps the CAD places)."""
     forget()                       # the objects are new Python objects; the places they had before stay by uid
+    _S["drag"] = None
+    if not _S["touched"]:
+        return
+    try:
+        scene = bpy.context.scene
+        if scene is not None and hasattr(scene, "fresing"):
+            by = model(scene).by_uid               # what stands now is a view's place of that moment, not a move
+            for uid in _S["touched"]:              # by something else: the places before the view stay as they were
+                ob = by.get(uid)
+                if ob is not None:
+                    _S["put"][uid] = ob.matrix_basis.copy()
+            show(scene)
+    except Exception as exc:  # noqa: BLE001 - an undo handler never fails loudly
+        print("Fresing Render (exploded views):", exc)
 
 
 @persistent
@@ -789,8 +851,9 @@ def _save_pre(_dummy=None):
     scene = bpy.context.scene
     _S["saved"] = None
     if _S["touched"] and scene is not None and hasattr(scene, "fresing"):
-        shown = (_S["stand"] or {}).get("shown", state().shown / 100.0)
-        _S["saved"] = (scene.name, shown)
+        if shown_now(scene):
+            shown = (_S["stand"] or {}).get("shown", state().shown / 100.0)
+            _S["saved"] = (scene.name, shown)
         reset(scene)
     if _S["outline"]:
         keep = dict(_S["outline"])

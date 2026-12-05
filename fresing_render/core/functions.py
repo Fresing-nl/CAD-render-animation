@@ -119,7 +119,7 @@ TASK_WORKSPACES = {
     "animator": _COMMON + (
         "import.step", "import.settings", "import.drop", "import.again", "structure.tree", "structure.visibility",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.couplings", "joints.move", "poses.pose",
-        "poses.explode", "machines.cylinder", "machines.mechanism", "panel.setup_window",
+        "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
@@ -138,7 +138,7 @@ TASK_WORKSPACES = {
     # look at a finished model
     "reviewer": _COMMON + (
         "scene.save", "structure.tree", "structure.visibility", "looks.cutaway", "looks.xray", "poses.pose",
-        "poses.explode", "animation.labels", "animation.build", "animation.clash", "scene.camera", "scene.still",
+        "poses.explode", "poses.exploded_views", "animation.labels", "animation.build", "animation.clash", "scene.camera", "scene.still",
     ),
     # task 0321 (owner 24 Nov 11:44): welds on a model and pictures of them – import, the parts' looks, the welds, scene,
     # light, camera, picture. The tree is there to pick the two parts of a weld and hide what is in the way. Weld
@@ -518,6 +518,11 @@ fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT
    guide="poses", tour=("explode",), pccheck=("states.poses",), lesson="crane:10", since="0.2.18",
    workspaces=("offshore", "product", "education"),
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
+fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
+   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), since="0.2.375",
+   workspaces=("offshore", "product", "education"), short="Exploded views",
+   manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",

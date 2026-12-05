@@ -50,7 +50,7 @@ class FRESING_OT_xv_window(bpy.types.Operator):
         from . import form_window
         scene = context.scene
         xviews.overlay_on()
-        if xviews.active_view(scene) is not None and not xviews.shown_now():
+        if xviews.active_view(scene) is not None and not xviews.shown_now(scene):
             xviews.show(scene)          # opened again: the same view, ready to edit
         return form_window.open(self, context, width=440, height=800, title="Exploded views", confirm=None,
                                 icon="FULLSCREEN_EXIT")

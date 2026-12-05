@@ -371,6 +371,67 @@ def heavy_work(ctx):
     return f"{found} names found, explode moved {n}"
 
 
+@line("heavy.explode", "Big machine: exploded views", "0.2.375", (H,), requires=("heavy.import",), expected=60,
+      what="Exploded views on the 3,000-part machine: Explode the whole machine, Explode one module, a piece dragged "
+           "20 steps and let go, the Shown slider at 50 % and 100 %, the view deleted",
+      shows="Whether Explode and dragging a piece stay quick on a big machine (the aim: Explode within a second, a drag "
+            "step well under 50 ms)",
+      not_shown="Drawing the piece's tint in the 3D view on your screen (the check runs without a window); models "
+                "above 20,000 objects, which show boxes while the slider moves")
+def heavy_explode(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import xviews
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    t0 = time.time()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    _update()
+    ctx.metric("explode whole", time.time() - t0, "s")
+    n_whole = xviews.STATS.get("show_pieces", 0)
+    _check(n_whole >= 2, f"Explode moved only {n_whole} pieces of the big machine")
+    mod = _ob(scene, "MODULE 01")
+    _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new view could not be made")
+    s.exploded_views[s.exploded_views_index].target = mod.get("fr_uid")
+    t0 = time.time()
+    bpy.ops.fresing.xv_explode()
+    _update()
+    ctx.metric("explode one module", time.time() - t0, "s")
+    n_mod = xviews.STATS.get("show_pieces", 0)
+    plan = xviews.plan(scene) or {}
+    uid = next(iter(plan), "")
+    _check(uid, "Explode of one module moved nothing")
+    start = Vector(plan[uid][0])
+    steps = []
+    for i in range(20):
+        t = time.perf_counter()
+        xviews.move_piece(scene, uid, start + Vector((0.0, 0.0, 0.01 * (i + 1))), store=False)
+        _update()
+        steps.append(time.perf_counter() - t)
+    t = time.perf_counter()
+    xviews.move_piece(scene, uid, start + Vector((0.0, 0.0, 0.2)), store=True)
+    _update()
+    ctx.metric("release", time.perf_counter() - t, "s")
+    ms = sorted(steps)[len(steps) // 2] * 1000.0
+    ctx.metric("drag step", ms, "ms")
+    st = xviews.state()
+    t0 = time.time()
+    st.shown = 50.0
+    _update()
+    ctx.metric("slider 50 %", time.time() - t0, "s")
+    t0 = time.time()
+    st.shown = 100.0
+    _update()
+    ctx.metric("slider 100 %", time.time() - t0, "s")
+    while s.exploded_views:
+        bpy.ops.fresing.xv_remove()
+    _check(not xviews._S["touched"], "deleting the views did not put the parts back")
+    _check(ms < 2000.0, f"a drag step takes {ms:.0f} ms: far too slow")
+    _memory(ctx)
+    return f"whole: {n_whole} pieces, one module: {n_mod}, drag step {ms:.1f} ms"
+
+
 # ---------------------------------------------------------------------------
 # stills
 # ---------------------------------------------------------------------------
