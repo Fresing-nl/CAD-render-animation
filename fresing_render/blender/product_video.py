@@ -25,7 +25,7 @@ NAME = "Product video"
 CAM_TAG = "fr_product_video_cam"
 SIG = "fr_pv_sig"
 
-LENGTHS = (30, 60, 90)
+LENGTHS = (20, 30, 60, 90)    # pv_seconds: 30, 60, 90 keep their stored numbers 0, 1, 2; 20 is 3 (task 0480a)
 MIN_PARTS = 5                 # a subassembly worth taking apart
 CARD_S = 3.0
 HOLD_S = 1.5                  # the sequence stands apart this long

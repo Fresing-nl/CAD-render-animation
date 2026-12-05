@@ -104,11 +104,12 @@ def test_clearance_to_a_wall_beside_the_hook_block():
     got = float(row.value.split()[0])
     assert truth - 1e-3 <= got <= truth + 0.035, (got, truth, row.words)     # the true gap, or up to ~3 cm more
     assert "SITE WALL" in row.words and row.status == core.RED                     # 0.8 m < 3.05 m needed
-    BL.plan(sc).clearance_m = 0.15                    # now the slings (0.25 m away) are not near enough to leave out
+    pl = BL.plan(sc)                                  # task 0533: one number per kind – the wall is a structure
+    pl.clearance_m = pl.clear_machine_m = pl.clear_structure_m = 0.15   # the slings (0.25 m away) now count
     row = _live(sc, LP)["CLR"]
     assert row.status == core.OK and "0.15 m needed" in row.words and "rigging" in row.words, row.words
     bpy.data.objects.remove(wall)
-    BL.plan(sc).clearance_m = Z.REQUIRED_DEFAULT
+    pl.clearance_m = pl.clear_machine_m = pl.clear_structure_m = Z.REQUIRED_DEFAULT
 
 
 def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):

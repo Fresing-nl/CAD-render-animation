@@ -51,6 +51,25 @@ def open_guide(anchor: str) -> str:
     return "web"
 
 
+EDUCATION = "education"                  # the built-in workspace Education & training (core/workspaces.BUILTIN)
+
+
+def keep_education(scene, lesson: bool = False) -> bool:
+    """Task 0521 (P5): a learning project (a Learning hub set, a lesson's set) is made in All functions; a user whose
+    own workspace is Education & training keeps it there too – the workspace a teacher picked is what the learner sees.
+    Never for the tester's Learning hub (OK / Problem: every function) or a project of the user's own. ``lesson``: the
+    new project of Show me / Build it yourself (not a hub file). True when it switched now."""
+    from ..core import workspaces as W
+    from . import ops_tour, tour, workspaces
+    if scene is None or not (lesson or tour.is_tour(scene)) or (not lesson and ops_tour.test_mode()):
+        return False
+    want = W.builtin(EDUCATION).name
+    if workspaces.default_name() != want or workspaces.name_of(scene) == want:
+        return False
+    workspaces.switch(scene, want)
+    return True
+
+
 def tour_state(scene) -> str:
     """"here" (a test tour project is open), "ready" (a tour of this version is made) or "none"."""
     from . import tour

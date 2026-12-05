@@ -70,15 +70,15 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
-              "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 29,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 140, "tour2": 2, "tourui": 31, "layout": 66,
+              "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 33,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 142, "tour2": 2, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
-              "spool": 43, "undorebake": 4, "lifting": 22, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
+              "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "sea": 34, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
-              "firstsetup": 46,
-              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17, "quicklook": 15}
+              "firstsetup": 59,
+              "leadmotions": 27, "materials": 28, "projectlock": 19, "renderstop": 27, "renderview": 17, "colours": 14, "quicklook": 15}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -108,7 +108,7 @@ GROUPS = {
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "quicklook"],   # quicklook: task 0513 (~1 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook"],   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -235,6 +235,10 @@ TESTS = {
     "jointfold": ("Real app: 4 Motion's Joints fold opens with a click on its title, a clicked joint shows what it "
                   "moves, 'Beyond limits' on the value row and the rows under it stay put (ui_test_joint_fold.py)",
                   "ui_test_joint_fold.py", True),
+    "colours": ("Real app: the app colour (task 0477a) – the theme's accent and the picked joint row in it at start and "
+                "after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the "
+                "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
+                "(ui_test_colours.py)", "ui_test_colours.py", True),
     "sea": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 7 Simple rows and 18 in "
             "the fold More, '(changed)' and Back to the type, the status row stays put (ui_test_sea.py)",
             "ui_test_sea.py", True),
@@ -457,12 +461,20 @@ def main(argv=None) -> int:
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)
             shutil.copytree(user_res, first, symlinks=True)
-            for name in ("userpref.blend", "fresing_start.json"):
+            config = os.path.join(first, "config")
+            # task 0521: a new user has none of the app's own files either – the tests before it in the same job left
+            # their settings file (a workspace chosen) and the start file; and a Documents folder of its own: "start"
+            # makes this version's whole Learning hub in the shared one, and the set-up then found it made
+            for name in ["userpref.blend"] + [n for n in os.listdir(config) if n.startswith("fresing_")
+                                              and n.endswith(".json")] if os.path.isdir(config) else []:
                 try:
-                    os.remove(os.path.join(first, "config", name))
+                    os.remove(os.path.join(config, name))
                 except OSError:
                     pass
-            env.update(FRESING_WELCOME_TEST="1", BLENDER_USER_RESOURCES=first,
+            home = os.path.join(work, "first setup home é")
+            shutil.rmtree(home, ignore_errors=True)
+            os.makedirs(os.path.join(home, "Documents"), exist_ok=True)
+            env.update(FRESING_WELCOME_TEST="1", BLENDER_USER_RESOURCES=first, HOME=home,
                        FRESING_SETUP_PROBE_LINES="app.start,gpu.device")
         if key == "backups":                         # task 0246: backups and the start question with simulated events
             env.update(FRESING_BACKUP_TEST="1")

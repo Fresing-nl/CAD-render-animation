@@ -292,7 +292,6 @@ def fingerprint(scene, crane, load) -> tuple:
     """A cheap key of everything the clearance depends on but the joint values: every object's own place (its local
     matrix – a joint's motion, a part hung on the hook or drawn by the rigging keep theirs while the crane moves; the
     joints' own empties left out), what is shown, the meshes' sizes, the clearance needed, the crane's place."""
-    L = lifting.plan(scene)
     obs = []
     for ob in scene.objects:
         if ob.get(build.PROP_KIND) == "joint" or (ob.type != "MESH" and ob.parent is not None) or _helper(ob):
@@ -301,14 +300,44 @@ def fingerprint(scene, crane, load) -> tuple:
         m = tuple(round(x, 5) for row in ob.matrix_basis for x in row)     # turned or scaled in place counts too
         obs.append((ob.name, m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if ob.type == "MESH" else -1))
     rk = (load.name, load.rig_state, load.hung_on) if load is not None else None
-    return (crane.name, round(float(L.clearance_m), 4), rk, hash(tuple(obs)),
+    kinds = tuple((ob.name, ob.get(KIND_TAG)) for ob in scene.objects if ob.get(KIND_TAG) is not None)
+    return (crane.name, required(scene), kinds, rk, hash(tuple(obs)),
             tuple(np.round(np.array(crane.root.matrix_world), 5).ravel()))
 
 
 _CLEAR: dict = {}
+KIND_TAG = "fr_clear_kind"             # task 0533: an object's own obstacle kind (power / machine / structure)
 
 
-def clearance_for(scene, crane, load) -> Z.Clearance:
+def required(scene) -> tuple:
+    """The plan's three distances needed, m: (power lines, machines, structures)."""
+    L = lifting.plan(scene)
+    return (round(float(L.clearance_m), 4), round(float(getattr(L, "clear_machine_m", L.clearance_m)), 4),
+            round(float(getattr(L, "clear_structure_m", L.clearance_m)), 4))
+
+
+def required_of(scene) -> dict:
+    return dict(zip(Z.KINDS, required(scene)))
+
+
+def machine_names(scene, crane) -> set:
+    """The objects of the plan's OTHER cranes (their parts are machines to this crane's clearance)."""
+    out = set()
+    for c in lifting.plan(scene).cranes:
+        if c.name == crane.name or c.root is None:
+            continue
+        out.add(c.root.name)
+        out |= {o.name for o in c.root.children_recursive}
+    return out
+
+
+def obstacle_kind(ob, machines=()) -> str:
+    """An obstacle's kind: its own (Mark as …), another crane's part = machine, a power-line name = power, else
+    structure."""
+    return Z.kind_of(str(ob.get(build.PROP_NAME, ob.name)), ob.name in machines, str(ob.get(KIND_TAG) or ""))
+
+
+def clearance_for(scene, crane, load) -> Z.Clearances:
     """The lift's clearance (cached on ``fingerprint``)."""
     key = fingerprint(scene, crane, load)
     got = _CLEAR.get(crane.name)
@@ -339,8 +368,10 @@ def clearance_for(scene, crane, load) -> Z.Clearance:
         reach = max(reach, float(np.max(np.linalg.norm(c[:, :2] - centre[:2], axis=1))))
     if load is not None and load.rig_state == "HUNG":
         reach += 2.0
-    need = Z.NEED * float(lifting.plan(scene).clearance_m) / core.DEFAULT_LIMITS.crane
+    need = Z.NEED * max(required(scene)) / core.DEFAULT_LIMITS.crane
     parts = []
+    kinds = []
+    machines = machine_names(scene, crane)
     for ob in obstacle_objects(scene, crane, load, moving):
         bb = np.array([ob.matrix_world @ Vector(c) for c in ob.bound_box])
         lo, hi = bb.min(axis=0), bb.max(axis=0)
@@ -351,8 +382,9 @@ def clearance_for(scene, crane, load) -> Z.Clearance:
         if not len(t):
             continue
         parts.append((str(ob.get(build.PROP_NAME, ob.name)), _world(ob, v), t))
+        kinds.append(obstacle_kind(ob, machines))
     obstacles = BVHObstacles(parts)
-    c = Z.Clearance(bodies, obstacles, motion, float(lifting.plan(scene).clearance_m))
+    c = Z.Clearances(bodies, obstacles, motion, required_of(scene), kinds)
     c.leave_out_touching([vals])                         # what the load stands on now (the pick)
     from . import lifting_path
     a = lifting_path.path_anim(scene)
@@ -568,7 +600,7 @@ def _draw():
     if scene is None or not hasattr(scene, "fresing") or not scene.fresing.lifting.cranes:
         return
     rv3d = ctx.region_data
-    if rv3d is None or rv3d.view_perspective == "CAMERA":
+    if rv3d is None:                            # task 0533 (T3): a camera view too, never a render
         return
     if not lifting.cog_shown(scene) or not lifting.understood():
         return
@@ -666,6 +698,26 @@ def sheet_path(scene) -> str:
     return os.path.join(render.default_output_dir(scene), f"{base} – lift plan.html")
 
 
+def kind_counts(scene, crane, load) -> dict:
+    """How many obstacles of each kind the clearance looks at."""
+    try:
+        return clearance_for(scene, crane, load).counts()
+    except Exception:  # noqa: BLE001 - no clearance: none
+        return {k: 0 for k in Z.KINDS}
+
+
+def needed_line(scene, units: str = "m") -> str:
+    """'power lines 3.05 m · machines 3.05 m · structures 3.05 m' (the plan's data line)."""
+    def f(x):
+        return f"{x * 1000:.0f} mm" if units == "mm" else f"{x:.2f} m"
+    return " · ".join(f"{Z.KIND_PLURAL[k]} {f(m)}" for k, m in zip(Z.KINDS, required(scene)))
+
+
+def needed_words(scene, crane, load) -> str:
+    """The note on what each distance stands on (the kinds the lift has obstacles of)."""
+    return Z.required_words_kinds(required_of(scene), kind_counts(scene, crane, load))
+
+
 def _names(scene, crane, load) -> list:
     try:
         return list(clearance_for(scene, crane, load).obstacles.names)
@@ -710,12 +762,12 @@ def plan_sheet(scene, path: str | None = None) -> str:
              ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {ro.boom:.1f} m" + (f", chart row {ro.row:g} m radius" if ro.row
                                                                                        else "")) if ro.chart is not None
                 else "none applies"),
-             ("Clearance needed:", f"{L.clearance_m:.2f} m"), ("Exclusion zone margin:", f"{L.zone_margin:.2f} m"),
+             ("Clearance needed:", needed_line(scene)), ("Exclusion zone margin:", f"{L.zone_margin:.2f} m"),
              ("Allowable ground pressure:", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
              ("Mat:", f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if min(L.mat_size) > 0 else "none (the pad)"),
              ("Made:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this sheet is a planning aid.",
-             f"Clearance needed: {Z.required_words(L.clearance_m, _names(scene, crane, load))}. A clearance is measured from points 5 cm apart on "
+             f"Clearance needed: {needed_words(scene, crane, load)}. A clearance is measured from points 5 cm apart on "
              "the moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",

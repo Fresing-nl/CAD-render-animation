@@ -4,7 +4,9 @@ A click on a joint in 4 Motion > Joints (or on a mechanism in 4 Motion > Mechani
 
 * the joint's **arrow** (its axis, drawn by this module: also when "Show joint arrows in the view" is off – the
   selected joint's only), with a ring round it for a rotate joint;
-* the **parts it moves** tinted in Fresing Green; the parts of joints riding on it (a stack) in a lighter shade.
+* the **parts it moves** tinted in the highlight colour (Fresing Settings > Colours, task 0477a: Fresing Green unless
+  the user picked another); the parts of joints riding on it (a stack) in its lighter ``rider`` shade. Task 0477a:
+  whole parts, no stripes – the tint is drawn by ``tint_draw`` a hair in front of the parts' own faces.
 
 It is a picture over the view, never a selection: a following click or G acts on what the user selected. Hidden parts
 stay hidden (the joint's box says "n parts hidden"). It goes away when another joint or mechanism is clicked, when the
@@ -33,7 +35,7 @@ from mathutils import Vector
 
 from . import build
 
-GREEN = (0.278, 0.608, 0.161)               # Fresing Green #479B29
+GREEN = (0.278, 0.608, 0.161)               # Fresing Green #479B29 – task 0477a: only without settings (``colours``)
 LIGHT = (0.62, 0.85, 0.55)                  # the riders of a stack: a lighter shade
 MAIN_ALPHA = 0.45
 RIDER_ALPHA = 0.25
@@ -337,20 +339,23 @@ def _arrow_size() -> float:
     return c["size"]
 
 
-def _fill(obs, rgba) -> None:
-    import gpu
+def colours() -> tuple:
+    """(main, riders): the highlight colour and its lighter shade, (r, g, b) screen values – read at every draw, so a
+    change in Settings > Colours shows at once (task 0477a)."""
+    try:
+        from . import app_colour
+        return app_colour.highlight()
+    except Exception:  # noqa: BLE001 - drawing never fails over a colour
+        return GREEN, LIGHT
 
-    from . import highlight
-    sh = gpu.shader.from_builtin("UNIFORM_COLOR")
+
+def _fill(obs, rgba) -> None:
+    from . import highlight, tint_draw
     for ob in obs:
         batch = highlight._geo(ob, False)
         if not batch:
             continue
-        gpu.matrix.push()
-        gpu.matrix.multiply_matrix(ob.matrix_world)
-        sh.uniform_float("color", rgba)
-        batch.draw(sh)
-        gpu.matrix.pop()
+        tint_draw.draw(batch, ob.matrix_world, rgba)
 
 
 def merged_points(motion, objs):
@@ -389,9 +394,9 @@ def _joint_motion():
     return j.motion if j is not None else None
 
 
-def _draw_main(c) -> None:
+def _draw_main(c, rgb) -> None:
     """The moved parts: one merged batch drawn with the joint's matrix; part by part when there is no batch."""
-    import gpu
+    from . import tint_draw
     motion = _joint_motion()
     if c["batch"] is None and not c["tried"]:
         c["tried"] = True
@@ -399,17 +404,11 @@ def _draw_main(c) -> None:
         if motion is not None:
             pos = merged_points(motion, [o for o in c["main"] if o.visible_get()])
         if pos is not None and len(pos):
-            from gpu_extras.batch import batch_for_shader
-            c["batch"] = batch_for_shader(gpu.shader.from_builtin("UNIFORM_COLOR"), "TRIS", {"pos": pos})
+            c["batch"] = tint_draw.batch(pos)
     if c["batch"] is None or motion is None:
-        _fill([o for o in c["main"] if o.visible_get()], (*GREEN, MAIN_ALPHA))
+        _fill([o for o in c["main"] if o.visible_get()], (*rgb, MAIN_ALPHA))
         return
-    sh = gpu.shader.from_builtin("UNIFORM_COLOR")
-    gpu.matrix.push()
-    gpu.matrix.multiply_matrix(motion.matrix_world)
-    sh.uniform_float("color", (*GREEN, MAIN_ALPHA))
-    c["batch"].draw(sh)
-    gpu.matrix.pop()
+    tint_draw.draw(c["batch"], motion.matrix_world, (*rgb, MAIN_ALPHA))
 
 
 def _draw() -> None:
@@ -429,8 +428,9 @@ def _draw() -> None:
         c = _held()
         if c is None:
             return
-        _fill([o for o in c["riders"] if o.visible_get()], (*LIGHT, RIDER_ALPHA))
-        _draw_main(c)
+        main_rgb, rider_rgb = colours()
+        _fill([o for o in c["riders"] if o.visible_get()], (*rider_rgb, RIDER_ALPHA))
+        _draw_main(c, main_rgb)
         arrow = _arrow()
         if arrow is not None:
             gpu.state.depth_test_set("NONE")

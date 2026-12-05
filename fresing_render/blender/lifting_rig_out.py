@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 
 from ..core import lifting_library as LL
-from . import build as bld, cylinders, joints, setup_crane as SC
+from . import build as bld, cylinders, joints, own_chain, setup_crane as SC
 
 
 class RigError(RuntimeError):
@@ -201,6 +201,8 @@ def build(scene) -> dict:
     cs = SC.settings(scene)
     kind = SC.kind_of(scene) or "other_crane"
     problems: list = []
+    # the whole crane in its CAD pose, the old way (task 0488a): every crane joint, cylinder and track is read, and a
+    # crane's cylinders sit on the chains of its joints (``chain_reason`` would send it the old way anyway)
     with joints.cad_pose(scene):
         bpy.context.view_layer.update()
         js = joints_out(scene, root, problems)
@@ -327,6 +329,17 @@ def counterweight_steps(text: str) -> tuple[list, list]:
     return out, bad
 
 
+def _sense_objs(scene):
+    """Task 0488a: what the ``SC.sense_ok`` checks read – the crane joints' arrows and the parts they move – or None
+    (the whole model) when an outrigger is judged from the model's centre (no slew joint)."""
+    js = SC.crane_joints(scene)
+    roles = {j.role for j in js if j.role in SC.SENSE and not j.follows}
+    if "outrigger" in roles and SC.first(scene, "slew") is None:
+        return None
+    objs = [x for j in js for x in (j.motion, j.frame)]
+    return objs + own_chain.parts_below([m for j in js if j.role in roles for m in joints.members(j)])
+
+
 def scene_problems(scene) -> list:
     """(step, text) problems only the project can show: names that fit several parts, joints whose value now lies
     past their limits."""
@@ -337,7 +350,7 @@ def scene_problems(scene) -> list:
         return [(exc.step, str(exc))]
     for text, step in data.get("_problems", []):
         out.append((step, text))
-    with joints.cad_pose(scene):
+    with own_chain.cad_pose(scene, _sense_objs(scene)):            # task 0488a: the sensed joints' chains only
         for j in SC.crane_joints(scene):
             if j.role in SC.SENSE and j.role not in ("swing", "track", "travel") and not j.follows \
                     and not SC.sense_ok(scene, j.role, j):
