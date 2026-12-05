@@ -32,7 +32,7 @@ import bpy
 from ..core import fasteners, materials_lib, presets, studio
 from ..core.words import plural, triangles as triangles_text, verb
 from ..core import surroundings as env
-from . import build, cameras, logic, materials
+from . import build, cameras, logic, materials, panel_cache
 
 CATEGORY = "Fresing"
 from ..core.repo import DOCS_URL  # noqa: E402  (task 0384)
@@ -250,20 +250,27 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
         self.layout.label(icon="IMPORT")
 
     def draw_header_preset(self, context):
-        roots = build.model_roots(context.scene)
+        roots = panel_cache.model_roots(context.scene)            # task 0482: kept per file state
         if roots:
-            header_status(self.layout, roots[0].name if len(roots) == 1 else f"{len(roots)} models")
+            from . import project_name
+            header_status(self.layout, project_name.label(roots[0], context.scene) if len(roots) == 1
+                          else f"{len(roots)} models")
 
     def draw(self, context):
         layout = self.layout
         s = context.scene.fresing
         from . import ops_import, project_lock
         busy = project_lock.warning()
-        if busy:
+        if project_lock.read_only():               # task 0522 (F4)
+            box = layout.box()
+            box.label(text=project_lock.read_only_title(), icon="LOCKED")
+            wrap(box, context, "Saving is off. File > Save As… makes your own copy to work on", inset=12)
+        elif busy:
             box = layout.box()
             box.alert = True
             box.label(text=f"In use by {busy}", icon="ERROR")
             wrap(box, context, "Save your changes under another name (File > Save As)", inset=12)
+            box.operator("fresing.open_read_only", icon="LOCKED")
 
         job = ops_import._ACTIVE_JOB
         if job is not None and not job.done:
@@ -282,12 +289,20 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             hint(layout, context, "or drag a .step file onto the view")
             layout.operator("fresing.import_mesh", text="Import mesh model…", icon="MESH_DATA")
 
-        roots = build.model_roots(context.scene)
+        roots = panel_cache.model_roots(context.scene)
         if roots:
             gap(layout)
+        from . import project_name
+        names = project_name.labels(context.scene)
         for root in roots:
             box = layout.box()
-            box.label(text=root.name, icon="OUTLINER_OB_GROUP_INSTANCE")
+            row = box.row(align=True)                  # task 0522 (F1): named after its file, Rename… beside it
+            row.label(text=names.get(root.name, root.name), icon="OUTLINER_OB_GROUP_INSTANCE")
+            if not _client_locked(context) and not root.get("fr_lifting"):
+                row.operator("fresing.model_rename", text="Rename…").root = root.name
+            src = project_name.source_line(root)
+            if src:
+                box.label(text=src)
             try:
                 st = json.loads(root.get("fr_stats", "{}"))
             except ValueError:
@@ -494,7 +509,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         if s.isolated:
             header_status(self.layout, "showing a part", alert=True)
             return
-        n = sum(1 for _ in build.iter_parts(context.scene))
+        n = panel_cache.part_count(context.scene)                 # task 0482: kept per file state
         header_status(self.layout, plural(n, "part"))
 
     def draw(self, context):
@@ -1125,12 +1140,20 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         for look, (label, icon, _tip) in studio.LOOKS.items():
             grid.operator("fresing.light_look", text=label, icon=icon,
                           depress=studio.look_matches(look, s)).look = look
+        from . import lock as _lock
+        if _lock.ON[0] and _lock.scene_locked(context):    # task 0518: the whole Client view says it, the panel stays still
+            hint(layout, context, _lock.LOOKS_NOTE)
+        from .ops_scene import draw_start_scene             # Build puts the start scene's light back (task 0452)
+        from .states import LOOK_KEYS
+        draw_start_scene(layout, context, list(LOOK_KEYS))
         gap(layout)
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
         col = split_props(layout)
         col.prop(s, "background", text="Background")
+        from .ops_scene import draw_start_scene             # ... and its background (task 0452)
+        draw_start_scene(col, context, ["background"])
         if bg == "COLOR":
             col.prop(s, "background_color", text="Colour")
         elif bg == "HDRI":
@@ -1143,20 +1166,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             if not s.hdri_path:
                 wrap(layout, context, "Pick a 360° photo with the library button next to 'Photo'.", icon="INFO")
                 layout.operator("wm.url_open", text="How to get free 360° photos", icon="URL").url = PHOTOS_URL
-        if offshore:
-            col.prop(s, "sea_state", text="Sea")              # a drop-down: "From the wind" was cut off as a button
-            from .ops_scene import draw_start_scene         # Build puts the start scene's sea back (task 0160)
-            draw_start_scene(col, context, ["sea_state", "water_level"])
-            if bg == "SEA":
-                col.prop(s, "water_level", text="Water level")
-                col.prop(s, "sea_depth", text="Water depth")
-                col.prop(s, "sea_clarity", text="Water clarity")
-                col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
-                if s.sea_cutaway and _shows(context, "scene.sea_ground"):
-                    col.prop(s, "sea_cut_ground", text="Show the ground in the cut-away")
-            row = col.row(heading="Waves")
-            row.prop(s, "sea_foam", text="Foam")
-            row.prop(s, "sea_moving", text="Moving")
+        if offshore:                                      # task 0402: Ocean type, Simple, More, presets
+            from . import ui_sea
+            ui_sea.draw(layout, col, context, s, bg)
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)

@@ -31,7 +31,7 @@ def test_machine_builder_keeps_the_groups_looks_and_there_is_no_engineer_workspa
 
 def test_the_newer_project_note_says_the_copy_is_look_only_too():
     text = C.newer_note("0.3.4", "0.2.261")
-    assert "Save As" in text and "look-only" in text
+    assert "Save As too" in text and "Saving is off" in text      # task 0522: Save As is refused as well
 
 
 def test_the_tour_and_the_update_check_name_where_things_are_now():

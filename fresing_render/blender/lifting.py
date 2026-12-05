@@ -283,6 +283,44 @@ def plan(scene):
     return scene.fresing.lifting
 
 
+# task 0490 (0483 B7 rows 2–3): every message shows next to the button that caused it, on a row the panel always has
+_SAID = {"text": None, "where": "", "warn": False}
+PLACES = ("main", "equip", "load", "rig", "hook", "path", "plan")
+
+
+def say(scene, text: str, where: str, warn: bool = False) -> None:
+    """The plan's message (kept with the project) and the panel row it shows on (``PLACES``: the sub-panel whose
+    button caused it; "main": the section's own Hook to here); ``warn``: drawn red."""
+    plan(scene).message = text
+    _SAID.update(text=text, where=where, warn=warn)
+
+
+def said_warns(scene) -> bool:
+    return bool(_SAID["warn"]) and _SAID["text"] == plan(scene).message
+
+
+def place_of(text: str) -> str:
+    """The row a message written without ``say`` shows on (by its first words)."""
+    if text.startswith(("Lift path", "Checked along")):
+        return "path"
+    if text.startswith(("Plan sheet", "Drawings")):
+        return "plan"
+    if text.startswith(("Hook to here", "Out of reach")):
+        return "hook"
+    if text.startswith(("Placed ", "Removed ")):
+        return "equip"
+    return "main"
+
+
+def said(scene, where: str) -> str:
+    """The message when it belongs on the row ``where``, else ''."""
+    text = plan(scene).message
+    if not text:
+        return ""
+    at = _SAID["where"] if _SAID["text"] == text else place_of(text)
+    return text if at == where else ""
+
+
 def active_crane(scene):
     c = picked_crane(scene)
     return c if c is not None and c.root is not None else None
@@ -738,22 +776,51 @@ def line_pull(scene, crane, gross: float):
     return lifting.hoist_line_pull(gross, falls, None if mx is None else float(mx) * fm, k=k)
 
 
+def boom_choices(crane) -> list:
+    """The boom lengths (m) a plan may keep (task 0533, user tests L2): the chart's boom lengths the crane's telescope
+    reaches, rising; [] when the boom does not telescope (a crawler's lattice boom: its one model boom)."""
+    rig = rig_of(crane)
+    rng = LR.boom_range(rig)
+    if rng is None:
+        return []
+    out = set()
+    for c in charts_of(crane):
+        b = (c.config or {}).get("boom")
+        if isinstance(b, (int, float)) and rng[0] - LR.BOOM_TOL <= float(b) <= rng[1] + LR.BOOM_TOL:
+            out.add(round(float(b), 3))
+    return sorted(out)
+
+
+def boom_kept(crane) -> float | None:
+    """The boom length the plan keeps for this crane (m), or None: the shortest that reaches."""
+    b = float(getattr(crane, "boom_m", 0.0) or 0.0)
+    return b if b > 0.0 else None
+
+
+def boom_words(crane) -> str:
+    b = boom_kept(crane)
+    return f"boom kept at {b:g} m (your choice)" if b else "the shortest boom that reaches"
+
+
 def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
-    """Put the hook (plumb) on a world point: the answer; the crane moves only when it is ok."""
+    """Put the hook (plumb) on a world point: the answer; the crane moves only when it is ok. The boom length is the
+    plan's choice (``crane.boom_m``, task 0533) or the shortest that reaches."""
     check_joints(scene, crane)
     rig = rig_of(crane)
     m = load_mass(scene, load) if load is not None else (0.0, "")
     contingency = float(load.contingency) if load is not None else 1.0
     a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
-                   load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane))
+                   load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
     if a.ok:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
         where = "above" if a.height >= 0 else "below"
         msg = (f"Hook to here: radius {a.radius:.2f} m, hook {abs(a.height):.2f} m {where} the crane's base, boom "
-               f"{a.boom:.2f} m")
-        if a.use is not None:
-            msg += f", crane use {a.use * 100:.0f} %."
+               f"{a.boom:.2f} m" + (" (kept)" if boom_kept(crane) else ""))
+        if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
+            ro = readout(scene, crane, load)
+            use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
+            msg += f", crane use {use * 100:.0f} %."
         else:                                      # 0209 row 32: past the chart's longest radius (or no chart)
             ro = readout(scene, crane, load)
             why = ro if isinstance(ro, str) else (ro.reason or ro.words)
@@ -1109,7 +1176,8 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     way), the CoG marker rides on the new first part, a CoG set by hand stays at its place. Parts that are gone in the
     new revision are named in the update's report."""
     notes = []
-    for ld in plan(scene).loads:
+    kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept (their
+    for ld in plan(scene).loads:                                       # ID may be the new one already)
         if ld.kind != "PARTS":
             continue
         hand = cog_by_hand(ld)
@@ -1122,6 +1190,9 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
         for i in reversed(range(len(ld.parts))):
             ob = ld.parts[i].obj
             if ob is None:
+                continue
+            if ob.as_pointer() in kept:
+                moved = True                         # the same object, perhaps in a new place: measure again
                 continue
             uid = ob.get(build.PROP_UID)
             new = by_uid.get(uid) if uid is not None else None
@@ -1161,12 +1232,21 @@ def upgrade(scene) -> None:
                 pose.joints_only = True
 
 
-def above_load(scene, load) -> np.ndarray | None:
-    """The CoG + the clearance above the load's top (world, m)."""
-    c, top = cog_world(load), load_top(load)
+def above_load(scene, load, rigging: bool = False, crane=None) -> np.ndarray | None:
+    """Where Above the load puts the hook (world, m): plumb over the CoG, the clearance above the load's top – both
+    measured where the load rests (on the hook: where it stood before it was hung; task 0490, 0483 B7 row 1).
+    ``rigging``: plus the rigging's height (legs, shackles, master link, spreader as Hang works them out), so that once
+    hung the load is the clearance above where it rests (the button; ``crane``: whose hook, else the active one)."""
+    from . import lifting_rig
+    c, top = lifting_rig.rest_cog(load), lifting_rig.rest_top(load)
     if c is None or top is None:
         return None
-    return np.array([c[0], c[1], top + float(load.clearance)])
+    h = 0.0
+    if rigging:
+        crane = crane or active_crane(scene)
+        if crane is not None:
+            h = lifting_rig.rigging_height(scene, crane, load)[0]
+    return np.array([c[0], c[1], top + h + float(load.clearance)])
 
 
 def load_changed(scene, recompute: bool = True) -> None:
@@ -1355,7 +1435,7 @@ def _draw_cog():
     if scene is None or not hasattr(scene, "fresing") or not scene.fresing.lifting.loads:
         return
     region, rv3d = ctx.region, ctx.region_data
-    if region is None or rv3d is None or rv3d.view_perspective == "CAMERA":     # not in a camera's picture (row 33)
+    if region is None or rv3d is None:          # task 0533 (T3): drawn in a camera view too; a render never draws it
         return
     if not cog_shown(scene):
         return

@@ -73,6 +73,29 @@ def _on_change():
         _on_active_changed()
 
 
+def _keep_or_drop(depsgraph) -> None:
+    """A kept part tree (``logic.cached_tree``) through an update (task 0488a, study 0468 row 7).
+
+    The tree is the CAD structure: who is whose CAD parent, by name. A move changes none of it – a joint dragged,
+    Place, vessel motion, a frame change – so the tree is kept; ``logic._TREE["gen"]`` still goes up, so what depends
+    on places (the selection's size, 0482's panel answers) is worked out again. Measured in Blender 5.2.3: a re-parent,
+    a new, removed, linked or hidden object updates the scene and its collections (Blender rebuilds its relations); a
+    move updates only objects, each with ``is_updated_transform``; a rename updates only its object, with no flag. So:
+    the scene or a collection updated -> drop (re-parent, import, model update, copy, 0482's one-in-one-out);
+    an update with no flag (a rename, or something not known) -> drop; only flagged updates -> keep. No ``u.id`` is read
+    (a freed mesh's can crash, CLAUDE.md section 8). Cost of the keep: one pass over the flags, ~3 ms per 10,000
+    moved objects (a dragged joint's parts)."""
+    if depsgraph.id_type_updated("SCENE") or depsgraph.id_type_updated("COLLECTION"):
+        logic.drop_tree_cache()
+        return
+    if not depsgraph.id_type_updated("OBJECT"):
+        return                               # materials, meshes …: the structure is the same, and nothing moved
+    if any(not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading) for u in depsgraph.updates):
+        logic.drop_tree_cache()              # a rename (the tree is kept by name), or a change not known
+        return
+    logic._TREE["gen"] += 1                  # moved: the tree stays, answers that depend on places are made again
+
+
 @persistent
 def _on_depsgraph(scene, _depsgraph=None):
     logic.drop_driven()                      # parents / drivers may have changed (Hide's map of decals, task 0415 V2)
@@ -80,10 +103,7 @@ def _on_depsgraph(scene, _depsgraph=None):
         pass                                 # nothing to drop: the updates are not looked at (a joint drag, task 0326)
     elif _depsgraph is not None:
         try:
-            if _depsgraph.id_type_updated("OBJECT") and any(
-                    u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading
-                    for u in _depsgraph.updates if isinstance(u.id, bpy.types.Object)):
-                logic.drop_tree_cache()      # a re-parent / move / new object: the kept part tree may be stale
+            _keep_or_drop(_depsgraph)
         except (AttributeError, ReferenceError, RuntimeError):
             logic.drop_tree_cache()
     else:
@@ -150,22 +170,9 @@ def _upgrade_steps():
     def faces_off(sc):
         sc.fresing.face_painting = False         # 'Paint faces' does not survive a reload
 
-    def looks(sc):
-        from . import logic
-        logic.upgrade_looks(sc)                  # before 0.2.39: materials get the new looks (0046)
-
-    def rules(sc):
-        from . import rule_sets
-        if rule_sets.on_load(sc):        # no rule set yet (before 0.2.13); untouched rules of before 0.2.8
-            sc.fresing.last_message = ("The sorting rules are now the new defaults (part types, "
-                                       "CAD materials): press 'Sort parts into groups' to use them")
-
-    def runup(sc):
-        from . import gcode
-        gcode.upgrade_runup(sc)          # older projects: a CNC machine keeps a spindle run-up of 0 s (0433)
-
-    return (("spindle run-up", runup), ("matrices", build.ensure_bases), ("part IDs", build.repair_uids),
-            ("paint faces", faces_off), ("looks", looks), ("rule set", rules))
+    # task 0350b: the old-project upgrades of Import and Looks are gone ("spindle run-up", "matrices", "part IDs",
+    # "looks", "rule set"): before the baseline an older project only has to open (CLAUDE.md section 6)
+    return (("paint faces", faces_off),)
 
 
 @persistent
@@ -174,7 +181,7 @@ def _on_load(_dummy=None):
     logic.drop_driven()
     _IGNORE.clear()
     _subscribe()
-    for sc in bpy.data.scenes:               # projects from before 0.2: store the CAD matrices once
+    for sc in bpy.data.scenes:               # what a reload does not keep (Paint faces is off after an open)
         if hasattr(sc, "fresing") and sc.fresing.model_count:
             for step, fn in _upgrade_steps():
                 try:                         # 0055: one failing step never skips the others
@@ -258,11 +265,6 @@ def _before_save(_dummy=None):
     try:
         from . import queue
         queue.warn_busy_save(bpy.context.scene)   # Ctrl+S during a House bake / web 3D export / clash check (0118)
-    except Exception:
-        pass
-    try:
-        from . import gcode
-        gcode.stamp_runup()                      # a new project saves its spindle run-up as known (task 0433)
     except Exception:
         pass
     try:

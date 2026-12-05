@@ -1,6 +1,6 @@
 # 0463 – Save as saves once and proposes the user's folder
 
-**Who:** worker · **Status:** open – can start (lead 1 Dec 22:xx: every task it waited for has merged – see "Running beside it now") · **Branch:** `task/0463-save-as-once`
+**Who:** worker · **Status:** done in 0.2.327 · **Branch:** `task/0463-save-as-once`
 **Started by:** lead, 30 Nov 2026 (AI user tests wave 2: B4 rows 6, 25; B6 rows 5, 14) · **Model:** Sonnet · effort Medium
 **Area:** `blender/project_name.py` (`save_as_browse` ~179 / ~195, `proposed_path`), their tests.
 **Not:** `project_lock.py` (0419 – merged by then, but no change needed there); `lesson.py` (0446), `tour.py` (0434 / 0450).
@@ -110,14 +110,22 @@ pushing while you hold it.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 2 Dec 2026
 
-**What changed:**
+**What changed:** Row 25 / B6 row 5: fixed – the Save as box has a **Folder** field; its folder button only picks the
+folder (chosen over closing the box, because a button inside a popup cannot close it), Save then saves once: no second
+file window, no `.blend1`. `fresing.save_as_browse` stays (inventory) but is not in the box. B4 row 6 / B6 row 14: fixed –
+a model whose STEP lies inside the app's folder proposes Documents/Fresing Render (else Documents) and a plain name
+("Test crane"). Guide "Saving a project" updated.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (this 4-core web machine, bpy module): `tests/test_project_name_blender.py` + `test_project_name.py`
+50 passed. New tests: `test_save_as_box_saves_once_into_the_picked_folder` (fails on main: no `folder` property),
+`test_a_model_inside_the_app_proposes_the_users_folder_and_a_plain_name` (fails on main: proposes TEST.CRANE in data/).
 
-**Runs:**
+**Runs:** lane runs while building; 2 full runs: the first red (PC check `files.name` still expected the old backup name – fixed: backups use the same plain name as the first save), the second green after one re-run of a timing flake (Esc-stops-render control, 3.4 s vs 3 s on a 3x slow runner); catch-up run 0.2.327 red once on a Chromium timeout in `web3d.export` (same slow runner), green after one re-run. Merged as a fast-forward after a tasks-only merge of `main` (no run needed).
 
-**Owner's check:**
+**Owner's check:** File > Save As… on a saved project: the box shows a Folder field; click its folder icon, pick a folder,
+press Save – the project is saved there, no second window. Then open a learning set, File > Save: the browser opens in
+Documents/Fresing Render with "Test crane" (not TEST.CRANE inside the app).
 
-**Open points:**
+**Open points:** no function-list stamp / tour / PC-check change (existing `help.project_names` covers it).

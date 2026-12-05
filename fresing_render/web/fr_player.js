@@ -151,7 +151,7 @@
     '  background: rgba(20,28,34,.94); color: #F4F6F8; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35);',
     '  font: 13px ' + FONT + '; }',
     'html.fr-narrow #fr-mpanel { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; width: auto;',
-    '  max-height: min(55%, 520px); border-radius: 14px 14px 0 0; padding-bottom: var(--sa-b);',
+    '  max-height: min(40%, 420px); border-radius: 14px 14px 0 0; padding-bottom: var(--sa-b);',
     '  background: #141C22; box-shadow: 0 -6px 24px rgba(0,0,0,.35);',
     '  padding-left: var(--sa-l); padding-right: var(--sa-r); }',
     '#fr-mpanel .fr-vhead { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 2px 14px;',
@@ -174,7 +174,7 @@
     // the list of all views: a sheet from the bottom (a phone), a panel above the stack (wide)
     '#fr-vback { position: fixed; inset: 0; z-index: 7; background: rgba(0,0,0,.28); display: none; }',
     '#fr-vlist { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; display: none; flex-direction: column;',
-    '  max-height: min(62%, 560px); background: rgba(20,28,34,.97); color: #F4F6F8; border-radius: 14px 14px 0 0;',
+    '  max-height: min(40%, 420px); background: rgba(20,28,34,.97); color: #F4F6F8; border-radius: 14px 14px 0 0;',
     '  box-shadow: 0 -6px 24px rgba(0,0,0,.35); font: 14px ' + FONT + '; padding-bottom: var(--sa-b);',
     '  padding-left: var(--sa-l); padding-right: var(--sa-r); }',
     'html:not(.fr-narrow) #fr-vlist { left: 50%; right: auto; width: min(460px, calc(100vw - 24px));',

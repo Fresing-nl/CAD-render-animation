@@ -121,12 +121,30 @@ def sets_new(since: str) -> list:
 
 
 def summary(since: str) -> str:
-    sets = sets_new(since)
-    n_new = sum(1 for _s, k in sets if k == "new")
     from ..core.words import plural
-    return (f"{plural(len(functions_new(since, 10 ** 6)), 'new function')}, "
-            f"{len(functions_better(since, 10 ** 6))} better, "
-            f"{plural(n_new, 'new test model')}, {len(sets) - n_new} changed")
+    out = [plural(len(functions_new(since, 10 ** 6)), 'new function'), f"{len(functions_better(since, 10 ** 6))} better"]
+    return ", ".join(out + _hub_parts(*_counts(sets_new(since))))
+
+
+def _hub_parts(n_new: int, n_changed: int) -> list:
+    from ..core.words import plural
+    return [x for x in (plural(n_new, 'new lesson model') if n_new else "",
+                        f"{plural(n_changed, 'lesson model')} changed" if n_changed else "") if x]
+
+
+def hub_line(n_new: int, n_changed: int) -> str:
+    """Task 0521 (P6): What's new's line about the Learning hub – "1 lesson model changed", never "0 new …"."""
+    return "Learning hub: " + (", ".join(_hub_parts(n_new, n_changed)) or "nothing new")
+
+
+def update_text(n_new: int, n_changed: int) -> str:
+    """Task 0521 (P6): the button that makes the new and changed part of the Learning hub, with what it brings."""
+    return "Update the Learning hub – " + hub_line(n_new, n_changed).split(": ", 1)[1]
+
+
+def _counts(sets) -> tuple:
+    n_new = sum(1 for _s, k in sets if k == "new")
+    return n_new, len(sets) - n_new
 
 
 def tour_minutes() -> int:
@@ -164,6 +182,11 @@ def at_start(force: bool = False) -> str:
     state = core.started(state, version(), shows)
     save(state)
     _RUN.update(shows=shows, since=state["whats_new"].get("from", ""), now=version())
+    try:
+        from . import view_start
+        view_start.zoom_once()               # task 0519 (P10): Zoom to Mouse Position on, once
+    except Exception as exc:  # noqa: BLE001 - never break the start of the app
+        print("Fresing Render: zoom to the mouse:", exc)
     return shows
 
 
@@ -220,6 +243,15 @@ def show_popup(kind: str) -> bool:
         return False
 
 
+def _question_first() -> bool:
+    """Task 0496 (0483 B7 row 17): the work-never-saved question is answered before this start's windows open."""
+    try:
+        from . import backups
+        return backups.question_open()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _tick():
     """Timer after the start: decide, then leave it to the splash or show the window."""
     try:
@@ -228,6 +260,8 @@ def _tick():
             _RUN["quick_setup"] = _quick_setup_open()
         kind = _RUN["shows"]
         if not kind:
+            from . import view_start
+            view_start.ask_once(kind)      # task 0519 (P4): the text size, once, at a start that shows nothing else
             return None
         if kind == "setup":                # task 0276: its own window, whether a splash shows or not
             from . import editors, first_setup, ops_setup
@@ -239,6 +273,9 @@ def _tick():
                 return 0.5 if _RUN["waits"] < 120 else None
             show_popup(kind)
             return None
+        if _question_first():              # task 0496: the backup question first, What's new / welcome after it
+            _RUN["waits"] += 1
+            return 1.0 if _RUN["waits"] < 600 else None
         if _RUN["splash"]:                 # the splash drew it: the user answers there
             return None
         if _splash_expected() and _RUN["waits"] < 8:      # give the splash a moment to draw
@@ -377,7 +414,7 @@ class FRESING_OT_welcome(bpy.types.Operator):
 
 
 class FRESING_OT_welcome_answer(bpy.types.Operator):
-    """Answer the welcome: take the test tour now, ask again at the next start, or never show it again"""
+    """Answer the welcome: open the Learning hub now, ask again at the next start, or never show it again"""
 
     bl_idname = "fresing.welcome_answer"
     bl_label = "Answer the welcome"
@@ -403,23 +440,25 @@ class FRESING_OT_welcome_answer(bpy.types.Operator):
 
 
 class FRESING_OT_whats_new(bpy.types.Operator):
-    """What's new in this version: the new and improved functions, and the new and changed test models with a tour
-    of only those (much quicker to make than the whole tour)"""
+    """What's new in this version: the new and improved functions, and the new and changed lesson models – Update the
+    Learning hub makes only those (much quicker than the whole Learning hub)"""
 
     bl_idname = "fresing.whats_new"
     bl_label = "What's new"
 
     at_start: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
     which: EnumProperty(name="Learning hub", default="NEW", options={"SKIP_SAVE"},
-                        items=[("NEW", "Only the new and changed test models",
-                                "Make a tour of only the new and changed test models: quicker than the whole tour"),
-                               ("WHOLE", "The whole tour", "Make the whole Learning hub: every function, every model")],
-                        description="Which Learning hub Make the tour makes")
+                        items=[("NEW", "Only the new and changed lesson models",
+                                "Update the Learning hub with only the new and changed lesson models: quicker than "
+                                "making all of it"),
+                               ("WHOLE", "The whole Learning hub", "Make the whole Learning hub: every function, every "
+                                                                   "model")],
+                        description="Which part of the Learning hub Update the Learning hub makes")
 
     @classmethod
     def description(cls, context, props):
-        return (f"{_menu_text()}: the new and improved functions, and a Learning hub of only the new and changed test "
-                "models")
+        return (f"{_menu_text()}: the new and improved functions, and the new and changed lesson models of the Learning "
+                "hub")
 
     def _since(self) -> str:
         st = load()
@@ -435,7 +474,7 @@ class FRESING_OT_whats_new(bpy.types.Operator):
         sets = sets_new(since)
         return context.window_manager.invoke_props_dialog(
             self, width=620, title=core.title(since, version(), released_versions() or None),
-            confirm_text="Make the tour" if sets else "Close")
+            confirm_text=update_text(*_counts(sets)) if sets else "Close")
 
     def draw(self, context):
         since = self._since()
@@ -479,14 +518,13 @@ class FRESING_OT_whats_new(bpy.types.Operator):
         sets = sets_new(since)
         if sets:
             from ..core.words import plural
-            n_new = sum(1 for _s, k in sets if k == "new")
-            col.label(text=f"Learning hub: {plural(n_new, 'new test model')}, {len(sets) - n_new} changed")
+            col.label(text=hub_line(*_counts(sets)))
             for ts, kind in sets:
                 col.label(text=f"{ts.title}  ({'new' if kind == 'new' else 'changed'})",
                           icon="ADD" if kind == "new" else "MODIFIER")
             col.prop(self, "which", expand=True)
         else:
-            col.label(text="No new or changed test models in the Learning hub this time.")
+            col.label(text="No new or changed lesson models in the Learning hub this time.")
         if self.at_start:
             col.separator()
             _lines(col, "Cancel = later: What's new stays in the Fresing menu until you open it.", 76, icon="TIME")

@@ -6,7 +6,7 @@ import bpy
 from bpy.props import EnumProperty, IntProperty, StringProperty
 
 from ..core.words import plural
-from . import build, cylinders, hover, joints, logic
+from . import build, cylinders, hover, joints, logic, own_chain
 from .ops_motion import _redraw, over_panel, selected_movers
 
 
@@ -117,6 +117,106 @@ class FRESING_OT_cylinder_pick_parts(bpy.types.Operator):
         if taken:
             text += f" (taken off the {'barrel' if self.role == 'ROD' else 'rod'}: {_names(taken)})"
         _say(context, self, text)
+        return {"FINISHED"}
+
+
+def add_reason(context) -> str:
+    """Task 0495: why Add cylinder cannot be pressed now ('' when it can): the picks' check, or what is missing."""
+    s = context.scene.fresing
+    barrel = [r.obj for r in s.cyl_pick_barrel if r.obj is not None]
+    rod = [r.obj for r in s.cyl_pick_rod if r.obj is not None]
+    return cylinders.check_parts(context.scene, barrel, rod)
+
+
+def pick_part(context, role: str, ob) -> None:
+    """The picker's click: the part ``ob`` (not its subassembly) joins this role's picks and leaves the other's."""
+    s = context.scene.fresing
+    word = "Rod" if role == "ROD" else "Barrel"
+    target, other = (s.cyl_pick_rod, s.cyl_pick_barrel) if role == "ROD" else (s.cyl_pick_barrel, s.cyl_pick_rod)
+    objs, rest, taken = add_picks(cylinders._objs(target), cylinders._objs(other), [ob])
+    _fill(target, objs)
+    if taken:
+        _fill(other, rest)
+    text = f"{word}: {_names(objs, 3)}"
+    if taken:
+        text += f" (taken off the {'barrel' if role == 'ROD' else 'rod'}: {_names(taken)})"
+    s.last_message = text
+
+
+class FRESING_OT_cylinder_pick_view(bpy.types.Operator):
+    """Click the barrel's or rod's part in the view: the part under the mouse is added (not its whole subassembly).
+    Click as many as you need; Esc or right-click ends"""
+
+    bl_idname = "fresing.cylinder_pick_view"
+    bl_label = "Pick in the view…"
+    bl_options = {"REGISTER", "UNDO"}
+
+    role: EnumProperty(items=[("BARREL", "Barrel", ""), ("ROD", "Rod", "")], default="BARREL",
+                       options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        what = "rod" if properties.role == "ROD" else "barrel"
+        return (f"Click the {what}'s parts in the view: each click adds the part under the mouse, not the whole "
+                "subassembly it sits in. Click as many as you need; Esc or right-click ends")
+
+    def invoke(self, context, event):
+        if context.area is None or context.area.type != "VIEW_3D":
+            self.report({"WARNING"}, "Use this from the 3D view")
+            return {"CANCELLED"}
+        context.window.cursor_modal_set("EYEDROPPER")
+        hover.start(context, self, "")
+        self._status(context, "Click a part")
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def _word(self):
+        return "rod" if self.role == "ROD" else "barrel"
+
+    def _status(self, context, text):
+        hover.prompt(context, f"{self._word().capitalize()}: {text}.  Esc / right-click: done.  "
+                              "Middle mouse / scroll: move the view")
+
+    def _end(self, context):
+        hover.end(self, context)
+        context.window.cursor_modal_restore()
+        context.workspace.status_text_set(None)
+
+    def modal(self, context, event):
+        hover.on_event(self, context, event)
+        if event.type in {"ESC", "RIGHTMOUSE", "RET"} and event.value == "PRESS":
+            self._end(context)
+            return {"FINISHED"}
+        if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
+            return {"PASS_THROUGH"}
+        res = hover.pick(context, event)
+        if res is None:
+            self._status(context, "missed the model: click a part")
+            return {"RUNNING_MODAL"}
+        pick_part(context, self.role, res[0])
+        self._status(context, f"{_names([res[0]])} added; click another part")
+        _redraw(context)
+        return {"RUNNING_MODAL"}
+
+
+class FRESING_OT_cylinder_take_fixed(bpy.types.Operator):
+    """Adds the parts fixed to the barrel (a ring, a hose fitting) to the barrel, so they move with it and nothing
+    stays behind when the arm moves"""
+
+    bl_idname = "fresing.cylinder_take_fixed"
+    bl_label = "Also take them"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        s = context.scene.fresing
+        barrel = cylinders._objs(s.cyl_pick_barrel)
+        rod = cylinders._objs(s.cyl_pick_rod)
+        extra = cylinders.fixed_parts(context.scene, barrel, rod)
+        if not extra:
+            return {"CANCELLED"}
+        objs, _rest, _taken = add_picks(barrel, rod, extra)
+        _fill(s.cyl_pick_barrel, objs)
+        _say(context, self, f"Barrel: also {plural(len(extra), 'part')} fixed to it ({_names(extra, 3)})")
         return {"FINISHED"}
 
 
@@ -264,7 +364,7 @@ def repin(scene, c, barrel_click, rod_click):
     name, mode, idx = c.name, c.mode, scene.fresing.cylinders_index
     lengths = (c.closed_length, c.full_stroke, c.measured)
     parts = (cylinders.barrel_objs(c), cylinders.rod_objs(c), cylinders.stage_objs(c))
-    with joints.cad_pose(scene):
+    with own_chain.cad_pose(scene, cylinders.pose_objs(c)):           # task 0488a: its own chains only
         spec = cylinders.to_spec(cylinders.find(scene, name))
     cylinders.remove(scene, cylinders.find(scene, name))
     s = scene.fresing
@@ -403,7 +503,7 @@ class FRESING_OT_cylinder_estimate(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         name = _active(context).name
-        with joints.cad_pose(scene):
+        with own_chain.cad_pose(scene, cylinders.pose_objs(cylinders.find(scene, name))):
             measured = cylinders.estimate(scene, cylinders.find(scene, name))
         c = cylinders.find(scene, name)
         msg = cylinders.sync_limits(scene, c)
@@ -498,7 +598,7 @@ class FRESING_OT_cylinder_parts(bpy.types.Operator):
         if key in ("barrel", "rod"):
             # the travel read again from all its parts – unless it was typed (not measured) and still cannot be read
             name, was = c.name, (c.closed_length, c.full_stroke, c.measured)
-            with joints.cad_pose(scene):
+            with own_chain.cad_pose(scene, cylinders.pose_objs(cylinders.find(scene, name))):
                 now = cylinders.estimate(scene, cylinders.find(scene, name))
             c = cylinders.find(scene, name)
             if not (now or was[2]):
@@ -512,6 +612,7 @@ class FRESING_OT_cylinder_parts(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_cylinder_pick_parts, FRESING_OT_cylinder_add, FRESING_OT_cylinder_pins,
+CLASSES = (FRESING_OT_cylinder_pick_parts, FRESING_OT_cylinder_pick_view, FRESING_OT_cylinder_take_fixed,
+           FRESING_OT_cylinder_add, FRESING_OT_cylinder_pins,
            FRESING_OT_cylinder_remove, FRESING_OT_cylinder_mode, FRESING_OT_cylinder_stroke,
            FRESING_OT_cylinder_estimate, FRESING_OT_cylinder_parts)

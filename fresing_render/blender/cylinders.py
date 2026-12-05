@@ -30,7 +30,7 @@ from mathutils import Matrix, Vector
 
 from ..core import cylinders as C
 from ..core.words import plural
-from . import build, joints
+from . import build, joints, logic, own_chain
 
 KIND_FRAME, KIND_BARREL, KIND_ROD, KIND_PIN, KIND_STAGE = build.CYLINDER_KINDS
 MOVERS = ("joint", KIND_BARREL, KIND_ROD, KIND_STAGE)       # empties that move what hangs on them
@@ -411,6 +411,67 @@ def check_parts(scene, barrel, rod, stages=(), cylinder=None) -> str:
     return ""
 
 
+FIXED_GAP = 0.004          # m: a part this close to the barrel (boxes) counts as fixed to it
+FIXED_SMALL = 0.5          # a fixed part is at most this share of the barrel's own size (a ring, a fitting)
+
+
+def fixed_parts(scene, barrel, rod) -> list:
+    """Task 0495: the parts that sit fixed to the picked barrel in the same sub-assembly (a ring, a hose fitting) and
+    would stay behind when the arm moves. Siblings of a barrel pick that are small beside it, touch it (or each other
+    in a chain from it), are not picked, not on a joint, a cylinder or a mechanism, and not touching the rod."""
+    from . import linkages, logic, tree_maps
+    if not barrel:
+        return []
+    tree = logic.Tree()                                    # once: it walks the whole scene
+
+    def box(objs):
+        parts = []
+        for ob in objs:
+            if ob.get(build.PROP_KIND) == "part":
+                parts.append(ob)
+            parts += [d for d in tree.descendants(ob) if d.get(build.PROP_KIND) == "part"]
+        lo_, hi_ = build.world_bounds(parts) if parts else ((0, 0, 0), (0, 0, 0))
+        return Vector(lo_), Vector(hi_)
+
+    taken = {o.name for o in list(barrel) + list(rod)}
+    out: list = []
+    with tree_maps.operation():
+        for parent in {build.logical_parent(b) for b in barrel if build.logical_parent(b) is not None}:
+            sibs = [o for o in tree_maps.children_recursive(parent)
+                    if o.get(build.PROP_KIND) in build.MODEL_KINDS and build.logical_parent(o) is parent
+                    and o.name not in taken and o.type in {"MESH", "EMPTY"}]
+            mine = [b for b in barrel if build.logical_parent(b) is parent]
+            lo, hi = box(mine)
+            size = max((hi - lo).length, 1e-6)
+            rod_box = box(list(rod)) if rod else None
+            boxes = {}
+            for o in sibs:
+                boxes[o.name] = box([o])
+            reach = [(lo, hi)]
+            todo = list(sibs)
+            grew = True
+            while grew:
+                grew = False
+                for o in list(todo):
+                    a, b = boxes[o.name]
+                    if (b - a).length > FIXED_SMALL * size or not any(_touch(a, b, r0, r1) for r0, r1 in reach):
+                        continue
+                    if rod_box is not None and _touch(a, b, rod_box[0], rod_box[1]):
+                        continue
+                    if (joints.joint_of_object(scene, o) is not None or cylinder_of_object(scene, o) is not None
+                            or linkages.mechanism_of_object(scene, o) is not None):
+                        continue
+                    todo.remove(o)
+                    reach.append((a, b))
+                    out.append(o)
+                    grew = True
+    return out
+
+
+def _touch(a0, a1, b0, b1) -> bool:
+    return all(a0[i] <= b1[i] + FIXED_GAP and b0[i] <= a1[i] + FIXED_GAP for i in range(3))
+
+
 # ---------------------------------------------------------------------------
 # building
 # ---------------------------------------------------------------------------
@@ -445,7 +506,7 @@ def _front_along(objs, frame_world: Matrix) -> float:
 
 def _parts_of(objs) -> list:
     from . import logic
-    tree = logic.Tree()
+    tree = logic.cached_tree()                  # task 0488a: the kept part tree, not a walk of the whole scene
     out = []
     for ob in objs:
         if ob.get(build.PROP_KIND) == "part":
@@ -457,6 +518,8 @@ def _parts_of(objs) -> list:
 def _triangles(objs, frame_world: Matrix):
     """The parts' triangles in the cylinder's frame (numpy (n, 3, 3), metres)."""
     import numpy as np
+
+    from . import logic
     inv = np.array(frame_world.inverted())
     out = []
     for ob in _parts_of(objs):
@@ -469,7 +532,7 @@ def _triangles(objs, frame_world: Matrix):
         co = co.reshape(-1, 3)
         idx = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
         me.loop_triangles.foreach_get("vertices", idx)
-        m = inv @ np.array(ob.matrix_world)
+        m = inv @ np.array(logic.world(ob))          # (also for a part disabled in viewports)
         pts = co @ m[:3, :3].T + m[:3, 3]
         out.append(pts[idx.reshape(-1, 3)])
     return np.concatenate(out) if out else np.zeros((0, 3, 3))
@@ -580,6 +643,28 @@ def create(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages=(), b
                         barrel_carrier=barrel_carrier, rod_carrier=rod_carrier)
 
 
+def pose_objs(c):
+    """Task 0488a: what an edit of the cylinder ``c`` reads – its pin carriers and the CAD parents of its parts – for
+    ``own_chain.cad_pose``. Its own empties and parts are not given: they hang on the cylinder (``chain_reason`` would
+    send every such edit the old way); with both carriers in their CAD pose the cylinder stands in its own. None (the
+    whole model, the old way) in Drive mode: the arm's joint then follows the stroke."""
+    if c is None or c.mode == "DRIVE" or c.frame is None or c.pin is None:
+        return None
+    objs = [c.frame.parent, c.pin.parent]
+    objs += [build.logical_parent(ob) for ob in members(c)]
+    return [ob for ob in objs if ob is not None]
+
+
+def _new_pose_objs(parts, ref_b, ref_r, barrel_carrier, rod_carrier):
+    """Task 0488a: what a new cylinder reads – its parts (and every part below them), the clicked parts and the pin
+    carriers. None (the whole model) when a carrier has to be looked for among all parts (``find_carrier``: a click on
+    the cylinder itself): those parts must stand in their CAD places too."""
+    for given, ref in ((barrel_carrier, ref_b), (rod_carrier, ref_r)):
+        if given is None and (ref is None or _inside(ref, parts)):
+            return None
+    return own_chain.parts_below([*parts, ref_b, ref_r, barrel_carrier, rod_carrier])
+
+
 def pin_click(origin, direction, ref):
     """A click on a pin, kept on the part that was clicked (it stays right when that part moves later)."""
     return joints._local_axis(ref, origin, direction), ref
@@ -597,8 +682,8 @@ def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages
     parts = barrel + rod + stages
     (local_b, ref_b), (local_r, ref_r) = barrel_pin, rod_pin
     notes = []
-    build.ensure_bases(scene)
-    with joints.cad_pose(scene):
+    own_chain.ensure_bases(scene)
+    with own_chain.cad_pose(scene, _new_pose_objs(parts, barrel_pin[1], rod_pin[1], barrel_carrier, rod_carrier)):
         wb, wr = joints._world_axis(ref_b, local_b), joints._world_axis(ref_r, local_r)
         pb, nb = wb.translation.copy(), (wb.to_3x3() @ Vector((0, 0, 1))).normalized()
         pr, nr = wr.translation.copy(), (wr.to_3x3() @ Vector((0, 0, 1))).normalized()
@@ -670,7 +755,7 @@ def remove(scene, c) -> None:
     """Remove a cylinder: its parts go back to their CAD place."""
     s = scene.fresing
     name = c.name
-    with joints.cad_pose(scene):
+    with own_chain.cad_pose(scene, pose_objs(c)):
         c = find(scene, name)
         for ob in members(c):
             joints._detach(ob)
@@ -829,7 +914,10 @@ def rebuild(scene, c, **changes) -> object:
     """Build a cylinder again with other parts or pin carriers (``barrel``, ``rod``, ``stages``,
     ``barrel_carrier``, ``rod_carrier``: objects). Keeps its name, mode and lengths."""
     name = c.name
-    with joints.cad_pose(scene):
+    new = [ob for key in ("barrel", "rod", "stages") for ob in changes.get(key, ())]
+    new += [changes.get(k) for k in ("barrel_carrier", "rod_carrier")]
+    objs = pose_objs(c)
+    with own_chain.cad_pose(scene, None if objs is None else objs + own_chain.parts_below(new)):
         c = find(scene, name)
         sp = to_spec(c)
         barrel = changes.get("barrel", barrel_objs(c))
@@ -837,7 +925,7 @@ def rebuild(scene, c, **changes) -> object:
         stages = changes.get("stages", stage_objs(c))
         bc = changes.get("barrel_carrier", c.frame.parent)
         rc = changes.get("rod_carrier", c.pin.parent)
-        fw, pw = c.frame.matrix_world.copy(), c.pin.matrix_world.copy()
+        fw, pw = logic.world(c.frame), logic.world(c.pin)
         idx = next(i for i, x in enumerate(scene.fresing.cylinders) if x.name == name)
         # check before taking it apart (its own parts may be picked again)
         reason = check_parts(scene, barrel, rod, stages, cylinder=c)

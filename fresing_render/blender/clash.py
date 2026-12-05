@@ -12,7 +12,9 @@ tool, its holder and the spindle do. With milling on, the workpiece is checked a
 
 **Hook for later tasks** (hoses and cables, task 0058): ``HOOKS`` holds functions ``fn(scene) -> (add, leave_out)``,
 two lists of objects: objects to check as well (they must be meshes) and objects to leave out. A hose that bends
-along with the parts it joins should be left out (it touches them on purpose).
+along with the parts it joins should be left out (it touches them on purpose). Task 0529: every hose is checked
+anyway, by a ROW_HOOK (``flex.clash_rows``, 6 Animation > Clash check > Check hoses): its baked shape at the check's
+moments against the parts near it, its end parts and their parents left out.
 
 **Left out by a tag** (task 0247): ``leave_out(ob)`` stores ``NO_CLASH`` on an object (a model root, a part, an
 empty) and its part ID in the scene's list ``NO_CLASH``: every part under it is left out of the check. Both are custom
@@ -36,13 +38,15 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import clash as core
+from ..core import clash_pairs as pairs
+from ..core import clash_pool
 from . import build
 
 MARK = "Clash: "                        # timeline markers this check makes start with it
 RED = (1.0, 0.08, 0.05, 0.5)
 HOOKS: list = []                        # fn(scene) -> (objects to add, objects to leave out); see the docstring
-ROW_HOOKS: list = []                    # fn(check) -> [core Row]: rows another module works out itself (task 0298: hoses
-#                                         that avoid parts, blender/flex.py ``clash_rows``)
+ROW_HOOKS: list = []                    # fn(check) -> [core Row]: rows another module works out itself (task 0298; since
+#                                         task 0529 every hose, blender/flex.py ``clash_rows``)
 CLASH_MESH = "fr_clash_mesh"            # on an object: a mesh the check uses instead of its own (task 0156)
 NO_CLASH = "fr_no_clash"                # on an object: it and everything under it is left out (task 0247)
 _RUNTIME: dict = {}                     # per scene: the signature cache, the parts shown red, the progress
@@ -286,223 +290,32 @@ def holders(scene) -> set:
 
 
 # ---------------------------------------------------------------------------
-# meshes and the narrow phase
+# meshes and the narrow phase: ``core/clash_pairs.py`` (task 0474: moved there unchanged, for the helpers)
 # ---------------------------------------------------------------------------
 
-class Mesh:
-    """A mesh in its own space with its BVH tree (made when first needed). The tree holds the mesh moved to its own
-    centre: Blender's trees work in 32-bit numbers, and parts drawn far from their origin (a few metres) lost the
-    tenths of a micrometre a ray needs to step past a face."""
-
-    def __init__(self, verts: np.ndarray, tris: np.ndarray, oriented: bool = False):
-        self.v = np.ascontiguousarray(verts, dtype=np.float64)
-        self.t = np.ascontiguousarray(tris, dtype=np.int64)
-        self.lo = self.v.min(axis=0) if len(self.v) else np.zeros(3)
-        self.hi = self.v.max(axis=0) if len(self.v) else np.zeros(3)
-        self.c = (self.lo + self.hi) / 2.0
-        self.vc = self.v - self.c
-        vol = core.signed_volume(self.v - self.c, self.t)
-        box = float(np.prod(np.maximum(self.hi - self.lo, 1e-6)))
-        self.sign = 1.0
-        self.closed = abs(vol) > 1e-4 * box        # a sheet (no volume): no inside, only its surface counts
-        self._tree = None
-        self._ptree = None
-        self._leaves = None
-        self._tbox = None
-        self._pieces = None
-        if self.closed and not oriented:
-            self._orient()
-
-    @property
-    def tbox(self) -> tuple:
-        """Every triangle's box in the mesh's own space (lo, hi), (N, 3) each."""
-        if self._tbox is None:
-            tri = self.v[self.t]
-            self._tbox = (tri.min(axis=1), tri.max(axis=1))
-        return self._tbox
-
-    @property
-    def pieces(self) -> np.ndarray:
-        """Which connected piece of the surface each corner belongs to (corners joined by faces share a number)."""
-        if self._pieces is None:
-            self._pieces = core.connected(len(self.v), self.t)
-        return self._pieces
-
-    @property
-    def boxes(self) -> tuple:
-        """The mesh's box tree (``core.box_tree`` over its triangles cut into small pieces), in its own space: a lower
-        bound of the distance to another mesh without testing a point (task 0092)."""
-        if self._leaves is None:
-            if len(self.t):
-                self._leaves = core.box_tree(*core.piece_boxes(self.v, self.t))
-            else:
-                self._leaves = (self.lo[None], self.hi[None], np.full((1, 2), -1, dtype=np.int64))
-        return self._leaves
-
-    @property
-    def tree(self):
-        """The BVH tree of the mesh moved by ``-self.c`` (for finding faces that cut through each other)."""
-        if self._tree is None:
-            from mathutils.bvhtree import BVHTree
-            self._tree = BVHTree.FromPolygons(self.vc.tolist(), self.t.tolist(), all_triangles=True)
-        return self._tree
-
-    @property
-    def ptree(self):
-        """The tree for nearest points and rays: the same surface with long faces cut into short ones."""
-        if self._ptree is None:
-            from mathutils.bvhtree import BVHTree
-            v, t = core.split_long(self.vc, self.t)
-            self._ptree = BVHTree.FromPolygons(v.tolist(), t.tolist(), all_triangles=True)
-        return self._ptree
-
-    def probe(self, pts: np.ndarray, near: float) -> tuple:
-        """(deepest inside, smallest gap outside up to ``near``) of points in this mesh's space."""
-        d, gap = self.depths(pts, near)
-        return (float(d.max()) if len(d) else 0.0), gap
-
-    looked = 0                            # points looked up so far, all meshes (what a test costs, task 0110)
-
-    def depths(self, pts: np.ndarray, near: float = 0.0) -> tuple:
-        """(how deep each point is inside (0: outside or on the surface), smallest gap outside up to ``near``)."""
-        Mesh.looked += len(pts)
-        out = np.zeros(len(pts))
-        if not len(pts) or not len(self.t):
-            return out, math.inf
-        gap = math.inf
-        find = self.ptree.find_nearest
-        for k, p in enumerate((pts - self.c).tolist()):
-            loc, nor, _i, dist = find(p)
-            if loc is None:
-                continue
-            if self._inside(p, loc, nor, dist):
-                out[k] = dist
-            elif dist < gap:
-                gap = dist
-        if near <= 0.0:
-            gap = math.inf
-        return out, gap
-
-    def _inside(self, p, loc, nor, dist) -> bool:
-        if not self.closed or dist <= ON_SURFACE:
-            return False
-        s = self.sign * ((p[0] - loc[0]) * nor[0] + (p[1] - loc[1]) * nor[1] + (p[2] - loc[2]) * nor[2])
-        if s < -FACING * dist:
-            # straight below a face – unless another face nearly as near has the point clearly above it: a wall
-            # thinner than its facets' sag (a 1.5 mm pendant bar 89 m long, meshed coarse, task 0378) has its outer
-            # facets cutting through its bore, and a rod deep in the bore found an outer facet nearest
-            if self._contradicted(p, dist):
-                # always all ten rays here: in such a wall a ray running along the bar can slip between the crossing
-                # shells (CC-750's 22 m jib pendant: the two rays most along it counted 3)
-                return self._inside_by_rays(p, dist=max(dist, 2.0 * RAY_CONFIRM))
-            return True
-        if s < 0.5 * dist:
-            # beside an edge or a corner: the face says little. Beside a sharp outer edge (the cut end of a U-shaped
-            # claw, task 0067) a point outside lies well "below" the face whose edge is nearest: "below" by half its
-            # distance called points 15 mm outside an arm 15 … 60 mm inside it
-            return self._inside_by_rays(p, dist=dist)
-        return False
-
-    def _contradicted(self, p, dist: float) -> bool:
-        """Whether a face within ``CONTRA_REACH`` of the nearest one has point p (centred space) clearly above it."""
-        r = dist * (1.0 + CONTRA_SHARE) + CONTRA_MIN
-        sg = self.sign
-        for loc, nor, _i, d in self.ptree.find_nearest_range(p, r):
-            if loc is None or d <= ON_SURFACE:
-                continue
-            s = sg * ((p[0] - loc[0]) * nor[0] + (p[1] - loc[1]) * nor[1] + (p[2] - loc[2]) * nor[2])
-            if s > 0.5 * d:
-                return True
-        return False
-
-    def _orient(self) -> None:
-        """Make every face point outwards. CAD meshes do (a sample of faces says so); a mesh built of several pieces
-        can have some turned inwards (found: the app-made tool copies, task 0065), and the inside test reads the
-        side a point is on from the face nearest to it."""
-        tri = self.vc[self.t]
-        n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-        ln = np.linalg.norm(n, axis=1)
-        good = np.flatnonzero(ln > 1e-14)
-        if not len(good):
-            return
-        mid = tri.mean(axis=1)
-        step = 2e-5
-
-        def inward(idx):
-            out = np.zeros(len(idx), dtype=bool)
-            for k, i in enumerate(idx):
-                p = mid[i] + n[i] / ln[i] * step
-                out[k] = self._inside_by_rays(p.tolist(), self.tree)
-            return out
-
-        sample = good[np.linspace(0, len(good) - 1, min(len(good), 48)).astype(int)]
-        flags = inward(sample)
-        if not flags.any():
-            return                                       # every face outwards (CAD parts)
-        if flags.all():
-            self.t = self.t[:, ::-1].copy()              # all turned inwards
-        elif len(good) <= 50000:
-            flip = np.zeros(len(self.t), dtype=bool)
-            flip[good] = inward(good)
-            self.t[flip] = self.t[flip][:, ::-1]
-        else:
-            self.sign = 1.0 if flags.mean() < 0.5 else -1.0
-            return
-        self._tree = self._ptree = None
-
-    def depth_at(self, p) -> float:
-        """How deep one point (this mesh's space) is inside (0 outside)."""
-        d, _g = self.depths(np.asarray(p, dtype=np.float64)[None])
-        return float(d[0])
-
-    def _inside_by_rays(self, p, tree=None, dist: float = 0.0) -> bool:
-        """Inside when rays from the point cross the surface an odd number of times (two of three rays agree). A
-        point found inside further than ``RAY_CONFIRM`` from the surface is asked again with seven more rays (eight of
-        the ten must agree): a big CAD mesh can have tiny gaps between its faces a ray slips through, and a gearbox's
-        corner 0.58 m from a thin rim fence read as inside it (task 0092)."""
-        ray = (tree or self.ptree).ray_cast
-
-        def odd(d) -> int:
-            n, start = 0, p
-            for _k in range(256):
-                loc, _nor, _i, _dist = ray(start, d)
-                if loc is None:
-                    break
-                n += 1
-                start = (loc[0] + d[0] * RAY_STEP, loc[1] + d[1] * RAY_STEP, loc[2] + d[2] * RAY_STEP)
-            return n % 2
-        votes = sum(odd(d) for d in RAYS)
-        if votes < 2:
-            return False
-        if dist <= RAY_CONFIRM:
-            return True
-        return votes + sum(odd(d) for d in RAYS_MORE) >= 8
-
-
-RAYS = ((0.5772, 0.5774, 0.5776), (-0.3117, 0.8436, -0.4372), (0.8018, -0.2673, 0.5345))
-RAYS_MORE = tuple(tuple(float(x) for x in v / np.linalg.norm(v)) for v in np.array(
-    [(-0.62, -0.51, 0.59), (0.13, -0.97, -0.21), (-0.88, 0.17, 0.44), (0.36, 0.48, -0.8), (-0.29, -0.33, -0.9),
-     (0.71, -0.69, -0.13), (-0.05, 0.71, 0.7)]))
-RAY_CONFIRM = 5.0 * core.MM              # a point this deep inside by rays is confirmed with more rays
-RAY_STEP = 2e-6                          # m past a face before looking for the next one
-FACING = 0.999                           # a point straight below a face: -side > this × its distance (else rays)
-ON_SURFACE = 1e-5                        # m: a point closer than this to a surface touches it (not inside)
-CONTRA_SHARE = 0.25                      # a face this share further than the nearest one (+ CONTRA_MIN) that has the
-CONTRA_MIN = 1.0 * core.MM               # point clearly above it makes rays decide (task 0378: thin walls, coarse facets)
-SEP_NEED = 0.25                          # m: a distance bound this big is enough (task 0092; the pair is skipped
-                                         # until the two have moved that much against each other)
-BAND_MARGIN = 1.0 * core.MM              # a part this far from the room a turning part's features sweep is clear of it
-SEP_AFTER = 20_000                       # points of two small parts looked up (+ SEP_CALL per test) before a gap is
-                                         # looked for (task 0110; a search costs 5-30 ms, a point ~2 µs)
-SEP_CALL = 100                           # what a test costs besides its points, counted as points (~0.2 ms)
-SEP_PAID = 8                             # tests a search must spare, or the pair waits 4 x longer for the next
-SEP_TRIS = 20_000                        # two parts with more faces than this together: a gap is looked for first
+Mesh = pairs.Mesh
+narrow, separation = pairs.narrow, pairs.separation
+_box_of, _near_box, _inside_box = pairs._box_of, pairs._near_box, pairs._inside_box
+_piece_inside, _flat_contact, _polish, _surface_of, _arc = (pairs._piece_inside, pairs._flat_contact, pairs._polish,
+                                                            pairs._surface_of, pairs._arc)
+RAYS, RAYS_MORE, RAY_CONFIRM, RAY_STEP = pairs.RAYS, pairs.RAYS_MORE, pairs.RAY_CONFIRM, pairs.RAY_STEP
+FACING, ON_SURFACE, CONTRA_SHARE, CONTRA_MIN = pairs.FACING, pairs.ON_SURFACE, pairs.CONTRA_SHARE, pairs.CONTRA_MIN
+SEP_NEED, BAND_MARGIN, SEP_AFTER, SEP_CALL = pairs.SEP_NEED, pairs.BAND_MARGIN, pairs.SEP_AFTER, pairs.SEP_CALL
+SEP_PAID, SEP_TRIS, POLISH, QUICK = pairs.SEP_PAID, pairs.SEP_TRIS, pairs.POLISH, pairs.QUICK
+TRI_SPACING, MAX_TRI_POINTS = pairs.TRI_SPACING, pairs.MAX_TRI_POINTS
 CARRIERS_BIG = 4                         # carriers tried for a turning body: the biggest bodies it meets (task 0092)
 CARRIERS_NEAR = 12                       # … and the smallest ones
-POLISH = 2                               # the deepest few sampled points are moved to the deepest spot nearby
 MODEL_PAIRS = 4000                       # pairs inside one body measured at most (task 0378), the deepest boxes first
 MODEL_FINE = 40                          # of those in each other, the deepest measured closely (task 0425)
-QUICK = 96                               # corners tried first when one deep point is enough
+POOL_MIN = 1500                          # task 0474: parts checked: fewer = this process alone (a helper costs
+#                                          ~1-2 s to start)
+POOL_NEAR = 16                           # … and parts of the standing model near a moving one: fewer = this process
+POOL_WORK = 40_000                       # … and parts kept x moments (stress model: 368 x 251 = 92,000; a lifting
+#                                          crane over 25 frames: fewer) – less = this process
+HELPER_MESH = 6                          # a helper's memory for the meshes it tests: this many times their numbers
+HELPER_REST = 600_000_000                # … plus its own work (bytes; a helper peaked 0.35–0.6 GB above its start on 0465's ship at 25k
+#                                          parts); the empty helper (~0.3 GB) is already running
+MEMORY_RESERVE = 1_000_000_000           # free memory the helpers leave for the app and the rest of the PC
 
 
 def _mesh_arrays(me) -> tuple:
@@ -519,278 +332,13 @@ def _mesh_from(me) -> Mesh:
     return Mesh(*_mesh_arrays(me))
 
 
-class _Meshes(dict):
-    """The check's meshes by name, each made (with its orientation and trees) only when a test first needs it (task
-    0327). Until then a mesh is kept as Blender's own numbers (float32 corners, int32 triangles), read once at the
-    set-up – a third of a ``Mesh``'s arrays and none of its trees: on a big model most standing parts never meet a
-    moving one (the stress model of 11,228 parts tested the meshes of a few hundred). ``Mesh`` turns them into the
-    same float64 / int64 arrays, so every answer is the same as with all meshes made at once."""
-
-    def __init__(self):
-        super().__init__()
-        self.raw: dict = {}
-        self.lo: dict = {}
-        self.hi: dict = {}
+class _Meshes(pairs.MeshStore):
+    """``pairs.MeshStore`` read from Blender's meshes (task 0327)."""
 
     def add(self, name: str, me) -> None:
         if name in self.raw or name in self:
             return
-        v, t = _mesh_arrays(me)
-        self.raw[name] = (v, t)
-        self.lo[name] = v.min(axis=0).astype(np.float64) if len(v) else np.zeros(3)
-        self.hi[name] = v.max(axis=0).astype(np.float64) if len(v) else np.zeros(3)
-
-    def __missing__(self, name: str) -> Mesh:
-        v, t = self.raw.pop(name)
-        m = self[name] = Mesh(v, t)
-        return m
-
-    def drop(self, name: str) -> None:
-        """Let a made mesh and its trees go, keeping its numbers (task 0378: the overlaps in the model itself test many
-        standing parts once each). Its faces as they were turned: making it again turns none."""
-        m = self.pop(name, None)
-        if m is not None:
-            self.raw[name] = (m.v.astype(np.float32), m.t.astype(np.int32))
-
-
-def _box_of(m: Mesh, rel: np.ndarray) -> tuple:
-    c = core.transform(rel, core.corners(m.lo[None], m.hi[None])[0])
-    return c.min(axis=0), c.max(axis=0)
-
-
-def separation(a: Mesh, b: Mesh, rel: np.ndarray, need: float = math.inf) -> float:
-    """A lower bound (m) of the distance between the surfaces of a and b (``rel`` takes b's space to a's): the
-    smallest gap between a leaf box of one's box tree and one of the other's. 0 when any two meet (then they may
-    touch or be in each other). Cheap: no point is tested. ``need``: a bound this big is enough (it stops sooner).
-    Task 0092."""
-    blo, bhi = _box_of(b, rel)
-    gap = np.maximum(0.0, np.maximum(a.lo - bhi, blo - a.hi))
-    if np.any(gap > 0):
-        return float(np.linalg.norm(gap))
-    sep = core.tree_separation(a.boxes, b.boxes, rel, need)
-    if sep > 0.0:
-        # surfaces apart, but one may lie wholly inside the other (a pin inside a solid block): one point tells
-        alo, ahi = _box_of(a, np.linalg.inv(rel))
-        if np.all(blo >= a.lo) and np.all(bhi <= a.hi) and a.depth_at(core.transform(rel, b.v[:1])[0]) > 0.0:
-            return 0.0
-        if np.all(alo >= b.lo) and np.all(ahi <= b.hi) and \
-                b.depth_at(core.transform(np.linalg.inv(rel), a.v[:1])[0]) > 0.0:
-            return 0.0
-    return sep
-
-
-def _near_box(m: Mesh, other: Mesh, to_m: np.ndarray, margin: float) -> tuple:
-    """``other``'s box (grown by ``margin``) as a box in m's own space (``to_m`` takes other's space to m's): a box
-    round every point of m that can lie in other's box."""
-    lo, hi = _box_of(other, to_m)
-    return lo - margin, hi + margin
-
-
-def _inside_box(pts: np.ndarray, lo, hi, margin: float) -> np.ndarray:
-    return np.all((pts >= lo - margin) & (pts <= hi + margin), axis=1)
-
-
-TRI_SPACING = 3.0 * core.MM
-MAX_TRI_POINTS = 400
-
-
-def narrow(a: Mesh, b: Mesh, rel: np.ndarray, zones_a=(), zones_b=(), near: float = 0.0, fine: bool = False,
-           enough: float = math.inf) -> tuple:
-    """How deep meshes ``a`` and ``b`` are in each other, and the gap between them when they do not touch (up to
-    ``near``; inf when further or not asked). ``rel`` takes b's space to a's. ``zones_a``/``zones_b``: zones of a tool
-    in its own space (``core.zone``) whose points do not count (its cutting part going through a workpiece).
-
-    Both ways round (b's surface in a, a's surface in b): the mesh's corners near the other one and points spread
-    over its triangles that cut through the other's surface are tested; the deepest few then slide over their own
-    surface to the deepest spot nearby (``_polish``). The result is never deeper than the truth (the deepest point
-    found); ``fine`` looks much closer (for the overlap two parts start with, worked out once per pair: a start
-    overlap found too small would make every later moment look deeper than it is). ``enough``: stop as soon as the
-    corners alone show the parts deeper than this (a clash is sure; the deepest moment is measured again later)."""
-    spacing, most, starts, split, apart = ((TRI_SPACING / 3.0, MAX_TRI_POINTS * 20, POLISH * 4, 48, 5e-3) if fine
-                                           else (TRI_SPACING, MAX_TRI_POINTS, POLISH, 8, 2e-3))
-    margin = max(near, 1e-6)
-    blo, bhi = _box_of(b, rel)
-    if not core.boxes_overlap(a.lo, a.hi, blo, bhi, margin):
-        return 0.0, math.inf
-    inv = np.linalg.inv(rel)
-    deep, gap = 0.0, math.inf
-
-    def keep(pts_a_space, pts_b_space):
-        ok = np.ones(len(pts_a_space), dtype=bool)
-        if zones_a:
-            ok &= ~core.in_zone(pts_a_space, zones_a)
-        if zones_b:
-            ok &= ~core.in_zone(pts_b_space, zones_b)
-        return ok
-
-    # only the corners and triangles of each mesh near the other one are moved into the other's space (task 0092: a
-    # cable of 86,000 faces, moved whole for every part near it, cost up to a second per test); the same ones count
-    grow = 2.0 * margin
-    nb = _near_box(b, a, inv, grow)                          # round a's box, in b's space
-    na = _near_box(a, b, rel, grow)                          # round b's box, in a's space
-    ib = np.flatnonzero(_inside_box(b.v, *nb, 0.0))
-    ia = np.flatnonzero(_inside_box(a.v, *na, 0.0))
-    vb = core.transform(rel, b.v[ib])                        # b's corners near a, in a's space
-    va = core.transform(inv, a.v[ia])                        # a's corners near b, in b's space
-    if math.isfinite(enough):
-        # a few corners first: two parts deep in each other show it at once
-        for me, other, corners_o, to_me in ((b, a, vb, inv), (a, b, va, rel)):
-            sel = np.flatnonzero(_inside_box(corners_o, other.lo, other.hi, margin))
-            if len(sel) > QUICK:
-                sel = sel[np.linspace(0, len(sel) - 1, QUICK).astype(int)]
-                pts = corners_o[sel]
-                in_me = core.transform(to_me, pts)
-                ok = keep(pts, in_me) if other is a else keep(in_me, pts)
-                d, _g = other.depths(pts[ok], 0.0)
-                if len(d) and d.max() > enough:
-                    return float(d.max()), 0.0
-    # triangles that cut through the other's surface
-    ta = tb = np.zeros((0, 3, 3))
-    if len(a.t) and len(b.t):
-        tlo, thi = b.tbox
-        near_t = np.flatnonzero(np.all(thi >= nb[0], axis=1) & np.all(tlo <= nb[1], axis=1))
-        tri = core.transform(rel, b.v[b.t[near_t]].reshape(-1, 3)).reshape(-1, 3, 3)   # b's triangles, a's space
-        tsel = np.all(tri.max(axis=1) >= a.lo - margin, axis=1) & np.all(tri.min(axis=1) <= a.hi + margin, axis=1)
-        if np.any(tsel):
-            from mathutils.bvhtree import BVHTree
-            idx = near_t[np.flatnonzero(tsel)]
-            used, local = np.unique(b.t[idx], return_inverse=True)
-            vb_used = np.empty((len(b.v), 3))
-            vb_used[used] = core.transform(rel, b.v[used])  # b's corners of those triangles, a's space
-            tree_b = BVHTree.FromPolygons((vb_used[used] - a.c).tolist(), local.reshape(-1, 3).tolist(),
-                                          all_triangles=True)
-            pairs = a.tree.overlap(tree_b)
-            if pairs:
-                pa = np.array(pairs, dtype=np.int64)
-                pa = pa[~_flat_contact(a.v[a.t[pa[:, 0]]], vb_used[b.t[idx[pa[:, 1]]]])]
-            if pairs and len(pa):
-                ta = core.transform(inv, a.v[a.t[np.unique(pa[:, 0])]].reshape(-1, 3)).reshape(-1, 3, 3)
-                tb = vb_used[b.t[idx[np.unique(pa[:, 1])]]]                # b's triangles, a's space
-    if near <= 0.0 and not len(ta) and not zones_a and not zones_b:
-        # no faces cross (task 0092): every connected piece of either surface lies wholly inside the other part or
-        # wholly outside it, so one corner of each piece near the other part tells; all outside: not in each other
-        if not _piece_inside(b, a, ib, vb) and not _piece_inside(a, b, ia, va):
-            return 0.0, math.inf
-    sides = ((b, a, vb, tb, inv, rel), (a, b, va, ta, rel, inv))
-    found = {}
-    for me, other, corners_o, _tris, to_me, _from in sides:
-        # ``me``'s corners in ``other``'s space
-        sel = _inside_box(corners_o, other.lo, other.hi, margin)
-        pts = corners_o[sel]
-        if not len(pts):
-            continue
-        in_me = core.transform(to_me, pts)
-        ok = keep(pts, in_me) if other is a else keep(in_me, pts)
-        pts = pts[ok]
-        d, g = other.depths(pts, near)
-        gap = min(gap, g)
-        found[id(me)] = (pts, d)
-        if len(d):
-            deep = max(deep, float(d.max()))
-    if deep > enough:
-        return deep, 0.0
-    for me, other, _corners, tris_o, to_me, from_me in sides:
-        pts, d = found.get(id(me), (np.zeros((0, 3)), np.zeros(0)))
-        if len(tris_o):
-            # points spread over ``me``'s triangles that cut through ``other``'s surface
-            tp, _w = core.triangle_points(tris_o, spacing, split)
-            tp = core.thin_out(tp, most)
-            in_me = core.transform(to_me, tp)
-            ok = keep(tp, in_me) if other is a else keep(in_me, tp)
-            tp = tp[ok]
-            dt, _g = other.depths(tp, 0.0)
-            pts, d = np.concatenate([pts, tp]), np.concatenate([d, dt])
-        if not len(d) or d.max() <= 0.0:
-            continue
-        deep = max(deep, float(d.max()))
-
-        def allowed(q, other=other, to_me=to_me):
-            q = q[None]
-            qm = core.transform(to_me, q)
-            return bool(keep(q, qm)[0] if other is a else keep(qm, q)[0])
-
-        surface = _surface_of(me, to_me, from_me)
-        done: list = []
-        for k in np.argsort(d)[::-1]:
-            if d[k] <= 0.0 or len(done) >= starts:
-                break
-            if any(float(np.linalg.norm(pts[k] - q)) < apart for q in done):
-                continue                                     # starts spread out: one per spot
-            done.append(pts[k])
-            deep = max(deep, _polish(other, pts[k], float(d[k]), surface, allowed))
-    if deep > 0.0:
-        gap = 0.0
-    return deep, gap
-
-
-def _piece_inside(me: Mesh, other: Mesh, idx: np.ndarray, pts: np.ndarray) -> bool:
-    """Whether any connected piece of ``me``'s surface with corners ``idx`` (``pts``: those corners in ``other``'s
-    space) lies inside ``other``: one corner of each piece inside ``other``'s box is tested."""
-    if not len(idx) or not other.closed:
-        return False
-    sel = _inside_box(pts, other.lo, other.hi, 0.0)
-    if not np.any(sel):
-        return False
-    lab = me.pieces[idx[sel]]
-    _u, first = np.unique(lab, return_index=True)
-    d, _g = other.depths(pts[sel][first])
-    return bool(np.any(d > 0.0))
-
-
-def _flat_contact(ta: np.ndarray, tb: np.ndarray, tol: float = ON_SURFACE) -> np.ndarray:
-    """Which pairs of triangles (both (K, 3, 3), same space) lie in one plane: faces resting on each other touch
-    there, they cannot be inside each other (and checking them costs a lot: whole faces of two plates)."""
-    na = np.cross(ta[:, 1] - ta[:, 0], ta[:, 2] - ta[:, 0])
-    nb = np.cross(tb[:, 1] - tb[:, 0], tb[:, 2] - tb[:, 0])
-    la, lb = np.linalg.norm(na, axis=1), np.linalg.norm(nb, axis=1)
-    ok = (la > 1e-18) & (lb > 1e-18)
-    na = na / np.where(la > 0, la, 1.0)[:, None]
-    nb = nb / np.where(lb > 0, lb, 1.0)[:, None]
-    parallel = np.linalg.norm(np.cross(na, nb), axis=1) < 1e-4
-    dist = np.abs(np.einsum("ij,ikj->ik", na, tb - ta[:, :1, :])).max(axis=1)
-    return ok & parallel & (dist < tol)
-
-
-def _polish(mesh: Mesh, p: np.ndarray, d: float, surface, allowed=None, steps: int = 16) -> float:
-    """Slide a point of one part's surface that is ``d`` deep inside ``mesh`` (both in mesh's space) over that surface
-    to where it is deepest: a sampled point lands near the deepest spot, not on it (long faces get few samples).
-    ``surface(q) -> (point, normal)``: the nearest point of the sliding part's own surface. Returns the depth found."""
-    step = max(TRI_SPACING, d)
-    best, best_d = p, d
-    _q, n = surface(best)
-    for _k in range(steps):
-        loc, _nor, _i, _dist = mesh.ptree.find_nearest((best - mesh.c).tolist())
-        if loc is None:
-            break
-        away = (best - mesh.c) - np.array(loc)            # from the nearest surface into the mesh
-        away -= (away @ n) * n                             # along the sliding part's surface
-        la = float(np.linalg.norm(away))
-        if la < 1e-12:
-            break
-        trial, tn = surface(best + away / la * step)
-        dt = mesh.depth_at(trial) if allowed is None or allowed(trial) else 0.0
-        if dt > best_d + 1e-9:
-            best, best_d, n = trial, dt, tn
-        else:
-            step *= 0.5
-            if step < 1e-4:
-                break
-    return best_d
-
-
-def _surface_of(m: Mesh, to_m: np.ndarray, from_m: np.ndarray):
-    """``surface(q)`` for ``_polish``: q in another space; ``to_m`` takes it into m's space, ``from_m`` back."""
-    rot = from_m[:3, :3]
-
-    def surface(q):
-        qm = to_m[:3, :3] @ q + to_m[:3, 3]
-        loc, nor, _i, _dist = m.ptree.find_nearest((qm - m.c).tolist())
-        if loc is None:
-            return q, np.array([0.0, 0.0, 1.0])
-        pt = np.array(loc) + m.c
-        nv = rot @ np.array(nor)
-        return rot @ pt + from_m[:3, 3], nv / max(float(np.linalg.norm(nv)), 1e-12)
-    return surface
+        self.add_arrays(name, *_mesh_arrays(me))
 
 
 # ---------------------------------------------------------------------------
@@ -886,16 +434,20 @@ def _set_time(scene, t: float) -> None:
 # the check
 # ---------------------------------------------------------------------------
 
-def _arc(m0: np.ndarray, m1: np.ndarray) -> np.ndarray:
-    """How much longer than straight (≥ 1) a point's path is when it moves as a screw from places ``m0`` to ``m1``
-    ((K, 4, 4) each): (θ/2) / sin(θ/2) for the turn θ between them."""
-    h = core.turn_angles(m1 @ np.linalg.inv(m0)) / 2.0
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(h > 1e-6, h / np.sin(np.maximum(h, 1e-6)), 1.0)
+class Check(pairs.Pairs):
+    """One run of the check. ``steps()`` yields the share done (0 … 1); ``rows`` and ``stats`` at the end.
 
+    Task 0474: the motion is read here (Blender's data, this thread only) and kept as a ``core.Motion``; the parts of
+    the biggest body (the standing model) that no other body can reach in the whole animation are left out
+    (``_plan``); the pairs are worked out by ``core.clash_pairs.Pairs.loop`` – here, or shared out over helper
+    processes (``core/clash_pool.py``) when the model is big. The rows are the same either way."""
 
-class Check:
-    """One run of the check. ``steps()`` yields the share done (0 … 1); ``rows`` and ``stats`` at the end."""
+    helpers = None                        # helper processes: None = ``clash_pool.default_helpers()``, 0 = none
+    near_only = True                      # leave out the parts of the biggest body no other body can reach
+    pool_min = POOL_MIN                   # parts checked: fewer = worked out here alone
+    pool_near = POOL_NEAR                 # parts of the standing model near a moving one: fewer = here alone
+    pool_work = POOL_WORK                 # parts kept x moments: less = here alone
+    wait_helpers = False                  # this process works no shard while a helper is still coming up (PC check)
 
     def __init__(self, scene, depth: float | None = None, near: float | None = None, model: bool | None = None):
         c = settings(scene)
@@ -907,6 +459,7 @@ class Check:
         self.model = bool(getattr(c, "model_overlaps", False) if model is None else model)
         self.model_pairs = self.model_tests = 0
         self.model_rows: list = []            # task 0378: overlaps in the model itself (kind MODEL), not in ``rows``
+        self.pool = None
 
     # -- set-up ---------------------------------------------------------------
     def _setup(self):
@@ -928,6 +481,8 @@ class Check:
         if self.mill is not None:
             machining.update_if_needed(scene)
         self.timeline = machining._timeline(scene) if self.mill is not None else None
+        self.cutting = self.timeline is not None
+        self.mill_name = self.mill.name if self.mill is not None else ""
         self.meshes = _Meshes()
         self.mesh_key = []
         mill_s = machining.settings(scene)
@@ -949,7 +504,8 @@ class Check:
         self.movers, self.mover_of, self.mover_up = _movers(self.objs)
 
     def _read(self):
-        """Every part's world matrix and visibility at every moment (yields progress 0 … 0.4)."""
+        """Every part's world matrix and visibility at every moment (yields progress 0 … 0.4). The matrices go into a
+        ``core.Motion``: a part that never moves is kept once (task 0474)."""
         scene = self.scene
         all_obs = scene.objects
         index = {ob.name: i for i, ob in enumerate(all_obs)}
@@ -958,7 +514,7 @@ class Check:
         buf = np.empty(n_all * 16, dtype=np.float64)
         hb = np.empty(n_all, dtype=bool)
         T = len(self.times)
-        self.mats = np.empty((T, len(sel), 4, 4))
+        self.mats = core.Motion(T, len(sel))
         msel = np.array([index[n] for n in self.movers], dtype=np.int64)
         self.mmats = np.empty((T, len(msel), 4, 4))          # the moving empties above the parts (task 0378)
         self.vis = np.empty((T, len(sel)), dtype=bool)
@@ -977,7 +533,7 @@ class Check:
                         _set_time(scene, self.times[k])
                         all_obs.foreach_get("matrix_world", buf)
                         all_obs.foreach_get("hide_render", hb)
-                        self.mats[k] = buf.reshape(n_all, 4, 4)[sel].transpose(0, 2, 1)    # stored by columns
+                        self.mats.add(buf.reshape(n_all, 4, 4)[sel].transpose(0, 2, 1))    # stored by columns
                         self.mmats[k] = buf.reshape(n_all, 4, 4)[msel].transpose(0, 2, 1)
                         self.vis[k] = ~hb[sel]
                     k += 1
@@ -985,7 +541,6 @@ class Check:
                     scene.frame_set(keep[0], subframe=keep[1])
             yield 0.4 * k / T
 
-    # -- the pairs -------------------------------------------------------------
     def _meshes_at(self, p: int, t: float) -> list:
         """The meshes of part p at moment t: one, or the tiles of the milled workpiece as it is cut at t.
 
@@ -994,7 +549,7 @@ class Check:
         the tile lives (task 0072: making the whole cut workpiece and its trees again at every moment cost ~0.12 s
         per program move). A point inside the workpiece is inside one tile, and that tile's surface is the nearest
         to it, so depths are the same as with the whole mesh (seams included, as before)."""
-        if self.timeline is None or self.objs[p] is not self.mill:
+        if self.timeline is None or self.names[p] != self.mill_name:
             return [self.meshes[self.mesh_key[p]]]
         # between two frames (program corners, the extra moments of fast moves) the workpiece as it is at the frame
         # before (task 0072). It holds at least the material it really has then (a cut only takes material away), so
@@ -1027,341 +582,6 @@ class Check:
         self.wp_at = (t, out)
         return out
 
-    def _narrow(self, p: int, q: int, t: float, rel, za, zb, fine: bool = False, enough: float = math.inf) -> tuple:
-        """``narrow`` for parts p and q at moment t; a tiled workpiece tile by tile (only the tiles near the other
-        part get past the box test; each tile's result is kept while neither the tile nor the place changes)."""
-        A, B = self._meshes_at(p, t), self._meshes_at(q, t)
-        if len(A) == 1 and len(B) == 1:
-            return narrow(A[0], B[0], rel, za, zb, self.near, fine, enough)
-        deep, gap = 0.0, math.inf
-        rkey = np.round(rel, 7).tobytes()
-        for a in A:
-            for b in B:
-                key = (id(a), id(b), p, q, rkey, fine, self.near)          # (the zones follow from p and q)
-                hit = self.tile_memo.get(key)
-                if hit is None or hit[0] is not a or hit[1] is not b:
-                    hit = (a, b, narrow(a, b, rel, za, zb, self.near, fine, math.inf))
-                    self.tile_memo[key] = hit
-                d, g = hit[2]
-                deep, gap = max(deep, d), min(gap, g)
-                if deep > enough:
-                    return deep, 0.0
-        if len(self.tile_memo) > 20000:
-            self.tile_memo.clear()
-        return deep, gap
-
-    def _zones(self, p: int, q: int) -> tuple:
-        """The zones of p (its space) and of q (its space) whose points do not count against the other."""
-        out = []
-        for me, other in ((p, q), (q, p)):
-            tool = self.tools.get(self.names[me])
-            z = []
-            if tool is not None:
-                if tool.mount is not None:
-                    z.append(tool.mount)
-                if self.names[other] in self.wps:
-                    # with milling on the workpiece is cut as it goes: only the flutes may be in it; without, the
-                    # shank follows the hole the flutes made
-                    z.append(tool.cut if self.timeline is not None and self.objs[other] is self.mill
-                             else tool.follow)
-            out.append(tuple(z))
-        return out[0], out[1]
-
-    def _pair(self, p: int, q: int, mp: np.ndarray, mq: np.ndarray, t: float, rel=None, fine: bool = False,
-              enough: float = math.inf) -> tuple:
-        """(depth, gap) of parts p, q with world matrices mp, mq at moment t."""
-        rel = np.linalg.inv(mp) @ mq if rel is None else rel
-        timed = self.timeline is not None and (self.objs[p] is self.mill or self.objs[q] is self.mill)
-        key = (p, q, np.round(rel, 7).tobytes(), t if timed else None, fine, enough)
-        hit = self.memo.get(key)
-        if hit is not None:
-            return hit
-        za, zb = self._zones(p, q)
-        before = Mesh.looked
-        hit = self._narrow(p, q, t, rel, za, zb, fine, enough)
-        # what the test cost, counted in points looked up and a share per test (not in seconds: the same scene must
-        # give the same rows every time)
-        self.spent[(p, q)] = self.spent.get((p, q), 0) + Mesh.looked - before + SEP_CALL
-        self.memo[key] = hit
-        self.narrow_calls += 1
-        return hit
-
-    def _start(self, p: int, q: int) -> tuple:
-        hit = self.base.get((p, q))
-        if hit is None:
-            # both readings are never deeper than the truth: the start overlap is the deeper of the two
-            mp, mq, t = self.mats[0, p], self.mats[0, q], self.times[0]
-            sep = self._separation(p, q, np.linalg.inv(mp) @ mq) if self._big(p, q) else 0.0
-            if sep > 0.0 and (self.near <= 0 or sep >= self.near):
-                self.base[(p, q)] = (0.0, math.inf)               # apart at the start (task 0092)
-                return self.base[(p, q)]
-            d1, g1 = self._pair(p, q, mp, mq, t)
-            if d1 > 0.0:                         # they overlap at the start: how much matters, look closely
-                d2, g2 = self._pair(p, q, mp, mq, t, fine=True)
-                hit = (max(d1, d2), min(g1, g2))
-            else:
-                hit = (d1, g1)
-            self.base[(p, q)] = hit
-        return hit
-
-    def _candidates(self, lo, hi, vis, gpairs) -> list:
-        """Part pairs (p < q) of the group pairs ``gpairs`` whose boxes ``lo``/``hi`` (P, 3) meet, both shown."""
-        margin = max(self.near, 1e-6)
-        out = []
-        for ga, gb in gpairs:
-            ia = self.members[ga][vis[self.members[ga]]]
-            ib = self.members[gb][vis[self.members[gb]]]
-            if not len(ia) or not len(ib):
-                continue
-            # parts of a near b's box, of b near a's box
-            blo, bhi = lo[ib].min(axis=0), hi[ib].max(axis=0)
-            ia = ia[np.all((lo[ia] <= bhi + margin) & (hi[ia] >= blo - margin), axis=1)]
-            if not len(ia):
-                continue
-            alo, ahi = lo[ia].min(axis=0), hi[ia].max(axis=0)
-            ib = ib[np.all((lo[ib] <= ahi + margin) & (hi[ib] >= alo - margin), axis=1)]
-            if not len(ib):
-                continue
-            bp = core.box_pairs(lo[ia], hi[ia], lo[ib], hi[ib], margin)
-            bp = bp[self.orig[ia[bp[:, 0]]] != self.orig[ib[bp[:, 1]]]]       # one body as read (task 0092)
-            for i, j in bp:
-                p, q = int(ia[i]), int(ib[j])
-                if p > q:
-                    p, q = q, p
-                if (p, q) not in self.skip and not (self.windows and self._in_window(p, q)):
-                    out.append((p, q))
-        return out
-
-    def _moment(self, t: float, mats: np.ndarray, vis: np.ndarray, gpairs) -> None:
-        """Check the group pairs ``gpairs`` at one moment (matrices ``mats`` (P, 4, 4), visibility ``vis``)."""
-        lo, hi = core.world_boxes(mats, self.lo, self.hi)
-        pairs = self._candidates(lo, hi, vis, gpairs)
-        if pairs:
-            pq = np.array(pairs, dtype=np.int64)
-            self._check_pairs(pq[:, 0], pq[:, 1], mats[pq[:, 0]], mats[pq[:, 1]], t)
-
-    def _check_pairs(self, P: np.ndarray, Q: np.ndarray, MP: np.ndarray, MQ: np.ndarray, t: float) -> None:
-        """Check part pairs (P[i], Q[i]) with world matrices MP[i], MQ[i] at moment t. What is known from the last time
-        a pair was worked out decides first, for all pairs at once: a pair that has not moved enough against the
-        other since cannot have gone in deeper than allowed; one that was far deeper is surely still in."""
-        rel = np.linalg.inv(MP) @ MQ
-        start = [self._start(int(p), int(q)) for p, q in zip(P, Q)]
-        d0 = np.array([x[0] for x in start])
-        g0 = np.array([x[1] for x in start])
-        allowed = np.maximum(d0, 0.0) * (1.0 + core.SLACK) + self.depth
-        last = [self.last.get((int(p), int(q))) for p, q in zip(P, Q)]
-        have = np.array([x is not None for x in last], dtype=bool)
-        todo = np.ones(len(P), dtype=bool)
-        if np.any(have):
-            hi_ = np.flatnonzero(have)
-            d_l = np.array([last[i][0] for i in hi_])
-            g_l = np.array([last[i][1] for i in hi_])
-            rel_l = np.stack([last[i][2] for i in hi_])
-            s_l = np.array([last[i][3] for i in hi_])            # how far apart at least (task 0092)
-            moved = self._moved(P[hi_], Q[hi_], rel_l, rel[hi_])
-            may_near = (self.near > 0) & (g0[hi_] >= self.near) & (np.minimum(g_l, self.near) - moved < self.near)
-            cannot = (d_l + np.maximum(0.0, moved - s_l) <= allowed[hi_]) & ~may_near
-            sure = (d_l - moved > allowed[hi_]) & (self.near <= 0)
-            todo[hi_[cannot | sure]] = False
-            self.pruned += int(np.count_nonzero(cannot | sure))
-            if self.saved:
-                for k in np.flatnonzero(cannot):
-                    key = (int(P[hi_[k]]), int(Q[hi_[k]]))
-                    if key in self.saved:
-                        self.saved[key] += 1
-            for k in np.flatnonzero(sure):
-                i = int(hi_[k])
-                p, q = int(P[i]), int(Q[i])
-                d = float(d_l[k] - moved[k])                 # at least this deep (a lower bound)
-                self._hit(p, q, t, d, d0[i], rel[i])
-        for i in np.flatnonzero(todo):
-            p, q = int(P[i]), int(Q[i])
-            # look for a gap first, unless they were found touching a moment ago (task 0110: every pair, not only big
-            # ones – a small part spinning metres from a big frame whose box holds it was tested at every moment and
-            # up to 48 times between two frames; with a gap found it waits until it has moved that far)
-            sep = 0.0
-            if self._look_for_gap(p, q, rel[i]):
-                sep = self._separation(p, q, rel[i])
-                self.sep_need[(p, q)] = SEP_NEED
-            if sep > 0.0 and (self.near <= 0 or sep >= self.near):
-                self.last[(p, q)] = (0.0, math.inf, rel[i], sep)       # apart: no point needs testing
-                self.apart += 1
-                self._maybe_window(p, q, t)
-                continue
-            d, g = self._pair(p, q, MP[i], MQ[i], t, rel[i], enough=float(allowed[i]) if self.near <= 0 else math.inf)
-            self.last[(p, q)] = (d, g, rel[i], 0.0)
-            if d <= 0.0 and g == math.inf:
-                self._maybe_window(p, q, t)
-                continue
-            if d > allowed[i]:
-                self._hit(p, q, t, d, d0[i], rel[i])
-            elif self.near > 0 and core.is_near(g, g0[i], self.near):
-                self.near_hits.setdefault((p, q), []).append(core.Hit(t, g, 0.0))
-                self._seen(p, q)
-            else:
-                self._maybe_window(p, q, t)
-
-    def _hit(self, p: int, q: int, t: float, d: float, d0: float, rel: np.ndarray) -> None:
-        """Parts p, q are in each other deeper than allowed at moment t: a hit; a window ``_maybe_window`` opened for the
-        pair is closed (its row needs every moment)."""
-        self.hits.setdefault((p, q), []).append(core.Hit(t, d, core.excess(d, d0)))
-        self.rels[(p, q, t)] = rel
-        self._seen(p, q)
-        w = self.pair_open.pop((p, q), None)
-        if w is not None:
-            self.windows[(p, q)].remove(w)
-
-    def _seen(self, p: int, q: int) -> None:
-        """Pair p, q has a clash or a near miss now: a step of angle counts for ``_period_done`` only after this."""
-        self.pair_hit_k[(p, q)] = self.k_now + 1 if self.k_between else self.k_now
-
-    def _moved(self, P: np.ndarray, Q: np.ndarray, rel0: np.ndarray, rel1: np.ndarray) -> np.ndarray:
-        """How far parts P and Q (part pairs) can have moved against each other from places rel0 to rel1 (q's space
-        to p's): the corners of q's box seen from p, or of p's box seen from q, whichever moves less (both bound how
-        much the gap or overlap of the two can change; a long cable seen from a turning ring moves metres at its far
-        ends, the ring seen from the cable much less, task 0092)."""
-        a = core.motion_many(rel0, rel1, self.lo[Q], self.hi[Q])
-        b = core.motion_many(np.linalg.inv(rel0), np.linalg.inv(rel1), self.lo[P], self.hi[P])
-        return np.minimum(a, b)
-
-    def _look_for_gap(self, p: int, q: int, rel: np.ndarray) -> bool:
-        """Whether to look for a gap before testing parts p and q at this moment. Big parts: when ``_gap_worth``
-        (task 0092). Small ones (task 0110): once testing them
-        point by point has cost about as much as a few searches since the last one (a small part spinning far from a
-        big frame whose box holds it is tested at every step, up to 48 times between two frames; tiny parts that are
-        cheap to test are hardly ever searched: a search costs as much as 50 of their tests). The cost is counted in
-        points looked up (``SEP_AFTER``)."""
-        if self._big(p, q):
-            return self._gap_worth(p, q, rel)
-        key = (p, q)
-        after = self.sep_after.get(key, SEP_AFTER)
-        if self.spent.get(key, 0) < after:
-            return False
-        # did the last search pay? It spares the tests skipped since (the gap let them wait). One that spared fewer
-        # than ``SEP_PAID`` makes the pair wait 4 x longer for the next (two tiny parts closing fast: a search costs
-        # 50 of their tests, task 0110, the Heavy machine)
-        if key in self.saved:
-            after = SEP_AFTER if self.saved[key] >= SEP_PAID else min(after * 4, SEP_AFTER * 256)
-            self.sep_after[key] = after
-        self.saved[key] = 0
-        self.spent[key] = 0
-        return not self._was_in(p, q)
-
-    def _gap_worth(self, p: int, q: int, rel: np.ndarray) -> bool:
-        """Whether looking for a gap between parts p and q can pay: not when they were last found touching (or too
-        near to tell) and have hardly moved against each other since (two parts that touch have very many boxes close
-        together: looking costs, and finds none)."""
-        was = self.last.get((p, q))
-        if was is None:
-            return not self._was_in(p, q)
-        if was[3] > 0.0 and self._big(p, q):
-            return True
-        moved = self._moved(np.array([p]), np.array([q]), was[2][None], rel[None])[0]
-        if was[3] > 0.0:
-            # small parts: the gap found last time is reused (``_between``); a new search costs much more than testing
-            # their points (task 0110: the drop cradles' trestles on their lift frames, the Heavy machine)
-            return float(moved) > SEP_NEED
-        return float(moved) > SEP_NEED + max(0.0, float(was[0]))       # in each other by d: apart only past d
-
-    def _was_in(self, p: int, q: int) -> bool:
-        """Whether parts p and q were in each other at the start (then a gap is not looked for before they moved)."""
-        hit = self.base.get((p, q))
-        return hit is not None and hit[0] > 0.0
-
-    def _big(self, p: int, q: int) -> bool:
-        """Whether testing parts p and q point by point costs enough to look for a gap first (``SEP_TRIS``)."""
-        return len(self.meshes[self.mesh_key[p]].t) + len(self.meshes[self.mesh_key[q]].t) > SEP_TRIS
-
-    def _separation(self, p: int, q: int, rel: np.ndarray, need: float = SEP_NEED) -> float:
-        """A lower bound of the distance between parts p and q (``separation``); 0 for the milled workpiece (its tiles
-        change as it is cut)."""
-        if self.timeline is not None and (self.objs[p] is self.mill or self.objs[q] is self.mill):
-            return 0.0
-        return separation(self.meshes[self.mesh_key[p]], self.meshes[self.mesh_key[q]], rel, need)
-
-    def _between(self, k: int, pairs: list, dmat: np.ndarray, groups: np.ndarray) -> int:
-        """Extra moments between moment k and k+1 for the part pairs that move more than ``STEP`` against each other
-        (each body follows its screw motion between the two moments). Returns how many moments were added."""
-        if not pairs:
-            return 0
-        pq = np.array(pairs, dtype=np.int64)
-        P, Q = pq[:, 0], pq[:, 1]
-        mk, mk1 = self.mats[k], self.mats[k + 1]
-        rel0 = np.linalg.inv(mk[P]) @ mk[Q]
-        rel1 = np.linalg.inv(mk1[P]) @ mk1[Q]
-        n = np.ceil(self._moved(P, Q, rel0, rel1) / core.STEP).astype(int) - 1
-        n = np.minimum(n, core.MAX_SUB)
-        tk = self.times[k]
-        for i in np.flatnonzero(n > 0):                  # already in each other at moment k: nothing can slip past
-            h = self.hits.get((int(P[i]), int(Q[i])))
-            if h and h[-1].t == tk:
-                n[i] = 0
-        # pairs further apart at moment k than both can travel until k+1 cannot meet in between (task 0092): a point
-        # of a body moving as a screw that turns by θ travels at most (θ/2) / sin(θ/2) × as far as straight (π/2 at
-        # half a turn, 1.0003 at 5°), and no point of a body moves further straight than its box's corners
-        go = np.flatnonzero(n > 0)
-        if len(go):
-            Pg, Qg = P[go], Q[go]
-            # (task 0378) each body moves on its carrier between the frames (``_place_between``): the bound is that
-            # path's, worked out link by link along its chain of carriers (``_path_between``)
-            reach = self._path_between(k, {int(groups[x]) for x in np.concatenate([Pg, Qg])}, dmat)
-            path = (np.array([reach[int(groups[x])] for x in Pg]) + np.array([reach[int(groups[x])] for x in Qg]))
-            for i, w in zip(go, path):
-                p, q = int(P[i]), int(Q[i])
-                need = w + max(self.near, 0.0)
-                was = self.last.get((p, q))
-                again = False
-                if was is not None and was[3] > 0.0:
-                    # the gap found last time, less what they moved against each other since, is still a bound
-                    # (task 0110: no new search)
-                    since = float(self._moved(np.array([p]), np.array([q]), was[2][None], rel0[i][None])[0])
-                    if was[3] - since > need:
-                        if (p, q) in self.saved:
-                            self.saved[(p, q)] += int(n[i])            # the moments between frames it spared
-                        n[i] = 0
-                        self.far += 1
-                        continue
-                    # that search stopped at the bound it was asked for: a wider one may find them far enough apart
-                    # (small parts only once testing them has cost as much as a search, as in ``_look_for_gap``)
-                    again = (self.sep_need.get((p, q), math.inf) <= was[3] and since < was[3]
-                             and (self._big(p, q) or self.spent.get((p, q), 0) >= SEP_AFTER))
-                    if again and not self._big(p, q):
-                        self.spent[(p, q)] = 0
-                if not again and (was is not None and was[3] > 0.0 and not self._big(p, q)
-                                  or not self._gap_worth(p, q, rel0[i])):
-                    continue                        # (small parts with a gap known: only through the cost gate)
-                sep = self._separation(p, q, rel0[i], need + 1e-6)
-                self.sep_need[(p, q)] = need + 1e-6
-                if sep > 0.0 and (self.near <= 0 or sep >= self.near):
-                    self.last[(p, q)] = (0.0, math.inf, rel0[i], sep)    # kept for the next moments too
-                if sep > need:
-                    n[i] = 0
-                    self.far += 1
-        added = 0
-        t0, t1 = self.times[k], self.times[k + 1]
-        for nn in sorted(set(int(x) for x in n if x > 0)):
-            sel = np.flatnonzero(n == nn)
-            Ps, Qs = P[sel], Q[sel]
-            gs = sorted({int(groups[x]) for x in np.concatenate([Ps, Qs])})
-            for s_ in range(1, nn + 1):
-                if not len(Ps):
-                    break
-                f = s_ / (nn + 1)
-                t = t0 + (t1 - t0) * f
-                dm: dict = {}
-                for g in gs:
-                    self._place_between(k, g, f, dmat, dm)
-                DP = np.stack([dm[int(groups[x])] for x in Ps])
-                DQ = np.stack([dm[int(groups[x])] for x in Qs])
-                self._check_pairs(Ps, Qs, DP @ self.mats[0, Ps], DQ @ self.mats[0, Qs], t)
-                added += 1
-                # a pair found in each other between the frames cannot slip past any more: the next frame tells the
-                # rest
-                found = np.array([bool(self.hits.get((int(p), int(q)))) and self.hits[(int(p), int(q))][-1].t == t
-                                  for p, q in zip(Ps, Qs)], dtype=bool)
-                Ps, Qs = Ps[~found], Qs[~found]
-        return added
-
     # -- between two frames: along the joints (task 0378) -------------------------
     def _carriers(self, groups: np.ndarray) -> np.ndarray:
         """The chain each body moves on between two frames (task 0378). Nodes: the bodies 0 … G-1, then the moving
@@ -1382,59 +602,6 @@ class Check:
             out[G + a] = -1 if up < 0 else G + up
         return out
 
-    def _dnode(self, t: int, x: int, dmat: np.ndarray) -> np.ndarray:
-        G = dmat.shape[1]
-        return dmat[t, x] if x < G else self.dmover[t, x - G]
-
-    def _link(self, k: int, g: int, dmat: np.ndarray) -> tuple:
-        """Node g's place on its carrier at moments k and k+1 (the carrier's start space; the world's for -1)."""
-        c = int(self.carrier[g])
-        a0, a1 = self._dnode(k, g, dmat), self._dnode(k + 1, g, dmat)
-        if c < 0:
-            return a0, a1
-        return np.linalg.inv(self._dnode(k, c, dmat)) @ a0, np.linalg.inv(self._dnode(k + 1, c, dmat)) @ a1
-
-    def _place_between(self, k: int, g: int, f: float, dmat: np.ndarray, out: dict) -> np.ndarray:
-        """Body g's motion (from the start) a share f of the way from moment k to k+1: its carrier's, and on it a screw
-        from its place on the carrier at k to that at k+1 (exact for a joint that turns or slides evenly, one joint on
-        another: a telescope section slides straight out of the one below while the boom luffs; each body as a screw of
-        its own in the world put nested sections millimetres into each other between frames, task 0204)."""
-        hit = out.get(g)
-        if hit is not None:
-            return hit
-        a, b = self._link(k, g, dmat)
-        m = core.screw_between(a, b, f)
-        c = int(self.carrier[g])
-        if c >= 0:
-            m = self._place_between(k, c, f, dmat, out) @ m
-        out[g] = m
-        return m
-
-    def _path_between(self, k: int, gs: set, dmat: np.ndarray) -> dict:
-        """{body: how far (m) any of its points can travel from moment k to k+1 along ``_place_between``}. A point's
-        speed is the sum of its speeds on each link of the chain; on one link (a screw) it is largest at a corner of a
-        box that holds the point's places on that link, and a screw's path is at most (θ/2) / sin(θ/2) × its chord.
-        The box on a link is the body's box carried there at both moments, grown by the path on the links below."""
-        out = {}
-        for g in gs:
-            m0 = self.mats[0, self.members[g]]
-            lo, hi = core.world_boxes(m0, self.lo[self.members[g]], self.hi[self.members[g]])
-            lo, hi = lo.min(axis=0), hi.max(axis=0)
-            pts = core.corners(lo[None], hi[None])[0]                    # the body's start box (start space)
-            pa = pts.copy()
-            pb = pts.copy()
-            total, h = 0.0, g
-            for _guard in range(len(self.carrier) + 1):
-                a, b = self._link(k, h, dmat)
-                blo = np.minimum(pa.min(axis=0), pb.min(axis=0)) - total
-                bhi = np.maximum(pa.max(axis=0), pb.max(axis=0)) + total
-                total += float(core.motion(a, b, blo, bhi) * _arc(a[None], b[None])[0])
-                pa, pb = core.transform(a, pa), core.transform(b, pb)
-                h = int(self.carrier[h])
-                if h < 0:
-                    break
-            out[g] = total
-        return out
 
     # -- parts that turn in place (task 0092) -----------------------------------
     def _hold_still(self, groups: np.ndarray) -> int:
@@ -1504,226 +671,6 @@ class Check:
                 held += int(done)
         return held
 
-    def _local_axis(self, x: np.ndarray, c: np.ndarray, u: np.ndarray) -> tuple:
-        """The line (c, u) (world) in the space of a part placed by ``x``: (point nearest its origin, direction with
-        its largest part positive)."""
-        inv = np.linalg.inv(x)
-        lc = inv[:3, :3] @ c + inv[:3, 3]
-        lu = inv[:3, :3] @ u
-        lu = lu / np.linalg.norm(lu)
-        if lu[np.argmax(np.abs(lu))] < 0:
-            lu = -lu
-        return lc - (lc @ lu) * lu, lu
-
-    def _band(self, p: int, x: np.ndarray, c: np.ndarray, u: np.ndarray):
-        """``core.unround_band`` of part p (placed by ``x``) about the line (c, u) (world), in its own space, with the
-        local axis: (band, lc, lu). Kept per mesh and axis."""
-        lc, lu = self._local_axis(x, c, u)
-        mk = self.mesh_key[p]
-        key = (mk, tuple(np.round(lc, 5)), tuple(np.round(lu, 5)))
-        hit = self.band_memo.get(key)
-        if hit is None:
-            hit = core.unround_band(self.meshes[mk].v, self.meshes[mk].t, lc, lu, self._nearest(self.meshes[mk]))
-            self.band_memo[key] = hit
-        return hit, lc, lu
-
-    def _still_pairs(self) -> int:
-        """Pairs of a part that turns in place but is not round (a spoked sheave) and a part that keeps its place
-        against the same carrier the whole stretch (the rope lying in the sheave's groove): when the second stays out
-        of the room the first one's features sweep (``core.unround_band``), the two meet the same way at every angle,
-        so the pair is checked at the start of the stretch only (``self.windows``). Returns how many pairs."""
-        self.windows = {}
-        n = 0
-        for p, a, b, rep, x, c, u in self.unround:
-            if b - a < 3:
-                continue
-            la, ha = core.world_boxes(self.mats[a], self.lo, self.hi)
-            dh = np.eye(4) if rep is None else self.mats[a, rep] @ np.linalg.inv(self.mats[0, rep])  # carrier moved
-            slo, shi = self._swept_box(p, dh @ x, dh[:3, :3] @ c + dh[:3, 3], dh[:3, :3] @ u)
-            near = np.flatnonzero(np.all((la <= shi) & (ha >= slo), axis=1))
-            near = near[(near != p) & (self.orig[near] != self.orig[p])]
-            if not len(near):
-                continue
-            # parts that keep their place against the carrier (the world, or the carrier's first part) all stretch
-            base = np.broadcast_to(np.eye(4), (b - a, 4, 4)) if rep is None else self.mats[a:b, rep]
-            rel = np.linalg.inv(base)[:, None] @ self.mats[a:b, near]            # (b-a, K, 4, 4)
-            dev = np.max(np.abs(rel - rel[:1]), axis=(0, 2, 3))
-            near = near[dev <= core.RIGID_TOL * 4]
-            if not len(near):
-                continue
-            band, lc, lu = self._band(p, x, c, u)
-            if band is None:
-                continue
-            shown = bool(np.all(self.vis[a:b, p]))           # (shown or hidden part-way: every moment as before)
-            for q in near:
-                if not (shown and np.all(self.vis[a:b, q])):
-                    continue
-                to_p = np.linalg.inv(self.mats[a, p]) @ self.mats[a, q]
-                # the gap counts too when near misses are asked for: clear by that much more
-                if core.tree_clear_of_band(band, lc, lu, self.meshes[self.mesh_key[q]].boxes, to_p,
-                                           BAND_MARGIN + max(self.near, 0.0)):
-                    key = (min(p, int(q)), max(p, int(q)))
-                    self.windows.setdefault(key, []).append((a, b))
-                    n += 1
-        return n
-
-    def _maybe_window(self, p: int, q: int, t: float) -> None:
-        """Task 0110: parts p and q (p < q) were just worked out at moment t and are not in each other deeper than
-        allowed (nor nearer than the near-miss distance). When, from this moment on, one of them turns against the
-        other about an axis that stays put (``core.spin_stretches`` of their relative place) and is round about it
-        wherever the other one comes (``core.unround_band``; a sheave on its pin, a sprocket's hub on its shaft while
-        the frame carrying both tips over), the two meet the same way at every angle: the rest of that stretch needs no
-        test (``self.windows``). Unlike ``_still_pairs`` this follows the two parts themselves, whatever carries them.
-        Looked at from the second test of a pair on (one test is often all a pair needs), once per pair and stretch."""
-        key = (p, q)
-        n = self.pair_tests.get(key, 0) + 1
-        self.pair_tests[key] = n
-        if n < 2 or key in self.pair_open:
-            return
-        if key in self.pair_period and self._period_done(key):
-            return
-        # the window starts at this frame, or at the next one when this test was between two frames (a moment between
-        # frames is worked out from each body's own screw and need not lie on the pair's turn); that frame itself is
-        # still checked as usual (``_in_window``), and a clash found in the window closes it again (``_hit``)
-        s = self.k_now + 1 if self.k_between else self.k_now
-        info = self.pair_spins.get(key)
-        if info is None:
-            info = self.pair_spins[key] = self._pair_spins(p, q)
-        for i, (a, b, turning, other, c, u) in enumerate(info):
-            if not (a <= s and s + 3 <= b):
-                continue
-            if (key, i) in self.pair_tried:
-                continue
-            self.pair_tried.add((key, i))
-            if not (np.all(self.vis[s:b, p]) and np.all(self.vis[s:b, q])):
-                continue
-            # the turning part's place in the other's space at moment s (the stretch's axis is in that space)
-            x = np.linalg.inv(self.mats[s, other]) @ self.mats[s, turning]
-            band, lc, lu = self._band(turning, x, c, u)
-            if band is not None and core.tree_clear_of_band(band, lc, lu, self.meshes[self.mesh_key[other]].boxes,
-                                                            np.linalg.inv(x), BAND_MARGIN + max(self.near, 0.0)):
-                self._open(key, s, b)
-                return
-            # the coarse grid could not tell: the turning part's surface where the other one can come, finely
-            pts = self._near_points(turning, other, x, lc, lu)
-            if pts is None:
-                continue
-            m = self.meshes[self.mesh_key[turning]]
-            if core.repeats(pts, lc, lu, core.ROUND_TURNS, self._nearest(m), self._round_tol(turning, lc, lu)):
-                self._open(key, s, b)                       # round there
-                return
-            # it repeats after a step of angle (a rim fence's posts): the rest of the stretch once that step is done
-            order = self._order(turning, lc, lu)
-            if order > 1 and core.repeats(pts, lc, lu, (2 * math.pi / order, -2 * math.pi / order),
-                                          self._nearest(m), rel=core.PERIOD_REL):
-                xs = np.linalg.inv(self.mats[a:b, other]) @ self.mats[a:b, turning]
-                phi = np.unwrap(core.signed_angles(xs @ np.linalg.inv(xs[0]), u))
-                self.pair_period[key] = (a, b, 2 * math.pi / order, phi)
-                self._period_done(key)
-                return
-
-    def _open(self, key: tuple, s: int, b: int) -> None:
-        self.windows.setdefault(key, []).append((s, b))
-        self.pair_open[key] = (s, b)
-        self.pair_windows += 1
-
-    def _period_done(self, key: tuple) -> bool:
-        """For a pair whose turning part repeats after a step of angle where the other one comes: once the pair has been
-        checked, with no clash (nor near miss), over a whole step of angle in its stretch, every later angle repeats one
-        already checked: the rest of the stretch needs no test. Returns whether a window was opened."""
-        a, b, step, phi = self.pair_period[key]
-        k = self.k_now
-        s = k + 1 if self.k_between else k                  # the window's first moment (``_maybe_window``)
-        s0 = max(a, self.pair_hit_k.get(key, -1) + 1)       # checked since, with no clash or near miss
-        if s + 3 > b or s0 > k:
-            return False
-        if float(np.ptp(phi[s0 - a:k - a + 1])) < step:
-            return False
-        p, q = key
-        if not (np.all(self.vis[s0:b, p]) and np.all(self.vis[s0:b, q])):
-            return False
-        del self.pair_period[key]
-        self._open(key, s, b)
-        self.period_windows += 1
-        return True
-
-    def _near_points(self, turning: int, other: int, x: np.ndarray, lc: np.ndarray, lu: np.ndarray):
-        """``core.local_points``: the turning part's surface where the other part (placed by ``inv(x)`` in the turning
-        part's space) can come as it turns about the local line (lc, lu), plus the margin of ``_still_pairs``."""
-        nlo, nhi, kids = self.meshes[self.mesh_key[other]].boxes
-        leaf = kids[:, 0] < 0
-        to_t = np.linalg.inv(x)
-        lo, hi = core.world_boxes(np.broadcast_to(to_t, (int(leaf.sum()), 4, 4)), nlo[leaf], nhi[leaf])
-        rects = core.footprint(lc, lu, lo, hi, BAND_MARGIN + max(self.near, 0.0))
-        m = self.meshes[self.mesh_key[turning]]
-        return core.local_points(m.v, m.t, lc, lu, rects)
-
-    def _round_tol(self, p: int, lc: np.ndarray, lu: np.ndarray) -> float:
-        """How close turned points of part p must land on its surface to count as round there: as ``core.round_about``
-        (0.05 mm + the facets' sag), never more than ``core.PERIOD_TOL``."""
-        m = self.meshes[self.mesh_key[p]]
-        sag = core._ring_sag(m.v - lc, lu) if len(m.t) else -1.0
-        return min(core.PERIOD_TOL, core.ROUND_TOL + max(sag, 0.0))
-
-    def _order(self, p: int, lc: np.ndarray, lu: np.ndarray) -> int:
-        """``core.symmetry_order`` of part p about the local line (lc, lu); kept per mesh and axis."""
-        mk = self.mesh_key[p]
-        key = (mk, tuple(np.round(lc, 5)), tuple(np.round(lu, 5)))
-        hit = self.order_memo.get(key)
-        if hit is None:
-            m = self.meshes[mk]
-            hit = self.order_memo[key] = core.symmetry_order(m.v, lc, lu, self._nearest(m))
-        return hit
-
-    def _pair_spins(self, p: int, q: int) -> list:
-        """The stretches in which p turns in q's space (or q in p's) about an axis that stays put there:
-        [(start, end, turning part, other part, c, u)], the axis (c, u) in the other part's space. Worked out once per
-        pair of bodies (``_body_spins``): every part of a body moves alike."""
-        out = []
-        for turning, other in ((p, q), (q, p)):
-            st = self._body_spins(int(self.groups[turning]), int(self.groups[other]))
-            if st is None:
-                return []                                   # they never turn against each other
-            inv0 = np.linalg.inv(self.mats[0, other])
-            out += [(a, b, turning, other, inv0[:3, :3] @ c + inv0[:3, 3], inv0[:3, :3] @ u) for a, b, c, u in st]
-        return out
-
-    def _body_spins(self, gt: int, go: int):
-        """``core.spin_stretches`` of body gt's motion against body go (the world at the start, as go sees it: a part
-        q of go sees the same turn with the axis moved by its start place), judged at the corners of gt's whole box at
-        the start. None when the two never turn against each other."""
-        key = (gt, go)
-        if key not in self.body_spins:
-            e = np.linalg.inv(self.dmat[:, go]) @ self.dmat[:, gt]
-            if float(np.max(core.turn_angles(e))) <= core.SPIN_MIN:
-                self.body_spins[key] = None
-            else:
-                m = self.members[gt]
-                lo, hi = core.world_boxes(self.mats[0, m], self.lo[m], self.hi[m])
-                self.body_spins[key] = core.spin_stretches(e, lo.min(axis=0), hi.max(axis=0))
-        return self.body_spins[key]
-
-    def _swept_box(self, p: int, x: np.ndarray, c: np.ndarray, u: np.ndarray) -> tuple:
-        """A box (world) round all the room part p (placed by ``x``) fills as it turns about the line (c, u): its box's
-        corners turned in steps of 1/32 turn, grown by what lies between two steps."""
-        cor = core.transform(x, core.corners(self.lo[p][None], self.hi[p][None])[0])
-        turns = core.rotation_about(c, u, np.linspace(0.0, 2 * math.pi, 32, endpoint=False))
-        pts = core.transform(turns, np.broadcast_to(cor, (32, 8, 3))).reshape(-1, 3)
-        r = float(np.max(np.linalg.norm((cor - c) - ((cor - c) @ u)[:, None] * u, axis=1)))
-        grow = r * (1.0 - math.cos(math.pi / 32)) + BAND_MARGIN + max(self.near, 0.0)
-        return pts.min(axis=0) - grow, pts.max(axis=0) + grow
-
-    def _in_window(self, p: int, q: int) -> bool:
-        """Whether pair p, q (p < q) is checked once for its stretch and the current moment (or the step from it to
-        the next one, between frames) lies inside it."""
-        w = self.windows.get((p, q))
-        if not w:
-            return False
-        k = self.k_now
-        if self.k_between:
-            return any(s <= k and k + 1 < e for s, e in w)
-        return any(s < k < e for s, e in w)
-
     def _round(self, p: int, x: np.ndarray, c: np.ndarray, u: np.ndarray) -> bool:
         """Whether part p, placed by ``x``, is round about the line (c, u) (world). Kept per mesh and axis."""
         sc = np.linalg.norm(x[:3, :3], axis=0)
@@ -1738,19 +685,6 @@ class Check:
             hit = core.round_about(m.v, m.t, lc, lu, self._nearest(m))
             self.round_memo[key] = hit
         return hit
-
-    @staticmethod
-    def _nearest(m: Mesh):
-        """distances(points) -> how far each point (m's own space) is from m's surface (its BVH tree)."""
-        find = m.ptree.find_nearest
-
-        def nearest(pts):
-            out = np.empty(len(pts))
-            for k, q in enumerate((pts - m.c).tolist()):
-                _loc, _n, _i, dist = find(q)
-                out[k] = math.inf if dist is None else dist
-            return out
-        return nearest
 
     def _mounted(self, groups) -> set:
         """Pairs that touch on purpose: a tool and the spindle it sits in (the parts that move with a tool that is
@@ -1781,127 +715,280 @@ class Check:
                     out.add((min(t, o), max(t, o)))
         return out
 
-    def _deepest(self, p: int, q: int, row) -> None:
-        """Measure the deepest moments of a row again in full (during the run a clash stops at its first sure sign)."""
-        za, zb = self._zones(p, q)
-        hs = sorted(row.hits, key=lambda h: h.t)
-        # the deepest found, and moments spread over the row (some depths are lower bounds: see _check_pairs)
-        pick = {id(h): h for h in sorted(hs, key=lambda h: -h.depth)[:3]}
-        for i in np.linspace(0, len(hs) - 1, min(len(hs), 6)).astype(int):
-            pick[id(hs[i])] = hs[i]
-        for h in pick.values():
-            rel = self.rels.get((p, q, h.t))
-            if rel is None:
+    # -- only what can touch, and the shards (task 0474) ---------------------------
+    def _patched(self) -> bool:
+        """Whether this check's loop is not the one ``core.clash_pairs`` runs (a test changed a method, or a class made
+        from this one did): then it runs here alone, as changed."""
+        cls = type(self)
+        return any(getattr(cls, n) is not _AS_WRITTEN[n] for n in pairs.Pairs.LOOP)
+
+    def _wants_pool(self) -> bool:
+        return (self.helpers is None or self.helpers > 0) and not self.cutting and not self._patched() \
+            and len(self.names) >= self.pool_min and (self.helpers or clash_pool.default_helpers()) > 0
+
+    def _plan(self, groups: np.ndarray) -> dict:
+        """Which parts the loop needs. The biggest body (most parts) is the *base* (the standing model; with a vessel
+        at sea, the moving ship). Its parts are never compared with each other, only with other bodies' parts, and only
+        when their boxes meet at a moment (or over the step between two moments). A base part whose box over the whole
+        animation meets no other body's box over the whole animation (grown by the same margin) can never be such a
+        pair: it is left out. Exact: every box the loop makes lies inside these. Returns {"keep": the parts' numbers
+        (in order), "base": the base body, "other": the parts of other bodies, "near": the base parts kept}."""
+        P = len(self.names)
+        everything = np.arange(P)
+        sizes = np.bincount(groups) if P else np.zeros(1, dtype=np.int64)
+        base = int(np.argmax(sizes))
+        other = np.flatnonzero(groups != base)
+        near = np.flatnonzero(groups == base)
+        if not self.near_only or not len(other) or not len(near):
+            if not len(other):
+                near = near[:0]                         # nothing moves against the base: no pair at all
+            return {"keep": np.union1d(other, near) if self.near_only else everything, "base": base,
+                    "other": other, "near": near}
+        margin = max(self.near, 1e-6)
+        ulo, uhi = self._union_boxes(other)
+        # the other bodies' boxes over the whole animation
+        g_other = groups[other]
+        gs = np.unique(g_other)
+        blo = np.array([ulo[g_other == g].min(axis=0) for g in gs])
+        bhi = np.array([uhi[g_other == g].max(axis=0) for g in gs])
+        nlo, nhi = self._union_boxes(near)
+        hit = np.zeros(len(near), dtype=bool)
+        step = max(1, 2_000_000 // max(1, len(gs)))
+        for a in range(0, len(near), step):
+            e = min(len(near), a + step)
+            ok = np.all((nlo[a:e, None, :] <= bhi[None] + margin) & (blo[None] <= nhi[a:e, None, :] + margin), axis=2)
+            hit[a:e] = ok.any(axis=1)
+        near = near[hit]
+        return {"keep": np.union1d(other, near), "base": base, "other": other, "near": near}
+
+    def _union_boxes(self, idx: np.ndarray, budget: int = 64_000) -> tuple:
+        """Parts ``idx``: their boxes in the world over every moment (lo, hi), from the boxes the loop makes."""
+        lo = np.empty((len(idx), 3))
+        hi = np.empty((len(idx), 3))
+        if not len(idx):
+            return lo, hi
+        kind = self.mats.kind[idx]
+        still = np.flatnonzero(kind == 0)
+        if len(still):
+            lo[still], hi[still] = core.world_boxes(self.mats[0, idx[still]], self.lo[idx[still]], self.hi[idx[still]])
+        moving = np.flatnonzero(kind != 0)
+        chunk = max(1, budget // max(1, self.mats.T))     # parts x moments at a time (a long G-code program: few)
+        for a in range(0, len(moving), chunk):
+            sel = moving[a:a + chunk]
+            p = idx[sel]
+            m = self.mats[:, p]                                                 # (T, n, 4, 4)
+            l_, h_ = core.world_boxes(m.reshape(-1, 4, 4), np.tile(self.lo[p], (len(m), 1)),
+                                      np.tile(self.hi[p], (len(m), 1)))
+            lo[sel] = l_.reshape(len(m), len(p), 3).min(axis=0)
+            hi[sel] = h_.reshape(len(m), len(p), 3).max(axis=0)
+        return lo, hi
+
+    _LOCAL = ("mats", "vis", "lo", "hi", "mesh_key", "names", "labels", "orig", "groups", "members", "skip",
+              "windows", "jumps")
+
+    def _turning(self, keep: np.ndarray, was: dict | None = None) -> list:
+        """``self.unround`` (``_hold_still``) for ``_still_pairs`` over the parts ``keep``: each turning part by its
+        number among them (left out when it is not kept: it meets nothing kept), its carrier's places over the stretch
+        and at the start instead of the carrier's number (which may not be kept)."""
+        mats = self.mats if was is None else was["mats"]
+        here = np.full(len(self.names if was is None else was["names"]), -1, dtype=np.int64)
+        here[keep] = np.arange(len(keep))
+        out = []
+        for p, a, b, rep, x, c, u in self.unround:
+            if here[p] < 0:
                 continue
-            nr, self.near = self.near, 0.0
-            try:
-                d, _g = self._narrow(p, q, h.t, rel, za, zb)
-            finally:
-                self.near = nr
-            if d > row.depth:
-                row.depth, row.t_deep = d, h.t
+            carry, rep0 = (None, None) if rep is None else (mats[a:b, rep], mats[0, rep])
+            out.append((int(here[p]), a, b, carry, rep0, x, c, u))
+        return out
+
+    def _narrow_to(self, keep: np.ndarray) -> dict | None:
+        """Make this check's arrays those of parts ``keep`` only (their order kept, so p < q is the same pair); returns
+        what was there (``_widen``), None when ``keep`` is every part."""
+        P = len(self.names)
+        if len(keep) == P:
+            return None
+        was = {k: getattr(self, k) for k in self._LOCAL}
+        here = np.full(P, -1, dtype=np.int64)
+        here[keep] = np.arange(len(keep))
+        self.mats = self.mats.take(keep)
+        self.vis = self.vis[:, keep]
+        self.lo, self.hi = self.lo[keep], self.hi[keep]
+        self.mesh_key = [self.mesh_key[i] for i in keep]
+        self.names = [self.names[i] for i in keep]
+        self.labels = [self.labels[i] for i in keep]
+        self.orig, self.groups = self.orig[keep], self.groups[keep]
+        self.members = [here[m][here[m] >= 0] for m in self.members]
+        self.skip = {(int(here[p]), int(here[q])) for p, q in self.skip if here[p] >= 0 and here[q] >= 0}
+        self.windows = {(int(here[p]), int(here[q])): w for (p, q), w in self.windows.items()
+                        if here[p] >= 0 and here[q] >= 0}
+        self.jumps = {t: m[keep] for t, m in self.jumps.items()}
+        return was
+
+    def _widen(self, was: dict | None) -> None:
+        if was is not None:
+            for k, v in was.items():
+                setattr(self, k, v)
+
+    def _shared(self, plan: dict) -> dict:
+        """What every shard needs, by the numbers of the parts kept (sent once to each helper)."""
+        keep = plan["keep"]
+        here = np.full(len(self.names), -1, dtype=np.int64)
+        here[keep] = np.arange(len(keep))
+        return {"parts": {"idx": keep, "lo": self.lo[keep], "hi": self.hi[keep],
+                          "mesh_key": [self.mesh_key[i] for i in keep], "names": [self.names[i] for i in keep],
+                          "labels": [self.labels[i] for i in keep], "orig": self.orig[keep],
+                          "groups": self.groups[keep], "vis": self.vis[:, keep], "mats": self.mats.take(keep)},
+                "mesh_arrays": {k: self.meshes.first[k] for k in sorted({self.mesh_key[i] for i in keep})},
+                "times": list(self.times), "g_lo0": self.g_lo0, "g_hi0": self.g_hi0, "dmat": self.dmat,
+                "dmover": self.dmover, "carrier": self.carrier, "depth": self.depth, "near": self.near,
+                "tools": {n: pairs.ToolZones(t.cut, t.follow, t.mount) for n, t in self.tools.items()},
+                "wps": set(self.wps),
+                "skip": {(int(here[p]), int(here[q])) for p, q in self.skip if here[p] >= 0 and here[q] >= 0},
+                "jumps": {t: m[keep] for t, m in self.jumps.items()}, "turning": self._turning(keep), "meshes": None}
+
+    def _run_here(self, plan: dict):
+        """The loop in this process over the parts kept (yields progress 0.4 … 1)."""
+        was = self._narrow_to(plan["keep"])
+        try:
+            self.turning = self._turning(plan["keep"], was)
+            self.still_pairs = self._still_pairs()
+            self._loop_state()
+            T = len(self.times)
+            for k in self.loop():
+                if k % 5 == 0:
+                    yield 0.4 + 0.6 * k / T
+            rows = self.pair_rows()
+            stats = self.loop_stats()
+            between = set(self.between_keys)
+            if was is not None:                        # what the loop kept per pair, by the whole check's numbers
+                keep = plan["keep"]
+                for name in ("base", "hits", "near_hits"):
+                    setattr(self, name, {(int(keep[p]), int(keep[q])): v for (p, q), v in getattr(self, name).items()})
+        finally:
+            self._widen(was)
+        return [{"rows": rows, "stats": stats, "between": between}]
+
+    def _run_pool(self, plan: dict):
+        """The loop shared out over the helpers (and this process): yields progress 0.4 … 1, returns each job's result."""
+        pool = self.pool
+        shared = self._shared(plan)
+        # memory: each helper makes the meshes of the pairs it tests (with the pairs shared out evenly, nearly all
+        # the meshes kept) – only as many helpers as the free memory holds, a reserve left for the app
+        mesh = sum(v.nbytes + t.nbytes for v, t in shared["mesh_arrays"].values())
+        each = HELPER_MESH * mesh + shared["parts"]["mats"].nbytes + shared["dmat"].nbytes + HELPER_REST
+        free = clash_pool.free_memory()
+        fits = pool.n if free is None else int(max(0, free - MEMORY_RESERVE) // max(1, each))
+        self.memory_note = {"helper_mb": round(each / 1e6), "free_mb": None if free is None else round(free / 1e6),
+                            "fits": fits}
+        if fits < pool.n:
+            pool.limit(fits)
+        n = pool.n + 1                                  # a share for each helper and one for this process
+        jobs = [{"shard": j, "n_shards": n} for j in range(n)]
+        pool.share("plan", shared)
+        local = {"plan": dict(shared, meshes=self.meshes)}     # this process's own meshes (made ones are reused)
+        results = yield from pool.run("clash_pairs.run_job", jobs, local, lambda f: 0.4 + 0.6 * f)
+        return results
 
     def steps(self):
         t_start = time.perf_counter()
         self._setup()
-        yield 0.01
-        t0 = time.perf_counter()
-        yield from self._read()
-        t_read = time.perf_counter() - t0
-        T, P = self.mats.shape[:2]
-        reach = float(np.abs(self.mats[..., :3, 3]).max()) if self.mats.size else 0.0
-        groups = core.rigid_groups_of(self.mats, reach=reach)
-        # parts that turn in place: held still on their carrier (task 0092); parts of one body as read are never
-        # compared, even when one of them is held still and the other is not
-        self.orig = groups
-        t0 = time.perf_counter()
-        self.held = self._hold_still(groups)
-        if self.held:
+        try:
+            yield 0.01
+            t0 = time.perf_counter()
+            yield from self._read()
+            t_read = time.perf_counter() - t0
+            T, P = self.mats.shape[:2]
+            reach = self.mats.reach() if P else 0.0
             groups = core.rigid_groups_of(self.mats, reach=reach)
-        self.k_now, self.k_between = 0, False
-        self.still_pairs = self._still_pairs()
-        t_held = time.perf_counter() - t0
-        G = int(groups.max()) + 1 if P else 0
-        self.members = [np.flatnonzero(groups == g) for g in range(G)]
-        self.memo, self.base, self.hits, self.near_hits, self.last, self.rels = {}, {}, {}, {}, {}, {}
-        self.wp_cache, self.tile_memo, self.wp_at, self.wp_calls = {}, {}, (None, None), 0
-        self.narrow_calls = self.pruned = self.apart = self.far = self.pair_windows = 0
-        self.pair_tests, self.pair_spins, self.pair_tried, self.pair_open = {}, {}, set(), {}
-        self.pair_period, self.pair_hit_k, self.order_memo, self.period_windows = {}, {}, {}, 0
-        self.spent, self.body_spins, self.sep_need, self.sep_after, self.saved = {}, {}, {}, {}, {}
-        self.skip = self._mounted(groups)
-        self.groups = groups
-        self.carrier = self._carriers(groups)
-        self.dmover = (self.mmats @ np.linalg.inv(self.mmats[0])[None] if self.mmats.shape[1]
-                       else np.zeros((T, 0, 4, 4)))
-        # each group's box at the start (world) and its motion D(t) (from its first part)
-        rep = [int(m[0]) for m in self.members]
-        w_lo, w_hi = [], []
-        for g in range(G):
-            l_, h_ = core.world_boxes(self.mats[0, self.members[g]], self.lo[self.members[g]],
-                                      self.hi[self.members[g]])
-            w_lo.append(l_.min(axis=0))
-            w_hi.append(h_.max(axis=0))
-        w_lo, w_hi = np.array(w_lo).reshape(-1, 3), np.array(w_hi).reshape(-1, 3)
-        margin = max(self.near, 1e-6)
-        m0inv = np.linalg.inv(self.mats[0])
-        dmat = np.einsum("tpij,pjk->tpik", self.mats[:, rep], m0inv[rep]) if G else np.zeros((T, 0, 4, 4))
-        self.dmat = dmat
-        subs = 0
-        t1 = time.perf_counter()
-        for k in range(T):
-            t = self.times[k]
-            # group boxes now (from the start box moved by the group's motion)
-            glo, ghi = core.world_boxes(dmat[k], w_lo, w_hi)
-            gp = [(int(a), int(b)) for a, b in core.box_pairs(glo, ghi, glo, ghi, margin) if a < b]
-            self.k_now, self.k_between = k, False
-            if gp:
-                self._moment(t, self.mats[k], self.vis[k], gp)
-            # between this moment and the next: extra moments for the part pairs that move far against each other
-            if k + 1 < T:
-                glo1, ghi1 = core.world_boxes(dmat[k + 1], w_lo, w_hi)
-                slo, shi = np.minimum(glo, glo1), np.maximum(ghi, ghi1)
-                swept = [(int(a), int(b)) for a, b in core.box_pairs(slo, shi, slo, shi, margin) if a < b]
-                if swept:
-                    self.k_between = True
-                    lo0, hi0 = core.world_boxes(self.mats[k], self.lo, self.hi)
-                    lo1, hi1 = core.world_boxes(self.mats[k + 1], self.lo, self.hi)
-                    pairs = self._candidates(np.minimum(lo0, lo1), np.maximum(hi0, hi1), self.vis[k], swept)
-                    jump = self.jumps.get(self.times[k + 1])
-                    if jump is not None:                # a step puts these parts elsewhere at once: a cut, no sweep
-                        pairs = [(p, q) for p, q in pairs if not (jump[p] or jump[q])]
-                    subs += self._between(k, pairs, dmat, groups)
-            if k % 5 == 0:
-                yield 0.4 + 0.6 * k / T
-        rows = []
-        for kind, found in (("CLASH", self.hits), ("NEAR", self.near_hits)):
-            for (p, q), hs in found.items():
-                if kind == "NEAR" and (p, q) in self.hits:
-                    continue
-                for r in core.merge(hs, kind, self.labels[p], self.labels[q]):
-                    r.names = (self.names[p], self.names[q])
-                    if kind == "CLASH":
-                        self._deepest(p, q, r)
-                    rows.append(r)
-        rows += self._program_rows()
-        t0 = time.perf_counter()
-        self.model_rows = core.sort_rows(self._model_rows(groups))
-        t_model = time.perf_counter() - t0
-        for fn in ROW_HOOKS:
-            try:
-                rows += list(fn(self) or ())
-            except Exception as exc:            # noqa: BLE001 - never break the check over another module's rows
-                print("Fresing Render: clash rows hook failed:", exc)
-        self.rows = core.sort_rows(rows)
-        self.stats = {"seconds": time.perf_counter() - t_start, "read_s": t_read,
-                      "check_s": time.perf_counter() - t1, "moments": T, "between": subs, "parts": P,
-                      "bodies": G, "pairs": len(self.base), "narrow": self.narrow_calls, "pruned": self.pruned,
-                      "workpiece": self.wp_calls, "held": self.held, "held_s": t_held, "apart": self.apart,
-                      "still_pairs": self.still_pairs, "pair_windows": self.pair_windows,
-                      "period_windows": self.period_windows,
-                      "far": self.far,
-                      "round_tests": len(self.round_memo), "model_pairs": self.model_pairs,
-                      "model_tests": self.model_tests, "model_s": t_model}
+            # parts that turn in place: held still on their carrier (task 0092); parts of one body as read are never
+            # compared, even when one of them is held still and the other is not
+            self.orig = groups
+            t0 = time.perf_counter()
+            self.held = self._hold_still(groups)
+            if self.held:
+                groups = core.rigid_groups_of(self.mats, reach=reach)
+            self.k_now, self.k_between = 0, False
+            self.windows, self.still_pairs = {}, 0          # (worked out with the pairs: ``_run_here``, the shards)
+            t_held = time.perf_counter() - t0
+            G = int(groups.max()) + 1 if P else 0
+            self.members = [np.flatnonzero(groups == g) for g in range(G)]
+            self.skip = self._mounted(groups)
+            self.groups = groups
+            self.carrier = self._carriers(groups)
+            self.dmover = (self.mmats @ np.linalg.inv(self.mmats[0])[None] if self.mmats.shape[1]
+                           else np.zeros((T, 0, 4, 4)))
+            # each group's box at the start (world) and its motion D(t) (from its first part)
+            rep = [int(m[0]) for m in self.members]
+            w_lo, w_hi = [], []
+            for g in range(G):
+                l_, h_ = core.world_boxes(self.mats[0, self.members[g]], self.lo[self.members[g]],
+                                          self.hi[self.members[g]])
+                w_lo.append(l_.min(axis=0))
+                w_hi.append(h_.max(axis=0))
+            self.g_lo0, self.g_hi0 = np.array(w_lo).reshape(-1, 3), np.array(w_hi).reshape(-1, 3)
+            m0inv = np.linalg.inv(self.mats[0, rep]) if G else np.zeros((0, 4, 4))
+            self.dmat = np.einsum("tpij,pjk->tpik", self.mats[:, rep], m0inv) if G else np.zeros((T, 0, 4, 4))
+            t0 = time.perf_counter()
+            plan = self._plan(groups)
+            t_plan = time.perf_counter() - t0
+            t1 = time.perf_counter()
+            # helpers only for a check worth them (a helper costs ~1 s to start; a lifting plan's crane of 2,000
+            # parts checked over a few frames is done sooner alone)
+            pooled = self._wants_pool() and len(plan["near"]) >= self.pool_near and \
+                len(plan["keep"]) * T >= self.pool_work
+            if pooled:
+                from .. import winexe
+                exe = bpy.app.binary_path
+                self.pool = clash_pool.Pool(self.helpers, blender=exe if exe and winexe.is_blender_program(exe)
+                                            else None, master_waits=self.wait_helpers)
+                self.pool.start()                          # (they come up while the plan is packed for them)
+                pooled = self.pool.n > 0
+            if pooled:
+                results = yield from self._run_pool(plan)
+            else:
+                if self.pool is not None:
+                    self.pool.close()
+                results = yield from self._run_here(plan)
+            helpers_used = self.pool.stats["helpers"] if pooled else 0
+            pool_stats = dict(self.pool.stats) if pooled else {}
+            rows = [r for res in results for r in res["rows"]]
+            ls: dict = {}
+            between: set = set()
+            for res in results:
+                for k_, v in res["stats"].items():
+                    ls[k_] = ls.get(k_, 0) + v
+                between |= res["between"]
+            rows += self._program_rows()
+            # the overlaps in the model itself: all parts again
+            self.memo, self.tile_memo, self.wp_at, self.wp_cache = {}, {}, (None, None), {}
+            t0 = time.perf_counter()
+            self.model_rows = core.sort_rows(self._model_rows(groups))
+            t_model = time.perf_counter() - t0
+            for fn in ROW_HOOKS:
+                try:
+                    rows += list(fn(self) or ())
+                except Exception as exc:            # noqa: BLE001 - never break the check over another module's rows
+                    print("Fresing Render: clash rows hook failed:", exc)
+            self.rows = core.sort_rows(rows)
+            self.stats = {"seconds": time.perf_counter() - t_start, "read_s": t_read,
+                          "check_s": time.perf_counter() - t1, "moments": T, "between": len(between), "parts": P,
+                          "bodies": G, "pairs": ls.get("pairs", 0), "narrow": ls.get("narrow", 0),
+                          "pruned": ls.get("pruned", 0), "workpiece": ls.get("workpiece", 0), "held": self.held,
+                          "held_s": t_held, "apart": ls.get("apart", 0), "still_pairs": ls.get("still_pairs", 0),
+                          "pair_windows": ls.get("pair_windows", 0), "period_windows": ls.get("period_windows", 0),
+                          "far": ls.get("far", 0), "round_tests": len(self.round_memo),
+                          "model_pairs": self.model_pairs, "model_tests": self.model_tests, "model_s": t_model,
+                          "kept": len(plan["keep"]), "left_out": P - len(plan["keep"]), "plan_s": t_plan,
+                          "helpers": helpers_used, "jobs": len(results), "pool": pool_stats,
+                          "job_s": [round(r.get("seconds", 0.0), 1) for r in results],
+                          "memory": getattr(self, "memory_note", {}),
+                          "job_info": [{k: r.get(k) for k in ("peak_mb", "made", "made_tris", "memo", "rels", "rss")}
+                                       for r in results],
+                          "motion_mb": self.mats.nbytes / 1e6, "hoses": getattr(self, "stats_hoses", {})}
+        finally:
+            if self.pool is not None:
+                self.pool.close()
+                self.pool = None
         yield 1.0
 
     def _model_rows(self, groups: np.ndarray) -> list:
@@ -2016,6 +1103,10 @@ class Check:
         return out
 
 
+_AS_WRITTEN = {n: getattr(Check, n) for n in pairs.Pairs.LOOP}      # (``Check._patched``; ``_meshes_at`` is milling's,
+#                                                                      never pooled)
+
+
 def check(scene, store: bool = True, **kw) -> Check:
     """Run the whole check at once (scripts, tests, the PC check). Stores the result unless ``store`` is False."""
     run = Check(scene, **kw)
@@ -2051,10 +1142,10 @@ def save(scene, run: Check) -> bool:
     clash_rows = [r for r in run.rows if r.kind == "CLASH"]
     model_rows = list(getattr(run, "model_rows", []))
     listed = [(r, 1) for r in run.rows[:core.MAX_ROWS]] + core.grouped_model_rows(model_rows, core.MAX_ROWS)
-    for r, pairs in listed:
+    for r, n_pairs in listed:
         it = c.rows.add()
         it.kind = r.kind
-        it.pairs = pairs                 # task 0425: a group of model rows – its size on its first row, 0 on the rest
+        it.pairs = n_pairs                 # task 0425: a group of model rows – its size on its first row, 0 on the rest
         it.part_a, it.part_b = r.names
         it.label_a, it.label_b = r.a, r.b
         it.frame_from, it.frame_to = r.frame_from, r.frame_to

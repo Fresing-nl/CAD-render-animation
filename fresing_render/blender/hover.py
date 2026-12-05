@@ -23,7 +23,13 @@ One helper for every picker::
 
 ``look(scene, depsgraph, origin, direction)`` is the work of one mouse move without a window (tests, PC check).
 
-Speed: the ray is Blender's own (``scene.ray_cast``, its BVH trees are kept with the meshes). Per mesh the CAD face
+Speed: the ray (task 0475) asks only the objects whose world box it goes through (``core/boxes.py``), nearest box
+first, each with Blender's own ``Object.ray_cast`` (its BVH tree is kept with the mesh), and stops at the first hit
+nearer than the next box: 115 -> ~15 ms a mouse move on a 100k-part model. The boxes are made once per model state
+(``_Index``); any change of the scene (a joint, a drag, a frame, hide / show, an import, undo) makes them stale, and
+until they are made again – at the next mouse move once the scene stands still, or when a picker starts – the ray is
+Blender's ``scene.ray_cast`` over every object, as before. So is a ray that comes near geometry the boxes cannot ask
+one by one (instances: chips, collection instances, curves). Per mesh the CAD face
 starts, triangles and points are read once (``foreach_get``); per (mesh, CAD face) the fill and outline once. While the
 mouse stays on one face only the axis point and the text are worked out again. Blender hands a modal operator only
 the newest mouse position when it lags behind, so moves are never queued up.
@@ -31,6 +37,7 @@ the newest mouse position when it lags behind, so moves are never queued up.
 
 from __future__ import annotations
 
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -60,6 +67,191 @@ _S: dict = {"op": None, "prompt": "", "hover": None, "mouse": None, "area": 0, "
 # the work of one mouse move (no window needed)
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# the ray: only the objects whose box it crosses (task 0475)
+# ---------------------------------------------------------------------------
+
+_B: dict = {"gen": 0, "index": None, "seen": None, "boxes": 0, "fallback": 0, "builds": 0, "build_s": 0.0}
+_MBOX: dict = {}                    # mesh session id -> (vertex count, local lo, local hi)
+_SETS: dict = {}                    # mesh session id -> (face-set text, the sets): merged objects' members
+
+
+class _Index:
+    """World boxes of every object ``scene.ray_cast`` would look at, for one model state (``_B["gen"]``).
+
+    ``objs`` / ``boxes``: the visible mesh objects, asked one by one with ``Object.ray_cast`` (modifiers included: the
+    evaluated mesh). ``loose``: boxes of what only ``scene.ray_cast`` sees (instances – collection instances, Geometry
+    Nodes instances such as chips, curves and text, which come as instances too); a ray that enters one of them before
+    its best hit goes to ``scene.ray_cast`` after all."""
+
+    def __init__(self, scene, depsgraph, key):
+        from ..core import boxes
+        t0 = time.perf_counter()
+        self.key = key
+        coll = scene.objects
+        n = len(coll)
+        mats = np.empty(n * 16, dtype=np.float32)
+        if n:
+            coll.foreach_get("matrix_world", mats)
+        mats = mats.reshape(n, 4, 4).transpose(0, 2, 1)      # Blender hands them column by column
+        rows, lo, hi, objs = [], [], [], []
+        for i, ob in enumerate(coll):
+            if ob.type != "MESH" or not ob.visible_get():
+                continue
+            if len(ob.modifiers):                               # the evaluated mesh (a hose's tube, a track part)
+                ev = ob.evaluated_get(depsgraph)
+                c = np.array([tuple(v) for v in ev.bound_box], dtype=np.float64)
+                if not len(c):
+                    continue
+                a, b = c.min(axis=0), c.max(axis=0)
+            else:
+                me = ob.data
+                if me is None or not len(me.polygons):
+                    continue
+                a, b = _mesh_box(me)
+            objs.append(ob)
+            rows.append(i)
+            lo.append(a)
+            hi.append(b)
+        wlo, whi = boxes.world_boxes(np.array(lo).reshape(-1, 3), np.array(hi).reshape(-1, 3), mats[rows])
+        self.boxes = boxes.Boxes(wlo, whi)
+        self.objs = objs
+        llo, lhi = [], []
+        for inst in depsgraph.object_instances:
+            if not inst.is_instance:
+                continue
+            par = inst.parent
+            try:
+                if par is not None and not par.original.visible_get():
+                    continue
+                c = np.array([tuple(v) for v in inst.object.bound_box], dtype=np.float64)
+                m = np.array(inst.matrix_world, dtype=np.float64)
+            except (AttributeError, ReferenceError, RuntimeError):
+                continue
+            w = c @ m[:3, :3].T + m[:3, 3]
+            llo.append(w.min(axis=0))
+            lhi.append(w.max(axis=0))
+        if llo:
+            pad = boxes.PAD_ABS + boxes.PAD_REL * np.abs(np.array(llo + lhi)).max()
+            self.loose = boxes.Boxes(np.array(llo) - pad, np.array(lhi) + pad)
+        else:
+            self.loose = boxes.Boxes(np.zeros((0, 3)), np.zeros((0, 3)))
+        self.seconds = time.perf_counter() - t0
+
+    def ray(self, depsgraph, origin, direction):
+        """As ``scene.ray_cast``: (hit, location, normal, polygon, object, matrix) in world coordinates, the object the
+        ORIGINAL one; or None when this ray must go to ``scene.ray_cast`` (it nears an instance, an object was
+        removed)."""
+        o = Vector(origin)
+        d = Vector(direction)
+        if d.length <= 0.0:
+            return None
+        d = d.normalized()
+        idx, entry = self.boxes.crossing(o, d)
+        best, best_t = None, float("inf")
+        for i, t_in in zip(idx.tolist(), entry.tolist()):
+            if t_in > best_t:
+                break                                          # every box further on starts behind the best hit
+            ob = self.objs[i]
+            try:
+                mw = ob.matrix_world.copy()
+                mi = mw.inverted()
+            except ReferenceError:
+                return None                                    # removed since the boxes were made
+            except ValueError:
+                continue                                       # squashed flat: nothing to hit
+            lo_ = mi @ o
+            ld = mi.to_3x3() @ d
+            if ld.length <= 0.0:
+                continue
+            hit, loc, nrm, index = ob.ray_cast(lo_, ld.normalized(), depsgraph=depsgraph)
+            if not hit:
+                continue
+            wl = mw @ loc
+            t = (wl - o).dot(d)
+            if t < best_t:
+                wn = (mi.to_3x3().transposed() @ nrm).normalized()
+                best, best_t = (True, wl, wn, index, ob, mw), t
+        if len(self.loose):
+            t_loose = self.loose.first_entry(o, d)
+            if math.isfinite(t_loose) and t_loose <= best_t:
+                return None
+        if best is None:
+            return (False, Vector(), Vector(), -1, None, None)
+        return best
+
+
+def _mesh_box(me):
+    """The box of a mesh's own points (part coordinates), read once per mesh."""
+    nv = len(me.vertices)
+    got = _MBOX.get(me.session_uid)
+    if got is not None and got[0] == nv:
+        return got[1], got[2]
+    co = np.empty(nv * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3).astype(np.float64)
+    a, b = (co.min(axis=0), co.max(axis=0)) if nv else (np.zeros(3), np.zeros(3))
+    _MBOX[me.session_uid] = (nv, a, b)
+    return a, b
+
+
+def _key(scene, depsgraph):
+    try:
+        return (_B["gen"], scene.session_uid, depsgraph.as_pointer(), depsgraph.view_layer.name)
+    except (AttributeError, ReferenceError):
+        return None
+
+
+def box_index(scene, depsgraph, build_now: bool = False):
+    """The boxes for the model as it is now, or None (stale and not made yet). A stale index is made again when the
+    scene stood still since the last ray (or ``build_now``): a scene that changes at every mouse move keeps Blender's
+    whole-scene ray rather than paying for boxes it would use once."""
+    key = _key(scene, depsgraph)
+    if key is None:
+        return None
+    got = _B.get("index")
+    if got is not None and got.key == key:
+        return got
+    if not build_now and _B.get("seen") != key:
+        _B["seen"] = key
+        return None
+    try:
+        got = _Index(scene, depsgraph, key)
+    except (AttributeError, ReferenceError, RuntimeError, ValueError):
+        _B["index"] = None
+        return None
+    _B.update(index=got, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
+    return got
+
+
+def ray(scene, depsgraph, origin, direction):
+    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date."""
+    idx = box_index(scene, depsgraph)
+    if idx is not None:
+        res = idx.ray(depsgraph, origin, direction)
+        if res is not None:
+            _B["boxes"] += 1
+            return res
+    _B["fallback"] += 1
+    hit, loc, normal, i, ob, m = scene.ray_cast(depsgraph, origin, direction)
+    if hit and ob is not None:
+        ob = getattr(ob, "original", ob)
+    return hit, loc, normal, i, ob, m
+
+
+def stats() -> dict:
+    """How the rays went: through the boxes, Blender's whole-scene ray, how often the boxes were made, the last time."""
+    idx = _B.get("index")
+    return {"boxes": _B["boxes"], "fallback": _B["fallback"], "builds": _B["builds"], "build_s": _B["build_s"],
+            "objects": len(idx.objs) if idx is not None else 0, "loose": len(idx.loose) if idx is not None else 0}
+
+
+def stale() -> None:
+    """The model changed: the boxes are made again before they are used."""
+    _B["gen"] += 1
+    _B["index"] = None
+
+
 @dataclass
 class Hover:
     """What is under the mouse. ``part`` is '' when no part is (``text`` says what is there)."""
@@ -75,6 +267,41 @@ class Hover:
     ms: float = 0.0                 # time it took
     ends: tuple = field(default_factory=tuple)   # the axis line / arrow to draw: world points in pairs
     point: Vector | None = None     # point pickers: where the click lands (world)
+    member: int = -1                # task 0475: a merged object (0341) – the part inside it under the mouse
+    member_name: str = ""
+
+
+def member_at(ob, index: int) -> tuple:
+    """(member number, its record) of the part under polygon ``index`` of a merged object (task 0341: the polygon's
+    ``fr_set`` names its face set, the set its member); (-1, None) for any other object or polygon."""
+    from . import faces, merged
+    if index < 0 or not merged.is_merged(ob) or ob.data is None:
+        return -1, None
+    me = ob.data
+    attr = me.attributes.get(merged.SET_ATTR)
+    if attr is None or attr.domain != "FACE" or not 0 <= index < len(attr.data):
+        return -1, None
+    s = int(attr.data[index].value) - 1
+    text = me.get(faces.PROP_SETS) or ""
+    got = _SETS.get(me.session_uid)
+    if got is None or got[0] != text:
+        got = _SETS[me.session_uid] = (text, faces.get_sets(me))   # parsed once per mesh, not per mouse move
+    sets = got[1]
+    if not 0 <= s < len(sets):
+        return -1, None
+    k = sets[s].get("member")
+    recs = merged.members_of(ob)
+    if not isinstance(k, int) or not 0 <= k < len(recs):
+        return -1, None
+    return k, recs[k]
+
+
+def _name_of(ob, index: int) -> tuple:
+    """(the name the picker shows, member number): a merged object's member under the mouse is named as a part."""
+    k, rec = member_at(ob, index)
+    if rec is not None and rec.get("name"):
+        return rec["name"], k
+    return ob.get(build.PROP_NAME, ob.name), -1
 
 
 def cast(scene, depsgraph, origin, direction):
@@ -83,7 +310,7 @@ def cast(scene, depsgraph, origin, direction):
     (task 0319)."""
     o, d = Vector(origin), Vector(direction)
     for _k in range(6):                                      # task 0319: a weld's bead and heat zone are looked through
-        hit, loc, normal, index, ob, _m = scene.ray_cast(depsgraph, o, d)
+        hit, loc, normal, index, ob, _m = ray(scene, depsgraph, o, d)
         if not hit or ob is None:
             return None, -1, None, None
         ob = getattr(ob, "original", ob)
@@ -172,7 +399,7 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
         h.ms = (time.perf_counter() - t0) * 1000.0
         return h
     o, d, desc = joints.axis_from_hit(ob, index, loc, normal)
-    name = ob.get(build.PROP_NAME, ob.name)
+    name, member = _name_of(ob, index)
     face, tris = -1, (index, index + 1)
     if ob.type == "MESH" and ob.data is not None:
         n, starts, _t, _c = _mesh(ob.data)
@@ -194,7 +421,7 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
         kind = "flat"
         what = "Flat face – axis at right angles to it"
     h = Hover(part=ob.name, face=face, tris=tris, origin=o, direction=d, kind=kind, diameter=dia,
-              text=f"{name}: {what}")
+              text=f"{name}: {what}", member=member, member_name=name if member >= 0 else "")
     if refuse is not None:
         try:
             why = refuse(ob, o, d) or ""
@@ -221,7 +448,7 @@ def look_point(scene, depsgraph, origin, direction, note=None, refuse=None) -> H
         h = Hover(text=f"Not a part ({what})")
         h.ms = (time.perf_counter() - t0) * 1000.0
         return h
-    name = ob.get(build.PROP_NAME, ob.name)
+    name, member = _name_of(ob, index)
     face, tris = -1, (index, index + 1)
     if ob.type == "MESH" and ob.data is not None:
         n, starts, _t, _c = _mesh(ob.data)
@@ -234,7 +461,8 @@ def look_point(scene, depsgraph, origin, direction, note=None, refuse=None) -> H
             text = note(ob, name, face, Vector(loc), Vector(normal)) or name
         except Exception:  # noqa: BLE001 - words must never break the pick
             text = name
-    h = Hover(part=ob.name, face=face, tris=tris, kind="point", point=Vector(loc), text=text)
+    h = Hover(part=ob.name, face=face, tris=tris, kind="point", point=Vector(loc), text=text, member=member,
+              member_name=name if member >= 0 else "")
     if refuse is not None:
         try:
             why = refuse(ob, Vector(loc), Vector(normal)) or ""
@@ -294,7 +522,16 @@ def start(context, op, prompt: str, refuse=None, point: bool = False, note=None)
               point=point, note=note)
     _add_handlers()
     _status(context)
+    _boxes_start(context)
     _prewarm_start(context.scene)
+
+
+def _boxes_start(context) -> None:
+    """Task 0475: make the boxes when a pick starts, so the first mouse move already uses them."""
+    try:
+        box_index(context.scene, context.evaluated_depsgraph_get(), build_now=True)
+    except (AttributeError, ReferenceError, RuntimeError):
+        pass
 
 
 def _prewarm_start(scene) -> None:
@@ -563,6 +800,8 @@ def _draw_text() -> None:
 
 @persistent
 def _after_undo(_dummy=None):
+    stale()
+    _MBOX.clear()
     if _S.get("op") is not None or _S.get("hover") is not None:
         clear()
 
@@ -570,20 +809,46 @@ def _after_undo(_dummy=None):
 @persistent
 def _before_load(_dummy=None):
     end(None)
+    stale()
     _MESH.clear()
     _FACE.clear()
+    _MBOX.clear()
+    _SETS.clear()
+
+
+@persistent
+def _on_update(_scene=None, depsgraph=None):
+    """Task 0475: any change the depsgraph saw (a move, a joint, hide / show, an object added or removed, a mesh
+    edited) makes the boxes stale; when a mesh changed, the meshes' own boxes are read again. Never looks at the
+    single updates' IDs (a model update frees many while this runs)."""
+    stale()
+    try:
+        mesh = depsgraph is None or depsgraph.id_type_updated("MESH")
+    except (AttributeError, ReferenceError, RuntimeError, TypeError):
+        mesh = True
+    if mesh:
+        _MBOX.clear()
+
+
+@persistent
+def _on_frame(_scene=None, _depsgraph=None):
+    stale()
+
+
+_HANDLERS = (("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load),
+             ("depsgraph_update_post", _on_update), ("frame_change_post", _on_frame))
 
 
 def register():
-    for lst, fn in ((bpy.app.handlers.undo_post, _after_undo), (bpy.app.handlers.redo_post, _after_undo),
-                    (bpy.app.handlers.load_pre, _before_load)):
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
 
 
 def unregister():
     end(None)
-    for lst, fn in ((bpy.app.handlers.undo_post, _after_undo), (bpy.app.handlers.redo_post, _after_undo),
-                    (bpy.app.handlers.load_pre, _before_load)):
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
         while fn in lst:
             lst.remove(fn)

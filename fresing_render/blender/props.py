@@ -16,6 +16,7 @@ from ..core import surroundings as env
 from ..core import vessel_motion as vessel_core
 from ..core import weather as weather_core
 from ..core import place as _place_core
+from ..core import view_render as _vr  # task 0467
 
 # Blender keeps only references to enum item strings: the list lives in a module global
 BACKGROUND_ITEMS = env.enum_items()
@@ -74,7 +75,7 @@ OP_HELP = {
 }
 FIELD_ITEMS = [(k, v, FIELD_HELP.get(k, "")) for k, v in R.FIELDS.items()]
 OP_ITEMS = [(k, v, OP_HELP.get(k, "")) for k, v in R.OPS.items()]
-FORMAT_ITEMS = [(k, v["label"], "") for k, v in presets.FORMATS.items()]
+FORMAT_ITEMS = [(k, v["label"], "", presets.FORMAT_NUMBERS.index(k)) for k, v in presets.FORMATS.items()]
 RES_ITEMS = [(k, v["label"], "") for k, v in presets.RESOLUTIONS.items()]
 
 
@@ -439,6 +440,16 @@ class FRImportSettings(bpy.types.PropertyGroup):
                          description="The sub-assemblies unticked at the import (a list of their IDs)")
     floor: BoolProperty(name="On the floor, centred", default=False,
                         description="The model was put on the floor and centred when it was imported")
+    # task 0341: the speed options (More options)
+    merge: BoolProperty(name="One object per sub-assembly", default=False,
+                        description="Each sub-assembly at the chosen level came in as one object (its parts as looks of "
+                                    "that object): faster with very large models, but its parts cannot move on their own")
+    merge_level: IntProperty(name="Level", default=1, min=1, max=20,
+                             description="Which sub-assemblies became one object: 1 = those right under the model, 2 = "
+                                         "the ones inside those, …")
+    hidden: BoolProperty(name="Leave out parts hidden inside others", default=False,
+                         description="Parts no view from outside the model reaches (inside a closed housing, bearing "
+                                     "rollers in a bearing) were left out at the import")
 
 
 class FRPersonSettings(bpy.types.PropertyGroup):
@@ -466,7 +477,8 @@ class FRPersonSettings(bpy.types.PropertyGroup):
     path: PointerProperty(name="Path", type=bpy.types.Object, update=_people_changed,
                           description="The curve the person walks along (its points are numbered in the view)")
     actions: CollectionProperty(type=FRPersonAction)
-    actions_index: IntProperty(default=0)
+    actions_index: IntProperty(name="Action row", default=0,
+        description="Which row of the action list is selected")
     start: FloatProperty(name="Starts after", default=0.0, min=0.0, soft_max=60.0, unit="TIME_ABSOLUTE",
                          update=_people_changed,
                          description="Seconds after the animation starts before the person does its first step")
@@ -484,8 +496,13 @@ def _env_view_changed(self, context):
 
 
 def _output_changed(self, context):
-    from . import render
-    render.apply_output(context.scene, self)
+    from . import cameras, render
+    scene = context.scene
+    old_aspect = cameras.aspect_of(scene)
+    render.apply_output(scene, self)
+    msg = cameras.keep_in_view(scene, old_aspect)      # task 0452: a new shape keeps the model in the picture
+    if msg:
+        self.last_message = msg
 
 
 # ---- the active camera's lens and blur, shown in panel 5 (task 0017): read from and written to the
@@ -725,7 +742,18 @@ class FRFoundPart(bpy.types.PropertyGroup):
 
 def _tree_index_changed(self, context):
     from . import tree as tree_mod
-    tree_mod.on_index_changed(context)
+    tree_mod.on_index_changed(context or bpy.context)
+
+
+def _tree_index_get(self):
+    return int(self.get("tree_index", 0))
+
+
+def _tree_index_set(self, value):
+    # task 0498: a get/set instead of an update – Blender works the whole scene out again after any scene setting
+    # with an update (0.15 s at 25k parts, ~0.7 s at 100k), even when the update does nothing
+    self["tree_index"] = int(value)
+    _tree_index_changed(self, None)
 
 
 def _find_changed(self, context):
@@ -1371,6 +1399,17 @@ def _lead_position_changed(self, context):
     lead_motions.position_changed(self)
 
 
+def _lead_position_get(self):
+    return float(self.get("position", 0.0))
+
+
+def _lead_position_set(self, value):
+    # task 0498: a get/set instead of an update (see ``_tree_index_set``): a slider step at 100k parts 1.0 s -> the joints'
+    # own scene update
+    self["position"] = min(max(float(value), 0.0), 100.0)
+    _lead_position_changed(self, None)
+
+
 class FRLeadRow(bpy.types.PropertyGroup):
     joint: StringProperty(name="Joint", update=_lead_rows_changed,
                           description="The joint this row moves. Joints that follow another joint (couplings, "
@@ -1414,11 +1453,12 @@ class FRLeadMotion(bpy.types.PropertyGroup):
                            description="How long ▶ takes to play it from 0 to 100 %, and how long the step Add to "
                                        "animation makes")
     position: FloatProperty(name="Position", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
-                            update=_lead_position_changed,
+                            get=_lead_position_get, set=_lead_position_set,
                             description="Drag to move the whole function: every joint of this lead motion moves "
                                         "together, in its own part of the slider")
     rows: CollectionProperty(type=FRLeadRow)
-    rows_index: IntProperty(default=0)
+    rows_index: IntProperty(name="Lead motion row", default=0,
+                            description="Which row of the lead motion's joint list is selected")
 
 
 
@@ -1783,8 +1823,9 @@ class FRAnimBlock(bpy.types.PropertyGroup):
     lead: StringProperty(name="Lead motion", description="The lead motion this step moves (made with the Lead "
                                                          "motions menu on the top bar)")
     lead_use_from: BoolProperty(name="From where it is", default=True,
-                                description="Starts from where the lead motion's slider is when this step begins "
-                                            "(after the steps before it). Off: from the % you set in From")
+                                description="Starts from where the joints are when this step begins (after the steps "
+                                            "before it): the slider position they fit, and a joint that is off it "
+                                            "eases on over the step – nothing jumps. Off: from the % you set in From")
     lead_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
                              description="The slider position the step starts at, in % (0 = start, 100 = end)")
     lead_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
@@ -1813,6 +1854,18 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                          "the propellers' speed and the size of the jets follow it")
 
 
+def _piece_switched(self, context):
+    """Task 0513: switched on, the piece takes the timeline's Start / End (inside the film)."""
+    if not self.piece_on or context is None or context.scene is None:
+        return
+    from ..core import estimate
+    from . import animation
+    scene = context.scene
+    fps = animation.fps_of(self)
+    a, b = estimate.timeline_piece(scene.frame_start, scene.frame_end, fps, animation.length_seconds(self))
+    self.piece_from, self.piece_to = a, b
+
+
 class FRAnimation(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", default="Animation", update=_renamer("animation"),
                          description="Name of the animation, shown in the queue and the video's file name. "
@@ -1827,7 +1880,8 @@ class FRAnimation(bpy.types.PropertyGroup):
     tail: FloatProperty(name="Hold at end (s)", default=1.0, min=0.0, soft_max=10.0,
                         description="How many seconds the last picture stays at the end of the video")
     blocks: CollectionProperty(type=FRAnimBlock)
-    blocks_index: IntProperty(default=0)
+    blocks_index: IntProperty(name="Animation step row", default=0,
+        description="Which row of the animation step list is selected")
     out_resolution: EnumProperty(
         name="Video size", default="hd",
         description="Size of the video in pixels: HD for screens and presentations, Small for quick checks, 4K "
@@ -1838,10 +1892,13 @@ class FRAnimation(bpy.types.PropertyGroup):
                ("4k", "4K (3840 × 2160)", "Big screens and trade fairs; four times the work of HD")])
     out_format: EnumProperty(
         name="Shape", default="presentation",
-        description="Shape of the video: 16:9 for screens, 1:1 for posts, 9:16 upright for phones",
-        items=[("presentation", "16:9", "Wide: screens, presentations, YouTube"),
-               ("square", "1:1", "Square: social media posts"),
-               ("social", "9:16 (phone, upright)", "Upright: phone stories and reels")])
+        description="Shape of the video: 16:9 for screens, 1:1 for posts, 4:5 upright for LinkedIn and Instagram, "
+                    "9:16 upright for phones",
+        items=[("presentation", "16:9", "Wide: screens, presentations, YouTube", 0),
+               ("square", "1:1", "Square: social media posts", 1),
+               ("upright", "4:5 (LinkedIn, Instagram)", "Upright 4:5: LinkedIn and Instagram posts (1080 × 1350 in "
+                                                        "HD)", 3),
+               ("social", "9:16 (phone, upright)", "Upright: phone stories and reels", 2)])
     video: EnumProperty(name="Save as", default="MP4",
                         description="MP4: a video file (the single frames are kept too). PNG frames only: numbered "
                                     "pictures, transparency kept",
@@ -1853,6 +1910,15 @@ class FRAnimation(bpy.types.PropertyGroup):
                           items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion"),
                                  ("draft", "Draft", "Cycles, low samples"), ("preview", "Preview", "Cycles"),
                                  ("final", "Final", "Cycles, clean"), ("best", "Best", "Cycles, very clean (slow)")])
+    # ---- a piece of the film (task 0513, user tests V2): Draft, Final, the Time test and Quick look render only it ----
+    piece_on: BoolProperty(name="Only a piece", default=False, update=_piece_switched,
+                           description="Renders only a piece of the film: From – to in seconds. Switched on, it takes "
+                                       "the timeline's Start and End. Render animation, the Time test and Quick look "
+                                       "then make only that piece; the file name says which piece")
+    piece_from: FloatProperty(name="From (s)", default=0.0, min=0.0, soft_max=600.0, precision=1, step=10,
+                              description="Where the piece starts, in seconds from the start of the film")
+    piece_to: FloatProperty(name="To (s)", default=5.0, min=0.0, soft_max=600.0, precision=1, step=10,
+                            description="Where the piece ends, in seconds from the start of the film")
 
     # ---- finishing (task 0018): logo, title card, end card, captions, shape ----
     fin_logo: EnumProperty(
@@ -1884,14 +1950,15 @@ class FRAnimation(bpy.types.PropertyGroup):
                                            "a caption")
     shape_fit: EnumProperty(
         name="Framing", default="EXTEND",
-        description="What happens to the framing when the video is square (1:1) or upright (9:16): Extend keeps "
+        description="What happens to the framing when the video is square (1:1) or upright (4:5, 9:16): Extend keeps "
                     "everything you see from side to side, Crop keeps what you see from top to bottom",
         items=[("EXTEND", "Extend", "Keeps the width of the 16:9 picture and shows more above and below"),
                ("CROP", "Crop", "Keeps the height of the 16:9 picture and cuts the sides")])
 
     # ---- picture cards and music (task 0025) ----
     cards: CollectionProperty(type=FRPictureCard)
-    cards_index: IntProperty(default=0)
+    cards_index: IntProperty(name="Picture card row", default=0,
+        description="Which row of the picture card list is selected")
     music_on: BoolProperty(name="Music", default=False,
                            description="Puts the music file under the whole video. Only for MP4 videos. Use music "
                                        "you have the rights to")
@@ -1927,6 +1994,9 @@ class FRQueueJob(bpy.types.PropertyGroup):
     output: StringProperty()
     watermark: BoolProperty(default=False)
     scheme: StringProperty()           # task 0074: the paint scheme this job renders in ("" = as the project is)
+    # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
+    piece_first: IntProperty(default=0, min=0)
+    piece_last: IntProperty(default=0, min=0)
 
 
 class FRReportLine(bpy.types.PropertyGroup):
@@ -2016,7 +2086,8 @@ class FRMillBit(bpy.types.PropertyGroup):
 
 class FRMilling(bpy.types.PropertyGroup):
     bits: CollectionProperty(type=FRMillBit)
-    bits_index: IntProperty(default=0)
+    bits_index: IntProperty(name="Milling bit row", default=0,
+        description="Which row of the milling bit list is selected")
     workpiece: PointerProperty(type=bpy.types.Object)
     workpiece_uid: StringProperty()
     finished: PointerProperty(type=bpy.types.Object)
@@ -2347,7 +2418,8 @@ class FRCoolant(bpy.types.PropertyGroup):
         description="Shows the app's hoses and their ring on the spindle. Off: only the liquid shows (when your "
                     "model has its own hoses in about the same place)")
     nozzles: CollectionProperty(type=FRCoolantNozzle)
-    nozzles_index: IntProperty(default=0)
+    nozzles_index: IntProperty(name="Nozzle row", default=0,
+        description="Which row of the nozzle list is selected")
     liquid: EnumProperty(
         name="Liquid", default="EMULSION", update=_coolant_look_changed,
         items=[("EMULSION", "Emulsion", "Water-mixed coolant: milky white and see-through (most machines)"),
@@ -2555,7 +2627,8 @@ class FRCnc(bpy.types.PropertyGroup):
         description="How X, Y and Z go with the rotary axes: Plain (the CAM post did the maths) or Tool follows the "
                     "part (TCP) for a rotary table or trunnion")
     tools: CollectionProperty(type=FRCncTool)
-    tools_index: IntProperty(default=0)
+    tools_index: IntProperty(name="Tool row", default=0,
+        description="Which row of the tool list is selected")
     add_kind: EnumProperty(name="Type", items=TOOL_KIND_ITEMS, default="FLAT",
                            description="The type a tool the program uses but the list does not have is added as")
     tool_lengths: BoolProperty(
@@ -2596,7 +2669,8 @@ class FRCnc(bpy.types.PropertyGroup):
         description="The rotate joint that turns the tool carousel (made in 4 Motion). The app turns it the shortest "
                     "way to the pocket it needs. Empty: a rack, the head goes to each pocket")
     pockets: CollectionProperty(type=FRCncPocket)
-    pockets_index: IntProperty(default=0)
+    pockets_index: IntProperty(name="Tool pocket row", default=0,
+        description="Which row of the tool pocket list is selected")
     pocket_count: IntProperty(
         name="Pockets", default=8, min=2, max=120,
         description="How many pockets the carousel has: 'Fill the carousel' puts them evenly round its axis, "
@@ -3317,7 +3391,8 @@ class FRCable(bpy.types.PropertyGroup):
         description="How far the cable runs straight on after its last contact, in mm. 0 = as drawn in the CAD "
                     "file")
     contacts: CollectionProperty(type=FRCableContact)      # in order along the cable, from its start
-    contacts_index: IntProperty(default=0)
+    contacts_index: IntProperty(name="Cable contact row", default=0,
+        description="Which row of the cable contact list is selected")
     # ---- a cable on a moving part (task 0082, blender/paths.py) ----
     keep_tight: BoolProperty(
         name="Winch keeps it tight", default=False, update=_keep_tight_changed,
@@ -3385,7 +3460,8 @@ class FRCable(bpy.types.PropertyGroup):
     sea_dir: FloatVectorProperty(size=3, default=(-1.0, 0.0, 0.0))    # the way the cable is laid (seabed coords)
     sea_info: StringProperty(default="")                   # JSON: layback, angle, tensions … of the pose shown
     riders: CollectionProperty(type=FRCableRider)          # things fitted on the cable (CPS sets, bend restrictors)
-    riders_index: IntProperty(default=0)
+    riders_index: IntProperty(name="Rider row", default=0,
+        description="Which row of the rider list is selected")
 
 
 # ---------------------------------------------------------------------------
@@ -3448,14 +3524,18 @@ class FRSpool(bpy.types.PropertyGroup):
     r1: FloatProperty(name="First layer radius", unit="LENGTH", default=0.1, min=0.001, precision=4,
                       update=_spool_changed,
                       description="Drum: from the axis to the middle of the cable on the first layer, in mm. Read "
-                                  "from the barrel")
+                                  "from the barrel; a new cable diameter moves it with the barrel. It cannot be "
+                                  "smaller than half the cable's diameter")
+    barrel: FloatProperty(default=0.0)                     # the barrel's surface radius (task 0492; 0 = not stored yet)
+    r1_was: FloatProperty(default=0.0)                     # the r1 the barrel was stored for (a typed r1 differs)
     a_lo: FloatProperty(default=-0.2)
     a_hi: FloatProperty(default=0.2)
     r_max: FloatProperty(default=1.0)
     pitch: FloatProperty(name="Groove pitch", unit="LENGTH", default=0.0, min=0.0, precision=4,
                          update=_spool_changed,
                          description="Drum: the distance from one wrap to the next along the drum, in mm. 0 = the cable's "
-                                     "diameter x 1.06 (a usual spiral groove)")
+                                     "diameter x 1.06 (a usual spiral groove). A Lebus pitch under 1.01 x the diameter "
+                                     "is warned about: the wraps lean in the crossovers and come closer than the cable")
     r_in: FloatProperty(name="Inner radius", unit="LENGTH", default=0.3, min=0.001, precision=4, update=_spool_changed,
                         description="Carousel: from the axis to the middle of the innermost turn, in mm")
     r_out: FloatProperty(name="Outer radius", unit="LENGTH", default=0.8, min=0.001, precision=4,
@@ -3489,9 +3569,10 @@ class FRSpool(bpy.types.PropertyGroup):
     fleet_limit: FloatProperty(
         name="Fleet angle warning", subtype="ANGLE", default=0.02617994, min=0.0, max=0.5, update=_spool_changed,
         description="A warning when the cable runs to its first sheave at more than this angle from square to the "
-                    "drum, at either flange (1.5° is a usual limit for grooved drums)")
+                    "drum, at either flange (1.5° is a usual limit for grooved drums). 0 = no warning")
     followers: CollectionProperty(type=FRSpoolFollower)
-    followers_index: IntProperty(default=0)
+    followers_index: IntProperty(name="Follower row", default=0,
+        description="Which row of the follower list is selected")
     q: FloatVectorProperty(size=3, default=(1.0, 0.0, 0.0))  # where the cable runs to from the spool (spool frame,
     #                                                        CAD pose): its first contact's far end, or its end
     q_on: StringProperty(default="")                       # the object that carries that point
@@ -3533,6 +3614,19 @@ def _track_joints(self, context, edit_text):
     return out
 
 
+def _track_drives(self, context, edit_text):
+    """The joints a track can follow (task 0529): every turning and slide joint but its own speed joint."""
+    scene = context.scene if context is not None else None
+    if scene is None:
+        return []
+    out = []
+    for j in scene.fresing.joints:
+        if j.kind in ("ROTATE", "SLIDE") and j.name != self.joint:
+            if not edit_text or edit_text.lower() in j.name.lower():
+                out.append(j.name)
+    return out
+
+
 class FRTrackWheel(bpy.types.PropertyGroup):
     """One wheel of a track: a sprocket, idler or roller. See blender/tracks.py."""
     name: StringProperty(name="Name", description="The wheel's part")
@@ -3564,12 +3658,24 @@ class FRTrack(bpy.types.PropertyGroup):
                     "joint, for example with a Run motor step in 6 Animation")
     made_joint: BoolProperty(default=False)                # the app made the speed joint (removed with the track)
     flip: FloatProperty(default=1.0)                       # +1 / -1: the way that moves the pads with the cable (found)
+    drive: StringProperty(
+        name="Follows", update=_track_changed, search=_track_drives,
+        description="A joint the track follows instead of its speed joint: a drive sprocket's motor or any turning "
+                    "joint (the chain runs its radius times the turn), a cable's joint (the chain runs with its "
+                    "pay-out) or a slide joint. Empty: the track runs on its speed joint")
+    drive_radius: FloatProperty(
+        name="Radius", unit="LENGTH", default=0.0, min=0.0, soft_max=2.0, precision=1, update=_track_changed,
+        description="The radius of the sprocket on the joint it follows, used when that joint turns none of the "
+                    "track's own wheels: the chain runs this far for each radian of turn. Press 'From wheel' to take "
+                    "the selected wheel's")
+    drive_flip: FloatProperty(default=1.0)                 # +1 / -1: a followed cable's way past the loop (found)
     reverse: BoolProperty(
         name="Runs the other way", default=False, update=_track_changed,
         description="Off: the pads on the run nearest the cable move with the cable (or along the slide joint). "
                     "On: the other way round. Tick it when the pads run the wrong way")
     wheels: CollectionProperty(type=FRTrackWheel)
-    wheels_index: IntProperty(default=0)
+    wheels_index: IntProperty(name="Wheel row", default=0,
+        description="Which row of the wheel list is selected")
     key: StringProperty()                                  # what its parts and app-made joints are tagged with
     chain_uid: StringProperty()                            # the link that was clicked
     rider_uids: StringProperty()                           # the pads / plates that were clicked, one per line
@@ -3618,7 +3724,8 @@ class FRWayCover(bpy.types.PropertyGroup):
         description="The slide joint (the machine axis) the covers follow. Pick it from the list, or make one "
                     "from the selected parts with 'Make one from the selection'")
     sections: CollectionProperty(type=FRWayCoverSection)
-    sections_index: IntProperty(default=0)
+    sections_index: IntProperty(name="Way-cover section row", default=0,
+        description="Which row of the way-cover section list is selected")
     total: FloatProperty(
         name="Total length of movement", unit="LENGTH", default=0.5, min=0.0, soft_max=5.0, update=_waycover_changed,
         description="How far the axis moves in all, in mm. The sections share it out. 'Read from the axis' "
@@ -3676,11 +3783,11 @@ class FRClash(bpy.types.PropertyGroup):
         name="Closer than", unit="LENGTH", default=0.005, min=0.0001, soft_max=0.05, precision=1,
         description="A near miss: two parts come closer than this without touching. Used when 'Warn about near "
                     "misses' is ticked")
-    hoses: BoolProperty(
-        name="Check hoses that avoid parts", default=False,
-        description="Also list a hose or cable with 'Avoid other parts' on (4 Motion > Hoses and drag chains) when it "
-                    "goes further into one of those parts than the clash depth – where its ends or clips force it "
-                    "in. Other hoses bend on purpose and stay out of the check. Then press Check for clashes again")
+    check_hoses: BoolProperty(
+        name="Check hoses", default=True,
+        description="Also list a hose or cable of 4 Motion > Hoses and drag chains that goes further into a part than "
+                    "the clash depth, with the frames. Every hose is checked against the parts near it, except the "
+                    "parts its ends and clips sit on. Then press Check for clashes again")
     model_overlaps: BoolProperty(
         name="Overlaps in the model itself", default=False,
         description="Also list parts that stand still against each other but are drawn into each other in the CAD "
@@ -3694,7 +3801,7 @@ class FRClash(bpy.types.PropertyGroup):
                     "(\"HEB 300 × DECK PLATE: 28 pairs\"), the deepest pair first – click it to see that pair")
     rows: CollectionProperty(type=FRClashRow)
     rows_index: IntProperty(
-        default=-1, update=_clash_row_picked,
+        name="Clash row", default=-1, update=_clash_row_picked,
         description="Click a row: the time line goes to the moment the two parts are deepest in each other, both "
                     "are selected and shown red, and the view zooms to them")
     checked: BoolProperty(default=False)
@@ -3808,7 +3915,7 @@ class FRVesselWork(bpy.types.PropertyGroup):
                           description="How hard the thrusters push (1 = full power): the propellers' speed and the "
                                       "size of the jets follow it")
     thrusters: CollectionProperty(type=FRVesselThruster)
-    thrusters_index: IntProperty(default=0, description="The vessel's propellers and thrusters")
+    thrusters_index: IntProperty(name="Thruster row", default=0, description="The vessel's propellers and thrusters")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):
@@ -3864,7 +3971,7 @@ class FRVessel(bpy.types.PropertyGroup):
     pivot: FloatVectorProperty(name="Pivot", size=3, unit="LENGTH", default=(0.0, 0.0, 0.0), update=_vessel_changed,
                                description="The point the vessel turns about (picked in the view)")
     still: CollectionProperty(type=FRVesselStill)
-    still_index: IntProperty(default=0, description="Subassemblies that keep their place while the vessel moves")
+    still_index: IntProperty(name="Still part row", default=0, description="Subassemblies that keep their place while the vessel moves")
 
 
 _TP_TOOL_ITEMS = []                      # kept: Blender needs the strings of dynamic items to stay alive
@@ -4294,6 +4401,117 @@ def _weather_on_changed(self, context):
 
 
 
+# ---- the sea's ocean type and controls (task 0402) ----
+
+from ..core import sea_types as _sea_types
+
+
+def _sea_type_changed(self, context):
+    from . import sea_settings
+    sea_settings.type_changed(self, context)
+
+
+def _sea_value_changed(self, context):
+    from . import sea_settings
+    sea_settings.value_changed(self, context)
+
+
+def _sea_wind_changed(self, context):
+    from . import sea_settings
+    sea_settings.wind_changed(self, context)
+
+
+def _sea_state_get(self):
+    from . import sea_settings
+    return sea_settings.state_code(self)
+
+
+def _sea_state_set(self, value):
+    from . import sea_settings
+    sea_settings.set_state_code(self, value)
+
+
+def _sea_tip(key: str) -> str:
+    return _sea_types.BY_KEY[key].tip
+
+
+def _sea_type_items():
+    out = [(_sea_types.CUSTOM, "Custom (Calm / Rough / From the wind)",
+            "The sea of the 'Sea' choice under it: Calm, Rough or From the wind – the sea of older projects", 0)]
+    for i, tid in enumerate(_sea_types.ENUM_ORDER[1:], start=1):
+        t = _sea_types.TYPES[tid]
+        out.append((tid, t.title, t.what, i))
+    return out
+
+
+SEA_TYPE_ITEMS = _sea_type_items()
+
+
+class FRSea(bpy.types.PropertyGroup):
+    """The sea's ocean type and its controls (task 0402, ``core/sea_types.py``). Type Custom = the old ``sea_state``
+    (Calm / Rough / From the wind), drawn as before; any other type draws the sea from these values (``sea_settings``).
+    Water depth, clarity, Moving and Foam stay today's settings on scene.fresing (``sea_*``)."""
+    type: EnumProperty(name="Ocean type", items=SEA_TYPE_ITEMS, default=_sea_types.CUSTOM, update=_sea_type_changed,
+                       description=_sea_tip("type"))
+    beaufort: FloatProperty(name="How rough", default=5.0, min=0.0, max=12.0, precision=1, step=50,
+                            update=_sea_wind_changed, description=_sea_tip("beaufort"))
+    state_code: IntProperty(name="Sea state", min=0, max=9, get=_sea_state_get, set=_sea_state_set,
+                            description="The same sea as a WMO sea state (0 glassy … 9 phenomenal): typing a number "
+                                        "sets the wave height to the middle of its range and a usual period")
+    fetch: FloatProperty(name="Fetch", default=100.0, min=0.1, max=1000.0, precision=0, unit="NONE",
+                         update=_sea_wind_changed, description=_sea_tip("fetch"))
+    hs: FloatProperty(name="Wave height (Hs)", default=1.0, min=0.0, max=20.0, precision=2, step=10,
+                      update=_sea_value_changed, description=_sea_tip("hs"))
+    tp: FloatProperty(name="Wave period (Tp)", default=5.5, min=0.5, max=25.0, precision=1, unit="TIME_ABSOLUTE",
+                      update=_sea_value_changed, description=_sea_tip("tp"))
+    gamma: FloatProperty(name="Wave groups", default=3.3, min=1.0, max=7.0, precision=2,
+                         update=_sea_value_changed, description=_sea_tip("gamma"))
+    from_deg: FloatProperty(name="Waves from", default=0.0, min=-180.0, max=180.0, precision=0,
+                            update=_sea_value_changed, description=_sea_tip("from_deg"))
+    spread: FloatProperty(name="Crest length", default=10.0, min=1.0, max=75.0, precision=0,
+                          update=_sea_value_changed, description=_sea_tip("spread"))
+    seed: IntProperty(name="Another sea", default=107, min=0, max=99999, update=_sea_value_changed,
+                      description=_sea_tip("seed"))
+    bigger_wave: BoolProperty(name="One bigger wave", default=False, description=_sea_tip("bigger_wave"))
+    swell_hs: FloatProperty(name="Swell", default=0.0, min=0.0, max=8.0, precision=2, step=10,
+                            update=_sea_value_changed, description=_sea_tip("swell_hs"))
+    swell_tp: FloatProperty(name="Swell period", default=10.0, min=4.0, max=25.0, precision=1, unit="TIME_ABSOLUTE",
+                            update=_sea_value_changed,
+                            description="Seconds between the swell's crests: 8 s a young swell, 12–16 s an ocean "
+                                        "swell from a far storm")
+    swell_from: FloatProperty(name="Swell from", default=0.0, min=-180.0, max=180.0, precision=0,
+                              update=_sea_value_changed, description=_sea_types.SWELL_FROM_TIP)
+    swell2_hs: FloatProperty(name="Second swell", default=0.0, min=0.0, max=6.0, precision=2, step=10,
+                             update=_sea_value_changed, description=_sea_tip("swell2_hs"))
+    swell2_tp: FloatProperty(name="Second swell period", default=12.0, min=4.0, max=25.0, precision=1,
+                             unit="TIME_ABSOLUTE", update=_sea_value_changed,
+                             description="Seconds between the second swell's crests")
+    swell2_from: FloatProperty(name="Second swell from", default=90.0, min=-180.0, max=180.0, precision=0,
+                               update=_sea_value_changed,
+                               description="Where the second swell comes from, counted from the waves' direction")
+    swell_spread: FloatProperty(name="Swell crest length", default=40.0, min=2.0, max=100.0, precision=0,
+                                update=_sea_value_changed, description=_sea_tip("swell_spread"))
+    chop: FloatProperty(name="Sharp crests", default=0.5, min=0.0, max=1.0, subtype="FACTOR",
+                        update=_sea_value_changed, description=_sea_tip("chop"))
+    current: FloatProperty(name="Current", default=0.0, min=0.0, max=3.0, precision=2, unit="VELOCITY",
+                           update=_sea_value_changed, description=_sea_tip("current"))
+    current_from: FloatProperty(name="Current from", default=0.0, min=-180.0, max=180.0, precision=0,
+                                update=_sea_value_changed,
+                                description="Where the current comes from, seen from the vessel (0° = on the bow)")
+    ripples: FloatProperty(name="Ripples", default=1.0, min=0.0, max=2.0, subtype="FACTOR",
+                           update=_sea_value_changed, description=_sea_tip("ripples"))
+    foam_amount: FloatProperty(name="Foam amount", default=1.0, min=0.0, max=3.0, subtype="FACTOR",
+                               update=_sea_value_changed, description=_sea_tip("foam_amount"))
+    foam_fade: FloatProperty(name="Foam fade", default=4.0, min=1.0, max=10.0, precision=1, unit="TIME_ABSOLUTE",
+                             description=_sea_tip("foam_fade"))
+    height_scale: FloatProperty(name="Height for the picture", default=1.0, min=0.5, max=2.0, precision=2,
+                                update=_sea_value_changed, description=_sea_tip("height_scale"))
+    quality: EnumProperty(name="Sea quality", default="MEDIUM", description=_sea_tip("quality"),
+                          items=[("LOW", "Low", "Fewer waves near the camera: the fastest", 0),
+                                 ("MEDIUM", "Medium", "Fits a usual PC", 1),
+                                 ("HIGH", "High", "The finest waves (baked)", 2)])
+
+
 class FRWeather(bpy.types.PropertyGroup):
     """5 Scene & Render > Weather & time (task 0109). Off: the scene looks exactly as it did before."""
     enabled: BoolProperty(
@@ -4452,6 +4670,41 @@ def _lift_mass_changed(self, context):
     lifting.load_changed(context.scene if context else None, recompute=False)
 
 
+_BOOM_ITEMS: list = []       # kept: Blender needs the strings to live (task 0533)
+
+
+def _boom_items(self, context):
+    from . import lifting
+    try:
+        got = lifting.boom_choices(self)
+    except Exception:  # noqa: BLE001 - a crane without its file: the first item only
+        got = []
+    items = [("SHORTEST", "Shortest that reaches", "Hook to here, Above the load and Propose take the shortest boom "
+                                                     "that reaches (the lowest crane use first)", 0)]
+    for k, b in enumerate(got, start=1):
+        items.append((f"{b:g}", f"{b:g} m", f"Keep the boom at {b:g} m (a boom length of the crane's chart): Hook to "
+                                             "here, Above the load and Propose move only the luff, slew and hoist", k))
+    _BOOM_ITEMS[:] = items
+    return items
+
+
+def _boom_get(self):
+    b = float(self.boom_m)
+    if b <= 0.0:
+        return 0
+    for it in _boom_items(self, None)[1:]:
+        if abs(float(it[0]) - b) < 1e-4:
+            return it[3]
+    return 0
+
+
+def _boom_set(self, value):
+    for it in _boom_items(self, None):
+        if it[3] == value:
+            self.boom_m = 0.0 if it[0] == "SHORTEST" else float(it[0])
+            return
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -4474,6 +4727,15 @@ class FRLiftCrane(bpy.types.PropertyGroup):
         name="Outrigger spread", default=0.0, min=0.0, soft_max=20.0,
         description="The outrigger (stabiliser) spread across, pad centre to pad centre, m. A value between two of "
                     "the file's charts takes the next narrower one (the next safer chart) and says so")
+    boom_m: FloatProperty(
+        name="Boom length", default=0.0, min=0.0, soft_max=250.0,
+        description="The boom length this plan keeps, m (one of the chart's boom lengths). 0 = the shortest boom that "
+                    "reaches: Hook to here, Above the load and Propose pick it themselves")
+    boom_pick: EnumProperty(
+        name="Boom length", items=_boom_items, get=_boom_get, set=_boom_set,
+        description="The boom length for this plan: 'Shortest that reaches' lets Hook to here, Above the load and "
+                    "Propose pick it; a length of the crane's chart keeps the boom at that length and moves only the "
+                    "luff, the slew and the hoist. Every step names the boom it uses")
     pose: StringProperty(description="The crane's pose put last (its file's poses: Travel, Set up, Working …)")
     reeved: BoolProperty(default=False, description="The hoist rope runs in its falls over the head and block sheaves "
                                                     "to the winch drum (Reeve the rope)")
@@ -4544,10 +4806,13 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                    description="The worked-out centre of gravity in the carrier's coordinates")
     marker: PointerProperty(type=bpy.types.Object, description="The CoG marker (an empty that rides on the load)")
     clearance: FloatProperty(name="Above the load", default=2.0, min=0.0, soft_max=20.0, unit="LENGTH",
-                             description="How far above the load's top Above the load puts the hook, m")
+                             description="How far above where it rests the load hangs after Above the load and Hang "
+                                         "on the hook, m: Above the load adds the rigging's height (legs, shackles, "
+                                         "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
-    points_index: IntProperty(default=0)
+    points_index: IntProperty(name="Point row", default=0,
+        description="Which row of the point list is selected")
     sling: StringProperty(default="", update=_lift_rig_changed,
                           description="The sling set the load hangs on (a built-in sample or your own gear)")
     shackle: StringProperty(default="", update=_lift_rig_changed,
@@ -4584,9 +4849,11 @@ def _lift_zones_changed(self, context):
 class FRLifting(bpy.types.PropertyGroup):
     """The project's lifting plan (8 Lifting plan)."""
     cranes: CollectionProperty(type=FRLiftCrane)
-    crane_index: IntProperty(default=0)
+    crane_index: IntProperty(name="Crane row", default=0,
+        description="Which row of the crane list is selected")
     loads: CollectionProperty(type=FRLiftLoad)
-    load_index: IntProperty(default=0)
+    load_index: IntProperty(name="Load row", default=0,
+        description="Which row of the load list is selected")
     pick: StringProperty(default="", description="The library item Place… places")
     box_size: FloatVectorProperty(name="Box", size=3, default=(2.0, 1.0, 1.0), min=0.01, soft_max=50.0,
                                   subtype="XYZ_LENGTH", unit="LENGTH",
@@ -4615,16 +4882,28 @@ class FRLifting(bpy.types.PropertyGroup):
     path_result: StringProperty(default="", description="The checks along the path (JSON): each check's worst moment")
     data_box: BoolProperty(
         name="Lift data box", default=False, update=_lift_data_box,
-        description="A box of the lift's numbers in renders and videos: the load, the radius, the crane use and the "
-                    "worst status so far, at every frame. It is a label on the hook block (5 Scene & Render > Labels)")
+        description="A box of the lift's numbers in the finished video: the load, the radius, the crane use and the "
+                    "worst status so far, at every frame (not in a still picture or a time test). It is a label on the "
+                    "hook block (5 Scene & Render > Labels)")
     # ---- clearances, reach envelope, exclusion zone, ground footprint (task 0349) ----
     clearance_m: FloatProperty(
-        name="Clearance needed", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
+        name="Power lines", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
         update=_lift_zones_changed,
-        description="How far the boom, the load and the rigging must stay from everything else in the project, m "
-                    "(not counted: the crane itself, its mats, the ground, the floor, the sea and the Quayside). "
-                    "The default is OSHA 29 CFR 1926.1408 Table A: 10 ft (3.05 m) from power lines up to 50 kV – set "
-                    "the distance your site, the line's owner or the lift plan's author asks for")
+        description="How far the boom, the load and the rigging must stay from a power line, m. The default is OSHA "
+                    "29 CFR 1926.1408 Table A: 10 ft (3.05 m) up to 50 kV – a higher voltage needs more (the table "
+                    "under it); set the distance your site or the line's owner asks for")
+    clear_machine_m: FloatProperty(
+        name="Machine to machine", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
+        update=_lift_zones_changed,
+        description="How far the boom, the load and the rigging must stay from another machine – another crane, its "
+                    "hook block, a vehicle –, m. No standard gives one number: set your site's or the lift plan "
+                    "author's distance (the default is the power-line distance)")
+    clear_structure_m: FloatProperty(
+        name="Load to structure", default=3.05, min=0.05, soft_max=30.0, precision=2, unit="LENGTH",
+        update=_lift_zones_changed,
+        description="How far the boom, the load and the rigging must stay from a building, a wall, a stack or any "
+                    "other part, m. No standard gives one number: set your site's or the lift plan author's distance "
+                    "(the default is the power-line distance)")
     zone_margin: FloatProperty(
         name="Zone margin", default=1.0, min=0.0, soft_max=20.0, precision=2, unit="LENGTH",
         update=_lift_zones_changed,
@@ -4653,6 +4932,23 @@ class FRLifting(bpy.types.PropertyGroup):
         items=[("A4", "A4", "A4 landscape: 297 x 210 mm"), ("A3", "A3", "A3 landscape: 420 x 297 mm – larger views")],
         description="The paper the printed lift plan is laid out for (landscape). The views pick their scale (1:N) "
                     "to fit it, and the DXF drawings' texts are sized for it")
+    # ---- sign-off on the plan sheet (task 0533, user tests L5) ----
+    prepared_by: StringProperty(name="Prepared by", default="",
+                                description="Who prepared the lift plan: printed in the first sign-off box of the plan "
+                                            "sheet. Empty: the box is left to write in by hand")
+    prepared_on: StringProperty(name="Date", default="", description="The date the plan was prepared (as you write "
+                                                                      "it). Empty: written by hand")
+    checked_by: StringProperty(name="Checked by", default="",
+                               description="Who checked the lift plan: printed in the second sign-off box. Empty: "
+                                           "the box is left to write in by hand")
+    checked_on: StringProperty(name="Date", default="", description="The date the plan was checked. Empty: written by "
+                                                                     "hand")
+    approval_by: StringProperty(name="Approved by", default="",
+                                description="The person who signs the lift off (the appointed person or the lift's "
+                                            "supervisor): printed in the third sign-off box and in every page's "
+                                            "title block. The app itself signs nothing")
+    approval_on: StringProperty(name="Date", default="", description="The date of that sign-off. Empty: written by "
+                                                                      "hand")
 
 
 # ---- Set up a crane (task 0203) ----
@@ -4737,7 +5033,8 @@ class FRCraneSetup(bpy.types.PropertyGroup):
     search: StringProperty(name="Find", default="", options={"TEXTEDIT_UPDATE"},
                            description="Type a part or sub-assembly name (or part of it): the matches show below")
     axes: CollectionProperty(type=FRCraneAxis)
-    axis_index: IntProperty(default=-1)
+    axis_index: IntProperty(name="Axis row", default=-1,
+        description="Which row of the axis list is selected")
     axes_for: StringProperty(default="", description="The picked parts the axes were found for")
     stroke: FloatProperty(name="Stroke", default=0.0, min=0.0, soft_max=100.0, precision=3, unit="LENGTH",
                           description="How far one section (or beam stage, leg) slides out, m: the joint's Max")
@@ -4778,9 +5075,11 @@ class FRCraneSetup(bpy.types.PropertyGroup):
                                  description="Outrigger spreads full / middle / narrow, m pad centre to pad centre "
                                              "(0 = not used)")
     groups: CollectionProperty(type=FRCraneGroup)
-    group_index: IntProperty(default=0)
+    group_index: IntProperty(name="Group row", default=0,
+        description="Which row of the group list is selected")
     charts: CollectionProperty(type=FRCraneChart)
-    chart_index: IntProperty(default=0)
+    chart_index: IntProperty(name="Load chart row", default=0,
+        description="Which row of the load chart list is selected")
     chart_wind: FloatProperty(name="Wind", default=9.8, min=0.0, soft_max=30.0, precision=1,
                               description="The highest wind speed the chart allows, m/s (3-second gust at the boom "
                                           "head as the maker's chart says)")
@@ -4843,6 +5142,24 @@ def _snap_items(table):
 
 def _step_items(table, what):
     return [(k, label, f"The – and + buttons {what} by {label}") for k, label, _v in table]
+
+
+class FRViewRender(bpy.types.PropertyGroup):
+    """Task 0467: Render this view's last choice in this project (its window starts from it). ``used`` False: none yet –
+    the window starts from the Picture's settings. The Picture itself is never changed by it."""
+    used: BoolProperty(default=False)
+    quality: EnumProperty(name="Quality", items=_vr.QUALITY_ITEMS, default="final",
+                          description="How clean this picture is. Higher is cleaner and takes longer")
+    size: EnumProperty(name="Size", items=_vr.SIZE_ITEMS, default=_vr.PICTURE,
+                       description="How many pixels this picture has")
+    shape: EnumProperty(name="Shape", items=_vr.SHAPE_ITEMS, default=_vr.VIEW,
+                        description="The picture's shape: the 3D view's, or the Picture's")
+    light: EnumProperty(name="Light", items=_vr.LIGHT_ITEMS, default=_vr.SCENE,
+                        description="What lights the machine in this picture")
+    denoise: BoolProperty(name="Denoise", default=True, description="Smooths the grain away")
+    file_type: EnumProperty(name="File", items=_vr.FILE_ITEMS, default="PNG", description="File type of the picture")
+    folder: StringProperty(name="Save to", subtype="DIR_PATH",
+                           description="The folder the picture goes to. Empty: where the Picture's pictures go")
 
 
 class FRPlaceSettings(bpy.types.PropertyGroup):
@@ -4948,7 +5265,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- structure ----
     tree: CollectionProperty(type=FRTreeItem)
-    tree_index: IntProperty(default=0, update=_tree_index_changed)
+    tree_index: IntProperty(name="Structure row", default=0, get=_tree_index_get, set=_tree_index_set,
+                            description="Which row of the structure list is selected")
     tree_depth: IntProperty(name="Levels", default=3, min=1, max=20,
                             description="How many levels of the assembly tree to show (older versions)")
     tree_search: StringProperty(name="Find in the tree", options={"TEXTEDIT_UPDATE"},
@@ -4965,7 +5283,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- looks ----
     groups: CollectionProperty(type=FRMaterialGroup)
-    groups_index: IntProperty(default=0)
+    groups_index: IntProperty(name="Group row", default=0,
+        description="Which row of the group list is selected")
     # task 0355: where this project's looks come from (blender/assets.py; study 0344 2.5). "" = made before the
     # Fresing assets pack (counts as "code"); a new project gets "pack" or "code" at its first save; only "Use the new
     # Fresing looks" (0359) changes it later
@@ -4984,12 +5303,15 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                    update=_find_changed,
                                    description="Search only inside the subassembly selected in 2 Structure")
     found: CollectionProperty(type=FRFoundPart)
-    found_index: IntProperty(default=0)
+    found_index: IntProperty(name="Search result row", default=0,
+        description="Which row of the search result list is selected")
     group_aliases: CollectionProperty(type=FRGroupAlias)
     rules: CollectionProperty(type=FRRule)
-    rules_index: IntProperty(default=0)
+    rules_index: IntProperty(name="Sorting rule row", default=0,
+        description="Which row of the sorting rule list is selected")
     schemes: CollectionProperty(type=FRScheme)
-    schemes_index: IntProperty(default=0)
+    schemes_index: IntProperty(name="Paint scheme row", default=0,
+        description="Which row of the paint scheme list is selected")
     unmatched: IntProperty(default=0)
     face_group: StringProperty(
         name="Paint with",
@@ -5194,8 +5516,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- one-click product video (task 0101) ----
     pv_seconds: EnumProperty(
         name="Length", default="60",
-        items=[("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart"),
-               ("60", "About 60 s", "A full first video"), ("90", "About 90 s", "A long video with time for each piece")],
+        items=[("20", "About 20 s", "A very short clip for social media: one turn, one or two motions, a quick "
+                                    "take-apart. Cards included, so less is left out when you switch the cards off", "", 3),
+               ("30", "About 30 s", "A short video: one turn, a few motions, a quick take-apart", "", 0),
+               ("60", "About 60 s", "A full first video", "", 1),
+               ("90", "About 90 s", "A long video with time for each piece", "", 2)],
         description="About how long the video is, cards included. The steps share the time between them")
     pv_sub: EnumProperty(
         name="Take apart", default="AUTO",
@@ -5258,6 +5583,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     use_gpu: BoolProperty(name="Use graphics card", default=True,
                           description="Render on the graphics card (much faster). Off: on the processor")
     last_render: StringProperty(name="Last render", description="The image saved by the last Render image")
+    last_quick_look: StringProperty(name="Last quick look",              # task 0513: Open beside Quick look
+                                    description="The video saved by the last Quick look")
 
     # ---- motion ----
     joints: CollectionProperty(type=FRJoint)
@@ -5269,7 +5596,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                               description="Shows or hides the joints' arrows and the cylinders' pin markers in the "
                                           "view. They never show in renders")
     cylinders: CollectionProperty(type=FRCylinder)
-    cylinders_index: IntProperty(default=0)
+    cylinders_index: IntProperty(name="Cylinder row", default=0,
+        description="Which row of the cylinder list is selected")
     cyl_pick_barrel: CollectionProperty(type=FRObjectRef)       # what Add cylinder will use
     cyl_pick_rod: CollectionProperty(type=FRObjectRef)
     mechanisms: CollectionProperty(type=FRMechanism)
@@ -5281,7 +5609,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     mech_kind: EnumProperty(name="Type", items=MECHANISM_KINDS, default="SCISSOR",
                             description="What kind of mechanism to add; the steps below change with it")
     poses: CollectionProperty(type=FRPose)
-    poses_index: IntProperty(default=0)
+    poses_index: IntProperty(name="Pose row", default=0,
+        description="Which row of the pose list is selected")
     # lead motions (task 0309): the short list of the machine's functions, one slider each
     lead_motions: CollectionProperty(type=FRLeadMotion)
     lead_index: IntProperty(name="Lead motion", default=0,
@@ -5309,14 +5638,17 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- visibility sets & scenes ----
     visibility_sets: CollectionProperty(type=FRVisSet)
-    visibility_index: IntProperty(default=0)
+    visibility_index: IntProperty(name="Visibility set row", default=0,
+        description="Which row of the visibility set list is selected")
     shots: CollectionProperty(type=FRShot)
-    shots_index: IntProperty(default=0)
+    shots_index: IntProperty(name="Saved scene row", default=0,
+        description="Which row of the saved scene list is selected")
     active_shot: StringProperty()
 
     # ---- animation ----
     animations: CollectionProperty(type=FRAnimation)
-    animations_index: IntProperty(default=0)
+    animations_index: IntProperty(name="Animation row", default=0,
+                                  description="Which row of the animation list is selected")
     anim_baked: StringProperty()
     anim_restore_saved: BoolProperty(default=False)
     anim_restore_pose: PointerProperty(type=FRPose)
@@ -5325,7 +5657,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- labels pointing at parts (task 0025) ----
     callouts: CollectionProperty(type=FRCallout)
-    callouts_index: IntProperty(default=0)
+    callouts_index: IntProperty(name="Label row", default=0,
+        description="Which row of the label list is selected")
     # ---- X-ray look and trail lines (task 0073) ----
     xray_color: FloatVectorProperty(name="X-ray colour", subtype="COLOR", size=3, min=0.0, max=1.0,
                                     default=(0.35, 0.65, 1.0), update=_xray_style,
@@ -5335,10 +5668,12 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                  description="How strongly the X-ray look shows: 0 = almost invisible, 1 = clearly "
                                              "drawn edges and a coloured haze")
     trails: CollectionProperty(type=FRTrail)
-    trails_index: IntProperty(default=0)
+    trails_index: IntProperty(name="Trail row", default=0,
+        description="Which row of the trail list is selected")
     # ---- slice / section view (task 0086) ----
     cuts: CollectionProperty(type=FRCut)
-    cuts_index: IntProperty(default=0)
+    cuts_index: IntProperty(name="Camera cut row", default=0,
+        description="Which row of the camera cut list is selected")
     cut_new_shape: EnumProperty(name="Shape", default="PLANE",
                                 description="The shape of the next slice you add",
                                 items=[("PLANE", "Plane", "Cuts the parts in two and takes away the half facing "
@@ -5355,7 +5690,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- render queue ----
     queue: CollectionProperty(type=FRQueueJob)
-    queue_index: IntProperty(default=0)
+    queue_index: IntProperty(name="Queue job row", default=0,
+        description="Which row of the queue job list is selected")
     queue_dir: StringProperty()
     queue_pid: IntProperty(default=0)
     queue_delay_mode: EnumProperty(
@@ -5388,8 +5724,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- way covers (task 0034) ----
     waycovers: CollectionProperty(type=FRWayCover)       # task 0035: several covers (one each side, several axes)
-    waycovers_index: IntProperty(default=0)
+    waycovers_index: IntProperty(name="Way cover row", default=0,
+        description="Which row of the way cover list is selected")
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place
+    view_render: PointerProperty(type=FRViewRender)      # task 0467: Render this view's last choice
     # ---- clash check (task 0065) ----
     clash: PointerProperty(type=FRClash)
     # ---- the app makes the toolpath (task 0029) ----
@@ -5400,15 +5738,19 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                                                  "turning (5 Scene & Render > Vessel at work)")
     # ---- hoses, cables and drag chains (task 0058) ----
     flex: CollectionProperty(type=FRFlex)
-    flex_index: IntProperty(default=0)
+    flex_index: IntProperty(name="Hose or chain row", default=0,
+        description="Which row of the hose or chain list is selected")
     # ---- cables and paths (task 0078) ----
     cables: CollectionProperty(type=FRCable)
-    cables_index: IntProperty(default=0)
+    cables_index: IntProperty(name="Cable row", default=0,
+        description="Which row of the cable list is selected")
     spools: CollectionProperty(type=FRSpool)               # drums and carousels the cables come off (task 0080)
-    spools_index: IntProperty(default=0)
+    spools_index: IntProperty(name="Drum row", default=0,
+        description="Which row of the drum list is selected")
     # ---- tracks and belts (task 0079) ----
     tracks: CollectionProperty(type=FRTrack)
-    tracks_index: IntProperty(default=0)
+    tracks_index: IntProperty(name="Track row", default=0,
+        description="Which row of the track list is selected")
     cable_speed: StringProperty(
         name="Speed from joint", default="",
         description="Add cable gives the new cable this slide joint as its speed (its value is the metres of cable "
@@ -5416,6 +5758,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- web 3D model (task 0099) ----
     web3d: PointerProperty(type=FRWeb3D)
     # ---- weather and time of day (task 0109) ----
+    sea: PointerProperty(type=FRSea, description="The sea's ocean type and its controls (5 Scene & Render > "
+                                                 "Background & surroundings > Sea, task 0402)")
     weather: PointerProperty(type=FRWeather, description="Weather and time of day: sun or night, clouds, fog, rain, "
                                                          "snow and wind (5 Scene & Render > Weather & time)")
     # ---- a house from House Planner (task 0114) ----
@@ -5483,12 +5827,13 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
+           FRViewRender,
            FRPlaceSettings, FRSceneSettings)
 
 

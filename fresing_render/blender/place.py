@@ -114,6 +114,10 @@ def why_not(context, mode: str) -> tuple:
     if mode == "RESIZE":
         return "Parts keep their size from the CAD model: S does not scale them", len(held)
     owner = lock_owner(held[0]) or held[0]
+    from . import workspaces
+    if workspaces.blender_ui(scene):                # task 0453 (B4 row 21): Full access has no right-click Unlock
+        return (f"'{_name(owner)}' is locked in place – click Unlock in the popup, or unlock it at "
+                f"{places.where('structure')} > Locked in place, then press the key again"), len(held)
     return (f"'{_name(owner)}' is locked in place – click Unlock in the popup, or right-click it > Unlock so it can "
             f"move (or {places.where('structure')} > Locked in place), then press the key again"), len(held)
 
@@ -321,15 +325,17 @@ def _take_build_off(scene) -> bool:
 def _rederive(scene, before: dict | None = None) -> int:
     """A joint's frame moved: work the CAD places out again in the CAD pose (``cad = CAD parent⁻¹ @ world`` for
     every part a joint carries). A part whose CAD place changes keeps its file place first. Returns how many."""
-    from . import joints
+    from . import joints, own_chain
     n = 0
-    with joints.cad_pose(scene):
-        bpy.context.view_layer.update()
-        for ob in scene.objects:
+    # task 0488a: only the parts a joint carries (they alone have a CAD parent of their own) and their chains; the
+    # frames Place moved are evaluated first. A joint on them not at 0, a free move … goes the old whole-model way
+    bpy.context.view_layer.update()
+    carried = [ob for ob in scene.objects if isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object)
+               and ob.get(build.PROP_KIND) in build.MODEL_KINDS]
+    with own_chain.cad_pose(scene, carried):            # (the whole pose updates the scene on its way in)
+        for ob in carried:
             cp = ob.get(build.PROP_CAD_PARENT)
-            if not isinstance(cp, bpy.types.Object) or ob.get(build.PROP_KIND) not in build.MODEL_KINDS:
-                continue
-            new = cp.matrix_world.inverted() @ ob.matrix_world
+            new = joints._place(scene, cp).inverted() @ joints._place(scene, ob)
             old = build.cad_basis(ob)
             if joints._same(new, old):
                 continue
@@ -490,13 +496,14 @@ def back_to_cad(scene, objs) -> str:
     return note
 
 
-def carry_over(ob_old, ob_new) -> None:
+def carry_over(ob_old, ob_new, cad_was=None) -> None:
     """A model update (reimport.py): a placed part of the old revision stays placed in the new one – the same move
-    in its CAD parent's coordinates, on top of where the new file has it."""
+    in its CAD parent's coordinates, on top of where the new file has it. ``cad_was``: the old CAD matrix when the
+    update kept the object and has already given it the new one (task 0345)."""
     old_file = build.get_mat(ob_old, FILE)
     if old_file is None:
         return
-    L = build.cad_basis(ob_old) @ old_file.inverted()
+    L = (cad_was if cad_was is not None else build.cad_basis(ob_old)) @ old_file.inverted()
     new_file = build.cad_basis(ob_new)
     build.set_mat(ob_new, FILE, new_file)
     placed = L @ new_file

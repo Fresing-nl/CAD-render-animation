@@ -140,6 +140,21 @@ def captions_of(anim, scene=None) -> list[tuple[str, float, float]]:
     return (steps_of(anim) if anim.fin_captions else []) + change_captions(anim, scene)
 
 
+def for_piece(fin: Finishing, first: int, fps: int) -> Finishing:
+    """Task 0513 (V2): a piece of the film is a check – no title card, end card, picture cards or music; the logo,
+    captions, labels and watermark stay."""
+    fin.title_on = fin.end_on = False
+    fin.cards = []
+    fin.music = None
+    return fin
+
+
+def steps_for_piece(steps: list[tuple[str, float, float]], first: int, fps: int) -> list[tuple[str, float, float]]:
+    """The captions' times counted from the piece's first frame (a caption that ended before it is left out)."""
+    off = (first - 1) / max(1, fps)
+    return [(t, max(0.0, a - off), b - off) for t, a, b in steps if b - off > 0]
+
+
 def warnings_for(scene, anim=None) -> list[str]:
     """Things that are switched on but cannot work (shown in the queue log)."""
     s = scene.fresing

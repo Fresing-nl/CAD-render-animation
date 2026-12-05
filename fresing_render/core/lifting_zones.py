@@ -27,6 +27,7 @@ Units: metres and kg (Pa for pressures, N for reactions); the crane's own frame 
 
 from __future__ import annotations
 
+import re
 import html
 import math
 from dataclasses import dataclass, field
@@ -40,6 +41,76 @@ from . import lifting_reach as LR
 
 REQUIRED_DEFAULT = 3.05            # m – OSHA 29 CFR 1926.1408 Table A: 10 ft to power lines up to 50 kV
 REQUIRED_SOURCE = "OSHA 29 CFR 1926.1408, Table A: 10 ft (3.05 m) from power lines up to 50 kV"
+POWER_WORDS = re.compile(r"power\s*line|overhead\s*line|powerline|catenary|\bkv\b|\bhv\b|high.voltage|\bpylon\b", re.I)
+
+
+def is_power_line(name: str) -> bool:
+    """An obstacle named like a power line (the app knows no kinds: the name is all there is)."""
+    return bool(POWER_WORDS.search(str(name or "")))
+
+
+def required_words_kinds(required: dict, counts: dict) -> str:
+    """Task 0533: what each kind's distance stands on, for the kinds the plan has obstacles of."""
+    out = []
+    for k in KINDS:
+        if not counts.get(k) and k != "power":
+            continue
+        m = float(required.get(k, REQUIRED_DEFAULT))
+        if k == "power":
+            src = REQUIRED_SOURCE if abs(m - REQUIRED_DEFAULT) < 1e-6 else "set for this plan (a higher voltage needs more)"
+            if not counts.get(k):
+                continue
+            out.append(f"power lines {m:.2f} m – {src}")
+        else:
+            out.append(f"{KIND_PLURAL[k]} {m:.2f} m – set for this plan (no standard gives one number)")
+    return "; ".join(out) if out else "no obstacle near the lift"
+
+
+def required_words(required: float, names=()) -> str:
+    """What the clearance needed stands on, by kind of obstacle (0483 B7 row 9: two cranes' hook blocks were judged
+    "from power lines"). Power lines keep the OSHA line; a machine, crane or structure gets plain words – the same
+    number until a separate machine distance is decided."""
+    names = [str(n) for n in names or ()]
+    power = any(is_power_line(n) for n in names)
+    other = (not names) or any(not is_power_line(n) for n in names)
+    oshas = REQUIRED_SOURCE
+    if abs(float(required) - REQUIRED_DEFAULT) > 1e-6:
+        mine = f"{float(required):.2f} m, set for this plan"
+        return mine + ("; for power lines the default is " + oshas if power else "")
+    parts = []
+    if other:
+        parts.append(f"{REQUIRED_DEFAULT:.2f} m, set for this plan: for a machine, a crane or a structure no standard "
+                     "distance is built in, so the default stays until you set another")
+    if power:
+        parts.append(("for power lines: " if other else "") + oshas)
+    return "; ".join(parts)
+# Task 0533 (user tests L4): three kinds of obstacle, each with its own distance needed (the plan's three numbers).
+KINDS = ("power", "machine", "structure")
+KIND_WORDS = {"power": "power line", "machine": "machine", "structure": "structure"}
+KIND_PLURAL = {"power": "power lines", "machine": "machines", "structure": "structures"}
+# OSHA 29 CFR 1926.1408 Table A: minimum clearance by the line's voltage (kV up to, m)
+VOLTAGE_TABLE = ((50, 3.05), (200, 4.60), (350, 6.10), (500, 7.62), (750, 10.67), (1000, 13.72))
+
+
+def voltage_line() -> str:
+    """The voltage table in one line (the Clearance panel and the plan's notes)."""
+    parts, lo = [], 0
+    for kv, m in VOLTAGE_TABLE:
+        parts.append((f"up to {kv} kV" if not lo else f"{lo}–{kv} kV") + f" {m:.2f} m")
+        lo = kv
+    return "OSHA Table A: " + " · ".join(parts) + " (over 1000 kV: the line's owner says)."
+
+
+def kind_of(name: str, machine: bool = False, own: str = "") -> str:
+    """An obstacle's kind: its own (``own``, set by the user), else another crane's or machine's part = machine, a
+    power-line name = power, else structure."""
+    if own in KINDS:
+        return own
+    if machine:
+        return "machine"
+    return "power" if is_power_line(name) else "structure"
+
+
 MARGIN_DEFAULT = 1.0               # m round the exclusion zone (the user's choice, no guideline)
 NEED = 1.1                         # distances are searched out to this share past the amber border
 SPACING = 0.05                     # m between a moving part's surface points
@@ -280,6 +351,7 @@ class Nearest:
     kind: str = ""
     points: tuple = ()                 # (the body's point, world) – where the gap is
     spacing: float = 0.05              # m between that body's points
+    kind_of: str = ""                  # task 0533: the obstacle's kind (power / machine / structure), when known
 
 
 class Clearance:
@@ -299,6 +371,7 @@ class Clearance:
         self.ends: dict = {}               # body index -> [(where it was, {obstacle indices})] (near the pick, set-down)
         self._subs: dict = {}              # frozenset of left-out obstacle indices -> (obstacles without them, indices)
         self.need = NEED * self.required / max(limits.crane, 1e-3)
+        self.kind = ""                     # task 0533: the obstacles' kind when they are of one kind ("" = any)
 
     def _mats(self, values) -> dict:
         out = {}
@@ -464,17 +537,18 @@ class Clearance:
         req = self.required
         amber = req / self.limits.crane if self.limits.crane else req
         c = P.COLOUR[status]
+        to = f" from a {KIND_WORDS[self.kind]}" if self.kind in KIND_WORDS else ""
         if status == lifting.RED:
-            return f"{c}: {req:.2f} m needed"
+            return f"{c}: {req:.2f} m needed{to}"
         if amber > req + 1e-6:
-            return f"{c}: {req:.2f} m needed, amber below {amber:.2f} m"
-        return f"{c}: {req:.2f} m needed"
+            return f"{c}: {req:.2f} m needed{to}, amber below {amber:.2f} m"
+        return f"{c}: {req:.2f} m needed{to}"
 
     def row(self, values) -> P.Row:
         n = self.nearest(values)
         req = self.required
         row = P.Row("CLR", P.TITLES["CLR"], amber_at=self.limits.crane)
-        row.limit = f"{req:.2f} m needed"
+        row.limit = f"{req:.2f} m needed" + (f" ({KIND_PLURAL[self.kind]})" if self.kind in KIND_PLURAL else "")
         if n.distance >= FAR / 2:
             row.status, row.use, row.measure = lifting.OK, req / self.need, -self.need
             row.value = f"more than {self.need:.2f} m"
@@ -486,10 +560,95 @@ class Clearance:
         row.measure = -d
         row.status = lifting.status_of(row.use, self.limits.crane)
         row.value = f"{d:.2f} m"
-        row.words = f"Clearance {d:.2f} m: {self.who(n)} to {n.obstacle} – {self.verdict(row.status)}."
+        kind = f" ({KIND_WORDS[self.kind]})" if self.kind in KIND_WORDS else ""
+        row.words = f"Clearance {d:.2f} m: {self.who(n)} to {n.obstacle}{kind} – {self.verdict(row.status)}."
         if n.spacing > SPACING * 1.01:
             row.words += f" (A large part: measured to about {0.6 * n.spacing * 100:.0f} cm.)"
         return row
+
+
+class Clearances:
+    """Task 0533 (user tests L4): the clearance with a distance needed per kind of obstacle – one ``Clearance`` per
+    kind on that kind's obstacles (``kinds``: one per obstacle, ``KINDS``; ``required``: kind -> m). The same methods
+    as ``Clearance``; a moment's row is the kind whose use (distance needed / distance) is the highest."""
+
+    def __init__(self, bodies, obstacles, motion, required: dict, kinds, limits: lifting.Limits = lifting.DEFAULT_LIMITS):
+        self.obstacles = obstacles
+        self.bodies = list(bodies)
+        self.motion = motion
+        self.limits = limits
+        self.kinds = list(kinds)
+        if len(self.kinds) != len(getattr(obstacles, "names", ())):
+            raise ValueError("one kind per obstacle")
+        self.required_of = {k: max(float(required.get(k, REQUIRED_DEFAULT)), 1e-3) for k in KINDS}
+        self.subs = []                    # [(kind, Clearance, original obstacle indices)]
+        for k in KINDS:
+            mine = [i for i, x in enumerate(self.kinds) if x == k]
+            if not mine:
+                continue
+            others = set(range(len(self.kinds))) - set(mine)
+            sub_ob, back = obstacles.without(others) if others else (obstacles, None)
+            c = Clearance(self.bodies, sub_ob, motion, self.required_of[k], limits)
+            c.kind = k
+            self.subs.append((k, c, back))
+        self.required = max([c.required for _k, c, _b in self.subs] or [self.required_of["structure"]])
+        self.need = max([c.need for _k, c, _b in self.subs] or [NEED * self.required / max(limits.crane, 1e-3)])
+
+    def counts(self) -> dict:
+        return {k: self.kinds.count(k) for k in KINDS}
+
+    def leave_out_touching(self, moments, kinds=("load", "rigging")) -> None:
+        for _k, c, _b in self.subs:
+            c.leave_out_touching(moments, kinds)
+
+    def _worst(self, values):
+        best, key = None, None
+        for k, c, back in self.subs:
+            n = c.nearest(values)
+            if n.distance >= FAR / 2:
+                continue
+            use = c.required / max(n.distance, 1e-6)
+            if key is None or use > key:
+                best, key = (k, c, n), use
+        return best
+
+    def nearest(self, values) -> Nearest:
+        """The obstacle that matters most at ``values`` (the highest use): its ``kind`` is the obstacle's kind."""
+        got = self._worst(values)
+        if got is None:
+            return Nearest(FAR)
+        k, _c, n = got
+        n.kind_of = k
+        return n
+
+    def distances(self, values, need: float | None = None) -> list:
+        out = []
+        for _k, c, back in self.subs:
+            for d, b, w, p in c.distances(values, need):
+                out.append((d, b, int(w) if back is None else int(back[w]), p))
+        return out
+
+    def who(self, n) -> str:
+        return Clearance.who(n)
+
+    def row(self, values) -> P.Row:
+        if not self.subs:
+            return Clearance(self.bodies, self.obstacles, self.motion, self.required, self.limits).row(values)
+        rows = [(k, c.row(values)) for k, c, _b in self.subs]
+        near = [(k, r) for k, r in rows if not str(r.value).startswith("more than")]
+        if not near:
+            r = max((r for _k, r in rows), key=lambda r: r.use or 0.0)
+            reqs = {round(self.required_of[k], 6) for k, _c, _b in self.subs}
+            what = (f"{self.required:.2f} m needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
+                    if len(reqs) == 1 else "needed: " + ", ".join(
+                f"{KIND_PLURAL[k]} {self.required_of[k]:.2f} m" for k, _c, _b in self.subs))
+            r.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({what}) – "
+                       f"{P.COLOUR[lifting.OK]}.")
+            r.limit = "; ".join(f"{self.required_of[k]:.2f} m ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
+            return r
+        rank = {lifting.OK: 0, lifting.AMBER: 1, lifting.RED: 2}
+        _k, r = max(near, key=lambda kr: (rank.get(kr[1].status, -1), kr[1].use or 0.0))
+        return r
 
 
 # ---------------------------------------------------------------------------------------------------------------------

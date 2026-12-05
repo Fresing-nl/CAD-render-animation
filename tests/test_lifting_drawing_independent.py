@@ -988,11 +988,11 @@ def test_pdf_title_block_and_words_on_every_page():
     n = len(d["pages"])
     for k, p in enumerate(d["pages"]):
         words = " ".join(p["text"])
-        for need in ("Project", "Pump house", "Lift Skid", "AT-40", "Skid, 8.40 t", "2026-11-29 10:15", "Checked by",
+        for need in ("Project", "Pump house", "Lift Skid", "AT-40", "Skid, 8.40 t", "2026-11-29 10:15", "Approved by",
                      "Prepared with", "Fresing Render", f"{k + 1} of {n}", "Rigging"):
             assert need in words, (k, need)
         assert lifting.SAMPLE_PAGE_MARK not in words
-        assert not FORBIDDEN.search(words), FORBIDDEN.search(words)
+        assert not FORBIDDEN.search(lifting.without_signoff(words)), FORBIDDEN.search(lifting.without_signoff(words))
     first = " ".join(d["pages"][0]["text"])
     for r in info.rows:
         assert r.title in first
@@ -1035,7 +1035,7 @@ def test_pdf_forbidden_words_never_in_the_apps_own_words():
     d = _check_pdf_structure(LS.sheet_pdf(info, [st]))
     for p in d["pages"]:
         words = " ".join(p["text"])
-        assert not FORBIDDEN.search(words), FORBIDDEN.search(words).group(0)
+        assert not FORBIDDEN.search(lifting.without_signoff(words)), FORBIDDEN.search(lifting.without_signoff(words)).group(0)
 
 
 def test_pdf_special_characters_and_parentheses():
@@ -1091,9 +1091,11 @@ def _check_content(data: bytes, pages: int):
     numbers finite, strings closed, only known operators, q/Q and BT/ET balanced (task 0412)."""
     d = _check_pdf_structure(data)
     assert len(d["pages"]) == pages, (len(d["pages"]), pages)
-    streams = [zlib.decompress(m.group(2)) for m in
-               re.finditer(rb"\d+ 0 obj\s*<<((?:(?!endobj).)*?)>>\s*stream\r?\n(.*?)\r?\nendstream", data, re.S)
-               if m.group(2)[:1] == b"x" and b"/Image" not in m.group(1)]       # the pages' drawing, not pictures
+    # a stream's bytes are its /Length: a compressed stream may end in a byte 13 (\r), which "\r?\nendstream" took
+    # away – about one run in 40 failed with "incomplete or truncated stream" (task 0341's full run)
+    streams = [zlib.decompress(data[m.end():m.end() + int(re.search(rb"/Length (\d+)", m.group(1)).group(1))]) for m in
+               re.finditer(rb"\d+ 0 obj\s*<<((?:(?!endobj).)*?)>>\s*stream\r?\n", data, re.S)
+               if data[m.end():m.end() + 1] == b"x" and b"/Image" not in m.group(1)]  # the pages' drawing, not pictures
     assert len(streams) >= pages
     tok = re.compile(rb"\s*(?:(\((?:\\.|[^\\)])*\))|(/[^\s/\[\]()<>]+)|([-+]?(?:\d+\.?\d*|\.\d+))|(\[|\])|([A-Za-z*'\"]+))",
                      re.S)
@@ -1381,8 +1383,8 @@ def test_app_7_pdf_next_to_the_outputs_sample_on_every_page(app, checked):
     for k, p in enumerate(d["pages"]):
         words = " ".join(p["text"])
         assert lifting.SAMPLE_PAGE_MARK in words, k
-        assert "Checked by" in words and "Prepared with" in words
-        assert not FORBIDDEN.search(words), (k, FORBIDDEN.search(words).group(0))
+        assert "Approved by" in words and "Prepared with" in words
+        assert not FORBIDDEN.search(lifting.without_signoff(words)), (k, FORBIDDEN.search(lifting.without_signoff(words)).group(0))
     cover = len(d["pages"]) - len(st)
     for k, s in enumerate(st):
         words = " ".join(d["pages"][cover + k]["text"])

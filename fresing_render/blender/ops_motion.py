@@ -1445,6 +1445,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
     when: EnumProperty(items=[("ASK", "Ask", ""), ("NOW", "Now", ""), ("LATER", "With the others", "")],
                        default="ASK", options={"SKIP_SAVE", "HIDDEN"})
     again: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
+    # task 0513 (V3): True once its time was said (the question's Start): it is not measured again
+    checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
@@ -1471,6 +1473,17 @@ class FRESING_OT_queue_add(bpy.types.Operator):
         }.get(properties.kind, "Adds a render to the queue")
 
     def invoke(self, context, event):
+        from . import estimate                       # task 0513 (V3): about N min on this PC, a long one asks first
+        make = None
+        if self.kind == "ANIMATION" and self.when != "LATER":
+            a = context.scene.fresing.animations.get(self.name) if self.name else _active_anim(context)
+            if a is not None:
+                make = estimate.Make("VIDEO", self.bl_idname, {"kind": self.kind, "name": a.name,
+                                                               "start": self.start, "when": self.when}, anim=a.name)
+        elif self.kind == "STILL":
+            make = estimate.Make("PICTURE", self.bl_idname, {"kind": self.kind, "start": self.start})
+        if make is not None and not estimate.before(self, context, make):
+            return {"CANCELLED"}
         if _asks(self, context.scene):
             _ask_now_or_later(self, context)
             return {"CANCELLED"}
@@ -1482,6 +1495,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
         context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
         scene = context.scene
         s = scene.fresing
+        from . import estimate
+        took = estimate.said(self.bl_idname)             # task 0513: "about 14 min on this PC" ('' when quick)
         if self.when == "LATER":
             self.start = False
         before = {j.job_id for j in s.queue}
@@ -1552,6 +1567,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             # (a running queue took its jobs when it started: this one waits for the next Start)
             msg = queue_words.added_words(place, place - 1, running, False,
                                           queue.delay_clock() if queue.delay_pending() else "")
+            if took:
+                msg += f" – {took}"
             s.last_message = f"{note} · {msg}" if note else msg      # a clash note of this click stays in front
             self.report({"INFO"}, msg)
         if self.start and not queue.is_running(scene):
@@ -1571,6 +1588,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                        f"{queue.delay_clock()}")
             elif others:
                 msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
+            if took:
+                msg += f" – {took}"
             s.last_message = msg
             self.report({"INFO"}, msg)
         return {"FINISHED"}
@@ -1638,10 +1657,18 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         return ("Starts rendering the jobs of the list in the background; it keeps going when you close the app. "
                 "While a delayed start waits, this starts them now and cancels the wait")
 
+    checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
+
     def invoke(self, context, event):
+        from . import estimate                       # task 0513 (V3): the whole queue's time, a long one asks first
+        if not queue.is_running(context.scene) and not estimate.before(
+                self, context, estimate.Make("QUEUE", self.bl_idname)):
+            return {"CANCELLED"}
         return _confirm_second_runner(self, context, event)
 
     def execute(self, context):
+        from . import estimate
+        took = estimate.said(self.bl_idname)
         if queue.is_running(context.scene):          # task 0445: no "Error" for a queue that runs
             msg = queue_words.running_words(queue.left_count(context.scene))
             context.scene.fresing.last_message = msg
@@ -1656,6 +1683,8 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         msg = f"Queue started ({qdir})"
         if waited:
             msg = f"Queue started now; the delayed start is cancelled ({qdir})"
+        if took:
+            msg += f" – {took}"
         note = queue.describe_others(context.scene)
         if note:
             self.report({"WARNING"}, note)

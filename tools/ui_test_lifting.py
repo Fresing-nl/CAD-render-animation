@@ -416,13 +416,53 @@ def s_hook_done():
     ld = L().active_load(sc)
     got = L()._hook_block_world(sc, c)
     check("Above the load: the hook 2 m above the load's top, over its CoG",
-          res == {"FINISHED"} and np.linalg.norm(got - L().above_load(sc, ld)) < 0.005)
+          res == {"FINISHED"} and np.linalg.norm(got - L().above_load(sc, ld, rigging=True)) < 0.005)
     ro = L().readout(sc, c, ld)
     core = mod("core.lifting")
     ref = core.crane_use(1200.0 * ld.contingency, ro.radius, ro.chart, hook_block=L().hook_block_kg(c))
     check("the panel's crane use is the chart's at that radius", abs(ro.use - ref.use) < 1e-6 and ro.words == ref.words,
           f"{ro.use * 100:.3f} % vs {ref.use * 100:.3f} % {ro.words}")
     view(tuple(np.array(c.root.matrix_world.translation) + np.array((-4.0, 0.0, 3.0))), 30.0)
+    redraw()
+    return 1.0
+
+
+@step
+def s_user_tests():
+    # task 0533 (the owner's user tests): the boom length kept, a part marked as a power line, the sign-off date, the
+    # empty chart written – each through its button's operator, the panels drawn with them
+    sc = bpy.context.scene
+    c, ld = L().active_crane(sc), L().active_load(sc)
+    booms = L().boom_choices(c)
+    check("Boom length offers the chart's boom lengths, 'Shortest that reaches' first",
+          len(booms) >= 2 and c.boom_pick == "SHORTEST", f"{booms} {c.boom_pick}")
+    free = L().readout(sc, c, ld).boom
+    pick = next((b for b in booms if b > free + 0.5), booms[-1])
+    c.boom_pick = f"{pick:g}"
+    res = op("fresing.lifting_hook_above")
+    got = L().readout(sc, c, ld).boom
+    check("a kept boom stays at its length through Above the load", res == {"FINISHED"} and abs(got - pick) < 0.02
+          and abs(c.boom_m - pick) < 1e-6, f"{got:.3f} m kept {pick:g} m: {sc.fresing.lifting.message}")
+    S["boom_m"] = c.boom_m
+    skip = set(L().load_parts(ld)) | set(c.root.children_recursive) | {c.root}
+    part = next(o for o in sc.objects if o.type == "MESH" and o.get("fr_name") and o not in skip)
+    for o in sc.objects:
+        o.select_set(o == part)
+    res = op("fresing.lifting_clear_kind", kind="power")
+    check("Mark as Power line tags the selected part", res == {"FINISHED"} and part.get("fr_clear_kind") == "power",
+          str(part.get("fr_clear_kind")))
+    op("fresing.lifting_clear_kind", kind="AUTO")
+    check("By name takes the mark off", "fr_clear_kind" not in part)
+    res = op("fresing.lifting_signoff_today", role="checked")
+    import datetime
+    check("Today fills in the Checked by date",
+          res == {"FINISHED"} and sc.fresing.lifting.checked_on == datetime.date.today().isoformat(),
+          sc.fresing.lifting.checked_on)
+    path = os.path.join(OUT, "AT-40 chart é.csv")
+    res = op("fresing.lifting_chart_template", item=c.item_path, filepath=path)
+    text = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
+    check("Save an empty chart writes a CSV with its configurations and an empty capacity column",
+          res == {"FINISHED"} and "capacity" in text and text.count("\n") > 5, f"{res} {len(text)} chars")
     redraw()
     return 1.0
 
@@ -450,6 +490,7 @@ def s_opened():
           ok and abs(L().readout(sc, c, ld).use - S["use"]) < 1e-9)
     if ok:
         check("opened: the hook block is still where the kinematics say", hook_errors(c) < 5.0)
+        check("opened: the kept boom length is kept", abs(c.boom_m - S.get("boom_m", -1.0)) < 1e-6)
         op("fresing.lifting_remove")
         op("fresing.lifting_load_remove")
         check("Remove the crane and the load: the project is as before the plan", counts() == S["before"],

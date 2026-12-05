@@ -296,6 +296,7 @@ def _channelbag(id_block, id_type: str):
         slot = act.slots.new(id_type=id_type, name=id_block.name)
         ad.action_slot = slot
     id_block[TAG] = True
+    _note(id_block)
     return anim_utils.action_ensure_channelbag_for_slot(act, slot)
 
 
@@ -316,6 +317,135 @@ def _shared_visibility(objs, rows, n: int, fade_rows=None) -> None:
         ad.action = act
         ad.action_slot = slot
         ob[TAG] = True
+        _note(ob)
+
+
+# ---------------------------------------------------------------------------
+# what Build tagged (task 0498): Stop and the next Build clear and put back only those objects
+# ---------------------------------------------------------------------------
+#
+# Study 0468: a Build of one joint step took 12 s on a 100k-part model, most of it passes over every object (the keys'
+# owners, every part's free move and visibility saved and put back). Build now notes every object it gives keys or a
+# look (``_channelbag``, ``_shared_visibility``, the faded parts) and keeps the list on the scene; without a start scene
+# that sets a pose or visibility for the whole model, only the places and visibility of the parts it keys are saved.
+# An unsure list (a name gone, another object count, keys made outside a Build) falls back to the pass over every
+# object, as does a project built before this version.
+
+BUILT = "fr_anim_built"            # on the scene while built: JSON {"obs": [object names Build tagged], "cams": [camera
+#                                    data names], "n": the scene's object count after the Build, "sure": the list is
+#                                    whole, "light": the restore needs only "bases" {name: its matrix_basis before the
+#                                    Build, 16 numbers} and "vis" {name: hidden before the Build}, "uids" {name: part
+#                                    id} of those, "fade": [faded names]}
+CLEAN = "fr_anim_clean"            # on the scene: no object of it carries a Build's tag (set by Clear keys)
+GRAPH_LIST = "fr_graph_shown_list"  # on the scene: JSON [names] the Graph Editor's helpers shown (``show_for_graph``)
+CLEAR_STATS: dict = {}             # the last Clear keys: objects looked at, from a record, light restore (tests)
+_NOTED: list = []                  # while a Build runs: [{"obs": set, "cams": set}]
+FEW = 16                           # up to this many names are looked up one by one; more: one map of the scene
+
+
+def _note(idb) -> None:
+    """An ID got a Build's keys: note it for the record (outside a Build: the scenes' records become unsure)."""
+    if isinstance(idb, bpy.types.Object):
+        kind = "obs"
+    elif isinstance(idb, bpy.types.Camera):
+        kind = "cams"
+    else:
+        return
+    if _NOTED:
+        _NOTED[-1][kind].add(idb.name)
+        return
+    for sc in bpy.data.scenes:                   # (rare: keys written outside a Build) the scenes' lists are unsure
+        if CLEAN in sc:
+            del sc[CLEAN]
+        rec = _record(sc)
+        if rec and rec.get("sure"):
+            rec["sure"] = False
+            sc[BUILT] = json.dumps(rec)
+
+
+def _record(scene) -> dict:
+    try:
+        rec = json.loads(scene.get(BUILT) or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return rec if isinstance(rec, dict) else {}
+
+
+def object_count(scene) -> int:
+    return len(scene.objects)
+
+
+_NAMED: dict = {}                  # scene name -> (record text, {name: object}): the panel asks every second
+
+
+def _named(scene, names) -> dict:
+    """{name: object} of ``names`` that are objects of the scene: joints' helpers from the joint list, a few one by one,
+    many from one map of the scene's objects."""
+    want = set(names)
+    out = {}
+    for j in scene.fresing.joints:
+        m = j.motion
+        if m is not None and m.name in want:
+            out[m.name] = m
+    rest = [n for n in want if n not in out]
+    if len(rest) > FEW:
+        by_name = {o.name: o for o in scene.objects}
+        for n in rest:
+            if n in by_name:
+                out[n] = by_name[n]
+    else:
+        objs = scene.objects
+        for n in rest:
+            ob = objs.get(n)
+            if ob is not None:
+                out[n] = ob
+    return out
+
+
+def _alive(ob) -> bool:
+    try:
+        ob.name
+        return True
+    except ReferenceError:
+        return False
+
+
+def built_objects(scene, rec=None):
+    """(objects, cameras) the Build of ``scene`` tagged, from its record; None when the record is missing or unsure
+    (then every object is looked at)."""
+    text = scene.get(BUILT) or ""
+    if not text:
+        return None
+    rec = rec if rec is not None else _record(scene)
+    if not rec or not rec.get("sure"):
+        return None
+    hit = _NAMED.get(scene.name)
+    if hit is not None and hit[0] == text and all(_alive(o) and o.name == n for n, o in hit[1].items()):
+        named = hit[1]
+    else:
+        names = list(rec.get("obs", ()))
+        named = _named(scene, names)
+        if len(named) != len(set(names)):
+            return None                          # a name is gone (renamed, deleted): look at every object
+        _NAMED[scene.name] = (text, named)
+    cams = []
+    for n in rec.get("cams", ()):
+        c = bpy.data.cameras.get(n)
+        if c is None:
+            return None
+        cams.append(c)
+    return list(named.values()), cams
+
+
+def _write_record(scene, light: bool, bases: dict, vis: dict, fade_names, by_name: dict) -> None:
+    noted = _NOTED[-1] if _NOTED else {"obs": set(), "cams": set()}
+    uids = {n: by_name[n][build.PROP_UID] for n in set(bases) | set(vis)
+            if n in by_name and isinstance(by_name[n].get(build.PROP_UID), str)}
+    rec = {"obs": sorted(noted["obs"] | set(fade_names)), "cams": sorted(noted["cams"]), "sure": True,
+           "n": object_count(scene), "light": bool(light), "bases": bases, "vis": vis, "uids": uids,
+           "fade": sorted(fade_names)}
+    scene[BUILT] = json.dumps(rec)
+    _NAMED.pop(scene.name, None)
 
 
 # ---------------------------------------------------------------------------
@@ -548,8 +678,8 @@ def _label(scene, idb) -> str:
     return f"'{idb.name}'"
 
 
-def _built_ids(scene):
-    """(prefix, ID) of every object / camera whose action Build made for it alone."""
+def _built_ids_all(scene):
+    """(prefix, ID) of every object / camera whose action Build made for it alone (a pass over every object)."""
     for ob in scene.objects:
         for idb, kind in ((ob, "OB"), (ob.data if ob.type == "CAMERA" else None, "CA")):
             if idb is None or not idb.get(TAG):
@@ -559,6 +689,24 @@ def _built_ids(scene):
             if act is None or not act.get(TAG) or act.users > 1:
                 continue
             yield kind, idb
+
+
+def _built_ids(scene):
+    """(prefix, ID) of every object / camera whose action Build made for it alone – from the Build's record when it
+    is sure (task 0498), else from every object."""
+    got = built_objects(scene)
+    if got is None:
+        yield from _built_ids_all(scene)
+        return
+    obs, cams = got
+    for kind, idb in [("OB", ob) for ob in obs] + [("CA", c) for c in cams]:
+        if not idb.get(TAG):
+            continue
+        ad = idb.animation_data
+        act = ad.action if ad is not None else None
+        if act is None or not act.get(TAG) or act.users > 1:
+            continue
+        yield kind, idb
 
 
 JOINT_ID = "fr_joint_id"           # on a joint's motion helper (task 0422, hunt 10 row 4): the id its kept edits,
@@ -653,6 +801,37 @@ def edited_keys(scene) -> dict:
     return {k: v for k, v in _built_curves(scene).items() if k in old and _print_of(_keys_of(v[1])) != old[k]}
 
 
+def refresh_prints(scene, skip=()) -> None:
+    """A re-bake (task 0493: the sea / vessel motion changed) wrote new keys on curves Build keyed: take them as the
+    built keys, so the next Build does not read them as the user's own change (0422's rule). Curves in ``skip`` (the
+    user's edits found before the re-bake) keep their old print: Build still names them."""
+    old = _read_print(scene)
+    if not old or not has_keys(scene):
+        return
+    try:
+        per_key = json.loads(scene.get(KEY_PRINTS) or "{}")
+    except (TypeError, ValueError):
+        per_key = {}
+    changed = False
+    for k, (_i, fc) in _built_curves(scene).items():
+        if k not in old or k in skip:
+            continue
+        keys = _keys_of(fc)
+        p = _print_of(keys)
+        if p == old[k]:
+            continue
+        old[k] = p
+        if keys["n"] <= KEY_PRINT_MAX:
+            per_key[k] = _prints_text(_key_prints(keys))
+        else:
+            per_key.pop(k, None)
+        changed = True
+    if changed:
+        scene[PRINT] = json.dumps(old)
+        scene[KEY_PRINTS] = json.dumps(per_key)
+        _EDITED_NOW.clear()
+
+
 _EDITED_NOW: dict = {}             # (scene, animation) -> (time, answer): the panel asks at every redraw
 
 
@@ -686,7 +865,12 @@ def edited_text(scene) -> str:
 def _aside_curves(scene, warnings: list) -> None:
     """Keys of the user's own that Build set aside (``USER_ACTION``): those on channels Build does not key play along
     (copied into the built action; the user's action itself comes back at Stop), the others are named (row 3)."""
-    ids = [scene] + [x for ob in scene.objects for x in (ob, ob.data if ob.type == "CAMERA" else None)]
+    if _NOTED:                                     # (task 0498: only what this Build gave keys can have set keys aside)
+        noted = _NOTED[-1]
+        obs = _named(scene, noted["obs"]).values()
+        ids = [scene] + list(obs) + [c for c in (bpy.data.cameras.get(n) for n in noted["cams"]) if c is not None]
+    else:
+        ids = [scene] + [x for ob in scene.objects for x in (ob, ob.data if ob.type == "CAMERA" else None)]
     for idb in ids:
         if True:
             if idb is None or idb.get(USER_ACTION) is None:
@@ -948,7 +1132,9 @@ def graph_targets(scene, selected) -> list:
 
 def graph_cameras(scene) -> list:
     """The cameras Build keyed (task 0422, 0455 row 14: an animation that only moves the camera)."""
-    return [ob for ob in scene.objects if ob.type == "CAMERA" and ob.get(TAG) and ob.animation_data is not None
+    got = built_objects(scene)                     # (task 0498: the Build's record when it is sure)
+    obs = got[0] if got is not None else scene.objects
+    return [ob for ob in obs if ob.type == "CAMERA" and ob.get(TAG) and ob.animation_data is not None
             and ob.animation_data.action is not None and ob.animation_data.action.get(TAG)]
 
 
@@ -969,10 +1155,24 @@ def show_for_graph(scene, motions) -> None:
         ob.select_set(True, view_layer=vl)
     if motions:
         vl.objects.active = motions[0]
+    try:
+        had = json.loads(scene.get(GRAPH_LIST) or "[]")
+    except (TypeError, ValueError):
+        had = []
+    scene[GRAPH_LIST] = json.dumps(sorted(set(had) | {ob.name for ob in motions if ob.get(GRAPH_SHOWN)}))
 
 
-def _hide_graph_helpers(scene) -> None:
-    for ob in scene.objects:
+def _hide_graph_helpers(scene, every: bool = True) -> None:
+    """The helpers ``show_for_graph`` showed are hidden again: those it listed on the scene, or (``every``: no sure
+    record of the Build) every object that carries its mark."""
+    try:
+        listed = json.loads(scene.get(GRAPH_LIST) or "[]")
+    except (TypeError, ValueError):
+        listed, every = [], True
+    if GRAPH_LIST in scene:
+        del scene[GRAPH_LIST]
+    obs = scene.objects if every else _named(scene, listed).values()
+    for ob in obs:
         how = ob.get(GRAPH_SHOWN)
         if how:
             del ob[GRAPH_SHOWN]
@@ -1072,11 +1272,17 @@ def timing_changed(scene, b) -> None:
         scene[STALE] = True
 
 
-def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
+def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True) -> None:
     """Remove every key made by 'Build animation' and put the model back as it was. Keys changed and curves added by
-    hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go."""
+    hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go.
+    Task 0498: only the objects in the Build's record are looked at and put back (see ``BUILT``); ``update`` False
+    (Build: it updates the scene itself a moment later) leaves the scene update to the caller."""
     s = scene.fresing
     was_baked = bool(s.anim_baked)
+    rec = _record(scene)
+    got = built_objects(scene, rec) if rec else None
+    if got is not None and rec.get("n") != object_count(scene):
+        got = None                                 # objects came or went since the Build: look at every object
     if was_baked:
         try:
             if forget:
@@ -1088,7 +1294,14 @@ def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
             traceback.print_exc()
     from . import sequence
     sequence.end_preview(scene)                    # an Assembly sequence preview ends too (task 0121)
-    for ob in list(scene.objects):
+    if got is not None:
+        tagged, cams = got
+    elif rec or was_baked or not scene.get(CLEAN):
+        tagged, cams = list(scene.objects), None   # (no sure record: every object, as before task 0498)
+    else:
+        tagged, cams = [], []                      # nothing of this scene carries a Build's tag
+    CLEAR_STATS.update(looked=len(tagged), record=got is not None, light=bool(rec.get("light")))
+    for ob in tagged:
         if ob.get(TAG):
             _drop_action(ob)
             del ob[TAG]
@@ -1096,14 +1309,24 @@ def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
                 if ob.hide_viewport:
                     ob.hide_viewport = False
                 del ob["fr_anim_hide"]
-        if ob.type == "CAMERA" and ob.data is not None and ob.data.get(TAG):
+        if cams is None and ob.type == "CAMERA" and ob.data is not None and ob.data.get(TAG):
             _drop_action(ob.data)
             del ob.data[TAG]
-    _hide_graph_helpers(scene)                     # the joints' helpers shown for the Graph Editor (row 17)
+    for c in cams or ():
+        if c.get(TAG):
+            _drop_action(c)
+            del c[TAG]
+    _hide_graph_helpers(scene, every=got is None)  # the joints' helpers shown for the Graph Editor (row 17)
     orphans = [a for a in bpy.data.actions if a.get(TAG) and a.users == 0]
     if orphans:
         bpy.data.batch_remove(orphans)          # one by one is slow with thousands of actions
     s.anim_baked = ""
+    for k in (BUILT,):
+        if k in scene:
+            del scene[k]
+    if rec or was_baked:
+        scene[CLEAN] = 1                           # (only after a Build: a scene never built gets no new key)
+    _NAMED.pop(scene.name, None)
     if PRINT in scene:
         del scene[PRINT]
     if KEPT in scene:
@@ -1121,17 +1344,28 @@ def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
     if restore and was_baked and s.anim_restore_saved:
         s.anim_restore_saved = False
         # values first, straight into the joints (no cad_pose here: it calls clear_keys)
-        values, deltas = states.pose_targets(scene, s.anim_restore_pose)
-        for j in s.joints:
-            if j.name in values:
-                joints.set_value(j, values[j.name], use_limits=False)
-        joints.apply_free_moves(scene, deltas, reset_others=True)
-        states.apply_visibility_data(scene, s.anim_restore_visibility)
+        if rec.get("light"):                       # task 0498: only what the Build keyed is put back
+            values = {v.joint: v.value for v in s.anim_restore_pose.joints}
+            for j in s.joints:
+                if j.name in values:
+                    joints.set_value(j, values[j.name], use_limits=False)
+            _put_back(scene, rec)
+        else:
+            values, deltas = states.pose_targets(scene, s.anim_restore_pose)
+            for j in s.joints:
+                if j.name in values:
+                    joints.set_value(j, values[j.name], use_limits=False)
+            joints.apply_free_moves(scene, deltas, reset_others=True)
+            states.apply_visibility_data(scene, s.anim_restore_visibility)
         cam = bpy.data.objects.get(s.anim_restore_camera)
         if cam is not None:
             scene.camera = cam
     from . import fade, gcode, trails
-    fade.after_clear(scene)                        # faded parts look as without the animation (task 0073)
+    if got is not None:                            # faded parts look as without the animation (task 0073)
+        faded = set(rec.get("fade", ()))
+        fade.after_clear(scene, objs=[o for o in tagged if o.name in faded])
+    else:
+        fade.after_clear(scene)
     trails.after_clear(scene)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
@@ -1149,11 +1383,35 @@ def clear_keys(scene, restore: bool = True, forget: bool = False) -> None:
     if was_baked:
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
-    if restore and was_baked:
+    if restore and was_baked and update:
         try:
             bpy.context.view_layer.update()
         except Exception:
             pass
+
+
+def _put_back(scene, rec: dict) -> None:
+    """The places and visibility the Build's keyed parts had before it (a light record, task 0498)."""
+    bases, vis = rec.get("bases") or {}, rec.get("vis") or {}
+    named = _named(scene, set(bases) | set(vis)) if bases or vis else {}
+    uids = rec.get("uids") or {}
+    gone = [n for n in set(bases) | set(vis) if n not in named and n in uids]
+    if gone:                                       # a keyed part renamed while built: found by its part id
+        by_uid = states.by_uid(scene)
+        for n in gone:
+            ob = by_uid.get(uids[n])
+            if ob is not None:
+                named[n] = ob
+    for name, m in bases.items():
+        ob = named.get(name)
+        if ob is not None and len(m) == 16:
+            mat = Matrix([m[0:4], m[4:8], m[8:12], m[12:16]])
+            if not joints._same(ob.matrix_basis, mat):
+                ob.matrix_basis = mat
+    for name, hidden in vis.items():
+        ob = named.get(name)
+        if ob is not None:
+            logic.set_visible_flags(ob, bool(hidden))
 
 
 def _drop_action(id_block) -> None:
@@ -1346,14 +1604,111 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 def bake(scene, anim) -> dict:
     """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
     _BAKING[0] += 1
+    _NOTED.append({"obs": set(), "cams": set()})
     try:
         return _bake(scene, anim)
     finally:
         _BAKING[0] -= 1
+        noted = _NOTED.pop()
+        if (noted["obs"] or noted["cams"]) and BUILT not in scene:
+            if CLEAN in scene:                     # (a Build that failed half way: the next clear looks everywhere)
+                del scene[CLEAN]
+
+
+class _Lazy(dict):
+    """A dict filled by ``fill()`` the first time it is read (task 0498): a Build of joint steps never needs the
+    whole model's free moves or part ids. Entries set before that stay (``setdefault``)."""
+
+    def __init__(self, fill):
+        super().__init__()
+        self._fill_fn, self._done = fill, False
+
+    def _f(self):
+        if not self._done:
+            self._done = True
+            for k, v in self._fill_fn().items():
+                dict.setdefault(self, k, v)
+
+    def get(self, k, d=None):
+        self._f()
+        return dict.get(self, k, d)
+
+    def __getitem__(self, k):
+        self._f()
+        return dict.__getitem__(self, k)
+
+    def __contains__(self, k):
+        self._f()
+        return dict.__contains__(self, k)
+
+    def __iter__(self):
+        self._f()
+        return dict.__iter__(self)
+
+    def __len__(self):
+        self._f()
+        return dict.__len__(self)
+
+    def keys(self):
+        self._f()
+        return dict.keys(self)
+
+    def values(self):
+        self._f()
+        return dict.values(self)
+
+    def items(self):
+        self._f()
+        return dict.items(self)
+
+    def copy(self):
+        self._f()
+        return dict(dict.items(self))
+
+    def setdefault(self, k, d=None):
+        self._f()
+        return dict.setdefault(self, k, d)
+
+    def pop(self, k, *d):
+        self._f()
+        return dict.pop(self, k, *d)
+
+
+class _LazyTree:
+    """``logic.cached_tree`` made the first time a step asks (task 0498)."""
+
+    def __init__(self, scene):
+        self._scene, self._t = scene, None
+
+    def __getattr__(self, name):
+        if self._t is None:
+            self._t = logic.cached_tree(self._scene)
+        return getattr(self._t, name)
+
+
+def _whole_start(scene, anim) -> bool:
+    """Does the animation's start scene set a pose or visibility for the whole model (then Build saves and puts back
+    every part's place and visibility, as before task 0498)?"""
+    shot = scene.fresing.shots.get(anim.start_shot) if anim.start_shot else None
+    return shot is not None and bool(shot.pose or shot.visibility)
+
+
+def _capture_joints(scene, pose) -> None:
+    """The joints' values into ``pose`` (no free moves): what a light Build saves to put back (task 0498)."""
+    pose.joints.clear()
+    pose.places.clear()
+    for j in scene.fresing.joints:
+        if j.follows:
+            continue
+        v = pose.joints.add()
+        v.joint = j.name
+        v.value = joints.get_value(j)
 
 
 def _bake(scene, anim) -> dict:
     s = scene.fresing
+    from . import people
+    people.keep_moved(scene)             # a built person moved by hand keeps the move (0455 row 12, task 0362)
     # Build reads everything at the animation's first frame, whatever frame is shown (task 0138): let go and the
     # clock (vessel motion, a seabed that sails) follow the frame even after Clear keys. Build ends there anyway.
     if scene.frame_current != 1 or scene.frame_subframe:
@@ -1362,16 +1717,24 @@ def _bake(scene, anim) -> dict:
     sequence.end_preview(scene)          # parts an Assembly sequence preview moved go back first (task 0100)
     people.end_preview(scene)            # people a preview moved go back too (task 0157)
     was = s.anim_baked
-    clear_keys(scene)                    # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
+    clear_keys(scene, update=False)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
+    if CLEAN in scene:                   # (the scene is updated below, after the start scene)
+        del scene[CLEAN]                 # this Build tags objects again
     warnings: list[str] = []
     if was and was != anim.name and kept_edits(scene, was):
         warnings.append(f"Your own change to the keys of '{was}' is kept for its next Build")
     from . import tc_person
     tc_person.begin(scene)               # the operator's tool changes are collected while the steps are built (0156)
 
-    # remember the static state so 'Clear keys' can put it back
-    states.capture_pose(scene, s.anim_restore_pose)
-    states.capture_visibility(scene, s.anim_restore_visibility)
+    # remember the static state so 'Clear keys' can put it back (task 0498: a light Build saves the joints here and
+    # the places and visibility of the parts it keys when it writes their keys, ``_write_record``)
+    light = not _whole_start(scene, anim)
+    if light:
+        _capture_joints(scene, s.anim_restore_pose)
+        s.anim_restore_visibility.hidden.clear()
+    else:
+        states.capture_pose(scene, s.anim_restore_pose)
+        states.capture_visibility(scene, s.anim_restore_visibility)
     s.anim_restore_camera = scene.camera.name if scene.camera else ""
     s.anim_restore_saved = True
 
@@ -1405,14 +1768,14 @@ def _bake(scene, anim) -> dict:
 
     # joints that follow another one get their place from it (drivers): no keys, no state of their own
     jstate = {j.name: joints.get_value(j) for j in s.joints if not j.follows}
-    ostate = {n: d for n, d in joints.free_moves(scene).items()}
+    ostate = _Lazy(lambda: joints.free_moves(scene))     # (task 0498: read only when a step needs the free moves)
     jkeys: dict[str, list] = {}
     okeys: dict[str, list] = {}
     vkeys: dict[str, list] = {}
     fkeys: dict[str, list] = {}          # fade (task 0073): name -> [(frame, fade, interp, easing)]
     fxray: dict[str, tuple] = {}         # name -> (X-ray on, colour, strength)
-    tree = logic.Tree(scene)
-    uids = states.by_uid(scene)
+    tree = _LazyTree(scene)
+    uids = _Lazy(lambda: states.by_uid(scene))
     ident = Matrix.Identity(4)
 
     busy_until: dict[str, int] = {}
@@ -1756,7 +2119,10 @@ def _bake(scene, anim) -> dict:
                             "(check the ratio, or the limits of either joint)")
 
     # ---- write keys ----------------------------------------------------------
-    by_name = {o.name: o for o in scene.objects}         # objects.get() searches every time
+    want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)
+    by_name = ({o.name: o for o in scene.objects} if len(want) > FEW   # objects.get() searches every time
+               else _named(scene, want))
+    bases, vis = {}, {}                                  # task 0498: what the keyed parts had before the Build
     for name, keys in jkeys.items():
         j = s.joints.get(name)
         if j is None or j.motion is None:
@@ -1772,6 +2138,7 @@ def _bake(scene, anim) -> dict:
         ob = by_name.get(name)
         if ob is None:
             continue
+        bases[name] = [v for row in ob.matrix_basis for v in row]
         rest = build.rest_basis(ob)
         q_prev = None
         rows = []
@@ -1802,6 +2169,7 @@ def _bake(scene, anim) -> dict:
             continue
         rows, frows = None, None
         if name in vkeys:
+            vis[name] = bool(ob.hide_render)
             try:
                 if ob.hide_get():          # the viewport follows the keys from now on (hide_set is slow)
                     ob.hide_set(False)
@@ -1886,6 +2254,7 @@ def _bake(scene, anim) -> dict:
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
+    _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
     by_joint = {j.name: uid for uid, j in ids.values()}
     scene[WINDOWS] = json.dumps({f'J:{by_joint[n]}:["{joints.VALUE}"]:0': sorted(w) for n, w in jwin.items()

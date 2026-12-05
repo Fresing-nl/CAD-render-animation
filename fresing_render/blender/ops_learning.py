@@ -288,6 +288,7 @@ class FRESING_OT_learn_view(bpy.types.Operator):
         if not os.path.isfile(path):
             self.report({"INFO"}, "The Learning hub is made first (a few minutes): then press View again")
             return bpy.ops.fresing.tour_take("EXEC_DEFAULT")
+        ops_tour.TEST["on"] = False               # a learner's hub: no OK / Problem / marks (B3 row 8)
         first = next((st for st in tour.STOPS if st.set == self.set), None)
         if first is not None:
             ops_tour._PENDING["stop"] = first.id
@@ -296,6 +297,16 @@ class FRESING_OT_learn_view(bpy.types.Operator):
             return bpy.ops.fresing.tour_go("EXEC_DEFAULT", stop=first.id)
         bpy.ops.wm.open_mainfile(filepath=path)
         return {"FINISHED"}
+
+    def invoke(self, context, event):
+        from . import tour
+        # View opens another project: ask first (B3 row 1, lost work) – but not inside the hub itself, whose projects
+        # are the app's own and only ever change by a click on a part (B4 row 27, the same rule as tour_open)
+        if bpy.data.is_dirty and not tour.is_tour(context.scene):
+            return context.window_manager.invoke_confirm(
+                self, event, title="Open the sample project?", confirm_text="View",
+                message="This project has changes that are not saved: they are lost. Save it first to keep them.")
+        return self.execute(context)
 
 
 class FRESING_OT_learn_project(bpy.types.Operator):
@@ -365,7 +376,7 @@ class FRESING_OT_learn_lessons(bpy.types.Operator):
 
     def invoke(self, context, event):
         from . import form_window
-        return form_window.open(self, context, width=740, height=560, title="Learn", confirm=None, icon="HELP")
+        return form_window.open(self, context, width=740, height=780, title="Learn", confirm=None, icon="HELP")
 
     def execute(self, context):
         CHOSEN["mode"] = ""
@@ -392,25 +403,27 @@ def draw_lessons(layout) -> None:
         row = col.row()
         row.active = False
         row.label(text=line)
+    # task 0304: Basics first (how the app works), then the sample projects' lessons, then one per workspace
     layout.separator()
+    layout.label(text="Basics – how the app works, on the test crane", icon="HOME")
+    box = layout.box()
+    for les in lesson.in_chapter(lesson.BASICS):
+        _lesson_row(box, les, les.set, chosen)
+    layout.separator()
+    layout.label(text="Sample projects", icon="LIGHT")
     box = layout.box()
     for set_id, ts in tour.SETS.items():
         les = lesson.LESSONS.get(set_id)
         if les is None:
             continue
-        row = box.row(align=True)
-        split = row.split(factor=0.42, align=True)
-        split.label(text=f"{ts.title} ({len(les.steps)} steps)", icon="LIGHT")
-        right = split.row(align=True)
-        right.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
-        op = right.operator("fresing.learn_start", text="Show me", icon="PLAY", depress=chosen == "SHOW")
-        op.lesson, op.mode = set_id, "SHOW"
-        op = right.operator("fresing.learn_start", text="Build it yourself", icon="TOOL_SETTINGS",
-                            depress=chosen == "BUILD")
-        op.lesson, op.mode = set_id, "BUILD"
-        sub = box.row()
-        sub.active = False
-        sub.label(text="      " + _clip(les.teaches, 96))
+        _lesson_row(box, les, set_id, chosen, title=ts.title)
+    head, body = layout.panel("fr_learn_workspaces", default_closed=True)
+    head.label(text=f"Workspaces – one short lesson each ({len(lesson.in_chapter(lesson.WORKSPACES))})",
+               icon="PRESET")
+    if body is not None:
+        box = body.box()
+        for les in lesson.in_chapter(lesson.WORKSPACES):
+            _lesson_row(box, les, "", chosen)
     projects = learning.pack_projects()                # task 0363: not drawn without the pack
     if projects:
         from ..core import assets_small
@@ -427,11 +440,31 @@ def draw_lessons(layout) -> None:
     if body is not None:
         flow = body.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         for set_id, ts in tour.SETS.items():
-            if set_id in lesson.LESSONS:
+            if set_id in lesson.LESSONS or set_id == "basics":     # (Basics: its lessons are listed above)
                 continue
             cell = flow.row(align=True).split(factor=0.76, align=True)
             cell.label(text=_clip(ts.title, 44))
             cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
+
+
+def _lesson_row(box, les, view_set: str, chosen: str, title: str = "") -> None:
+    """One lesson of the Learn window: its title, View (when it has a finished project: ``view_set``), Show me, Build
+    it yourself, and under it what it teaches."""
+    row = box.row(align=True)
+    split = row.split(factor=0.42, align=True)
+    split.label(text=_clip(f"{title or les.title} ({len(les.steps)} steps)", 44))
+    right = split.row(align=True)
+    view = right.row(align=True)
+    view.enabled = bool(view_set)                      # a workspace lesson has no finished project to View
+    view.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = view_set
+    op = right.operator("fresing.learn_start", text="Show me", icon="PLAY", depress=chosen == "SHOW")
+    op.lesson, op.mode = les.id, "SHOW"
+    op = right.operator("fresing.learn_start", text="Build it yourself", icon="TOOL_SETTINGS",
+                        depress=chosen == "BUILD")
+    op.lesson, op.mode = les.id, "BUILD"
+    sub = box.row()
+    sub.active = False
+    sub.label(text="      " + _clip(les.teaches, 96))
 
 
 class FRESING_OT_learn_window(bpy.types.Operator):
@@ -487,7 +520,7 @@ def draw_list(layout, told=()) -> None:
         g.operator("fresing.learn_show", text="Guide").fid = fid
         t = right.row(align=True)
         t.enabled = bool(f.tour)
-        op = t.operator("fresing.learn_show", text="Tour")
+        op = t.operator("fresing.learn_show", text="Hub")
         op.fid, op.how = fid, "TOUR"
         lesson = right.row(align=True)
         lesson.enabled = bool(f.lesson)

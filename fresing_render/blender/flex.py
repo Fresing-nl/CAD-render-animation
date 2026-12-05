@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 import threading
 from contextlib import contextmanager
 
@@ -2759,15 +2760,56 @@ def _clash_hook(scene):
     return [], flex_parts(scene)
 
 
+END_CLEAR = 1.5                  # x a hose's diameter: the stretch leaving each end fitting is not checked (task 0529)
+
+
+def clash_skip(item) -> set:
+    """Task 0529: the names of the parts a hose is never checked against – the parts its ends and clips sit on and
+    their own parents (it goes *into* its fittings and lies in its clips)."""
+    out = set()
+    for ob in end_objects(item):
+        x, n = ob, 0
+        while x is not None and n < 256:
+            out.add(x.name)
+            x = build.logical_parent(x)
+            n += 1
+    return out
+
+
+def _swept_boxes(check) -> tuple:
+    """Every checked part's box in the world over the whole animation (lo, hi: (P, 3)); kept on the check."""
+    got = getattr(check, "_fr_swept", None)
+    if got is not None:
+        return got
+    from ..core import clash as CC
+    mats = check.mats
+    lo, hi = CC.world_boxes(mats[0], check.lo, check.hi)
+    moving = mats.changing()
+    for s in range(0, len(moving), 256):
+        idx = moving[s:s + 256]
+        for k in range(1, mats.T):
+            l_, h_ = CC.world_boxes(mats[k, idx], check.lo[idx], check.hi[idx])
+            lo[idx] = np.minimum(lo[idx], l_)
+            hi[idx] = np.maximum(hi[idx], h_)
+    check._fr_swept = (lo, hi)
+    return check._fr_swept
+
+
 def clash_rows(check) -> list:
-    """Task 0298: with 'Check hoses that avoid parts' on (6 Animation > Clash check), a hose with Avoid other parts on
-    gives a row for every stretch of frames in which it goes further into one of the parts it avoids than the clash
-    depth (its fittings or clips force it in, or the part came at it too fast), measured at every frame of the built
-    shapes. A near miss (closer than the distance set) when near misses are asked for."""
+    """Every hose in the clash check (task 0529; task 0298 checked only hoses with Avoid other parts on). With 'Check
+    hoses' on (6 Animation > Clash check, on by default) a hose gives a row for every stretch of frames in which it goes
+    further into a part than the clash depth, measured at every frame of the built shapes: against every checked part
+    but the ones its ends and clips sit on and their parents (``clash_skip``), and not along the stretch leaving each
+    end fitting (``END_CLEAR`` x its diameter). On a big model only the parts near it are looked at: the check's own
+    places of every part at every moment (no extra pass through the frames) give each part's box over the animation,
+    then its box at each frame, against the hose's. A near miss (closer than the distance set) when near misses are
+    asked for. The row names the hose and the part, with the frames."""
     from . import clash, flex_avoid
     from ..core import clash as CC
+    from ..core import flex as HS
     scene = check.scene
-    if not clash.settings(scene).hoses or not _baked(scene):
+    t0 = time.perf_counter()
+    if not getattr(clash.settings(scene), "check_hoses", True) or not _baked(scene):
         return []
     sh = _shapes(scene)
     if sh is None:
@@ -2776,50 +2818,73 @@ def clash_rows(check) -> list:
     arrays = _arrays(scene, frames, per)
     if arrays is None:
         return []
+    its = [it for _i, it in _usable(scene) if it.kind == "HOSE" and it.points and it.part is not None]
+    if not its or not len(check.names):
+        return []
+    times = np.asarray(check.times, dtype=float)
+    want = first + np.arange(frames, dtype=float)
+    kt = np.clip(np.searchsorted(times, want), 0, len(times) - 1)
+    have = np.abs(times[kt] - want) < 1e-6                 # (frames outside the check's range are not looked at)
+    s_lo, s_hi = _swept_boxes(check)
+    names = check.names
     out = []
-    keep = (scene.frame_current, scene.frame_subframe)
-    its = [it for _i, it in _usable(scene) if it.kind == "HOSE" and it.avoid and it.points]
-    if not its:
-        return []
-    obs = {ob.name: ob for it in its for ob in flex_avoid.parts_for(scene, it)}
-    if not obs:
-        return []
-    from ..core import flex as HS
-    mats = _stored_places(scene, sorted(obs), first, frames)          # (read at Build with the hose's other parts)
-    if mats is None:
-        mats = read_places(scene, list(obs.values()), first, frames)
-    try:
-        for it in its:
-            lo, n = int(it.offset), int(it.points)
-            r = 0.5 * float(it.diameter)
-            for ob in flex_avoid.parts_for(scene, it):
-                body = flex_avoid.body_of(ob)
-                if body is None or ob.name not in mats:
+    stats = {"hoses": len(its), "parts": 0, "tests": 0}
+    for it in its:
+        lo_i, n = int(it.offset), int(it.points)
+        r = 0.5 * float(it.diameter)
+        grow = r + max(check.near, 0.0) + 0.002
+        skip = clash_skip(it)
+        cut = END_CLEAR * float(it.diameter)
+        fine = []
+        for f in range(frames):
+            line = arrays[0][f, lo_i:lo_i + n].astype(float)
+            pts = HS.resample(line, max(n * flex_avoid.CHECK, 2))
+            seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+            s = np.concatenate([[0.0], np.cumsum(seg)])
+            fine.append(pts[(s > cut) & (s < s[-1] - cut)])
+        f_lo = np.array([p.min(axis=0) if len(p) else np.full(3, np.inf) for p in fine]) - grow
+        f_hi = np.array([p.max(axis=0) if len(p) else np.full(3, -np.inf) for p in fine]) + grow
+        u_lo, u_hi = f_lo[have].min(axis=0) if have.any() else None, f_hi[have].max(axis=0) if have.any() else None
+        if u_lo is None:
+            continue
+        near = np.flatnonzero(np.all(s_lo <= u_hi, axis=1) & np.all(s_hi >= u_lo, axis=1))
+        for p in near:
+            ob = scene.objects.get(names[p])
+            if ob is None or ob.name in skip:
+                continue
+            body = flex_avoid.body_of(ob)
+            if body is None:
+                continue
+            stats["parts"] += 1
+            hits, close_ = [], []
+            for f in np.flatnonzero(have):
+                k = int(kt[f])
+                if not len(fine[f]) or not check.vis[k, p]:
                     continue
-                hits, near = [], []
-                for f in range(frames):
-                    line = arrays[0][f, lo:lo + n].astype(float)
-                    fine = HS.resample(line, max(n * flex_avoid.CHECK, 2))
-                    m = flex_avoid._rigid(mats[ob.name][f])
-                    inv = np.linalg.inv(m)
-                    local = fine @ inv[:3, :3].T + inv[:3, 3]
-                    grow = r + max(check.near, 0.0) + 0.01
-                    close = ((local >= body.lo - grow) & (local <= body.hi + grow)).all(axis=1)
-                    if not close.any():
-                        continue
-                    d, _w = body.distance(local[close])
-                    depth = r - float(d.min())              # how far the hose's surface is in the part
-                    if depth > check.depth:
-                        hits.append(CC.Hit(float(first + f), depth, depth))
-                    elif check.near > 0.0 and -depth < check.near:
-                        near.append(CC.Hit(float(first + f), -depth, 0.0))
-                for kind, found in (("CLASH", hits), ("NEAR", near)):
-                    if found:
-                        for row in CC.merge(found, kind, label(it), clash.label(ob)):
-                            row.names = (it.part.name, ob.name)
-                            out.append(row)
-    finally:
-        scene.frame_set(keep[0], subframe=keep[1])
+                m_k = check.mats[k, int(p)]
+                b_lo, b_hi = CC.world_boxes(m_k[None], check.lo[p:p + 1], check.hi[p:p + 1])
+                if (b_lo[0] > f_hi[f]).any() or (b_hi[0] < f_lo[f]).any():
+                    continue
+                m = flex_avoid._rigid(m_k)
+                inv = np.linalg.inv(m)
+                local = fine[f] @ inv[:3, :3].T + inv[:3, 3]
+                close = ((local >= body.lo - grow) & (local <= body.hi + grow)).all(axis=1)
+                if not close.any():
+                    continue
+                stats["tests"] += int(close.sum())
+                d, _w = body.distance(local[close])
+                depth = r - float(d.min())                  # how far the hose's surface is in the part
+                if depth > check.depth:
+                    hits.append(CC.Hit(float(first + f), depth, depth))
+                elif check.near > 0.0 and -depth < check.near:
+                    close_.append(CC.Hit(float(first + f), -depth, 0.0))
+            for kind, found in (("CLASH", hits), ("NEAR", close_)):
+                if found:
+                    for row in CC.merge(found, kind, label(it), clash.label(ob)):
+                        row.names = (it.part.name, ob.name)
+                        out.append(row)
+    stats["seconds"] = round(time.perf_counter() - t0, 3)
+    check.stats_hoses = stats
     return out
 
 

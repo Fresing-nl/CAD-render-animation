@@ -13,6 +13,7 @@ FORMATS: dict[str, dict] = {
     "photo": dict(label="Photo 3:2", kind="screen", aspect=(3, 2)),
     "square": dict(label="Website square 1:1", kind="screen", aspect=(1, 1)),
     "social": dict(label="Social story 9:16", kind="screen", aspect=(9, 16)),
+    "upright": dict(label="Upright 4:5 (LinkedIn, Instagram)", kind="screen", aspect=(4, 5)),   # task 0513 (V8)
     "web_banner": dict(label="Web banner 3:1", kind="screen", aspect=(3, 1)),
     "brochure_a4": dict(label="Brochure A4", kind="paper", paper=(210, 297)),
     "flyer_a5": dict(label="Flyer A5", kind="paper", paper=(148, 210)),
@@ -21,6 +22,11 @@ FORMATS: dict[str, dict] = {
     "letter": dict(label="US Letter", kind="paper", paper=(215.9, 279.4)),
     "custom": dict(label="Custom size", kind="custom"),
 }
+
+# The number Blender stores for each format (a project keeps the number, not the name): the order before task 0513,
+# new formats at the end – the list above is in the order they show.
+FORMAT_NUMBERS = ("presentation", "widescreen", "classic", "photo", "square", "social", "web_banner", "brochure_a4",
+                  "flyer_a5", "poster_a3", "poster_a2", "letter", "custom", "upright")
 
 # Resolution classes for screen formats: pixels on the SHORT edge.
 RESOLUTIONS: dict[str, dict] = {

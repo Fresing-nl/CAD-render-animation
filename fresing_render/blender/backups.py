@@ -33,6 +33,8 @@ NO_ENV = "FRESING_NO_BACKUPS"
 TEST_ENV = "FRESING_BACKUP_TEST"
 QUIET_AFTER = 1.0                        # seconds: the scene updates our own message causes are not "a change"
 
+QUESTION_SECONDS = 20.0          # task 0496: how long What's new waits after the start question was shown
+
 _S = {
     "saving": False,                     # a backup is being written: the save handlers keep out
     "since": 0.0,                        # the last backup, save or open (time.time())
@@ -46,6 +48,7 @@ _S = {
     "asked": False,                      # the start question was dealt with in this session
     "start_wait": 0,
     "start_mark": None,
+    "shown_at": 0.0,
     "shown": "",                         # the backup the last start question was about (tests)
     "offered": set(),                    # task 0448: backups already asked about in this session (one question)
     "prev": None,                        # task 0448: the session before this start ({"project", "ended"})
@@ -231,7 +234,7 @@ def unsaved_name(scene=None) -> str:
     """Task 0291: a never-saved project's backups carry the name its first save proposes (the first model's)."""
     try:
         from . import project_name
-        return core.unsaved_name(project_name.model_name(scene if scene is not None else bpy.context.scene))
+        return core.unsaved_name(project_name.model_title(scene if scene is not None else bpy.context.scene))
     except Exception:  # noqa: BLE001 - a backup never fails over its name
         return core.UNSAVED_NAME
 
@@ -555,28 +558,24 @@ def _at_exit() -> None:
 
 
 def _welcome_open() -> bool:
-    """The welcome or What's new window of this start may still be open: wait for it (``welcome.py`` is not
-    changed). Closed when its answer was written to the start file, or once the user works in the project, or after
-    3 minutes."""
+    """Task 0496 (0483 B7 row 17): the backup question comes FIRST – it no longer waits for the welcome or What's new;
+    ``welcome.py`` waits for the question (``question_open``)."""
+    return False
+
+
+def question_open() -> bool:
+    """True while the start question is still to be asked, or was asked a moment ago (20 s): What's new and the
+    welcome wait for it, so the questions come one at a time."""
     try:
-        from . import welcome
+        if not enabled_here():
+            return False
+        if not _S["asked"]:
+            b, _mt = offer()
+            _project, pb = crash_offer()
+            return (b is not None and b.path not in _S["offered"]) or (pb is not None and pb.path not in _S["offered"])
+        return bool(_S["shown"]) and time.time() - _S.get("shown_at", 0.0) < QUESTION_SECONDS
     except Exception:  # noqa: BLE001
         return False
-    run = welcome._RUN
-    if not run.get("done"):
-        return True
-    if not run.get("shows"):
-        return False
-    path = welcome.state_path()
-    try:
-        mtime = os.path.getmtime(path)
-    except OSError:
-        mtime = 0.0
-    if _S["start_mark"] is None:
-        _S["start_mark"] = (mtime, _S["changes"], time.time())
-        return True
-    m0, c0, t0 = _S["start_mark"]
-    return not (mtime > m0 or _S["changes"] != c0 or time.time() - t0 > 180)
 
 
 def ask(force: bool = False) -> bool:
@@ -607,6 +606,7 @@ def ask(force: bool = False) -> bool:
             _show(path=b.path if b is not None else "", project=project or "",
                   project_backup=pb.path if pb is not None else "")
         _S["shown"] = pb.path if pb is not None else b.path
+        _S["shown_at"] = time.time()
         _S["offered"].update(x.path for x in (b, pb) if x is not None)
         return True
     except Exception as exc:  # noqa: BLE001

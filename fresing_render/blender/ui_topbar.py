@@ -53,14 +53,15 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         from . import ops_demo, ops_tour, welcome
         layout = self.layout
         layout.operator_context = "INVOKE_DEFAULT"
-        from . import lock
-        if lock.ON[0] and lock.scene_locked(context):    # task 0449 (owner's pick P1): the one way out, with a question
-            _op(layout, "fresing.client_unlock", text="Unlock…", icon="UNLOCKED")
-            layout.separator()
         text = ops_tour.progress_text()
         if text:
-            layout.label(text=text, icon="TIME")
-            _op(layout, "fresing.tour_cancel", icon="CANCEL")
+            # task 0447 (B5 row 12): the entry keeps its place while the hub is made – greyed, with how far it is;
+            # Cancel sits in the same row, so nothing below moves
+            row = layout.row(align=True)
+            sub = row.row(align=True)
+            sub.enabled = False
+            sub.operator("fresing.tour_take", text="Still making it – " + text.split(": ", 1)[-1], icon="TIME")
+            _op(row, "fresing.tour_cancel", text="", icon="CANCEL")
         else:
             _op(layout, "fresing.tour_take", text="Open the Learning hub", icon="VIEW_CAMERA")
         _op(layout, "fresing.learn_lessons", text="Learn…", icon="LIGHT")    # task 0230: View / Show me / Build
@@ -89,6 +90,10 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         layout.separator()
         _op(layout, "fresing.welcome", text="Welcome screen…", icon="HEART")
         _op(layout, "fresing.about", text="About Fresing Render…", icon="INFO")
+        # task 0449 (owner's pick P1): the one way out of the Client view, with a question. Task 0497 (0485 row 19):
+        # at the end and always drawn – greyed outside the Client view (its poll) – so no row ever moves
+        layout.separator()
+        _op(layout, "fresing.client_unlock", text="Unlock…", icon="UNLOCKED")
 
 
 def _draw_in_editor_menus(self, context):

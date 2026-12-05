@@ -1,5 +1,6 @@
 """Operators of the Toolbox inbox (task 0217): Bake now / Import now, Not now, and the status-bar line the inbox's
-timer reports through."""
+timer reports through. Task 0472: the popup of a job that just arrived (the side panel's box, in the middle of the
+window)."""
 
 from __future__ import annotations
 
@@ -70,6 +71,46 @@ class FRESING_OT_toolbox_cancel(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _gone_text(job: str) -> tuple:
+    """What the popup says when its job is no longer waiting (task 0499, B9 row 21: after a good bake the popup kept
+    saying "no longer waiting"): started, done, or turned down - in the words of what happened."""
+    ib = toolbox_inbox.inbox()
+    j = ib.jobs.get(job) if ib is not None else None
+    state = getattr(j, "state", "")
+    if state == "done":
+        return "Done \u2013 sent back to House Planner", "CHECKMARK"
+    if state == "working":
+        return "Started \u2013 progress is in 5 Scene & Render > House from House Planner", "TIME"
+    return "This job is no longer waiting", "INFO"
+
+
+class FRESING_OT_toolbox_arrived(bpy.types.Operator):
+    """Shows the job another tool just sent, in the middle of the window: Import now (or Bake now) starts it, Not now
+    turns it down. Click elsewhere to close it: the job still waits in 5 Scene & Render"""
+
+    bl_idname = "fresing.toolbox_arrived"
+    bl_label = "From Fresing ToolBox"
+    bl_options = {"INTERNAL"}
+
+    job: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_popup(self, width=toolbox_inbox.POPUP_WIDTH)
+
+    def draw(self, context):
+        from . import ui, ui_house
+        j = next((j for j in toolbox_inbox.waiting() if j.id == self.job), None)
+        if j is None:
+            text, icon = _gone_text(self.job)
+            self.layout.label(text=text, icon=icon)
+            return
+        with ui.popover_width(toolbox_inbox.POPUP_WIDTH // 20):
+            ui_house.draw_job(self.layout, context, j)
+
+    def execute(self, context):
+        return {"FINISHED"}
+
+
 class FRESING_OT_toolbox_report(bpy.types.Operator):
     """Shows a line about the Toolbox inbox in the status bar"""
 
@@ -84,4 +125,5 @@ class FRESING_OT_toolbox_report(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_toolbox_start, FRESING_OT_toolbox_not_now, FRESING_OT_toolbox_cancel, FRESING_OT_toolbox_report)
+CLASSES = (FRESING_OT_toolbox_start, FRESING_OT_toolbox_not_now, FRESING_OT_toolbox_cancel, FRESING_OT_toolbox_arrived,
+           FRESING_OT_toolbox_report)

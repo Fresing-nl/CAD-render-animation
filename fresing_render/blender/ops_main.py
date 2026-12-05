@@ -9,7 +9,7 @@ import time
 
 import bpy
 from bpy.app.handlers import persistent
-from bpy.props import EnumProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper, ImportHelper
 
 from ..core import render_time
@@ -1189,6 +1189,9 @@ class RenderStill:
     quality: EnumProperty(items=[("draft", "Draft", ""), ("preview", "Preview", ""), ("final", "Final", ""),
                                  ("best", "Best", ""), ("SETTING", "From settings", "")], default="SETTING")
 
+    # task 0513 (V3): True once its time was said (the question's Start): it is not measured again
+    checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
+
     _handed_over = False         # True once the timer took the render over (the operator itself has returned)
 
     def _file(self, scene, s):
@@ -1199,6 +1202,11 @@ class RenderStill:
         """What to do when the render ended (saved or stopped): None, or a function. Render this view puts the scene's
         camera back."""
         return None
+
+    def _start_line(self, scene, s, quality) -> str:
+        """Task 0467 (B4 row 8): the status-bar line before the render starts – which Picture settings it uses."""
+        from ..core import view_render
+        return view_render.picture_line(render.saved_size(s, quality), quality)
 
     def _prepare(self, scene, s, quality):
         final, target, device = render.prepare_still(scene, s, quality)
@@ -1217,6 +1225,9 @@ class RenderStill:
             self.report({"ERROR"}, "Add a camera first")
             return {"CANCELLED"}
         quality = s.quality if self.quality == "SETTING" else self.quality
+        from . import estimate
+        took = estimate.said(self.bl_idname)             # task 0513: "about 14 min on this PC" ('' when quick)
+        self.report({"INFO"}, self._start_line(scene, s, quality) + (f" – {took}" if took else ""))
         if bpy.app.background or context.window is None:  # no UI / scripted
             info = render.render_still(scene, s, quality, filepath=self._file(scene, s))
             s.last_render = info["path"]
@@ -1261,6 +1272,12 @@ class FRESING_OT_render(RenderStill, bpy.types.Operator):
 
     bl_idname = "fresing.render"
     bl_label = "Render image"
+
+    def invoke(self, context, event):
+        from . import estimate                           # task 0513 (V3): about N min on this PC; over ~10 min it asks
+        if not estimate.before(self, context, estimate.Make("PICTURE", self.bl_idname, {"quality": self.quality})):
+            return {"CANCELLED"}
+        return self.execute(context)
 
     @classmethod
     def register(cls):

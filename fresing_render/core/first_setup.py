@@ -40,7 +40,8 @@ WORK_KEYS = tuple(w[0] for w in WORK)
 BY_WORK = {w[0]: w for w in WORK}
 
 RULE = ("No tick: Essentials (the start – a first picture and a simple motion). One tick: its own workspace. Two or "
-        "more: All functions. Change it any time at the top of the Fresing tab or in Fresing Settings > General.")
+        "more: one workspace with just those kinds joined, saved as your own (\"Sales + Animator\"). Change it any "
+        "time at the top of the Fresing tab or in Fresing Settings > General.")
 
 # the PC check's Quick lines the set-up runs (task 0276: the PC part of Quick – no video, a few seconds' work)
 PROBE_LINES = ("app.start", "gpu.device", "pc.gpu", "import.crane", "render.gpu")
@@ -61,12 +62,23 @@ def workspace_for(ticks) -> tuple[str, str]:
     if len(ticks) == 1:
         name = W.NAMES[BY_WORK[ticks[0]][2]]
         return name, f"One tick: new projects start in {name}"
-    return W.DEFAULT, f"{len(ticks)} ticks: new projects start in {W.DEFAULT}"
+    name = W.joined_name(joined_keys(ticks))            # task 0519 (P1): the ticked kinds joined
+    return name, f"{len(ticks)} ticks: new projects start in {name}, a workspace of your own"
+
+
+def joined_keys(ticks) -> list:
+    """The built-in workspace keys of the ticks, in the order of the list of work (task 0519)."""
+    t = set(ticks)
+    return [w[2] for w in WORK if w[0] in t]
 
 
 def ticks_for(workspace: str) -> list:
-    """The ticks that give ``workspace`` (a set-up file that names a workspace pre-fills step 2)."""
+    """The ticks that give ``workspace`` (a set-up file that names a workspace pre-fills step 2; a joined workspace
+    gives its ticks back, task 0519)."""
     from . import workspaces as W
+    keys = W.joined_keys(workspace) if workspace else []
+    if keys:
+        return [w[0] for w in WORK if w[2] in keys]
     key = W.key_of(workspace) if workspace else ""
     return [w[0] for w in WORK if w[2] == key]
 
@@ -76,6 +88,24 @@ def chapter_for(ticks) -> str:
     for t in ticks:
         if t in BY_WORK:
             return BY_WORK[t][3]
+    return ""
+
+
+# Task 0496 (0483 B7 row 19): what each family's chapter is called in words. The hub has four chapters (tour.GROUPS);
+# a family whose stops sit inside one of them says so: Lifting plans -> "Motion, the Lifting stops".
+CHAPTER_NOTE = {"lifting": "the Lifting stops", "offshore": "the cable, sea and vessel stops",
+                "welding": "the Welding stops", "houses": "the House stops", "video": "the Video stops",
+                "builder": "the Mechanism and cylinder stops", "cnc": "the Milling stops"}
+
+
+def chapter_words(ticks, titles: dict | None = None) -> str:
+    """The first ticked family's chapter in words, e.g. "Motion (the Lifting stops)"; '' when nothing was ticked."""
+    for t in ticks:
+        if t in BY_WORK:
+            ch = BY_WORK[t][3]
+            title = (titles or {}).get(ch, ch)
+            note = CHAPTER_NOTE.get(t, "")
+            return f"{title} ({note})" if note else title
     return ""
 
 

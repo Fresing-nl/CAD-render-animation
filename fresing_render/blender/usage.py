@@ -441,6 +441,30 @@ def answer(scene, choice: str) -> None:
         apply_personal(scene)
 
 
+def tidy_list(scene) -> list:
+    """Task 0519 (P3): the panels "Hide what I don't use…" offers in this project, in the side panel's order."""
+    from . import workspaces
+    if scene is None or getattr(scene, "fresing", None) is None:
+        return []
+    hidden, shown = workspaces._state(scene)[0], workspaces._state(scene)[1]
+    if shown is None:
+        return []
+    return core.tidy_candidates(state(), set(shown), set(workspaces.used_functions(scene)), set(hidden),
+                                children=_children(), titles=list(places.PLACES))
+
+
+def hide_panels(scene, panels) -> int:
+    """Task 0519: hide these panels for this user, as the question's Hide does. Returns the number of panels."""
+    panels = [p for p in panels if p]
+    if not panels:
+        return 0
+    core.hide_panels(state(), panels)
+    changed()
+    save()
+    apply_personal(scene)
+    return len(panels)
+
+
 def reset(scene) -> None:
     """Back to the workspace as it came: no personal hides, no pins."""
     core.reset(state())

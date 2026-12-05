@@ -184,14 +184,94 @@ class FRESING_OT_show_panel(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# task 0519 (user tests P11): "Show the whole model" beside the view's zoom buttons. It frames the model's parts – a
+# house too –, not the surroundings (hall, sea, seabed, quay, props), whose box would make the model a dot.
+
+def whole_model_objects(scene) -> list:
+    """The shown meshes of the project's models (parts, a house), never the surroundings."""
+    from . import build
+    kinds = build.MODEL_KINDS
+    out = []
+    for ob in scene.objects:
+        if ob.type == "MESH" and ob.get(build.PROP_KIND) in kinds:
+            try:
+                if ob.visible_get():
+                    out.append(ob)
+            except (RuntimeError, ReferenceError):
+                continue
+    return out
+
+
+def frame_box(objs):
+    """(low, high) corners of these objects' world boxes, or None."""
+    import numpy as np
+    if not objs:
+        return None
+    lo = np.full(3, np.inf)
+    hi = np.full(3, -np.inf)
+    for ob in objs:
+        m = np.array(ob.matrix_world, dtype=float)
+        c = np.array(ob.bound_box, dtype=float)
+        w = c @ m[:3, :3].T + m[:3, 3]
+        lo = np.minimum(lo, w.min(axis=0))
+        hi = np.maximum(hi, w.max(axis=0))
+    return lo, hi
+
+
+class FRESING_OT_view_whole(bpy.types.Operator):
+    """Shows the whole model in the 3D view: the view turns to look at all its shown parts, from where it looks now.
+    Only the model – the hall, sea, seabed, quay and props for scale are left out, so the model fills the view
+    (Blender's View > Frame All takes them too)"""
+
+    bl_idname = "fresing.view_whole"
+    bl_label = "Show the whole model"
+    bl_options = set()
+
+    def execute(self, context):
+        import math
+        from mathutils import Vector
+        area = context.area if context.area is not None and context.area.type == "VIEW_3D" else None
+        if area is None:
+            area = next((a for _w, a in _view_areas()), None)
+        region = next((r for r in area.regions if r.type == "WINDOW"), None) if area is not None else None
+        rv3d = region.data if region is not None else None
+        if rv3d is None:
+            self.report({"WARNING"}, "There is no 3D view in this window")
+            return {"CANCELLED"}
+        box = frame_box(whole_model_objects(context.scene))
+        if box is None:
+            if context.scene.objects:            # no model: what there is (the surroundings)
+                with context.temp_override(area=area, region=region):
+                    bpy.ops.view3d.view_all(center=False)
+                return {"FINISHED"}
+            self.report({"INFO"}, "There is no model to show yet: 1 Import > Import STEP… brings one in")
+            return {"CANCELLED"}
+        lo, hi = Vector(box[0]), Vector(box[1])
+        radius = max((hi - lo).length / 2, 0.005)
+        if rv3d.view_perspective == "CAMERA":
+            rv3d.view_perspective = "PERSP"
+        lens = getattr(area.spaces.active, "lens", 50.0) or 50.0
+        half = math.atan(36.0 / (2 * lens))
+        rv3d.view_location = (lo + hi) / 2
+        rv3d.view_distance = radius / math.sin(half) * 1.05
+        space = area.spaces.active
+        if rv3d.view_distance > space.clip_end * 0.5:     # a big model: the far clip must reach past it
+            space.clip_end = rv3d.view_distance * 4
+        area.tag_redraw()
+        return {"FINISHED"}
+
+
 def _draw_header(self, context):
     area = context.area
-    if area is None or area.type != "VIEW_3D" or (panel_visible(area) and area.spaces.active.show_region_toolbar):
+    if area is None or area.type != "VIEW_3D":
+        return
+    self.layout.operator("fresing.view_whole", text="", icon="ZOOM_ALL")      # task 0519 (P11)
+    if panel_visible(area) and area.spaces.active.show_region_toolbar:
         return
     self.layout.operator("fresing.show_panel", text="Fresing", icon="PREFERENCES")
 
 
-CLASSES = (FRESING_OT_show_panel,)
+CLASSES = (FRESING_OT_show_panel, FRESING_OT_view_whole)
 
 
 def register_handlers():

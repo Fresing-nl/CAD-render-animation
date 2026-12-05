@@ -156,7 +156,7 @@ The owner's AI usage is limited; every chat works economically:
 ### Working efficiently with the automatic tests (owner's request, 6 Nov 2026)
 
 GitHub's minutes are free (public repository); the owner's *waiting time* and AI usage are not. Since task 0108
-a full run takes about 12 minutes alone (parallel jobs, task 0108; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
+a full run takes 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
 and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (since 1 Dec 2026 the organization `Fresing-nl` is on GitHub Team: 60, task 0470). With ≤ 6 tasks a full run took 30–35 min; with more,
 55–75 min, and its jobs waited ~10 min on average (up to 24) for a runner. That day: 31 green, 9 red, **14
 cancelled** runs. Every wasted full run costs every other task's waiting time. So:
@@ -301,6 +301,14 @@ fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
                            surroundings.py (layouts of the sea, deck, quay, halls; props for scale),
                            studio.py (light looks, light in words, blur and turntable numbers),
+                           sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
+                           = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
+                           current, swells), the crest push (``chop_limit``), ``Drawn`` = height / slope / water speed
+                           at a world point as drawn, Beaufort ↔ WMO sea state ↔ Hs + Tp, ``measure``; Calm / Rough /
+                           From the wind stay the 28 rows of ``components``; the drawn sea: ``surroundings.spec_sea``),
+                           sea_types.py (task 0402: the 11 ocean types – North Sea … Severe North Sea storm – as
+                           values of the sea's controls, Simple 7 / More 18 (``CONTROLS``), ``spec_of`` = the Spec drawn,
+                           "(changed)", white caps calibrated on the Spec's own foam field, Sea presets ``.frsea``),
                            machining.py (milling: bit shapes, straight segments, Manifold booleans, tiles),
                            decal_geometry.py (where a decal lies: flat or wrapped round a cylinder),
                            decal_art.py (text, CE mark, warning signs, arrows, type plate drawn as masks),
@@ -318,7 +326,13 @@ fresing_render/            the Blender extension (Python package)
                            G93 and LinuxCNC's mixed feed rule, task 0066; Schedule = program time -> video),
                            clash.py (clash check, task 0065: rigid bodies from the motion, boxes, screw motion between
                            frames, tool zones, rows and texts; task 0110: a turning part's surface where another part
-                           can come – `footprint`, `local_points` –, `repeats` turned, `symmetry_order`),
+                           can come – `footprint`, `local_points` –, `repeats` turned, `symmetry_order`; task 0474:
+                           `Motion` = every part's place at every moment, a part that never moves kept once),
+                           clash_pairs.py (task 0474: the pair tests – `Mesh`, `narrow`, `separation` on Blender's BVH
+                           trees – and the loop over the moments, `Pairs`; `blender/clash.Check` is one, a helper builds
+                           one from plain arrays: `from_plan`, `run_job`), clash_pool.py (its helper programs: Blender
+                           started empty in the background – `--factory-startup`, no project –, or this Python with
+                           `bpy`; FRESING_CLASH_HELPERS=<n>; jobs one at a time, ticks, Stop kills),
                            vessel_motion.py (task 0085: heave / pitch / roll from the sea's own waves + a long swell;
                            hull averaging, a damped roll at its natural period, scaled so each sea state has its table),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures
@@ -439,6 +453,10 @@ fresing_render/            the Blender extension (Python package)
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
+    sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
+                           Custom = the older ``sea_state``, drawn as before), a type switch rebuilds only the sea's own
+                           objects (``surroundings._sea_only`` / ``_rebuild_sea``); the rows in Background & surroundings,
+                           the fold More, Sea presets (Locations kind ``sea_presets``)
     queue.py               render queue: background Blender runs queue_runner.py; a job's paint scheme is set only in
                            the background copy (task 0074, ops_queue_schemes.py: 7 Render queue > Every paint scheme)
     project_lock.py        "in use by" lock for shared projects
@@ -457,6 +475,14 @@ fresing_render/            the Blender extension (Python package)
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
     idprops.py             store_array: arrays into ID properties safely (task 0038)
+    panel_cache.py         task 0482: what the side panel asks at every redraw, kept per file state (object count + `logic`'s tree
+                           generation; `drop()` on house changes): `model_roots`, `part_count` (2 Structure header), the house
+                           walk, `explodes_target` (the "Explodes:" line on `logic.cached_tree`); never a pass over the scene
+                           per redraw (`tests/test_panel_cache.py`, Stress line `stress.panel`)
+    own_chain.py           task 0488a: `cad_pose(scene, objs)` = 0488's `joints.cad_pose(objs=)` for the callers outside joints.py
+                           (cylinders, mechanisms, Place, copy, the crane set-up) – `objs` names every object read (parts, not
+                           only the sub-assembly above them: `parts_below`); hidden parts on the chains are woken; `ensure_bases`
+                           once per project
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -614,8 +640,9 @@ fresing_render/            the Blender extension (Python package)
                            meshes as bodies for core/flex_avoid.py (BVH + clash.Mesh's inside test); flex_route.py = via
                            points (clips with ``via`` on, carried between the two end parts by a share of the screw);
                            ops_route.py = Shape the route (modal: drag dots, click the line, X); flex.clash_rows =
-                           clash.ROW_HOOKS ("Check hoses that avoid parts"); core/flex_avoid.py = the field (boxes,
-                           balls, any body), core/flex.py ``avoid=`` = a contact penalty on the fine level
+                           clash.ROW_HOOKS ("Check hoses": every hose since task 0529 – the check's own motion picks
+                           the parts near it, its end parts left out, `flex.clash_skip`); core/flex_avoid.py = the field
+                           (boxes, balls, any body), core/flex.py ``avoid=`` = a contact penalty on the fine level
     tracks.py              tracks and belts (task 0079): wheels clicked, one link (its copies by name), pads/plates
                            riding on the nearest link; per track a hidden table "FR track loop <name>" (the loop every
                            2 mm, carrier coordinates = the first wheel's joint arrow) and a run object "FR track run
@@ -920,8 +947,11 @@ cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --
 `.github/workflows/tests.yml` runs at every push (any branch) and pull request – except a push that
 changes only the task list (`TASKS.md`, `tasks/`): that starts no run, and `ci_status.py` says so –, on GitHub's
 free runners (4 cores, no graphics card). A newer push to the same branch cancels the older
-run; runs on `main` always finish. Since task 0036 the tests run as parallel jobs: a full run takes about
-12 minutes when it runs alone (task 0108, 13 Nov 2026: 12.4 min, run 43476950544; before it 15–20 min, the demo project's clash check alone 13 min; task 0063: 8.8–11.9;
+run; runs on `main` always finish. Since task 0036 the tests run as parallel jobs: a full run takes 25–34
+minutes when it runs alone (task 0487, 4 Dec 2026, runs 47334448838 / 47338739326 / 47349269623 / 47361630445: 25.3 / 34.4 / 37.8 / 33.6 – each
+run is as long as its slowest job, and the same job takes ~1.4 x longer on an AMD EPYC 7763 runner than on an Intel Xeon
+6975P (PC check 33 vs 23.5 min, ±0.5 min per kind of machine; every test file of a slow job ~1.8 x slower at once): the
+swings are the runner, not a test. The PC check names its processor in its log. Task 0108, 13 Nov 2026: 12.4 min, run 43476950544; before it 15–20 min, the demo project's clash check alone 13 min; task 0063: 8.8–11.9;
 task 0036: median 12.8; before that 24–50; 28 Nov 2026 with ~5 tasks at once: 30–75 min). Task 0383: a full run starts
 at most 20 test jobs at once (task 0386: 10 pytest + 1 demo + 8 real-app + the build; then 2 Windows), so two full runs fit the
 organization's GitHub Team limit of 60 jobs at a time (Pro 40, Free 20); every matrix starts with its slowest group
@@ -1004,7 +1034,7 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 | Job | What it does | Time (run 42261621440) |
 | --- | --- | --- |
 | Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); `MIN_CHECKS` names every real-app test, `MIN_LINES_FULL` ≥ the PC check's Full lines; every test in exactly one group; `TASKS.md` tables parse; picks the mode and the groups | 0.1 min |
-| Linux - test suite 1 … 10 | pytest, the `tests/test_*.py` files split in 10 groups (`PYTEST_GROUPS`, task 0108; 8 since task 0383, 10 since 0386 – with 8 group 3 hit the 40-min job limit twice) balanced by `tools/ci_times.json` – the slowest of each file's last 3 recorded runs (`tools/ci_groups.py`, a new file joins by itself); one group also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | 16–30 min with 9 groups (28 Nov, run 46173220142), 18–38 with 8, ~23 planned with 10; `test_air.py`'s queued render varies most |
+| Linux - test suite 1 … 10 | pytest, the `tests/test_*.py` files split in 10 groups (`PYTEST_GROUPS`, task 0108; 8 since task 0383, 10 since 0386 – with 8 group 3 hit the 40-min job limit twice) balanced by `tools/ci_times.json` – the slowest of each file's last 3 recorded runs (`tools/ci_groups.py`, a new file joins by itself); one group also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | 16–30 min with 9 groups (28 Nov, run 46173220142), 18–38 with 8, ~23 planned with 10; 4 Dec (task 0487): 16–33 with 10 (median 21, run 47361630445), 16–28 with 12 (run 47368326927) – 12 kept out: the run's slowest job stayed the PC check (33 min on an EPYC 7763), +34 job-minutes per run, and a work-in-progress run of 22 jobs queued up to 38 min; times recorded 4 Dec from 3 green full runs; `test_air.py`'s queued render varies most |
 | Linux - test suite demo 1 | task 0145: the files that open the made demo project (they import `tests/demo_made.py`: `test_demo_project*.py`; task 0247: one group) run in `DEMO_GROUPS` groups of their own (`tools/ci_groups.py`). Each demo job first makes the demo (`python tests/demo_made.py <dir>`, ~1.5 min) and sets `FRESING_DEMO_MADE` (task 0383: the separate make job and its artifact were one more job for one group). On a chat machine the first demo file of a pytest session makes it, the others reuse it. A new demo check: a `test_demo_project_<topic>.py` with `from demo_made import made`, not a longer file | ~4 min (make ~1.5 + checks; the cable-lay demo took 3.7 + 4 x 6–10) |
 | Linux - real app pccheck / pccheck-b / tour / tour-b / ui / scenes / motion / machines (task 0386: 8 groups; paths-heavy's PC check Heavy is in pccheck, its other tests in ui, callouts in machines) | `tools/ci_real_app.py --group <name>`, groups in `GROUPS` next to `MIN_CHECKS`: pccheck + pccheck-b = the PC check (Full, from the installed launcher, judged by `tools/ci_check_pccheck.py`) in two halves – `pccheck2` runs `video.labels`, `queue.time_test`, `render.eevee` and `queue.eevee` (+ `import.crane` they need; task 0108), `pccheck` all other Full lines (`tools/ci_pccheck_lines.py`; the precheck fails when they stop adding up to every Full line); machines = milling, cylinder, linkage, waycover, gcode, tourui, doublearm (`ui_test_doublearm.py`, task 0064) … and `paths_test_blender.py` (task 0108); callouts = `ui_test_callouts.py` (its queued video takes 5–10 min, so alone); paths-heavy = the PC check Heavy (scaled down, task 0033); tour + tour-b = the automatic test tour in two halves, every other stop each, both make the tour projects first (`tools/ci_pccheck_lines.py tour1` / `tour2`, task 0108; mode Tour,
 task 0059; its own group since task 0060); the other groups' tests: `GROUPS` in `tools/ci_real_app.py` (`python tools/ci_groups.py` prints every group; task 0108 moved ui2 + faces to motion, rulesets + decals to scenes, paths to machines); Blender 5.2.3 under xvfb, each group installs the extension itself; each test must report at least its number of checks (`MIN_CHECKS`) | pccheck 11–12.4, callouts 5.7–13.8 (with paths), ui 6.5–9.7, scenes 8.2, motion 7.5–9.6 min |
@@ -1870,8 +1900,43 @@ the release → Delete); the next run on `main` publishes it again.
   stood in columns of 3–4 cm. The cap now takes the sliding gravity where that is larger, and the bar's charts drip
   off when steeper than 60° (`Chart.drip_below`). Cells whose middle lies on a part's end face read that face seen
   edge on (a 13 mm step): a chart over a part's length keeps only whole cells. Drops are 64 % of a bake on disk.
+- A sum of sines is a spectrum of lines (task 0401): its Tp read from a periodogram's highest peak wanders ±10 % round
+  a broad peak (gamma ~1), and a current's Doppler shifts each row by its own random direction (±8 % at 0.6 m/s). Read Tp
+  from the periodogram smoothed over 6 % of the frequency, by buoys drifting with the current, against the typed
+  spectrum read the same way (`core/sea.measure`, `expected_tp`); give each row its band's whole energy and put it in
+  the band's middle – then 64 rows measure back within 3 %. Swells need their own narrow bands (0.7–2.5 x their peak).
+- A crest push limit from samples is not a bound: 300,000 other points went 33 % past the largest of 20,000 (Lake),
+  and the surface came within 0.04 of folding. `core/sea.chop_limit` takes the larger of the sample's largest and its
+  mean + 6.5 standard deviations.
+- Blender's `nodes.new` slows as a tree grows (6 ms a node at ~2,000 nodes): the hull foam's three steps to its rest
+  point written out took 36–43 s to build. One node group called four times (`surroundings._surface_group`) took 10.
+- A `depsgraph_update_post` handler that reads `u.id` of `depsgraph.updates` can segfault: after
+  `bpy.data.objects.remove` / `meshes.remove` and a `view_layer.update()` (a model update's weld carry-over) the list
+  still names the freed meshes (task 0475's first run: two crashes on GitHub, none on the web machine). A handler that
+  only needs "something changed" asks `depsgraph.id_type_updated("MESH")` etc., never the single IDs.
+- A joint edit needs only the CAD pose of the chains it touches (task 0488): `joints.cad_pose(scene, objs=…)` checks
+  their parents and CAD parents (`chain_reason`: a joint not at 0 or following, a free move, a mechanism link, a
+  cylinder, a constraint below a model's top, keys or a built animation send it the old whole-model way) and then
+  changes and updates nothing – read places with `joints._place` (Blender's own evaluated place, `logic.world`) there,
+  never `matrix_world` after a re-parent. Places multiplied up the chain by hand (`chain_world`) differ from Blender's by
+  float32 noise (~1 µm at 75 mm: two tool-change tests failed); they only guard that the chain was evaluated
+  (`_evaluated`, else the old way). A new empty answers `matrix_world` before any update when you set `ob.matrix_world = W` and then
+  `ob.matrix_basis = B` again (`joints._settle`; the setter alone works the numbers out from a parent's stale place).
+  The part tree needs nothing from a joint (it follows CAD parents), but `handlers.py` drops it at every transform
+  update anyway (0.08 / 0.3 s at 25k / 100k for the next click).
+- What a depsgraph update says (Blender 5.2.3, measured in task 0488a): a re-parent, a new / removed / linked object and
+  a hide update the SCENE and its COLLECTIONs (`depsgraph.id_type_updated`) – Blender rebuilds its relations and lists
+  every object, without flags; a move lists only objects, each with `is_updated_transform` (a dragged joint: all its
+  parts, ~3 ms a pass over 10,000); a rename lists its object with no flag; a custom property set lists nothing. The kept
+  part tree goes by these (`handlers._keep_or_drop`) and never reads `u.id`.
 - `ob.children`, `ob.children_recursive`, `ob.users_collection` and `scene.objects.get(name)` each search the whole file
   (or scene) at every call: 2.5 / 2.5 / 0.7 / 0.6 ms on the 11,228-part stress model. Asked per part, a cut on the
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
   0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
   walks `scene.objects`).
+- Blender 5.2.3 floors on a big model (task 0498, ship test models, bpy module, 4 cores): a Scene / property-group
+  property with `update=` makes Blender re-evaluate the whole scene at every set (~150 ms at 25k objects, ~0.7 s at
+  100k), even with an empty callback; the same property with `get=` / `set=` costs nothing (the lead slider and the
+  Structure row index use get / set). Any change of the depsgraph's relations – a new object, an action assigned or
+  removed, `hide_viewport` toggled – costs ~1.7 s at 25k and ~7–8 s at 100k, and any selection change 0.17 / ~0.85 s.
+  Build keeps a record of the objects it tagged (`animation.BUILT`) so Stop and Build again touch only those.

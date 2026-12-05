@@ -485,7 +485,9 @@ def test_avoid_is_kept_over_save_and_reopen(model, tmp_path):
     assert block_gap(sc, it) > -TOL
 
 
-def test_the_clash_option_lists_only_hoses_with_avoid_on(model):
+def test_every_hose_is_checked_avoid_on_or_off(model):
+    """Task 0529 (M5; was 0298's "only hoses with Avoid on"): a hose without Avoid that sags through the block is
+    listed, with the frames; switched off, nothing is listed."""
     from fresing_render.blender import animation, clash
     sc, it = model
     a = sc.fresing.animations.add()
@@ -496,6 +498,11 @@ def test_the_clash_option_lists_only_hoses_with_avoid_on(model):
     assert not animation.bake(sc, a)["warnings"]
     sc.frame_set(sc.frame_end)
     assert block_gap(sc, it) < -0.05                                     # Avoid off: through the block
-    sc.fresing.clash.hoses = True
+    sc.fresing.clash.check_hoses = True
     rows = [r for r in clash.check(sc, store=False).rows if it.part.name in r.names]
-    assert not rows                                                      # it bends through on purpose: not listed
+    assert rows and rows[0].kind == "CLASH" and rows[0].depth > 0.05        # through the block: found
+    assert sc.objects[rows[0].names[1]].get("fr_name") == "BLOCK"
+    assert rows[0].frame_to >= rows[0].frame_from > sc.frame_start         # (it starts above the block)
+    sc.fresing.clash.check_hoses = False
+    assert not [r for r in clash.check(sc, store=False).rows if it.part.name in r.names]
+    sc.fresing.clash.check_hoses = True

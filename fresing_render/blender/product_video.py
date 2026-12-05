@@ -25,7 +25,7 @@ NAME = "Product video"
 CAM_TAG = "fr_product_video_cam"
 SIG = "fr_pv_sig"
 
-LENGTHS = (30, 60, 90)
+LENGTHS = (20, 30, 60, 90)    # pv_seconds: 30, 60, 90 keep their stored numbers 0, 1, 2; 20 is 3 (task 0480a)
 MIN_PARTS = 5                 # a subassembly worth taking apart
 CARD_S = 3.0
 HOLD_S = 1.5                  # the sequence stands apart this long
@@ -422,6 +422,33 @@ def _bounds_points(objs):
     return np.array([mn, mx], dtype=float)
 
 
+# the finishing choices a new product video takes from the animation the user was working on (task 0451). Title card,
+# end card and captions come from the product video's own options; the cards' seconds are CARD_S.
+FINISHING = ("fin_logo", "fin_logo_size", "fin_subtitle", "shape_fit", "music_on", "music_file", "music_start",
+             "music_volume", "music_fade_in", "music_fade_out")
+
+
+def copy_finishing(src, dst) -> list:
+    """Copies the music, logo and framing choices of ``src`` into ``dst``. Returns the names copied."""
+    if src is None or src == dst:
+        return []
+    for k in FINISHING:
+        setattr(dst, k, getattr(src, k))
+    return list(FINISHING)
+
+
+def length_text(a) -> str:
+    """'31 s with title and end card' - the length of the whole video, cards included (task 0451)."""
+    body = animation.length_seconds(a)
+    cards = [(n, sec) for n, on, sec in (("title", a.fin_title_on, a.fin_title_seconds),
+                                         ("end", a.fin_end_on, a.fin_end_seconds)) if on]
+    total = body + sum(sec for _, sec in cards)
+    if not cards:
+        return f"{total:.0f} s"
+    names = " and ".join(n for n, _ in cards)
+    return f"{total:.0f} s with {names} card"
+
+
 def make(scene) -> dict:
     """Make or update the animation. Returns {animation, plan, seconds, left_out}."""
     s = scene.fresing
@@ -434,9 +461,11 @@ def make(scene) -> dict:
 
     a = find_animation(scene)
     if a is None:
+        src = animation.active(scene)          # task 0451: the animation the user set music and a logo on
         a = s.animations.add()
         a.name = animation.unique_name(scene, NAME)
         a[TAG] = True
+        copy_finishing(src, a)
     _drop_old_cameras(scene)
 
     # the start: the machine as it is, seen from a camera that frames all of it
@@ -541,7 +570,7 @@ def _project_name(scene) -> str:
 
 
 def status(info: dict) -> str:
-    text = f"About {info['seconds']:.0f} s, {len(info['animation'].blocks)} steps."
+    text = f"{length_text(info['animation'])}, {len(info['animation'].blocks)} steps."
     if info["left_out"]:
         text += " Left out: " + "; ".join(info["left_out"]) + "."
     return text

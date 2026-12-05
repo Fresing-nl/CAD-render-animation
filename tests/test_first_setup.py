@@ -83,9 +83,12 @@ def test_the_ticks_give_the_workspace_by_the_rule():
     for key, _title, ws, _ch in C.WORK:
         assert C.workspace_for([key])[0] == W.NAMES[ws]
         assert C.ticks_for(W.NAMES[ws]) == [key]
-    assert C.workspace_for(["cnc", "sales"])[0] == W.DEFAULT == "All functions"
+    # task 0519 (user tests P1): two or more ticks join just those kinds into one workspace of your own
+    assert C.workspace_for(["sales", "animator"])[0] == "Sales + Animator"
+    assert C.workspace_for(["animator", "cnc"])[0] == "CNC & machining + Animator"      # in the list's order
+    assert C.ticks_for("Sales + Animator") == ["sales", "animator"]
     assert C.workspace_for(["nonsense"])[0] == ""
-    assert "Essentials" in C.RULE and "All functions" in C.RULE
+    assert "Essentials" in C.RULE and "joined" in C.RULE
 
 
 def test_every_tick_names_a_real_workspace_and_hub_chapter():
@@ -206,6 +209,7 @@ def addon(tmp_path_factory):
     d = tmp_path_factory.mktemp("first_setup")
     os.environ["FRESING_LOCATIONS_FILE"] = str(d / "fresing_locations.json")
     os.environ["FRESING_SETTINGS_FILE"] = str(d / "fresing_settings.json")
+    os.environ["FRESING_WORKSPACES_DIR"] = str(d / "Workspaces")          # task 0519: the joined workspace lands here
     fresing_render.register()
     import bpy
     from fresing_render.blender import prefs
@@ -216,6 +220,7 @@ def addon(tmp_path_factory):
     fresing_render.unregister()
     os.environ.pop("FRESING_LOCATIONS_FILE", None)
     os.environ.pop("FRESING_SETTINGS_FILE", None)
+    os.environ.pop("FRESING_WORKSPACES_DIR", None)
 
 
 def test_the_window_draws_every_step_and_the_ticks_set_the_workspace(addon):
@@ -231,10 +236,15 @@ def test_the_window_draws_every_step_and_the_ticks_set_the_workspace(addon):
     try:
         v.work_cnc = True
         assert p.default_workspace == CNC
-        v.work_animator = True
-        assert p.default_workspace == "All functions"
-        v.work_cnc = v.work_animator = False
-        assert p.default_workspace == ""
+        v.work_animator = True                               # task 0519: joined, saved as an own workspace
+        assert p.default_workspace == "CNC & machining + Animator"
+        folder = os.environ["FRESING_WORKSPACES_DIR"]
+        assert sorted(os.listdir(folder)) == ["CNC & machining + Animator.json"]
+        v.work_sales = True                                  # other ticks: the file made a moment ago goes
+        assert p.default_workspace == "CNC & machining + Sales + Animator"
+        assert sorted(os.listdir(folder)) == ["CNC & machining + Sales + Animator.json"]
+        v.work_cnc = v.work_animator = v.work_sales = False
+        assert p.default_workspace == "" and os.listdir(folder) == []
     finally:
         p.default_workspace = was
 
@@ -314,7 +324,8 @@ def test_the_open_empty_project_follows_the_ticks_a_project_with_a_model_does_no
         assert workspaces.name_of(scene) == CNC
         assert "uses it already" in first_setup.open_project_text(scene)
         v.work_animator = True
-        assert workspaces.name_of(scene) == "All functions"
+        assert workspaces.name_of(scene) == "CNC & machining + Animator"
+        assert workspaces.shows(scene, "cnc.air") and workspaces.shows(scene, "poses.explode")
         v.work_cnc = v.work_animator = False
         assert workspaces.name_of(scene) == workspaces.default_name()       # no tick: Essentials again
         root = bpy.data.objects.new("MODEL", None)                          # a model in the project

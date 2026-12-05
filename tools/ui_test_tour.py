@@ -267,6 +267,54 @@ def s_next_done():
     return 0.5
 
 
+@step
+def s_find():
+    """Task 0521 (T4): Find stop no. picks the stop with that number; the tester's Help entry is there."""
+    wm = bpy.context.window_manager
+    ops_tour = mod("blender.ops_tour")
+    st = tour().find("joint")
+    check("Find stop no. is on the panel", hasattr(wm, ops_tour.FIND))
+    setattr(wm, ops_tour.FIND, st.number)
+    data = tour().load_results(STATE["folder"], STATE["version"])
+    check("Find stop no.: typing a number picks that stop", data["current"] == "joint", data.get("current"))
+    check("Help has Test the app – OK / Problem…", hasattr(bpy.ops.fresing, "tour_test")
+          and bpy.types.FRESING_OT_tour_test.bl_label == "Test the app – OK / Problem…")
+    STATE["live_was"] = _shading()
+    with override():
+        if bpy.context.screen.is_animation_playing:
+            bpy.ops.screen.animation_cancel(restore_frame=False)
+    op("fresing.tour_go", stop="materials")
+    return 3.0
+
+
+def _shading():
+    win, area, region, sb = ui()
+    return area.spaces.active.shading.type
+
+
+@step
+def s_live_on():
+    """Task 0521 (T1): Go on a look stop turns Live preview on."""
+    sc = bpy.context.scene
+    if sc.get(tour().TAG) != "looks":
+        return "wait"
+    STATE["live_waits"] = STATE.get("live_waits", 0) + 1
+    if _shading() != "RENDERED" and STATE["live_waits"] < 20:     # Go's set-up runs from a timer after the open
+        return "wait"
+    check("Go on a look stop turns Live preview on", _shading() == "RENDERED", f"{STATE['live_was']} -> {_shading()}")
+    op("fresing.tour_go", stop="material_picker")
+    return 1.0
+
+
+@step
+def s_live_off():
+    check("the next stop that does not need it goes back to solid", _shading() == "SOLID", _shading())
+    if _shading() != "SOLID":                                      # no rendering view for the card steps below
+        win, area, region, sb = ui()
+        area.spaces.active.shading.type = "SOLID"
+    return 0.5
+
+
 def hp():
     return mod("blender.hub_progress")
 

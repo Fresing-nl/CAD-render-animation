@@ -7,7 +7,7 @@ import bpy
 from bpy.props import EnumProperty
 
 from ..core.words import plural
-from . import build, joints, linkages
+from . import build, joints, linkages, own_chain
 from .ops_motion import selected_movers
 
 
@@ -136,7 +136,7 @@ class FRESING_OT_mechanism_remove(bpy.types.Operator):
             msg = linkages.remove(context.scene, m)
         else:
             name = m.name
-            with joints.cad_pose(context.scene):
+            with own_chain.cad_pose(context.scene, linkages.pose_objs(m)):        # task 0488a
                 m = linkages.find(context.scene, name)
                 for o in linkages.members(m):
                     joints._detach(o)

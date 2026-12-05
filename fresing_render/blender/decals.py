@@ -367,17 +367,26 @@ ARRAYS_SECONDS = 5.0           # moving a decal with the mouse reads the same bi
 
 def _mesh_arrays(me) -> tuple[np.ndarray, np.ndarray]:
     """Corner positions (P,3,3) and corner normals (P,3,3) of every triangle of a part mesh (kept
-    a few seconds: a part of 600,000 triangles takes a noticeable moment to read)."""
+    a few seconds: a part of 600,000 triangles takes a noticeable moment to read).
+
+    Kept by the mesh's ``session_uid`` (never reused in a session) AND its points and corners as they are now: a
+    memory address is reused for the next mesh of the same size – after a model update the changed box got the old
+    box's address and its decal was cut to the old shape (task 0487: test_update_reuse's "4 vs 2" on GitHub)."""
     import time
-    key = me.as_pointer()
+    key = me.session_uid
     sig = (len(me.vertices), len(me.loops), len(me.polygons))
+    co = np.empty(sig[0] * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    vi = np.empty(sig[1], dtype=np.int32)
+    me.loops.foreach_get("vertex_index", vi)
     hit = _ARRAYS.get(key)
     now = time.monotonic()
-    if hit is not None and hit[0] == sig and now - hit[1] < ARRAYS_SECONDS:
+    if (hit is not None and hit[0] == sig and now - hit[1] < ARRAYS_SECONDS and np.array_equal(hit[4], co)
+            and np.array_equal(hit[5], vi)):
         return hit[2], hit[3]
     pos, nrm = _read_arrays(me)
     _ARRAYS.clear()
-    _ARRAYS[key] = (sig, now, pos, nrm)
+    _ARRAYS[key] = (sig, now, pos, nrm, co, vi)
     return pos, nrm
 
 
@@ -411,9 +420,10 @@ _WRAPS: dict = {}
 
 
 def wraps_round(part, face: int) -> bool:
-    """True when a decal on this CAD face wraps round it (the face is a cylinder); cached per mesh face."""
+    """True when a decal on this CAD face wraps round it (the face is a cylinder); cached per mesh face (by its
+    ``session_uid``: a name comes back in the next project or model revision)."""
     me = cad_mesh(part)
-    key = (me.name, len(me.polygons), face)
+    key = (me.session_uid, len(me.vertices), len(me.polygons), face)
     if key not in _WRAPS:
         pos, nrm = face_triangles(me, face)
         if len(_WRAPS) > 2000:
@@ -1104,7 +1114,8 @@ def carry_over(pairs, old_objects) -> list[str]:
                 sources += [(it, None) for it in new.data.fresing_decals]
             else:
                 sources += [(it, new.data.fresing_decals) for it in old.data.fresing_decals]
-        sources += [(it, new.fresing_decals) for it in old.fresing_decals]
+        # task 0345: a part the update kept is both: its own decals stay where they are (looked for again)
+        sources += [(it, None if old == new else new.fresing_decals) for it in old.fresing_decals]
         for it, target in sources:
             if target is None:
                 n = it
@@ -1129,8 +1140,9 @@ def carry_over(pairs, old_objects) -> list[str]:
                          "model: it is gone")
     # every copy of a new part (also copies whose old copy did not match)
     meshes = {p.data.name for p in touched}
+    gone_names = old_names - {o.name for o, n in pairs if o == n}        # task 0345: kept parts get theirs again
     sync([ob for ob in bpy.data.objects if ob.type == "MESH" and ob.data is not None and ob.data.name in meshes
-          and ob.get(build.PROP_KIND) == "part" and ob.name not in old_names])   # (0324: an old part may share it)
+          and ob.get(build.PROP_KIND) == "part" and ob.name not in gone_names])   # (0324: an old part may share it)
     return notes
 
 

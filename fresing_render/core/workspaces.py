@@ -91,6 +91,8 @@ ICONS = {"essentials": "FILE_NEW", "all": "PRESET", "cnc": "MOD_SCREW", "offshor
          "client": "LOCKED", "education": "HELP", "lifting": "EMPTY_SINGLE_ARROW", "sales": "FUND",
          "quick": "RENDER_STILL", "animator": "RENDER_ANIMATION", "reviewer": "HIDE_OFF", "welding": "LIGHT_SUN",
          "builder": "TOOL_SETTINGS", "video": "SEQUENCE", "houses": "HOME", "full": "UNLOCKED"}
+# task 0453 (B3 row 9): the panel a built-in workspace opens when it is switched to – Welds sit deep in 3 Looks
+OPENS_AT = {"welding": "FRESING_PT_welds"}
 OWN_ICON = "USER"
 PROFILE_KEYS = ("favourites", "usage", "hidden")     # task 0181: what a profile adds to an own-workspace file
 
@@ -159,6 +161,56 @@ def builtin(key: str, funcs=None) -> Workspace:
             hide += [fn.id for fn in items if fn.family == f]
     return Workspace(name=name, key=key, note=note, families=fam, hide=tuple(sorted(set(hide))), lock=lock,
                      blender_ui=blender_ui)
+
+
+# task 0519 (user tests P1): two or more ticks at the first start give ONE workspace with just those kinds joined –
+# "Sales + Animator" – saved as the user's own (an own workspace's file, as Save as my own… makes)
+JOIN = " + "
+JOINED_NOTE = "Joined at the first start: "
+
+
+def joined_name(keys) -> str:
+    """The joined workspace's name: the built-ins' names in the order given, "Sales + Animator". When that is longer
+    than MAX_NAME: the first ones and "+ N more" ("CNC & machining + Sales + 4 more")."""
+    names = [NAMES[k] for k in keys if k in BUILTIN]
+    full = JOIN.join(names)
+    if len(full) <= MAX_NAME:
+        return full
+    for n in range(len(names) - 1, 0, -1):
+        text = JOIN.join(names[:n]) + f" + {len(names) - n} more"
+        if len(text) <= MAX_NAME:
+            return text
+    return clean_name(f"{names[0]} + {len(names) - 1} more")
+
+
+def joined(keys, funcs=None) -> Workspace:
+    """An own workspace that shows what any of the built-ins ``keys`` shows (its families and functions joined), not
+    locked, without Blender's own UI; ``based_on`` the first key."""
+    keys = [k for k in keys if k in BUILTIN and k not in RESERVED and k != "client"]
+    if not keys:
+        raise ValueError("no workspace to join")
+    items = _functions(funcs)
+    fam = {f: False for f in F.FAMILIES}
+    shown = {fn.id for fn in items if any(fn.shown_in(k) for k in keys)}
+    for fn in items:
+        if fn.id in shown:
+            fam[fn.family] = True
+    hide = [fn.id for fn in items if fam.get(fn.family) and fn.id not in shown]
+    for f in F.ALWAYS:
+        if not fam.get(f):
+            fam[f] = True
+            hide += [fn.id for fn in items if fn.family == f]
+    return Workspace(name=joined_name(keys), key="", note=JOINED_NOTE + ", ".join(NAMES[k] for k in keys),
+                     families=fam, hide=tuple(sorted(set(hide))), based_on=keys[0])
+
+
+def joined_keys(name: str) -> list:
+    """The built-in keys a joined workspace's name was made of ([] for any other name, or one cut with "more")."""
+    parts = (name or "").split(JOIN)
+    if len(parts) < 2:
+        return []
+    keys = [key_of(p) for p in parts]
+    return keys if all(keys) else []
 
 
 def builtins(funcs=None) -> list:

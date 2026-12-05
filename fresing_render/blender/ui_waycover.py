@@ -69,7 +69,7 @@ class FRESING_PT_waycover(_Panel, bpy.types.Panel):
         steps(layout, context, ["Add a way cover (one for each cover of the machine: a cover on each side of "
                                 "the table is two)",
                                 "Pick the slide joint it follows (the machine axis)",
-                                "Click the parts of one cover section, then 'Add section' – "
+                                "Press 'Add section', click the parts of one cover section in the view and press Enter – "
                                 "from the fixed end to the moving end",
                                 "Check the total length of movement, then 'Make it'"],
               key="fr_how_waycover", used=waycover.state_counts(scene)[0] > 0)

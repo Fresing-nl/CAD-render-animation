@@ -85,6 +85,9 @@ class Step:
     play: bool = False                             # Show me / Do it for me play the animation after it (task 0446)
     view: bool = True                              # False: View's recipe leaves it out (the mill's queued picture:
                                                    # only when the user does the step, task 0446)
+    read: bool = False                             # task 0304: a step to look and read (a panel, what a workspace
+                                                   # shows): Build it yourself offers "Got it" instead of Do it for me;
+                                                   # its do / done are a mark in the project (``read_step``)
 
 
 @dataclass
@@ -93,6 +96,10 @@ class Lesson:
     title: str
     teaches: str                                   # one line: what it teaches (the Learn window)
     steps: list = field(default_factory=list)
+    set: str = ""                                  # task 0304: the learning set it starts on (tour.SETS; '' = its id) –
+                                                   # several lessons can share one sample model
+    chapter: str = ""                              # task 0304: the Learn window's chapter: "" (the sample projects),
+                                                   # BASICS or WORKSPACES
 
     def index_of(self, fid: str) -> int:
         """The first step that teaches the function ``fid`` (0-based), -1 when none does."""
@@ -100,6 +107,20 @@ class Lesson:
 
 
 LESSONS: dict[str, Lesson] = {}
+BASICS = "Basics"             # task 0304: the Learn window's first chapter – how the app works
+WORKSPACES = "Workspaces"     # ... and one short lesson per workspace
+CHAPTERS = (BASICS, "", WORKSPACES)
+
+
+def set_of(lesson_id: str) -> str:
+    """The learning set (tour.SETS) a lesson starts on: its own ``set``, else its id (a set's own lesson)."""
+    les = LESSONS.get(lesson_id)
+    return (les.set or les.id) if les is not None else lesson_id
+
+
+def in_chapter(chapter: str) -> list:
+    """The lessons of one chapter of the Learn window, in the order they were written."""
+    return [les for les in LESSONS.values() if les.chapter == chapter]
 
 
 def lesson(les: Lesson) -> Lesson:
@@ -145,6 +166,163 @@ def place(scene, les: Lesson, k: int) -> int:
     while k < len(les.steps) and is_done(scene, les.steps[k]):
         k += 1
     return k
+
+
+# ---------------------------------------------------------------------------
+# task 0304: marks – steps that are done by looking (a read step, a view moved)
+# ---------------------------------------------------------------------------
+
+MARKS = "fr_lesson_marks"   # scene property: the marks of the steps done by looking ("basics_view.turn;…"); undo takes
+#                            them away with the scene, so Back and a reopened project land right
+
+
+def marks(scene) -> list:
+    return [m for m in str(scene.get(MARKS, "")).split(";") if m]
+
+
+def mark(scene, key: str) -> None:
+    have = marks(scene)
+    if key not in have:
+        scene[MARKS] = ";".join(have + [key])
+
+
+def marked(scene, key: str) -> bool:
+    return key in marks(scene)
+
+
+def read_step(key: str) -> dict:
+    """A step to look and read (task 0304): ``Step(…, **read_step("ws_cnc.look"))``. Show me, Got it and the tour's
+    recipe mark it read; it counts as done once marked."""
+    return {"read": True, "do": lambda scene: mark(scene, key), "done": lambda scene: marked(scene, key)}
+
+
+def seen(key: str, live: Callable) -> Callable:
+    """A ``done`` that holds once ``live(scene)`` was true while the lesson looked (task 0304: the user was in a
+    workspace, a view was turned): the mark keeps it done when ``live`` is false again later (switched back)."""
+    def done(scene) -> bool:
+        if marked(scene, key):
+            return True
+        try:
+            now = bool(live(scene))
+        except Exception:  # noqa: BLE001 - a check that cannot run counts as not yet
+            now = False
+        if now:
+            mark(scene, key)
+        return now
+    return done
+
+
+def main_view():
+    """(area, region, RegionView3D) of the main 3D view (the largest), or None (background, tests)."""
+    wm = getattr(bpy.context, "window_manager", None)
+    best = None
+    for win in (wm.windows if wm is not None else ()):
+        for area in win.screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            region = next((r for r in area.regions if r.type == "WINDOW"), None)
+            if region is None:
+                continue
+            if best is None or area.width * area.height > best[1].width * best[1].height:
+                best = (win, area, region)
+    if best is None:
+        return None
+    win, area, region = best
+    return win, area, region, area.spaces.active.region_3d
+
+
+def view_now():
+    """The main 3D view as plain numbers: (turn quaternion, centre, distance, perspective), or None."""
+    v = main_view()
+    if v is None:
+        return None
+    rv3d = v[3]
+    return (rv3d.view_rotation.copy(), rv3d.view_location.copy(), float(rv3d.view_distance), rv3d.view_perspective)
+
+
+AXIS_VIEWS = ("FRONT", "BACK", "LEFT", "RIGHT", "TOP", "BOTTOM")
+
+
+def view_changed(kind: str, ref, now, centre=None) -> bool:
+    """Has the view moved this way since ``ref`` (task 0304: the move checked by the view's change, not by a key)?
+    turn: turned 20° or more; pan: its centre moved a tenth of its distance (turned less than 20°); zoom: 25 % nearer
+    or farther; axis: now looks straight along an axis (Front, Right, Top …) and did not before; frame: its centre is
+    on ``centre`` (the selection's middle) and was not before."""
+    if ref is None or now is None:
+        return False
+    (q0, c0, d0, _p0), (q1, c1, d1, _p1) = ref, now
+    turned = q0.rotation_difference(q1).angle
+    if kind == "turn":
+        return turned > 0.35
+    if kind == "pan":
+        return turned < 0.35 and (c1 - c0).length > 0.1 * max(d0, 1e-6)
+    if kind == "zoom":
+        return d0 > 1e-6 and abs(d1 / d0 - 1.0) > 0.25
+    if kind == "axis":
+        return _on_axis(q1) and not _on_axis(q0)
+    if kind == "frame":
+        if centre is None:
+            return False
+        near = 0.05 * max(d1, 1e-6)
+        return (c1 - centre).length < near and (c0 - centre).length >= near
+    raise ValueError(kind)
+
+
+def _on_axis(q) -> bool:
+    from mathutils import Vector
+    look = q @ Vector((0.0, 0.0, -1.0))
+    return max(abs(look.x), abs(look.y), abs(look.z)) > 0.9995
+
+
+def selection_centre(scene):
+    """The middle of what is selected (its shown meshes' box), or None."""
+    obs = [o for o in scene.objects if o.select_get()]
+    meshes = []
+    for o in obs:
+        meshes += [o] if o.type == "MESH" else [c for c in o.children_recursive if c.type == "MESH"]
+    b = bounds(meshes) if meshes else None
+    return None if b is None else b[0]
+
+
+_VIEW_REF: dict = {}          # key -> the view when the step was first looked at (not saved: a new look after a reopen)
+
+
+def view_ref(key: str):
+    """``ready``: remember the view as it is when the step is pointed at."""
+    def ready(scene):
+        _VIEW_REF[key] = view_now()
+    return ready
+
+
+def view_moved(key: str, kind: str) -> Callable:
+    """A ``done`` for a view move (task 0304): marked, or the main 3D view moved ``kind`` (``view_changed``) since the
+    step was pointed at. Without a 3D view (background, the tour's recipe) only the mark counts."""
+    def live(scene):
+        now = view_now()
+        if now is None:
+            return False
+        if _VIEW_REF.get(key) is None:
+            _VIEW_REF[key] = now
+            return False
+        centre = selection_centre(scene) if kind == "frame" else None
+        return view_changed(kind, _VIEW_REF[key], now, centre)
+    return seen(key, live)
+
+
+def move_view(key: str, how: Callable | None) -> Callable:
+    """A view step's ``do``: ``how(context-override kwargs)`` moves the main 3D view the way the step teaches (Show me
+    shows it), then the step is marked done."""
+    def do(scene):
+        v = main_view()
+        if v is not None and how is not None:
+            win, area, region, _rv3d = v
+            try:
+                with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+                    how()
+            except Exception as e:  # noqa: BLE001 - the mark below still lets the lesson go on
+                _S["note"] = f"view: {e}"
+        mark(scene, key)
+    return do
 
 
 def import_model(set_id: str):
@@ -655,6 +833,8 @@ def card_lines(st: Step, more: bool, phase: str, mode: str, k: int, n: int, fail
         hint = "Taken back: Next shows it again"
     elif mode == "SHOW":
         hint = "Watch: the app does this step"
+    elif st.read:                                       # task 0304: a step to look at and read
+        hint = "Look where it glows, then Got it (Lesson panel)"
     else:
         hint = "Do it where it glows – or Do it for me"
     lines.append(("More in the Lesson panel  ·  " + hint if st.more and not more else hint, "hint"))
@@ -1044,9 +1224,13 @@ def new_project(lesson_id: str):
     import os
 
     from . import tour
-    ts = tour.SETS[lesson_id]
+    ts = tour.SETS[set_of(lesson_id)]
     stop()
     scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"))
+    les = LESSONS.get(lesson_id)
+    if les is None or les.chapter != WORKSPACES:      # (a workspace lesson starts from All functions on purpose)
+        from . import learning
+        learning.keep_education(scene, lesson=True)     # task 0521 (P5): a teacher's Education stays Education
     return scene
 
 

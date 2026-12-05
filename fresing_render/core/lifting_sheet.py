@@ -7,7 +7,9 @@
 * **One page per step**: the plan view and the side view to scale (1:N under each, with a scale bar), the step's
   numbers and the pads (size, reaction, pressure, use).
 * **On every page** a title block like a drawing's: project, lift, crane, load, rigging, date, sheet k of n,
-  "Prepared with Fresing Render", a free "Checked by" line to sign; a SAMPLE chart prints its mark on every page.
+  "Prepared with Fresing Render", the approver's name (task 0533); a SAMPLE chart prints its mark on every page.
+* **Sign-off** (task 0533, user tests L5): Prepared by / Checked by / Approved by, each with its name, date and room to
+  sign, as three boxes on page 1 (``Info.signoff``; names and dates as typed, empty boxes to fill in by hand).
 
 A4 or A3, landscape (``PAPERS``). Words: the app's plan words (``core/lifting``) – never "safe" or "approved".
 """
@@ -47,6 +49,35 @@ class Info:
     picture: tuple | None = None                   # (rgb bytes, w, h) – the 3D picture
     picture_note: str = ""                         # why there is none
     units: str = "m"
+    signoff: list = field(default_factory=lambda: [(r, "", "") for r in SIGN_ROLES])   # [(role, name, date)]
+
+
+SIGN_ROLES = ("Prepared by", "Checked by", "Approved by")
+
+
+def signoff_boxes(page, x: float, top: float, width: float, signoff: list, size: float = 7.0) -> float:
+    """Three boxes side by side from ``top`` down: each its role, the name and date typed (or empty, to write in), and
+    room to sign. Returns the y under them."""
+    h = 17.0
+    w = width / 3.0
+    for k, (role, name, date) in enumerate(list(signoff)[:3]):
+        bx = x + k * w
+        page.rect(bx, top - h, w - 2.0, h, stroke=(0, 0, 0), width=0.3)
+        page.text(bx + 1.5, top - 3.2, role, size - 1.5, colour=GREY)
+        page.text(bx + 1.5, top - 7.2, pdf.wrap(name or "Name:", w - 5.0, size)[0], size, bold=bool(name),
+                  colour=(0, 0, 0) if name else GREY)
+        page.text(bx + 1.5, top - 11.2, pdf.wrap(("Date: " + date) if date else "Date:", w - 5.0, size)[0], size,
+                  colour=(0, 0, 0) if date else GREY)
+        page.line((bx + 1.5, top - h + 2.5), (bx + w - 3.5, top - h + 2.5), stroke=LINE, width=0.2)
+        page.text(bx + 1.5, top - h + 0.8, "signature", 4.5, colour=GREY)
+    return top - h
+
+
+def _approver(info) -> str:
+    for role, name, date in info.signoff or ():
+        if role == "Approved by" and name:
+            return name + (f", {date}" if date else "")
+    return ""
 
 
 def _status_dot(page, x, y, status, r=1.1):
@@ -101,7 +132,7 @@ def title_block(page, info: Info, sheet: int, sheets: int, scales: str = "") -> 
             (("Lift", info.lift or "–"), ("Date", info.date or "–")),
             (("Crane", info.crane or "–"), ("Load", info.load or "–")),
             (("Rigging", info.rigging or "–"), ("Scale", scales or "see each view")),
-            (("Prepared with", f"Fresing Render {info.version}".strip()), ("Checked by", ""))]
+            (("Prepared with", f"Fresing Render {info.version}".strip()), ("Approved by", _approver(info)))]
     rh = h / len(rows)
     split = w * 0.62
     for i, (left, right) in enumerate(rows):
@@ -115,7 +146,8 @@ def title_block(page, info: Info, sheet: int, sheets: int, scales: str = "") -> 
                 v = v.rstrip() + "…"
             page.text(cx + 1.2, ry + 1.3, v, 7.0, bold=(lab in ("Lift", "Sheet")))
     page.line((x + split, y), (x + split, y + h), stroke=(0, 0, 0), width=0.15)
-    page.text(x + split + 1.2, y + 1.3, "name · date · signature", 4.5, colour=GREY)
+    if not _approver(info):
+        page.text(x + split + 1.2, y + 1.3, "name · date · signature", 4.5, colour=GREY)
     return x, y, w, h
 
 
@@ -143,21 +175,39 @@ def _pct(u) -> str:
     return "–" if u is None else f"{u * 100:.0f} %"
 
 
+def clearance_text(m: dict, units: str, long: bool = False) -> str:
+    """A step's clearance: the measured gap and what it is to; when nothing lies within the search, how far it
+    looked (never a bare dash: 0483 B7 row 6)."""
+    if m.get("clearance") is not None:
+        return LD.length_text(m["clearance"], units) + (f" to {m['nearest']}" if long and m.get("nearest") else
+                                                       f" ({m['nearest']})" if m.get("nearest") else "")
+    if m.get("searched"):
+        return "more than " + LD.length_text(m["searched"], units) + (" (nothing nearer)" if long else "")
+    return "not measured"
+
+
+def boom_text(m: dict, units: str) -> str:
+    """"10.8 m, row 12 m": the boom and the chart row (the next longer radius) the step's crane use was read at."""
+    if not m.get("boom"):
+        return "–"
+    return LD.length_text(m["boom"], units) + (f", row {LD.length_text(m['row'], units)}" if m.get("row") else "")
+
+
 def step_rows(steps_measures: list, units: str) -> list:
     rows = []
     for m in steps_measures:
         pads = [p for p in m["pads"] if p.get("pressure_kPa") is not None]
         worst = max(pads, key=lambda p: p["pressure_kPa"]) if pads else None
-        rows.append([m["title"], "–" if m.get("frame") is None else f"{m['frame']:.0f}",
+        rows.append([m["title"], "–" if m.get("frame") is None else f"{m['frame']:.0f}", boom_text(m, units),
                      LD.length_text(m["radius"], units), LD.length_text(m["hook_height"], units),
                      LD.length_text(m["tip_height"], units), LD.length_text(m["tail_swing"], units), _pct(m["use"]),
-                     LD.length_text(m["clearance"], units) + (f" ({m['nearest']})" if m.get("nearest") else ""),
+                     clearance_text(m, units),
                      (f"{LD.SHORT.get(worst['name'], worst['name'])} {worst['pressure_kPa']:.0f} kPa" if worst else "–")])
     return rows
 
 
-STEP_COLS = [("Step", 44.0), ("Frame", 11.0), ("Radius", 18.0), ("Hook", 18.0), ("Tip", 18.0), ("Tail swing", 18.0),
-             ("Crane use", 15.0), ("Clearance", 44.0), ("Ground (worst pad)", 28.0)]
+STEP_COLS = [("Step", 40.0), ("Frame", 11.0), ("Boom, chart row", 26.0), ("Radius", 18.0), ("Hook", 18.0), ("Tip", 18.0), ("Tail swing", 18.0),
+             ("Crane use", 15.0), ("Clearance", 40.0), ("Ground (worst pad)", 26.0)]
 
 
 def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
@@ -205,6 +255,10 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
             tall = max(tall, len(lines))
         y -= tall * lead + 0.6
     y -= 2.0
+    if info.signoff:          # task 0533: Prepared / Checked / Approved by – page 1's bottom band, left of the title block
+        tb_w = 130.0 if W < 400 else 160.0
+        p.text(10.0, 10.0 + 31.0 - 1.2, "Sign-off", fs, bold=True)
+        signoff_boxes(p, 10.0, 10.0 + 31.0 - 3.0, min(W - 20.0 - tb_w - 6.0, 150.0), info.signoff, fs)
     if info.picture is not None:
         rgb, pw, ph = info.picture
         name = doc.add_image(rgb, pw, ph)
@@ -225,7 +279,7 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
     ccols = [("Check", 30.0), ("Status", 14.0), ("Use", 12.0), ("Worst value", 26.0), ("Limit", 30.0),
              ("Frame", 12.0), ("In words", full - 124.0)]
     rows = [[r.title, P.COLOUR.get(r.status, r.status), "" if (r.use is None or r.id == "CLR") else _pct(r.use),
-             r.value, r.limit, "" if r.t is None else f"{r.t:.1f}", r.words] for r in info.rows]
+             r.value, r.limit, "" if r.t is None else f"{r.t:.0f}", r.words] for r in info.rows]
     dots = [r.status for r in info.rows]
     if not rows:
         p.text(10.0, y - 4.0, "No checks: place a crane and a load.", fs, colour=GREY)
@@ -262,7 +316,8 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
         if y - need < tb_top:
             p, y = new_page(True)
         y = p.lines(10.0, y, lines, fs - 0.5, colour=GREY) - 0.8
-    # the step pages
+    # the step pages: the pick is page 1 of the path and no step; the steps are counted from 1
+    n_steps = sum(1 for v in views if v[0].kind == "step")
     for i, (st, pv, sv) in enumerate(views):
         p = doc.page(size)
         pages.append(p)
@@ -270,7 +325,13 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
             _sample(p)
         m = pv.measures
         sub = "" if st.frame is None else f"frame {st.frame:.0f}"
-        _head(p, f"Step {i + 1} of {len(views)}: {st.title}", sub)
+        if m.get("boom"):
+            sub += (", " if sub else "") + f"boom {boom_text(m, info.units)}"
+        if st.kind == "step":
+            head = f"Step {sum(1 for v in views[:i + 1] if v[0].kind == 'step')} of {n_steps}: {st.title}"
+        else:
+            head = st.title if st.kind == "pose" else f"Pick: {st.title}" if st.title.lower() != "pick" else "Pick"
+        _head(p, head, sub)
         vy = 10.0 + band + 4.0
         for (dr, bx, bw, cap) in ((pv, 10.0, plan_w, "Plan view (north up)"), (sv, 10.0 + plan_w + 4.0, side_w,
                                                                                 "Side view (in the boom's plane)")):
@@ -284,9 +345,9 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
                 ("Tail swing", LD.length_text(m["tail_swing"], info.units)),
                 ("Crane use", _pct(m["use"]) + (f" ({m['gross_t']:.2f} t of {m['capacity_t']:.2f} t)"
                                                 if m.get("capacity_t") and m.get("gross_t") is not None else "")),
-                ("Clearance", LD.length_text(m["clearance"], info.units)
-                 + (f" to {m['nearest']}" if m.get("nearest") else "")
-                 + (f", {LD.length_text(m['required'], info.units)} needed" if m.get("required") else ""))]
+                ("Clearance", clearance_text(m, info.units, long=True)
+                 + (f", {LD.length_text(m['required'], info.units)} needed" if m.get("required") else "")),
+                ("Boom, chart row", boom_text(m, info.units))]
         if m.get("spread_long") is not None:
             nums.append(("Outrigger spread", f"{LD.length_text(m['spread_long'], info.units)} x "
                                              f"{LD.length_text(m['spread_trans'], info.units)}"))

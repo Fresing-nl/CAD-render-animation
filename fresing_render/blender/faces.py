@@ -37,6 +37,7 @@ PROP_SETS = "fr_face_sets"
 PROP_COPY = "fr_face_copy"
 PROP_GROUPS = "fr_face_groups"
 SAME_AS_PART = "=part"
+MERGED_MESH = "fr_merged_mesh"          # task 0341: a merged object's mesh (``merged.py``)
 COLOUR_TOLERANCE = 1.5 / 255
 
 
@@ -221,6 +222,10 @@ def _write(me, sets: list[dict]) -> None:
         starts = face_starts(me)
         for k, st in enumerate(sets, 1):
             idx[polygons_of_faces(starts, st["faces"])] = k
+    if me.get(MERGED_MESH):                  # task 0341: a merged object's mesh keeps the set per polygon; its slots
+        from . import merged                  # are one per group (``merged.assign_all``)
+        merged.write_sets(me, idx)
+        return
     old = np.empty(n_poly, dtype=np.int32)
     me.polygons.foreach_get("material_index", old)
     if not np.array_equal(old, idx):
@@ -270,7 +275,7 @@ def cad_sets(me, starts, tri_colours, palette, names, part_colour) -> int:
 
 
 def plan(parts, rules: list, aliases: dict, part_group=None, rule_counts: list | None = None,
-         by_rules: set | None = None, choose=None) -> tuple[dict[str, list[str]], dict[str, int]]:
+         by_rules: set | None = None, choose=None, members: dict | None = None) -> tuple[dict[str, list[str]], dict[str, int]]:
     """The group of every face set on every copy, without changing anything.
 
     Faces painted in CAD go through the rules like parts (see ``rules.face_facts``); a group
@@ -278,7 +283,9 @@ def plan(parts, rules: list, aliases: dict, part_group=None, rule_counts: list |
     (default: the one it has now). Adds the rule hits to ``rule_counts``, the groups the rules gave
     to ``by_rules``, and returns ({object name: [group per face set]}, {group: number of face
     sets in it}) – sets that look like their part are not counted. ``choose(ob, set)``: a group for a CAD set before the
-    rules (task 0340, ``import_settings.face_chooser``), or None."""
+    rules (task 0340, ``import_settings.face_chooser``), or None. ``members`` (task 0341, a merged object's parts):
+    {(object name, member number): (``merged.Member``, its group)} – a "member" set takes its member's group (not
+    counted as a face set: the sorting counted the member as a part) and a CAD set of a member is judged for it."""
     per_group: dict[str, int] = {}
     per_object: dict[str, list[str]] = {}
     by_look: dict[tuple, tuple] = {}
@@ -291,8 +298,13 @@ def plan(parts, rules: list, aliases: dict, part_group=None, rule_counts: list |
         out = []
         for st in sets:
             g = copy.get(st["key"]) or st.get("group") or ""
+            mem = members.get((ob.name, st.get("member"))) if members and "member" in st else None
+            if st.get("kind") == "member":           # task 0341: a part of a merged object
+                out.append(g or (mem[1] if mem is not None else (part_group(ob) if part_group
+                                                                   else ob.get(build.PROP_GROUP, R.FALLBACK_GROUP))))
+                continue
             if not g and st.get("kind") == "cad" and choose is not None:
-                g = choose(ob, st) or ""             # task 0340: the import settings' row of the face's colour
+                g = choose(mem[0] if mem is not None else ob, st) or ""   # task 0340: the colour's row
             if not g and st.get("kind") == "cad":
                 look = (st.get("color", ""), st.get("look", ""))
                 if look not in by_look:
@@ -306,7 +318,10 @@ def plan(parts, rules: list, aliases: dict, part_group=None, rule_counts: list |
             if not g:
                 g = SAME_AS_PART
             if g == SAME_AS_PART:
-                g = part_group(ob) if part_group else ob.get(build.PROP_GROUP, R.FALLBACK_GROUP)
+                if mem is not None:
+                    g = mem[1]                       # a member's painted face "as its part": its member's group
+                else:
+                    g = part_group(ob) if part_group else ob.get(build.PROP_GROUP, R.FALLBACK_GROUP)
             else:
                 per_group[g] = per_group.get(g, 0) + 1
             out.append(g)
@@ -336,8 +351,9 @@ def sort(parts, rules: list, aliases: dict, rule_counts: list, by_rules: set | N
 
 
 def assign(ob, mats: dict) -> None:
-    """Materials of the face set slots of one copy (slot 0, the part, is done by the caller)."""
-    if not has_sets(ob):
+    """Materials of the face set slots of one copy (slot 0, the part, is done by the caller). A merged object's slots
+    (task 0341) are done by ``merged.assign_all``."""
+    if not has_sets(ob) or ob.data.get(MERGED_MESH):
         return
     groups = groups_on(ob)
     while len(ob.material_slots) < len(groups) + 1:          # mesh changed since the last sort

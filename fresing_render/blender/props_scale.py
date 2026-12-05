@@ -7,7 +7,13 @@ the scene's ``props_detail`` says. Nothing runs in Python while playing or rende
 
 A person's pose, height, clothes, helmet, gloves and look are its object's ``fresing_person`` settings; changing one
 builds its mesh again in place. Props of projects older than task 0155 (no ``fr_prop_ver``) are not rebuilt at load
-any more (task 0350a, before the baseline): add them again.
+any more (task 0350a, before the baseline): add them again. Task 0362: ``fr_prop_ver`` is no longer written (nothing
+reads it); ``VER_KEY`` / ``VERSION`` stay as names for older files.
+
+**The Fresing assets pack (task 0362):** ``make_mesh`` asks the pack for the prop first (``prop:<KIND>``; the mesh of
+the pack's object when it keeps the props' contract, shared by every placed prop of that kind), ``material`` for a
+pack material with the same key (``fr_env``) among the project's pack props and people – ``blender/assets_scene.py``.
+Without the pack, or in a project that does not use it, both are exactly today's.
 """
 
 from __future__ import annotations
@@ -49,9 +55,15 @@ def person_settings(ob) -> dict:
     return out
 
 
-def make_mesh(kind: str, name: str, settings: dict | None = None) -> bpy.types.Mesh:
-    """Both levels of detail of a prop in one mesh (face attribute ``fr_lod``: 1 detailed, 2 light)."""
+def make_mesh(kind: str, name: str, settings: dict | None = None, scene=None) -> bpy.types.Mesh:
+    """Both levels of detail of a prop in one mesh (face attribute ``fr_lod``: 1 detailed, 2 light). The pack's prop
+    (its own mesh, shared) when the project uses the pack and the pack has one that keeps the contract (task 0362)."""
     settings = settings or {}
+    if kind != "PERSON":
+        from . import assets_scene
+        pack = assets_scene.prop_mesh(scene, kind)
+        if pack is not None:
+            return pack
     levels = [(1, S.prop_shapes(kind, P.DETAILED, **settings)), (2, S.prop_shapes(kind, P.LIGHT, **settings))]
     keys = sorted({sh.mat for _lv, shapes in levels for sh in shapes})
     index = {k: i for i, k in enumerate(keys)}
@@ -88,16 +100,19 @@ def rebuild(ob) -> None:
         if person_rig.rig_of(ob) is not None:
             person_rig.rebuild(ob)
             return
+    from . import assets_scene
     old = ob.data
     settings = person_settings(ob) if kind == "PERSON" else {}
-    name = old.name if old is not None else S.PROPS[kind][0]
-    if old is not None:
+    shared = old is not None and assets_scene.is_pack(old)      # the pack's mesh is shared: never renamed or removed
+    name = old.name if old is not None and not shared else S.PROPS[kind][0]
+    if old is not None and not shared:
         old.name = name + " (old)"               # the new mesh keeps the name
-    ob.data = make_mesh(kind, name, settings)
-    if old is not None and old.users == 0:
+    new = make_mesh(kind, name, settings)
+    if new is not old:
+        ob.data = new
+    if old is not None and not shared and old.users == 0:
         bpy.data.meshes.remove(old)
     ensure_modifier(ob)
-    ob[VER_KEY] = VERSION
 
 
 def ensure_modifier(ob, scene=None) -> None:
@@ -248,6 +263,10 @@ _WOOD = {"wood_2": (0.62, 0.48, 0.31), "wood_block": (0.5, 0.38, 0.24)}
 
 
 def material(key: str) -> bpy.types.Material:
+    from . import assets_scene
+    pack = assets_scene.keyed_material(None, key, ("prop", "person"))   # task 0362: the pack's, same key
+    if pack is not None:
+        return pack
     if key in _SURROUNDINGS_KEYS:
         return sur.material(key)
     name = MAT_PREFIX + key

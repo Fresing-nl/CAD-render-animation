@@ -227,6 +227,101 @@ def use_preset(scene, name: str) -> None:
     changed(scene)
 
 
+# ---------------------------------------------------------------------------
+# task 0452 (B2 row 10): the air must not hide the model from the camera
+# ---------------------------------------------------------------------------
+
+_AIR: dict = {"key": None, "at": 0.0, "out": None}
+AIR_AGE = 2.0                          # s: the distances are kept between redraws while nothing moved
+
+
+def camera_distances(scene, cam=None) -> tuple | None:
+    """(nearest, farthest) distance in metres from the camera to the visible model's corners; None without either."""
+    import numpy as np
+    from . import build, cameras
+    cam = scene.camera if cam is None else cam
+    if cam is None or cam.type != "CAMERA" or not any(True for _ in build.iter_parts(scene)):
+        return None
+    pts = cameras._points(scene)
+    d = np.linalg.norm(pts - np.array(cam.matrix_world.translation), axis=1)
+    return float(d.min()), float(d.max())
+
+
+def air_hides(scene) -> dict | None:
+    """When the air (Visibility) hides part or all of the model from the active camera: {see, near, far, camera,
+    all}; None when the whole model is within sight (or no weather, no sky, no camera). Kept for AIR_AGE s while the
+    camera, the visibility and the scene's objects stay the same (the panel asks at every redraw)."""
+    import time
+    if not enabled(scene) or place(scene) != "sky":
+        return None
+    cam = scene.camera
+    if cam is None or cam.type != "CAMERA":
+        return None
+    see = float(settings(scene).visibility)
+    key = (scene.name, cam.name, tuple(round(x, 3) for x in cam.matrix_world.translation), round(see),
+           len(scene.objects), scene.frame_current)
+    now = time.monotonic()
+    if _AIR["key"] == key and now - _AIR["at"] <= AIR_AGE:
+        return _AIR["out"]
+    dist = camera_distances(scene, cam)
+    out = None
+    if dist is not None and dist[1] > see:
+        out = dict(see=see, near=dist[0], far=dist[1], camera=cam.name, all=dist[0] > see)
+    _AIR.update(key=key, at=now, out=out)
+    return out
+
+
+def air_words(info: dict) -> str:
+    """'The air hides what is further than 1.5 km: camera 'Park overview' is 2.1–4.8 km from the model, so all of it
+    fades into grey'."""
+    from .states import distance_words
+    span = f"{distance_words(info['near'])}–{distance_words(info['far'])}"
+    end = "all of it fades into grey" if info["all"] else "its far part fades into grey"
+    return (f"The air hides what is further than {distance_words(info['see'])}: camera '{info['camera']}' is "
+            f"{span} from the model, so {end}")
+
+
+def clear_to_see(scene) -> float:
+    """Visibility so the active camera sees all of the model (a quarter more than its far side, rounded up to 100 m);
+    sea mist thinned by the same share, so the mist still lies there. Returns the new visibility (0: nothing to do)."""
+    import math
+    info = air_hides(scene)
+    if info is None:
+        return 0.0
+    w = settings(scene)
+    old = float(w.visibility)
+    new = math.ceil(info["far"] * 1.25 / 100.0) * 100.0
+    w["_busy"] = True
+    try:
+        w.visibility = new
+        if w.mist > 0.0:
+            w.mist = w.mist * old / new
+        w.preset = "CUSTOM"
+    finally:
+        del w["_busy"]
+    _AIR["key"] = None
+    changed(scene)
+    return float(w.visibility)
+
+
+def overlaps(anim) -> list[str]:
+    """Weather & time steps that run at the same time (task 0452, B4 row 19): ['Thunderstorm 2–7 s and Hail / sleet
+    6–11 s'] – they blend while both run."""
+    if anim is None:
+        return []
+    blocks = sorted((b for b in anim.blocks if b.kind == "WEATHER" and b.enabled), key=lambda b: b.start)
+
+    def name(b):
+        return core.PRESETS[b.wx_preset][0] if b.wx_preset in core.PRESETS else "own weather"
+
+    out = []
+    for a, b in zip(blocks, blocks[1:]):
+        if b.start < a.start + a.duration - 1e-6:
+            out.append(f"{name(a)} {a.start:g}–{a.start + a.duration:g} s and {name(b)} {b.start:g}–"
+                       f"{b.start + b.duration:g} s")
+    return out
+
+
 def short(scene) -> str:
     """The panel header: a few characters (the title must stay readable), e.g. '13:00 rain'."""
     if not enabled(scene):

@@ -5,6 +5,519 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.374 – 5 Dec 2026 – Every hose in the clash check, a track that follows a joint (task 0529)
+
+- **Every hose in the clash check.** 6 Animation > Clash check has a tick **Check hoses** (on by default): every hose is checked against the parts near it, its own end parts left out. A hose that sags through a part shows as a row with the hose's name and the frames.
+- **A track or belt follows a joint you pick.** 4 Motion > Tracks and belts > **Follows**: a motor (its radius typed, or **From wheel** – the selected wheel's), one of the track's own wheels, or a cable's pay-out. Add a Run motor step then runs that joint. Leave Follows empty and the track keeps its own speed, as before.
+
+## 0.2.373 – 5 Dec 2026 – Models named after their file, Open read-only, CSV for your Excel (task 0522)
+
+- **Names from the file.** A new import is named after its file: 1 Import shows "crane_revB" with "from crane_revB.step · imported 5 Dec" (after a model update: "· updated …") and a **Rename…** button. Projects made before keep their names.
+- **Open read-only.** When a colleague has a project open, a window says who and offers **Open read-only**: you look at it, nothing is saved over it, and the left panel says "Read-only – open by …". Save As… makes your own copy.
+- **A project from a newer version** now also refuses Save As: "Made by version X – Update now", with an Update now button.
+- **CSV files** (the weld list, the PC check's speed table) use Windows' list separator and decimal sign, so Excel opens them in columns on a Dutch or German Windows too.
+
+## 0.2.372 – 5 Dec 2026 – Client view: looks you try are not saved (task 0518)
+
+In the Client view you can still click a light look, the background or the camera to see how it looks. Now that is only for the view: it is never written into the saved project, and "Unlock…" puts the project's own look back. The panel says so in one line: "Looks you try here are not saved".
+
+## 0.2.371 – 5 Dec 2026 – Quick look, a piece of the film, the time first, 4:5 (task 0513)
+
+- **Quick look (MP4 in seconds)** in Make > Animation: the 3D view's own drawing of the film through its camera, saved
+  as an MP4 in the Renders folder in a few seconds – to check the motion before the real render. It is the view's look,
+  not a real render.
+- **Only a piece of the film:** tick it in Make > Animation and set **From – to** in seconds (filled from the
+  timeline's Start / End). Draft, Final, the Time test and Quick look then make only that piece ("Renders 12.0 – 14.5 s
+  (60 frames)"); the file name says which piece.
+- **The time first:** Render image, Render animation, Start queue and Turntable say "about N min on this PC"
+  when they start. A picture over ~10 minutes, or a video over ~1 hour, asks first: Start, Make it smaller (a piece,
+  Draft or half size – each with its new time) or Cancel. A quick one says nothing extra.
+- **Upright 4:5 (LinkedIn, Instagram)**, 1080 × 1350, next to 9:16 in the picture's Format and the video's Shape.
+
+## 0.2.370 – 5 Dec 2026 – Learning hub: one name, the tester's entry, Go shows the look (task 0521)
+
+- **One name: Learning hub.** Its folder, files, menus, cards and What's new all say "Learning hub"; What's new offers
+  **Update the Learning hub – 2 lesson models changed**.
+- **Help > Test the app – OK / Problem…** is the tester's own way in (OK, Problem, notes, Copy results); learners never
+  see the marks.
+- **Go shows the look:** the 21 look stops (materials, decals, weather, sea, props…) turn Live preview on; the next stop
+  without it goes back to solid (your own Live preview stays). The web 3D model stops save their file at Go and say
+  where.
+- **Find stop no.** and **Go / Next** (and OK / Problem / Note…) in one fixed place above the list.
+- **Education & training** users stay in their workspace in lessons and the Learning hub.
+- **Stops show what their cards say:** props all in view, the two imported cranes apart, each weld stop its own
+  weldment, close-ups of the drawn hose / chain / cable, no backup question at Go, texts fixed (logo, watermark,
+  Unlock…, Settings' 12 tabs, Copy results).
+
+## 0.2.369 – 5 Dec 2026 – Lifting plans: boom length, clearance kinds, sign-off, chart template (task 0533)
+
+- **Boom length per plan:** 8 Lifting plan > Hook & capacity has **Boom length** – Shortest that reaches, or one of
+  the chart's lengths. Hook to here, Above the load and Propose keep it; the plan sheet names it.
+- **Three clearances:** Power lines, **Machines** (machine to machine) and **Structures** (load to structure), each
+  with its own distance. **Mark as** gives a part its kind (Power line, Machine, Structure or By name).
+- **Sign-off on the sheet:** Prepared by, Checked by and Approved by, each with a name and a date (**Today**); page 1
+  of the plan sheet prints the three boxes.
+- **Make a crane…:** pad size of the outriggers, the tail swing radius, the masses "without the counterweight" and a
+  drawing of the outrigger words.
+- **Save an empty chart (CSV for Excel)…:** your crane's configurations and radii with an empty capacity column, in
+  Excel's separator of this PC; fill it in and read it back with Enter your chart….
+- **The marks in the camera view:** the centre of gravity, rings, zone, mats and outlines now show when you look
+  through the camera too.
+
+## 0.2.368 – 5 Dec 2026 – First start, text size, Show the whole model (task 0519)
+
+- **First start:** two or more kinds of work ticked give one workspace with just those kinds joined ("CNC & machining
+  + Sales"), saved as your own. With **Houses from House Planner** ticked, the last page offers **Open a House Planner
+  scene** (and Import your first STEP… too when you ticked more).
+- **Text size on a big screen:** on a screen wider than 2000 px the set-up asks 100, 125 or 150 % – the side panel
+  changes at once. If you had the app before, a small window asks once (only if you never changed the size).
+- **The mouse wheel zooms where the mouse points** (Blender's Zoom to Mouse Position, switched on once).
+- **Show the whole model:** a button at the right of the 3D view's header frames the model, not the hall, sea or props.
+- **Tidy up sooner:** the question about a panel you never use comes after 3 starts (was 10), and **Hide what I don't
+  use…** in the Workspace part lists those panels to hide at any time.
+- **CNC Set-up window:** Done always closes it; 4 Motion > CNC machine shows **Still to set up:** with a button per
+  open step that opens the window at that step.
+
+## 0.2.367 – 5 Dec 2026 – Colours: app colour and highlight colour; joint display tints whole parts (task 0477a)
+
+- **Settings > Colours** (a new tab after Side panel): pick the **app colour** – Fresing Green, Blue, Violet, Blender
+  blue or your own – for the main buttons, Make's icons, the hub's progress bar and the lesson highlight. The
+  **highlight colour** follows the app colour, or untick "Same as the app colour" to pick one of its own. A red-like
+  colour gets a plain warning, a hard-to-see one a grey note; **Back to Fresing Green** (or to your company's colour,
+  when a company set-up gives one) puts it back. Your choice is kept per user over a restart.
+- Your own lesson colour from an earlier version becomes your highlight colour, once.
+- **Joints shown:** the parts a joint moves are now tinted **whole** in the highlight colour (the riders in a lighter
+  shade) – no more stripes or uncoloured patches where faces lie close together.
+
+## 0.2.366 – 5 Dec 2026 – Big models: cylinders, mechanisms, Place, copy and a crane set-up touch only their own chain (task 0488a)
+
+- **Making, measuring and removing a cylinder, a mechanism, Place, a copy of a part and the crane set-up** now put
+  only the parts they work on in their CAD place, not the whole model. On the 100,000-part test model: a joint's
+  base set 14.3 s → under 0.01 s, Place 5.4 → 0.5 s, a cylinder made 23.5 → 10–12 s, "From the model" 6.0 → 0.5 s,
+  a cylinder removed 14.1 → 0.7–1.1 s, a joint removed 21.9 → 8–11 s, a copy 55 → 37–49 s.
+- **The part tree is kept when parts only moved** (a joint dragged, a pose): the next click in 2 Structure takes
+  0.01 s instead of 0.57 s on that model.
+
+## 0.2.365 – 5 Dec 2026 – Drums: the level wind stands still, a groove switch keeps the rope's place (task 0501)
+
+- **A Lebus drum's level wind stands exactly still while the rope runs square along the drum.** It crept up to
+  0.2 mm before.
+- **Switching a drum's Grooves no longer moves where the rope leaves.** The wound length is read again for the new
+  grooves (a length you typed yourself stays).
+- **A Lebus groove nearly as narrow as the cable gets a warning line** under Groove pitch (below 1.01 × the diameter):
+  the wraps lean in the crossovers and come a little closer than the cable. Nothing is refused.
+
+## 0.2.364 – 4 Dec 2026 – Big models: Build, Stop, the lead slider and a Structure row faster (task 0498)
+
+- **Build animation** remembers which parts it keyed. **Stop animation** and **Build again** now put back only
+  those parts instead of going over the whole model. On the 100,000-part test ship: Build of one step 14.4 → 10.6 s,
+  Build again 24 → 16 s, Stop 12.8 → 8.4 s (web test machine). A project built with an older version is cleared the
+  old way once.
+- A **lead motion slider** step no longer makes Blender go over the whole scene: 1.0 → 0.3 s on the 100,000-part
+  ship. A **row click in 2 Structure** uses the part tree the panel already has: 1.6 → 1.1 s. The rest is Blender's own
+  selection time.
+- A new PC check Stress line times Build again and Stop.
+## 0.2.363 – 4 Dec 2026 – A 20 s product video, and the G-code step asks for a tool's part (task 0480a)
+
+- **Product video: About 20 s.** The Length list now starts with a short clip of about 20 seconds (cards included),
+  made for social media. 30, 60 and 90 seconds are as before.
+- **The G-code step asks for a tool's part.** When a program's tool is in the tool list but has no part of the model,
+  the Run G-code program step says "T3 has no part in the model" and gives a button **Which part is T3? Click it**.
+  Click the tool's part in the 3D view and you are done – no trip to 4 Motion any more.
+
+## 0.2.362 – 4 Dec 2026 – Materials and finishes from the Fresing assets pack (task 0360)
+
+- **Nothing changes on your PC yet:** without the Fresing assets pack every material and finish looks exactly as before.
+- **With the pack** (once it is released): a new project's paints, metals and finishes (knurls and the like) take their
+  look from the pack; your colour, wear, rust, Adjust sliders and finish settings stay as they are. Such a look is kept
+  as it is when you open the project again – also on a PC without the pack.
+- **An existing project never changes by itself:** Fresing > **Use the new Fresing looks…** now also lists the groups
+  whose material the pack has, and changes them only when you press OK (Ctrl+Z gives the old ones back).
+- **Materials window:** a look that comes from the pack shows the pack's picture and a small chequered ball with
+  "Fresing" next to its name.
+
+## 0.2.361 – 4 Dec 2026 – Learning hub fixes (task 0499)
+
+- **Help > Make the Learning hub… > Open it now** opens the tester's hub (OK, Problem, Note…, Copy results).
+- **Stops:** the tool changer starts at the first change and frames the carousel; the toolpath stop hides the lines
+  so you can judge the part; the liquid checks show only their own rig and say where their number is; the cards of the
+  house, the 4th axis and the Set-up window say what needs Live preview or what is empty on purpose.
+- The "A house arrives by itself" popup says Done / Started instead of "no longer waiting".
+- **A learning project saved under your own name is yours:** Save As proposes its title in Documents, and its cameras
+  and saved scenes carry your name instead of "Tour …".
+- The hub's progress card waits while the backup question is on the screen.
+
+## 0.2.360 – 4 Dec 2026 – Ocean types for the sea, with Simple and More controls (task 0402)
+
+- **5 Scene & Render > Background & surroundings > Sea** now has a **Type**: North Sea, Atlantic swell, Baltic,
+  Harbour, Sheltered fjord, Tropical, Storm, Glassy swell, Lake, Shallow coast and **Severe North Sea storm**
+  (waves of about 11 m). Each type is a real sea: its wave height and period come out as the type says.
+- **Simple** shows 7 rows (type, sea state, from where, swell, moving, foam, clarity); the fold **More** has 18:
+  wave height and period, swells, current, crest length, depth, ripples, foam and more. Changing one turns the type
+  into "<Type> (changed)".
+- **Sea presets:** save a sea as your own preset, or use your company's (Settings > Locations, kind Sea presets).
+- Switching the type redraws only the sea, not the whole surroundings.
+- An older project keeps its sea exactly as it was ("Custom") until you pick a type.
+
+## 0.2.359 – 4 Dec 2026 – A logo on a changed part follows its new shape (task 0487)
+
+- After a **model update** that changes a part's shape, a logo, text or sticker on it is now cut to the part's new
+  shape. Before, it could still follow the old shape when the new part happened to have the same number of points.
+- Behind the scenes: three automatic tests that sometimes failed for no real reason now find the real cause instead
+  (the model-update test above, the render Stop test's timing on slow test machines, and the material picker's
+  "Mine" picture). The test times are measured again: a full test run takes 25–34 minutes.
+
+## 0.2.358 – 4 Dec 2026 – Keys and Client view leftovers (task 0497)
+
+- **Alt+H shows what Hide took away.** Outside Full access Alt+H is the app's Show all, so a part hidden with the right-click Hide comes back.
+- **No stray key hides the panels.** T and N do nothing outside Full access, and keys typed in a file browser's path field or in the app's own windows (Ctrl+A, Ctrl+C / V) reach the field.
+- **The Client view keeps still.** No Learning hub stops panel there, and Space no longer plays the timeline (Play does).
+- **Menus.** Unlock… is always the last row of the Fresing menu (greyed outside the Client view), so rows no longer move; Help's tester entry is "Open the test tour (tester)".
+
+## 0.2.357 – 4 Dec 2026 – Plain steel comes in as bare plate (task 0287)
+
+- **Plain steel now gets a look of its own: "Steel plate, bare (rolled)".** Steel, Steel Mild, S235, S355, C45, St37,
+  St52, 42CrMo4 and Iron come in as satin rolled plate with a soft, even grain – no milling swirls, no seams, at any
+  part size. It renders as fast as the machined look.
+- **Milled marks only on machined parts:** shafts, pins, spacers and blocks, and parts whose name says machined,
+  milled or gefräst, go to a new group **Machined steel parts** with "Steel, machined". Turned, ground and polished
+  steel keep their own looks.
+- **One weldment, one look:** the plates, tubes, posts and gussets of an assembly named as a weldment come in as one
+  group.
+- **A part without a CAD colour** gets its own group, "No CAD colour – …", instead of a second group with the same
+  name as the painted ones. The test tour's group names did not change.
+- The material picker's title names a colour group's colour in words, e.g. "Colour #333333 (RAL 9004 Signal black)".
+- Projects you already made keep their looks.
+- PC check: a new line, "Plain steel: bare plate, one look per weldment, no second group".
+
+## 0.2.356 – 4 Dec 2026 – Lifting: the plan sheet's words (task 0500)
+
+- The plan sheet (PDF) names the **boom and chart row** of the worst moment and of every step, shows the **measured
+  clearance** (or how far it looked when nothing is nearer) instead of a dash, uses whole frames and one step count (the
+  pick is page 1 of the path; Propose steps counts the same steps), names the rigging as the panel does and keeps its
+  plan-view labels apart. The PDF's title now shows its dash correctly.
+- The clearance needed says what it stands on: the OSHA line for power lines, "set for this plan" for a machine, another
+  crane or a structure.
+- **Enter your chart…** opens its file window in Documents.
+
+## 0.2.355 – 4 Dec 2026 – Drum settings and words (task 0492)
+
+- **A new cable diameter moves the first layer with it.** The rope now lies on the drum's barrel whatever the cable's
+  Diameter, and a drum made in an older version opens the same as before. A cable too thick for the drum turns the drum
+  line red with "the cable is too thick for this drum", and "Read it again" says so too.
+- **First-layer radius** cannot be smaller than half the cable's diameter.
+- **Fleet warning** 0 now means no warning, and rounding noise no longer makes it red.
+- **The message line** says "The Build was taken off: Build again" when a change takes the Build off.
+
+## 0.2.354 – 4 Dec 2026 – Lifting: the hung load stays above the ground (task 0490)
+
+- **Above the load** now leaves room for the slings: the hook goes to the load's top + the rigging height + the
+  clearance, measured from where the load rests. **Hang on the hook** checks the ground and the surfaces under the
+  load: it refuses a load that would hang into the ground (and says how far to hoist) and a hook that is not over the
+  load. Lowered into the ground later, the box, the lift path table and the plan sheet show a red row **Load above the
+  ground**. **Set down** puts the load on the ground, deck or truck bed under it.
+- A **set-down marker** shows the set-down point in the 3D view.
+- Every Lifting message now shows next to the button that made it, on rows that are always there; Propose again asks
+  before it throws a check away; How it works lists Hook before Rigging.
+- Clearer words: the SAMPLE line names its crane, "Chain 4-leg, X t per leg", Make a crane's name follows Start from,
+  a new crane is reeved, the data box is "in the finished video", a hint when an estimate has contingency 1.00.
+- PC check: a new line, "Lifting sample: the hung load is above the ground".
+
+## 0.2.353 – 4 Dec 2026 – A let-go sea cable lies down in a smooth bight (task 0491)
+
+- **A cable into the sea lies down on the seabed in a smooth curve, not a fold.** Where the cable hangs from a wheel
+  beside the lay line, it now comes onto the seabed in a gentle arc of its smallest bend radius (10 × its Ø when none
+  is set) instead of meeting the line at a corner (up to 90° before).
+- **After a sheave is let go and settles** ("A cable on a moving part"): the cable round it lies down along the seabed
+  as the sheave comes down onto it – no hook, no sharp corner at the sheave, and the cable that piled up there now lies
+  in one smooth bight next to it, never tighter than the cable may bend.
+- Building that learning set's animation takes about half a second longer (it works out how far the let-go sheave
+  slides before the cable lies down).
+- Try it: Learn… → "A cable on a moving part" → play to the end.
+
+## 0.2.352 – 4 Dec 2026 – Cylinders: pick the rod itself (task 0495)
+
+- **"Pick in the view…" under Barrel and Rod.** Click the part you mean in the 3D view and you get that part, not its
+  whole sub-assembly. Esc, right-click or Enter ends it.
+- **The panel says why Add cylinder does not work yet.** A line under the button is always there: grey when a pick is
+  missing, red when the picks clash, and "Ready" when you can go on.
+- **Parts fixed to the barrel are offered.** After you pick the barrel, one button takes the small parts that sit on it
+  (rings, fittings) along, so nothing stays behind when it moves.
+
+## 0.2.351 – 4 Dec 2026 – Drum layers no longer sink in where they cross (task 0489)
+
+- **Drums and carousels:** every layer keeps a full rope diameter from the layer below, also where it crosses a wrap
+  at a slant – on a deep Lebus drum the outer layers sank up to 13 % of the rope into the layer below (20° crossover,
+  8 layers), now at most 0.05 % on every drum tried (spiral and Lebus, 1–8 layers, Ø 20–300 mm, crossover 20–40°).
+- **No kink at the crossovers:** a Lebus crossover now eases in and out; the corners at its start and end grew to
+  20–35° on the outer layers, now the rope bends at most about 2° over an eighth of its diameter.
+- **Carousels:** the climb to the next layer stays clear of the turn below it (it came to 0.89 of the rope's
+  diameter, now at least 0.996).
+- **Plain refusals:** a groove pitch smaller than the rope, wider than the drum between its flanges, or a first layer
+  nearer the axis than half the rope is refused with a line that says why.
+
+## 0.2.350 – 4 Dec 2026 – A joint on a big model is made in a moment (task 0488)
+
+- **Joints on big models:** adding a joint, moving its axis, switching slide / rotate, adding or removing parts and
+  swapping two stacked joints now only touch the parts the joint is about – before, every one of these put the whole
+  model into its CAD pose first. Measured on the 100,000-part test ship: adding the joint 11.6 s → 0.25 s, each of
+  the five edits 4–14 s → about a thousandth of a second. From click to the window answering again: 20 s → 10 s on
+  the 4-core test machine; what is left is mostly Blender's own drawing.
+- Nothing changes in how a joint looks or moves; when a part of the chain is not in its CAD pose (a joint on it not at
+  0, a part moved by hand, a cylinder in Drive mode, a built animation), the app still takes the old, careful way.
+- PC check (Stress): a new line "joint on a sub-assembly: create s".
+
+## 0.2.349 – 4 Dec 2026 – Learn: Basics first, a lesson per workspace (task 0304)
+
+- **Basics in Fresing > Learn…:** the Learn window now starts with seven short lessons on the test crane – how the app
+  works, move the view, select parts, move and turn a model, a camera and a saved view, animate a camera, render a
+  picture. Each has View, Show me and Build it yourself.
+- **Move the view watches the view itself:** turn, slide, zoom, look from the front and frame what is selected – with
+  the mouse, a touchpad, the gizmo or the View menu; each step goes on by itself once the view moved.
+- **Got it:** a step that only shows you something (a part of the screen glows) waits in Build it yourself until you
+  press Got it in the Lesson panel.
+- **Workspaces:** a folded chapter with one short lesson per workspace – switch to it, see what it is for, switch back
+  to All functions.
+- Test tour: a new set "Basics" with two stops (the crane moved and turned, the camera flying a path).
+
+## 0.2.348 – 4 Dec 2026 – Clear messages when a shared project is in use (task 0494)
+
+- **Save As onto a project a colleague has open now says so, and nothing more.** You get the one note "In use by … –
+  not saved: use Save As… to keep your changes". No more "Is a directory" and no second window. Their file is never touched.
+- **The red "not saved" line goes away after a good save.** Once your colleague has closed the project and you save,
+  the line says "Saved".
+- **The Save As box shows the folder you just picked** straight away.
+
+## 0.2.347 – 4 Dec 2026 – No false "Build replaced your own change" after a sea or vessel-motion change (task 0493)
+
+- **A cable or camera that follows the ship no longer makes Build say you changed its keys.** When you switched
+  Vessel motion on, changed its Strength or the sea state, the app worked the keys out again for the new sea; the next
+  Build then took them for your own edit and said "Build replaced your own change to the keys of …". Now only keys you
+  really changed are named.
+
+## 0.2.346 – 4 Dec 2026 – After an update the questions come one at a time (task 0496)
+
+- **One question at a time after an update:** the question about work that was never saved comes first; What's new
+  opens only after you answered it. The "What's new" fold in the left panel starts folded, so it no longer pushes the
+  panel down.
+- **Check now says where the switch is:** when Blender's online access is off, the app tells you to open Full access,
+  then Edit > Preferences > System > Network > Allow Online Access. The tooltip is whole now.
+- **First start:** step 4 has **Choose a folder…** for where renders go; "Save as a set-up file…" says "Saved to …"; the
+  folder buttons in Settings show the whole path as a tooltip; step 2 names each kind of work's own chapter (Lifting
+  plans: Motion, the Lifting stops).
+
+## 0.2.345 – 4 Dec 2026 – Projects open a little faster: old upgrades taken out (task 0350b)
+
+- **Opening a project does less:** five upgrades that only served projects made by early test versions no longer run
+  at every open (new looks for materials from before 0.2.237, a rule set for projects from before 0.2.13, the CAD places
+  of projects from before 0.2, part IDs of a model imported twice before 0.2.44, the spindle run-up of projects from
+  before 0.2.303). On the 11,000-part stress model the app's own open work went from about 110 to 70 ms.
+- **What an older project loses:** nothing you made. Its materials keep the look they were saved with until you change
+  that group (they are no longer rebuilt by themselves); a project without a rule set gets one at its next *Sort parts
+  into groups*; a project with a CNC machine saved before 0.2.303 now has the normal 3 s spindle run-up – set it to 0 in
+  4 Motion > CNC machine if you want the old timing.
+
+## 0.2.344 – 4 Dec 2026 – Props and people from the Fresing assets pack; a Person stands in the picture (task 0362)
+
+- In a project that uses the Fresing assets pack, the built-in halls, the props for scale and the people take the
+  pack's own pieces where the pack has them (floor tiles, benches, a pallet, a person's figure on the app's own
+  skeleton – poses and walking work as before). Everything else stays the app's own. Without the pack, or in a project
+  made before it, nothing changes; **Use the new Fresing looks** lists what the pack would change.
+- **Props for scale > Person** (and every other prop) now stands next to the model on the camera's side, facing the
+  camera and whole in the picture: beside a small product the camera moves back instead of the person filling the
+  picture. **Fit model in frame** counts the props that are shown.
+- **People**: a person you moved with G after Build & play keeps that place at the next Build; **Tab** leaves
+  **Edit points** like **Done editing**.
+
+## 0.2.343 – 4 Dec 2026 – The side panel stays fast on big models (task 0482)
+
+- On a very big model the side panel no longer goes through the whole model every time the mouse moves over it: the
+  model list, the part count, the "Explodes:" line and the house check are worked out once and kept until the model
+  changes. On a made-up model of 100,000 parts one redraw's model work went from about half a second to about 0.02 s.
+  The PC check's Stress mode has a new line for it ("side panel redraw, part selected").
+
+## 0.2.342 – 4 Dec 2026 – Lifting gear core (task 0479)
+
+- Lifting gear core: sets as node graphs, ratings, shackle fit, hoists – used by the coming Lifting gear window. Nothing
+  changes on screen yet. Behind it: a set of slings, shackles, a spreader or a chain hoist is now one drawing of linked
+  items; the app rates it by the usual tables (2 legs ×1.4 up to 45°, 4 legs ×2.1, nothing above 60°) and says which
+  item limits it, finds the smallest shackle that fits a padeye, and checks chain and lever hoists. The lifting
+  equipment files gain the new kinds (format 1.1); files of before read as they did.
+
+## 0.2.341 – 3 Dec 2026 – A model update keeps the parts that did not change (task 0345)
+
+- **Parts that did not change stay as they are:** a model update now keeps every unchanged part in the project and only
+  sets its place from the new file; it makes only the new and changed parts and deletes only the missing ones. Your work
+  on a kept part (joints, looks, painted faces, logos, welds, places, lead motions) simply stays where it is. On a big
+  model with a few changed parts the update is much quicker – measured on the 4-core test machine: the 11,228-part
+  stress model with 103 changed parts 74 s → 17 s, memory peak 1.54 → 1.24 GB.
+- **No more ".001":** after an update the parts and their meshes keep their names. Copies of a standard part keep the
+  CAD name in front: "ISO 4762 M24 x 60 - 12.9.001", no longer "ISO 4762 M24 x 60 - 12.001" (also in a fresh import).
+- **An update that fails half-way** still puts the project back exactly as it was.
+- **PC check:** a new line "Model update keeps the parts that did not change" (with the update time) – please send it
+  after this update.
+
+## 0.2.340 – 3 Dec 2026 – Render this view asks first; Render image says which settings it uses (task 0467)
+
+- **Render this view** opens a small window first: Quality, Size (as the Picture, or HD / 4K …), Shape (the view's or
+  the Picture's), Light, Denoise, File and Save to. Render (or Return) renders exactly what the 3D view shows with
+  them. Your Picture settings are not changed, and the scene's light is put back afterwards.
+- The window remembers your last choice in the project. **Shift-click** Render this view renders at once with it.
+- **Render image**, **F12** and Make > Picture now say at the bottom which settings they use, e.g. "Picture settings:
+  1920 × 1080, Final – change them under Make > Picture".
+
+## 0.2.339 – 3 Dec 2026 – The highlight keeps up with the mouse on very big models (task 0475)
+
+- **Picking on a big model:** while you pick a hole, shaft or spot (Add joint, a cylinder's pins, labels, decals, the
+  sharp spot …), the face under the mouse now lights up without lag on very big models. The app only looks at the parts
+  near the mouse's line of sight instead of every part. Measured on a test machine with an invented 100,000-part ship:
+  3 ms a mouse move instead of 175 ms (25,000 parts: 1.5 instead of 37), always the same part and spot as before. The
+  first move right after something changed (a joint moved, another frame, a part hidden) may take a moment longer.
+- **One object per sub-assembly:** the note next to the mouse names the part inside the object you point at.
+- **PC check (stress):** a new line "hover on a big model, ms a mouse move" (before and after).
+
+## 0.2.338 – 3 Dec 2026 – Small points for engineers (task 0453)
+
+- **Add track** only takes a wheel that is round all the way: a click through a pulley's hole that lands on the plate behind it is refused, with the reason.
+- A new **Run motor step** for a track starts together with the other motor steps (the first one still goes at the end).
+- The **Welding** workspace opens 3 Looks at **Welds**.
+- A weld symbol's box in a render stays inside the picture (the symbol signs are measured wider).
+- **Way covers:** press **Add section**, click the parts of the section in the view and press Enter.
+- In Full access the hint on G says "2 Structure > Locked in place" instead of a right-click Unlock Blender does not have.
+## 0.2.337 – 3 Dec 2026 – The Learning hub for learners: View asks first, one progress count (task 0447)
+
+- **View asks before it drops your work:** in the Learn window, View now asks like Show me and Build it yourself when
+  the open project has unsaved changes. Inside a sample project it asks nothing for a mere selection.
+- **One progress count:** the card, the status bar, the Fresing menu and the set-up all say the same "project N of M";
+  it never goes back and the time left only goes down. The Fresing menu's Learning hub entry stays where it is while the
+  hub is made (greyed, "Still making it").
+- **Learner words:** OK, Problem, Note…, the marks count and Copy results show only when the hub is opened from the Help
+  menu. Go now sits above the list of stops.
+- **Open it now** opens the Learning hub from a timer once the card's click is done.
+
+## 0.2.336 – 3 Dec 2026 – The product video keeps your music and logo; list rows get plain names (task 0451)
+
+- **Make a product video** now takes the music, the logo (corner and size), the subtitle and the picture framing from the
+  animation you were working on, so the new video no longer comes out without them.
+- The line under the button gives the whole length with the cards: "31 s with title and end card".
+- Every list's selected-row setting has a plain name in tooltips and Undo History ("Structure row" instead of
+  "tree_index").
+
+## 0.2.335 – 3 Dec 2026 – The Learning hub's crane is a clean project to show customers (task 0450)
+
+- **Empty render queue:** the crane opens with nothing waiting in 7 Render queue. The "Render queue" and "Start later"
+  stops of the test tour add their picture and video when you press Go.
+- **No folder of someone else:** no learning project stores an output folder any more. Pictures, videos and the 3D
+  page go to "Renders" next to the saved project. The 3D page's Export… warns before it overwrites a file.
+- **Plain view names:** the crane's cameras are "Three-quarter view", "Exploded", "Soft background" and "Upright".
+- **No placeholder address:** the crane's brand kit has an empty Contact, so the video's end card shows none.
+- **Save As keeps the hub working:** a learning project saved somewhere else (Documents, the desktop) no longer makes
+  that folder the tour folder; it uses the standard Learning hub folder.
+
+## 0.2.334 – 3 Dec 2026 – CNC: Check keeps your built animation, clearer panel words (task 0462)
+
+- **Check no longer takes your animation away.** The tool-changer Check and the rotary-axes Check used to remove the
+  built animation. They now build it again when they are done (also when you stop them with Esc) and say so.
+- **Clearer words in the CNC panels:** the Program details window and the Coolant lines wrap instead of ending in "…";
+  with Flood or Mist chosen and Coolant still off, the toolpath panel says where to switch it on; "Show its step" also
+  opens 6 Animation; the toolpath result shows the step's own move count; the Air line says "M7 = mist (air with drops)".
+
+## 0.2.333 – 3 Dec 2026 – Speed options for very large models (task 0341)
+
+- **One object per sub-assembly** (Import settings > More options, off unless you tick it): every sub-assembly at the
+  level you pick comes in as ONE object. Its parts keep their looks – each is still sorted into its group, counted there
+  and changed in 3 Looks. Measured on the PC check's stress model (11,228 parts): 181 objects instead of 11,540 at level
+  2; on a test machine the first picture of the 3D view came after 1.7 s instead of 6.4 s and a model update took 5.5 s
+  instead of 75 s. What you give up: the parts
+  inside cannot move on their own (the whole object can), and the project file gets bigger.
+- **Leave out parts hidden inside others** (off unless you tick it): parts no view from outside reaches – inside a closed
+  housing, the rollers in a bearing – are not imported. Careful by design: a gap of about a centimetre counts as a view.
+  They are listed in the import report and come back with a model update with the switch off. It costs a few seconds on
+  a big model and saves most on closed machines.
+- **PC check:** a new line "Import speed options".
+
+## 0.2.332 – 3 Dec 2026 – The sea's one description (groundwork, task 0401)
+
+- **Nothing changes in your projects yet:** Calm, Rough and From the wind look and move exactly as before (the same
+  waves, the same picture, the same speed). This is the groundwork the coming ocean types build on.
+- **Inside:** one description of a sea now holds everything the coming types need – wave height up to 20 m, period,
+  depth (waves get shorter in shallow water), a current, up to two swells, sharper crests – with 64 waves. Checked:
+  the height and period you type come back within 3 % when measured from the drawn sea.
+- **PC check:** a new line "Sea: 64-wave sea matches its Hs / Tp; ms a frame" – please send it after this update.
+
+## 0.2.331 – 3 Dec 2026 – Clash check on big models: all your cores, only what can touch (task 0474)
+
+- **The clash check of a big model is 2–3 times faster here (4 cores), more on a PC with many cores:** it first leaves
+  out every standing part that no moving part can come near anywhere in the animation (on an invented 50,000-part ship
+  with a moving crane: 46,800 parts), then shares the part pairs out over helper programs – Blender started empty in the
+  background, one per core but one, at most 8, only as many as the free memory holds. Measured on a 4-core machine:
+  the 11,000-part stress model 68 → 34 s, an invented ship of 11,000 parts 236 → 96 s, of 24,000 parts 310 → 118 s,
+  of 48,500 parts 397 → 174 s. The list is the same, row for row; **Cancel** stops the helpers at once.
+- **Less memory while it runs:** a part that never moves keeps its place once instead of at every frame (the 50,000-part
+  ship: the app's own peak 4.7 → 3.0 GB; each helper 0.3–1 GB while it works).
+- Rows exactly as deep from the same frame (copies of one bolt) are now listed by name.
+- **PC check:** a new line "Clash check: pair tests in helper programs"; the Stress line of the clash check also shows how
+  many parts were out of reach and how many helpers worked.
+
+## 0.2.330 – 3 Dec 2026 – Pictures keep the model in view (task 0452)
+
+- **A new picture shape keeps the model in the picture:** pick Social story 9:16 (or another format, orientation or
+  custom size) and the camera moves back along its view until the whole machine fits – the crane is no longer cut off.
+  A camera that showed only part of the machine on purpose stays where it is.
+- **Sea mist says when it hides the model:** when the camera is further away than the air lets you see, the
+  Visibility line in Weather & time turns into a warning with **Clear the air** (its tooltip says how far: "the air
+  hides what is further than 1.5 km: camera 'Park overview' is 2.1–4.8 km from the model"). One click thins the air
+  and the mist just enough. Distances read "15 km", never "1.5e+04".
+- **Saved scenes say what Use sets:** the box under the list now also shows "Picture: Presentation 16:9, HD (1080p),
+  Final" and "Background, weather: Open sea · Sea mist, 09:00".
+- **Build keeps your background and light look, or says so:** like the sea, Build & play names a background or light
+  look it puts back from the start scene, and **Save into start scene** under Background and under the Light look
+  buttons keeps yours.
+- **Weather presets:** one name each everywhere (Grey sea, Sea mist, Thunderstorm, Snow, Hot and calm); the big
+  picture of the weather in use is a button – click it to pick from all the pictures; weather changes in a video that
+  overlap are named; "1 weather change".
+
+## 0.2.329 – 3 Dec 2026 – Sales small points: 3D page, Park at night, Demo project (task 0454)
+
+- **3D page window:** the grey Film line now says what to do (pick an animation whose camera moves in 6 Animation, then
+  Build & play first), and **Build & play first** really builds, also when pressed in the Make window (or says why not).
+- **On a phone** the Motions and Saved views sheets fill at most 40 % of the height, so the model stays in view.
+- **Demo:** the saved scene **Park at night** now holds the night weather and renders dark, with the lights.
+- **Demo project** on the start screen and in your favourites opens the demo of this version when it is made (the start
+  screen has **Make again** beside it); the Make window only opens when there is none.
+- **My usage:** rendering a picture (and Render this view) now counts its time under "Render & export".
+
+## 0.2.328 – 2 Dec 2026 – A lead motion step starts where the joints are (task 0460)
+
+- **A Lead motion step with "From where it is" now starts from where the joints really are** at the step's start –
+  after earlier Move joint steps too. Before, it started from the slider and the boom jumped back at that moment, and
+  an earlier step's last place (the trolley's) was wiped. If the joints do not fit the slider exactly, the step starts
+  at the nearest % and eases the rest away over the step: no jump, the earlier keys stay.
+- The step's box says before you build where it will start, and which earlier step it takes over from when a joint
+  stands somewhere else ("'Boom' stands at 37° after 'Move joint 1' …").
+- **Test** in the lead-motion editor says "Test (takes the Build off)" when an animation is built, because testing
+  moves the model.
+- A Move joint step whose **To** is beyond the joint's limits says so in red on its Limits line ("To 400° is beyond
+  them: it stops at 38°").
+
+## 0.2.327 – 2 Dec 2026 – Save as saves once, and proposes your own folder (task 0463)
+
+- **Save As…** has a **Folder** field in its box. The folder button next to it only picks the folder; **Save** then
+  saves once – no second file window, no leftover `.blend1`.
+- A learning set, lesson or sample project is no longer proposed inside the app's own folder with the name
+  `TEST.CRANE`: it proposes your **Documents > Fresing Render** folder and a plain name such as "Test crane".
+
+## 0.2.326 – 2 Dec 2026 – A file from Fresing ToolBox brings the app forward (task 0472)
+
+- **A file you send from Fresing ToolBox (or a house from House Planner) now brings Fresing Render forward**, restored
+  if it was minimised, with a small box in the middle of the window: **Import now** (or **Bake now**) and **Not now**.
+  Before, only a box in the side panel changed and the window stayed behind your other windows.
+- If Windows does not let the app come forward by itself, **its taskbar button flashes** instead: click it and the box
+  is there.
+- Only once per file and only right after it was sent: not for a file that was already waiting when the app started,
+  not in the Client view, not while the app is busy with a render, bake or import. The same box stays in
+  5 Scene & Render > House from House Planner.
+
 ## 0.2.325 – 2 Dec 2026 – Lifting: clearance names the right parts (task 0424)
 
 - **Clearance no longer warns about the crane's own load.** The sling, hook block and load hanging from the crane are

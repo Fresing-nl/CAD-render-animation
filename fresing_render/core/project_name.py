@@ -133,3 +133,65 @@ def typed_problem(name: str) -> str:
     if stem.split(".", 1)[0].rstrip(" ").upper() in RESERVED:
         return f"\"{stem}\" is a name Windows keeps for itself"
     return ""
+
+
+# ---------------------------------------------------------------------------
+# task 0522 (user tests F1): a model is named after its file
+# ---------------------------------------------------------------------------
+
+def from_file(path: str) -> str:
+    """A new model's name: its file's name without the ending ("crane_revB" for "…/crane_revB.step"); "" when
+    nothing usable is left."""
+    base = os.path.basename(str(path or "").replace("\\", "/"))
+    stem, ext = os.path.splitext(base)
+    return clean(stem if ext else base)
+
+
+def labels(names) -> list[str]:
+    """Names as shown, in the order given: the second "crane_revB" is "crane_revB (2)", the third " (3)" …"""
+    out, seen = [], set()
+    for name in names:
+        name = str(name or "")
+        label, n = name, 1
+        while label.casefold() in seen:
+            n += 1
+            label = numbered(name, n)
+        seen.add(label.casefold())
+        out.append(label)
+    return out
+
+
+def day_text(t: float, now: float | None = None) -> str:
+    """"4 Dec" (this year) or "4 Dec 2025"."""
+    import time
+    lt = time.localtime(float(t))
+    now_y = time.localtime(time.time() if now is None else now).tm_year
+    day = f"{lt.tm_mday} {time.strftime('%b', lt)}"
+    return day if lt.tm_year == now_y else f"{day} {lt.tm_year}"
+
+
+def source_line(source: str, imported: float | None = None, updated: float | None = None,
+                now: float | None = None) -> str:
+    """"from crane_revB.step · updated 4 Dec" (the last model update), "… · imported 3 Dec" before any update;
+    "" without a file."""
+    base = os.path.basename(str(source or "").replace("\\", "/"))
+    if not base:
+        return ""
+    out = f"from {base}"
+    if updated:
+        out += f" · updated {day_text(updated, now)}"
+    elif imported and float(imported) < 1e17:
+        out += f" · imported {day_text(imported, now)}"
+    return out
+
+
+def rename_problem(name: str) -> str:
+    """Why a typed model name cannot be used; "" when it can."""
+    name = str(name or "").strip()
+    if not name:
+        return "Type a name for the model"
+    if any(ord(c) < 32 for c in name):
+        return "A name cannot hold a line break"
+    if len(name) > MAX_LEN:
+        return f"At most {MAX_LEN} characters"
+    return ""

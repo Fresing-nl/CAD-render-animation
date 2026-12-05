@@ -56,7 +56,7 @@ BODY_UNITS = 23                    # task 0448: every step's body is this tall (
 PROBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "first_setup_probe.py")
 
 _S: dict = {"quiet": False, "splash_hidden": False, "proc": None, "out": "", "probe": None, "started": 0.0, "splash_off": False, "at_load": False,
-            "pending": False, "prefilled": False}
+            "pending": False, "prefilled": False, "joined": None}
 
 
 # ---------------------------------------------------------------------------
@@ -167,11 +167,61 @@ def apply_work(t: list) -> str:
     says is what the user gets at once."""
     from . import prefs
     name, _why = core.workspace_for(t)
+    if len([k for k in t if k in core.BY_WORK]) > 1:
+        name = save_joined(t) or W_DEFAULT
+    else:
+        drop_joined()
     p = prefs.get()
     if p is not None and p.default_workspace != name:
         p.default_workspace = name
     follow_open_project()
     return name
+
+
+W_DEFAULT = "All functions"              # (core/workspaces.DEFAULT) when a joined workspace cannot be saved
+
+
+def save_joined(t: list) -> str:
+    """Task 0519 (P1): the ticked kinds joined into one own workspace ("Sales + Animator"), saved in the Workspaces
+    folder like Save as my own… – its name, or '' when no folder can be written (then All functions, as before).
+    A joined workspace this set-up made a moment ago for other ticks is deleted again (one file, not one per click);
+    a file that was there before is never deleted, and one of that name is written over only when it is a joined
+    one."""
+    from ..core import workspaces as W
+    from . import workspaces
+    try:
+        ws = W.joined(core.joined_keys(t))
+    except ValueError:
+        return ""
+    lib = workspaces.library(force=True)
+    have = next((v for n, v in lib.items() if n.casefold() == ws.name.casefold()), None)
+    if have is not None and not have[1].note.startswith(W.JOINED_NOTE):
+        return have[1].name                    # an own workspace of that name made by hand: use it as it is
+    try:
+        path = W.save_in(workspaces._writable_folder(name=ws.name), ws)
+    except (OSError, ValueError) as exc:
+        print("Fresing Render: the joined workspace was not saved:", exc)
+        return ""
+    prev = _S.get("joined")
+    ours = have is None or (prev is not None and prev[1] == path)
+    drop_joined(keep=path)
+    _S["joined"] = (ws.name, path) if ours else None      # made by this set-up: may go again when the ticks change
+    workspaces.forget_scan()
+    workspaces.library(force=True)
+    return ws.name
+
+
+def drop_joined(keep: str = "") -> None:
+    """Delete the joined workspace this set-up made for earlier ticks (not ``keep``): the ticks changed again."""
+    prev = _S.get("joined")
+    if prev and prev[1] != keep:
+        try:
+            os.remove(prev[1])
+        except OSError:
+            pass
+        _S["joined"] = None
+        from . import workspaces
+        workspaces.forget_scan()
 
 
 def untouched(scene=None) -> bool:
@@ -535,6 +585,11 @@ def draw_welcome(layout, context, v) -> None:
     ui.wrap(layout, context, "This set-up takes a minute: your work, a quick look at your PC, your company's set-up "
                              "and folders, and the Learning hub. Skip it any time; Fresing > Set up again… runs it "
                              "again.", icon="INFO")
+    from . import view_start
+    if view_start.asked_in_setup():         # task 0519 (P4): a screen over 2000 px – the text size first
+        ui.gap(layout)
+        layout.label(text="Text size on this big screen", icon="FONT_DATA")
+        view_start.draw_choice(layout, context)
     ui.gap(layout)
     layout.label(text="Language", icon="WORLD")
     layout.prop(v, "language", text="")
@@ -542,6 +597,11 @@ def draw_welcome(layout, context, v) -> None:
                              "Blender's menus under them (Nederlands, Deutsch).")
     if welcome.version():
         ui.hint(layout, context, f"Fresing Render {welcome.version()}")
+
+
+def _titles() -> dict:
+    from . import tour
+    return tour.GROUP_TITLES
 
 
 def draw_work(layout, context, v) -> None:
@@ -558,10 +618,9 @@ def draw_work(layout, context, v) -> None:
     ws, badge = setup_workspace()
     if ws:
         ui.wrap(layout, context, f"Your set-up file ({badge}) chose {ws}; your ticks change it for you.", icon="INFO")
-    ch = core.chapter_for(ticks(v))
-    if ch:
-        from . import tour
-        ui.hint(layout, context, f"The Learning hub opens on its chapter {tour.GROUP_TITLES.get(ch, ch)}.")
+    words = core.chapter_words(ticks(v), _titles())
+    if words:
+        ui.hint(layout, context, f"The Learning hub opens on its chapter {words}.")
     else:                                                  # task 0448 (0441 row 18): the line stays when empty
         ui.hint(layout, context, "Tick a kind of work and the Learning hub opens on its chapter.")
 
@@ -635,6 +694,8 @@ def draw_company(layout, context, v) -> None:
     place = next((p for p in locations.places() if p.key == default), None)
     layout.operator_menu_enum("fresing.loc_place_default", "place",
                               text=place.name if place is not None else L.BUILTIN_PLACES[0][1])
+    op = layout.operator("fresing.loc_place_add", text="Choose a folder…", icon="FILE_FOLDER")
+    op.make_default = True                  # task 0496 (0483 B7 row 18): a team folder here, not only in Settings
     ui.hint(layout, context, "Standard: next to the project, in a folder Renders. More in Fresing Settings > "
                              "Exports.")
 
@@ -670,7 +731,14 @@ def draw_hub(layout, context, v) -> None:
 def draw_done(layout, context, v) -> None:
     ui.wrap(layout, context, "All set. What first?", icon="CHECKMARK")
     ui.gap(layout)
-    ui.primary(layout, "fresing.first_setup_finish", "Import your first STEP…", icon="IMPORT").action = "IMPORT"
+    house, step = first_buttons(ticks(v))
+    if house:          # task 0519 (P2): "Houses from House Planner" ticked – the house first
+        ui.primary(layout, "fresing.first_setup_finish", "Open a House Planner scene…", icon="HOME").action = "HOUSE"
+    if step:
+        if house:
+            ui.big(layout, "fresing.first_setup_finish", "Import your first STEP…", icon="IMPORT").action = "IMPORT"
+        else:
+            ui.primary(layout, "fresing.first_setup_finish", "Import your first STEP…", icon="IMPORT").action = "IMPORT"
     state, text = hub_state()
     row = ui.big_row(layout, ui.MEDIUM)
     row.enabled = state != "making"
@@ -684,6 +752,14 @@ def draw_done(layout, context, v) -> None:
     ui.hint(layout, context, "For a colleague: your folders and settings in one .frsetup file.")
     ui.gap(layout)
     ui.hint(layout, context, "Change any of this in Fresing > Settings…; Fresing > Set up again… runs this again.")
+
+
+def first_buttons(t) -> tuple:
+    """Task 0519 (P2): (house, step) – which first buttons the last page shows. The House Planner scene when "Houses
+    from House Planner" is ticked; Import your first STEP for any other tick or none; both when both."""
+    t = [k for k in t if k in core.BY_WORK]
+    house = "houses" in t
+    return house, (not house or len(t) > 1)
 
 
 DRAW = {"welcome": draw_welcome, "work": draw_work, "pc": draw_pc, "company": draw_company, "hub": draw_hub,
@@ -868,6 +944,8 @@ class FRESING_OT_first_setup_finish(bpy.types.Operator):
 
     action: EnumProperty(items=[("CLOSE", "Close", "Close the set-up"),
                                 ("IMPORT", "Import your first STEP…", "Close the set-up and pick a STEP file"),
+                                ("HOUSE", "Open a House Planner scene…", "Close the set-up and pick a House Planner "
+                                                                          "scene (.hpscene)"),
                                 ("HUB", "Open the Learning hub", "Close the set-up and open the Learning hub"),
                                 ("DEMO", "Open the demo project", "Close the set-up and open the demo project")],
                          default="CLOSE", options={"SKIP_SAVE"})
@@ -876,6 +954,8 @@ class FRESING_OT_first_setup_finish(bpy.types.Operator):
     def description(cls, context, props):
         return {"CLOSE": "Closes the set-up: you are ready to go",
                 "IMPORT": "Closes the set-up and opens the file browser: pick a STEP file of your own",
+                "HOUSE": "Closes the set-up and opens the file browser: pick a house exported from House Planner "
+                         "(.hpscene). Then 5 Scene & Render > House from House Planner bakes its moments",
                 "HUB": "Closes the set-up and opens the Learning hub (made first when it is not there yet)",
                 "DEMO": "Closes the set-up and opens the demo project (or its Make window when it is not made yet)",
                 }.get(getattr(props, "action", ""), cls.__doc__)
@@ -888,6 +968,8 @@ class FRESING_OT_first_setup_finish(bpy.types.Operator):
         close_window()
         if self.action == "IMPORT":
             in_main(lambda c: bpy.ops.fresing.import_step("INVOKE_DEFAULT"))
+        elif self.action == "HOUSE":
+            in_main(lambda c: bpy.ops.fresing.house_import("INVOKE_DEFAULT"))
         elif self.action == "HUB":
             in_main(lambda c: bpy.ops.fresing.tour_take("INVOKE_DEFAULT"))
         elif self.action == "DEMO":

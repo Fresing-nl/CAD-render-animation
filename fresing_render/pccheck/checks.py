@@ -480,6 +480,79 @@ def import_leave_out(ctx):
             f"triangles instead of {full}; on the floor")
 
 
+@line("import.speed", "Import speed options: one object per sub-assembly, parts hidden inside left out", "0.2.333",
+      what="The test crane imported with One object per sub-assembly (level 1): its three sub-assemblies are one object "
+           "each, every part still counted in its group and shown in its look, a joint moves a whole one; a model update "
+           "with the switch off gives the parts back, none missing. The sequence model (two bearings and a spacer in a "
+           "closed housing) imported with Leave out parts hidden inside others: those three are left out and listed, "
+           "a model update with it off brings them back")
+def import_speed(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import build, faces, import_settings as settings, joints, merged
+
+    def window(path, **kw):
+        data = settings.defaults()
+        data.update(picked=[], paint_look_changed=False, **kw)
+        data["leave"] = settings.leave_of(data)
+        settings.PENDING[settings.path_key(path)] = data
+
+    def counts(scene):
+        return {g.name: g.count for g in scene.fresing.groups if g.count}
+
+    window(CRANE_A)
+    scene = ctx.fresh(CRANE_A)
+    n_plain, groups_plain = len(list(build.iter_parts(scene))), counts(scene)
+    window(CRANE_A, merge=True, merge_level=1)
+    t0 = time.time()
+    scene = ctx.fresh(CRANE_A)
+    ctx.metric("import, one object per sub-assembly", time.time() - t0, "s")
+    objs = list(build.iter_parts(scene))
+    big = [o for o in objs if merged.is_merged(o)]
+    _check(len(big) == 3, f"{len(big)} merged sub-assemblies (3 expected)")
+    _check(counts(scene) == groups_plain, f"the groups count other parts: {counts(scene)} against {groups_plain}")
+    for o in big:
+        _check(len(o.material_slots) == len(set(faces.groups_on(o))) and all(s.material for s in o.material_slots),
+               f"{o.name}: its parts' looks are not all on it")
+    ctx.metric("objects", f"{n_plain} -> {len(objs)}", "")
+    boom = next(o for o in big if o.get(build.PROP_NAME) == "BOOM.ASM")
+    bpy.context.view_layer.update()
+    before = boom.matrix_world.translation.copy()
+    j = joints.create(scene, "SLIDE", [boom], Vector((0, 0, 0)), Vector((1, 0, 0)), name="Speed check")
+    joints.set_value(j, 0.1)
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.update()
+    moved = (boom.matrix_world.translation - before).x
+    _check(abs(moved - 0.1) < 1e-4, f"the joint moved the merged boom {moved * 1000:.1f} mm (100 expected)")
+    window(CRANE_A)
+    root = build.model_roots(scene)[0]
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft", update_root=root.name)
+    _check(res == {"FINISHED"}, f"the model update returned {res}: {scene.fresing.last_message}")
+    s = scene.fresing
+    _check(len(list(build.iter_parts(scene))) == n_plain and not len(s.report_missing) and not len(s.report_new),
+           f"the update with the switch off: {len(list(build.iter_parts(scene)))} parts, {len(s.report_missing)} "
+           f"missing, {len(s.report_new)} new")
+    window(SEQUENCE)
+    scene = ctx.fresh(SEQUENCE)
+    n_seq = len(list(build.iter_parts(scene)))
+    window(SEQUENCE, hidden=True)
+    t0 = time.time()
+    scene = ctx.fresh(SEQUENCE, read_again=True)
+    ctx.metric("import, hidden parts left out", time.time() - t0, "s")
+    names = [o.get(build.PROP_NAME, "") for o in build.iter_parts(scene)]
+    _check(len(names) == n_seq - 3 and "SPACER" not in names, f"{n_seq - len(names)} parts left out (3 expected)")
+    lines = [ln.text for ln in scene.fresing.report_left]
+    _check(any("hidden inside other parts" in t for t in lines), f"the import report says {lines}")
+    window(SEQUENCE)
+    root = build.model_roots(scene)[0]
+    res = bpy.ops.fresing.import_step(filepath=SEQUENCE, quality="draft", update_root=root.name)
+    _check(res == {"FINISHED"} and len(list(build.iter_parts(scene))) == n_seq,
+           f"the update with the switch off: {res}, {len(list(build.iter_parts(scene)))} of {n_seq} parts")
+    return (f"crane: {n_plain} objects -> {len(objs)}, 3 sub-assemblies merged, looks and groups kept, joint moves "
+            "it; 3 hidden parts left out of the sequence model and brought back")
+
+
 @line("import.up_axis", "Up axis changed after the import", "0.2.218",
       what="The crane turned to Y up and back after its import: a joint and a built animation give the same motion")
 def import_up_axis(ctx):
@@ -691,7 +764,7 @@ def lifting_hook(ctx):
 @line("lifting.hang", "Lifting plan: rig the pump skid and hang it on the hook", "0.2.192",
       what="The pump skid of test_loads.step (6 t) as the load, its four padeyes found by name, Above the load with "
            "the AT-40, Hang on the hook: its CoG under the hook, the legs' forces within 1 % of the hand formulas "
-           "(C3 rule), the load follows the hook; Set down leaves it where it is")
+           "(C3 rule), the load follows the hook; Set down puts it on the floor under it (task 0490)")
 def lifting_hang(ctx):
     import bpy
 
@@ -711,12 +784,61 @@ def lifting_hang(ctx):
     lifting_rig.hang(scene, c, ld)
     t_hang = time.time() - t0
     msg = lifting_rig.check_hang(scene)
-    before = lifting.cog_world(ld)
     lifting_rig.set_down(scene, ld)
-    import numpy as np
-    _check(np.linalg.norm(lifting.cog_world(ld) - before) < 1e-6, "Set down moved the load")
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and abs(g["gap"]) <= lifting_rig.GROUND_TOL,
+           f"Set down did not put the skid on the floor ({g})")
     ctx.metric("hang on the hook", round(t_hang * 1000.0), "ms")
     return msg
+
+
+@line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.354",
+      what="The pump skid of test_loads.step on the AT-40 with 4 m legs (task 0490, 0483 B7 row 1): Above the load "
+           "puts the hook high enough for the slings, Hang on the hook leaves the skid the clearance above the floor "
+           "(it hung 0.3 m in the ground before); a hook too low is refused in words; lowered into the floor it is a "
+           "red row; Set down puts it on the floor")
+def lifting_ground(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_rig, logic
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)        # the old point: no room for the slings
+    _check(a.ok, f"Hook to here: {a.reason}")
+    try:
+        lifting_rig.hang(scene, c, ld)
+        _check(False, "Hang on the hook hung the skid into the floor without a word")
+    except ValueError as exc:
+        _check("into" in str(exc), f"the refusal does not say why: {exc}")
+    t0 = time.time()
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True), ld)
+    _check(a.ok, f"Above the load: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    t_hang = time.time() - t0
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and g["gap"] > 0.5 * ld.clearance,
+           f"the hung skid is {g['gap'] if g else '?'} m above the floor, not about the clearance {ld.clearance} m")
+    hung = g["gap"]
+    hook = lifting.hook_world(scene, c)
+    lifting.hook_to(scene, c, hook - np.array([0.0, 0.0, hung + 0.5]), ld)
+    lifting._update()
+    row = LP.ground_row(scene, ld, force=True)
+    _check(row is not None and row.status == "red", "the skid lowered into the floor gives no red row")
+    lifting_rig.set_down(scene, ld)
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(abs(g["gap"]) <= lifting_rig.GROUND_TOL, f"Set down left the skid {g['gap']:.3f} m off the floor")
+    ctx.metric("above the load + hang", round(t_hang * 1000.0), "ms")
+    return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
@@ -910,7 +1032,7 @@ def lifting_plan(ctx):
                    for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
     from ..core import lifting as core
     _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
-    _check(text.count("Checked by") == got["pages"], "a page without its title block")
+    _check(text.count("Prepared with") == got["pages"], "a page without its title block")
     dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
     ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
@@ -928,6 +1050,90 @@ def lifting_plan(ctx):
         worst = max(worst, abs(LD.measures(s)["radius"] - r))
     _check(worst < 1e-3, f"a step's radius is {worst * 1000:.1f} mm off the readout")
     return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
+
+
+@line("lifting.user_tests", "Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form", "0.2.369",
+      what="Task 0533 (the owner's user tests): the AT-40 lifts the pump skid with its boom kept at a chart length "
+           "(Hook to here keeps it); a wall marked as a power line is judged against the power-line distance and a "
+           "machine distance changes nothing for it; the plan sheet prints the boom, the three distances and the "
+           "three sign-off boxes with their names; the empty chart (CSV) of the AT-40 reads back with its radii; "
+           "Make a crane's tail swing and pad size come from its numbers")
+def lifting_user_tests(ctx):
+    import re
+    import zlib
+
+    import bpy
+
+    from ..blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_zones as LZ, logic
+    from ..core import lifting as core
+    from ..core import lifting_library as LL
+    from ..lifting_model import params as P
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    booms = lifting.boom_choices(c)
+    _check(len(booms) >= 2, f"the AT-40 offers {len(booms)} boom lengths")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    target = lifting.above_load(scene, ld)
+    free = lifting.hook_to(scene, c, target, ld)
+    _check(free.ok, f"Hook to here: {free.reason}")
+    longer = [b for b in booms if b > free.boom + 0.5]
+    _check(bool(longer), f"no chart boom longer than {free.boom:.2f} m")
+    c.boom_m = longer[0]
+    kept = lifting.hook_to(scene, c, target, ld)
+    _check(kept.ok and abs(kept.boom - longer[0]) < 0.02, f"the kept boom: {kept.reason or kept.boom}")
+    # clearance by kind: a wall beside the hook block marked as a power line
+    import numpy as np
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    me = bpy.data.meshes.new("PC CHECK LINE")
+    x0, x1 = hi[0] + 2.0, hi[0] + 2.3
+    me.from_pydata([(x, y, z) for x in (x0, x1) for y in (lo[1] - 2, hi[1] + 2) for z in (lo[2] - 1, hi[2] + 1)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    wall = bpy.data.objects.new("PC CHECK LINE", me)
+    scene.collection.objects.link(wall)
+    wall[LZ.KIND_TAG] = "power"
+    L = lifting.plan(scene)
+    L.clearance_m, L.clear_machine_m, L.clear_structure_m = 3.05, 1.0, 1.0
+    bpy.context.view_layer.update()
+    LZ.forget()
+    LP.forget()
+    clr = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr is not None and "PC CHECK LINE" in clr.words and "power line" in clr.words and clr.status == core.RED,
+           f"2 m from a power line with 3.05 m needed: {clr.words if clr else 'no row'}")
+    L.clearance_m = 1.0
+    LZ.forget()
+    LP.forget()
+    clr2 = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr2 is not None and clr2.status != core.RED,
+           f"2 m from a power line with 1 m needed: {clr2.words if clr2 else 'no row'}")
+    L.prepared_by, L.prepared_on = "PC check", "2026-12-04"
+    L.checked_by, L.approval_by = "Second person", "Third person"
+    got = PL.write_pdf(scene, os.path.join(ctx.work, "user tests plan.pdf"))
+    data = open(got["path"], "rb").read()
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    for w in ("Sign-off", "Prepared by", "PC check", "Second person", "Third person",
+              LZ.needed_line(scene, PL.units(scene)), f"boom kept at {longer[0]:g} m"):
+        _check(w in text, f"the plan sheet lacks '{w}'")
+    item = LL.read_item(os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE))
+    path = LL.write_chart_template(os.path.join(ctx.work, "AT-40 chart.csv"), LL.charts_of(item), "AT-40", ";", ",")
+    raw = open(path, encoding="utf-8-sig", newline="").read()
+    _check(raw.count("\r\n") > 5 and "radius (m);capacity (t)" in raw, "the empty chart is not a CSV for Excel")
+    radii = sum(len(ch.radius) for ch in LL.charts_of(item))
+    empty_rows = sum(1 for ln in raw.splitlines() if re.match(r"^\d+(,\d+)?;$", ln))
+    _check(empty_rows == radii, f"{empty_rows} empty rows for {radii} radii of the chart")
+    v = P.of_class("AT-40")
+    tail = P.tail_swing("AT", v)
+    _check(tail is not None and 2.0 < tail < 8.0, f"tail swing {tail}")
+    v["pad"] = 1000.0
+    _check(P.validate("AT", v, charts=False) == [], "a 1 m pad is refused")
+    return (f"boom kept {kept.boom:.2f} m (shortest {free.boom:.2f} m); clearance {clr.value} from a power line; "
+            f"{got['pages']} pages with the sign-off; {empty_rows} empty chart rows; tail swing {tail:.2f} m")
 
 
 @line("lifting.make", "Lifting plan: make a crane from numbers", "0.2.159",
@@ -1042,8 +1248,18 @@ def looks_weld_symbols(ctx):
     with open(path, encoding="utf-8-sig") as f:
         rows = f.read().strip().splitlines()
     _check(len(rows) == 2 * n + 1, f"the weld list has {len(rows) - 1} rows, not {2 * n}")
+    from ..core import csv_out                     # task 0522 (F8): Windows' own list separator
+    sep = csv_out.separator()
+    _check(len(rows[0].split(sep)) == len(core_symbols.COLUMNS),
+           f"the weld list's header is not split by the list separator {sep!r}: {rows[0][:60]!r}")
+    import sys
+    if sys.platform.startswith("win"):
+        csv_out.forget()
+        raw = csv_out._windows_separator()
+        _check(bool(raw), "Windows' list separator could not be read (GetLocaleInfoEx)")
     ctx.metric("weld_copy_ms", round(ms), "ms")
-    return f"copy with {n} welds in {ms:.0f} ms; {p['names'][0]}; symbol '{text}'; CSV {len(rows) - 1} rows"
+    return (f"copy with {n} welds in {ms:.0f} ms; {p['names'][0]}; symbol '{text}'; CSV {len(rows) - 1} rows, "
+            f"separated by {sep!r}")
 
 
 @line("looks.weld_cad", "Welds from the CAD file: the beads of an Inventor-like STEP become welds", "0.2.251",
@@ -1117,6 +1333,34 @@ def looks_materials(ctx):
     ctx.picture(path, "material_sheet", "Material sheet (Cycles)", model_check=False, width=1000,
                 settings=f"{info['size'][0]} x {info['size'][1]}, {info['device']}")
     return f"{len(materials_lib.MATERIALS)} materials; render {info['seconds']} s on the {info['device']}"
+
+
+@line("looks.plain_steel", "Plain steel: bare plate, one look per weldment, no second group", "0.2.357",
+      what="Plain steel (S355J2) comes in as bare rolled plate, a machined face keeps its milled marks, one weldment's "
+           "steel parts share one group, and a part without a CAD colour gets its own group name")
+def looks_plain_steel(ctx):
+    from ..blender import build
+    from ..core import materials_lib
+
+    def groups_of(scene):
+        return {ob.get(build.PROP_NAME, ""): ob.get(build.PROP_GROUP, "") for ob in build.iter_parts(scene)}
+
+    scene = ctx.fresh(PAINTED)                 # task 0340's test file: S355J2, bare and painted
+    s = scene.fresing
+    bare = s.groups.get("S355J2")              # BRACKET BARE's bare copy (its other copy is painted in the assembly)
+    _check(bare is not None and bare.material == "steel_plate",
+           f"bare S355J2 shows '{bare.material if bare else 'nothing'}', not {materials_lib.get('steel_plate')['label']}")
+    machined = s.groups.get("Machined steel parts")
+    _check(machined is not None and machined.material == "steel_machined",
+           "the bare bore of BRACKET MACHINED has no 'Machined steel parts' look")
+    scene = ctx.fresh(WELDMENT)                # the invented weldment: plates, tubes, a post, a gusset in one colour
+    by = groups_of(scene)
+    steel = {by[n] for n in ("FIN", "GUSSET", "POST", "MAIN TUBE", "BRANCH")}
+    _check(len(steel) == 1, f"one weldment's steel parts are in {len(steel)} groups: {', '.join(sorted(steel))}")
+    scene = ctx.fresh(CRANE_B)                 # revision B: the boom's lamp has no CAD colour
+    lamp = groups_of(scene).get("BOOM.LAMP", "")
+    _check(not lamp.startswith("Welded frames"), f"the lamp without a CAD colour is in '{lamp}'")
+    return f"bare steel: {bare.name}; weldment: {steel.pop()}; lamp: {lamp}"
 
 
 @line("looks.picker", "Material picker: pictures, this project's list, an own material", "0.2.241",
@@ -1499,6 +1743,14 @@ def panel_workspaces(ctx):
                "the Client view did not lock every part")
         _check(bpy.ops.fresing.group_add.poll() is False and bpy.ops.fresing.light_look.poll(),
                "the Client view does not refuse editing buttons (or refuses the light looks too)")
+        # task 0518: a look tried in the Client view is not saved, and Unlock puts the project's own one back
+        own_light = s.lighting
+        _check(lock.own_look(scene) is not None, "the Client view did not keep the project's own look")
+        bpy.ops.fresing.light_look(look="DARK" if own_light != "DARK" else "WHITE")
+        lock._before_save()
+        _check(s.lighting == own_light, "a save in the Client view would write the look tried there")
+        lock._after_save()
+        _check(s.lighting != own_light, "the look tried in the Client view was not put back after the save")
         # task 0227: Ctrl+Z never leaves the Client view, a part freed or selected while locked is taken back
         part = next((ob for ob in scene.objects if ob.type == "MESH"), None)
         workspaces._before_undo()                     # what an undo to before the pick leaves, as the handlers see it
@@ -1517,6 +1769,7 @@ def panel_workspaces(ctx):
             _check(part.hide_select and not bpy.context.selected_objects,
                    "a part made clickable and selected in the Client view was not taken back")
         workspaces.switch(scene, "Full access")
+        _check(s.lighting == own_light, "Unlock did not put the project's own look back")
         now = {ob.name: (ob.hide_select, tuple(ob.lock_location), tuple(ob.lock_rotation), tuple(ob.lock_scale))
                for ob in scene.objects}
         _check(not lock.ON[0] and lock.marked() == 0 and now == was,
@@ -2008,7 +2261,7 @@ def motion_drawn(ctx):
       what="Task 0298: on the avoid model (a block in a Ø20 hose's way, a lift that goes 400 mm down) the hose with "
            "'Avoid other parts' on stays out of the block at five lift heights (without it, it sags 85 mm into it), "
            "and in a built animation at every frame. Then a via point is set beside the block: the hose runs through "
-           "it and it rides with the lift; the clash check with 'Check hoses that avoid parts' lists nothing for it")
+           "it and it rides with the lift; the clash check with 'Check hoses' lists nothing for it")
 def motion_flex_avoid(ctx):
     import numpy as np
 
@@ -2053,7 +2306,7 @@ def motion_flex_avoid(ctx):
         scene.frame_set(f)
         built = min(built, gap())
     _check(built > -0.0025, f"in the built animation the hose goes {-built * 1000:.1f} mm into the block")
-    scene.fresing.clash.hoses = True
+    scene.fresing.clash.check_hoses = True
     run = clash.check(scene, store=False)
     _check(not [x for x in run.rows if it.part.name in x.names], "the clash check lists the hose that avoids parts")
     tour._route_on(scene)
@@ -2394,6 +2647,77 @@ def motion_tracks(ctx):
     render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "tracks", "The tensioner with its pads running and the top track lifted, the belt behind "
                                 "(processor, draft)")
+    return note
+
+
+@line("motion.track_drive", "A belt that follows a motor", "0.2.374",
+      what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
+           "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
+           "of chain) is built: the belt runs radius x the motor's turn at every frame, pulley A turns as the motor, "
+           "every link's hinges on its loop; cleared, the belt runs on its own speed joint again")
+def motion_track_drive(ctx):
+    import bpy
+
+    from ..blender import animation, joints, ops_tracks, tour, tracks
+    scene = ctx.fresh(TRACKS)
+    s = scene.fresing
+    tracks.set_up_test_model(scene)
+    tracks.add_test_motor(scene)
+    it = tracks.find(scene, "Belt")
+    own = it.joint
+    it.drive = tracks.TEST_MOTOR
+    it = tracks.find(scene, "Belt")
+    s.tracks_index = list(s.tracks).index(it)
+    it.wheels_index = next(k for k, w in enumerate(it.wheels) if w.name == "BELT PULLEY A")
+    with bpy.context.temp_override(scene=scene):
+        _check(bpy.ops.fresing.track_drive_radius() == {"FINISHED"}, "From wheel did not take pulley A's radius")
+    it = tracks.find(scene, "Belt")
+    text, level = tracks.status(scene, it)
+    _check(level == "OK", f"the belt: {text}")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.TRACK_DRIVE_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    _a, b = ops_tracks.add_motor_step(scene, it)
+    _check(b.joint == tracks.TEST_MOTOR, f"the Run motor step is on '{b.joint}', not on the motor")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build a belt that follows a motor", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_track_drive(scene)
+    animation.clear_keys(scene)
+    joints.set_value(joints.find(scene, tracks.TEST_MOTOR), 0.0)
+    tracks.find(scene, "Belt").drive = ""
+    it = tracks.find(scene, "Belt")
+    _check(tracks.lead_name(it) == own and tracks.status(scene, it)[1] == "OK",
+           "cleared, the belt does not run on its own speed joint again")
+    return note
+
+
+@line("motion.hose_clash", "Every hose in the clash check", "0.2.374",
+      what="Task 0529: on the avoid model the hose with 'Avoid other parts' off sags through the block while the lift "
+           "is down; the built animation's clash check (Check hoses ticked) lists one row, hose × BLOCK, with the "
+           "frames, not its fittings. With Avoid on and built again, nothing is listed for the hose")
+def motion_hose_clash(ctx):
+    from ..blender import animation, clash, flex, tour
+    scene = ctx.fresh(FLEX_AVOID)
+    made = flex.set_up_test_avoid(scene, avoid=False)
+    it = flex.find(scene, made["items"][0])
+    a = scene.fresing.animations.add()
+    a.name, a.tail, a.fps = tour.AVOID_ANIM, 0.0, "25"
+    tour.avoid_motion(a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    _check(clash.settings(scene).check_hoses, "'Check hoses' is not on by default")
+    t0 = time.time()
+    run = clash.check(scene)
+    ctx.metric("clash check with the hose", time.time() - t0, "s")
+    ctx.metric("the hose's part of it", float(run.stats.get("hoses", {}).get("seconds", 0.0)), "s")
+    note = tour.check_hose_clash(scene)
+    it = flex.find(scene, made["items"][0])
+    it.avoid = True
+    animation.bake(scene, a)
+    run = clash.check(scene, store=False)
+    _check(not [r for r in run.rows if it.part.name in r.names], "with 'Avoid other parts' the hose is still listed")
     return note
 
 
@@ -3117,6 +3441,46 @@ def animation_clash_model(ctx):
     return f"{got[0]}; the arms' clash still 1 row"
 
 
+@line("animation.clash_helpers", "Clash check: pair tests in helper programs", "0.2.331",
+      what="The clash test model's two animations checked twice: by this program alone, then with the pair tests in "
+           "two helper programs (Blender started empty in the background, as on a big model). Both give the same rows; "
+           "the helpers came up and did some of the work; the parts no moving part can reach were left out")
+def animation_clash_helpers(ctx):
+    from ..blender import animation, clash, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+    animation.bake(scene, a)
+
+    class Alone(clash.Check):
+        helpers = 0
+
+    class Helped(clash.Check):
+        helpers, pool_min, pool_near, pool_work, wait_helpers = 2, 0, 0, 0, True
+
+    def rows(run):
+        return sorted((r.kind, r.a, r.b, r.frame_from, r.frame_to, round(r.depth, 9)) for r in run.rows)
+    alone = Alone(scene)
+    for _p in alone.steps():
+        pass
+    t0 = time.time()
+    helped = Helped(scene)
+    for _p in helped.steps():
+        pass
+    ctx.metric("clash check, 2 helpers", time.time() - t0, "s")
+    st = helped.stats
+    pool = st.get("pool") or {}
+    if pool.get("start_s") is not None:
+        ctx.metric("helpers up after", pool["start_s"], "s")
+    _check(st["helpers"] >= 1, "no helper program came up: " + "; ".join(pool.get("errors", [])[:2]))
+    _check(pool.get("by_helpers", 0) >= 1, "the helpers did none of the work")
+    _check(rows(helped) == rows(alone), f"with helpers {len(helped.rows)} rows, alone {len(alone.rows)}: not the same")
+    _check(len(alone.rows) >= 1, "the arms' clash was not found")
+    return f"{st['helpers']} helpers, {st['jobs']} jobs, {len(helped.rows)} rows as alone; {st['left_out']} parts left out"
+
+
 @line("animation.sequence", "Assembly sequence: take apart, put together", "0.2.79",
       what="A spindle unit of 12 parts is taken apart along its own axis (bolts and nut first, staggered, trail "
            "lines) and put together again: every part ends within 0.01 mm of its place, and nothing runs into "
@@ -3157,6 +3521,11 @@ def animation_product_video(ctx):
     res = animation.bake(scene, a)
     ctx.metric("build", time.time() - t0, "s")
     _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    scene.fresing.pv_seconds = "20"                         # task 0480a: the 20 s plan fits its two cards (no render)
+    plan = product_video.plan(scene)
+    ends = max(st["start"] + st["duration"] for st in plan["steps"])
+    _check(abs(plan["seconds"] - 20.0) < 1e-6 and ends <= 14.0 + 1e-6, f"The 20 s plan is {ends:.1f} s of steps")
+    scene.fresing.pv_seconds = "60"
     return tour.check_product_video(scene)
 
 
@@ -3344,7 +3713,8 @@ def view_size_export(ctx):
 
 @line("motion.lead_motion", "Lead motions: one slider per function", "0.2.236",
       what="A lead motion of two joints in two stages: its slider at 50 % gives the joints the values the plan says, "
-           "the slider is quick, and a Lead motion step gives the same values half way through")
+           "the slider is quick, a Lead motion step gives the same values half way through, and a step From where it "
+           "is after a Move joint step starts where the boom is (no jump; task 0460)")
 def lead_motion(ctx):
     import time
 
@@ -3384,7 +3754,25 @@ def lead_motion(ctx):
     want = core.values(lead_motions.to_core(lm), p)
     err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
     _check(err < 1e-5, f"half way through the step the joints are {err:.6f} off the slider's values")
-    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %"
+    # task 0460 (B4 row 3): after a Move joint step that takes the boom past the lead motion (33°, it goes to 30°), a
+    # step From where it is starts where the joints are – no jump – and the line under it names that step
+    j = a.blocks.add()
+    j.kind, j.joint, j.start, j.duration, j.to_angle = "JOINT", "Boom", 0.0, 2.0, math.radians(33)
+    b.start = 2.0
+    b.lead_use_from = True
+    note, warn = lead_motions.start_note(scene, a, b)
+    _check(warn and animation.block_label(j) in note, f"the step's line does not name the earlier step: {note!r}")
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play failed (with the Move joint step)")
+    f0 = animation.frame_of(a, b.start)
+    boom = joints.find(scene, "Boom")
+    scene.frame_set(f0)
+    at0 = joints.get_value(boom)
+    scene.frame_set(f0 + 1)
+    step = abs(joints.get_value(boom) - at0)
+    _check(abs(at0 - math.radians(33)) < 1e-5 and step < math.radians(1),
+           f"the boom jumped when the step started: {math.degrees(at0):.1f}° then a step of "
+           f"{math.degrees(step):.1f}°")
+    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %; from where it is: no jump"
 
 
 @line("animation.user_keys", "Build keeps your own keys and steps", "0.2.247",
@@ -3556,6 +3944,47 @@ def model_update(ctx):
     return f"{len(list(build.iter_parts(scene)))} parts, new: BOOM.LAMP"
 
 
+@line("model.update_keeps", "Model update keeps the parts that did not change", "0.2.341",
+      what="The crane updated to the same file, then to revision B: every unchanged part keeps its object, the "
+           "changed and new ones are made, every part and mesh keeps its name (task 0345)")
+def model_update_keeps(ctx):
+    import bpy
+
+    from ..blender import build
+    mark = "pccheck_kept"                         # a mark (not saved data), not the address: Blender reuses those
+
+    def marked() -> dict:
+        return {o[mark]: (o.name, o.data.name) for o in build.iter_parts(scene) if mark in o}
+
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _update()
+    for i, o in enumerate(build.iter_parts(scene)):
+        o[mark] = i
+    names = marked()
+    n_obs = len(bpy.data.objects)
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft", update_root=root.name)
+    ctx.metric("update_same", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"the update to the same file returned {res}: {s.last_message}")
+    _update()
+    _check(marked() == names, f"{len(names) - len(marked())} of {len(names)} parts were made again in an update "
+                              "to the same file, or got another name")
+    _check(len(bpy.data.objects) == n_obs, f"{n_obs} objects before, {len(bpy.data.objects)} after the same file")
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=root.name)
+    ctx.metric("update", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"the update to revision B returned {res}: {s.last_message}")
+    _update()
+    _check(mark in _ob(scene, "BOOM"), "the unchanged boom was made again")
+    after = marked()
+    renamed = [f"{names[k][0]} → {v[0]}" for k, v in after.items() if v != names[k]]
+    _check(not renamed, f"kept parts or their meshes got another name in the update: {', '.join(sorted(renamed)[:5])}")
+    return f"{len(names)} parts kept on the same file; revision B: {s.last_message}"
+
+
 @line("model.update_safe", "Model update across two models, labels, all or nothing", "0.2.41",
       what="The crane's boom turns on the machine's frame and has a label: updating either model keeps both; "
            "an update from a damaged file changes nothing")
@@ -3715,6 +4144,58 @@ def project_in_use_save(ctx):
     return "Save refused, Blender's save refused, Save As works"
 
 
+@line("project.read_only", "Open read-only: a colleague's project is looked at, never saved over", "0.2.373",
+      what="A project with a colleague's fresh in-use file, opened read-only: the note says who and where, Save, a "
+           "backup and Blender's own save are refused (also after the colleague closed it), Save As makes your own "
+           "copy and ends read-only")
+def project_read_only(ctx):
+    import json
+    import time
+
+    import bpy
+
+    from ..blender import backups, compat, project_lock
+    ctx.fresh(CRANE_A)
+    folder = os.path.join(ctx.work, "Shared é")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "PC check read-only.blend")
+    mine = os.path.join(folder, "PC check read-only (mine).blend")
+    for p in (mine, mine + ".inuse", path + ".inuse"):
+        if os.path.exists(p):
+            os.remove(p)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    now = time.time()
+    with open(project_lock.lock_path(path), "w", encoding="utf-8") as fh:
+        json.dump({"user": "jan", "computer": "PC-7", "pid": 4242, "since": now - 600, "heartbeat": now}, fh)
+    st = os.stat(path)
+    before = (st.st_size, st.st_mtime_ns)
+    was = project_lock.GUARD_IN_BACKGROUND[0]
+    project_lock.GUARD_IN_BACKGROUND[0] = True
+    try:
+        _check(bpy.ops.fresing.open_read_only("EXEC_DEFAULT") == {"FINISHED"}, "Open read-only did nothing")
+        title = project_lock.read_only_title()
+        _check(title.startswith("Read-only – open by jan on PC-7"), f"the read-only line reads {title!r}")
+        bpy.data.objects.new("PC check change", None)
+        _check(bpy.ops.fresing.save("EXEC_DEFAULT") == {"CANCELLED"}, "Save wrote over a project opened read-only")
+        _check(bool(backups.wait_reason(bpy.context.scene)), "a backup would be made of a read-only project")
+        os.remove(project_lock.lock_path(path))       # the colleague closes it: still read-only
+        try:
+            bpy.ops.wm.save_mainfile()
+            wrote = True
+        except RuntimeError:
+            wrote = False
+        st = os.stat(path)
+        _check(not wrote and (st.st_size, st.st_mtime_ns) == before, "Blender's own save wrote over the read-only file")
+        res = bpy.ops.fresing.save_as("EXEC_DEFAULT", name=os.path.splitext(os.path.basename(mine))[0], folder=folder)
+        _check(res == {"FINISHED"} and os.path.isfile(mine), f"Save As of a read-only project did not work ({res})")
+        _check(project_lock.read_only() is None and not compat.blocked(), "the own copy is still read-only")
+    finally:
+        project_lock.GUARD_IN_BACKGROUND[0] = was
+        project_lock._unguard()
+        bpy.ops.wm.read_homefile(use_empty=True)
+    return f"{title}; Save and Blender's save refused; Save As works"
+
+
 @line("project.newer", "A project from a newer app is only looked at", "0.2.264",
       what="A project stamped by a newer Fresing Render opens with a plain message; Save is refused, Blender's own "
            "save keeps the newer file aside first, and no backup is made of it")
@@ -3739,6 +4220,13 @@ def project_newer(ctx):
     note = compat.blocked()
     _check("newer than this one" in note, "the project from a newer app opened without its message")
     _check(bpy.ops.fresing.save("EXEC_DEFAULT") == {"CANCELLED"}, "Save wrote over a project from a newer app")
+    copy_path = os.path.join(ctx.work, "PC check newer copy.blend")    # task 0522 (F5): Save As is refused too
+    if os.path.exists(copy_path):
+        os.remove(copy_path)
+    res = bpy.ops.fresing.save_as("EXEC_DEFAULT", name="PC check newer copy", folder=ctx.work)
+    _check(res == {"CANCELLED"} and not os.path.exists(copy_path), "Save As made a copy of a project from a newer app")
+    _check(bpy.context.scene.fresing.last_message.startswith("Made by version 9.9.9 – Update now"),
+           f"Save As's refusal reads {bpy.context.scene.fresing.last_message[:60]!r}")
     _check(backups.wait_reason(bpy.context.scene) == "a project from a newer Fresing Render",
            "a backup would be made of a project from a newer app")
     bpy.ops.wm.save_mainfile()
@@ -3747,7 +4235,7 @@ def project_newer(ctx):
         _check(fh.read() == original, "the newer file was not kept aside before Blender's own save")
     bpy.ops.wm.read_homefile(use_empty=True)
     compat.check_open()
-    return "look only; the newer file kept aside"
+    return "look only; Save As refused with Update now; the newer file kept aside"
 
 
 # ---------------------------------------------------------------------------
@@ -3888,6 +4376,126 @@ def scene_sea(ctx):
     _small_output(s)
     info = _cpu_still(ctx, scene, "sea", "Open sea (processor, draft)", model_check=False)
     return f"rendered in {info['seconds']} s"
+
+
+@line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.332",
+      what="Task 0401: the crane on the open sea (Detailed, moving) drawn from the sea's one description – the North "
+           "Sea of study 0396 (64 waves with their own periods, 35 m deep, a 0.6 m/s current, an old swell, sharp "
+           "crests): its Hs and Tp measured back from the drawn water as wave buoys would, the drawn waves compared "
+           "with the numbers, and the time a frame takes next to today's Calm sea")
+def scene_sea_spec(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import surroundings, world
+    from ..core import sea as sea_core
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.sea_moving = "SEA", "DETAILED", "CALM", True
+
+    def ms_a_frame(frames=40):
+        best = 1e9
+        for _ in range(2):
+            t0 = _time.perf_counter()
+            for f in range(1, frames + 1):
+                scene.frame_set(f)
+            best = min(best, (_time.perf_counter() - t0) / frames * 1000.0)
+        return best
+
+    world.apply(scene, s)
+    _update()
+    calm = ms_a_frame()
+    spec = sea_core.study_sea("NORTH_SEA")
+    drawn = sea_core.drawn(spec)
+    try:
+        with surroundings.spec_sea(spec):
+            world.apply(scene, s)
+        _update()
+        sea_ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(sea_ob is not None and sea_ob.modifiers, "the 64-wave sea was not built")
+        geo = sea_core.Drawn(tuple(sea_core.geometry_rows(drawn.rows)), drawn.lam)
+        worst = 0.0
+        for frame in (1, 25):
+            scene.frame_set(frame)
+            dg = bpy.context.evaluated_depsgraph_get()
+            ev = sea_ob.evaluated_get(dg)
+            me = ev.to_mesh()
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            ev.to_mesh_clear()
+            co = co.reshape(-1, 3)
+            near = np.hypot(co[:, 0], co[:, 1]) < 5.0
+            _check(near.sum() > 100, "the sea has too few points near the model")
+            t = frame / (scene.render.fps / scene.render.fps_base)
+            worst = max(worst, float(np.abs(co[near, 2] - geo.height(co[near, 0], co[near, 1], t)).max()))
+        _check(worst < 0.005, f"the drawn waves are {worst * 1000:.1f} mm away from the sea's numbers")
+        spec_ms = ms_a_frame()
+    finally:
+        world.apply(scene, s)                  # today's Calm again (nothing of the 64-wave sea is kept)
+        _update()
+        scene.frame_set(1)
+    m = sea_core.measure(drawn)
+    hs, tp = sea_core.hs_total(spec), spec.tp
+    tp_read = sea_core.measure(sea_core.as_drawn(sea_core.rows_by_system(spec)[0], current=drawn.current))["tp"]
+    tp_want = sea_core.expected_tp(spec, 0)
+    ctx.metric("64-wave sea: Hs measured back", round(m["hs"], 2), "m")
+    ctx.metric("64-wave sea: Tp measured back", round(tp_read, 2), "s")
+    ctx.metric("64-wave sea, Detailed, moving", round(spec_ms, 1), "ms/frame")
+    ctx.metric("today's Calm sea, Detailed, moving", round(calm, 1), "ms/frame")
+    _check(abs(m["hs"] / hs - 1.0) < 0.05, f"Hs measured back {m['hs']:.2f} m, typed {hs:.2f} m")
+    _check(abs(tp_read / tp_want - 1.0) < 0.05, f"Tp measured back {tp_read:.2f} s, typed {tp:.2f} s")
+    return (f"North Sea, 64 waves: Hs {m['hs']:.2f} m (typed {hs:.2f}), Tp {tp_read:.1f} s (typed {tp:.1f}); drawn "
+            f"within {worst * 1000:.2f} mm of its numbers; {spec_ms:.1f} ms a frame (Calm {calm:.1f})")
+
+
+@line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
+      what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
+           "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
+           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+def scene_ocean_types(ctx):
+    import json as _json
+    import time as _time
+
+    from ..blender import sea_settings, surroundings, world
+    from ..core import sea as sea_core
+    from ..core import sea_types as T
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state = "SEA", "SIMPLE", "CALM"
+    world.apply(scene, s)
+    _update()
+
+    def water():
+        ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(ob is not None and ob.data.materials, "the sea was not built")
+        return ob.data.materials[0]
+
+    old = water()["fr_waves"]
+    worst, times = 0.0, []
+    for tid in T.ORDER:
+        t0 = _time.perf_counter()
+        sea_settings.apply_type(scene, tid)
+        times.append(_time.perf_counter() - t0)
+        mat = water()
+        spec = sea_settings.spec(scene)
+        _check(spec is not None and sea_settings.title(scene) == T.TYPES[tid].title, f"{tid}: the type was not picked")
+        rows = [tuple(r) for r in _json.loads(mat["fr_waves"])]
+        _check(len(rows) == sea_core.N_SPEC, f"{T.TYPES[tid].title}: {len(rows)} waves drawn, not {sea_core.N_SPEC}")
+        m = sea_core.measure(sea_core.as_drawn(rows, current=sea_core.current_vector(spec)), points=8, seconds=900)
+        hs, tp = sea_core.hs_total(spec), sea_core.peak_period(spec)
+        e = max(abs(m["hs"] / hs - 1.0), abs(m["tp"] / tp - 1.0))
+        _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
+                         f"{hs:.2f} m / {tp:.1f} s")
+        worst = max(worst, e)
+    sea_settings.apply_type(scene, T.CUSTOM)
+    _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
+    ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
+    ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
+    return (f"11 types made, Hs / Tp back within {worst * 100:.1f} %; a switch {sorted(times)[len(times) // 2]:.1f} s "
+            f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
 
 
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
@@ -5225,6 +5833,56 @@ def scene_render_view(ctx):
     return f"same picture as from the camera (difference {diff:.3f}); {seconds} s"
 
 
+@line("scene.render_view_window", "Render this view: its settings window", "0.2.340",
+      what="The window starts from the Picture's settings, renders with its own choice (Draft, the view's square "
+           "shape), keeps that choice for the next time and leaves the Picture's settings as they were")
+def scene_render_view_window(ctx):
+    import bpy
+
+    from ..blender import ops_render_view, render_view_settings as rvs
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    _small_output(s, 160, 90)
+    s.quality = "final"
+    bpy.ops.fresing.camera_add(view="HIGH")
+    _update()
+    shot = scene.camera
+    _check(shot is not None, "no camera to stand in for the view")
+    first = rvs.last_choice(scene)
+    _check(first["quality"] == "final" and first["size"] == "PICTURE" and first["file_type"] == s.out_file_type,
+           f"the window does not start from the Picture's settings: {first}")
+    r = scene.render
+    picture = (s.quality, s.out_format, s.out_custom_w, s.out_custom_h, s.out_file_type, s.lighting,
+               r.resolution_x, r.resolution_y, r.resolution_percentage, scene.camera)
+    real = ops_render_view.the_view
+    square = ops_render_view.stand_in(shot, 1.0)
+    ops_render_view.the_view = lambda context: (square[0], None, square[1])
+    try:
+        t0 = time.time()
+        res = bpy.ops.fresing.render_view(quality="draft", size="PICTURE", shape="VIEW", light="SCENE",
+                                          denoise=True, file_type="PNG", folder=ctx.work)
+        seconds = round(time.time() - t0, 1)
+    finally:
+        ops_render_view.the_view = real
+    _check(res == {"FINISHED"}, f"Render this view did not render: {res}")
+    path = s.last_render
+    _check(os.path.dirname(path) == os.path.normpath(ctx.work) and os.path.exists(path),
+           f"the picture is not in the chosen folder: {path}")
+    img = bpy.data.images.load(path)
+    size = tuple(img.size)
+    bpy.data.images.remove(img)
+    _check(size == (60, 60), f"the picture is {size[0]} × {size[1]}, not 60 × 60 (Draft, square, the Picture's pixels)")
+    kept = rvs.last_choice(scene)
+    _check(kept["quality"] == "draft" and kept["shape"] == "VIEW" and s.view_render.used,
+           f"the choice was not kept for the next time: {kept}")
+    now = (s.quality, s.out_format, s.out_custom_w, s.out_custom_h, s.out_file_type, s.lighting,
+           r.resolution_x, r.resolution_y, r.resolution_percentage, scene.camera)
+    _check(now == picture, f"the Picture's settings changed: {picture} -> {now}")
+    ctx.picture(path, "render_view_window", "Render this view from its window (processor, Draft, square)")
+    return f"60 × 60 Draft in the chosen folder, the choice kept, the Picture unchanged; {seconds} s"
+
+
 @line("scene.views", "Camera views", "0.2.17", what="Every one-click view frames the whole model")
 def scene_views(ctx):
     import bpy
@@ -5250,6 +5908,29 @@ def scene_views(ctx):
             bad.append(view)
     _check(not bad, f"these views cut the model off: {', '.join(bad)}")
     return f"{len(cameras.STANDARD_VIEWS)} views"
+
+
+@line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",
+      what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
+           "a saved scene's Use says its picture size and weather")
+def scene_format_fit(ctx):
+    import bpy
+
+    from ..blender import cameras, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.out_format, s.out_resolution = "presentation", "preview"
+    _check(bpy.ops.fresing.camera_add(view="ISO") == {"FINISHED"}, "no camera was made")
+    _update()
+    shot = states.save_shot(scene, "Wide")
+    s.out_format = "social"
+    _update()
+    reach = cameras.reach(scene.camera, cameras.aspect_of(scene), cameras._points(scene))
+    _check(reach <= 1.001, f"the crane reaches {reach:.2f} x out of the 9:16 picture (cut off)")
+    _check(reach > 0.8, f"the crane fills only {reach:.0%} of the 9:16 picture")
+    words = states.shot_picture_words(shot)
+    _check(words.startswith("Presentation 16:9"), f"the saved scene's box says '{words}'")
+    return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
 
 
 @line("scene.blur", "Background blur + sharp spot", "0.2.17", what="Blur on, a sharp spot on the trolley")
@@ -6474,6 +7155,49 @@ def queue_time_test(ctx):
     return job.message
 
 
+@line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
+      what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
+           "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
+           "is 1080 × 1350")
+def video_quick_look(ctx):
+    import bpy
+
+    from ..blender import estimate, queue, quick_look
+    from ..core import estimate as E
+    from ..core import presets
+    size = presets.compute("upright", "hd")
+    _check((size.width, size.height) == (1080, 1350), f"4:5 upright is {size.width} × {size.height}")
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    j = _boom_joint(scene)
+    a = _short_animation(scene, "PC check piece", j.name, seconds=1.0, quality="draft")
+    a.video, a.fps = "MP4", "25"
+    a.piece_on = True
+    a.piece_from, a.piece_to = 0.4, 0.5
+    _check(queue.piece_of(a) == (11, 13), f"0.4 – 0.5 s is not frames 11 – 13: {queue.piece_of(a)}")
+    t0 = time.time()
+    secs = estimate.video_seconds(scene, a)
+    ctx.metric("measure", time.time() - t0, "s")
+    _check(secs is not None and secs > 0, "the time could not be measured")
+    t0 = time.time()
+    job = _queue_job(ctx, scene, "ANIMATION", animation=a.name, minutes=10)
+    took = time.time() - t0
+    ctx.metric("piece", took, "s")
+    _check(job.output.endswith("_0.4-0.5s.mp4"), f"the piece's file does not say which piece: {job.output}")
+    folder = job.output[:-len("_0.4-0.5s.mp4")]
+    frames = sorted(f for f in os.listdir(folder) if f.startswith("frame_") and f.endswith(".png"))
+    _check(len(frames) == 3, f"{len(frames)} frames rendered for a piece of 3")
+    words = f"piece {len(frames)} frames in {took:.0f} s (said: {E.words(secs)})"
+    if bpy.app.background or not bpy.context.window_manager.windows:
+        return words + "; Quick look skipped: no window in this run"
+    info = quick_look.make(bpy.context, a)
+    ctx.metric("quick look", info["seconds"], "s")
+    _check(os.path.getsize(info["path"]) > 1000, "Quick look wrote no video")
+    _check(info["frames"] == 3, f"Quick look recorded {info['frames']} frames, not the piece's 3")
+    return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
+
+
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
       what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
            "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")
@@ -6563,6 +7287,32 @@ def app_editors(ctx):
     else:
         overlap = "on – the app switches it off at its next start"
     return f"your choice: Blender's editors {real['editors']}; Region Overlap {overlap}"
+
+
+@line("files.model_name", "A model is named after its file, with its file and date; Rename", "0.2.373",
+      requires=("import.crane",),
+      what="Imports the test crane: the model is called test_crane_a (its STEP root TEST.CRANE stays on the object), "
+           "its line reads \"from test_crane_a.step · imported <day>\"; Rename… gives it \"Crane rev B\"; a model "
+           "update keeps that name and says \"updated <day>\"")
+def files_model_name(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import build, project_name
+    scene = ctx.fresh(CRANE_A)
+    root = build.model_roots(scene)[0]
+    lab = project_name.label(root, scene)
+    _check(lab == "test_crane_a", f"the model is called {lab!r}, not after its file test_crane_a")
+    _check(root.get(build.PROP_NAME) == "TEST.CRANE", "the STEP's own root name is gone from the model")
+    line = project_name.source_line(root)
+    _check(line.startswith("from test_crane_a.step · imported "), f"the model's line reads {line!r}")
+    res = bpy.ops.fresing.model_rename("EXEC_DEFAULT", root=root.name, name="Crane rev B")
+    _check(res == {"FINISHED"} and project_name.label(root, scene) == "Crane rev B", f"Rename did not work ({res})")
+    project_name.after_update("Crane rev B", root)
+    upd = project_name.source_line(root)
+    _check(" · updated " in upd and time.strftime("%b") in upd, f"after an update the line reads {upd!r}")
+    return f"{lab}; {line}; renamed; {upd}"
 
 
 @line("files.name", "Project names: a new project proposes its first model's name, Save As proposes \"(1)\"",
@@ -7238,7 +7988,8 @@ def app_first_setup(ctx):
     for key in core.STEP_KEYS:
         first_setup.DRAW[key](ui_settings._Any(), bpy.context, v)
     _check(core.workspace_for([])[0] == "" and core.workspace_for(["cnc"])[0] == "CNC & machining"
-           and core.workspace_for(["cnc", "sales"])[0] == "All functions", "the work ticks give the wrong workspace")
+           and core.workspace_for(["cnc", "sales"])[0] == "CNC & machining + Sales",
+           "the work ticks give the wrong workspace")             # task 0519: two ticks are joined
     probe = {"pc": {"cpu": "Test CPU", "cores": 24, "ram_gb": 64},
              "results": [{"id": "app.start", "status": "OK"}, {"id": "gpu.device", "status": "OK", "note": "GPU"},
                          {"id": "render.gpu", "status": "OK", "metrics": {"render": [4.0, "s"]}}]}
@@ -7251,6 +8002,64 @@ def app_first_setup(ctx):
     _check(core.from_setups([L.read_setup(path).first_start])["skip"], "a set-up file's \"first_setup\": \"skip\" "
                                                                         "is not read")
     return f"{len(core.STEPS)} steps draw; skip read from a set-up file"
+
+
+@line("app.first_start_view", "First start and the view: joined workspace, the house, tidy up, text size, zoom, whole "
+      "model, Done", "0.2.368",
+      what="Checks the user tests' picks of task 0519: two work ticks give one workspace with just those kinds joined "
+           "(saved as your own, here in a test folder), the set-up's last page offers the House Planner scene, Hide "
+           "what I don't use… lists unused panels and the question comes after 3 starts, the text-size question on a "
+           "screen over 2000 px, Zoom to Mouse Position switched on once, Show the whole model frames the crane "
+           "without the surroundings, and the CNC Set-up window's Done always closes with \"Still to set up\" in "
+           "the side panel. Your own preferences, workspaces and usage are not changed")
+def app_first_start_view(ctx):
+    import bpy
+
+    from ..blender import first_setup, ops_setup, ui_header, ui_setup, view_start
+    from ..core import places
+    from ..core import start
+    from ..core import usage as U
+    from ..core import workspaces as W
+    from ..core import first_setup as core
+    ws = W.joined(core.joined_keys(["sales", "animator"]))
+    both = W.shown_functions(W.builtin("sales")) | W.shown_functions(W.builtin("animator"))
+    _check(ws.name == "Sales + Animator" and W.shown_functions(ws) == both, "two ticks do not join their workspaces")
+    folder = os.path.join(ctx.work, "Workspaces é")
+    path = W.save_in(folder, ws)
+    _check(W.scan(folder).get("Sales + Animator") is not None and os.path.isfile(path),
+           "the joined workspace is not saved as a workspace file")
+    _check(first_setup.first_buttons(["houses"]) == (True, False) and
+           first_setup.first_buttons(["houses", "cnc"]) == (True, True), "the last page does not offer the house")
+    s = U.fresh()
+    s["sessions"] = U.THRESHOLD_DEFAULT
+    _check(U.THRESHOLD_DEFAULT == 3 and U.declutter_candidate(s, set(U.F.FUNCTIONS), set()),
+           "the tidy-up question does not come after 3 starts")
+    tidy = U.tidy_candidates(s, set(U.F.FUNCTIONS), set(), titles=list(places.PLACES))
+    _check(bool(tidy) and hasattr(bpy.ops.fresing, "usage_tidy"), "Hide what I don't use… lists nothing")
+    st = start.fresh()
+    _check(start.text_size_asked(st, 2560, 1.0, True) and not start.text_size_asked(st, 1920, 1.0, True),
+           "the text-size question is not asked on a 2560 px screen only")
+    _check(hasattr(bpy.ops.fresing, "text_size_pick") and hasattr(bpy.ops.fresing, "text_size"),
+           "the text-size buttons are missing")
+    zoom = bpy.context.preferences.inputs.use_zoom_to_mouse
+    _check(hasattr(view_start, "zoom_once"), "Zoom to Mouse Position is not switched on at the start")
+    scene = ctx.fresh(CRANE_A)
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs) and ui_header.frame_box(objs) is not None and hasattr(bpy.ops.fresing, "view_whole"),
+           "Show the whole model finds no model")
+    left = ui_setup.still_open(bpy.context, "CNC")
+    _check(len(left) == len(ui_setup.SETUPS["CNC"][1]), f"Still to set up on a crane: {left}")
+    closed = []
+    was = ops_setup.close_from
+    ops_setup.close_from = lambda context: closed.append(1)
+    try:
+        bpy.ops.fresing.setup_kind(kind="CNC")
+        bpy.ops.fresing.setup_go(step=len(ui_setup.SETUPS["CNC"][1]) - 1, done=True)
+    finally:
+        ops_setup.close_from = was
+    _check(closed == [1], "Done does not close the Set-up window while steps are open")
+    return (f"joined: {ws.name}; {len(tidy)} panels to tidy; {len(objs)} parts framed; Zoom to Mouse Position is "
+            f"{'on' if zoom else 'off'} here")
 
 
 @line("app.window_place", "App windows: the first one beside the side panel, the next ones offset; the set-up stays",
@@ -8107,6 +8916,89 @@ def assets_small(ctx):
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
 
 
+@line("assets.looks", "Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it",
+      "0.2.362",
+      what="On the test crane with the made-up test pack: a group in satin paint and one with the diamond knurl take the "
+           "pack's look between the app's own colour, wear and BSDF, are stamped and are not built again when the "
+           "project is opened again (also with the pack hidden); the Materials window marks them; without the pack the "
+           "same groups get the built-in looks")
+def assets_looks_line(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, assets_looks, logic, materials, ui_material_picker
+    from ..core import assets_pack as ap
+    from ..core import material_files as MF
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fresing_assets_looks_")
+    old = os.environ.get(ap.ENV)
+    picks = (("paint_satin", "FRP paint_satin"), ("knurl_diamond", "FRP knurl_diamond"))
+
+    def set_up():
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        _check(len(s.groups) >= 2, "the crane has fewer than two material groups")
+        for g, (mid, _grp) in zip(s.groups, picks):
+            g.material = mid
+        logic.refresh_group_materials(scene)
+        return scene, [bpy.data.materials[materials.material_name(g.name)] for g in list(s.groups)[:2]]
+
+    def groups(mat):
+        return {getattr(n.node_tree, "name", "") for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    try:
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        assets_looks.forget()
+        t0 = time.time()
+        scene, mats = set_up()
+        assets._set_source("pack", assets.registry().version)
+        logic.refresh_group_materials(scene)                         # what a new project made with the pack gets
+        mats = [bpy.data.materials[materials.material_name(g.name)] for g in list(scene.fresing.groups)[:2]]
+        build_s = time.time() - t0
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(grp in groups(mat), f"{mid}: the pack's look was not used ({sorted(groups(mat))})")
+            _check(materials.look_src_of(mat) == "pack:1.0.0", f"{mid}: stamped {materials.look_src_of(mat)}")
+        _check(ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window does not mark the pack's satin paint")
+        for mat in mats:
+            mat.node_tree.nodes.new("NodeFrame").name = "pc probe"
+        path = os.path.join(base, "pc check pack looks.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        for folder in (pack, os.path.join(base, "none")):            # the same PC, then a PC without the pack
+            os.environ[ap.ENV] = folder
+            assets.forget()
+            bpy.ops.wm.open_mainfile(filepath=path)
+            scene = bpy.context.scene
+            logic.refresh_group_materials(scene)
+            for g in list(scene.fresing.groups)[:2]:
+                mat = bpy.data.materials[materials.material_name(g.name)]
+                _check("pc probe" in mat.node_tree.nodes, f"{g.material}: built again when the project was opened")
+        os.environ[ap.ENV] = os.path.join(base, "none")
+        assets.forget()
+        assets_looks.forget()
+        scene, mats = set_up()                                       # a PC without the pack: the built-in looks
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(not any(x.startswith("FRP ") for x in groups(mat)) and "fr_look_src" not in mat,
+                   f"{mid}: a PC without the pack took a pack look")
+        _check(not ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window marks a pack look without the pack")
+    finally:
+        if old is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = old
+        assets.forget()
+        assets_looks.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    ctx.metric("build with the pack", build_s, "s")
+    return (f"satin paint and the diamond knurl took the pack's look ({build_s:.1f} s), kept at two reloads (pack there, "
+            "pack hidden); the built-in looks without the pack")
+
+
 @line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.307",
       what="On the test crane made with the built-in looks and the made-up test pack put beside it: the list names the "
            "group with the marine look and the world's light picture, a background Blender makes the two small Draft "
@@ -8318,6 +9210,41 @@ def tour_make(ctx):
             bad.append(f"{st.number}. {st.title}: {exc}")
     _check(not bad, " | ".join(bad[:4]))
     return f"{len(out['files'])} projects in {time.time() - t0:.0f} s, {len(tour.STOPS)} stops"
+
+
+@line("tour.go_shows", "Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry",
+      "0.2.370",
+      what="Makes the Learning hub's crane only, does Go of the web 3D model stop the way the button does (its file is "
+           "saved in the hub's folder and Go says where), picks stop 1 by its number in Find stop no., checks that the "
+           "look stops say they turn Live preview on and that Help has Test the app – OK / Problem…")
+def tour_go_shows(ctx):
+    import bpy
+
+    from .. import __version__
+    from ..blender import ops_tour, tour, web3d
+    folder = os.path.join(ctx.work, "Learning hub é")
+    t0 = time.time()
+    out = tour.build_all(folder, __version__, only=(tour.HUB_SET,))
+    _check(not out["errors"], "; ".join(out["errors"].values()))
+    st = tour.find("web3d")
+    tour.open_set(folder, __version__, st.set)
+    sc = bpy.context.scene
+    warnings = tour.apply(st, sc)
+    _check(not warnings, "; ".join(warnings[:2]))
+    t1 = time.time()
+    said = tour.go_make(st, sc)
+    ctx.metric("web3d", time.time() - t1, "s")
+    path = web3d.settings(sc).last_path
+    _check(path and os.path.isfile(bpy.path.abspath(path)), f"Go made no web 3D file ({said})")
+    _check(said.startswith("Saved ") and os.path.basename(path) in said, f"Go says {said!r}")
+    _check(ops_tour.pick(bpy.context, tour.STOPS[0].id), "Find stop no. could not pick stop 1")
+    data = tour.load_results(*tour.tour_of_file(sc))
+    _check(data.get("current") == tour.STOPS[0].id, "the picked stop is not the current one")
+    live = [s for s in tour.STOPS if s.live]
+    _check(len(live) >= 15 and tour.find("materials").live, f"only {len(live)} stops turn Live preview on")
+    _check(hasattr(bpy.ops.fresing, "tour_test") and "OK / Problem" in ops_tour.FRESING_OT_tour_test.bl_label,
+           "Help has no Test the app – OK / Problem… entry")
+    return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
 
 
 @line("demo.kit", "Demo kits: add a kit, make its demo, remove it", "0.2.178",
@@ -8582,6 +9509,46 @@ def own_time_eevee(ctx):
     except RuntimeError as exc:
         ctx.gpu_optional(exc)
         raise
+
+
+@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.367",
+      what="Settings > Colours: each of the four colours picked for the app and read back – Blender's accent (the "
+           "picked rows, ticks and blue buttons) in its button shade, the joint display and the lesson highlight in "
+           "it; a highlight colour of its own; an own colour that looks like a lesson marker is drawn a few counts "
+           "off it; Back to … puts the start colour back (your own colours are put back as they were)")
+def settings_colours(ctx):
+    import bpy
+
+    from ..blender import app_colour, highlight, joint_show, prefs, ui_settings
+    from ..core import colours as C
+    p = prefs.get()
+    _check(p is not None, "the add-on's preferences are missing")
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Colours does not draw")
+    was = (tuple(p.app_colour), p.highlight_same, tuple(p.lesson_colour))
+    themed = not bpy.app.background
+    try:
+        for key, title, hexc, _tip in C.PRESETS:
+            app_colour.set_preset("app", key, p)
+            _check(app_colour.app(p) == hexc, f"{title} picked, the app colour is {app_colour.app(p)}")
+            fill = C.shades(hexc).fill
+            if themed:
+                bad = [f"{a}.{b}" for a, b in app_colour.FIELDS if app_colour.theme_colour(a, b) != fill]
+                _check(not bad, f"{title}: Blender's accent is not {fill} in {', '.join(bad[:3])}")
+            _check(C.same(joint_show.colours()[0], hexc), f"{title}: the joint display is not drawn in it")
+            _check(C.same(highlight.colour(), hexc), f"{title}: the lesson highlight is not drawn in it")
+        app_colour.set_preset("highlight", "violet", p)
+        _check(not p.highlight_same and C.same(highlight.colour(), C.BY_KEY["violet"][1])
+               and app_colour.app(p) == C.BY_KEY["blender"][1], "a highlight colour of its own did not take")
+        p.app_colour = (1.0, 0.0, 1.0)                     # exactly the lesson's button marker
+        bad = [n for n in ("fill", "line", "rider", "icon") if not C.is_safe(getattr(app_colour.shades(p), n))]
+        _check(not bad, f"an own colour like a lesson marker is drawn as one: {bad}")
+        app_colour.back(p)
+        _check(app_colour.is_back(p), f"{app_colour.back_title()} did not put the start colour back")
+    finally:
+        with app_colour.quiet():
+            p.app_colour, p.highlight_same, p.lesson_colour = was
+        app_colour.apply(p, force=True)
+    return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
 
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)

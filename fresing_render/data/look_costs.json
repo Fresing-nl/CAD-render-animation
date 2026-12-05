@@ -84,6 +84,7 @@
   "stainless_polished": 0.82,
   "steel_ground": 0.93,
   "steel_machined": 1.05,
+  "steel_plate": 1.02,
   "steel_raw": 0.93,
   "steel_turned": 1.01,
   "tread": 1.1,

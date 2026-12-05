@@ -432,6 +432,17 @@ def draw_cyl_picks(layout, context) -> None:
                   ("fresing.cylinder_pick_parts", {"role": role}),
                   ("fresing.cylinder_pick_parts", {"role": role, "action": "DROP"}),
                   ("fresing.cylinder_pick_parts", {"role": role, "action": "CLEAR"}))
+        row = layout.row()
+        row.separator(factor=2.0)
+        row.operator("fresing.cylinder_pick_view", text="Pick in the view…", icon="EYEDROPPER").role = role
+        if role == "BARREL" and coll:                     # task 0495: a ring or fitting fixed to the barrel
+            extra = cylinders.fixed_parts(context.scene, [r.obj for r in coll if r.obj is not None],
+                                     [r.obj for r in s.cyl_pick_rod if r.obj is not None])
+            if extra:
+                col = layout.column(align=True)
+                wrap(col, context, f"Also take the {plural(len(extra), 'part')} fixed to the barrel?", icon="INFO",
+                     inset=12)
+                col.operator("fresing.cylinder_take_fixed", text=f"Also take {_names(extra)}", icon="ADD")
 
 
 class FRESING_UL_cylinders(bpy.types.UIList):
@@ -476,6 +487,15 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
         draw_cyl_picks(layout, context)
         gap(layout)
         big(layout, "fresing.cylinder_add", "Add cylinder (then click the 2 pins)", "CON_STRETCHTO")
+        # task 0495: the reason sits next to the button, in a row that is always there (the panel stays still)
+        from .ops_cylinders import add_reason
+        why = add_reason(context)
+        if why:
+            both = bool(s.cyl_pick_barrel and s.cyl_pick_rod)      # missing a pick is a hint, a conflict a problem
+            wrap(layout, context, why, icon="ERROR" if both else "INFO", inset=12, alert=both)
+        else:
+            hint(layout, context, "Ready: press Add cylinder, then click the barrel's pin and the rod's pin",
+                 inset=12)
 
         if not s.cylinders:
             return
@@ -742,8 +762,8 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         gap(layout, line=True)
         layout.label(text="Exploded view", icon="FULLSCREEN_EXIT")
         box = layout.box()
-        from .ops_motion import _target_subassembly
-        target = _target_subassembly(context)
+        from . import panel_cache
+        target = panel_cache.explodes_target(context)             # task 0482: the kept part tree, not a new one
         wrap(box, context, f"Explodes: {target.get(build.PROP_NAME, target.name) if target else '-'}",
              icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
         col = split_props(box)
@@ -790,8 +810,8 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         s = context.scene.fresing
-        hint(layout, context, "Colours, pose, visibility, camera and background under one name. "
-                              "+ saves how it looks now.")
+        hint(layout, context, "Colours, pose, visibility, camera, background, weather and the picture's size and "
+                              "quality under one name. + saves how it looks now; Use sets all of it.")
         gap(layout)
         n = sum(1 for sh in s.shots if not sh.get("fr_queue_only"))
         row = layout.row()
@@ -814,6 +834,13 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             wrap(info, context, f"Colours: {what(shot.scheme)}", inset=12)
             wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
             wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
+            from . import states                               # task 0452: Use sets these too – say so
+            picture = states.shot_picture_words(shot)
+            if picture:
+                wrap(info, context, f"Picture: {picture}", inset=12)
+            surroundings = states.shot_weather_words(shot)
+            if surroundings:
+                wrap(info, context, f"Background, weather: {surroundings}", inset=12)
         gap(layout)
         row = big_row(layout, MEDIUM)
         op = row.operator("fresing.queue_add", text="Queue this", icon="ADD")
@@ -879,6 +906,20 @@ _KIND_ICON = {"JOINT": "CON_PIVOT", "POSE": "ARMATURE_DATA", "CAMERA": "VIEW_CAM
               "GCODE": "FILE_SCRIPT", "FADE_OUT": "MOD_OPACITY", "FADE_IN": "MATSHADERBALL",
               "SEQUENCE": "MOD_EXPLODE", "WEATHER": "OUTLINER_DATA_LIGHTPROBE", "CAD": "LOOP_BACK",
               "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION"}
+
+
+def _beyond_limits(j, b) -> str:
+    """Task 0460 (B4 row 24): '' when a Move joint step's To (and From, unless From where it is) lie inside the joint's
+    limits; else what Build does about it ("To 400° is beyond them: it stops at 38°")."""
+    a, z = animation._block_values(j, b)
+    unit = joints.unit_label(j.kind)
+    unit = unit if unit == "°" else " " + unit
+    out = []
+    for word, v in (("To", z),) + ((("From", a),) if not b.use_from else ()):
+        if joints.outside_limits(j, v):
+            out.append(f"{word} {joints.to_display(j.kind, v):.0f}{unit} is beyond them: it stops at "
+                       f"{joints.to_display(j.kind, joints.clamp(j, v)):.0f}{unit}")
+    return "; ".join(out)
 
 
 def _follower_note(context, box, scene, j) -> bool:
@@ -1071,8 +1112,8 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
     big(layout, "fresing.product_video", "Make a product video", "FILE_MOVIE")
     a = product_video.find_animation(scene)
     if a is not None:
-        wrap(layout, context, f"'{a.name}' is {animation.length_seconds(a):.0f} s long without "
-                              "the cards. Then Render animation (Make, top right).",
+        wrap(layout, context, f"'{a.name}' is {product_video.length_text(a)}. Then Render animation "
+                              "(Make, top right).",
              icon="INFO", inset=12)
 
 
@@ -1181,8 +1222,15 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                         sub.prop(b, "to_dist", text="To")
                     if j.use_limits:
                         lo, hi = joints.limits(j)
-                        box.label(text=f"Limits {joints.to_display(j.kind, lo):.0f} … "
-                                       f"{joints.to_display(j.kind, hi):.0f} {joints.unit_label(j.kind)}")
+                        unit = joints.unit_label(j.kind)
+                        text = (f"Limits {joints.to_display(j.kind, lo):.0f} … "
+                                f"{joints.to_display(j.kind, hi):.0f} {unit}")
+                        # task 0460 (B4 row 24): a To (or From) beyond the limits is said on this line, which is
+                        # always there; Build stops the joint at the limit
+                        beyond = _beyond_limits(j, b)
+                        if beyond:
+                            text += f" – {beyond}"
+                        wrap(box, context, text, icon="ERROR" if beyond else "NONE", alert=bool(beyond), inset=12)
             elif b.kind == "CYLINDER":
                 col.prop_search(b, "cylinder", s, "cylinders", text="Cylinder", icon="CON_STRETCHTO")
                 c = s.cylinders.get(b.cylinder)

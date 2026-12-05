@@ -15,6 +15,7 @@ from . import tour
 
 _BUILD: dict = {}           # the running build: {"proc", "folder", "log", "version"}
 _PENDING: dict = {}         # Go asked for a stop in another project: {"stop": id}
+LOG = "Make the Learning hub log.txt"
 
 
 def _version() -> str:
@@ -38,14 +39,23 @@ def building() -> dict:
     return data
 
 
+# task 0447 (B3 row 8): the tester's words (OK / Problem, marks, Note…, Copy results) show only when the hub was
+# opened from Help > Test the app – OK / Problem… (task 0521, P7); a learner who opens it from the Fresing menu or the
+# Learn window sees View / Next.
+TEST = {"on": False}
+
+
+def test_mode() -> bool:
+    return bool(TEST["on"])
+
+
 def progress_text() -> str:
+    """The one line of progress – the card, the status bar, the Fresing menu and the set-up all show it."""
     data = building()
     if not data or not data.get("running"):
         return ""
-    total = data.get("total") or len(tour.SETS)
-    done = min(int(data.get("done", 0)) + 1, total)
-    step = data.get("step", "")
-    return f"Making the Learning hub: project {done} of {total}" + (f" ({step})" if step else "") + " …"
+    from . import hub_progress
+    return hub_progress.line(data)
 
 
 # ---------------------------------------------------------------------------
@@ -53,17 +63,18 @@ def progress_text() -> str:
 # ---------------------------------------------------------------------------
 
 class FRESING_OT_tour_make(bpy.types.Operator):
-    """Make the test tour: small projects from the app's own test models with every function set up, and a
-    Learning hub panel to go through them stop by stop. Takes about 2 minutes in the background; then open it with
-    Fresing > Open the Learning hub"""
+    """Make the Learning hub: small projects from the app's own lesson models with every function set up, and a
+    panel to go through them stop by stop. Takes a few minutes in the background; then open it with Fresing > Open
+    the Learning hub"""
 
     bl_idname = "fresing.tour_make"
     bl_label = "Make the Learning hub…"
 
     folder: StringProperty(name="Folder", subtype="DIR_PATH",
-                           description="Where the Learning hub goes. Default: Documents\\Fresing Render\\Test tour")
+                           description="Where the Learning hub goes. Default: Documents\\Fresing Render\\Learning hub")
     in_place: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})   # tests: build in this Blender
     only: StringProperty(options={"HIDDEN", "SKIP_SAVE"})       # task 0199: set ids, "" = the whole tour
+    test: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)    # task 0521 (P7): made for a tester
 
     _timer = None
     _gen = 0
@@ -80,12 +91,12 @@ class FRESING_OT_tour_make(bpy.types.Operator):
     def draw(self, context):
         col = self.layout.column()
         if self._only():
-            col.label(text=f"A Learning hub of only the new and changed test models: {len(self._only())} projects.")
+            col.label(text=f"Only the new and changed lesson models: {len(self._only())} projects.")
         col.label(text=f"A Learning hub for Fresing Render {_version()}: {len(tour.STOPS)} stops in "
                        f"{len(tour.SETS)} small projects.")
-        col.label(text="It is made in the background (about 2 minutes); you can keep working.")
+        col.label(text="It is made in the background (a few minutes); you can keep working.")
         if os.path.isfile(tour.hub_path(self.folder, _version())):
-            col.label(text="A tour of this version is there already: it is made new;", icon="INFO")
+            col.label(text="A Learning hub of this version is there already: it is made new;", icon="INFO")
             col.label(text="your OK / Problem ticks and notes are kept.")
         col.separator()
         col.prop(self, "folder")
@@ -111,7 +122,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
             self.report({"ERROR"}, "Blender's program was not found")
             return {"CANCELLED"}
         from ..pccheck import ops as pc_ops
-        log = os.path.join(folder, "Make test tour log.txt")
+        log = os.path.join(folder, LOG)
         try:
             os.remove(tour.progress_path(folder))
         except OSError:
@@ -131,6 +142,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
         n_sets = len(self._only()) or len(tour.SETS)
         expected = welcome.tour_minutes() * 60.0 * n_sets / len(tour.SETS)
         self._gen = hub_progress.begin(folder, self.only, expected)      # task 0275: the card, at once
+        hub_progress.STATE["test"] = bool(self.test)             # task 0521 (P7): Open it now = the tester's face
         self._timer = context.window_manager.event_timer_add(0.5, window=context.window)
         context.window_manager.modal_handler_add(self)
         self.report({"INFO"}, "Making the Learning hub in the background (about 2 minutes)")
@@ -171,7 +183,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
         data = tour.read_progress(folder)
         hub = tour.ready_path(folder, version)
         errors = data.get("errors") or {}
-        log = os.path.join(folder, "Make test tour log.txt")
+        log = os.path.join(folder, LOG)
         if cancelled:
             self.report({"WARNING"}, "Making the Learning hub was cancelled")
             hp.dismiss()
@@ -212,22 +224,24 @@ class FRESING_OT_tour_open(bpy.types.Operator):
     changes that are not saved are lost"""
 
     bl_idname = "fresing.tour_open"
-    bl_label = "Open the Learning hub"
+    bl_label = "Open the Learning hub project"
 
     filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+    test: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)      # task 0447: opened by the tester's entry
 
     def invoke(self, context, event):
         if bpy.data.is_dirty and not tour.is_tour(context.scene):
             return context.window_manager.invoke_confirm(
                 self, event, title="Open the Learning hub?", confirm_text="Open",
-                message="This project has changes that are not saved: they are lost. Open the test tour anyway?")
+                message="This project has changes that are not saved: they are lost. Open the Learning hub anyway?")
         return self.execute(context)
 
     def execute(self, context):
         path = self.filepath or tour.ready_path(tour.default_folder(), _version())
         if not path or not os.path.isfile(path):
-            self.report({"ERROR"}, "No Learning hub for this version: Help > Make the Learning hub… first")
+            self.report({"ERROR"}, "No Learning hub for this version: Fresing > Open the Learning hub makes it")
             return {"CANCELLED"}
+        TEST["on"] = bool(self.test)
         bpy.ops.wm.open_mainfile(filepath=path)
         return {"FINISHED"}
 
@@ -255,14 +269,48 @@ class FRESING_OT_tour_pick(bpy.types.Operator):
         return f"{st.number}. {st.title}: {st.see}" if st else cls.__doc__
 
     def execute(self, context):
-        folder, version = tour.tour_of_file(context.scene)
-        if not folder or tour.find(self.stop) is None:
+        if not pick(context, self.stop):
             return {"CANCELLED"}
-        data = tour.load_results(folder, version)
-        data["current"] = self.stop
-        tour.save_results(folder, version, data)
-        _redraw(context)
         return {"FINISHED"}
+
+
+def pick(context, stop_id: str) -> bool:
+    """The stop picked: its text and buttons show (results file), the Find field says its number."""
+    folder, version = tour.tour_of_file(context.scene)
+    st = tour.find(stop_id)
+    if not folder or st is None:
+        return False
+    data = tour.load_results(folder, version)
+    data["current"] = stop_id
+    tour.save_results(folder, version, data)
+    _show_number(context, st.number)
+    _redraw(context)
+    return True
+
+
+FIND = "fresing_tour_find"          # task 0521 (T4): the window manager's "Find stop" number (never saved in a project)
+_FINDING = {"set": False}
+
+
+def _show_number(context, number: int) -> None:
+    wm = getattr(context, "window_manager", None)
+    if wm is None or not hasattr(wm, FIND) or getattr(wm, FIND) == number:
+        return
+    _FINDING["set"] = True
+    try:
+        setattr(wm, FIND, number)
+    finally:
+        _FINDING["set"] = False
+
+
+def _find_update(wm, context):
+    """Find stop: typing a number picks that stop (its text and buttons show; then Go)."""
+    if _FINDING["set"]:
+        return
+    n = int(getattr(wm, FIND, 0))
+    st = next((s for s in tour.STOPS if s.number == n), None)
+    if st is not None:
+        pick(context, st.id)
 
 
 class FRESING_OT_tour_go(bpy.types.Operator):
@@ -284,6 +332,7 @@ class FRESING_OT_tour_go(bpy.types.Operator):
         data = tour.load_results(folder, version)
         data["current"] = st.id
         tour.save_results(folder, version, data)
+        _show_number(context, st.number)
         path = tour.set_path(folder, version, st.set)
         if os.path.normcase(os.path.abspath(bpy.data.filepath)) != os.path.normcase(path):
             if not os.path.isfile(path):
@@ -295,8 +344,16 @@ class FRESING_OT_tour_go(bpy.types.Operator):
             bpy.ops.wm.open_mainfile(filepath=path)
             return {"FINISHED"}          # the stop is set up after loading (_after_load)
         warnings = tour.apply(st, context.scene)
+        made = ""
+        if st.makes:                                  # task 0521 (T2): the stop's file is made by Go (5–40 s)
+            try:
+                made = tour.go_make(st, context.scene)
+            except Exception as exc:  # noqa: BLE001 - said in the report line, the stop still shows
+                warnings.append(f"the file was not made: {exc}")
         tour.show_in_ui(context, st)
-        if warnings:
+        if made and not warnings:
+            self.report({"INFO"}, f"{st.number}. {st.title}: {made}")
+        elif warnings:
             self.report({"WARNING"}, "; ".join(warnings[:3]))
         else:
             self.report({"INFO"}, f"{st.number}. {st.title}: {st.where}" if st.where else f"{st.number}. {st.title}")
@@ -344,8 +401,14 @@ def _go_pending():
     try:
         if tour.is_tour(bpy.context.scene):
             _show_tab()
+            from . import learning
+            learning.keep_education(bpy.context.scene)       # task 0521 (P5): Education stays Education
+            folder, version = tour.tour_of_file(bpy.context.scene)
+            st = tour.find(tour.load_results(folder, version).get("current", "")) if folder else None
+            if st is not None:                                # Find stop no. shows the picked stop, not 0
+                _show_number(bpy.context, st.number)
     except Exception as exc:  # noqa: BLE001
-        print("Fresing Render test tour:", exc)
+        print("Fresing Render (Learning hub):", exc)
     stop_id = _PENDING.pop("stop", "")
     if not stop_id:
         return None
@@ -427,8 +490,8 @@ class FRESING_OT_tour_note(bpy.types.Operator):
 
 
 class FRESING_OT_tour_copy(bpy.types.Operator):
-    """Copy the results of the tour (version, PC, OK / Problem and your note for every stop) to paste into the lead
-    chat. Also saved as a text file next to the tour"""
+    """Copy the results of the Learning hub (version, PC, OK / Problem and your note for every stop) to paste into an
+    e-mail or your report. Also saved as a text file in the Learning hub's folder"""
 
     bl_idname = "fresing.tour_copy"
     bl_label = "Copy results"
@@ -446,17 +509,18 @@ class FRESING_OT_tour_copy(bpy.types.Operator):
         except OSError as exc:
             self.report({"WARNING"}, f"Copied; the text file could not be written: {exc}")
             return {"FINISHED"}
-        self.report({"INFO"}, f"Results copied: paste them into the lead chat (also in {os.path.basename(path)})")
+        self.report({"INFO"}, f"Results copied: paste them into an e-mail or your report (also in "
+                              f"{os.path.basename(path)})")
         return {"FINISHED"}
 
 
 class FRESING_OT_tour_run(bpy.types.Operator):
-    """Go through every stop by itself in the background: makes a fresh tour, renders a small picture of each stop
+    """Go through every stop by itself in the background: makes a fresh Learning hub, renders a small picture of each stop
     and checks what can be checked with numbers. A report with a picture per stop opens in your web browser (about
     10 to 15 minutes). Your OK / Problem ticks stay as they are"""
 
     bl_idname = "fresing.tour_run"
-    bl_label = "Run the whole tour by itself"
+    bl_label = "Run every stop by itself"
 
     def execute(self, context):
         return bpy.ops.fresing.pc_check("EXEC_DEFAULT", mode="tour")
@@ -466,7 +530,7 @@ class FRESING_OT_tour_folder(bpy.types.Operator):
     """Show the Learning hub's folder: the projects, the results file and the text of Copy results"""
 
     bl_idname = "fresing.tour_folder"
-    bl_label = "Show the tour folder"
+    bl_label = "Show the Learning hub's folder"
 
     def execute(self, context):
         from . import files
@@ -486,14 +550,38 @@ def _redraw(context) -> None:
 
 
 def draw_help(layout) -> None:
-    """Help menu entries under the PC check (pccheck/ops.py draws them)."""
+    """Help menu entry under the PC check (pccheck/ops.py draws it): the tester's way in (task 0521, P7)."""
     text = progress_text()
     if text:
         layout.label(text=text, icon="TIME")
     else:
-        layout.operator(FRESING_OT_tour_make.bl_idname, icon="VIEW_CAMERA")
-    if tour.ready_path(tour.default_folder(), _version()):
-        layout.operator(FRESING_OT_tour_open.bl_idname, icon="FILE_BLEND")
+        layout.operator(FRESING_OT_tour_test.bl_idname, text=TEST_ENTRY, icon="CHECKMARK")
+
+
+TEST_ENTRY = "Test the app – OK / Problem…"
+
+
+class FRESING_OT_tour_test(bpy.types.Operator):
+    """For testers: opens the Learning hub with OK / Problem, a note per stop and Copy results (to send what you
+    found). Makes it first when it is not there for this version (in the background, a few minutes)"""
+
+    bl_idname = "fresing.tour_test"
+    bl_label = "Test the app – OK / Problem…"
+
+    def invoke(self, context, event):
+        return self._go(context, "INVOKE_DEFAULT")
+
+    def execute(self, context):
+        return self._go(context, "EXEC_DEFAULT")
+
+    def _go(self, context, how: str):
+        if building().get("running"):
+            self.report({"INFO"}, progress_text() or "The Learning hub is being made")
+            return {"CANCELLED"}
+        path = tour.ready_path(tour.default_folder(), _version())
+        if path and len(tour.made_sets(tour.default_folder(), _version())) == len(tour.SETS):
+            return bpy.ops.fresing.tour_open(how, filepath=path, test=True)
+        return bpy.ops.fresing.tour_make(how, test=True)
 
 
 class FRESING_OT_tour_take(bpy.types.Operator):
@@ -540,14 +628,18 @@ class FRESING_OT_tour_cancel(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_hub_show, FRESING_OT_tour_take, FRESING_OT_tour_cancel, FRESING_OT_tour_make, FRESING_OT_tour_open, FRESING_OT_tour_pick, FRESING_OT_tour_go,
+CLASSES = (FRESING_OT_hub_show, FRESING_OT_tour_take, FRESING_OT_tour_test, FRESING_OT_tour_cancel, FRESING_OT_tour_make, FRESING_OT_tour_open, FRESING_OT_tour_pick, FRESING_OT_tour_go,
            FRESING_OT_tour_mark, FRESING_OT_tour_note, FRESING_OT_tour_copy, FRESING_OT_tour_run,
            FRESING_OT_tour_folder)
 
 
 def register_handlers() -> None:
+    from bpy.props import IntProperty
     from . import hub_progress
     hub_progress.register_handlers()
+    setattr(bpy.types.WindowManager, FIND, IntProperty(
+        name="Find stop", min=0, max=999, default=0, update=_find_update, options={"SKIP_SAVE"},
+        description="Type a stop's number to pick it: its text and buttons show above the list; then press Go"))
     if _after_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_after_load)
 
@@ -555,5 +647,7 @@ def register_handlers() -> None:
 def unregister_handlers() -> None:
     from . import hub_progress
     hub_progress.unregister_handlers()
+    if hasattr(bpy.types.WindowManager, FIND):
+        delattr(bpy.types.WindowManager, FIND)
     while _after_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_after_load)

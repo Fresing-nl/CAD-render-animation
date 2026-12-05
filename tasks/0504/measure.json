@@ -1,0 +1,110 @@
+[
+ {
+  "n": 1,
+  "kind": "round",
+  "section_ms": 8.55869699989853,
+  "wrap_ms": 6.973053999900003,
+  "hang_ms": 14.04134599988538,
+  "mesh_ms": 16.665441999975883,
+  "tris_per_sling": 13752,
+  "tris_total": 13752,
+  "write_ms_total": 8.875709000221832,
+  "all_ms_total": 55.11424799988163
+ },
+ {
+  "n": 1,
+  "kind": "web",
+  "section_ms": 6.071914999665751,
+  "wrap_ms": 6.9734880003125,
+  "hang_ms": 23.69574999966062,
+  "mesh_ms": 25.331363999612222,
+  "tris_per_sling": 4540,
+  "tris_total": 4540,
+  "write_ms_total": 3.212253999663517,
+  "all_ms_total": 65.28477099891461
+ },
+ {
+  "n": 1,
+  "kind": "chain",
+  "section_ms": 6.517241999972612,
+  "wrap_ms": 6.909312000061618,
+  "hang_ms": 23.075163000157772,
+  "mesh_ms": 14.395973999853595,
+  "tris_per_sling": 24992,
+  "tris_total": 24992,
+  "write_ms_total": 13.428261000171915,
+  "all_ms_total": 64.32595200021751
+ },
+ {
+  "n": 8,
+  "kind": "round",
+  "section_ms": 2.9819265000128325,
+  "wrap_ms": 4.200898249962393,
+  "hang_ms": 97.1438908750315,
+  "mesh_ms": 9.90480112517389,
+  "tris_per_sling": 11820,
+  "tris_total": 94560,
+  "write_ms_total": 36.25753100004658,
+  "all_ms_total": 950.1096650014915
+ },
+ {
+  "n": 8,
+  "kind": "web",
+  "section_ms": 3.3550401249726747,
+  "wrap_ms": 4.919746124983249,
+  "hang_ms": 99.82879212503804,
+  "mesh_ms": 9.762183999953322,
+  "tris_per_sling": 3833,
+  "tris_total": 30664,
+  "write_ms_total": 15.955697000208602,
+  "all_ms_total": 958.8817959997868
+ },
+ {
+  "n": 8,
+  "kind": "chain",
+  "section_ms": 3.598062874914376,
+  "wrap_ms": 5.282172749957681,
+  "hang_ms": 96.22255150009096,
+  "mesh_ms": 10.358841625077275,
+  "tris_per_sling": 25168,
+  "tris_total": 201344,
+  "write_ms_total": 69.78194900011658,
+  "all_ms_total": 993.4749790004389
+ },
+ {
+  "n": 40,
+  "kind": "round",
+  "section_ms": 3.408068549993004,
+  "wrap_ms": 4.651178525034538,
+  "hang_ms": 125.3981565749541,
+  "mesh_ms": 12.572490549985105,
+  "tris_per_sling": 12371,
+  "tris_total": 494856,
+  "write_ms_total": 244.02279299965812,
+  "all_ms_total": 6085.218560998328
+ },
+ {
+  "n": 40,
+  "kind": "web",
+  "section_ms": 4.054420924990154,
+  "wrap_ms": 5.931220749948807,
+  "hang_ms": 142.20303405001005,
+  "mesh_ms": 10.724464574980175,
+  "tris_per_sling": 4009,
+  "tris_total": 160384,
+  "write_ms_total": 53.93375199992079,
+  "all_ms_total": 6570.459363997088
+ },
+ {
+  "n": 40,
+  "kind": "chain",
+  "section_ms": 3.2274317749738657,
+  "wrap_ms": 4.410740900027577,
+  "hang_ms": 112.78697577502044,
+  "mesh_ms": 8.965656025009139,
+  "tris_per_sling": 25335,
+  "tris_total": 1013408,
+  "write_ms_total": 435.03112000007604,
+  "all_ms_total": 5610.663299001317
+ }
+]

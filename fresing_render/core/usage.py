@@ -36,7 +36,10 @@ MARKER = "fresing_render_usage"
 VERSION = 1
 IDLE = 120.0                       # seconds without input: idle, not counted
 BAR_MIN, BAR_MAX, BAR_DEFAULT = 5, 8, 6
-THRESHOLD_DEFAULT = 10             # sessions without a use before a panel is offered for hiding
+THRESHOLD_DEFAULT = 3              # sessions without a use before a panel is offered for hiding (task 0519: was 10)
+THRESHOLD_OLD = 10                 # task 0519: a file written before 0519 with the old default gets the new one, once
+THRESHOLD_V = 2                    # ... marked in the file ("threshold_v"), so a 10 chosen later stays 10
+TIDY_RECENT = 3                    # task 0519 (P3): "Hide what I don't use…" offers panels not used in this many starts
 MIN_CLICKS = 2                     # a function must have been used this often to earn a place on the bar
 TEST_ENV = "FRESING_USAGE_TEST"    # real-app tests and the tests of this lane: count although events are simulated
 OFF_ENV = "FRESING_NO_USAGE"       # tools that drive the app: count nothing
@@ -58,6 +61,9 @@ STAGE_OF_FAMILY = {
     "queue": "render", "web": "render",
 }                                  # help and panel: no stage of their own (the time stays with the last one)
 
+# task 0454 (B2 row 22): the render buttons sit in the scene family but their time belongs to "Render & export"
+STAGE_OF_FUNCTION = {"scene.still": "render", "scene.render_view": "render"}
+
 # A button that adds different things by its kind: (operator, property) -> {value: function id}.
 BY_PROP = {
     ("fresing.block_add", "kind"): {
@@ -68,7 +74,7 @@ BY_PROP = {
     ("fresing.queue_add", "kind"): {"STILL": "queue.still", "ANIMATION": "queue.video", "TEST": "queue.time_test"},
 }
 # Buttons no function names that still count for one (the section's main button does the function's work).
-ALSO = {"fresing.apply_rules": "looks.materials"}
+ALSO = {"fresing.apply_rules": "looks.materials", "fresing.demo_make": "help.demo", "fresing.demo_open": "help.demo"}
 # Buttons that are not a use of anything: opening and folding is counted as a panel opening; the tracker's own buttons
 # and the test tour's would count themselves.
 NOT_COUNTED = {"fresing.presence", "fresing.panel_toggle", "fresing.panel_tab", "fresing.usage_go", "fresing.usage_pin",
@@ -102,7 +108,8 @@ def fresh() -> dict:
     return {MARKER: VERSION, "track": True, "sessions": 0, "first": "", "functions": {}, "buttons": {}, "panels": {},
             "stages": {}, "saved": {},
             "bar": {"on": True, "size": BAR_DEFAULT, "pins": [], "order": []},
-            "declutter": {"on": True, "threshold": THRESHOLD_DEFAULT, "asked": [], "session": 0, "new": {}},
+            "declutter": {"on": True, "threshold": THRESHOLD_DEFAULT, "threshold_v": THRESHOLD_V, "asked": [], "session": 0,
+                          "new": {}},
             "hidden": [], "learning": L.fresh()}
 
 
@@ -150,8 +157,10 @@ def clean(data) -> dict:
                           pins=_ids(b.get("pins")), order=_ids(b.get("order")))
     d = data.get("declutter")
     if isinstance(d, dict):
-        out["declutter"].update(on=bool(d.get("on", True)),
-                                threshold=_int(d.get("threshold"), THRESHOLD_DEFAULT, 1, 1000),
+        threshold = _int(d.get("threshold"), THRESHOLD_DEFAULT, 1, 1000)
+        if _int(d.get("threshold_v")) < THRESHOLD_V and threshold == THRESHOLD_OLD:
+            threshold = THRESHOLD_DEFAULT        # task 0519: the old default becomes the new one, once
+        out["declutter"].update(on=bool(d.get("on", True)), threshold=threshold, threshold_v=THRESHOLD_V,
                                 asked=_ids(d.get("asked")), session=_int(d.get("session")))
         new = d.get("new")
         if isinstance(new, dict):                # task 0236: {function id: the session it was first offered}
@@ -244,6 +253,8 @@ def function_for(op: str, panel: str = "", props: dict | None = None, funcs=None
 def stage_of(fid: str, funcs=None) -> str:
     funcs = F.FUNCTIONS if funcs is None else funcs
     f = funcs.get(fid)
+    if fid in STAGE_OF_FUNCTION:
+        return STAGE_OF_FUNCTION[fid]
     return STAGE_OF_FAMILY.get(f.family, "") if f is not None else ""
 
 
@@ -413,6 +424,51 @@ def declutter_candidate(state: dict, shown: set, used: set, hidden_panels: set =
             continue
         return panel
     return ""
+
+
+def tidy_candidates(state: dict, shown: set, used: set, hidden_panels: set = frozenset(), funcs=None, children=None,
+                    titles=None, recent: int = TIDY_RECENT) -> list:
+    """Task 0519 (P3), "Hide what I don't use…" at any time: every panel the declutter question could ask about –
+    all its functions show, none is used by the open project, not hidden yet, not of a family never asked about –
+    that was not used in the last ``recent`` starts (never used counts as not used), in the order of ``titles``
+    (the side panel's order) when given. Unlike the question, no threshold of starts and no "asked before"."""
+    funcs = F.FUNCTIONS if funcs is None else funcs
+    from . import places
+    panels: dict = {}
+    for f in funcs.values():
+        if f.panel in F.MENUS or f.panel in places.SECTIONS:
+            continue
+        panels.setdefault(f.panel, []).append(f)
+    out = []
+    for panel, items in panels.items():
+        if titles is not None and panel not in titles:
+            continue
+        if panel in hidden_panels or any(f.family in NEVER_ASK_FAMILIES for f in items):
+            continue
+        if not all(f.id in shown for f in items) or any(f.id in used for f in items):
+            continue
+        if all(f.id in state["hidden"] for f in items):
+            continue
+        last = last_use(state, panel, funcs, children)
+        if last and state["sessions"] - last < recent:
+            continue
+        out.append(panel)
+    if titles is not None:
+        order = {p: i for i, p in enumerate(titles)}
+        out.sort(key=lambda p: order.get(p, len(order)))
+    return out
+
+
+def hide_panels(state: dict, panels, funcs=None) -> int:
+    """Task 0519: hide these panels for this user (their functions go into the personal hides, as the question's
+    Hide does). Returns how many functions were added."""
+    n = 0
+    for panel in panels:
+        for fid in panel_functions(panel, funcs):
+            if fid not in state["hidden"]:
+                state["hidden"].append(fid)
+                n += 1
+    return n
 
 
 def answer_declutter(state: dict, panel: str, choice: str, funcs=None) -> None:
