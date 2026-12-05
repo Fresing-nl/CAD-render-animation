@@ -3200,7 +3200,7 @@ def _check_vessel_work(scene):
 MOVING_ANIM = "Over the stern"
 
 
-@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.378")
+@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.376")
 def build_moving(b: Build):
     from . import paths
     sc = b.scene
@@ -6376,7 +6376,7 @@ stop("sea_bends", MOTION, "moving_cable", "Sea cable in metres, bend radii",
      "R 0.5 m – under the MBR\" in red, the bend at the touch-down in metres, and \"Smallest bend (MBR) 1.2 m = 10 × "
      "Ø, from the diameter\". The cable's row warns: the block's 0.5 m sheave is smaller than the 120 mm cable may "
      "bend. Type 0.4 in Min. bend (m) and the red line and the warning go.",
-     where="4 Motion > Cables and paths > Into the sea (open the fold)", since="0.2.378", check=_check_sea_bends,
+     where="4 Motion > Cables and paths > Into the sea (open the fold)", since="0.2.376", check=_check_sea_bends,
      shot="Tour: over the stern",
      setup=_sea_bends_setup)
 stop("swivel", MOTION, "swivel", "Sheave turns to follow its wire",

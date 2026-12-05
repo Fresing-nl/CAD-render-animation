@@ -2542,7 +2542,7 @@ def motion_sea_cable(ctx):
     return note
 
 
-@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.378",
+@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.376",
       what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
            "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
            "at the touch-down, and warns at once that the 0.5 m sheave is under the cable's MBR (10 × Ø = 1.2 m, said "

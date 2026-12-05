@@ -595,7 +595,7 @@ fn(id="offshore.sea_cable", short="Cable to sea", title="Cable into the sea", fa
    pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.157")
 fn(id="offshore.sea_bends", title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr_m", text="Min. bend (m)",
-   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.378")
+   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.376")
 fn(id="offshore.moving_cable", short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_let_go", guide="moving-cable", tour=("moving_cable",), pccheck=("motion.moving_cable",),
    since="0.2.95")
