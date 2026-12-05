@@ -1094,6 +1094,8 @@ def _place(scene, ob) -> Matrix:
     """World place of ``ob`` in the CAD pose in force. In a chain pose nothing on the chains changed since the last
     update, so it is Blender's own (``logic.world``: also for a part disabled in viewports) – the same numbers the axis
     was picked with; else ``world_of``."""
+    if chained() and scene.name in _BATCH_CHAIN:
+        return world_of(scene, ob)              # (checks its chain first; a new empty from its parents)
     if chained():
         from . import logic
         return logic.world(ob)
@@ -1141,6 +1143,15 @@ def cad_pose(scene, objs=None):
     ``objs`` (task 0488): the parts an edit touches (members, base, clicked part, the joint's motion). When their
     chains already stand in the CAD pose, nothing is changed or updated and ``chained()`` is True inside: read places
     with ``_place``. Otherwise (or with no ``objs``) the whole model goes into its CAD pose."""
+    st = _BATCH_CHAIN.get(scene.name)
+    if st is not None and st["chain"]:          # task 0532a: inside a chain batch
+        if objs is None:
+            _to_whole(scene, "a whole-model CAD pose was asked for")
+        else:
+            _cover(scene, objs)
+        if chained():
+            yield
+            return
     if objs is not None and not in_batch(scene):
         on = chain_objects(objs)
         why = chain_reason(scene, on) or _evaluated(objs)
@@ -1189,20 +1200,89 @@ def _whole_cad_pose(scene):
 
 
 _BATCH: dict = {}          # scene name -> names of the joint empties made in its batch (model updates, the demo)
+_BATCH_CHAIN: dict = {}    # scene name -> {"on": names checked, "stack": ExitStack} while its batch is a chain pose
+BATCH_STATS: list = []     # the last batches: {"chain": bool, "why": reason, "grown": n, "whole_at": n} (tests)
 
 
 @contextlib.contextmanager
-def _batch(scene):
+def _batch(scene, objs=None):
     """Build several joints in one CAD pose with no scene update in between (task 0093: one update per joint cost
     0.1 s on the demo's 1,250 parts, 69 s for its 415 joints; task 0052: two each before that). The CAD pose is
     evaluated once on the way in; a joint empty made inside has no world matrix until the update on the way out, so
-    ``create`` reads every place through ``world_of`` (works out the new empties' places from their parents)."""
+    ``create`` reads every place through ``world_of`` (works out the new empties' places from their parents).
+
+    ``objs`` (task 0532a): the parts the batch touches. When their chains already stand in their CAD pose (0488's
+    ``chain_reason``), nothing is posed: one scene update on the way out instead of two whole-model poses (0.85 s each
+    beside the stress model). Every part read later in the batch (``create``, ``world_of``, ``_place``) is checked the
+    same way when first met; one whose chain is not in its CAD pose turns the batch into the whole-model pose there
+    (an update first, as between two separate edits). None = the whole-model pose, as before."""
+    if objs is not None and not in_batch(scene) and not chained():
+        on = chain_objects(objs)
+        from . import animation
+        why = (chain_reason(scene, on) or ("animation keys" if animation.has_keys(scene) else "")
+               or _evaluated(list(on.values())))     # (keys: the whole pose takes them off, as before)
+        stat = {"chain": not why, "why": why, "grown": 0, "whole_at": -1}
+        BATCH_STATS.append(stat)
+        del BATCH_STATS[:-20]
+        if not why:
+            stack = contextlib.ExitStack()
+            _BATCH[scene.name] = set()
+            _BATCH_CHAIN[scene.name] = {"on": set(on), "stack": stack, "stat": stat, "chain": True}
+            _CHAIN[0] += 1
+            try:
+                with stack:
+                    yield
+            finally:
+                st = _BATCH_CHAIN.pop(scene.name, None)
+                if st is not None and st["chain"]:
+                    _CHAIN[0] -= 1
+                    _BATCH.pop(scene.name, None)
+                    _update(scene)               # the new empties, drivers and attached parts
+                else:
+                    _BATCH.pop(scene.name, None)  # (the whole pose's own exit updated)
+            return
     with cad_pose(scene):
         _BATCH[scene.name] = set()
         try:
             yield
         finally:
             _BATCH.pop(scene.name, None)
+
+
+def _cover(scene, objs) -> None:
+    """Task 0532a: in a chain batch, make sure the chains of ``objs`` stand in their CAD pose too; else turn the batch
+    into the whole-model CAD pose from here on."""
+    st = _BATCH_CHAIN.get(scene.name)
+    if st is None or not st["chain"]:
+        return
+    made = _BATCH.get(scene.name, ())
+    todo = [ob for ob in objs if ob is not None and getattr(ob, "name", None) not in st["on"]]
+    if not todo:
+        return
+    on = chain_objects(todo)
+    fresh = {n: o for n, o in on.items() if n not in st["on"] and n not in made}
+    if not fresh:
+        return
+    why = chain_reason(scene, fresh) or _evaluated(list(fresh.values()))
+    if not why:
+        st["on"].update(fresh)
+        st["stat"]["grown"] += len(fresh)
+        return
+    _to_whole(scene, why)
+
+
+def _to_whole(scene, why: str) -> None:
+    """A chain batch goes on in the whole-model CAD pose (task 0532a)."""
+    st = _BATCH_CHAIN.get(scene.name)
+    if st is None or not st["chain"]:
+        return
+    made = _BATCH.get(scene.name, ())
+    st["chain"] = False
+    st["stat"]["why"] = why
+    st["stat"]["whole_at"] = len(made)
+    _CHAIN[0] -= 1
+    _update(scene)                               # what the batch made so far, as between two separate edits
+    st["stack"].enter_context(_whole_cad_pose(scene))
 
 
 def in_batch(scene) -> bool:
@@ -1212,9 +1292,15 @@ def in_batch(scene) -> bool:
 def world_of(scene, ob) -> Matrix:
     """``ob``'s world matrix, also for a joint empty made a moment ago in the same batch (Blender fills its
     ``matrix_world`` only at the next update). Everything else in a batch is in the CAD pose, evaluated on entry,
-    and keeps its world place when a joint takes it over or lets it go."""
+    and keeps its world place when a joint takes it over or lets it go. In a chain batch (task 0532a) it is
+    Blender's own place (``logic.world``: also for a part disabled in viewports), once its chain was checked."""
     new = _BATCH.get(scene.name)
     if not new or ob.name not in new:
+        if chained() and scene.name in _BATCH_CHAIN:
+            _cover(scene, [ob])
+            if chained():
+                from . import logic
+                return logic.world(ob)
         return ob.matrix_world.copy()
     parent = world_of(scene, ob.parent) if ob.parent is not None else Matrix.Identity(4)
     return parent @ ob.matrix_parent_inverse @ ob.matrix_basis
@@ -1451,6 +1537,8 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
                   else objs[0].users_collection[0])
     ref = ref if ref is not None else base
     batch = in_batch(scene)
+    if batch:
+        _cover(scene, [*objs, base, ref if isinstance(ref, bpy.types.Object) else None])
     ref_world = world_of(scene, ref) if ref is not None else None      # current pose (the axis was picked in it)
     if frame_world is not None:
         local = ref_world.inverted() @ frame_world if ref is not None else frame_world.copy()

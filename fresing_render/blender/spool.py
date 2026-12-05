@@ -2405,7 +2405,7 @@ def set_up_test_model(scene) -> dict:
     def way(x, y, z):
         return (m.to_3x3() @ Vector((x, y, z))).normalized()
 
-    with joints._batch(scene):
+    with joints._batch(scene, objs=[named(n) for n in ("DRUM.ASM", "LEVEL WIND.ASM", "CAROUSEL.ASM", "ARM.ASM")]):
         joints.create(scene, "ROTATE", [named("DRUM.ASM")], at(0, 0, 450), way(0, 1, 0), name="Drum turn")
         joints.create(scene, "SLIDE", [named("LEVEL WIND.ASM")], at(800, 0, 300), way(0, 1, 0), name="Level wind")
         joints.create(scene, "ROTATE", [named("CAROUSEL.ASM")], at(4000, 0, 0), way(0, 0, 1), name="Carousel turn")

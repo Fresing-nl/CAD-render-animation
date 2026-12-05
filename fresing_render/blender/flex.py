@@ -2263,6 +2263,45 @@ def depends_on(obs) -> set:
     return seen
 
 
+def _objects_by_name() -> dict:
+    """{name: object} of every object in the file now (one pass; task 0532a)."""
+    return {o.name: o for o in bpy.data.objects}
+
+
+def _frame_work(scene) -> set:
+    """Task 0532a: the names of the scene's objects Blender works out again at a frame change – keys or drivers (on
+    the object, its data or its shape keys), constraints, modifiers – and everything riding on one (children follow
+    their parents). The rest stands still whatever the frame: hiding it during a pass through the frames saves
+    nothing."""
+    def own(o) -> bool:
+        if o.animation_data is not None or len(o.constraints) or len(getattr(o, "modifiers", ())):
+            return True
+        d = o.data
+        if d is not None:
+            if getattr(d, "animation_data", None) is not None:
+                return True
+            sk = getattr(d, "shape_keys", None)
+            if sk is not None and sk.animation_data is not None:
+                return True
+        return False
+
+    out: set = set()
+    kids: dict = {}
+    todo = []
+    for o in scene.objects:
+        if o.parent is not None:
+            kids.setdefault(o.parent.name, []).append(o)
+        if own(o):
+            todo.append(o)
+    while todo:
+        o = todo.pop()
+        if o.name in out:
+            continue
+        out.add(o.name)
+        todo.extend(kids.get(o.name, ()))
+    return out
+
+
 def read_places(scene, obs, first: int, frames: int, keep_shown: bool = True, also=(), keep: bool = False) -> dict:
     """Step through ``frames`` frames from ``first`` and read where these objects are: name -> (frames, 4, 4), world.
 
@@ -2327,8 +2366,13 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
     # only drawn (hoses, links, toolpath, chips), or nothing read depends on it: not worked out per frame. Task 0159:
     # whatever no read place depends on stays hidden, also where Build keyed it shown (its visibility keys are muted
     # meanwhile) – the demo's pass through its 3,806 frames went from 54 to ~20 s, the places read exactly the same
+    # task 0532a: … but only what costs Blender work at a frame change – something with keys, drivers, constraints or
+    # modifiers, or riding on such a thing. A plain part standing still is never worked out again at a frame change:
+    # hiding and showing it again only cost time (5.3 s for the 11,838 objects beside the stress model, 0 s saved)
+    busy = _frame_work(scene) if used is not None else None
     shy = [(o, o.hide_viewport) for o in scene.objects if o.name not in needed
-           and (used is not None and o.name not in used or any(m.type == "NODES" for m in getattr(o, "modifiers", ())))
+           and (used is not None and o.name not in used and o.name in busy
+                or any(m.type == "NODES" for m in getattr(o, "modifiers", ())))
            and (not o.hide_viewport or used is not None)]
     # task 0192 (the owner's "StructRNA of type Object has been removed"): a sea, weather or vessel setting changed
     # while the re-bake job ran makes the surroundings again – the objects this pass hid are deleted meanwhile. Kept by
@@ -2343,27 +2387,32 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
             o.hide_viewport = True
     shy = [(o.name, h) for o, h in shy]
 
-    def _curves():
+    def _curves(objs):
         for name, path, index in muted:
-            o = bpy.data.objects.get(name)
+            o = objs.get(name)
             fc = next((c for c in _hide_curves(o) if c.data_path == path and c.array_index == index), None) \
                 if o is not None else None
             if fc is not None:
                 yield fc
 
+    # task 0532a: ONE name -> object map per put-back (``bpy.data.objects.get`` searches the whole file: 0.7 ms a call,
+    # 8.3 s for the 11,838 objects beside the stress model); made at that moment, so what was deleted meanwhile is not
+    # in it and is skipped (task 0192)
     def _back():                                 # visibility and keys as they were (also for a save in the job)
-        for fc in _curves():
+        objs = _objects_by_name()
+        for fc in _curves(objs):
             fc.mute = False
         for name, h in shy:
-            o = bpy.data.objects.get(name)
+            o = objs.get(name)
             if o is not None and o.hide_viewport != h:
                 o.hide_viewport = h
 
     def _again():
-        for fc in _curves():
+        objs = _objects_by_name()
+        for fc in _curves(objs):
             fc.mute = True
         for name, _h in shy:
-            o = bpy.data.objects.get(name)
+            o = objs.get(name)
             if o is not None and not o.hide_viewport:
                 o.hide_viewport = True
 

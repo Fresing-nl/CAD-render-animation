@@ -32,6 +32,7 @@ parts are moved by their modifiers, which the check does not see: ``_clash_hook`
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 
@@ -715,7 +716,8 @@ def _setup(scene, item, geo: dict, joint: str = "") -> list[str]:
     """Wheels' joints, the speed, the loop, the parts' modifiers and drivers. Returns notes."""
     notes = []
     loop, ch = geo["loop"], geo["chain"]
-    with joints._batch(scene):                        # one CAD pose: the wheels' joints, the carrier, the parts
+    # task 0532a: the CAD pose of the wheels' chains only (the whole model's when one is not in it)
+    with joints._batch(scene, objs=[w["part"] for w in geo["wheels"]]):
         _make_wheel_joints(scene, item, geo)
         carrier = _carrier(scene, item)
         if carrier is None:
@@ -846,7 +848,7 @@ def _new_speed_joint(scene, item):
         raise TrackError("There is no model yet: import one first (1 Import).")
     base = roots[0]
     jname = joints.unique_name(scene, f"Track {label(item)}")
-    with joints._batch(scene):
+    with joints._batch(scene, objs=[base]):
         w = joints.world_of(scene, base)
         j = joints.create(scene, "SLIDE", [], w.translation.copy(),
                           (w.to_3x3() @ Vector((1.0, 0.0, 0.0))).normalized(), name=jname, base=base,
@@ -1017,15 +1019,18 @@ def couple(scene, item) -> list[str]:
             todo.append((j.name, lname, ratio))
             with flex._quiet(w):
                 w.coupled = True
-    for name, follows, ratio in todo:
-        j = joints.find(scene, name)
-        try:
-            if follows:
-                joints.set_follows(scene, j, follows, ratio=ratio, offset_value=0.0)
-            else:
-                joints.set_follows(scene, j, "")
-        except RuntimeError as exc:
-            notes.append(f"'{name}' cannot follow '{follows}': {exc}")
+    # task 0532a: one scene update for all the wheels (each ``set_follows`` alone updates the whole scene: 0.85 s
+    # beside the stress model); a coupling reads no place, so nothing is posed
+    with joints._batch(scene, objs=[]) if len(todo) > 1 else contextlib.nullcontext():
+        for name, follows, ratio in todo:
+            j = joints.find(scene, name)
+            try:
+                if follows:
+                    joints.set_follows(scene, j, follows, ratio=ratio, offset_value=0.0)
+                else:
+                    joints.set_follows(scene, j, "")
+            except RuntimeError as exc:
+                notes.append(f"'{name}' cannot follow '{follows}': {exc}")
     return notes
 
 
@@ -1386,7 +1391,7 @@ def add_test_motor(scene):
     it = find(scene, "Belt")
     C = _np(joints.world_of(scene, it.carrier))
     n = C[:3, :3] @ np.array(it.normal)
-    with joints._batch(scene):
+    with joints._batch(scene, objs=[build.model_roots(scene)[0]]):
         joints.create(scene, "ROTATE", [], Vector(C[:3, 3]) + Vector((0.0, 0.0, 0.5)), Vector(n), name=TEST_MOTOR,
                       base=build.model_roots(scene)[0], allow_empty=True)
     j = joints.find(scene, TEST_MOTOR)
@@ -1421,7 +1426,7 @@ def set_up_test_model(scene) -> dict:
         "BASE FRAME#1", "CABLE#1", "CABLE ROLLER#1", "CABLE ROLLER#2", "BOTTOM TRACK.ASM#1", "PORTAL FRAME#1",
         "HYDRAULIC CYLINDER BARREL#1", "HYDRAULIC CYLINDER BARREL#2")] + [
         uid(base + f"ISO 4017 M20 x 40 - 8.8 HDG#{k}") for k in range(1, 5)]
-    with joints._batch(scene):
+    with joints._batch(scene, objs=[*tilting, uid(base + "TILT PIN#1")]):
         joints.create(scene, "ROTATE", tilting, m @ Vector((0.86, 0.0, -0.04)), (m3 @ Vector((0.0, 1.0, 0.0))).normalized(),
                       ref=uid(base + "TILT PIN#1"), name=TEST_TILT)
         joints.create(scene, "SLIDE", [carriage], m @ Vector((0.0, 0.0, 1.2)),
