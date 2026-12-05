@@ -210,9 +210,15 @@ def s_time_first():
     log("measured:", [v[1] for v in est._CACHE.values()])
     words = est.last_words("VIDEO:" + a.name)
     check("the video's time is worked out", words.endswith("on this PC"), words)
-    check("the Draft video is queued and says its time", r == {"FINISHED"} and len(s.queue) == before + 1
-          and (words in s.last_message or words.startswith("under")), s.last_message)
-    s.queue.remove(len(s.queue) - 1)
+    queued = r == {"FINISHED"} and len(s.queue) == before + 1 and (words in s.last_message or words.startswith("under"))
+    # a slow runner (measured 3x slower than the web machine on one of them) makes even the Draft film take over an
+    # hour: then asking first is the right answer, with nothing queued
+    asked = r == {"CANCELLED"} and len(est._PENDING) == 1 and len(s.queue) == before
+    check("the Draft video is queued and says its time (or asks first when over an hour here)", queued or asked,
+          f"{r} {s.last_message} – {words}")
+    if len(s.queue) > before:
+        s.queue.remove(len(s.queue) - 1)
+    est._PENDING.clear()
     a.quality, a.out_resolution = "final", "hd"       # 73 frames of Final 1080p on the CPU: hours
     with override():
         r = bpy.ops.fresing.queue_add("INVOKE_DEFAULT", kind="ANIMATION", name=a.name, start=False)
