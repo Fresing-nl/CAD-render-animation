@@ -683,6 +683,15 @@ heights, walking and hands work the same. What the pack does not have stays the 
 of each, so it opens complete on a PC without the pack. A project made without the pack keeps its look; **Use the new
 Fresing looks** lists the halls, props and people the pack would change.
 
+**Materials and finishes from the pack.** In a project that uses the pack, a material or finish the pack has (paints,
+cast iron, a knurl …) takes the pack's look under the same name in the Material list. Everything you set on the group
+stays the app's own around it: its **colour**, **Wear**, **Rust**, the **Adjust** sliders and the finish's **Size** and
+**Angle**. In the **Materials** window such a material shows the pack's picture and a small **Fresing** mark next to its
+name (and *Fresing* under the large picture). A material the pack does not have keeps the app's built-in look. The
+project keeps its own copy of each pack look, so it renders the same on a PC without the pack; opening it never builds its
+looks again. A project made without the pack keeps its looks; **Use the new Fresing looks** lists the groups the pack
+would change.
+
 **Where the pack comes from.** **Install.bat** puts the pack beside the app (`%LOCALAPPDATA%\FresingRender\Fresing
 Assets`): the version this app version was tested with, downloaded from GitHub and checked by its checksum, or – on a PC
 without internet – the file `FresingAssets-<version>.zip` you put next to Install.bat ([Install](#install)). A repair
@@ -2107,6 +2116,9 @@ the window follows, so you can walk through the groups with the window open.
 - **The pictures**: every material on the same small block with a knurled knob and a round cap – metals, paints,
   plastics, glass, finishes. A paint or coloured plastic is pictured in a typical colour; a small square in its
   corner shows the colour your group has now (that is the colour it gets).
+- **The Fresing mark** (a small ball with a chequered pattern next to a name): in a project that uses the
+  [Fresing assets pack](#assets-pack), this material's look comes from the pack; its picture is the pack's. Without a
+  pack nothing of it shows.
 - **Filters** on the left: **Find** (words in the name, description or tags: "blue gloss", "knurl"), **Source**
   (Built-in, This project, your company's and department's folders, Mine), **Material** (Paint, Steel, Stainless,
   Aluminium, Other metals, Fastener finish, Plastic, Rubber, Glass & clear, Light, Fabric, Other), **Colour** ("Any
@@ -3686,7 +3698,9 @@ The line under the list says how much is on it now, on which layer the cable lea
   crossovers; how much of a turn one crossover takes is **Crossover** in **More**, usually 30° to 40°).
 - **Groove pitch** (drum): from one wrap to the next along the drum, in mm. 0 = the cable's diameter × 1.06, a
   usual spiral groove. A pitch smaller than the cable, or wider than the drum between its flanges, is refused with a
-  line that says why.
+  line that says why. On a **Lebus** drum a pitch under 1.01 × the diameter gets a warning line (nothing is
+  refused): the wraps lean in the crossovers, so they come a little closer than the cable's diameter there.
+  The usual 1.06 × is fine.
 - **First layer from the other flange** (drum) / **First layer from the rim** (carousel): where the first layer
   starts. Switch it on when the rope runs the wrong way along the drum.
 - In **More**: **First layer** (the radius to the middle of the cable on the first layer, read from the barrel: a
@@ -4610,6 +4624,11 @@ program starts (**Spindle**, a changer **Pocket**, the
 the tool list". Pick a type next to **Add T7 as** and press it: the row gets the program's sizes when the
 program has a tool comment for T7. Until then T7 is drawn from the program's sizes (or as a Ø6 mm flat end mill)
 and Build warns.
+
+**A tool is in the list but has no part**: the same step also says "T3 has no part in the model" (up to three lines)
+with a button **Which part is T3? Click it**. Press it, click the tool's part in the 3D view (for example the tool
+standing in the carousel; Esc cancels) and T3 is shown by that part, its sizes read from it as a first guess. You no
+longer have to go to 4 Motion for this.
 
 The chips (4 Motion > Milling > Chips) follow each tool's type: a face mill throws flat commas, a drill makes
 spirals; a thread mill and a slot cutter make chips like an end mill.
@@ -6528,7 +6547,8 @@ It works for stills and for MP4 videos (not for PNG frames).
 One button makes a first complete film from what your project already has. Open the fold **Product video settings** at the top of
 6 Animation, set the options and press the blue button **Make a product video** under it.
 
-- **Length**: about 30, 60 or 90 seconds, title and end card included. The steps share the time.
+- **Length**: about 20 (a short clip for social media), 30, 60 or 90 seconds, title and end card included. The steps
+  share the time; at 20 s the two cards take 6 s of it, so the line under the button says what was left out, if anything.
 - **Take apart**: **Biggest (automatic)** takes the biggest subassembly (at least 5 parts, not the whole model); or the one selected in 2 Structure; or none.
 - **Motions to show**: how many joints (longest travel first; each goes to its far limit and back, with the camera
   watching the moving part) and then saved poses, followed by a **Back to CAD** step that brings the machine home

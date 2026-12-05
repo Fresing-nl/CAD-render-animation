@@ -3347,6 +3347,11 @@ def animation_product_video(ctx):
     res = animation.bake(scene, a)
     ctx.metric("build", time.time() - t0, "s")
     _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    scene.fresing.pv_seconds = "20"                         # task 0480a: the 20 s plan fits its two cards (no render)
+    plan = product_video.plan(scene)
+    ends = max(st["start"] + st["duration"] for st in plan["steps"])
+    _check(abs(plan["seconds"] - 20.0) < 1e-6 and ends <= 14.0 + 1e-6, f"The 20 s plan is {ends:.1f} s of steps")
+    scene.fresing.pv_seconds = "60"
     return tour.check_product_video(scene)
 
 
@@ -8550,6 +8555,89 @@ def assets_small(ctx):
     return "tool marks, marine growth, weld, chips and a sticker took the pack's look; 1 Fresing project listed; none without the pack"
 
 
+@line("assets.looks", "Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it",
+      "0.2.362",
+      what="On the test crane with the made-up test pack: a group in satin paint and one with the diamond knurl take the "
+           "pack's look between the app's own colour, wear and BSDF, are stamped and are not built again when the "
+           "project is opened again (also with the pack hidden); the Materials window marks them; without the pack the "
+           "same groups get the built-in looks")
+def assets_looks_line(ctx):
+    import shutil
+    import tempfile
+
+    import bpy
+
+    from ..blender import assets, assets_looks, logic, materials, ui_material_picker
+    from ..core import assets_pack as ap
+    from ..core import material_files as MF
+    from . import assets_test_pack
+    base = tempfile.mkdtemp(prefix="fresing_assets_looks_")
+    old = os.environ.get(ap.ENV)
+    picks = (("paint_satin", "FRP paint_satin"), ("knurl_diamond", "FRP knurl_diamond"))
+
+    def set_up():
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        _check(len(s.groups) >= 2, "the crane has fewer than two material groups")
+        for g, (mid, _grp) in zip(s.groups, picks):
+            g.material = mid
+        logic.refresh_group_materials(scene)
+        return scene, [bpy.data.materials[materials.material_name(g.name)] for g in list(s.groups)[:2]]
+
+    def groups(mat):
+        return {getattr(n.node_tree, "name", "") for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    try:
+        pack = os.path.join(base, ap.FOLDER)
+        assets_test_pack.make(pack, "1.0.0")
+        os.environ[ap.ENV] = pack
+        assets.forget()
+        assets_looks.forget()
+        t0 = time.time()
+        scene, mats = set_up()
+        assets._set_source("pack", assets.registry().version)
+        logic.refresh_group_materials(scene)                         # what a new project made with the pack gets
+        mats = [bpy.data.materials[materials.material_name(g.name)] for g in list(scene.fresing.groups)[:2]]
+        build_s = time.time() - t0
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(grp in groups(mat), f"{mid}: the pack's look was not used ({sorted(groups(mat))})")
+            _check(materials.look_src_of(mat) == "pack:1.0.0", f"{mid}: stamped {materials.look_src_of(mat)}")
+        _check(ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window does not mark the pack's satin paint")
+        for mat in mats:
+            mat.node_tree.nodes.new("NodeFrame").name = "pc probe"
+        path = os.path.join(base, "pc check pack looks.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        for folder in (pack, os.path.join(base, "none")):            # the same PC, then a PC without the pack
+            os.environ[ap.ENV] = folder
+            assets.forget()
+            bpy.ops.wm.open_mainfile(filepath=path)
+            scene = bpy.context.scene
+            logic.refresh_group_materials(scene)
+            for g in list(scene.fresing.groups)[:2]:
+                mat = bpy.data.materials[materials.material_name(g.name)]
+                _check("pc probe" in mat.node_tree.nodes, f"{g.material}: built again when the project was opened")
+        os.environ[ap.ENV] = os.path.join(base, "none")
+        assets.forget()
+        assets_looks.forget()
+        scene, mats = set_up()                                       # a PC without the pack: the built-in looks
+        for mat, (mid, grp) in zip(mats, picks):
+            _check(not any(x.startswith("FRP ") for x in groups(mat)) and "fr_look_src" not in mat,
+                   f"{mid}: a PC without the pack took a pack look")
+        _check(not ui_material_picker.pack_look(MF.builtin("builtin:paint_satin"), scene)[0],
+               "the Materials window marks a pack look without the pack")
+    finally:
+        if old is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = old
+        assets.forget()
+        assets_looks.forget()
+        shutil.rmtree(base, ignore_errors=True)
+    ctx.metric("build with the pack", build_s, "s")
+    return (f"satin paint and the diamond knurl took the pack's look ({build_s:.1f} s), kept at two reloads (pack there, "
+            "pack hidden); the built-in looks without the pack")
+
+
 @line("assets.use_new", "Use the new Fresing looks: two Draft pictures, the list, OK with a backup", "0.2.307",
       what="On the test crane made with the built-in looks and the made-up test pack put beside it: the list names the "
            "group with the marine look and the world's light picture, a background Blender makes the two small Draft "
@@ -9027,7 +9115,7 @@ def own_time_eevee(ctx):
         raise
 
 
-@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.361",
+@line("settings.colours", "Colours: the app colour and the highlight colour", "0.2.367",
       what="Settings > Colours: each of the four colours picked for the app and read back – Blender's accent (the "
            "picked rows, ticks and blue buttons) in its button shade, the joint display and the lesson highlight in "
            "it; a highlight colour of its own; an own colour that looks like a lesson marker is drawn a few counts "

@@ -115,6 +115,9 @@ class FRESING_PT_spools(_Panel, bpy.types.Panel):
             if sp.pitch <= 0.0:
                 wrap(layout, context, f"Groove pitch 0: the usual {spool.pitch_of(scene, sp) * 1000:.1f} mm "
                                       "(the cable's diameter x 1.06)", icon="INFO", inset=12)
+            tight = spool.pitch_warning(scene, sp)
+            if tight:
+                wrap(layout, context, tight, icon="ERROR", inset=12)
             if sp.fleet_lo or sp.fleet_hi:
                 wrap(layout, context, f"Fleet angle {math.degrees(sp.fleet_lo):.1f}° / "
                                       f"{math.degrees(sp.fleet_hi):.1f}° at the two flanges", icon="DRIVER_ROTATIONAL_DIFFERENCE",

@@ -32,7 +32,7 @@ from mathutils import Matrix, Vector
 from ..core import cylinders as CC
 from ..core import linkages as K
 from ..core.words import plural
-from . import build, joints
+from . import build, joints, own_chain
 
 KIND_FRAME, KIND_LINK = build.LINKAGE_KINDS
 PROP = "fr_mechanism"
@@ -502,7 +502,8 @@ def create(scene, kind: str, links, base=None, name: str = "", drive=None, joint
                 drive_link = i + 1
     s = scene.fresing
     name = unique_name(scene, name or f"{kind_label(kind)}")
-    with joints.cad_pose(scene):
+    # task 0488a: only the chains of its links, base and drive (a link on a joint not at 0 … goes the old way)
+    with own_chain.cad_pose(scene, own_chain.parts_below([*flat, base, drive])):
         geo = _geometry(scene, links, base)
         try:
             names, groups, lk, height = _layout(kind, geo["names"], geo["points"], geo["inplane"], geo["tol"],
@@ -1044,6 +1045,15 @@ def joint_conflict(scene, objs, base, joint=None) -> str:
 # remove, rename, show
 # ---------------------------------------------------------------------------
 
+def pose_objs(m) -> list:
+    """Task 0488a: what taking the mechanism ``m`` apart touches – its base and the CAD parents of its links' parts (its
+    own empties are not given: ``chain_reason`` would send it the old way). The parts go back on their CAD places in
+    their CAD parents whatever the pose (``joints._detach``)."""
+    objs = [m.base] if m is not None else []
+    objs += [build.logical_parent(o) for o in (members(m) if m is not None else ())]
+    return [o for o in objs if o is not None]
+
+
 def _dissolve(scene, m, keep_joint: bool = True) -> None:
     """Take a mechanism apart, in the CAD pose (the caller is in it)."""
     s = scene.fresing
@@ -1067,7 +1077,7 @@ def remove(scene, m) -> str:
     for c in scene.fresing.cylinders:
         if c.mode == "DRIVE" and cylinder_mechanism(scene, c) == m:
             c["mode"] = 0                        # nothing for it to drive any more: it follows the arms
-    with joints.cad_pose(scene):
+    with own_chain.cad_pose(scene, pose_objs(find(scene, name))):
         m = find(scene, name)
         _dissolve(scene, m)
     if own and j is not None:

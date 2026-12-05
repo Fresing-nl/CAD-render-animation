@@ -1080,6 +1080,54 @@ def stress_build(ctx):
     return f"{n} joints, {frames} frames, {ms:.1f} ms per frame"
 
 
+@stress_line("stress.build_again", "Stress model: Build again and Stop animation, s", 6, 30, requires=("stress.build",),
+             what="The animation of 'joints, Build and playback' built again and stopped (Stop animation) as the buttons "
+                  "do; task 0498: both look only at the objects the Build gave keys and put back only those. The same "
+                  "Build again and Stop once the old way (every part's place and visibility saved and put back, every "
+                  "object looked at) for comparison; the animation is built again at the end",
+             shows="How long Build and Stop take on a big model whose moving parts are a small share of it, and that the "
+                   "work does not grow with the parts they do not touch",
+             not_shown="Blender's own scene update after the keys change (it grows with the model whatever the app does)")
+def stress_build_again(ctx):
+    from ..blender import animation
+    scene = ctx.scene_of("stress.import_normal")
+    a = animation.active(scene) or scene.fresing.animations[-1]
+    _check(animation.has_keys(scene), "the animation of 'joints, Build and playback' is not built")
+    t0 = time.perf_counter()
+    animation.bake(scene, a)
+    again = time.perf_counter() - t0
+    looked = animation.CLEAR_STATS.get("looked", -1)
+    _check(animation.CLEAR_STATS.get("record"), "Build did not take the last Build off through its record")
+    t0 = time.perf_counter()
+    animation.clear_keys(scene, forget=True)
+    stop = time.perf_counter() - t0
+    _check(not any(o.get(animation.TAG) for o in scene.objects), "Stop animation left keys on an object")
+    real = animation._whole_start                     # the old way: every part saved and put back, every object looked at
+    animation._whole_start = lambda _scene, _anim: True
+    try:
+        animation.bake(scene, a)
+        scene.pop(animation.BUILT, None)
+        t0 = time.perf_counter()
+        animation.bake(scene, a)
+        old_again = time.perf_counter() - t0
+        old_looked = animation.CLEAR_STATS.get("looked", -1)
+        scene.pop(animation.BUILT, None)
+        t0 = time.perf_counter()
+        animation.clear_keys(scene, forget=True)
+        old_stop = time.perf_counter() - t0
+    finally:
+        animation._whole_start = real
+    animation.bake(scene, a)                          # built again, as 'joints, Build and playback' left it
+    ctx.metric("Build again", again, "s")
+    ctx.metric("Stop animation", stop, "s")
+    ctx.metric("objects looked at", looked, "")
+    ctx.metric("before: Build again", old_again, "s")
+    ctx.metric("before: Stop animation", old_stop, "s")
+    ctx.metric("before: objects looked at", old_looked, "")
+    return (f"Build again {again:.2f} s (before {old_again:.2f} s), Stop {stop:.2f} s (before {old_stop:.2f} s); "
+            f"{looked} objects looked at (before {old_looked})")
+
+
 def _playback_ms(scene, frames: int) -> float:
     """Best of two passes over ``frames`` frames, ms a frame (a 4-core machine's single passes differ by up to 2 x)."""
     best = float("inf")

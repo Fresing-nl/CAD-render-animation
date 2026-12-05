@@ -605,7 +605,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.349")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.367")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -7164,7 +7164,7 @@ stop("colours", OUT, HUB_SET, "Colours: app and highlight",
      "Boom in 4 Motion > Joints: the boom and its pins are tinted whole in blue – no stripes – and the column in front "
      "of the boom stays as it is. Untick Highlight in the app colour and click Violet under it: the boom turns violet, "
      "the buttons stay blue. Back to Fresing Green puts both back.",
-     where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.361",
+     where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.367",
      shot="Tour view", check=_check_colours, auto=lambda ctx, scene, st: "")
 
 def _check_assets_update(scene):
