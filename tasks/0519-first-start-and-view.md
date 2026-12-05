@@ -59,10 +59,51 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 4–5 Dec 2026, branch `claude/admiring-bell-gvs5es`. No subagents.
 
 **What changed:**
+- **P1 joined workspace:** two or more work ticks → one workspace with just those kinds (`core/workspaces.joined`,
+  name "CNC & machining + Sales"), saved as the user's own (`first_setup.save_joined`); the file it made goes again when
+  the ticks change; an own workspace of that name made by hand is used as it is.
+- **P2:** with "Houses from House Planner" ticked the last page shows **Open a House Planner scene** (blue), STEP too
+  when other kinds are ticked (`first_buttons`).
+- **P3:** the tidy-up question after **3** starts (stored 10 moved to 3 once, `threshold_v`); **Hide what I don't use…**
+  (`fresing.usage_tidy`, a function window with ticks) in the Workspace part (`ui_top.py` – 0481a had not started).
+- **P4:** text size 100 / 125 / 150 % on screens over 2000 px: on the set-up's Welcome page, and once in a window of its
+  own for an older user who never changed Blender's Resolution Scale (`blender/view_start.py`, start file `view`).
+- **P10:** Zoom to Mouse Position switched on once per settings folder (first start and after the update); a user who
+  switches it off keeps it off. The switch itself comes with 0525.
+- **P11:** **Show the whole model** (`fresing.view_whole`) in the 3D view header: frames the model's parts, not the
+  hall / sea / seabed / quay / props.
+- **C6:** the Set-up window's Done always closes it; 4 Motion > CNC machine shows **Still to set up:** with a button per
+  open step that opens the window at that step (`ui_setup.draw_still`, 2 lines in `ui_gcode.py` under the Set-up window
+  button – a separate place from 0480a's `draw_step` edits; always two rows, so the panel stays still).
+- Guide (first start, joined workspace, text size, zoom, tidy-up, Set-up window, Show the whole model), 4 function
+  entries + anchors, PC-check line `app.first_start_view`, tour stop `whole_model`, stops usage / setup changed.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card; test crane):
+- pytest: `test_first_start_view.py` (16 new), `test_first_setup.py`, `test_setup_window.py` (+2), `test_usage.py`,
+  `test_start.py`, `test_functions.py`, `test_compat_fields.py` – all pass.
+- Real app `firstsetup`: 59/59 – the joined workspace saved and deleted again, at 2560 px the Welcome page asks the text
+  size, 125 % sets Resolution Scale 1.25 and back, the older user's window opens; at 1800 px no question; Zoom to Mouse
+  Position on after the first start.
+- GitHub: 3 runs. Run 1 (`[full run]`) red: a Blender icon name that 5.2.3 lacks, an operator name with "_set" on the
+  Client view's allow list, two long favourite labels, and the real-app test changing the text size mid-way; also a
+  speed limit in `test_drum_side_0409_independent` (1.54 s vs 1.5 s on a slow runner – not this task's code). Run 2
+  (`[full run]`) green after one re-run of `pccheck-b` (`quiet` and `move` failed once on the runner; 148/148 and
+  27/27 locally). Run 3: after the claim (merge of main + 0.2.368) a full run, green (main brought shared core files); main's
+  run (docs mode) published v0.2.368. The claim was held by 0498, 0501, 0488a and 0477a first (~2 h waiting).
+
+**Owner's check** (after Update now):
+1. Fresing > Set up again… → tick CNC & machining and Sales → Next: the workspace line says "CNC & machining + Sales".
+2. Last page with Houses from House Planner ticked: **Open a House Planner scene** is there.
+3. On your 2560 px screen: the Welcome page asks Text size – click 125 %: the panel grows at once.
+4. Open a project: the mouse wheel zooms where the mouse points; the four-corners button at the right of the 3D view's
+   header frames the model, not the surroundings.
+5. 4 Motion > CNC machine > Set-up window… → go to the last step → Done: the window closes and the panel says
+   "Still to set up: …" with buttons back into it.
 
 **Open points / follow-up tasks:**
+- 0525: the Zoom to Mouse Position switch in Settings (the default is on now).
+- 0530: may now use the Set-up window's step parameter (`fresing.setup_window` `step=`).
+- The guide pictures of the first-start pages were not re-made (the text size row shows only on a screen over 2000 px).
