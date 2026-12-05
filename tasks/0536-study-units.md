@@ -1,10 +1,40 @@
 # 0536 – Study: metric and imperial units, chosen per kind of measurement
 
-**Who:** worker · **Status:** done – findings (4 Dec 2026; pick page `tasks/0536_page/`) · **Branch:** `claude/upbeat-sagan-1s27q9` (the web session's branch)
+**Who:** worker · **Status:** done – findings (4 Dec 2026; pick page `tasks/0536_page/`) · **picked 5 Dec 2026 23:03 → 0536a – 0536j** · **Branch:** `claude/upbeat-sagan-1s27q9` (the web session's branch)
 **Started by:** lead, 4 Dec 2026 (owner 22:28) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0536-study-units.md` (report), `tasks/0536/` (prototype scripts, pictures), a pick page
 `tasks/0536_page/` (index.html + img/, radios with the ★ ticked + a Copy bar). No change to `fresing_render/`.
 **Not:** any code in the app; the build tasks (the lead briefs them after the owner's picks).
+
+## Owner's picks (5 Dec 2026 22:56, final 23:03)
+
+Pick page: https://claude.ai/artifact/FS8AF531Cf9kroDuUs4dbj (private to the owner – this table is what you read).
+His line: `0536 pick: 1 B · 2 both · 3 menu · 4 two · 5 decimal-in · 6 lb-kip · 7 knots · 8 hint+read · 9 metric · note:
+knots selectable per user, kn and kt for different industries. Allow user to choose if they use "," or "." and have
+"users pc" be standard or the organisation be standard. (1st organisation standard and after that user pc standard of ","
+and ".". Allow a user to save and select between multiple custom selection and name them, an organisation can also make
+custom units presets.` Then his answers to the lead's four questions (23:03): "1. kn standard · 2. as you suggest · 3. as
+suggested · 4. yes".
+
+| # | asked | pick in words | task |
+| --- | --- | --- | --- |
+| 1 | how it is built | ★ B – the app's own units (`core/units.py`); Blender's fields where they fit (part sizes keep drag, Ctrl+wheel, "2 ft 3 in") | 0536a, 0536d |
+| 2 | whose choice | ★ yours on this PC for the screen + "Units for outputs" per project (plan sheet, 3D page, video labels) | 0536b, 0536i |
+| 3 | quick switch | ★ Fresing menu > Units ▸ (no status-bar text) – now also lists the presets: Metric · Imperial · Company / Department · Mine · Save as… · Per kind… | 0536b |
+| 4 | lengths | ★ two kinds: Sizes (mm / in) and Distances (m / ft) | 0536a |
+| 5 | imperial sizes | ★ decimal inches (0.531 in); feet + inches a choice with a fraction precision 1/16 · 1/32 · 1/64 (part of a preset) | 0536a |
+| 6 | mass / force imperial | ★ lb, kip, kip·ft | 0536a |
+| 7 | speeds at sea | ★ knots in both systems (kind "Sea speed"); **note: the knot symbol per user – "kn" (standard, ISO) or "kt" (aviation / weather)**; a tooltip "kn = knots · kN = kilonewton" | 0536a, 0536b |
+| 8 | decimal comma | ★ the app reads 2,5 as 2.5 where it reads the text itself **+ changed 23:03: the one-time tip for a user whose decimal sign is the comma** (Blender's own fields always show a point and read 2,5 as 2 + 5) | 0536a, 0536b |
+| 9 | own checks | ★ PC check, test tour and guide pictures stay metric (the PC check says so in its header) | 0536b |
+| note | decimal sign | **comma or point, chosen per user; not chosen → the organisation's standard (company / department set-up file) → the PC's Windows decimal sign → point.** A user may change his own screen; the organisation's choice is the default for project outputs. Digits grouped by a space in both systems. Files programs read keep the point (G-code, DXF, JSON, STEP, glTF, the 3D page's data); CSV keeps 0522's rule | 0536a, 0536b, 0536c, 0536i |
+| note | presets | **named presets: the user saves, names and picks his own; a company / department brings its own** in its `.frsetup` set-up file (0272) – read-only for the user, "Copy to mine". A project's "Units for outputs" stores the units themselves (every kind + decimal sign + knot symbol), the name only as a label | 0536a, 0536b, 0536c |
+| 23:03 | volume, acceleration | **own rows in Settings > Units** (Volume: l / US gal …; Acceleration: mm/s² / in/s² …) | 0536a, 0536b |
+
+Build tasks (the study's U1–U6, U2 split): **0536a** U1 helper · **0536b** U2a the choice (menu, Settings > Units, own
+presets, decimal sign, knot symbol, "Units for outputs", the tip) · **0536c** U2b company / department presets + the
+organisation's standard · **0536d** U3 shown fields · **0536e–h** U4a–d texts per lane · **0536i** U5 outputs ·
+**0536j** U6 lessons, guide, tooltips.
 
 ## Owner's wish (4 Dec 2026 22:28)
 
