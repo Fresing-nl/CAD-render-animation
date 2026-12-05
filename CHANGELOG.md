@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.372 – 5 Dec 2026 – Client view: looks you try are not saved (task 0518)
+
+In the Client view you can still click a light look, the background or the camera to see how it looks. Now that is only for the view: it is never written into the saved project, and "Unlock…" puts the project's own look back. The panel says so in one line: "Looks you try here are not saved".
+
 ## 0.2.371 – 5 Dec 2026 – Quick look, a piece of the film, the time first, 4:5 (task 0513)
 
 - **Quick look (MP4 in seconds)** in Make > Animation: the 3D view's own drawing of the film through its camera, saved
