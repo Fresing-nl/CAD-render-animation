@@ -305,3 +305,20 @@ def test_the_key_lock_lets_i_pass_over_a_joint_value_only(scene, monkeypatch):
     assert lock.FRESING_OT_blender_key.poll(elsewhere) is True
     monkeypatch.setattr(lock, "ON", [True])                # the Client view keeps every Blender key away
     assert lock.FRESING_OT_blender_key.poll(over) is True
+
+
+def test_building_another_animation_says_nothing_about_your_keys(scene):
+    """Found by the PC check's test tour on GitHub: Go on the stop after "Your own key with I" built another animation
+    and Build said "Your own change to the keys of … is kept" – your keys are kept by design: no note. A change in the
+    Graph Editor still gets it (task 0422)."""
+    sc = scene
+    a = boom_up(sc)
+    assert not animation.bake(sc, a)["warnings"]
+    assert key(sc, 20, DEG(5))[0]
+    b = sc.fresing.animations.add()
+    b.name, b.fps, b.tail = "Other", "25", 0.0
+    tour._joint_step(b, "Boom", 0.0, 1.0, DEG(10))
+    r = animation.bake(sc, b)
+    assert not r["warnings"], r
+    assert animation.kept_edits(sc, "Boom up") == ["joint 'Boom'"]      # the panel still names them
+    assert animation.kept_edits(sc, "Boom up", hand=False) == []

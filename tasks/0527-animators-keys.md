@@ -55,10 +55,60 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5 Dec 2026 (one session, continued once after its context filled).
 
 **What changed:**
+- **I keys (M1).** While an animation is built, **I** over a joint's value field in 4 Motion > Joints – or the new
+  **Key at N** button under it – sets a key of your own at the playhead (`animation.set_hand_key`); it plays at once.
+  **Alt+I** or the **×** next to Key takes it away. The value field can now be dragged while built (it was greyed).
+  Your keys are stored per animation and joint in the scene's `fr_anim_hand` (JSON, keyed on the joint's stable id
+  `fr_joint_id`, so a renamed joint keeps them; `core/hand_keys.py`, no Blender). **Build lays the steps' keys first
+  and your keys on top** (`hand_keys.lay`, one rule for setting and for Build): a key of yours replaces a step's key on
+  its frame, and a hold before it runs smoothly into it. Chosen over an NLA strip / second layer: one curve per joint,
+  so the Graph Editor, the web 3D film and every reader of the built curve see one answer, and nothing new to clean up.
+- **A rebuild that moves your keys says so first.** Build records which steps moved each joint (`fr_step_id` on a step,
+  `fr_anim_step_windows`); a step that got another start or length carries the keys inside it along
+  (`hand_keys.carry`), and the **Build & play** button asks first ("Build moves your own keys … Undo puts them back").
+  Steps that cannot be matched one to one (one added, removed, two swapped): the keys stay on their frames. A key past
+  the last step lengthens the animation (with a warning); a joint that is gone drops its keys with a warning.
+- **0387 / 0422 kept:** curve edits in the Graph Editor are still kept beside your keys (a key of yours adjusts only its
+  own per-key print, so it is never taken for a Graph-Editor change). **Stop** keeps your keys, **Forget** and removing
+  the animation let them go, a renamed animation takes them along.
+- **Show its keys (M4):** a button beside Key opens the Graph Editor over the window (the timeline strip turned into
+  it, maximised; Esc goes back) showing only that joint's curve – the hidden helper made visible to the editor, the
+  joint's parts selected for orientation (`fresing.joint_keys`).
+- **Key lock:** outside Full access the lock's own "keyframe on a setting" I came first in Blender's merged keymap and
+  swallowed the app's I (found by the real-app test); it now steps aside over a joint's value field only, and not in
+  the Client view (`lock._joint_field`).
+- Tooltips; guide section "Your own keys with I" (`#hand-keys`) + pictures `panel_4_motion.png`,
+  `panel_4_coupling.png`; PC-check line `animation.hand_keys`; tour stop `hand_key` in the crane set ("Your own key on
+  the boom"); function entries `joints.hand_keys`, `joints.show_keys`; compat fields `fr_anim_hand` (choice),
+  `fr_anim_step_windows`, `fr_step_id` (derived).
+- Not done: a lesson step – `lessons/crane.py` belongs to 0480c, running beside this task (follow-up below).
+- Names in the brief: all found on `main`; `props.py` needed no addition (stored as custom properties, like 0387's).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores):
+- `tests/test_hand_keys_core.py` (8, pure Python) and `tests/test_hand_keys.py` (11, bpy module, the test crane): I
+  plays at once and Build keeps it, a hold runs smoothly into it, Alt+I, a re-timed step carries the key and the Build
+  button asks only then, Graph-Editor edits kept beside, a joint no step moves, Show its keys, the panel row, the lock,
+  an old project builds exactly as before.
+- Real app `tools/ui_test_hand_keys.py` (group motion): the mouse over the boom's value field + I, Key at 30 clicked,
+  Show its keys clicked, Esc back – 14/14 (0.4 min). Test tour (all sets) and the crane's tour clash check green;
+  tooltip report `--strict` clean; PC-check line OK in 1.7 s.
+- **100k ship** (0465's invented ship, 98,933 parts / 101,782 objects, draft import 273 s; bpy module; one rotate
+  joint on a 42-part sub-assembly, one 3 s step): Build again (Stop + Build) median **17.2 s** without own keys, **16.1
+  s** with 3 (runs 15.4–19.2 s: the difference is noise; 0498 measured 16.3 s). I = **0.27 s** a key (nearly all of it
+  Blender's scene update at the new frame). The Build button's question: under 1 ms.
+- GitHub: RUNS_LINE
 
 **Open points / follow-up tasks:**
+- A lesson step for I / Show its keys in the crane lesson once 0480c has merged (`lessons/crane.py`).
+- `fresing.anim_value_note` (the old "keys come from the steps" note) is no longer drawn; its tooltip still says "Stop
+  animation to move it by hand" – remove it in the next Motion-lane task.
+- The whole-ship numbers are Blender's floors (0498): the keys add nothing measurable to Build.
+
+**Owner's check** (on your PC, after the update): 1. Help > Make test tour project, open it, pick the stop **Your own key with I**
+and click **Go** (the boom dips to 8° at frame 38 on its way up). 2. In 4 Motion > Joints click **Boom**: you see **Key at …** and **Show its keys** under its
+value. 3. Move the playhead to frame 60, drag the Angle to 15°, hover over it and press **I**: the icon on **Key at 60** turns into a filled key.
+4. Click **Build & play**: at frame 60 the boom still stands at 15°. 5. Click **Show its keys**: the Graph Editor fills
+the window with only the boom's curve; Esc brings the window back.

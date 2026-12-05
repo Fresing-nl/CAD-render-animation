@@ -514,10 +514,10 @@ fn(id="joints.move", title="Move a joint: its slider, CAD (0) / Min / Max – al
    pccheck=("workspace.round3",), since="0.2.242")
 fn(id="joints.hand_keys", short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
-   pccheck=("animation.hand_keys",), since="0.2.380")     # task 0527 (user tests M1)
+   pccheck=("animation.hand_keys",), since="0.2.376")     # task 0527 (user tests M1)
 fn(id="joints.show_keys", short="Show its keys", title="Show a joint's keys in the Graph Editor", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_keys", guide="hand-keys", tour=("hand_key",),
-   pccheck=("animation.hand_keys",), since="0.2.380")     # task 0527 (user tests M4)
+   pccheck=("animation.hand_keys",), since="0.2.376")     # task 0527 (user tests M4)
 fn(id="poses.pose", title="Poses", family="motion", panel="FRESING_PT_poses", button="fresing.pose_save",
    guide="poses", tour=("update",), pccheck=("states.poses",), since="0.2.12")
 fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT_poses", button="fresing.explode",

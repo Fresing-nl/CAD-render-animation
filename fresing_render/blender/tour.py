@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.380")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.376")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6220,7 +6220,7 @@ stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "
      "(or I over the value), × takes it away, and Show its keys opens the Graph Editor on the boom's curve (Esc goes "
      "back). Build & play keeps your key on top of the steps' keys.",
-     where="4 Motion > Joints (Key, Show its keys)", since="0.2.380", animation=HAND_ANIM, play=True,
+     where="4 Motion > Joints (Key, Show its keys)", since="0.2.376", animation=HAND_ANIM, play=True,
      select=("BOOM",), check=_check_hand_key, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "

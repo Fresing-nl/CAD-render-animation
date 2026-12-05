@@ -953,9 +953,10 @@ def _write_edits(scene, store: dict) -> None:
         del scene[EDITS]
 
 
-def kept_edits(scene, name: str) -> list[str]:
+def kept_edits(scene, name: str, hand: bool = True) -> list[str]:
     """The names (joint 'Boom', 'Animation camera' …) whose own keys the animation ``name`` keeps for its next Build
-    (it is not built now), [] when none."""
+    (it is not built now), [] when none. ``hand``: with the joints that have keys set with I (task 0527) – Build's
+    note on switching animations leaves them out: they are kept by design, nothing to warn about."""
     e = _read_edits(scene).get(name) or {}
     by_id = {uid: j for uid, j in _joint_ids(scene).values()}
     out = set()
@@ -963,7 +964,8 @@ def kept_edits(scene, name: str) -> list[str]:
         for key, v in (e.get(part) or {}).items():
             j = by_id.get(key.split(":", 2)[1]) if key.startswith("J:") else None
             out.add(f"joint '{j.name}'" if j is not None else v[0])     # its name now (task 0422: a rename)
-    out.update(hand_names(scene, name))                                 # task 0527: the keys set with I
+    if hand:
+        out.update(hand_names(scene, name))                             # task 0527: the keys set with I
     return sorted(out)
 
 
@@ -2123,7 +2125,7 @@ def _bake(scene, anim) -> dict:
     if CLEAN in scene:                   # (the scene is updated below, after the start scene)
         del scene[CLEAN]                 # this Build tags objects again
     warnings: list[str] = []
-    if was and was != anim.name and kept_edits(scene, was):
+    if was and was != anim.name and kept_edits(scene, was, hand=False):
         warnings.append(f"Your own change to the keys of '{was}' is kept for its next Build")
     from . import tc_person
     tc_person.begin(scene)               # the operator's tool changes are collected while the steps are built (0156)

@@ -3910,7 +3910,7 @@ def user_keys(ctx):
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
-@line("animation.hand_keys", "Your own key with I, kept by Build; Show its keys", "0.2.380",
+@line("animation.hand_keys", "Your own key with I, kept by Build; Show its keys", "0.2.376",
       what="Task 0527 (user tests M1, M4): while 'Boom up' is built the boom's value is dragged at frame 30 and keyed "
            "(I / Key): the key plays at once, Build & play keeps it on top of the steps' keys, Stop keeps it, a step "
            "made to start later takes it along (said first), and Show its keys selects the boom's helper for the "
