@@ -2798,7 +2798,7 @@ M30
 """
 
 
-@line("gcode.round", "CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…", "0.2.375",
+@line("gcode.round", "CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…", "0.2.374",
       what="The test mill runs a program with two tool changes: the time line gets a mark at each M6, the Run "
            "G-code step shows the line that runs, Next tool change jumps to the marks, a Z travel 2 mm short gives "
            "\"Z goes 2.0 mm past its travel at line …\" at Build, Look at the tool goes close to the tool and back, "

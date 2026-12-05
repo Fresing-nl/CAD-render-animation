@@ -4224,7 +4224,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.375")
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.374")
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector
@@ -6684,7 +6684,7 @@ stop("cnc_round", MACH, "tools", "Program on the time line",
      "see-through; pressed again the view is back. Under Machine (4 Motion > CNC machine) each axis has a travel: "
      "Build warns at every line past it.",
      where="6 Animation > Run G-code program (Next tool change, Look at the tool); 4 Motion > CNC machine > Machine "
-           "(Travel)", animation="Three tools", at=0.5, check=_check_cnc_round, since="0.2.375")
+           "(Travel)", animation="Three tools", at=0.5, check=_check_cnc_round, since="0.2.374")
 stop("marks", MACH, "marks", "Tool marks on cut faces",
      "A close-up of the milled aluminium block. The faced strip shows the wide arcs of the Ø50 face mill, bulging the "
      "way it went; the pocket's floor shows the finer arcs of the Ø10 end mill; its walls show fine upright lines and "
