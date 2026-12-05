@@ -3918,6 +3918,12 @@ view keeps its name in the project: open the window again later and it is there,
 
 <img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
 
+<img src="img/xviews_inside.jpg" alt="The test crane taken apart by assembly level, the trolley's wheels pulled out along their axles and the pins out of their holes">
+
+Parts inside a sub-assembly move the same way: above, Explode took the crane apart by level, then the trolley's wheels
+were dragged out along their axles and the pins out of their holes. Each moved part keeps its place relative to its
+sub-assembly: drag the trolley and its wheels go with it.
+
 - **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
   back to the whole model).
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
