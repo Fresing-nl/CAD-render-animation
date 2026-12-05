@@ -1052,7 +1052,7 @@ def lifting_plan(ctx):
     return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
 
 
-@line("lifting.user_tests", "Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form", "0.2.361",
+@line("lifting.user_tests", "Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form", "0.2.369",
       what="Task 0533 (the owner's user tests): the AT-40 lifts the pump skid with its boom kept at a chart length "
            "(Hook to here keeps it); a wall marked as a power line is judged against the power-line distance and a "
            "machine distance changes nothing for it; the plan sheet prints the boom, the three distances and the "

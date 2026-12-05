@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.369 – 5 Dec 2026 – Lifting plans: boom length, clearance kinds, sign-off, chart template (task 0533)
+
+- **Boom length per plan:** 8 Lifting plan > Hook & capacity has **Boom length** – Shortest that reaches, or one of
+  the chart's lengths. Hook to here, Above the load and Propose keep it; the plan sheet names it.
+- **Three clearances:** Power lines, **Machines** (machine to machine) and **Structures** (load to structure), each
+  with its own distance. **Mark as** gives a part its kind (Power line, Machine, Structure or By name).
+- **Sign-off on the sheet:** Prepared by, Checked by and Approved by, each with a name and a date (**Today**); page 1
+  of the plan sheet prints the three boxes.
+- **Make a crane…:** pad size of the outriggers, the tail swing radius, the masses "without the counterweight" and a
+  drawing of the outrigger words.
+- **Save an empty chart (CSV for Excel)…:** your crane's configurations and radii with an empty capacity column, in
+  Excel's separator of this PC; fill it in and read it back with Enter your chart….
+- **The marks in the camera view:** the centre of gravity, rings, zone, mats and outlines now show when you look
+  through the camera too.
+
 ## 0.2.368 – 5 Dec 2026 – First start, text size, Show the whole model (task 0519)
 
 - **First start:** two or more kinds of work ticked give one workspace with just those kinds joined ("CNC & machining

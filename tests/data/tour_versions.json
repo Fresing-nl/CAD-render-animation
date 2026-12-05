@@ -123,12 +123,12 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.362",
+   "changed": "0.2.369",
    "fp": "a6b600170b7e9fde"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.362",
+   "changed": "0.2.369",
    "fp": "8b96a21876dd7837"
   },
   "linkage": {
