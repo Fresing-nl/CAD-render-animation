@@ -145,7 +145,7 @@ for the one joint you look at. If wanted later: give those empties the arrow's y
 the label "Boom · …°", the arrow fainter where the column is in front; drag Angle: the line and the label follow.
 Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow, Slide joint to Solid 3D arrow.
 
-**Owner's OK on the pictures:** (waiting)
+**Owner's OK on the pictures:** 5 Dec 2026 – "keep the defaults as shown".
 
 **Runs:** (to come)
 
