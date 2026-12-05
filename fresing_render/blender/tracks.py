@@ -40,7 +40,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
-from ..core import tracks as T
+from ..core import tracks as T, units
 from ..core.words import plural
 from . import build, flex, joints
 
@@ -162,7 +162,7 @@ def loop_object(scene, item):
 
 
 def _mm(m: float) -> str:
-    return f"{m * 1000.0:.0f}" if abs(m) >= 0.01 else f"{m * 1000.0:.1f}"
+    return units.show(m, "size", unit="mm", decimals=0 if abs(m) >= 0.01 else 1, word=False, choice=units.PLAIN)
 
 
 # ---------------------------------------------------------------------------

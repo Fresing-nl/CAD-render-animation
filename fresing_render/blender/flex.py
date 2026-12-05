@@ -60,7 +60,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
 from ..core import flex_chain as CH
-from ..core import flex_fit
+from ..core import flex_fit, units
 from ..core.words import plural
 from . import build, idprops
 
@@ -1896,8 +1896,8 @@ def _places_now(scene, its) -> dict:
 
 
 def _mm(metres: float) -> str:
-    mm = metres * 1000.0
-    return f"{mm:.1f}" if abs(mm) < 10.0 else f"{mm:.0f}"
+    return units.show(metres, "size", unit="mm", decimals=1 if abs(metres * 1000.0) < 10.0 else 0, word=False,
+                      choice=units.PLAIN)
 
 
 def _solve(its, mats: dict, frames: int, scene=None):
