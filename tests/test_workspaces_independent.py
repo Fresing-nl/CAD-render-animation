@@ -1328,7 +1328,9 @@ def test_nothing_on_the_allow_list_edits_the_model_by_its_name():
           "fresing.cv_hide_key",
           # task 0340: the Import settings window (its name has "_set") and a row's "no look" (its name has "_clear"):
           # they set the coming import's choices in the window, never the model
-          "fresing.import_settings", "fresing.import_row_look_clear"}
+          "fresing.import_settings", "fresing.import_row_look_clear",
+          # task 0515: moves a job in the PC's render queue (its name has "_move"), never a part
+          "fresing.queue_move"}
     assert [i for i in allowed if any(w in i for w in edits) and i not in ok] == []
     for i in ("fresing.import_step", "fresing.render", "fresing.turntable", "fresing.shot_apply",
               "fresing.camera_activate", "fresing.light_look", "fresing.queue_start", "fresing.workspace_pick"):
