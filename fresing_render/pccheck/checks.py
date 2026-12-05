@@ -3818,7 +3818,7 @@ def user_keys(ctx):
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
-@line("animation.together", "Steps that start together and last to the end", "0.2.374",
+@line("animation.together", "Steps that start together and last to the end", "0.2.375",
       what="Task 0480b: + Move joint takes the first joint no step moves and starts after the one above; a camera "
            "riding on the boom starts with the lift and lasts to the end; the lift made longer – the camera follows "
            "and rides to the new end at Build, and a key you changed on the camera stays")

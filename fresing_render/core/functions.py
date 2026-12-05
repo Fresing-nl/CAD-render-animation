@@ -895,7 +895,7 @@ fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph E
    pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284", changed="0.2.315")     # task 0387 (0380 row 17); 0422
 fn(id="animation.starts_with", short="Starts / Lasts", title="Steps that start together and last to the end",
    family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
-   pccheck=("animation.together",), since="0.2.374")     # task 0480b (study 0480 pick A)
+   pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",

@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.375 – 5 Dec 2026 – Steps that start together and last to the end (task 0480b)
+
+- **Steps that start together.** In 6 Animation every step has **Starts**: after the one above, with the one above, or at a time you type. A camera that should run along with a lift: put it on top, set the lift's step to **With above** – no more typing start times.
+- **Steps that last the whole animation.** **Lasts**: its own time, to the end of the animation, or as long as the one above. A camera set to **To the end** keeps riding when you make the other steps longer or shorter; a key you changed on the camera stays.
+- **Times follow by themselves.** Make a step longer, move one up or down, switch one off: the steps after it move along. Projects made earlier keep their typed times (every old step is "At a time" / "Own time").
+- **A new Move joint step takes the first free joint**, and starts after the step above.
+- **Start scene** (was "Start from") lists the newest scene first.
+
 ## 0.2.374 – 5 Dec 2026 – Every hose in the clash check, a track that follows a joint (task 0529)
 
 - **Every hose in the clash check.** 6 Animation > Clash check has a tick **Check hoses** (on by default): every hose is checked against the parts near it, its own end parts left out. A hose that sags through a part shows as a row with the hose's name and the frames.
