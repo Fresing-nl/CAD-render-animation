@@ -24,7 +24,7 @@ from bpy.app.handlers import persistent
 from ..core import hub_progress as words
 
 STATE: dict = {"mode": None, "hidden": False, "gen": 0, "handle": None, "start": 0.0, "expected": 120.0, "left": None,
-               "hub": "", "why": "", "log": "", "folder": "", "only": "", "hover": "", "note": "", "seen": 0}
+               "hub": "", "why": "", "log": "", "folder": "", "only": "", "hover": "", "note": "", "seen": 0, "test": False}
 
 PAD = 18
 WIDTH = 520
@@ -48,8 +48,17 @@ def active() -> bool:
     return STATE["mode"] is not None
 
 
+def _question() -> bool:
+    """Task 0499 (0496's open point): the backup question is on the screen (or about to be): the box waits for it."""
+    try:
+        from . import backups                    # (cheap: no look at the disk, this runs at every redraw)
+        return bool(backups._S.get("shown")) and time.time() - backups._S.get("shown_at", 0.0) < backups.QUESTION_SECONDS
+    except Exception:  # noqa: BLE001 - never stop the card over this
+        return False
+
+
 def visible() -> bool:
-    return STATE["mode"] is not None and not STATE["hidden"]
+    return STATE["mode"] is not None and not STATE["hidden"] and not _question()
 
 
 def begin(folder: str, only: str, expected_s: float) -> int:
@@ -302,24 +311,27 @@ def press(key: str) -> None:
         hub = STATE["hub"]
         dismiss()
         if hub:
-            _open_hub_later(hub)       # from a timer: not inside this card's own modal (B5 row 2, a hang)
+            _open_hub_later(hub, bool(STATE.get("test")))       # from a timer: not inside this card's own modal (B5 row 2, a hang)
         return
     elif key in ("later", "close"):
         dismiss()
         return
     elif key == "again" and mode == "failed":
-        folder, only = STATE["folder"], STATE["only"]
+        folder, only, test = STATE["folder"], STATE["only"], STATE.get("test")
         dismiss()
+        if test:
+            from . import ops_tour
+            ops_tour.HELP["at"] = time.time()
         bpy.ops.fresing.tour_make("EXEC_DEFAULT", folder=folder, only=only)
         return
     redraw()
 
 
-def _open_hub_later(path: str) -> None:
+def _open_hub_later(path: str, test: bool = False) -> None:
     """Open the hub a moment after the card's click, when the build's modal has ended."""
     def go():
         try:
-            bpy.ops.fresing.tour_open("INVOKE_DEFAULT", filepath=path)
+            bpy.ops.fresing.tour_open("INVOKE_DEFAULT", filepath=path, test=test)
         except Exception as exc:  # noqa: BLE001 - said on the console, the app goes on
             print("Fresing Render (learning hub):", exc)
         return None

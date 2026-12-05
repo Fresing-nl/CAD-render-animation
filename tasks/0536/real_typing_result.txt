@@ -1,0 +1,12 @@
+[0536] is_dirty after open: False
+[0536] is_dirty after scene.unit_settings.system set from a timer: False
+[0536] METRIC/METERS: typed '1' -> stored 1.0 m
+[0536] METRIC/METERS: typed '2,5' -> stored 7.0 m
+[0536] METRIC/MILLIMETERS: typed '2,5' -> stored 0.007000000216066837 m
+[0536] METRIC/METERS: typed '2.5' -> stored 2.5 m
+[0536] METRIC/MILLIMETERS: typed '300' -> stored 0.30000001192092896 m
+[0536] METRIC/MILLIMETERS: typed '2 ft 3 in' -> stored 0.6858000159263611 m
+[0536] IMPERIAL/FEET: typed '2\' 3"' -> stored 0.6858000159263611 m
+invalid syntax (<string>, line 1)
+[0536] IMPERIAL/INCHES: typed '1 500' -> stored 1.0 m
+[0536] METRIC/METERS: typed '1,5,3' -> stored 9.0 m

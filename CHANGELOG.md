@@ -5,6 +5,99 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.364 – 4 Dec 2026 – Big models: Build, Stop, the lead slider and a Structure row faster (task 0498)
+
+- **Build animation** remembers which parts it keyed. **Stop animation** and **Build again** now put back only
+  those parts instead of going over the whole model. On the 100,000-part test ship: Build of one step 14.4 → 10.6 s,
+  Build again 24 → 16 s, Stop 12.8 → 8.4 s (web test machine). A project built with an older version is cleared the
+  old way once.
+- A **lead motion slider** step no longer makes Blender go over the whole scene: 1.0 → 0.3 s on the 100,000-part
+  ship. A **row click in 2 Structure** uses the part tree the panel already has: 1.6 → 1.1 s. The rest is Blender's own
+  selection time.
+- A new PC check Stress line times Build again and Stop.
+## 0.2.363 – 4 Dec 2026 – A 20 s product video, and the G-code step asks for a tool's part (task 0480a)
+
+- **Product video: About 20 s.** The Length list now starts with a short clip of about 20 seconds (cards included),
+  made for social media. 30, 60 and 90 seconds are as before.
+- **The G-code step asks for a tool's part.** When a program's tool is in the tool list but has no part of the model,
+  the Run G-code program step says "T3 has no part in the model" and gives a button **Which part is T3? Click it**.
+  Click the tool's part in the 3D view and you are done – no trip to 4 Motion any more.
+
+## 0.2.362 – 4 Dec 2026 – Materials and finishes from the Fresing assets pack (task 0360)
+
+- **Nothing changes on your PC yet:** without the Fresing assets pack every material and finish looks exactly as before.
+- **With the pack** (once it is released): a new project's paints, metals and finishes (knurls and the like) take their
+  look from the pack; your colour, wear, rust, Adjust sliders and finish settings stay as they are. Such a look is kept
+  as it is when you open the project again – also on a PC without the pack.
+- **An existing project never changes by itself:** Fresing > **Use the new Fresing looks…** now also lists the groups
+  whose material the pack has, and changes them only when you press OK (Ctrl+Z gives the old ones back).
+- **Materials window:** a look that comes from the pack shows the pack's picture and a small chequered ball with
+  "Fresing" next to its name.
+
+## 0.2.361 – 4 Dec 2026 – Learning hub fixes (task 0499)
+
+- **Help > Make the Learning hub… > Open it now** opens the tester's hub (OK, Problem, Note…, Copy results).
+- **Stops:** the tool changer starts at the first change and frames the carousel; the toolpath stop hides the lines
+  so you can judge the part; the liquid checks show only their own rig and say where their number is; the cards of the
+  house, the 4th axis and the Set-up window say what needs Live preview or what is empty on purpose.
+- The "A house arrives by itself" popup says Done / Started instead of "no longer waiting".
+- **A learning project saved under your own name is yours:** Save As proposes its title in Documents, and its cameras
+  and saved scenes carry your name instead of "Tour …".
+- The hub's progress card waits while the backup question is on the screen.
+
+## 0.2.360 – 4 Dec 2026 – Ocean types for the sea, with Simple and More controls (task 0402)
+
+- **5 Scene & Render > Background & surroundings > Sea** now has a **Type**: North Sea, Atlantic swell, Baltic,
+  Harbour, Sheltered fjord, Tropical, Storm, Glassy swell, Lake, Shallow coast and **Severe North Sea storm**
+  (waves of about 11 m). Each type is a real sea: its wave height and period come out as the type says.
+- **Simple** shows 7 rows (type, sea state, from where, swell, moving, foam, clarity); the fold **More** has 18:
+  wave height and period, swells, current, crest length, depth, ripples, foam and more. Changing one turns the type
+  into "<Type> (changed)".
+- **Sea presets:** save a sea as your own preset, or use your company's (Settings > Locations, kind Sea presets).
+- Switching the type redraws only the sea, not the whole surroundings.
+- An older project keeps its sea exactly as it was ("Custom") until you pick a type.
+
+## 0.2.359 – 4 Dec 2026 – A logo on a changed part follows its new shape (task 0487)
+
+- After a **model update** that changes a part's shape, a logo, text or sticker on it is now cut to the part's new
+  shape. Before, it could still follow the old shape when the new part happened to have the same number of points.
+- Behind the scenes: three automatic tests that sometimes failed for no real reason now find the real cause instead
+  (the model-update test above, the render Stop test's timing on slow test machines, and the material picker's
+  "Mine" picture). The test times are measured again: a full test run takes 25–34 minutes.
+
+## 0.2.358 – 4 Dec 2026 – Keys and Client view leftovers (task 0497)
+
+- **Alt+H shows what Hide took away.** Outside Full access Alt+H is the app's Show all, so a part hidden with the right-click Hide comes back.
+- **No stray key hides the panels.** T and N do nothing outside Full access, and keys typed in a file browser's path field or in the app's own windows (Ctrl+A, Ctrl+C / V) reach the field.
+- **The Client view keeps still.** No Learning hub stops panel there, and Space no longer plays the timeline (Play does).
+- **Menus.** Unlock… is always the last row of the Fresing menu (greyed outside the Client view), so rows no longer move; Help's tester entry is "Open the test tour (tester)".
+
+## 0.2.357 – 4 Dec 2026 – Plain steel comes in as bare plate (task 0287)
+
+- **Plain steel now gets a look of its own: "Steel plate, bare (rolled)".** Steel, Steel Mild, S235, S355, C45, St37,
+  St52, 42CrMo4 and Iron come in as satin rolled plate with a soft, even grain – no milling swirls, no seams, at any
+  part size. It renders as fast as the machined look.
+- **Milled marks only on machined parts:** shafts, pins, spacers and blocks, and parts whose name says machined,
+  milled or gefräst, go to a new group **Machined steel parts** with "Steel, machined". Turned, ground and polished
+  steel keep their own looks.
+- **One weldment, one look:** the plates, tubes, posts and gussets of an assembly named as a weldment come in as one
+  group.
+- **A part without a CAD colour** gets its own group, "No CAD colour – …", instead of a second group with the same
+  name as the painted ones. The test tour's group names did not change.
+- The material picker's title names a colour group's colour in words, e.g. "Colour #333333 (RAL 9004 Signal black)".
+- Projects you already made keep their looks.
+- PC check: a new line, "Plain steel: bare plate, one look per weldment, no second group".
+
+## 0.2.356 – 4 Dec 2026 – Lifting: the plan sheet's words (task 0500)
+
+- The plan sheet (PDF) names the **boom and chart row** of the worst moment and of every step, shows the **measured
+  clearance** (or how far it looked when nothing is nearer) instead of a dash, uses whole frames and one step count (the
+  pick is page 1 of the path; Propose steps counts the same steps), names the rigging as the panel does and keeps its
+  plan-view labels apart. The PDF's title now shows its dash correctly.
+- The clearance needed says what it stands on: the OSHA line for power lines, "set for this plan" for a machine, another
+  crane or a structure.
+- **Enter your chart…** opens its file window in Documents.
+
 ## 0.2.355 – 4 Dec 2026 – Drum settings and words (task 0492)
 
 - **A new cable diameter moves the first layer with it.** The rope now lies on the drum's barrel whatever the cable's

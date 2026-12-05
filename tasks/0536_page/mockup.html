@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0536 – mock-up: Metric / Imperial in the menu, a unit per kind in Settings</title>
+<style>
+:root{--bg:#1d1d1d;--panel:#2b2b2b;--box:#303030;--field:#545454;--fieldd:#3d3d3d;--text:#e6e6e6;--grey:#a0a0a0;
+--blue:#4772b3;--green:#6aa84f;--line:#3f3f3f}
+*{box-sizing:border-box}
+body{margin:0;background:#161616;font-family:"DejaVu Sans","Segoe UI",Arial,sans-serif;font-size:13px;color:var(--text)}
+#top{height:28px;background:#232323;display:flex;align-items:center;gap:2px;padding:0 6px;border-bottom:1px solid #111}
+.mi{padding:4px 9px;border-radius:3px;cursor:default}.mi:hover,.mi.open{background:#3a3a3a}
+.mi.fr{color:#fff;font-weight:600}
+#app{display:flex;height:820px}
+#view{flex:1;position:relative;background:radial-gradient(circle at 50% 45%,#3d3d3d,#262626);overflow:hidden}
+#view svg{position:absolute;inset:0}
+#side{width:430px;background:var(--panel);border-left:1px solid #111;padding:8px 8px;overflow:auto}
+.sec{background:var(--box);border-radius:4px;margin:0 0 8px;padding:6px 8px 8px}
+.sec h4{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between}
+.sec h4 span{color:var(--grey);font-weight:400}
+.row{display:flex;align-items:center;margin:3px 0;gap:6px}
+.row label{flex:0 0 44%;color:#d0d0d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{flex:1;background:var(--field);border-radius:3px;padding:3px 8px;text-align:right;position:relative;cursor:ew-resize}
+.num:before{content:"‹";position:absolute;left:5px;color:#888}.num:after{content:"›";position:absolute;right:5px;color:#888}
+.num span{padding-right:8px}
+.res{color:#cfd8e6}.hint{color:var(--grey);font-size:12px;margin:4px 0 0}
+.ok{color:#8bc34a}.warn{color:#e0b03c}
+.menu{position:absolute;background:#181818;border:1px solid #444;border-radius:4px;box-shadow:0 6px 18px #000a;
+padding:4px 0;min-width:230px;z-index:5;display:none}
+.menu.show{display:block}
+.menu div{padding:5px 14px 5px 28px;position:relative;white-space:nowrap}
+.menu div:hover{background:var(--blue)}
+.menu .sep{height:1px;background:#333;margin:4px 0;padding:0}
+.menu .sub:after{content:"▸";position:absolute;right:10px}
+.menu .on:before{content:"●";position:absolute;left:11px;font-size:10px;top:7px;color:#9cc0ff}
+.menu .dim{color:#888}
+.menu .note{color:#9a9a9a;font-size:11.5px;padding:2px 14px 6px 28px}
+#win{position:absolute;left:30px;top:70px;width:790px;background:#2a2a2a;border:1px solid #555;border-radius:6px;
+box-shadow:0 12px 40px #000c;display:none;z-index:4}
+#win.show{display:block}
+#win .tb{background:#202020;padding:6px 10px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between}
+#tabs{display:flex;gap:2px;padding:8px 10px 0;flex-wrap:wrap;border-bottom:1px solid #444}
+#tabs div{padding:5px 10px;border-radius:4px 4px 0 0;background:#333;color:#bbb}
+#tabs .act{background:var(--blue);color:#fff}
+#page{padding:12px 16px 16px}
+.sys{display:flex;gap:0;margin:4px 0 10px}
+.sys div{flex:1;text-align:center;background:var(--fieldd);padding:5px 0;border:1px solid #222;cursor:pointer}
+.sys div.act{background:var(--blue);color:#fff}
+.sys div:first-child{border-radius:4px 0 0 4px}.sys div:last-child{border-radius:0 4px 4px 0}
+table.k{width:100%;border-collapse:collapse}
+table.k td{padding:3px 6px;border-bottom:1px solid #353535}
+table.k td.t{width:22%}table.k td.e{color:var(--grey);font-size:12px}
+select{background:var(--field);color:var(--text);border:0;border-radius:3px;padding:3px 6px;font:inherit;width:100%}
+input.dec{width:48px;background:var(--field);color:var(--text);border:0;border-radius:3px;padding:3px 6px;text-align:right;font:inherit}
+.ex{color:#cfd8e6;font-family:"DejaVu Sans Mono",monospace;font-size:12px;white-space:nowrap}
+.fold{margin-top:12px;border-top:1px dashed #555;padding-top:8px}
+.btn{display:inline-block;background:var(--field);padding:4px 12px;border-radius:3px;cursor:pointer}
+.btn.blue{background:var(--blue)}
+#status{position:absolute;left:0;right:0;bottom:0;height:22px;background:#232323;border-top:1px solid #111;
+display:flex;justify-content:flex-end;align-items:center;padding:0 10px;color:#aaa;font-size:12px;gap:14px}
+#status b{color:#ddd;font-weight:600}
+#typed{width:100%;background:#1e1e1e;color:#fff;border:1px solid #4772b3;border-radius:3px;padding:3px 6px;font:inherit}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="mi">File</div><div class="mi">Edit</div><div class="mi">Render</div><div class="mi">Window</div><div class="mi">Help</div>
+  <div class="mi fr" id="frmenu">Fresing</div>
+  <div style="flex:1"></div><div class="mi" style="color:#aaa">Lead motions ▾</div>
+</div>
+<div class="menu" id="m1" style="left:236px;top:28px">
+  <div>Open the Learning hub</div><div>Learn…</div><div class="sep"></div>
+  <div>Settings…</div>
+  <div class="sub" id="unitsItem">Units: <b id="sysword">Metric</b></div>
+  <div>Keys…</div><div>Set up again…</div><div class="sep"></div><div>User guide</div><div class="sub">Tools</div>
+  <div>Check for updates</div><div>About Fresing Render…</div>
+</div>
+<div class="menu" id="m2" style="left:466px;top:112px">
+  <div data-s="metric" id="mMetric">Metric <span class="dim">– mm, m, t, kN, m/s</span></div>
+  <div data-s="imperial" id="mImperial">Imperial <span class="dim">– in, ft, lb, kip, mph</span></div>
+  <div data-s="custom" id="mCustom" class="dim">Custom <span class="dim">(your own mix)</span></div>
+  <div class="sep"></div>
+  <div id="openSettings">Per kind of measurement…</div>
+  <div class="note">Only what is shown changes: the project keeps its numbers.</div>
+</div>
+<div id="app">
+  <div id="view">
+    <svg viewBox="0 0 900 820" preserveAspectRatio="xMidYMid slice">
+      <g stroke="#4a4a4a" stroke-width="1">
+        <path d="M0 610 L900 470 M0 700 L900 540 M0 790 L900 610 M120 820 L380 420 M380 820 L560 420 M640 820 L740 420"/></g>
+      <!-- an invented crawler crane: tracks, house, boom, rope, load -->
+      <g fill="#8a8f96" stroke="#222" stroke-width="2">
+        <rect x="190" y="540" width="260" height="46" rx="20" fill="#3c3f44"/>
+        <rect x="230" y="470" width="150" height="72" fill="#c9a227"/>
+        <rect x="340" y="452" width="60" height="44" fill="#d8b53a"/>
+        <rect x="180" y="484" width="60" height="50" fill="#777"/>
+        <path d="M360 470 L700 150 L712 160 L378 482 Z" fill="#c9a227"/>
+        <path d="M700 150 L708 150 L708 380" stroke="#ddd" stroke-width="2" fill="none"/>
+        <rect x="660" y="380" width="96" height="62" fill="#5a7da8"/>
+      </g>
+      <g id="dims" font-family="DejaVu Sans" font-size="15" fill="#fff">
+        <path d="M300 610 L708 610" stroke="#9cc0ff" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+        <rect x="430" y="596" width="150" height="26" rx="4" fill="#1d2b45cc"/>
+        <text x="505" y="614" text-anchor="middle" id="vRadius">18.25 m</text>
+        <path d="M770 380 L770 442" stroke="#9cc0ff" stroke-width="2"/>
+        <rect x="778" y="398" width="104" height="26" rx="4" fill="#1d2b45cc"/>
+        <text x="830" y="416" text-anchor="middle" id="vBox">1 250 mm</text>
+        <rect x="610" y="450" width="140" height="26" rx="4" fill="#1d2b45cc"/>
+        <text x="680" y="468" text-anchor="middle" id="vLoad">12.50 t</text>
+      </g>
+      <defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#9cc0ff"/></marker></defs>
+    </svg>
+    <div style="position:absolute;left:14px;top:10px;color:#ccc">User Perspective · invented crawler crane</div>
+    <div id="status"><span>Units: <b id="stSys">Metric</b></span><span>11 228 parts</span><span>5.2.3 LTS · Fresing Render 0.2.36x</span></div>
+  </div>
+  <div id="side">
+    <div class="sec"><h4>8 Lifting plan &gt; Lift <span id="hState">all good</span></h4>
+      <div class="row"><label>Load</label><div class="num"><span data-k="mass" data-v="12500">12.50 t</span></div></div>
+      <div class="row"><label>Radius</label><div class="num"><span data-k="distance" data-v="18.25">18.25 m</span></div></div>
+      <div class="row"><label>Boom length</label><div class="num"><span data-k="distance" data-v="32.5">32.50 m</span></div></div>
+      <div class="row"><label>Rope pull</label><div class="res" data-k="force" data-v="61290">61.3 kN</div></div>
+      <div class="row"><label>Load moment</label><div class="res" data-k="moment" data-v="2238000">228.1 t·m</div></div>
+      <div class="row"><label>Under the mats</label><div class="res" data-k="pressure" data-v="142000">142 kPa</div></div>
+      <div class="row"><label>Wind limit</label><div class="num"><span data-k="speed" data-v="9.8">9.8 m/s</span></div></div>
+      <p class="hint ok">Crane use 71 % · sling angle <span data-k="angle" data-v="1.0472">60.0°</span></p>
+    </div>
+    <div class="sec"><h4>4 Motion &gt; Cables and paths <span>Sea cable</span></h4>
+      <div class="row"><label>Water depth</label><div class="num"><span data-k="distance" data-v="124">124.00 m</span></div></div>
+      <div class="row"><label>Layback</label><div class="num"><span data-k="distance" data-v="30">30.00 m</span></div></div>
+      <div class="row"><label>Cable Ø</label><div class="num"><span data-k="length" data-v="0.135">135.0 mm</span></div></div>
+      <div class="row"><label>Current</label><div class="num"><span data-k="sea" data-v="0.77">1.5 kn</span></div></div>
+    </div>
+    <div class="sec"><h4>4 Motion &gt; CNC machine <span>T3 Ø10 end mill</span></h4>
+      <div class="row"><label>Bolt hole Ø</label><div class="num"><span data-k="length" data-v="0.0135">13.5 mm</span></div></div>
+      <div class="row"><label>X rapid</label><div class="num"><span data-k="feed" data-v="0.0833333">5 000 mm/min</span></div></div>
+      <div class="row"><label>Spindle</label><div class="num"><span data-k="turning" data-v="1256.637">12 000 rpm</span></div></div>
+      <p class="hint">G-code keeps its own units (G20 / G21) – never converted.</p>
+    </div>
+    <div class="sec"><h4>Type a value <span>try it</span></h4>
+      <input id="typed" value="2 ft 3 in">
+      <p class="hint" id="typedOut">→ 685.8 mm</p>
+      <p class="hint">A bare number is in the unit shown. 2,5 = 2.5 here (in Blender's own fields 2,5 is read as 2 + 5).</p>
+    </div>
+  </div>
+</div>
+<div id="win">
+  <div class="tb"><b>Fresing Settings</b><span class="btn" id="closeWin">✕</span></div>
+  <div id="tabs"><div>General</div><div>Locations</div><div>Exports</div><div>Materials</div><div>Colours</div>
+    <div class="act">Units</div><div>Side panel</div><div>Keys</div><div>Lessons</div><div>About</div></div>
+  <div id="page">
+    <div class="sys" id="sysbar"><div data-s="metric">Metric</div><div data-s="imperial">Imperial</div><div data-s="custom">Custom</div></div>
+    <p class="hint" style="margin-top:-4px">Yours on this PC (every project). Only what is shown changes – the projects keep their numbers.</p>
+    <table class="k" id="kinds"></table>
+    <div class="fold"><b>▾ For outputs of this project</b>
+      <div class="row" style="margin-top:6px"><label>Plan sheet, 3D page, video labels</label>
+        <select id="outSel" style="width:auto"><option>As my units</option><option>Metric</option><option>Imperial</option></select></div>
+      <p class="hint">Saved in the project: a plan for a US client stays in feet and pounds on every PC.</p>
+    </div>
+  </div>
+</div>
+<script>
+const G=9.80665, IN=0.0254, FT=0.3048, LB=0.45359237, LBF=LB*G;
+const K={
+ length:{t:"Sizes",e:"parts, offsets, holes, cable Ø, tools",u:{mm:["mm",0.001,1],cm:["cm",0.01,2],m:["m",1,3],in:["in",IN,3],ft:["ft",FT,3],ft_in:["ft+in",FT,0]}},
+ distance:{t:"Distances",e:"water depth, layback, radius, boom, site",u:{mm:["mm",0.001,0],m:["m",1,2],ft:["ft",FT,1],ft_in:["ft+in",FT,0]}},
+ mass:{t:"Mass",e:"loads, parts, gear",u:{kg:["kg",1,0],t:["t",1000,2],lb:["lb",LB,0],sh_tn:["sh tn",2000*LB,2]}},
+ force:{t:"Force",e:"rope pull, slings, outriggers",u:{kN:["kN",1000,1],tf:["t",1000*G,2],lbf:["lbf",LBF,0],kip:["kip",1000*LBF,2]}},
+ moment:{t:"Moment",e:"load moment",u:{kN_m:["kN·m",1000,1],t_m:["t·m",1000*G,1],lbf_ft:["lbf·ft",LBF*FT,0],kip_ft:["kip·ft",1000*LBF*FT,1]}},
+ pressure:{t:"Ground pressure",e:"under mats and outriggers",u:{kPa:["kPa",1000,0],t_m2:["t/m²",1000*G,1],bar:["bar",1e5,2],psi:["psi",LBF/IN/IN,1],ksf:["ksf",1000*LBF/FT/FT,2]}},
+ speed:{t:"Speed",e:"wind, hoist, cable",u:{m_s:["m/s",1,2],m_min:["m/min",1/60,1],km_h:["km/h",1/3.6,1],kn:["kn",1852/3600,1],ft_s:["ft/s",FT,2],mph:["mph",1609.344/3600,1]}},
+ sea:{t:"Sea speed",e:"current, vessel (pick 7 ★: knots in both)",u:{kn:["kn",1852/3600,1],m_s:["m/s",1,2],mph:["mph",1609.344/3600,1]}},
+ feed:{t:"Feed (CNC)",e:"feed and rapid",u:{mm_min:["mm/min",0.001/60,0],m_min:["m/min",1/60,2],in_min:["in/min",IN/60,1]}},
+ turning:{t:"Turning speed",e:"spindle, drum, motor",u:{rpm:["rpm",2*Math.PI/60,0],deg_s:["°/s",Math.PI/180,1]}},
+ angle:{t:"Angle",e:"joints, boom, slings",u:{deg:["°",Math.PI/180,1],rad:["rad",1,3]}}
+};
+const P={metric:{length:"mm",distance:"m",mass:"t",force:"kN",moment:"t_m",pressure:"kPa",speed:"m_s",sea:"kn",feed:"mm_min",turning:"rpm",angle:"deg"},
+ imperial:{length:"in",distance:"ft",mass:"lb",force:"kip",moment:"kip_ft",pressure:"psi",speed:"mph",sea:"kn",feed:"in_min",turning:"rpm",angle:"deg"}};
+let cur={...P.metric}, dec={};
+function sys(){for(const s of ["metric","imperial"]) if(Object.keys(P[s]).every(k=>P[s][k]===cur[k])&&!Object.keys(dec).length) return s; return "custom";}
+function group(t){let [h,f]=t.split(".");let neg=h.startsWith("-");h=h.replace("-","");if(h.length>4)h=h.replace(/\B(?=(\d{3})+(?!\d))/g," ");return (neg?"−":"")+h+(f!==undefined?"."+f:"");}
+function ftin(m){let n=Math.round(Math.abs(m)/IN*16),ft=Math.floor(n/192),r=n%192,w=Math.floor(r/16),fr=r%16,s="";
+ if(fr){let a=fr,b=16;while(a%2===0){a/=2;b/=2;}s=" "+a+"/"+b;}return (m<0?"−":"")+(ft?ft+"′ ":"")+((w||!s)?w:"")+(w&&s?s:s.trim())+"″";}
+function show(si,kind){const key=cur[kind],u=K[kind].u[key];if(key==="ft_in")return ftin(si);
+ const d=dec[kind]!==undefined?dec[kind]:u[2];return group((si/u[1]).toFixed(d))+(u[0]==="°"?"":" ")+u[0];}
+function read(text,kind){let t=text.trim().replace(/′/g,"'").replace(/″/g,'"').replace(/(\d)\s+(\d+\s*\/\s*\d+)/g,"$1+$2");
+ const re=/([-−+]?\s*[\d.,]*\d(?:\s*\/\s*\d+)?)\s*([^\d\s+\-−][^\d+\-−]*)?/g;let m,tot=0,n=0,parts=[];
+ while((m=re.exec(t))) parts.push([m[1],(m[2]||"").trim()]);
+ if(!parts.length) throw "not a number";
+ parts=parts.map((p,i)=>(!p[1]&&parts[i+1]&&parts[i+1][0].includes("/"))?[p[0],parts[i+1][1]]:p);
+ const all={...K[kind].u};if(kind==="distance")Object.assign(all,{in:["in",IN,3]});
+ for(const [num,w] of parts){let s=num.replace(/[+\s]/g,"").replace("−","-");let v;
+  if(s.includes("/")){const [a,b]=s.split("/");v=parseFloat(a.replace(",","."))/parseFloat(b);}else{if((s.match(/,/g)||[]).length>1)throw "'"+num+"' is not a number";v=parseFloat(s.replace(",","."));}
+  let u;if(w){const ww=w.replace("'","ft").replace('"',"in").toLowerCase();u=Object.entries(all).find(([k,x])=>k.toLowerCase()===ww||x[0].toLowerCase()===ww||(ww==="inch"&&k==="in")||(ww==="feet"&&k==="ft"));
+   if(!u) throw "'"+w+"' is not a unit of "+K[kind].t.toLowerCase(); u=u[1];}
+  else u=n&&(kind==="length"||kind==="distance")?["in",IN]:(cur[kind]==="ft_in"?["ft",FT]:K[kind].u[cur[kind]]);
+  tot+=v*u[1];n++;}
+ return tot;}
+function refresh(){document.querySelectorAll("[data-k]").forEach(e=>{e.textContent=show(parseFloat(e.dataset.v),e.dataset.k);});
+ document.getElementById("vRadius").textContent=show(18.25,"distance");document.getElementById("vBox").textContent=show(1.25,"length");
+ document.getElementById("vLoad").textContent=show(12500,"mass");
+ const s=sys(),w={metric:"Metric",imperial:"Imperial",custom:"Custom"}[s];
+ document.getElementById("sysword").textContent=w;document.getElementById("stSys").textContent=w;
+ ["mMetric","mImperial","mCustom"].forEach(id=>document.getElementById(id).classList.toggle("on",document.getElementById(id).dataset.s===s));
+ document.getElementById("mCustom").classList.toggle("dim",s!=="custom");
+ document.querySelectorAll("#sysbar div").forEach(d=>d.classList.toggle("act",d.dataset.s===s));
+ const tb=document.getElementById("kinds");tb.innerHTML="";
+ for(const [k,v] of Object.entries(K)){const tr=document.createElement("tr");
+  const opts=Object.entries(v.u).map(([key,u])=>`<option value="${key}"${key===cur[k]?" selected":""}>${u[0]}</option>`).join("");
+  const u=v.u[cur[k]];const d=dec[k]!==undefined?dec[k]:u[2];
+  tr.innerHTML=`<td class="t">${v.t}</td><td style="width:16%"><select data-kind="${k}">${opts}</select></td>`+
+   `<td style="width:13%">${cur[k]==="ft_in"?"<span class='hint'>1/16″</span>":`<input class="dec" type="number" min="0" max="5" value="${d}" data-dec="${k}">`}</td>`+
+   `<td class="ex">${show(k==="mass"?12500:k==="length"?0.0135:k==="distance"?124:k==="force"?61290:k==="moment"?2238000:k==="pressure"?142000:k==="speed"?9.8:k==="sea"?0.77:k==="feed"?0.0833333:k==="turning"?1256.637:1.0472,k)}</td><td class="e">${v.e}</td>`;
+  tb.appendChild(tr);}
+ tb.querySelectorAll("select").forEach(s=>s.onchange=()=>{cur[s.dataset.kind]=s.value;delete dec[s.dataset.kind];refresh();});
+ tb.querySelectorAll("input").forEach(s=>s.onchange=()=>{dec[s.dataset.dec]=parseInt(s.value);refresh();});
+ typed();}
+function typed(){const o=document.getElementById("typedOut");try{const v=read(document.getElementById("typed").value,"length");o.textContent="→ "+show(v,"length")+"   (stored "+v.toFixed(5)+" m)";o.className="hint ok";}catch(e){o.textContent=e;o.className="hint warn";}}
+function setSys(s){if(s==="custom"){openWin();return;}cur={...P[s]};dec={};refresh();}
+function openWin(){document.getElementById("win").classList.add("show");hide();}
+function hide(){document.getElementById("m1").classList.remove("show");document.getElementById("m2").classList.remove("show");document.getElementById("frmenu").classList.remove("open");}
+document.getElementById("frmenu").onclick=e=>{e.stopPropagation();const m=document.getElementById("m1");const o=!m.classList.contains("show");hide();if(o){m.classList.add("show");e.target.classList.add("open");}};
+document.getElementById("unitsItem").onmouseenter=()=>document.getElementById("m2").classList.add("show");
+document.getElementById("unitsItem").onclick=e=>{e.stopPropagation();document.getElementById("m2").classList.add("show");};
+document.querySelectorAll("#m2 [data-s]").forEach(d=>d.onclick=e=>{e.stopPropagation();setSys(d.dataset.s);hide();});
+document.getElementById("openSettings").onclick=e=>{e.stopPropagation();openWin();};
+document.querySelectorAll("#sysbar div").forEach(d=>d.onclick=()=>{if(d.dataset.s!=="custom")setSys(d.dataset.s);});
+document.getElementById("closeWin").onclick=()=>document.getElementById("win").classList.remove("show");
+document.getElementById("typed").oninput=typed;
+document.body.onclick=hide;
+// for the pictures: mockup.html?state=menu|imperial|settings|custom
+const q=new URLSearchParams(location.search).get("state");
+refresh();
+if(q==="menu"){document.getElementById("m1").classList.add("show");document.getElementById("frmenu").classList.add("open");document.getElementById("m2").classList.add("show");}
+if(q==="imperial"){setSys("imperial");}
+if(q==="settings"){openWin();}
+if(q==="custom"){setSys("imperial");cur.distance="m";cur.mass="t";cur.length="ft_in";refresh();document.getElementById("typed").value="2' 3 1/4\"";typed();openWin();}
+</script>
+</body>
+</html>

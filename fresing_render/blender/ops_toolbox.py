@@ -71,6 +71,19 @@ class FRESING_OT_toolbox_cancel(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _gone_text(job: str) -> tuple:
+    """What the popup says when its job is no longer waiting (task 0499, B9 row 21: after a good bake the popup kept
+    saying "no longer waiting"): started, done, or turned down - in the words of what happened."""
+    ib = toolbox_inbox.inbox()
+    j = ib.jobs.get(job) if ib is not None else None
+    state = getattr(j, "state", "")
+    if state == "done":
+        return "Done \u2013 sent back to House Planner", "CHECKMARK"
+    if state == "working":
+        return "Started \u2013 progress is in 5 Scene & Render > House from House Planner", "TIME"
+    return "This job is no longer waiting", "INFO"
+
+
 class FRESING_OT_toolbox_arrived(bpy.types.Operator):
     """Shows the job another tool just sent, in the middle of the window: Import now (or Bake now) starts it, Not now
     turns it down. Click elsewhere to close it: the job still waits in 5 Scene & Render"""
@@ -88,7 +101,8 @@ class FRESING_OT_toolbox_arrived(bpy.types.Operator):
         from . import ui, ui_house
         j = next((j for j in toolbox_inbox.waiting() if j.id == self.job), None)
         if j is None:
-            self.layout.label(text="This job is no longer waiting", icon="INFO")
+            text, icon = _gone_text(self.job)
+            self.layout.label(text=text, icon=icon)
             return
         with ui.popover_width(toolbox_inbox.POPUP_WIDTH // 20):
             ui_house.draw_job(self.layout, context, j)

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0505 – Your own lifting gear in a few clicks</title>
+<style>
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 120px;color:#1c2430;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}figure{margin:16px 0}figure img{width:100%;border:1px solid #cfd5df}figcaption{font-size:14px;color:#4a5566}
+.row{display:flex;gap:16px;align-items:flex-start}.row figure{flex:1}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#c47f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center}
+#bar code{flex:1;background:#2c3646;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap}
+#bar input{width:220px;padding:5px}#bar button{padding:7px 16px;font-weight:600;cursor:pointer}
+table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left}
+.node{display:inline-block;width:250px;border:2px solid #3b6fd8;border-radius:8px;background:#f6f8fc;font-size:13px;margin-right:24px;vertical-align:top}
+.node .t{background:#3b6fd8;color:#fff;padding:4px 8px;font-weight:600}.node img{width:100%;background:#fff}
+.node .p{padding:4px 8px}.in{color:#1a8a2e}.out{color:#2357c8}
+</style>
+</head>
+<body>
+<h1>0505 – Your own lifting gear in a few clicks</h1>
+<p class="lead">Study, 4 Dec 2026. A spreader beam, lifting frame or special tool of your own, from a STEP file or parts already
+in your project: the app finds where it hangs and where loads hang from it, you type the WLL, then <b>Use once</b> (kept in this
+project) or <b>Save to my library</b>. Pictures from a working prototype in the real app (Blender 5.2.3) on three invented
+models. Pick below and press <b>Copy</b>.</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>5 clicks + typing the WLL</b> for the H-frame (1 eye, 4 hooks): open, pick the file (2), type the WLL, Use once. Save to the library: 1 click more.</li>
+<li>The app found <b>every eye and hook on all three models</b> (within 0.3 mm) and left a hole in the middle of a beam alone. Kind proposed right on all three.</li>
+<li>Times on the 4-core web machine: reading the STEP <b>1.7–2.8 s</b>, finding the points <b>&lt; 0.01 s</b>, mass and centre of gravity <b>0.02 s</b>, its picture <b>0.2–0.4 s</b>.</li>
+<li>Mass from the model matched the CAD within 0.1 %. You can type the plate's mass instead.</li>
+<li>Used once, a project carries 80–170 KB more (the gear's mesh + its numbers) and opens on any PC.</li>
+<li>Today's library format already holds it; 3 small additions (spare top holes, a point's own WLL, a tool's kind).</li>
+</ul>
+
+<h2>The window on the H-frame</h2>
+<figure><img src="01_hframe_proposed.png"><figcaption>1 – The file is read; the app proposes the top eye (green) and the four hooks (blue), the centre of gravity (orange). WLL empty: red, nothing can be saved yet.</figcaption></figure>
+<div class="row">
+<figure><img src="01_hframe_proposed_window.png"><figcaption>The window at 100 %: steps 1–6 on one screen.</figcaption></figure>
+<figure><img src="02_hframe_wll_window.png"><figcaption>2 – WLL 12 t typed: "Checks: all good".</figcaption></figure>
+<figure><img src="03_hframe_point_wll_window.png"><figcaption>3 – A hook's own WLL (2.5 t) below its share (3 t): said, the plan limits the load.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="04_hframe_saved_window.png"><figcaption>4 – Save to my library: Mine by default, Department / Company where you may write.</figcaption></figure>
+<figure><img src="05_yoke_proposed_window.png"><figcaption>5 – The yoke: three top holes, the one nearest over the centre of gravity ticked; empty it hangs 11.9° tilted (said, amber).</figcaption></figure>
+<figure><img src="06_beam_proposed_window.png"><figcaption>6 – The lifting beam: one eye, two padeyes – all good.</figcaption></figure>
+</div>
+<figure><img src="05_yoke_proposed.png"><figcaption>The yoke in the view: the spare holes grey, the one used green.</figcaption></figure>
+<figure><img src="06_beam_proposed.png"><figcaption>The lifting beam.</figcaption></figure>
+
+<h2>Saved in your library</h2>
+<p>Settings &gt; Locations &gt; Lifting equipment (Mine) – one folder per item, as today:</p>
+<table><tr><th>File</th><th>What</th><th>Size</th></tr>
+<tr><td>HF-12 H-frame/HF-12 H-frame.json</td><td>kind, WLL, mass, CoG, top and bottom points</td><td>0.6 KB</td></tr>
+<tr><td>HF-12 H-frame/HF-12 H-frame.step</td><td>the model (copied)</td><td>277 KB</td></tr>
+<tr><td>HF-12 H-frame/HF-12 H-frame.png</td><td>its picture, 512 px</td><td>105 KB</td></tr></table>
+
+<h2>The node it becomes (mock – study 0503 owns the canvas)</h2>
+<div class="node"><div class="t">HF-12 H-frame · 12 t</div><img src="hframe_pic.png"><div class="p"><span class="in">● in: top eye</span><br><span class="out">● out 1–4: hooks A–D</span><br>own mass 4.24 t · mine</div></div>
+<div class="node"><div class="t">YK-3 yoke · 8 t</div><img src="yoke_pic.png"><div class="p"><span class="in">● in: middle hole (2 spares)</span><br><span class="out">● out 1–2: padeyes</span><br>own mass 1.92 t · this project</div></div>
+<div class="node"><div class="t">LB-6 lifting beam · 10 t</div><img src="beam_pic.png"><div class="p"><span class="in">● in: top eye</span><br><span class="out">● out 1–2: padeyes</span><br>own mass 4.46 t · mine</div></div>
+
+<h2>Your picks</h2>
+
+<div class="choice" data-q="1"><h3>1 · Where the window starts</h3>
+<div class="opt"><label><input type="radio" name="q1" value="both" checked> <span class="star">★</span> Both: "+ My own gear…" in the gear window and "Make lifting gear…" in 8 Lifting plan &gt; Equipment</label>
+<p><b>Pick if</b> you want it wherever you are when you miss a piece. <b>Why ★</b>: the gear window (G2) is where you build a set, the Equipment panel is where you look for your gear; one window, two doors.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="gear-window"> Only in the gear window</label>
+<p><b>Pick if</b> you want one place only. <b>Leave empty if</b> you also make gear before you rig a load.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="also-import"> Both, and also on Import STEP (a tick "this is lifting gear")</label>
+<p><b>Pick if</b> you often get gear as STEP from a supplier. One more place to keep right.</p></div></div>
+
+<div class="choice" data-q="2"><h3>2 · The points: proposed or clicked</h3>
+<div class="opt"><label><input type="radio" name="q2" value="proposed" checked> <span class="star">★</span> Proposed and ticked – you untick or click others</label>
+<p><b>Pick if</b> you want the fewest clicks. <b>Why ★</b>: all 11 points on the three models were found right, a hole in the middle of a beam was left out (shown grey, one click to add).</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="named-only"> Ticked only when its name says so (HOOK, PADEYE, OOG …), holes shown but not ticked</label>
+<p><b>Pick if</b> your parts are named well and you want to confirm every hole yourself.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="clicked"> Never proposed – you click every point</label>
+<p><b>Leave empty if</b> you want it quick: 5 more clicks on the H-frame.</p></div></div>
+
+<div class="choice" data-q="3"><h3>3 · The default way to keep it</h3>
+<div class="opt"><label><input type="radio" name="q3" value="use-once" checked> <span class="star">★</span> Use once is the big button; Save to my library one click away</label>
+<p><b>Why ★</b>: nothing is written outside the project until you choose to; a used-once item can be saved later (from its card).</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="save"> Save to my library is the big button</label>
+<p><b>Pick if</b> most of your gear is the company's own and used again and again.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="ask"> No default: two equal buttons</label>
+<p><b>Pick if</b> you want to think about it each time.</p></div></div>
+
+<div class="choice" data-q="4"><h3>4 · The kinds</h3>
+<div class="opt"><label><input type="radio" name="q4" value="four" checked> <span class="star">★</span> Four: spreader / lifting beam, lifting frame, yoke (several top holes, one used), special tool</label>
+<p><b>Why ★</b>: these four need only a top point, load points, WLL and mass – the app proposes the kind from the points (right on all three models). Special tool = upending tool, clamp, C-hook … with your own name.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="two"> Two: beam and frame (a yoke is a beam with spare holes)</label>
+<p><b>Pick if</b> you want the shortest list.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="long"> A longer list with each tool's own checks (upending tool turns the load, clamp grips a plate, C-hook takes a coil …)</label>
+<p><b>Pick if</b> you use such tools often – each is a task of its own later (the upending tool needs tandem lifts first).</p></div></div>
+
+<div class="choice" data-q="5"><h3>5 · Its own mass</h3>
+<div class="opt"><label><input type="radio" name="q5" value="model-or-plate" checked> <span class="star">★</span> From the model, a typed plate mass wins (and is marked "from the plate")</label>
+<p><b>Why ★</b>: the model gave the CAD's mass within 0.1 %; the plate is the certified number when you have it.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="typed"> Always typed (like the WLL)</label>
+<p><b>Pick if</b> your models are often simplified (solid beams instead of hollow sections).</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="model"> Only from the model</label>
+<p><b>Leave empty if</b> you ever get gear without a full model.</p></div></div>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="note (optional)"><button id="copy">Copy</button></div>
+<script>
+function line(){let s="0505 pick:";for(let i=1;i<=5;i++){const r=document.querySelector('input[name=q'+i+']:checked');s+=(i>1?" ·":"")+" "+i+" "+(r?r.value:"-");}
+const n=document.getElementById('note').value.trim();return s+" · note: "+(n||"-");}
+function show(){document.getElementById('out').textContent=line();}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',show));
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(line());document.getElementById('copy').textContent="Copied";setTimeout(()=>document.getElementById('copy').textContent="Copy",1500);};
+show();
+</script>
+</body>
+</html>

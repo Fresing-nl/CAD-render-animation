@@ -518,7 +518,9 @@ def test_an_opened_old_project_stays_code_with_a_pack_present(packs, env, tmp_pa
     for aid in ALL_IDS:
         assert assets.get(sc, aid).source == "code"
     assert assets.STATE["brings"] == brings and not stamped()
-    assert assets.changes(sc) == []                       # no plug-in kinds yet: nothing a code project would swap
+    # what "Use the new Fresing looks" (0359) would swap: the groups whose look the pack has (0360) – asked, not done
+    assert {c.id for c in assets.changes(sc)} <= {"material:paint_satin", "material:cast_iron", "finish:knurl_diamond"}
+    assert assets.STATE["brings"] == brings and not stamped()
     bpy.ops.wm.save_mainfile()
     bpy.ops.wm.open_mainfile(filepath=work)
     assert bpy.context.scene.fresing.assets_source == "" and assets.source(bpy.context.scene) == "code"

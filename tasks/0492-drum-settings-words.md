@@ -98,7 +98,7 @@ line "The Build was taken off: Build again". Guide + tooltip text updated.
 message after a Grooves change); `test_spool.py`, `test_spool_full_independent.py`, `test_compat_fields.py`,
 `test_user_guide.py` green locally.
 
-**Runs:** see the push history below.
+**Runs:** 3 full-size runs plus a task-list merge. The first full run went red once on the known 0487 render-stop timing test (3.7 s against 3 s, unrelated to the drums); a re-run of that job was green. The second full run, after the merge of `main` and the version raise (0.2.355), was green. The merge of the last task-list changes started no run; `main`'s run for it published v0.2.355. The version claim took about 9 hours to get, because other tasks took it ahead of this one.
 
 **Open points / follow-up tasks:** 0489 may add its own core refusals; this task catches none of them – the core's
 "largest radius" refusal can no longer be reached by a thick cable (r_max is kept ≥ r1 for drawing).

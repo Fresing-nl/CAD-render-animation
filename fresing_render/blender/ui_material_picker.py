@@ -115,7 +115,33 @@ def picked_entry(context):
                                                       if e.key == st.picked), None)
 
 
-def entry_icon(e, g) -> int:
+PACK_ICON = "SHADING_TEXTURE"          # task 0360: the small "Fresing" badge of a look from the Fresing assets pack
+PACK_BADGE = "Fresing"
+
+
+_DRAW: dict = {}                       # task 0360: ``pack_look`` per library material during one draw (cleared at its start)
+
+
+def pack_look(e, scene=None, memo: dict | None = None) -> tuple:
+    """Task 0360: (the project's look of this built-in is the Fresing assets pack's, the pack's picture of it or "").
+    Own materials and Blender materials keep their own picture; with no pack nothing changes. ``memo``: answers kept
+    for one draw (one question per library material, not per entry and per use)."""
+    if e is None or e.is_blend or e.source != "builtin":
+        return False, ""
+    if memo is not None and e.base in memo:
+        return memo[e.base]
+    from . import assets_looks
+    got = assets_looks.picker_look(scene if scene is not None else bpy.context.scene, e.base)
+    if memo is not None:
+        memo[e.base] = got
+    return got
+
+
+def entry_icon(e, g, memo: dict | None = None) -> int:
+    is_pack, pic = pack_look(e, g.id_data if g is not None else None, memo)
+    if is_pack and pic:
+        import dataclasses
+        e = dataclasses.replace(e, picture=pic)
     return MP.chip_icon(e, g.color if g is not None else "") if e.takes_colour else MP.icon(e)
 
 
@@ -191,9 +217,11 @@ def _grid(col, context, st, g, width: float) -> None:
     listed = {pm.name for pm in context.scene.fresing.project_materials if pm.listed}
     for e, lines in zip(entries, labels):
         cell = grid.column(align=True)
-        cell.template_icon(icon_value=entry_icon(e, g), scale=st.size)
+        cell.template_icon(icon_value=entry_icon(e, g, _DRAW), scale=st.size)
         row = name_buttons(cell, "fresing.mat_pick", e.key, lines, e.key == st.picked, e.ok)
         side = row.column(align=True)
+        if pack_look(e, context.scene, _DRAW)[0]:
+            side.label(text="", icon=PACK_ICON)         # task 0360: a look of the Fresing assets pack
         if LA.slower(e.base) and not e.is_blend:
             side.label(text="", icon="TIME")            # task 0314: clearly slower to render than plain paint
         star = side.operator("fresing.mat_star", text="", icon="SOLO_ON" if e.key in listed else "SOLO_OFF",
@@ -229,7 +257,7 @@ def _details(col, context, st, g) -> None:
         return
     mine = g is not None and MP.group_key(g) == e.key
     adj_icon, adj_busy = MP.adjusted_icon(g) if mine else (0, False)
-    col.template_icon(icon_value=adj_icon or entry_icon(e, g), scale=9.0)
+    col.template_icon(icon_value=adj_icon or entry_icon(e, g, _DRAW), scale=9.0)
     r = col.row()
     r.active = False
     r.label(text=("Making the picture of your changes…" if adj_busy else
@@ -238,6 +266,8 @@ def _details(col, context, st, g) -> None:
     r = col.row()
     r.active = False
     r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "FILE_FOLDER")
+    if pack_look(e, context.scene, _DRAW)[0]:
+        r.label(text=PACK_BADGE, icon=PACK_ICON)       # task 0360: its look comes from the Fresing assets pack
     r = col.row()
     r.active = False
     r.label(text=tag_line(e))
@@ -330,6 +360,7 @@ def draw_adjust(box, context, g, e) -> None:
 
 
 def draw_window(layout, context) -> None:
+    _DRAW.clear()
     st = state(context)
     if st is None or context.scene is None or not hasattr(context.scene, "fresing"):
         layout.label(text="Open a project first", icon="INFO")
@@ -337,7 +368,9 @@ def draw_window(layout, context) -> None:
     g = MP.current_group(context)
     head = layout.row(align=True)
     head.scale_y = 1.2
-    head.label(text="Materials" + (f"  ·  for {g.name}" if g is not None else ""), icon="MATERIAL")
+    from ..core import colour_words           # task 0287: a colour group's colour in words too
+    head.label(text="Materials" + (f"  ·  for {colour_words.group_label(g.name)}" if g is not None else ""),
+               icon="MATERIAL")
     right = head.row(align=True)
     right.alignment = "RIGHT"
     right.operator("fresing.materials_close", text="", icon="X", emboss=False)
@@ -385,6 +418,7 @@ def draw_short_list(box, context, g) -> None:
     """Above the group's Material row: the project's short list as small pictures (click = use for the group,
     × = off the list), the picked group's own material when it is not on the list (marked with a link), how many
     other materials the groups use, and More materials… (the window)."""
+    _DRAW.clear()
     scene = context.scene
     mine = MP.group_key(g)
     items = MP.short_list(scene)
@@ -402,7 +436,7 @@ def draw_short_list(box, context, g) -> None:
         grid = box.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=True)
         for (e, listed), lines in zip(shown, labels):
             cell = grid.column(align=True)
-            cell.template_icon(icon_value=entry_icon(e, g), scale=2.6)
+            cell.template_icon(icon_value=entry_icon(e, g, _DRAW), scale=2.6)
             side = name_buttons(cell, "fresing.mat_use", e.key, lines, e.key == mine).column(align=True)
             if listed:
                 x = side.operator("fresing.mat_unlist", text="", icon="X", emboss=False)

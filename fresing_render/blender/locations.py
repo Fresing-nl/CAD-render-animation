@@ -350,6 +350,14 @@ def load() -> None:
             except OSError as exc:
                 print("Fresing Render: could not make", folder, exc)
         save_state()
+    new_kinds = L.add_new_kinds(st, documents())     # task 0402: a kind added after the migration (Sea presets)
+    if new_kinds:
+        for folder in new_kinds:
+            try:
+                os.makedirs(folder, exist_ok=True)
+            except OSError as exc:
+                print("Fresing Render: could not make", folder, exc)
+        save_state()
     _S["loaded"] = True
 
 

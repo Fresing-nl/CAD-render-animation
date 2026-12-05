@@ -12,9 +12,11 @@ it straight from this folder.
     >>> lookup("Aluminum - Satin")
     ('aluminium_machined', '')
     >>> lookup("Paint - Enamel Glossy (Red)")
-    ('paint_gloss', '')
+    ('paint_gloss', 'RAL 7035')
     >>> lookup("Default") is None
     True
+    >>> lookup("Steel, Mild"), lookup("S355J2 machined")
+    (('steel_plate', ''), ('steel_machined', ''))
 """
 
 from __future__ import annotations
@@ -28,6 +30,12 @@ PLACEHOLDERS = {
     "AS MATERIAL", "BY MATERIAL", "NO MATERIAL", "UNNAMED", "COLOR", "COLOUR", "DEFAULT APPEARANCE",
     "GENERIC MATERIAL", "STANDARD MATERIAL", "MATERIAL 1", "N A", "NA", "TBD", "VARIOUS",
 }
+
+# Plain (carbon / structural) steel: the names a CAD program gives it ("Steel", "Steel, Mild", S235 / S355, C45, St37 /
+# St52, 42CrMo4, "Iron"). Task 0287: it comes in as bare rolled plate (``steel_plate``).
+_PLAIN_STEEL = (r"\bSTEEL\b|\bSTAAL\b|\bSTAHL\b|\bS ?235\w*|\bS ?355\w*|\bC ?45\b|\bST ?37\b|\bST ?52\b|"
+                r"\b42 ?CR ?MO ?4\b|\bIRON\b")
+PLAIN_STEEL = "steel_plate"
 
 # (pattern on the normalised name, material id, colour when the material needs one and the
 # CAD file gives none). First match wins: specific finishes before base metals.
@@ -73,8 +81,11 @@ _P = [
      "steel_ground", ""),
     (r"\bTURNED\b|\bGEDRAAID\b|\bGEDREHT\b|\bLATHE\b", "steel_turned", ""),
     (r"\bBLACK OXIDE\b|\bBRUENIERT\b|\bGEBRUNEERD\b", "black_oxide", ""),
-    (r"\bSTEEL\b|\bSTAAL\b|\bSTAHL\b|\bS ?235\w*|\bS ?355\w*|\bC ?45\b|\bST ?37\b|\bST ?52\b|\b42 CR MO 4\b|\bIRON\b",
+    # task 0287: plain steel with a name that says it was machined keeps the milled look; plain steel itself is
+    # bare rolled plate (no tool marks: a face mill's arcs over a whole boom read as swirls)
+    (r"(?=.*\b(MACHINED|MILLED|GEFREEST|GEFRAEST|BEARBEITET|VERSPAAND)\b)(?=.*(" + _PLAIN_STEEL + r"))",
      "steel_machined", ""),
+    (_PLAIN_STEEL, "steel_plate", ""),
     (r"\bGOLD\b", "brass", ""),
     (r"\bSILVER\b|\bPLATINUM\b", "chrome", ""),
     # ---- rubber, foam, felt, wood ----------------------------------------------------------
@@ -129,6 +140,12 @@ def lookup(name: str):
                 material = "plastic_gloss"
             return material, colour
     return None
+
+
+def is_plain_steel(name: str) -> bool:
+    """True when a CAD material or appearance name is plain steel with no finish named (task 0287)."""
+    hit = lookup(name) if name else None
+    return bool(hit) and hit[0] == PLAIN_STEEL
 
 
 def takes_cad_colour(material: str) -> bool:

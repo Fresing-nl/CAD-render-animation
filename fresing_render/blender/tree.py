@@ -122,7 +122,7 @@ def row_of(scene, ob) -> int | None:
                 parent = s.tree[it.parent_index].obj
                 name = o.get(build.PROP_NAME, o.name)
                 if parent is not None:
-                    t = t or logic.Tree(scene)          # one walk over the scene, not one per row
+                    t = t or logic.cached_tree(scene)   # one walk over the scene, kept while it is unchanged (0498)
                     for c in t.children(parent):
                         if c.get(build.PROP_NAME, c.name) == name:
                             rows[c.name] = i
@@ -136,7 +136,7 @@ def row_objects(scene, item, tree: logic.Tree | None = None) -> list:
     ob = item.obj
     if ob is None:
         return []
-    t = tree or logic.Tree(scene)
+    t = tree or logic.cached_tree(scene)       # (task 0498: the walk is kept while the model is unchanged, 0482)
     if item.is_part:
         s = scene.fresing
         if item.same > 1 and 0 <= item.parent_index < len(s.tree):
@@ -257,6 +257,9 @@ def on_index_changed(context) -> None:
         select_objects(context, row_objects(scene, s.tree[s.tree_index]))
     except (AttributeError, RuntimeError):
         pass
+    for area in getattr(context.screen, "areas", ()) if getattr(context, "screen", None) else ():
+        if area.type == "VIEW_3D":             # (task 0498: the row is a get/set setting, which redraws nothing)
+            area.tag_redraw()
 
 
 def frame_selected(context) -> bool:

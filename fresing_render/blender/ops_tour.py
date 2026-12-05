@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import bpy
 from bpy.app.handlers import persistent
@@ -60,6 +61,10 @@ def progress_text() -> str:
 # make and open
 # ---------------------------------------------------------------------------
 
+HELP = {"at": 0.0}       # when the make window was opened from Help / the tester's entry (task 0499)
+HELP_SECONDS = 900.0            # a make window opened from Help counts for 15 minutes
+
+
 class FRESING_OT_tour_make(bpy.types.Operator):
     """Make the test tour: small projects from the app's own test models with every function set up, and a
     Learning hub panel to go through them stop by stop. Takes about 2 minutes in the background; then open it with
@@ -81,6 +86,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
             self.report({"WARNING"}, "The Learning hub is being made: wait for it")
             return {"CANCELLED"}
         self.folder = self.folder or tour.default_folder()
+        HELP["at"] = time.time()          # task 0499: made from Help (or the stops panel): "Open it now" = the tester's face
         from . import form_window
         return form_window.open(self, context, width=480, height=260, title="Make the Learning hub",
                                 confirm="Make it", icon="HELP")
@@ -139,6 +145,8 @@ class FRESING_OT_tour_make(bpy.types.Operator):
         n_sets = len(self._only()) or len(tour.SETS)
         expected = welcome.tour_minutes() * 60.0 * n_sets / len(tour.SETS)
         self._gen = hub_progress.begin(folder, self.only, expected)      # task 0275: the card, at once
+        hub_progress.STATE["test"] = time.time() - HELP["at"] < HELP_SECONDS
+        HELP["at"] = 0.0
         self._timer = context.window_manager.event_timer_add(0.5, window=context.window)
         context.window_manager.modal_handler_add(self)
         self.report({"INFO"}, "Making the Learning hub in the background (about 2 minutes)")
@@ -220,7 +228,7 @@ class FRESING_OT_tour_open(bpy.types.Operator):
     changes that are not saved are lost"""
 
     bl_idname = "fresing.tour_open"
-    bl_label = "Open the Learning hub"
+    bl_label = "Open the test tour (tester)"
 
     filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     test: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, default=False)      # task 0447: opened from Help > test tour
@@ -521,6 +529,7 @@ class FRESING_OT_tour_take(bpy.types.Operator):
             self.report({"INFO"}, progress_text() or "The Learning hub is being made")
             return {"CANCELLED"}
         path = tour.ready_path(tour.default_folder(), _version())
+        HELP["at"] = 0.0                  # the learner's way in: the learner's face
         if path and len(tour.made_sets(tour.default_folder(), _version())) == len(tour.SETS):
             return bpy.ops.fresing.tour_open("INVOKE_DEFAULT", filepath=path)
         return bpy.ops.fresing.tour_make("EXEC_DEFAULT")

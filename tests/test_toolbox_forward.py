@@ -83,6 +83,7 @@ def _folder(tmp: Path) -> Path:
 def _inbox(tmp_path):
     root = _folder(tmp_path)
     ti._S["forward"].clear()
+    ti._S["last"] = None                      # (a result an earlier test file left on show: not this test's row)
     return root, ti.use_folder(root, keep=tmp_path / "kept", timer=False)
 
 
@@ -286,6 +287,18 @@ def test_the_popup_and_the_side_panel_draw_the_same_rows_and_import_now_imports(
     st = json.loads((root / "tools" / tb.ME / "inbox" / jid / "status.json").read_text("utf-8"))
     assert st["state"] == "done", st
     assert set(bpy.data.objects) - before                       # the model came in
+
+
+def test_the_popup_says_what_became_of_its_job(monkeypatch):
+    """Task 0499 (B9 row 21): after a good bake the popup said "no longer waiting"."""
+    from fresing_render.blender import ops_toolbox
+    jobs = {"a": type("J", (), {"state": "done"})(), "b": type("J", (), {"state": "working"})(),
+            "c": type("J", (), {"state": "cancelled"})()}
+    monkeypatch.setattr(ti, "inbox", lambda: type("I", (), {"jobs": jobs})())
+    assert ops_toolbox._gone_text("a")[0] == "Done \u2013 sent back to House Planner"
+    assert ops_toolbox._gone_text("b")[0].startswith("Started")
+    assert ops_toolbox._gone_text("c")[0] == "This job is no longer waiting"
+    assert ops_toolbox._gone_text("zzz")[0] == "This job is no longer waiting"
 
 
 def test_the_popup_after_the_job_went(tmp_path, stub):
