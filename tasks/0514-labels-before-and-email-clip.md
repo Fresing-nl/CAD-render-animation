@@ -55,8 +55,8 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 5 Dec 2026. **State: draft – everything built except the one button in
-6 Animation's Video box (`ui_motion.py`), which waits for 0480b to merge.** Branch `task/0514-labels-before-and-email-clip`.
+**Chat / date:** Claude Code on the web, 5 Dec 2026. Branch `task/0514-labels-before-and-email-clip`. The Video box button
+(`ui_motion.py`) was built in a second session after 0480b merged (main merged once then).
 
 **What changed:**
 - `core/finish_layout.py` – ONE description of the finishing (title card, end card, logo in its corner, captions,
@@ -66,7 +66,7 @@ task that has merged frees its files):**
   in the camera view" (also in 5 > Labels); a pick Title card / End card / Film shows a card over the view.
 - The Time test picture gets the logo and labels of its frame (`video.finish_test_frame`); the quick look (0513) now
   puts the cards, logo, captions and labels on its MP4.
-- **Short clip for e-mail** (`fresing.email_clip`; Make > Animation, and 6 Animation > Finishing): asks "Turn round the
+- **Short clip for e-mail** (`fresing.email_clip`; Make > Animation, and 6 Animation's Video box under Render animation): asks "Turn round the
   model / Start of my film" when there is a film, makes the animation "E-mail clip" (5 s turn, or a copy of the film with
   a piece 0–5 s), the camera "E-mail clip camera" fitted with the new `cameras.fit_whole_model` (over the turn, or over
   the clip's frames, so a swinging boom stays in), the saved scene "E-mail clip", the brand kit's title / end card and
@@ -83,9 +83,24 @@ task that has merged frees its files):**
 with cards and size; button; camera-view picture; Time-test logo; quick-look finishing), tour stops of the crane set,
 `test_lessons.py`, `test_functions.py`, `test_tour_versions.py`, `test_compat_fields.py` – all pass. GitHub lane run
 47543965464: green except `test_pccheck` "since a later version" (the line says 0.2.375 before the version is raised –
-goes away with the raise).
+goes away with the raise). `[full run]` 1 (run 47572005675): red only on the new PC-check line (`ctx.picture` without its key,
+Linux and Windows); fixed, the line run locally (2/2 OK, 59 s); `[full run]` 2, run 47575243579: green (63.6 min with the
+queue). The Video box button: a drawing test of 6 Animation's panel (`test_the_video_box_has_the_button`).
 
 **Open points / follow-up tasks:**
-- The Video box button in `ui_motion.py` after 0480b (merge main first).
 - Picture cards (corner pictures) are drawn in the MP4 only, not in the camera view overlay.
 - Guide pictures of the changed panels not made again yet.
+- `queue.py` is 0515's file: 0514 only added (fixed bit rate, the Time test's finishing); whoever merges second keeps both.
+- No subagents ran (the independent review was skipped: no Windows-only code).
+
+**Runs:** 4 on GitHub – a lane run (red only on the not-yet-raised version of the PC-check line), `[full run]` 1 (red:
+the PC-check line's picture call), `[full run]` 2 (green), the catch-up after the claim.
+
+**Owner's check** (after Update now, on your PC):
+1. Open the test tour's crane project, 6 Animation, select "Queue video", and look through the camera (Numpad 0): the
+   labels "Boom" and "Trolley" and your logo stand where the video puts them.
+2. 6 Animation > Finishing > Show in the camera view: pick **Title card** – the title card covers the view; pick **Film**.
+3. 6 Animation's Video box: **Short clip for e-mail** → **Turn round the model**. The message says about 3.8 MB.
+4. 7 Render queue: when "E-mail clip" is done, open it: title card, the crane turning once with the whole crane in the
+   picture, end card with the logo; the file is under 10 MB.
+5. Send the result of the PC check's line "Short clip for e-mail, labels and logo before the video".
