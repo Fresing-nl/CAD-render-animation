@@ -358,6 +358,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0535 | **Lesson: cable over sheaves and into the sea** (user tests C7) – a learning set "Lay vessel" | worker | Sonnet · Medium | brief later (lead) – after 0532's study and its build | – |
 | 0536 | **Study: metric and imperial units, a unit per kind of measurement** (owner 4 Dec 22:28: Metric / Imperial in the menu + Advanced per kind – mm, cm, m, in …) – findings only | worker | Opus · High | done – findings (report + pick page tasks/0536_page/; ★ route B: own units helper, per user + output units per project, Fresing menu > Units, Settings > Units; build tasks U1–U6) | tasks/0536-study-units.md |
 | 0537 | **Study: how the user guide is best made – search, finding things, keeping it current** (owner 4 Dec 22:28) – findings only | worker | Opus · Medium | done – findings (4 Dec; report, prototypes `tasks/0537/`, pick page `tasks/0537_page/`): today one 10.9 MB page, 259 screens, opens in 0.44 s; Ctrl+F finds nothing for 8 of 24 everyday searches, median 18 Enters; prototype A (same page + search + folding contents, +0.64 MB, offline) puts 16/24 first and 23/24 in the top 5; C (search in the app: functions + sections + lessons, Go there / Show me / Guide) 15/24 first; 0 broken anchors / links / pictures, 49 of 142 sections without a picture; split per chapter → 17 % of same-day task pairs still meet in one file (5 % with 4 Motion / 5 Scene per section); ★ A → split at a quiet moment → C → "How do I …" chapter; 7 owner's picks | tasks/0537-study-user-guide.md |
+| 0538 | Private study (owner 5 Dec) – brief and report in a private repository, not here | worker | Opus · High | open – can start (private) | private |
+| 0539 | Reserved – a private study (owner 5 Dec), not started | – | – | reserved | private |
+| 0540 | Reserved – a private study (owner 5 Dec), not started | – | – | reserved | private |
+| 0541 | Reserved – a private study (owner 5 Dec), not started | – | – | reserved | private |
+| 0542 | Private study (owner 5 Dec) – brief and report in a private repository, not here | worker | Opus · High | open – can start (private) | private |
+| 0543 | Reserved – a private study (owner 5 Dec), not started | – | – | reserved | private |
 
 ## Done
 
