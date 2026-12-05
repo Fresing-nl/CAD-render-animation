@@ -100,11 +100,12 @@ risk; its two findings (read the decimal symbol too, NumPy floats) are fixed and
   without merging. One line (`walk(root, 0, -1, project_name.label(root, scene))`) for 0498 or the next task in that lane.
 - `tests/test_tour.py -k import_again` alone fails ("the copies have 20 and 18 parts") – the same on unchanged `main`;
   it passes in the whole module. Pre-existing, order-dependent.
+- 0533's `core/lifting_library.list_separator` reads Windows' separator itself: it can call `core/csv_out.separator()` now (Lifting lane).
 - Pictures of 1 Import in the guide not retaken (the model box gained a line and Rename…).
 - `tests/test_workspaces_independent.py::test_zz_switching_the_extension_off_leaves_blender_as_it_was` fails on the web
   machine when run with `test_workspaces_match_job.py` – the same on unchanged `main`; green on GitHub.
 
-**Runs:** 3 full runs + the catch-up. Run 1 red: an old test read the newer-project note's old words; the Client view
+**Runs:** 3 full runs + the merge run (full: conflicts in `ci_real_app.py`, `ci_check_pccheck.py`, `lock.py`, `tour.py` settled by hand), green; released as **0.2.373** (docs run on `main`, release published and offered). Run 1 red: an old test read the newer-project note's old words; the Client view
 showed 1 Import because `help.open_read_only` was listed there (moved to the left panel's top); a toolbox test read a
 result line another test file left (pre-existing, exposed by the new grouping – the test now forgets it). Run 2 red:
 the new PC-check lines were stamped with a version newer than the branch's (stamps now set at the claim). Run 3 green.
