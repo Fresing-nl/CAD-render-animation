@@ -70,7 +70,7 @@ task that has merged frees its files):**
   model / Start of my film" when there is a film, makes the animation "E-mail clip" (5 s turn, or a copy of the film with
   a piece 0–5 s), the camera "E-mail clip camera" fitted with the new `cameras.fit_whole_model` (over the turn, or over
   the clip's frames, so a swinging boom stays in), the saved scene "E-mail clip", the brand kit's title / end card and
-  logo, 960 x 540 at a fixed 3,500 kbit/s (about 4.6 MB for 1.5 + 5 + 2 s, said before it starts), the 0513 estimate
+  logo, 960 x 540 at a fixed 3,500 kbit/s (about 3.8 MB for 1.5 + 5 + 2 s, said before it starts), the 0513 estimate
   first, then into the render queue. A film whose own camera steps move the camera in the first 5 s keeps its camera.
 - `queue.py` (0515's file – two small additions, no change of what was there): a fixed bit rate when the finishing asks
   for one; the Time test calls `_finish_test`.
