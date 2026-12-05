@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.378")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -4277,7 +4277,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.303")
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.376")
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector
@@ -4337,6 +4337,34 @@ def _check_tools(scene):
     _check(all(r.holder == "BT40" for r in tools.rows(scene) if r.number in (1, 2, 3)), "not all three are BT40")
     return "T1 face mill, T2 end mill, T3 chamfer mill (BT40); length offsets " + ", ".join(
         f"T{k} {v * 1000:+.0f} mm" for k, v in sorted(lift.items()))
+
+
+def _check_cnc_round(scene):
+    """Task 0530: the marks, the running line, Next tool change, a travel warning worked out for a tight Z travel."""
+    import bpy
+
+    from ..core import cnc_run
+    from ..core import gcode as gcore
+    from . import gcode
+    marks = gcode.run_marks(scene)
+    _check([t for _f, t, _l in marks] == [1, 2, 3], f"marks for {[t for _f, t, _l in marks]}, not T1, T2, T3")
+    names = sorted(m.name for m in scene.timeline_markers if cnc_run.is_mark(m.name))
+    _check(names == ["T1 (M6)", "T2 (M6)", "T3 (M6)"], f"the time line's marks are {names}")
+    run = gcode.running(scene)
+    _check(run.get("line", 0) > 0 and run.get("text"), "no running line at this frame")
+    here = scene.frame_current
+    _check(bpy.ops.fresing.gcode_next_change() == {"FINISHED"}, "Next tool change did nothing")
+    _check(scene.frame_current in {cnc_run.mark_frame(f) for f, _t, _l in marks}, "Next tool change did not land on a mark")
+    scene.frame_set(here)
+    a = scene.fresing.animations.get("Three tools")
+    b = next(x for x in a.blocks if x.kind == "GCODE")
+    mach = gcode.Machine(scene)
+    sch = gcore.Schedule(gcode.read_program(scene, b, mach)[0], gcode.timing(scene, a, b, mach))
+    zs = [p.move.b[2] for p in sch.pieces if p.move.moving]
+    tight = {2: (min(zs) + 2.0, max(zs))}
+    past = cnc_run.travel_texts(cnc_run.travel_breaches([p.move for p in sch.pieces], tight))
+    _check(past and "past its travel at line" in past[0], "a Z travel 2 mm short gives no warning")
+    return f"{len(marks)} marks, {gcode.running_text(run)}; Z 2 mm short: {past[0]}"
 
 
 def _check_hand(scene):
@@ -6708,6 +6736,14 @@ stop("hand", MACH, "tools", "Tool change by hand (BT40)",
      "At a tool change a gloved hand takes the tool out by its BT40 holder and puts the next one in; for a longer "
      "tool the spindle first rises by the difference, then comes down to the program.", where="4 Motion > CNC machine > Tool changes (Manual, Show hand)", animation="Three tools",
      at=-1.0, check=_check_hand, since="0.2.47", changed="0.2.195")
+stop("cnc_round", MACH, "tools", "Program on the time line",
+     "The time line has a mark at each of the three tool changes (\"T1 (M6)\", \"T2 (M6)\", \"T3 (M6)\"). The Run G-code "
+     "step in 6 Animation shows the line that runs (\"line 13: G1 X40 F1500\") and changes while it plays; Next tool "
+     "change jumps to the next mark. Look at the tool takes the view close to the end mill with everything "
+     "see-through; pressed again the view is back. Under Machine (4 Motion > CNC machine) each axis has a travel: "
+     "Build warns at every line past it.",
+     where="6 Animation > Run G-code program (Next tool change, Look at the tool); 4 Motion > CNC machine > Machine "
+           "(Travel)", animation="Three tools", at=0.5, check=_check_cnc_round, since="0.2.376")
 stop("marks", MACH, "marks", "Tool marks on cut faces",
      "A close-up of the milled aluminium block. The faced strip shows the wide arcs of the Ø50 face mill, bulging the "
      "way it went; the pocket's floor shows the finer arcs of the Ø10 end mill; its walls show fine upright lines and "
@@ -6880,12 +6916,12 @@ stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
      "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
      "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.374")
+     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.378")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
      "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
      "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
-     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.374")
+     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.378")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
@@ -7593,6 +7629,37 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      "everything else works as before.",
      where="Fresing menu > Settings… > Assets", since="0.2.294",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
+
+
+def _check_libraries_tab(scene):
+    """Task 0506: Settings > Assets > Libraries by address – reads only (the tour never adds, removes or switches a
+    library): the box draws, its buttons are there, each row has its text, and Blender's Online Essentials is off – or
+    the user switched it back on."""
+    import bpy
+
+    from . import libraries, ui_settings
+    _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+    for op in ("library_add", "library_remove", "library_switch"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    rows = libraries.rows()
+    _check(all(r["text"] for r in rows), f"a row without its text: {rows}")
+    ess = libraries.essentials_on()
+    if ess:
+        _check("essentials_off" in libraries.state() or bpy.app.background,
+               "Blender's Online Essentials is on and the app never switched it off")
+    return (f"{len(rows)} librar{'y' if len(rows) == 1 else 'ies'} by address; Online Essentials "
+            + ("on (switched back on by you)" if ess else "off"))
+
+
+stop("libraries_tab", OUT, HUB_SET, "Settings: libraries by address",
+     "Fresing > Settings… > the tab Assets has a box Libraries by address under the assets pack. With none yet it "
+     "says so and offers + Add a library…, which asks for a name and the address a company, a supplier or a partner "
+     "gave you; the app checks the address before it adds it (a wrong one gives one plain line, nothing is added). "
+     "Each library shows its name, its address and \"N assets, listing of <date>\" – or \"offline – N on this PC\" "
+     "without internet – with a switch and an X to remove it (it asks once). Blender's own \"Online Essentials\" "
+     "is off, so a start without internet shows no red line.",
+     where="Fresing menu > Settings… > Assets > Libraries by address", since="0.2.377",
+     shot="Tour view", check=_check_libraries_tab, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):

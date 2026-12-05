@@ -2559,6 +2559,40 @@ class FRCnc(bpy.types.PropertyGroup):
     rapid_z: FloatProperty(name="Z rapid (mm/min)", default=3000.0, min=1.0, soft_max=60000.0, precision=0,
                            step=10000, update=_cnc_changed,
                            description="The machine's rapid speed on Z in mm per minute")
+    # ---- travel (task 0530, C3): where each axis can go, machine coordinates (mm) as G53 counts them ----
+    x_travel: BoolProperty(
+        name="X travel", default=False,
+        description="Gives the X axis its travel: Build then warns at every line where the program takes X past it "
+                    "(\"X goes 40 mm past its travel at line 112\"). Set From and To in machine coordinates (mm, as "
+                    "G53 counts them; 0 = the machine's home)")
+    x_travel_from: FloatProperty(
+        name="X from (mm)", default=-500.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The lowest the X axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis)")
+    x_travel_to: FloatProperty(
+        name="X to (mm)", default=0.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The highest the X axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axis)")
+    y_travel: BoolProperty(
+        name="Y travel", default=False,
+        description="Gives the Y axis its travel: Build then warns at every line where the program takes Y past it "
+                    "(\"Y goes 40 mm past its travel at line 112\"). Set From and To in machine coordinates (mm, as "
+                    "G53 counts them; 0 = the machine's home)")
+    y_travel_from: FloatProperty(
+        name="Y from (mm)", default=-500.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The lowest the Y axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis)")
+    y_travel_to: FloatProperty(
+        name="Y to (mm)", default=0.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The highest the Y axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axis)")
+    z_travel: BoolProperty(
+        name="Z travel", default=False,
+        description="Gives the Z axis its travel: Build then warns at every line where the program takes Z past it "
+                    "(\"Z goes 40 mm past its travel at line 112\"). Set From and To in machine coordinates (mm, as "
+                    "G53 counts them; 0 = the machine's home)")
+    z_travel_from: FloatProperty(
+        name="Z from (mm)", default=-500.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The lowest the Z axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis)")
+    z_travel_to: FloatProperty(
+        name="Z to (mm)", default=0.0, soft_min=-5000.0, soft_max=5000.0, precision=1, step=100,
+        description="The highest the Z axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axis)")
     # ---- acceleration (task 0103) ----
     use_accel: BoolProperty(
         name="Speed up and slow down (acceleration)", default=True, update=_cnc_changed,

@@ -1,6 +1,6 @@
 # 0530 – CNC round: the program on the timeline, the file, travel limits, look at the tool, the lesson's numbers
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/gracious-thompson-0zls9k`
+**Who:** worker · **Status:** done (0.2.376, 5 Dec) · **Branch:** `claude/gracious-thompson-0zls9k`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/gcode.py` + `core/gcode.py`, `blender/ops_gcode.py`, `blender/ui_gcode.py`, `blender/toolpath.py` / `ops_toolpath.py` (Show in folder / Save as…), `blender/ops_setup.py` (each axis's travel), the mill lesson (`blender/lessons/` – grep the mill), `props.py` additions; tests. **The Fresing 400 stays out: invented mills only.**
 **Not:** the product video (0480a); the CNC set-up window's Done (0519).
@@ -25,10 +25,10 @@ No marks for tool changes; nothing says which program line is running (B5 P3). T
 
 ## Done when
 
-- [ ] on the lesson mill: M6 markers, the line shown, a travel warning, Look at the tool, Save as…
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] on the lesson mill: M6 markers, the line shown, a travel warning, Look at the tool, Save as…
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -57,10 +57,63 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 5 Dec 2026. Released as 0.2.376 (https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.376).
 
 **What changed:**
+- **C1 – the program on the time line** (`core/cnc_run.py` new, `blender/gcode.py`): Build puts a mark "T2 (M6)" on the
+  time line at every tool change (the app's own marks only; the user's marks are left alone, Clear takes the app's
+  away). The Run G-code step (6 Animation) shows the line that runs at the playhead ("line 29: T2 M6"), updated while
+  playing (a frame handler that only redraws when the line changes); a problem of that line (G43 length, an M-code the
+  app does not do, G41 …) shows on the row under it – a problem on a line without a move goes to the next moving line.
+  **Next tool change (n)** jumps to the next mark (round to the first after the last).
+- **C2 – the file:** **Show in folder** and **Save as…** right under Make toolpath (4 Motion > Milling > Make a toolpath);
+  Save as writes a copy (.ngc added when no ending is given).
+- **C3 – travel:** each axis X / Y / Z gets a tick + From / To (mm, machine coordinates) – in the Set-up window's axes
+  step and in 4 Motion > CNC machine > Machine; Read from LinuxCNC INI fills them from MIN_LIMIT / MAX_LIMIT. Build warns
+  "X goes 40 mm past its travel at line 112", the first five, then "and 12 more" (end points and arcs, one row per axis
+  and line, the furthest point). Nine new saved choices (compat fields marked choice), three derived build keys.
+- **C4 – Look at the tool:** a button in the Run G-code step: the view goes close to the tool at the playhead (from
+  above at 72°, 8 × the tool's diameter, 5–60 cm), X-ray on at 0.3 – the view only, nothing in the project changes;
+  pressed again (Back from the tool) the view, shading and X-ray are exactly as before.
+- **C5 – the lesson:** the mill lesson's slot now says "0.05 mm per tooth, 5 mm depth per pass", and its More text
+  gives Ø10 4-flute end mill in steel, 120 m/min → 3,820 rpm, 760 mm/min, 5 passes of 5 mm, about 37 s (worked out by
+  `cnc_run.lesson_cut`, the animation still plays 15 × faster and says so). Sources: cutting speed 120 m/min for steel
+  = the app's own `core/toolpath.MATERIALS` and below Tungaloy's 150–220 m/min for carbide in steel (tungaloy.com
+  cutting conditions); 0.05 mm per tooth = GARANT / Hoffmann Group's table for a Ø10 end mill in slot milling of steel
+  under 900 N/mm² (0.05–0.065 mm, hoffmann-group.com 205548-10); 5 mm per pass = 0.5 × D, the usual full-slot depth.
+- Guide: anchors cnc-travel, toolpath-file, program-on-timeline, look-at-the-tool; lesson paragraph with the numbers.
+  Function entries cnc.program_timeline, cnc.look_tool, cnc.travel, milling.toolpath_file; PC-check line `gcode.round`
+  (Full, test mill); tour stop `cnc_round` in set "tools"; real-app steps in `ui_test_gcode.py` (+3 checks).
+- The brief named "the travel fields in ops_setup.py": there were none on main – the Set-up window's CNC axes step is
+  drawn by `ui_setup._cnc_axes`, so the travel rows went there (through `ui_gcode.draw_travel_fields`, shared with the
+  side panel). Nothing in `lessons/crane.py`; invented mills only (test_mill.step).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test mill / the lesson's set):
+- New: `tests/test_cnc_run.py` (8, pure Python), `tests/test_cnc_round.py` (5, bpy) – marks, running line, problem rows,
+  Next tool change, travel warnings and their count, Look at the tool and back, Save as.
+- Local: test_gcode + test_toolpath + test_setup_window 55 passed; test_functions, test_compat_fields, test_places,
+  test_lessons, test_lessons_check, test_tour_versions passed; tour stop's Go + check passed; PC check line
+  `gcode.round` OK; real app `--only gcode` 36/36 in 0.7 min (the mark on the time line, Next tool change shows
+  "T2 M6", Look at the tool and back in the real window).
+- GitHub: 3 full runs. 1st (47544234536) red on two of my faults only: the new stamps said 0.2.375 while the branch was
+  still 0.2.374 (`test_pccheck` "since a later version"), and the new function titles were too long for a favourite
+  button (`test_usage_blender`, ≤ 18 characters – they got `short=` names). 2nd `[full run]` (47555248530) green. After
+  the claim and the merge of main the catch-up ran full (main brought 0480b's `animation.py` / `props.py`), green
+  (47563759650); main's reuse run 47567408852 published 0.2.376 and the Windows update check passed. Merging second
+  after 0480b: `MIN_LINES_FULL` 204, `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` 147.
+- No subagents; no independent review (no Windows code, no shared core file edited – props.py only added to).
+
+**Owner's check** (on your PC, after Update now):
+1. Help > Make test tour project…, open the set "Three tools and the hand", go to stop "Program on the time line".
+2. Look at the time line: marks T1 (M6), T2 (M6), T3 (M6). Press **Next tool change** in 6 Animation > Run G-code
+   program: the playhead jumps to the next mark and the row says "line …: T2 M6".
+3. Press play: the "line …" row changes while it plays. Press **Look at the tool**: the view goes close to the end mill,
+   everything see-through; press again: the view is back where it was.
+4. In 4 Motion > CNC machine > Machine tick **Z** travel, set From and To both to 0 mm, then Build: five lines
+   "Z goes … mm past its travel at line …", then "and … more". Untick Z again.
+5. 4 Motion > Milling > Make a toolpath > Make, then **Save as…**: a copy of the program where you saved it.
 
 **Open points / follow-up tasks:**
+- Look at the tool looks from above-front at a fixed 72°; a part between the eye and the tool is see-through but still
+  drawn. A per-machine angle could come later if the owner asks.
+- Travel is checked on X / Y / Z only (rotary axes A/B/C not).

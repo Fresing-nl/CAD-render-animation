@@ -22,7 +22,7 @@ It is free software under **GPL-3.0-or-later** (see "The licence in plain words"
 | --- | --- |
 | Blender 5.2.3 LTS, portable (downloaded from `download.blender.org`, SHA-256 checked) | `%LOCALAPPDATA%\FresingRender\blender-5.2.3-windows-x64\` |
 | the Fresing Render extension and app layout | inside that Blender folder, `portable\` (settings, extension, app template) |
-| the app's settings and small files | `…\portable\config\` – among them `fresing_update.json` (an update address, only if set), `fresing_usage.json` (counts, see below), `fresing_start.json` (what has been shown), `fresing_left.json` (how you left the left panel's folds), `fresing_settings.json` (every setting of Fresing > Settings…, see below) |
+| the app's settings and small files | `…\portable\config\` – among them `fresing_update.json` (an update address, only if set), `fresing_usage.json` (counts, see below), `fresing_start.json` (what has been shown), `fresing_left.json` (how you left the left panel's folds), `fresing_settings.json` (every setting of Fresing > Settings…, see below), `fresing_libraries.json` (task 0506: the libraries by address, and that Online Essentials was switched off once) |
 | the in-app update's log | `…\portable\config\fresing_update\update.log` |
 | the **Fresing assets pack** (task 0358): Fresing's own looks, data only (no program code), under its own licence (`LICENSE-ASSETS.txt` inside) | `%LOCALAPPDATA%\FresingRender\Fresing Assets\` – the version this app release was tested with (`assets_pin.json` next to `Install.bat`: version, address, size, SHA-256), downloaded and checked by the installer, or taken from `FresingAssets-<version>.zip` next to `Install.bat`; up to about 300 MB. A repair keeps it, **Update now** never touches it, the uninstaller removes it (files a user put into it are kept in `Documents\Fresing Render\Own files from Fresing Assets` unless they answer Y). A newer pack the user downloads in the app waits in `Fresing Assets.new\` (the zip in `…\portable\config\fresing_assets_update\`) and is put in place at the next start. The app runs without it, with its built-in looks |
 | shortcuts | Desktop and Start menu: Fresing Render only; `%LOCALAPPDATA%\FresingRender\Tools` (self test, PC checks, safe start, user guide) |
@@ -123,6 +123,7 @@ Locations). A company or department hands out its folders, export places and set
 | 6 | **Folders on your own file shares** (task 0272): the folders of Locations, a linked set-up file, the set-up file in the approved version's folder – read like any file on the share, never the internet | at the start and in the background while the app runs (each folder at most every 30 s), when a list is shown, when the user clicks Look again | the paths in the set-up files and the user's own folders | `core/locations.py` 748 (`Reach._look`), 189 (`read_setup`), 370 (`unpack`); `blender/locations.py` 174 (`install`), 239 (`refresh`), 274 (`approved_folder`), 299 (`pick_up`), 452 (`items`) |
 | 7 | **The installer downloads the Fresing assets pack** (task 0358): `FresingAssets-<version>.zip`, checked against the size and SHA-256 in `assets_pin.json` | at install time when the pin names a pack and that pack is not installed yet, unless `FresingAssets-<version>.zip` is put next to `Install.bat`; nothing else is downloaded when it is there | the address in `assets_pin.json`: a file of the pack's own release, `https://github.com/Fresing-nl/CAD-render-animation/releases/download/assets-<version>/…` (GitHub redirects to its download servers); an interrupted download goes on at the next try | `installer/Install-FresingRender.ps1` 348 (`HttpWebRequest`), 398–402 (address, download) |
 | 8 | **Pack update check and download** (task 0358): reads `assets.json` next to `index.json` (the pack's version, size, checksum); downloads the pack only when the user clicks **Download** under Fresing Settings > Updates | the check a few seconds after the start (with row 1's switch and Blender's online access on) and on **Look for a pack update**; never when the pack comes from the company's folder or the set-up says `"update": false` | as 1 – the folder of the approved version too: the zip is then taken from that folder, never from GitHub | `blender/assets_install.py` 142 (`check`), 165 (`check_in_background`), 192 (`_startup_check`), 207 (`_worker`), 230 (`start_download`); `core/assets_install.py` 123 (`zip_address`) |
+| 9 | **Libraries by address** (task 0506): asset libraries a company, a supplier or a partner hosts on a plain web server, added by the user under Fresing Settings > Assets > Libraries by address (or, from task 0507, by the set-up file). **Adding one:** the app reads the library's small `_asset-library-meta.json` and its index (a few kB) to check it is a library – in a helper thread, 10 s time-out, `User-Agent: FresingRender/<version> (asset library)`. **After that, Blender itself** fetches the library's listing and its small pictures (WebP, 1–2 kB each), only with online access on: at the start (at most once a day) and again whenever an asset list is shown (Blender's own Asset Browser; the app's picker, task 0508), and an asset's `.blend` file only when it is used (Use / Keep, the picker of task 0508). Downloads stay in Blender's cache (`<Blender's cache folder>\remote-assets\<16 hex digits>\`) | when the user clicks **Add**; then at the start (Blender, at most once a day), when an asset list is shown, and on Use | exactly the addresses the user (or the set-up file) added – nothing else | `core/libraries.py` 181 (`_get`), 190 (`probe`); `blender/ops_libraries.py` 35 (`_check`), 72 (`start_check`); `blender/libraries.py` 154 (`sync`: the addresses handed to Blender as REMOTE libraries), 177 (`asset_library_add`); Blender's own `bl_pkg/__init__.py` `remote_asset_library_sync` |
 
 The request carries only `FresingRender/<version> (update check)` as its `User-Agent` (`core/updates.py`, `user_agent`) –
 **no model, file name, user name, project or machine name**. As with any web request, the server sees the PC's
@@ -153,14 +154,35 @@ The request carries only `FresingRender/<version> (update check)` as its `User-A
 - no crash reports, no telemetry, no licence server, no account.
 
 **Blender itself.** The installer switches Blender's **online access on** (`Install-FresingRender.ps1`, the `set_prefs.py`
-block), because the update check needs it. In Blender 5.2.3 its own extension repository (`extensions.blender.org`) is set
-to "sync on start-up" by default (`use_sync_on_startup`), which would let Blender itself contact that address at every
-start. **Since 0.2.162 the installer switches that sync off on every remote repository, and an install made before it
-does the same once, at the first start after the update** (`blender/ext_sync.py`; it is remembered in
-`fresing_ext_sync.json` next to the other settings, so a user who turns the sync back on keeps it on). So at start the app
-contacts nothing except its own update check. The Windows test of every release checks that no remote repository syncs at
-start after an install. A company that wants no Blender extension traffic at all can also block `extensions.blender.org`
-– the app does not need it.
+block), because the update check needs it. Two things in Blender 5.2.3 would then contact Blender's servers at every
+start, and the app switches both off:
+- **Its extension repository** (`extensions.blender.org`) is set to "sync on start-up" by default
+  (`use_sync_on_startup`). **Since 0.2.162 the installer switches that sync off on every remote repository, and an
+  install made before it does the same once, at the first start after the update** (`blender/ext_sync.py`; remembered in
+  `fresing_ext_sync.json`, so a user who turns the sync back on keeps it on).
+- **Its "Online Essentials" asset library** (task 0506; study 0286, measured): Blender fetches that library's listing
+  from `https://cdn.extensions.blender.org/asset-libraries/essentials/` at every start when online access is on and the
+  listing is older than a day (`bl_pkg/__init__.py`, `_remote_asset_library_sync_all_periodic`) – and, measured in task
+  0506, its own C code asks for it again when the window first shows an asset list, **even with "Include Online
+  Essentials" unticked** (7 requests a start). Offline or behind a firewall that gave a red **"Could not read asset
+  listing 'Online Essentials'"** at every start. **Before task 0506 this paragraph said the app contacts nothing at start
+  but its own update check: that was wrong.** From this version the installer unticks Online Essentials for a new user
+  (`Install-FresingRender.ps1` line 296), the app does the same **once** for an existing install at its first start after
+  the update (`blender/libraries.py` line 66, `essentials_off_once`; remembered as `essentials_off` in
+  `fresing_libraries.json` next to the other settings, so a user who ticks it again in Edit > Preferences > File Paths >
+  Asset Libraries keeps it on), and the app keeps Blender's C code from asking for the Essentials listing while it is
+  unticked (`blender/libraries.py` line 103, `guard_essentials`: only that one address is skipped; libraries the user
+  added still go to Blender). The real-app test `tools/ui_test_libraries.py` starts the app through a proxy that logs
+  every request and checks that nothing goes to `cdn.extensions.blender.org`.
+
+So at start the app contacts nothing except its own update check and – only when the user added one – the libraries by
+address of row 9. The Windows test of every release checks that no remote repository syncs at start after an install. A
+company that wants no Blender traffic at all can also block `extensions.blender.org` and `cdn.extensions.blender.org` –
+the app needs neither.
+
+**Switching libraries by address off:** switch a library off or Remove it (Fresing Settings > Assets > Libraries by
+address), or switch Blender's online access off: then nothing is fetched, and the app lists only what is already on the
+PC. Removing a library leaves its downloads in Blender's cache and never touches copies kept in your own folders.
 
 **Switching the update check off:** untick **Check for updates at start-up** (Fresing > Settings… > Updates; the same setting as before in Edit >
 Preferences > Add-ons > Fresing Render), or switch Blender's online access off (Edit > Preferences > System > Network): then the app contacts no

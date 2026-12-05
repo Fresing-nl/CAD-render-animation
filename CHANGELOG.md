@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.378 – 5 Dec 2026 – One night queue for the whole PC (task 0515)
+
+- **One render queue for the PC.** 7 Render queue now shows the jobs of every project you added them in, in one list – each row names its project. Start queue renders them all from the top; ▲ / ▼ change the order. Jobs of another project can be moved or removed here, and changed in their own project.
+- **The night start is kept.** Start later (say at 22:00) no longer stops when you open another project. Closing the app with Ctrl+Q or File > Quit asks "3 jobs wait for 22:00 – keep the start?" – keep it, and the renderer waits for the time by itself (leave the PC on).
+- **A project moved or deleted before its turn** fails with one plain line; the other jobs still render.
+- An older project's own queue moves into the PC's queue once, when you open it.
+
+## 0.2.377 – 5 Dec 2026 – Libraries by address, no red "Online Essentials" line (task 0506)
+
+- **Libraries by address.** Fresing Settings > Assets has a new box at the bottom: **+ Add a library…** takes a name and the web address of an asset library a company, a supplier or a partner offers. The app checks the address first; each library then shows how many assets it has and the date of its list – or, without internet, "offline – N on this PC" (what was downloaded before still works, no "Internet Access Required" window). Switch a library off, or remove it with the X (its downloads stay on this PC). The list is kept by the app itself, so it is never lost with Blender's settings.
+- **No red line at a start without internet.** Blender's own "Online Essentials" library is switched off once, so a start offline or behind a company firewall no longer shows "Could not read asset listing 'Online Essentials'". Switch it back on in Blender's Preferences if you want it; the app then leaves it on.
+- The user guide has a short section for a company that wants to make its own library.
+
+## 0.2.376 – 5 Dec 2026 – The CNC program on the time line, axis travel, Look at the tool (task 0530)
+
+- **Tool changes on the time line.** Build puts a mark "T2 (M6)" at every tool change. **Next tool change** in 6 Animation > Run G-code program jumps to the next one.
+- **The line that runs.** The Run G-code step shows the program line at the playhead ("line 29: T2 M6") and follows it while it plays; a problem of that line (a tool length, an M-code) shows right under it.
+- **Each axis's travel.** Under 4 Motion > CNC machine > Machine (and in the Set-up window) X, Y and Z get a travel From / To in mm; Read from LinuxCNC INI fills them. Build then warns "X goes 40 mm past its travel at line 112" – the first five, then "and 12 more".
+- **Look at the tool.** One button takes the view close to the tool with everything see-through; pressed again the view is back as it was. Only the view changes.
+- **The made program as a file.** **Show in folder** and **Save as…** right under Make toolpath.
+- **The mill lesson's real numbers.** The slot is cut at 0.05 mm per tooth and 5 mm per pass: a Ø10 end mill in steel at 3,820 rpm, 760 mm/min, about 37 s for the five passes (the lesson still plays 15 times faster and says so).
+
 ## 0.2.375 – 5 Dec 2026 – Steps that start together and last to the end (task 0480b)
 
 - **Steps that start together.** In 6 Animation every step has **Starts**: after the one above, with the one above, or at a time you type. A camera that should run along with a lift: put it on top, set the lift's step to **With above** – no more typing start times.

@@ -161,6 +161,7 @@ class FRESING_PT_cnc(_Panel, bpy.types.Panel):
                 col.prop(cnc, "accel_x", text="X accel.")
                 col.prop(cnc, "accel_y", text="Y accel.")
                 col.prop(cnc, "accel_z", text="Z accel.")
+            draw_travel_fields(body, context, cnc)
             body.operator("fresing.cnc_read_ini", text="Read from LinuxCNC INI…", icon="FILEBROWSER")
             gap(body, size=0.5)
             col = split_props(body)
@@ -730,6 +731,7 @@ def draw_step(context, box, scene, anim, b) -> None:
     row = box.row(align=True)
     row.operator("fresing.gcode_report", text="Details", icon="TEXT")
     row.operator("fresing.gcode_reload", text="Read again", icon="FILE_REFRESH")
+    draw_running(context, box, scene)
 
     gap(box, size=0.5)
     box.row(align=True).prop(b, "gcode_speed", expand=True)
@@ -778,6 +780,68 @@ def draw_step(context, box, scene, anim, b) -> None:
         if gcode.path_object() is not None:
             row.operator("fresing.gcode_toolpath", text="", icon="X").remove = True
         body.operator("fresing.gcode_go_line", text="Go to line …", icon="NEXT_KEYFRAME")
+    draw_travel(context, box, scene)
+
+
+def draw_travel(context, box, scene) -> None:
+    """The travel warnings of the last build (task 0530, C3), at the bottom of the step's box."""
+    if gcode.RUN_LINES not in gcode.settings(scene):
+        return
+    for t in gcode.travel_lines(scene)[:6]:
+        wrap(box, context, t, icon="ERROR", alert=True, inset=12)
+
+
+def draw_travel_fields(layout, context, cnc) -> None:
+    """Each axis' travel, from / to in machine coordinates (task 0530, C3): Build warns at every line past it."""
+    wrap(layout, context, "Travel, machine coordinates in mm (Build warns past it):", icon="ARROW_LEFTRIGHT", inset=12)
+    col = layout.column(align=True)
+    row = col.row(align=True)                   # (written out: the function list reads the settings' names)
+    row.prop(cnc, "x_travel", text="X")
+    sub = row.row(align=True)
+    sub.active = cnc.x_travel
+    sub.prop(cnc, "x_travel_from", text="From")
+    sub.prop(cnc, "x_travel_to", text="To")
+    row = col.row(align=True)
+    row.prop(cnc, "y_travel", text="Y")
+    sub = row.row(align=True)
+    sub.active = cnc.y_travel
+    sub.prop(cnc, "y_travel_from", text="From")
+    sub.prop(cnc, "y_travel_to", text="To")
+    row = col.row(align=True)
+    row.prop(cnc, "z_travel", text="Z")
+    sub = row.row(align=True)
+    sub.active = cnc.z_travel
+    sub.prop(cnc, "z_travel_from", text="From")
+    sub.prop(cnc, "z_travel_to", text="To")
+
+
+def draw_running(context, box, scene) -> None:
+    """While the built program plays (task 0530, C1, C3, C4): the line it runs, a problem on that line, Next tool
+    change and Look at the tool; the travel warnings of the build. The rows are always drawn (the panel stays
+    still)."""
+    gcode.watch_frames()
+    built = gcode.RUN_LINES in gcode.settings(scene)
+    run = gcode.running(scene) if built else {}
+    col = box.column(align=True)
+    if not built:
+        col.label(text="Build & play: a mark at every tool change, the line it runs", icon="TIME")
+    elif run:
+        col.label(text=gcode.running_text(run), icon="PLAY")
+    else:
+        col.label(text="Not running at this frame", icon="PAUSE")
+    if run.get("problem"):
+        r = col.row()
+        r.alert = True
+        r.label(text=run["problem"], icon="ERROR")
+    else:
+        col.label(text="")
+    row = box.row(align=True)
+    n = len(gcode.run_marks(scene)) if built else 0
+    row.operator("fresing.gcode_next_change", text=f"Next tool change ({n})" if n else "Next tool change",
+                 icon="NEXT_KEYFRAME")
+    on = gcode.looking(getattr(context, "area", None))
+    row.operator("fresing.cnc_look_tool", text="Back from the tool" if on else "Look at the tool",
+                 icon="LOOP_BACK" if on else "VIEWZOOM", depress=on)
 
 
 CLASSES = (FRESING_UL_cnc_tools, FRESING_PT_cnc, FRESING_PT_cnc_rotary, FRESING_PT_cnc_tools, FRESING_UL_cnc_pockets, FRESING_PT_cnc_changes)

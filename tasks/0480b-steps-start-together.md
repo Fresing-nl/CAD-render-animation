@@ -1,6 +1,6 @@
 # 0480b – Animation steps that start together and last the whole animation
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:**
+**Who:** worker · **Status:** done 5 Dec 2026 – 0.2.375. Was: running (5 Dec) · **Branch:**
 `claude/laughing-hamilton-w2fs3y`
 **Started by:** lead, 4 Dec 2026 (study 0480 picked by the owner 20:35, pick A + the label of pick H) · **Model:**
 Opus · effort Medium
@@ -118,7 +118,9 @@ merge); `props.py` is shared – add only.
 - **Walk of task 0480** again (`tasks/0480b/walk.py`, real app): crane 23 actions / 6 typed → 25 / 4 typed (two ▲ to put
   the camera on top, then Lasts To the end); mill 25 / 2 typed → 27 / 0 typed (G-code step's length followed by the
   camera); product video 49 / 12 unchanged (it has one step, nothing to start together).
-- GitHub runs: see below.
+- GitHub runs: 3. Full run 1 (47543605496) red on one check only – the new stamps said 0.2.375 while the branch was
+  still 0.2.374 (`test_pccheck` "since a later version"); full run 2 (47547411070) green; claim 0.2.375, merge of main,
+  catch-up (47556868517) green, 17 jobs, 33 min; main fast-forwarded to 474e1f04.
 
 **Open points / follow-up tasks:**
 - 0480c may now use the Poses box and the crane lesson; 0480d (step bars) can be briefed; 0527 / 0528 can start.

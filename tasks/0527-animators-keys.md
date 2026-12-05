@@ -1,6 +1,6 @@
 # 0527 – Animators: I keys that Build keeps, and "Show its keys"
 
-**Who:** worker · **Status:** waits – after **0498** and **0480b** have merged (`animation.py`, `ops_motion.py`, `ui_motion.py`) · **Branch:** `task/0527-animators-keys`
+**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/blissful-dijkstra-8hiizb`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** `blender/animation.py` (Build keeps hand keys), `blender/joints.py` only after **0488a**, `blender/ops_motion.py` ("Show its keys"), `blender/ui_motion.py` (4 Motion > Joints, one button); `props.py` additions; tests.
 **Not:** the Graph Editor itself; the app's own key editor (not picked).

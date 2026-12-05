@@ -2577,6 +2577,24 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRCnc.x_travel": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCnc.x_travel_from": {
+   "default": -500.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCnc.x_travel_to": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCnc.y_joint": {
    "default": "",
    "file": "blender/props.py",
@@ -2589,6 +2607,24 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRCnc.y_travel": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCnc.y_travel_from": {
+   "default": -500.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCnc.y_travel_to": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCnc.z_joint": {
    "default": "",
    "file": "blender/props.py",
@@ -2600,6 +2636,24 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRCnc.z_travel": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCnc.z_travel_from": {
+   "default": -500.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCnc.z_travel_to": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRCnc.zero_empty": {
    "file": "blender/props.py",
@@ -12725,7 +12779,8 @@
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "core/libraries.py"
    ],
    "kind": "derived"
   },
@@ -12824,6 +12879,12 @@
   "fr_let_go_lay": {
    "files": [
     "blender/paths.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_licence_url": {
+   "files": [
+    "core/libraries.py"
    ],
    "kind": "derived"
   },
@@ -13360,6 +13421,12 @@
    ],
    "kind": "derived"
   },
+  "fr_pass_on": {
+   "files": [
+    "core/libraries.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pc_": {
    "files": [
     "pccheck/checks.py"
@@ -13681,6 +13748,24 @@
    ],
    "kind": "derived"
   },
+  "fr_run_lines": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_marks": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_steps": {
+   "files": [
+    "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rust": {
    "files": [
     "blender/materials.py",
@@ -13898,6 +13983,7 @@
   },
   "fr_size_m": {
    "files": [
+    "core/libraries.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
