@@ -101,3 +101,18 @@ risk; its two findings (read the decimal symbol too, NumPy floats) are fixed and
 - `tests/test_tour.py -k import_again` alone fails ("the copies have 20 and 18 parts") – the same on unchanged `main`;
   it passes in the whole module. Pre-existing, order-dependent.
 - Pictures of 1 Import in the guide not retaken (the model box gained a line and Rename…).
+- `tests/test_workspaces_independent.py::test_zz_switching_the_extension_off_leaves_blender_as_it_was` fails on the web
+  machine when run with `test_workspaces_match_job.py` – the same on unchanged `main`; green on GitHub.
+
+**Runs:** 3 full runs + the catch-up. Run 1 red: an old test read the newer-project note's old words; the Client view
+showed 1 Import because `help.open_read_only` was listed there (moved to the left panel's top); a toolbox test read a
+result line another test file left (pre-existing, exposed by the new grouping – the test now forgets it). Run 2 red:
+the new PC-check lines were stamped with a version newer than the branch's (stamps now set at the claim). Run 3 green.
+Subagent: one independent review of `core/csv_out.py` (Windows code).
+
+**Owner's check** (your PC, after the update):
+1. Import a STEP file: 1 Import's model box shows its file name and "from <file>.step · imported <today>"; click
+   **Rename…**, type a name, OK – the box shows it.
+2. Open a project on a second PC (or a second Fresing Render) while it is open here: a window says who has it open;
+   click **Open read-only** – the left panel says "Read-only – open by …" and Save is refused.
+3. Make a weld list and click CSV: the file opens in Excel by double-click in columns (";" on a Dutch Windows).
