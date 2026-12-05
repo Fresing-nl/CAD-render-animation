@@ -326,6 +326,17 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRAnimBlock.length_rule": {
+   "default": "OWN",
+   "file": "blender/props.py",
+   "items": {
+    "OWN": 0,
+    "SAME": 2,
+    "WHOLE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRAnimBlock.mechanism": {
    "default": "",
    "file": "blender/props.py",
@@ -559,6 +570,17 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRAnimBlock.start_rule": {
+   "default": "AT",
+   "file": "blender/props.py",
+   "items": {
+    "AFTER": 0,
+    "AT": 2,
+    "WITH": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRAnimBlock.target_name": {
    "default": "",
@@ -962,6 +984,13 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRAnimation.start_shot_pick": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRAnimation.tail": {
    "default": 1.0,
@@ -11241,6 +11270,7 @@
     "blender/build.py",
     "blender/import_settings.py",
     "blender/ops_import.py",
+    "blender/tour.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -12932,7 +12962,8 @@
   "fr_look_src": {
    "files": [
     "blender/materials.py",
-    "core/assets_keep.py"
+    "core/assets_keep.py",
+    "pccheck/checks.py"
    ],
    "kind": "choice"
   },

@@ -772,7 +772,8 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         col.prop(s, "explode_factor", text="Distance")
         gap(box, size=0.5)
         big(box, "fresing.explode", "Explode", "FULLSCREEN_EXIT")
-        hint(box, context, f"Keep it: + in {where('shots')} saves it as a scene, then Reset pose puts it back", inset=12)
+        hint(box, context, f"Keep it: + in {where('shots')} saves it as a scene. Everything back to CAD position puts it together "
+             "again", inset=12)
 
 
 # =============================================================================
@@ -1074,16 +1075,16 @@ def _secs(t: float) -> str:
     return f"{t:.1f}".rstrip("0").rstrip(".")
 
 
-def _time_row(col, b, rule: str, value: str, label: str, by_rule: bool, alert: bool = False) -> None:
-    """Task 0480b: one row "Starts [After the one above] [2.00 s]" – the rule, then the time; the time is greyed when the
-    rule sets it (it shows the worked-out number)."""
+def _time_row(col, by_rule: bool, alert: bool = False):
+    """Task 0480b: one row "Starts [After above] [2.00]" – the rule, then the time; the time is greyed when the rule
+    sets it (it shows the worked-out number). Returns (row for the rule, row for the time)."""
     row = col.row(align=True)
     row.alert = alert
-    row.prop(b, rule, text=label)
+    rule = row.row(align=True)
     sub = row.row(align=True)
     sub.enabled = not by_rule
     sub.ui_units_x = 2.6                       # (the rule's words get the rest of the width)
-    sub.prop(b, value, text="")
+    return rule, sub
 
 
 class FRESING_UL_blocks(bpy.types.UIList):
@@ -1304,13 +1305,17 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             col = split_props(box)
             by_start, by_length = animation.follows_rules(b)        # task 0480b: Starts / Lasts beside the times
             problem = animation.time_problem(a, b)
-            _time_row(col, b, "start_rule", "start", "Starts", by_start)
+            rule, time = _time_row(col, by_start)
+            rule.prop(b, "start_rule", text="Starts")
+            time.prop(b, "start", text="")
             if b.kind == "GCODE":
                 pass                                # its length follows from the program (shown above)
             elif b.kind == "SEQUENCE":
                 col.prop(b, "easing", text="Motion")        # its length follows from the parts (shown above)
             elif b.kind not in ("SHOW", "HIDE") and not (b.kind == "CAMERA" and b.camera_mode == "CUT"):
-                _time_row(col, b, "length_rule", "duration", "Lasts", by_length, alert=bool(problem))
+                rule, time = _time_row(col, by_length, alert=bool(problem))
+                rule.prop(b, "length_rule", text="Lasts")
+                time.prop(b, "duration", text="")
                 new_cam = b.kind == "CAMERA" and b.camera_mode in ("RIDE", "PATH", "AIM")
                 if not (new_cam and b.camera_mode != "PATH"):      # a ride or a turn follows its part
                     col.prop(b, "easing", text="Motion")

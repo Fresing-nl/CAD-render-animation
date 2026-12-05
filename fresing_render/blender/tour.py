@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.371")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -637,6 +637,7 @@ def build_crane(b: Build):
     _joint_step(a, "Trolley", 0.0, 3.0, TROLLEY_RUN, slide=True)
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
+    ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     from . import build, states
     root = build.model_roots(sc)[0]
@@ -829,6 +830,55 @@ def camera_rides(scene, a) -> None:
         fly.path_points.add().co = c + Vector(d) * size
     from . import camera_path
     camera_path.show_path(scene, fly)
+
+
+RIDE_WHOLE_ANIM = "The camera rides the whole lift"
+RIDE_LIFT = 3.0                          # the lift, made longer than the 2 s a new step gets
+
+
+def ride_whole(scene, a) -> None:
+    """Task 0480b: the boom goes up after the one above (the first step: at 0 s), made 3 s long; a camera rides on the
+    boom 'With the one above' and lasts 'To the end' – its times follow the lift by themselves."""
+    from . import animation, build
+    lift = _joint_step(a, "Boom", 0.0, RIDE_LIFT, math.radians(30), label="The boom goes up")
+    lift.start_rule = "AFTER"
+    ride = a.blocks.add()
+    ride.kind, ride.camera_mode, ride.cam_blend = "CAMERA", "RIDE", 0.0
+    ride.start, ride.duration = 0.0, 2.0
+    ride.target_uid, ride.target_name = _ob(scene, "BOOM")[build.PROP_UID], "BOOM"
+    ride.name = "The camera rides on the boom to the end"
+    ride.start_rule, ride.length_rule = "WITH", "WHOLE"
+    animation.resolve_times(a)
+
+
+def _check_ride_whole(scene):
+    """The riding camera's times follow the lift, it is keyed to the lift's last frame and stays on the boom."""
+    from . import animation, camera_path
+    a = scene.fresing.animations.get(RIDE_WHOLE_ANIM) or animation.active(scene)
+    lift, ride = a.blocks[0], a.blocks[1]
+    _check((ride.start, ride.duration) == (lift.start, lift.duration),
+           f"the camera runs {ride.start:.2f}–{ride.start + ride.duration:.2f} s, the lift "
+           f"{lift.start:.2f}–{lift.start + lift.duration:.2f} s")
+    f_end = animation.frame_of(a, lift.start + lift.duration)
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    fc = animation._bag(cam).fcurves.find("location", index=0)
+    last = fc.keyframe_points[-1].co[0] if fc is not None and len(fc.keyframe_points) else 0
+    _check(last == f_end, f"the camera's last key is at frame {last:.0f}, the lift ends at {f_end}")
+    boom = _ob(scene, "BOOM")
+    scene.frame_set(1)
+    offset = boom.matrix_world.inverted() @ cam.matrix_world
+    ride_mm = 0.0
+    for f in range(1, f_end + 1, 5):
+        scene.frame_set(f)
+        want = boom.matrix_world @ offset
+        ride_mm = max(ride_mm, (cam.matrix_world.translation - want.translation).length * 1000)
+    scene.frame_set(f_end)
+    want = boom.matrix_world @ offset
+    ride_mm = max(ride_mm, (cam.matrix_world.translation - want.translation).length * 1000)
+    _check(ride_mm < 0.01, f"the riding camera is {ride_mm:.3f} mm off the boom")
+    return f"camera {ride.start:.1f}–{ride.start + ride.duration:.1f} s with the lift, keyed to frame {last:.0f}, " \
+           f"{ride_mm:.4f} mm off the boom"
 
 
 def _check_camera(scene):
@@ -6090,6 +6140,12 @@ stop("camera", MOTION, HUB_SET, "Camera rides and flies",
      "keeping the trolley in the middle of the picture. The thin line in the view is the path (never in renders).",
      where="6 Animation (Camera step: Ride along, Fly a path, Watch part)", since="0.2.62", animation=CAMERA_ANIM,
      play=True, check=_check_camera, auto="clip")
+stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
+     "The boom goes up for 3 seconds and the camera rides on it all the way: the boom stays put in the picture while "
+     "the base turns away below it, to the last frame. In 6 Animation the camera step says Starts 'With above' and "
+     "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
+     where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
+     check=_check_ride_whole, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "

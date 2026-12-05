@@ -11,7 +11,7 @@ import os
 import pytest
 
 from fresing_render.core import step_times as st
-from fresing_render.core.step_times import AFTER, AT, OWN, SAME, WHOLE, WITH, Step
+from fresing_render.core.step_times import AFTER, AT, SAME, WHOLE, WITH, Step
 
 
 def times(steps):
@@ -158,7 +158,7 @@ def test_an_old_project_keeps_every_step_where_it_was(scene, addon, tmp_path):
 
 def test_the_plus_gives_after_the_one_above_and_the_first_free_joint(scene, addon):
     bpy = addon
-    from fresing_render.blender import animation, joints, tour
+    from fresing_render.blender import joints, tour
     sc = scene
     s = sc.fresing
     a = _new_anim(bpy, sc)
@@ -245,6 +245,7 @@ def test_the_poses_hint_and_the_crane_lesson_say_the_same(addon):
     from fresing_render.blender import lesson, ui_motion
     from fresing_render.core import places
     src = inspect.getsource(ui_motion.FRESING_PT_poses)          # (its draw is wrapped by panels.install)
-    assert "saves it as a scene, then Reset pose puts it back" in src and "as a pose" not in src
+    assert "saves it as a scene. Everything back to CAD position puts it together " in src and "as a pose" not in src
     step = next(x for x in lesson.LESSONS["crane"].steps if x.function == "poses.explode")
-    assert f"+ in {places.where('shots')} saves it as a scene, then Reset pose puts it back" in step.say
+    assert (f"+ in {places.where('shots')} saves it as a scene. Everything back to CAD position puts it together "
+            "again") in step.say

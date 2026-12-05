@@ -13,7 +13,6 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_steps.log go to $UITEST_OUT (default ~/fresing_ui_test_steps).
 """
 
-import math
 import os
 import subprocess
 import time
@@ -172,6 +171,12 @@ def s_steps():
 @step
 def s_shot():
     sidebar_shot("panel6_steps_together")
+    guide = os.environ.get("STEPS_GUIDE")             # the guide's pictures: run once on a 2560 x 1440 screen
+    if guide:
+        win, area, region, sb = ui()
+        full = os.path.join(guide, "steps_together_2560.png")
+        subprocess.run(["import", "-window", "root", full], check=False)
+        STATE["guide"] = (full, win, sb)
     return 0.3
 
 
@@ -196,7 +201,6 @@ def s_build():
 
 @step
 def s_build_again():
-    sc = bpy.context.scene
     check("Build & play again", op("fresing.anim_build") == {"FINISHED"}, said())
     fc = anim()._bag(bpy.data.objects[anim().ANIM_CAMERA]).fcurves.find("location", index=2)
     check("the camera rides to the new end (frame 76)", fc.keyframe_points[-1].co[0] == 76.0,
