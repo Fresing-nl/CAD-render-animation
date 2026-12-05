@@ -487,7 +487,66 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         return result
 
 
+class FRESING_OT_xv_from_pose(bpy.types.Operator):
+    """Makes an exploded view from the selected pose's moved parts: each part it moved becomes a part you moved in the
+    view, so you can change it in the Exploded views window. The pose itself stays as it is"""
+    bl_idname = "fresing.xv_from_pose"
+    bl_label = "Make an exploded view from this pose"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if not _scene_ok(context):
+            return False
+        pose = exploded_pose(context.scene)
+        if pose is None:
+            cls.poll_message_set("Pick a pose that moved parts apart")
+            return False
+        return True
+
+    def execute(self, context):
+        scene = context.scene
+        pose = exploded_pose(scene)
+        rows = xviews.rows_from_pose(scene, pose)
+        if not rows:
+            self.report({"WARNING"}, f"Pose '{pose.name}' moves no part of the model")
+            return {"CANCELLED"}
+        names = {v.name for v in xviews.views(scene)}
+        name = pose.name if pose.name not in names else f"{pose.name} (from the pose)"
+        v = _new_view(scene, name=name)
+        v.kind, v.spread = "LEVELS", 0.0          # only the pose's moves: nothing else moves
+        for r in rows:
+            q = v.parts.add()
+            q.uid, q.offset = r.uid, r.offset
+        xviews._S["quiet"] = True
+        try:
+            scene.fresing.exploded_views_index = len(xviews.views(scene)) - 1
+        finally:
+            xviews._S["quiet"] = False
+        from . import joints
+        joints.apply_free_moves(scene, {}, reset_others=True)   # moved parts at CAD (joints stay), then the view on them
+        n = xviews.explode(scene, v)
+        xviews.redraw()
+        self.report({"INFO"}, f"Exploded view '{v.name}': {plural(n, 'part')} moved as in the pose")
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        r = self.execute(context)
+        if r == {"FINISHED"} and not bpy.app.background:
+            bpy.ops.fresing.xv_window("INVOKE_DEFAULT")      # where it is edited
+        return r
+
+
+def exploded_pose(scene):
+    """The selected pose when it moved parts (an exploded pose of the old Explode button), else None."""
+    s = scene.fresing
+    if not (0 <= s.poses_index < len(s.poses)):
+        return None
+    pose = s.poses[s.poses_index]
+    return pose if len(pose.places) else None
+
+
 CLASSES = (FRESING_OT_xv_window, FRESING_OT_xv_explode, FRESING_OT_xv_new, FRESING_OT_xv_duplicate,
            FRESING_OT_xv_remove, FRESING_OT_xv_use_clicked, FRESING_OT_xv_whole, FRESING_OT_xv_level,
            FRESING_OT_xv_reset_part, FRESING_OT_xv_keep, FRESING_OT_xv_remove_gone, FRESING_OT_xv_import_settings,
-           FRESING_OT_xv_drag)
+           FRESING_OT_xv_drag, FRESING_OT_xv_from_pose)

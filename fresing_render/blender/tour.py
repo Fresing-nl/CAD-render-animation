@@ -980,8 +980,12 @@ def _xv_show(name: str):
 
 
 def _xv_make(scene, name: str, target=None):
-    """An exploded view in the project (its rows only: nothing is moved while the set is built)."""
+    """An exploded view in the project (its rows only: nothing is moved while the set is built); the one of that name
+    when the set's lesson made it already (the crane lesson's explode step)."""
     from . import xviews
+    for v in scene.fresing.exploded_views:
+        if v.name == name:
+            return v
     v = scene.fresing.exploded_views.add()
     v.name = name
     v.target = target.get("fr_uid", "") if target is not None else ""
@@ -6174,8 +6178,10 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
      "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip")
 stop("explode", MOTION, HUB_SET, "Exploded view",
-     "The crane's subassemblies are pulled apart outwards; Reset pose puts them back.",
-     where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47")
+     "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "
+     "Reset pose puts them back. In 4 Motion > Poses & exploded views, Exploded views… opens the window, and a pose "
+     "saved like this becomes a view with Make an exploded view from this pose.",
+     where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47", changed="0.2.374")
 stop("exploded_views", MOTION, HUB_SET, "Exploded views window",
      "The crane taken apart by assembly level: the base stays, the boom, the column and the trolley move out, and the "
      "trolley's wheels and the pins come off inside their sub-assemblies. The trolley stands 400 mm higher than "

@@ -760,19 +760,14 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         if not workspaces.shows(context.scene, "poses.explode"):       # e.g. the workspace CNC & machining
             return
         gap(layout, line=True)
-        layout.label(text="Exploded view", icon="FULLSCREEN_EXIT")
-        box = layout.box()
-        from . import panel_cache
-        target = panel_cache.explodes_target(context)             # task 0482: the kept part tree, not a new one
-        wrap(box, context, f"Explodes: {target.get(build.PROP_NAME, target.name) if target else '-'}",
-             icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
-        col = split_props(box)
-        col.prop(s, "explode_level", text="Pieces")
-        col.prop(s, "explode_direction", text="Direction")
-        col.prop(s, "explode_factor", text="Distance")
+        layout.label(text="Exploded views", icon="FULLSCREEN_EXIT")
+        box = layout.box()                                     # task 0480c (O1): the window holds the exploded views
+        n = len(s.exploded_views)
+        wrap(box, context, f"{plural(n, 'exploded view')} in this project" if n else
+             "Explode in one click, then move any part by hand", icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
         gap(box, size=0.5)
-        big(box, "fresing.explode", "Explode", "FULLSCREEN_EXIT")
-        hint(box, context, "Keep it: + above saves it as a pose", inset=12)
+        big(box, "fresing.xv_window", "Exploded views…", "FULLSCREEN_EXIT")
+        box.operator("fresing.xv_from_pose", icon="ARMATURE_DATA")   # greyed unless the pose moved parts apart
 
 
 # =============================================================================

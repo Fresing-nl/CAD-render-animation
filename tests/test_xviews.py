@@ -342,3 +342,28 @@ def test_the_plan_is_kept_when_the_part_tree_is_made_again_with_the_same_structu
         assert xviews.plan(sc) is not p and trolley["fr_uid"] not in xviews.plan(sc)
     finally:
         del trolley["fr_excluded"]
+
+
+def test_make_an_exploded_view_from_this_pose():
+    """O1: the Poses box's button turns an old exploded pose into a view of the window – the same places, on the CAD
+    places (the file keeps them), the pose kept; a pose that moved no part greys the button."""
+    from fresing_render.blender import logic, ops_xviews, tour
+    from fresing_render.blender.lessons import crane
+    assert tour.XV_CRANE == crane.EXPLODED_VIEW            # the lesson's view is the tour's
+    sc = load(CRANE)
+    cad = places(sc)
+    bpy.ops.fresing.pose_save(name="Together")
+    assert ops_xviews.exploded_pose(sc) is None and not bpy.ops.fresing.xv_from_pose.poll()
+    states.explode(sc, logic.top_level(build.model_roots(sc)[0]), 0.6)
+    bpy.ops.fresing.pose_save(name="Apart")
+    apart = places(sc)
+    sc.fresing.poses_index = sc.fresing.poses.find("Apart")
+    assert bpy.ops.fresing.xv_from_pose() == {"FINISHED"}
+    v = xviews.active_view(sc)
+    assert v.name == "Apart" and len(v.parts) >= 3 and v.spread == 0.0
+    assert same(places(sc), apart, 1e-5)                   # the view shows the pose's places
+    assert len(sc.fresing.poses) == 2                      # the pose is kept
+    xviews.reset(sc)
+    assert same(places(sc), cad, 1e-6)                     # under it: the CAD places, not the pose's moves
+    assert bpy.ops.fresing.xv_from_pose() == {"FINISHED"}  # a second one gets its own name
+    assert xviews.active_view(sc).name == "Apart (from the pose)"

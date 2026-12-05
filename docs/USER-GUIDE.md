@@ -3879,21 +3879,15 @@ and the note says "its teeth will drift through the links".
 
 <img class="panel" src="img/panel_4_poses.png" alt="Poses & exploded views">
 
-A **pose** stores every joint position and every moved subassembly: "Working", "Transport",
-"Exploded".
+A **pose** stores every joint position and every moved subassembly: "Working", "Transport".
 
-1. Set the joints (and explode, if you want).
+1. Set the joints.
 2. Click **+** and type a name.
 3. **Use** puts the model in that pose again; ↻ overwrites the selected pose with the positions now.
 
-**Exploded view**
-
-1. Select the subassembly to explode, in the view or in 2 Structure. "Explodes: …" shows which.
-2. **Pieces**: **Subassemblies** (those inside it) or **Every part**. **Direction**: **Outwards**,
-   **Along X**, **Along Y** or **Up / down**. **Distance**: 0.5 moves each piece half its distance
-   from the centre.
-3. Click **Explode**. To keep it, save it as a pose (**+** above). **Everything back to CAD position**
-   (4 Motion) puts it together again.
+**Exploded views** – the button opens the Exploded views window (below): Explode in one click, then move any part by
+hand. A pose saved with an exploded model by an older version (its parts moved apart): select it and click **Make an
+exploded view from this pose** – its moves become a view you can change in the window; the pose stays as it is.
 
 <a id="exploded-views"></a>
 ### Exploded views
