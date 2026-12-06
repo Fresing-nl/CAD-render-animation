@@ -6297,10 +6297,11 @@ stop("material_picker", LOOK, "looks", "Material picker, project list",
      "3 Looks, pick a group: above Material, 'This project's materials' shows four small pictures – chrome, blue "
      "paint RAL 5010, a diamond knurl, black rubber – and after them one more for each material a group uses that is "
      "not on the list (marked in use); a click on one gives the group that material. More materials… "
-     "opens the Materials window: a picture of every material, filters Source / Material / Colour / Look on the left, "
-     "the picked one large on the right with Use for <group>, Add to this project and Save as my material….",
+     "opens the Assets window on its tab Materials: a picture of every material, filters Source / Material / Colour / "
+     "Look on the left, the picked one large on the right with Use for <group>, Add to this project and Save as my "
+     "material….",
      where="3 Looks > a group > This project's materials, More materials…", check=_check_picker, since="0.2.241",
-     changed="0.2.370")
+     changed="0.2.391")
 stop("look_adjust", LOOK, "looks", "Adjust a look",
      "The blue anodised covers look duller and dusty, with a clear coat on top (Shine −0.5, Dirt 0.6, Clear coat "
      "0.8; render to see it). 3 Looks > Covers > More materials…: under 'Use for Covers' the box Adjust shows Shine, "
@@ -8130,6 +8131,46 @@ stop("add_own", OUT, HUB_SET, "+ Add my own 360° photo",
      "Props. Nothing is ever overwritten: the same name twice becomes \"name (2)\".",
      where="5 Scene & Render > Background & surroundings > Photo (the + beside the library button)", since="0.2.389",
      shot="Tour view", check=_check_add_own, auto=lambda ctx, scene, st: "")
+
+
+def _check_asset_picker(scene):
+    """Task 0508: the Assets window – reads only (the tour adds nothing to the project or the user's folders): every
+    tab draws, Fresing's own looks come first on each, the strips under Background & surroundings and Props draw."""
+    import bpy
+
+    from . import libraries, ui_asset_picker, ui_material_picker, ui_settings
+    st = bpy.context.window_manager.fresing_matpick
+    was = st.tab
+    counts = {}
+    try:
+        for tab, kind in (("ENVIRONMENTS", "environment"), ("PHOTOS", "hdri"), ("PROPS", "prop")):
+            st.tab = tab
+            ui_material_picker.draw_window(ui_settings._Any(), bpy.context)
+            items = libraries.items(kind)
+            counts[kind] = len(items)
+            if kind != "hdri":
+                _check(items and items[0].source == "pack", f"the {tab.lower()} tab does not start with Fresing's own")
+    finally:
+        st.tab = was
+    for kind in ("environment", "prop"):
+        _check(ui_asset_picker.strip_items(kind), f"the {kind} strip is empty")
+        ui_asset_picker.draw_strip(ui_settings._Any(), bpy.context, kind)
+    src = open(os.path.join(os.path.dirname(__file__), "ui.py"), encoding="utf-8").read()
+    _check(src.count("draw_strip(") >= 2, "the picture strips are not in Background & surroundings and Props")
+    return (f"{counts['environment']} environments, {counts['hdri']} 360° photos, {counts['prop']} props; "
+            f"Fresing first; both strips drawn")
+
+
+stop("asset_picker", OUT, HUB_SET, "Assets window",
+     "5 Scene & Render > Background & surroundings: under Environment a strip of small pictures – Factory, Sea, Quay "
+     "and the last ones you used – and More…, which opens the Assets window. Its tabs along the top: Materials · "
+     "Environments · 360° photos · Props. On the left the sources (Fresing first, then libraries by address, "
+     "Company, Department, Mine), Show All / On this PC, a search, + Add my own…; in the middle a picture per item with "
+     "its source and licence badge (FAL, CC0, RF, own) and \"⤓\" when it is not on this PC yet; on the right the picked "
+     "item large with its source, licence, real size, May travel and On this PC, and Use / Keep…. A second click on a "
+     "picture uses it. Props for scale has a strip of its own.",
+     where="5 Scene & Render > Background & surroundings > More… (the Assets window)", since="0.2.391",
+     shot="Tour view", check=_check_asset_picker, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):

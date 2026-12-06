@@ -83,7 +83,7 @@ class FRESING_OT_materials(bpy.types.Operator):
             st.picked = MP.group_key(g)
         MP.refresh_own()
         if bpy.app.background:
-            self.report({"INFO"}, "The Materials window opens only in the app's own window, not in a background run")
+            self.report({"INFO"}, "The Assets window opens only in the app's own window, not in a background run")
             return {"CANCELLED"}
         there = materials_windows()
         if there:
@@ -97,7 +97,7 @@ class FRESING_OT_materials(bpy.types.Operator):
             return {"CANCELLED"}
         win, area, _region = ops_setup.main_view(context)
         if area is None:
-            self.report({"WARNING"}, "The Materials window needs a 3D view in the main window")
+            self.report({"WARNING"}, "The Assets window needs a 3D view in the main window")
             return {"CANCELLED"}
         if win.screen.show_fullscreen:
             self.report({"WARNING"}, "The 3D view fills the whole window: go back to the normal layout first "
@@ -110,7 +110,7 @@ class FRESING_OT_materials(bpy.types.Operator):
 
 
 class FRESING_OT_materials_close(bpy.types.Operator):
-    """Closes the Materials window. It opens again where it was"""
+    """Closes the Assets window. It opens again where it was"""
 
     bl_idname = "fresing.materials_close"
     bl_label = "Close"
@@ -277,7 +277,7 @@ def _material_items(self, context):
 class FRESING_OT_mat_save(bpy.types.Operator):
     """Saves what the group picked in 3 Looks shows now – its material, colour, wear, rust and the finish's settings –
     as a material of your own: a folder in your Materials folder (Fresing Settings > Locations), with a picture.
-    The group then uses it, and it is listed under Mine in the Materials window of every project"""
+    The group then uses it, and it is listed under Mine in the Assets window (tab Materials) of every project"""
 
     bl_idname = "fresing.mat_save"
     bl_label = "Save as my material"
@@ -348,7 +348,7 @@ class FRESING_OT_mat_from_blender(bpy.types.Operator):
     material: EnumProperty(name="Material", items=_material_items,
                            description="A material of this project made in Blender's shader editor (not the app's "
                                        "own group materials)")
-    name: StringProperty(name="Name", description="The name it gets in the Materials window (empty: its own name)")
+    name: StringProperty(name="Name", description="The name it gets in the Assets window (empty: its own name)")
     description: StringProperty(name="Description", description="One line: what it is and where it is used")
     use: BoolProperty(name="Use it for the group", default=True,
                       description="The group picked in 3 Looks gets this material at once")

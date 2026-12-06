@@ -464,7 +464,8 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241",
+   changed="0.2.391")                                   # task 0508: the window became the Assets window (a tab)
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -1184,6 +1185,13 @@ fn(id="scene.add_own", short="Add my own", title="+ Add my own…: a 360° photo
    family="scene", panel="FRESING_PT_scene", button="fresing.library_add_own", guide="add-my-own",
    tour=("add_own",), pccheck=("libraries.keep",), since="0.2.389",
    workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
+fn(id="scene.assets", short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
+   "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
+   "PC, pictures with a source and a licence badge, \"⤓\" for what is not on this PC yet; Use puts it in (a prop at its "
+   "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
+   "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
+   button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
+   since="0.2.391", workspaces=_WORK + ("lifting", "sales"))          # task 0508
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

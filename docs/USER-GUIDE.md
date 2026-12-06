@@ -809,7 +809,7 @@ its licence), so the check before a project leaves the PC knows it.
 into your folder of its kind with an `asset.json` that names the library, the author and the licence – so it stays
 usable offline, after a restart and when the library drops it ("no longer online (kept, still usable)"); when the
 library has a newer version, the picker says "newer version online – Update". Nothing is ever deleted from your
-folders. (The button comes in the asset picker.)
+folders. **Keep…** is in the [Assets window](#assets-window), on the right under a picked library item.
 
 <a id="make-a-library"></a>
 #### Make a library for Fresing Render
@@ -2268,15 +2268,55 @@ material and colour.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
 
+<a id="assets-window"></a>
 <a id="material-picker"></a>
-### The material picker: pictures, this project's materials, your own materials
+### The Assets window: materials, environments, 360° photos and props
 
-<img src="img/material_picker.png" alt="The Materials window: filters on the left, a picture of every material, the picked one large on the right">
+<img src="img/material_picker.png" alt="The Assets window on its tab Materials: filters on the left, a picture of every material, the picked one large on the right">
 
-**More materials…** (3 Looks, in the box of the picked group) opens the **Materials** window. It is a window of its
-own: drag it anywhere (also onto a second screen); it stays open while you work and comes back where it was. It
-always works on the group picked in 3 Looks (its name is in the window's title): pick another group in 3 Looks and
-the window follows, so you can walk through the groups with the window open.
+One window holds everything you can put into a picture: **Materials · Environments · 360° photos · Props** – the tabs
+along its top. It is a window of its own: drag it anywhere (also onto a second screen); it stays open while you work
+and comes back where it was. It opens from **More materials…** (3 Looks, on the tab Materials), and from **More…**
+beside the picture strips in 5 Scene & Render (on the tab of that strip).
+
+The tabs Environments, 360° photos and Props work alike:
+
+- **Sources** on the left: **Fresing** always first (the app's own environments, props and the pack's photos), then
+  each [library by address](#libraries-by-address), **Company**, each **Department** and **Mine** – only those that
+  have something of this kind. **Show All / On this PC** leaves out what would have to be downloaded first.
+  **+ Add my own…** puts a file of your own in ([+ Add my own](#add-my-own)); **Look in the folders again** reads your
+  folders again after you copied files into them.
+- **Find**: words in the name, the description, the tags, the source or the licence. It searches only what is on this
+  PC – the libraries' listings included – and never asks the internet.
+- **The pictures**: one per item, with its **source** under it and a **licence badge**: **FAL** (the Fresing assets
+  licence), **CC0**, **RF** (royalty-free), **CC BY**, **own** (your own), **?** (not known). A **⤓** means the item is
+  not on this PC yet: Use downloads it first (a line in the window shows how far). Without internet such items say so
+  and only what is on this PC can be used – nothing waits and no window pops up.
+- **Click a picture**: it shows large on the right with its **Source**, **Licence**, **Real size** (for props),
+  **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. **Use** (or a
+  second click on the picture) puts it in:
+  - an **environment** stands under the machine, its floor where the machine stands; a second environment replaces
+    the first;
+  - a **360° photo** becomes the background and the light, packed inside the project once (so it opens on any PC);
+  - a **prop** stands beside the machine **at its real size**. When its size does not fit what it is (a pallet 100 ×
+    too big: drawn in millimetres), one line names it with **Make it 1:1** and **Keep this size** – nothing is ever
+    scaled without your click.
+- **Keep…** copies a downloaded library item into your own folder, so it stays usable offline and when the library
+  drops it ([Keep…](#add-my-own)).
+
+Everything Use puts in carries its facts (source, licence, may travel) in the project, so the check before a project
+leaves the PC knows where it came from. The window never walks the whole model: on a big model it opens as fast as on
+a small one, and Use touches only what it adds.
+
+**Picture strips.** Under **Background & surroundings** (5 Scene & Render) a strip of small pictures shows Factory,
+Sea and Quay and the environments and photos you used last; **Props for scale** has one with the props. A click puts it
+in; **More…** opens the window on that tab. What you used last is kept per user (it comes back in every project).
+
+**Client view**: the window cannot be opened (as before); a 360° photo of the strip can still be used (the background
+is a look of the picture), environments and props cannot (they change the scene).
+
+**The tab Materials** always works on the group picked in 3 Looks (its name is in the window): pick another group in
+3 Looks and the window follows, so you can walk through the groups with the window open.
 
 - **The names** read whole: a name too long for one line goes on a second line (both lines are the same button), and
   no two buttons read the same. In a narrow panel the cells get wider instead of the names shorter. Point at a
@@ -2307,7 +2347,7 @@ the window follows, so you can walk through the groups with the window open.
 <a id="adjust-a-look"></a>
 **Adjust a look: a few plain sliders**
 
-Every ready-made look can be changed without knowing anything about nodes. In the Materials window, pick the material
+Every ready-made look can be changed without knowing anything about nodes. In the Assets window (tab Materials), pick the material
 the group uses (or click a name twice to use it): under **Use for <group>** a box **Adjust** shows the sliders that
 mean something for that look, and the group's parts change while you move them.
 
@@ -2368,7 +2408,7 @@ mean something for that look, and the group's parts change while you move them.
 
 **Finishes** are ready-made materials with a pattern of their own: a knurled knob, the rings of a spun
 cap, a tread plate, a perforated sheet, a moulded plastic texture. Pick one as a group's **Material**
-(they are in the lists with the other metals, plastics and paints, and in the Materials window).
+(they are in the lists with the other metals, plastics and paints, and in the Assets window).
 Nothing else to set up: the pattern finds its own direction and size on every part, without UV maps,
 and looks the same on every copy of a part and after a model update.
 
@@ -2425,7 +2465,7 @@ Good to know:
 
 <img src="img/carbon.jpg" alt="Carbon fibre on a cup, a tube with a cone, a folded U-panel and a free-form hood">
 
-**Carbon fibre (twill / plain weave)** is a material like the others (in **Other**, or in the Materials window:
+**Carbon fibre (twill / plain weave)** is a material like the others (in **Other**, or in the Assets window:
 search "carbon"). The weave lies on **every CAD face of its own**: round the round faces (a whole
 number of tows round a tube, so they meet without a seam), draped over a dome from its middle, flat on flat
 faces – and it runs on across a fold or a bend into the next face, as a draped ply would. It never switches
