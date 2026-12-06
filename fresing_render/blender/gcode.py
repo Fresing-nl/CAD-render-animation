@@ -44,6 +44,7 @@ from ..core import cnc_run as run
 from ..core import gcode as core
 from ..core import machining as mcore
 from . import build, joints
+from ..core import units
 
 MM = 0.001
 TAG = "fr_cnc"                       # on objects, meshes, materials and node groups the CNC set-up makes
@@ -1760,16 +1761,17 @@ def _length_runs(sch, offsets: dict) -> tuple:
 def length_text(r: Mismatch) -> str:
     """The check line for a stretch that runs at another tool's length (tasks 0096, 0461)."""
     way, side = ("longer", "below") if r.diff > 0 else ("shorter", "above")
+    d = units.show(abs(r.diff) * 0.001, "size", mdec=1)       # r.diff is in mm
     if r.g43:
         return (f"line {r.at} runs at T{r.h}'s length - G43 H{r.tool} comes on line {r.g43}: T{r.tool} (M6 on line "
-                f"{r.line}) is {abs(r.diff):.1f} mm {way}, so its tip runs {abs(r.diff):.1f} mm {side} the programmed "
+                f"{r.line}) is {d} {way}, so its tip runs {d} {side} the programmed "
                 f"points until then, as on the machine - put G43 H{r.tool} before line {r.at}")
     if r.at:
-        return (f"line {r.at} runs at T{r.h}'s length: T{r.tool} (M6 on line {r.line}) is {abs(r.diff):.1f} mm {way}, "
-                f"so its tip runs {abs(r.diff):.1f} mm {side} the programmed points, as on the machine - use "
+        return (f"line {r.at} runs at T{r.h}'s length: T{r.tool} (M6 on line {r.line}) is {d} {way}, "
+                f"so its tip runs {d} {side} the programmed points, as on the machine - use "
                 f"G43 H{r.tool} there")
-    return (f"T{r.tool} (M6 on line {r.line}) is {abs(r.diff):.1f} mm {way} than T{r.h} and has no G43 H{r.tool}: "
-            f"T{r.h}'s length offset stays, so its tip runs {abs(r.diff):.1f} mm {side} the programmed points, as on "
+    return (f"T{r.tool} (M6 on line {r.line}) is {d} {way} than T{r.h} and has no G43 H{r.tool}: "
+            f"T{r.h}'s length offset stays, so its tip runs {d} {side} the programmed points, as on "
             f"the machine - add G43 H{r.tool} after the M6")
 
 

@@ -34,6 +34,7 @@ from ..core import people as PL
 from ..core import tc_person as core
 from ..core import toolchange as TC
 from . import build, gcode, joints, person_rig
+from ..core import units
 
 TAG = "fr_tc_operator"              # on the operator: "person"; its trolley: "trolley"; its spots: "stand" / "start"
 COLLECTION = "FR operator"
@@ -679,7 +680,7 @@ def bake(scene, anim) -> list:
     if big:
         worst = max(big, key=lambda m: m[2])
         what = "the door's handle" if worst[3] in core.DOOR_MOVES else "the tool"
-        warnings.append(f"The operator's hand stays {worst[2] * 100:.0f} cm short of {what} at {worst[0]:.1f} s "
+        warnings.append(f"The operator's hand stays {units.show(worst[2], 'size', mdec=0)} short of {what} at {worst[0]:.1f} s "
                         f"({worst[3]}) – move the stand spot closer (Show the spots)")
     warnings += [f"The operator: {n}" for n in op.notes]
     c["fr_op_times"] = [float(x) for row in op.change_times() for x in row]

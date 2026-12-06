@@ -56,6 +56,7 @@ from __future__ import annotations
 import math
 import os
 import re
+from . import units
 from dataclasses import dataclass, field
 
 INCH = 25.4
@@ -232,7 +233,7 @@ class ToolInfo:
     def describe(self) -> str:
         bits = []
         if self.diameter:
-            bits.append(f"Ø{self.diameter:g} mm")
+            bits.append(f"Ø{units.show(self.diameter, 'size', stored='mm', sig=5)}")
         if self.kind == "BULL" and self.corner:
             bits.append(f"R{self.corner:g}")
         name = {"FLAT": "flat end mill", "BALL": "ball end mill", "BULL": "corner radius mill",

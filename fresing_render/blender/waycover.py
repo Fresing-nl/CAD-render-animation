@@ -21,6 +21,7 @@ import bpy
 
 from ..core import waycover as core
 from . import build, joints
+from ..core import units
 
 _BUSY = {"on": False}
 
@@ -395,13 +396,13 @@ def check_line(scene, cover=None) -> str:
     if not n:
         return ""
     sh = shares(scene, c)
-    at0 = [-s * c.drawn_at * 1000.0 for s in sh]
-    text = " / ".join(f"{v:.0f}" if abs(v) > 0.05 else "0" for v in at0)
-    line = f"At 0 mm: section 1 … {n} at {text} mm"
+    at0 = [-s * c.drawn_at for s in sh]
+    text = " / ".join(units.show(v if abs(v) > 0.00005 else 0.0, "size", mdec=0, word=False) for v in at0)
+    line = f"At {units.show(0.0, 'size', mdec=0)}: section 1 … {n} at {text} {units.current().unit('size').word}"
     ax = axis_joint(scene, c) if not axis_problem(scene, c) else None
     lo, hi = ((ax.slide_min, ax.slide_max) if ax is not None and ax.use_limits else (0.0, c.total))
     if c.drawn_at < min(lo, hi) - 1e-6 or c.drawn_at > max(lo, hi) + 1e-6:
-        line += f" · Warning: {c.drawn_at * 1000:g} mm is outside the axis limits, so the sections would leave their housing"
+        line += f" · Warning: {units.show(c.drawn_at, 'size', sig=5)} is outside the axis limits, so the sections would leave their housing"
     return line
 
 
@@ -524,7 +525,7 @@ def status(scene, cover=None) -> str:
         return f"{n} sections · {n - made} not made yet" if n != 1 else "1 section · not made yet"
     each = core.travel_each(c.total * 1000.0, n, c.housing_counts)
     word = "section" if n == 1 else "sections"
-    return f"{n} {word} · {each:g} mm each · follows '{c.axis}'"
+    return f"{n} {word} · {units.show(each, 'size', stored='mm', sig=5)} each · follows '{c.axis}'"
 
 
 def joint_renamed(scene, old: str, new: str) -> None:

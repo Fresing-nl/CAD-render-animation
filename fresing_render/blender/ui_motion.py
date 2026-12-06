@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from ..core import units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
@@ -25,7 +26,7 @@ def value_text(j, label: str = "") -> str:
     from the top joint of its chain (``joints.get_value``): the copy its driver writes into ``fr_value`` can be one
     step behind right after a change (task 0127), so the panel never shows that copy for a follower."""
     v = joints.get_value(j)
-    text = f"{math.degrees(v):.1f}°" if j.kind == "ROTATE" else f"{v * 1000.0:.1f} mm"
+    text = units.show(v, "angle", mdec=1) if j.kind == "ROTATE" else units.show(v, "size", mdec=1)
     return f"{label}: {text}" if label else text
 
 
@@ -385,10 +386,11 @@ def _ratio_hint(lead, j) -> str:
     r = j.couple_ratio
     if lead.kind == "SLIDE" and j.kind == "ROTATE" and abs(r) > 1e-9:
         per_turn = 360.0 / abs(r)                     # mm of travel for one turn
-        return f"One turn every {per_turn:.1f} mm: a wheel of Ø{per_turn / 3.141592653589793:.1f} mm rolling along"
+        return (f"One turn every {units.show(per_turn, 'size', stored='mm', mdec=1)}: a wheel of "
+                f"Ø{units.show(per_turn / 3.141592653589793, 'size', stored='mm', mdec=1)} rolling along")
     if lead.kind == "ROTATE" and j.kind == "SLIDE" and abs(r) > 1e-9:
-        return (f"{abs(r):g} mm for each turn: a screw with that pitch, or a pinion of "
-                f"Ø{abs(r) / 3.141592653589793:.1f} mm on a rack")
+        return (f"{units.show(abs(r), 'size', stored='mm', sig=4)} for each turn: a screw with that pitch, or a "
+                f"pinion of Ø{units.show(abs(r) / 3.141592653589793, 'size', stored='mm', mdec=1)} on a rack")
     if lead.kind == j.kind and r < 0:
         return "Negative: it moves the other way (gears, gripper jaws)"
     return ""
@@ -400,7 +402,7 @@ def _ratio_hint(lead, j) -> str:
 
 
 def _mm(v: float) -> str:
-    return f"{v * 1000.0:,.0f} mm"
+    return units.show(v, "size", mdec=0)
 
 
 def _op(layout, spec, **kw):
@@ -1224,7 +1226,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                         text = f"{animation.motor_total(j, b):.2f} m of cable in this step"
                     else:
                         sub.prop(b, "speed_mms", text="Speed (mm/s)")
-                        text = f"{animation.motor_total(j, b) * 1000.0:.0f} mm in this step"
+                        text = f"{units.show(animation.motor_total(j, b), 'size', mdec=0)} in this step"
                     wrap(box, context, text, icon="INFO", inset=12)
                     n = len(joints.all_followers(scene, j))
                     if n:

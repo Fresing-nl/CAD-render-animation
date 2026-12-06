@@ -8,6 +8,7 @@ import bpy
 from mathutils import Vector
 
 from . import build, doublearm, gcode, hover, joints
+from ..core import units
 
 
 class _ArmOp:
@@ -125,8 +126,8 @@ class FRESING_OT_cnc_arm_hub(_Click, _ArmOp, bpy.types.Operator):
         why = doublearm.make_arm(context.scene, objs, origin, direction, ref=ob)
         if not why:
             c = gcode.settings(context.scene)
-            self.report({"INFO"}, f"Arm made: grip angle {c.arm_grip * 57.29578:.1f}°, stroke "
-                                  f"{c.arm_stroke * 1000:.0f} mm. Press Check")
+            self.report({"INFO"}, f"Arm made: grip angle {units.show(c.arm_grip, 'angle', mdec=1)}, stroke "
+                                  f"{units.show(c.arm_stroke, 'size', mdec=0)}. Press Check")
         return why
 
 
@@ -170,7 +171,8 @@ class FRESING_OT_cnc_arm_read(_ArmOp, bpy.types.Operator):
             self.report({"WARNING"}, note)
             return {"CANCELLED"}
         c.arm_grip = g
-        self.report({"INFO"}, f"Grip angle {g * 57.29578:.1f}°, stroke {c.arm_stroke * 1000:.0f} mm")
+        self.report({"INFO"}, f"Grip angle {units.show(g, 'angle', mdec=1)}, stroke "
+                                  f"{units.show(c.arm_stroke, 'size', mdec=0)}")
         return {"FINISHED"}
 
 

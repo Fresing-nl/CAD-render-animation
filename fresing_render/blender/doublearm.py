@@ -36,6 +36,7 @@ from mathutils import Matrix, Vector
 
 from ..core import toolchange as TC
 from . import build, gcode, joints, tree_maps
+from ..core import units
 
 MM = 0.001
 ARM_TAG = "fr_atc"                       # on the motion empties of the joints this module makes
@@ -496,7 +497,7 @@ def check(scene) -> list[tuple[bool, str]]:
     frame = arm_frame(scene, turn, slide)
     az = (frame.to_3x3() @ Vector((0, 0, 1))).normalized()
     ang = az.angle(gz)
-    out.append((ang <= PARALLEL, f"Arm's axis to the spindle: {math.degrees(ang):.2f}°"
+    out.append((ang <= PARALLEL, f"Arm's axis to the spindle: {units.show(ang, 'angle', mdec=2)}"
                 + ("" if ang <= PARALLEL else " – it must be parallel")))
     # the claw that grips the spindle's tool, at the grip angle
     found = claws(scene, turn, slide)
@@ -510,7 +511,7 @@ def check(scene) -> list[tuple[bool, str]]:
             v = p - g.translation
             return (v - gz * v.dot(gz)).length
         miss = min(off(p) for p in pts)
-        out.append((miss <= FIT, f"Claw on the spindle's axis at the grip angle: {miss / MM:.2f} mm off"
+        out.append((miss <= FIT, f"Claw on the spindle's axis at the grip angle: {units.show(miss, 'size', mdec=2)} off"
                     + ("" if miss <= FIT else " – change the grip angle, or the change position")))
     else:
         out.append((True, "The arm has no round claws to measure: check the grip by eye"))
@@ -533,10 +534,10 @@ def check(scene) -> list[tuple[bool, str]]:
         pd = (pw.to_3x3() @ Vector(st.dir)).normalized()
         want = rot @ g.translation
         miss = (pt - want).length
-        out.append((miss <= FIT, f"Pot {st.number} at the station under the second grip: {miss / MM:.2f} mm off"
+        out.append((miss <= FIT, f"Pot {st.number} at the station under the second grip: {units.show(miss, 'size', mdec=2)} off"
                     + ("" if miss <= FIT else " – check the station, the hinge or the change position")))
         tilt = pd.angle(gz)
-        out.append((tilt <= PARALLEL, f"Tool in the station pot to the spindle: {math.degrees(tilt):.2f}°"
+        out.append((tilt <= PARALLEL, f"Tool in the station pot to the spindle: {units.show(tilt, 'angle', mdec=2)}"
                     + ("" if tilt <= PARALLEL else (" – tick 'Pots tip down'" if not c.pot_tip else
                                                     " – check the tip angle"))))
     # the stroke clears the spindle tool's taper
@@ -546,8 +547,8 @@ def check(scene) -> list[tuple[bool, str]]:
     if taper:
         need = taper[3] + taper[4]
         ok = float(c.arm_stroke) >= need
-        out.append((ok, f"Pull-out stroke {c.arm_stroke / MM:.0f} mm, the {holder} taper and pull stud "
-                        f"{need / MM:.0f} mm" + ("" if ok else " – too short: the tools stay in")))
+        out.append((ok, f"Pull-out stroke {units.show(c.arm_stroke, 'size', mdec=0)}, the {holder} taper and pull "
+                        f"stud {units.show(need, 'size', mdec=0)}" + ("" if ok else " – too short: the tools stay in")))
     return out
 
 

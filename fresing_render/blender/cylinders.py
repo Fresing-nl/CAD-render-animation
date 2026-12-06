@@ -31,6 +31,7 @@ from mathutils import Matrix, Vector
 from ..core import cylinders as C
 from ..core.words import plural
 from . import build, joints, logic, own_chain
+from ..core import units
 
 KIND_FRAME, KIND_BARREL, KIND_ROD, KIND_PIN, KIND_STAGE = build.CYLINDER_KINDS
 MOVERS = ("joint", KIND_BARREL, KIND_ROD, KIND_STAGE)       # empties that move what hangs on them
@@ -710,7 +711,7 @@ def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages
         rc = carrier(rod_carrier, ref_r, pr, nb, "rod")
         angle = math.degrees(C.angle_between_lines(nb, nr))
         if angle > math.degrees(C.PARALLEL_TOL):
-            notes.append(f"The two pins are {angle:.1f}° out of parallel: the cylinder follows, but its eyes "
+            notes.append(f"The two pins are {units.show(math.radians(angle), 'angle', mdec=1)} out of parallel: the cylinder follows, but its eyes "
                          "may not sit square on the pins")
         # the pins' centres in the barrel's mid-plane (where its eye is), wherever along the pin it was clicked
         mn, mx = build.world_bounds(_parts_of(barrel))

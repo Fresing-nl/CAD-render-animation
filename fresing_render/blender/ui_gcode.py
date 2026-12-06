@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import units
 from ..core.words import plural
 from . import gcode
 from .ops_machining import clicked_part
@@ -603,7 +604,7 @@ def draw_tool(layout, context, tl) -> None:
     wrap(box, context, tools.core.describe(spec) + (f" – sizes from the {tl.source}"
                                                     if tl.source and tl.source != "typed" else ""),
          icon="CHECKMARK", inset=12)
-    wrap(box, context, f"Length for G43 (tip to gauge line): {tools.core.gauge_length(spec) * 1000:.1f} mm"
+    wrap(box, context, f"Length for G43 (tip to gauge line): {units.show(tools.core.gauge_length(spec), 'size', mdec=1)}"
          + ("" if tl.gauge_length > 0 else (" = stick-out + holder" if tl.holder != "NONE" else " = stick-out")),
          icon="DRIVER_DISTANCE", inset=12)
     if tl.note:

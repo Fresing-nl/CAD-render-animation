@@ -46,6 +46,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import toolmarks as _tm
+from . import units
 
 MM = 0.001
 
@@ -115,12 +116,12 @@ class Tool:
 
 
 def describe(tool: Tool) -> str:
-    d = f"Ø{tool.radius * 2000:.1f} mm"
+    d = f"Ø{units.show(tool.radius * 2, 'size', mdec=1)}"
     if tool.kind == "BULL":
-        d += f" R{tool.corner * 1000:.1f}"
+        d += f" R{units.show(tool.corner, 'size', mdec=1, word=False)}"
     if tool.kind in ("VEE", "DRILL"):
-        d += f" {tool.angle:.0f}°"
-    return f"{SHAPES.get(tool.kind, tool.kind)} {d}, {tool.length * 1000:.0f} mm long"
+        d += f" {units.show(math.radians(tool.angle), 'angle', mdec=0)}"
+    return f"{SHAPES.get(tool.kind, tool.kind)} {d}, {units.show(tool.length, 'size', mdec=0)} long"
 
 
 def _arc(cz, cr, rad, a0, a1, n) -> list:

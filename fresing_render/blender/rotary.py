@@ -32,6 +32,7 @@ import math
 from mathutils import Matrix, Vector
 
 from . import joints
+from ..core import units
 
 MM = 0.001
 LETTERS = "ABC"
@@ -254,7 +255,7 @@ def describe(mach) -> list:
         dev = math.degrees(ax.u.angle(e if ax.u.dot(e) >= 0 else -e)) if ax.u.length > 0 else 90.0
         about = "XYZ"[k]
         side = "the workpiece" if ax.part else "the tool (head)"
-        note = "" if dev < 1.0 else f" – its axis is {dev:.0f}° off the machine's {about}"
+        note = "" if dev < 1.0 else f" – its axis is {units.show(math.radians(dev), 'angle', mdec=0)} off the machine's {about}"
         out.append(f"{ax.letter}: '{ax.joint.name}' turns {side}{note}")
     if mach.kinematics == "TCP":
         if part_axes(mach):
@@ -308,18 +309,19 @@ def check(scene) -> list:
             sign_word = "+" if (ax.u.dot(e) >= 0) == (ax.sign > 0) else "-"
             what = "workpiece" if ax.part else "head"
             out.append((dev < 1.0, f"{ax.letter}: '{ax.joint.name}' turns the {what} about the machine's "
-                                   f"{sign_word}{'XYZ'[k]}" + (f" ({dev:.1f}° off)" if dev >= 0.05 else "")))
+                                   f"{sign_word}{'XYZ'[k]}" + (f" ({units.show(math.radians(dev), 'angle', mdec=1)} off)" if dev >= 0.05 else "")))
             if ax.part:
                 cen = Vector(ax.centre) - Vector(mach.g54)
-                parts = [f"{'XYZ'[i]} {cen[i] + 0.0:.2f}".replace("-0.00", "0.00") for i in range(3) if i != k]
-                out.append((True, f"{ax.letter} centre from the work zero: " + ", ".join(parts) + " mm"))
+                parts = [f"{'XYZ'[i]} {units.show(cen[i], 'size', stored='mm', mdec=2, word=False)}" for i in range(3)
+                         if i != k]
+                out.append((True, f"{ax.letter} centre from the work zero: " + ", ".join(parts) + f" {units.current().unit('size').word}"))
             stray = _stray(scene, mach, ax, keep)
             if ax.part and tcp(mach):
-                out.append((stray < 0.01, f"{ax.letter} with TCP: the tool tip strays {stray:.4f} mm from its point "
+                out.append((stray < 0.01, f"{ax.letter} with TCP: the tool tip strays {units.show(stray, 'size', stored='mm', mdec=4)} from its point "
                                           "on the part" + ("" if stray < 0.01 else " – the joint or its axis is wrong")))
             elif ax.part:
                 swing = max(_zero_swing(mach, ax, a) for a in check_angles(ax))
-                out.append((True, f"{ax.letter} turns the work zero round by up to {swing:.1f} mm (Plain: the CAM "
+                out.append((True, f"{ax.letter} turns the work zero round by up to {units.show(swing, 'size', stored='mm', mdec=1)} (Plain: the CAM "
                                   "post must know this centre)"))
     finally:
         for name, v in keep.items():

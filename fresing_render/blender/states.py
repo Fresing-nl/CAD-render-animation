@@ -17,6 +17,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from . import build, joints, logic
+from ..core import units
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -335,8 +336,10 @@ def distance_words(m: float) -> str:
     """'150 m', '1.5 km', '15 km' – never '1.5e+04' (task 0452)."""
     m = float(m)
     if m < 1000.0:
-        return f"{m:.0f} m"
-    return f"{m / 1000:.1f} km" if m < 10000.0 else f"{m / 1000:.0f} km"
+        return units.show(m, "distance", mdec=0, unit="m" if units.current().system == "metric" else None)
+    if units.current().system != "metric":
+        return units.show(m, "distance", mdec=1)
+    return units.show(m, "distance", unit="km", mdec=1 if m < 10000.0 else 0)
 
 
 def _shown_value(key: str, v) -> str:

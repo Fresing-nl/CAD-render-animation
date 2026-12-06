@@ -165,6 +165,8 @@ EXAMPLES = {"size": "part sizes, offsets, hole and cable Ø, tool sizes",
             "speed": "wind, hoist and cable", "sea_speed": "current, vessel", "feed": "feed and rapid",
             "turning": "spindle, drum, motor", "angle": "joints, boom, sling angles",
             "volume": "coolant, tanks", "acceleration": "axes, slides"}
+IMPERIAL_KEYS = frozenset(("in", "ft", "ft_in", "lb", "sh_tn", "lbf", "kip", "lbf_ft", "kip_ft", "psi", "ksf", "in_min",
+                           "ft_s", "ft_min", "mph", "us_gal", "in3", "ft3", "in_s2", "ft_s2"))
 # which kinds measure the same thing (a stored unit fits each of its kinds; Distances read inches of Sizes)
 _DIMENSION = {"size": "L", "distance": "L", "mass": "M", "force": "F", "moment": "FL", "pressure": "P",
               "speed": "V", "sea_speed": "V", "feed": "V", "turning": "W", "angle": "A", "volume": "L3",
@@ -472,11 +474,13 @@ def _sig_decimals(v: float, sig: int) -> int:
 
 def show(value: float, kind: str, *, stored: str | None = None, unit: str | None = None,
          choice: Choice | None = None, decimals: int | None = None, word: bool = True, trim: bool = False,
-         sig: int | None = None) -> str:
+         sig: int | None = None, mdec: int | None = None) -> str:
     """``value`` as text in the choice's unit for ``kind`` (or ``unit``, a key of that kind): "12 500.0 mm",
     "406.8 ft", "2′ 3 1/4″", "10.0 kt". ``stored``: the unit the value is stored in when it is not SI (``STORED``).
     ``decimals``: instead of the preset's / the unit's; ``sig``: that many significant digits instead (trailing
-    zeros dropped); ``trim``: drop trailing zeros; ``word``: the unit after the number. Not a number: "–"."""
+    zeros dropped); ``trim``: drop trailing zeros; ``word``: the unit after the number. ``mdec`` (task 0536g): the decimals a
+    text had in a metric unit (mm, m, °, rpm …) – used there; an imperial unit takes the preset's own (0.4 in is not
+    10 mm). Not a number: "–"."""
     if value is None:
         return "–"
     ch = choice if choice is not None else (_CURRENT[0] if _CURRENT else current())
@@ -495,6 +499,8 @@ def show(value: float, kind: str, *, stored: str | None = None, unit: str | None
         d, trim = _sig_decimals(v, sig), True
     elif decimals is not None:
         d = decimals
+    elif mdec is not None and u.key not in IMPERIAL_KEYS:
+        d = mdec
     else:
         d = ch.preset.decimals.get(kind, u.decimals)
     txt = _number(v, d, ch, trim)

@@ -13,6 +13,7 @@ Two ways of counting, chosen in the panel:
 from __future__ import annotations
 
 from . import cylinders
+from . import units
 
 
 def shares(n: int, housing_counts: bool = False) -> list[float]:
@@ -52,9 +53,10 @@ def summary(n: int, total_mm: float, housing_counts: bool = False) -> str:
     if n <= 0:
         return "No sections yet"
     each = travel_each(total_mm, n, housing_counts)
-    places = ", ".join(f"{abs(p):g}" for p in positions_mm(total_mm, n, housing_counts))
+    places = ", ".join(units.show(abs(p), "size", stored="mm", sig=5, word=False)
+                       for p in positions_mm(total_mm, n, housing_counts))
     kind = "The fixed housing counts as the first section" if housing_counts else "Sections are the moving covers"
     if n == 1 and housing_counts:
         return f"{kind}: one section, it does not move"
     word = "section" if n == 1 else "sections"
-    return f"{kind}: {n} {word} × {each:g} mm ({places} mm)"
+    return f"{kind}: {n} {word} × {units.show(each, 'size', stored='mm', sig=5)} ({places} {units.current().unit('size').word})"

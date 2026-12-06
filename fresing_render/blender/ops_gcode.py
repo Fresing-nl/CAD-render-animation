@@ -9,6 +9,7 @@ from ..core.words import plural
 from . import animation, build, gcode, hover
 from .ops_machining import clicked_part
 from .ui import hint, wrap
+from ..core import units
 
 
 class _CncOp:
@@ -356,7 +357,7 @@ class FRESING_OT_cnc_tool_step(_CncOp, bpy.types.Operator):
             return {"CANCELLED"}
         finally:
             context.window.cursor_set("DEFAULT") if context.window else None
-        self.report({"INFO"}, f"T{row.number}: read as {tcore.describe(guess)}, {guess.stick_out * 1000:.1f} mm "
+        self.report({"INFO"}, f"T{row.number}: read as {tcore.describe(guess)}, {units.show(guess.stick_out, 'size', mdec=1)} "
                               "sticking out - check the sizes")
         return {"FINISHED"}
 

@@ -45,6 +45,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 from . import build, joints, logic, states
 from ..core import hand_keys as HK
+from ..core import units
 
 TAG = "fr_anim"
 ANIM_CAMERA = "Animation camera"
@@ -117,7 +118,7 @@ def block_label(b, scene=None) -> str:
             return camera_path.label(b)
         cam = b.camera.name if b.camera else "?"
         return {"CUT": f"Cut to {cam}", "MOVE": f"Camera to {cam}",
-                "ORBIT": f"Orbit {math.degrees(b.orbit_angle):.0f}°"}.get(b.camera_mode, "Camera")
+                "ORBIT": f"Orbit {units.show(b.orbit_angle, 'angle', mdec=0)}"}.get(b.camera_mode, "Camera")
     if b.kind == "WEATHER":
         from . import weather
         return weather.step_label(b)
@@ -1453,7 +1454,8 @@ def set_hand_key(scene, j, delete: bool = False) -> tuple[bool, str]:
     if delete:
         return True, (f"'{j.name}': your key at frame {frame:g} is gone. Build & play makes the steps' keys there "
                       "again")
-    shown = f"{math.degrees(value):.1f}°" if j.kind == "ROTATE" else f"{value * 1000.0:.1f} mm"
+    shown = (units.show(value, "angle", mdec=1) if j.kind == "ROTATE"
+             else units.show(value, "size", mdec=1))
     return True, (f"'{j.name}': your key at frame {frame:g} ({shown}). Build & play keeps it – and brings hoses, "
                   "cables and mechanisms along")
 
@@ -2273,7 +2275,7 @@ def _bake(scene, anim) -> dict:
         s0 = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
         s1 = b.to_stroke
         if outside(s0, full) or outside(s1, full):
-            warnings.append(f"'{block_label(b)}': the stroke goes beyond 0 … {full * 1000:.0f} mm; it stops "
+            warnings.append(f"'{block_label(b)}': the stroke goes beyond 0 … {units.show(full, 'size', mdec=0)}; it stops "
                             "at the end of the cylinder")
         s0, s1 = min(max(s0, 0.0), full), min(max(s1, 0.0), full)
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
@@ -2329,8 +2331,9 @@ def _bake(scene, anim) -> dict:
             _merge(keys, f, v, "LINEAR" if f < f0 + span else "CONSTANT")
         jstate[j.name] = v
         if short:
-            warnings.append(f"'{block_label(b)}': the platform cannot reach {b.to_height * 1000:.0f} mm "
-                            f"({short}); it stops at {h.of(sol.poses) * 1000:.0f} mm")
+            warnings.append(f"'{block_label(b)}': the platform cannot reach "
+                            f"{units.show(b.to_height, 'size', mdec=0)} ({short}); it stops at "
+                            f"{units.show(h.of(sol.poses), 'size', mdec=0)}")
 
     def outside(stroke, full):
         return stroke < -1e-6 or stroke > full + 1e-6

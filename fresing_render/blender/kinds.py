@@ -20,6 +20,7 @@ from __future__ import annotations
 import bpy
 
 from ..core import flex_kinds as K
+from ..core import units as _units
 
 WAS = "fr_kind_group_was"            # on an FRFlex item: the manual group its part had before a kind was picked
 PATTERN = "fr_cable_look"            # = cable_looks.LOOK
@@ -410,5 +411,5 @@ def summary(item) -> str:
     c = K.colour(k.id, item.kind_colour)
     sz = K.size(k.id, item.size_id)
     if item.size_id == K.CAD_SIZE:
-        return f"{k.label}, {c.label.lower()}, Ø {float(item.diameter) * 1000.0:.1f} mm as in the CAD file"
+        return f"{k.label}, {c.label.lower()}, Ø {_units.show(float(item.diameter), 'size', mdec=1)} as in the CAD file"
     return f"{k.label}, {c.label.lower()}, {sz.label if sz else 'custom size'}"
