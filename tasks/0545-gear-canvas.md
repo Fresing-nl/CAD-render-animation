@@ -140,14 +140,54 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5–6 Dec 2026. No subagents (the canvas files are one tight piece; the
+independent tests of the layout rules were written from the brief before the canvas).
 
-**What changed:**
+**What changed (so far – before the owner's OK on the pictures):**
+- `core/lifting_set.py` (G1 additions): a frame can hang from two legs (a link's `in` = which top padeye), children
+  read in port order, `pos` no longer read or written, the master link takes 2 below it and its "full" message adds
+  that 3 or 4 legs need a quad set; a lookup index so `node` / `outs` / `ins` stay quick at 190 nodes.
+- `core/gear_layout.py` (no Blender): the top-down layout (rows, columns, a frame hung by two in the middle of its
+  legs), where a drop or a moved node lands and why not, the strip's groups and tooltips.
+- `blender/gear_nodes.py` + `ops_gear_nodes.py`: the canvas – socket-less nodes in a "Lifting gear" tree derived from
+  the load's text (`fr_gear_set`), one calm look (Blender's red title strip covered in the node's own colour, the
+  user's theme untouched), our own lines, picture + "name · use %" + a dot (amber from 80 %, red from 100 %; a hook
+  shows its own use of its own WLL, the set's is in the header), the snap mark and the outcome beside the mouse
+  (wrapped, kept inside the canvas), a tidy-up after every change, one undo step per snap (Blender's half-done Add /
+  Move steps passed over, a refused drop's step taken back), the text wins after Ctrl+Z / Ctrl+Shift+Z, X / Ctrl+C /
+  Ctrl+V by the snap rules, the Client view read-only, a collapsed node opened again, our own Home (fit, at most
+  100 %), the gear strip in the node editor's toolbar region (pictures 96 px at 100 %, 2 columns, 4 groups; width set
+  when it opens and a dragged width kept in `<config>/fresing_gear_strip.json`; a click with a node selected snaps the
+  piece in – one Ctrl+Z; with none: "Click a piece of the set first – the new piece hangs under it."; hover: name + WLL).
+  Pictures through a guard on `gear_pictures.texture(kind, node, 128)` – grey squares until 0544 merges.
+- **Interface for 0546:** `canvas(area, load)` · `select_node(id)` · `selected()` · `add(kind, under=id)` → `Added(ok,
+  id, message)` · `home(area)` · `graph(load)` / `set_graph(load, g)` · hooks `ON_CHANGE(load, graph, what)`,
+  `ON_CLICK(id)`, `LOAD_INPUT(load) -> (kg, angles)`.
+- `tests/data/compat/fields.json`: `fr_gear_set` choice; `fr_gid`, `fr_from`, `fr_gear_load` derived.
 
-**Tested and measured:**
+**Tested and measured (web machine, 4 cores):**
+- `test_gear_layout.py`, `test_gear_nodes.py` (29), `test_lifting_set*.py`, `test_lifting_snap*.py`, `test_panels.py`,
+  `test_compat_fields.py`: 311 passed.
+- Real app `tools/ui_test_gear_nodes.py` (Blender 5.2.3 under xvfb, 2560 x 1440): 33 / 33 checks.
+- A drop with its redraw, best of 3: **41 nodes 30.8 ms** (≤ 50), **190 nodes 27.8 ms** (≤ 150). Before the lookup
+  index: 157 ms at 190 nodes.
+- Faults found by the real-app test and fixed: after Ctrl+Z onto Blender's half-done Add-node step the tidy-up snapped
+  the node in again (a loop that also wiped the redo steps); the size factor counted the UI scale twice (everything
+  doubled at 200 %); a click on a title strip's left end collapsed the node; a just-dropped node showed Blender's red
+  title and no picture; Blender's node sidebar was open; a simulated Ctrl+Z left Ctrl "held" in the test.
 
-**Owner's OK on the pictures:**
+**Pictures for the owner (`tasks/img/`, each as the whole screen `_screen.png` and the canvas at 100 % `_100.png`):**
+1. `0545_1_set_calm` – 0478's (b) set (8 rows), the calm look
+2. `0545_2_set_amber_red` – the same with a load: one amber (80 %), one red (104 %)
+3. `0545_3a_strip_100` / `0545_3b_strip_200` – the gear strip at 100 % (hover on Swivel) and at 200 %, a node selected
+4. `0545_4a_drop_in_progress` / `0545_4b_after_drop` – Shift+A → Lift point carried onto shackle D (mark + message), and after
+5. `0545_5_refused_long_message` – a master link dropped on a full master link: the long reason in red, wrapped
+6. `0545_6_frame_hung_by_two` – a spreader hung by two legs, each line to its own top padeye
 
-**Owner's check:**
+**Owner's OK on the pictures:** waiting.
+
+**Owner's check:** nothing to open yet – the canvas comes with the gear window, 0546.
 
 **Open points / follow-up tasks:**
+- The node pictures are grey squares until 0544 merges (then `main` is merged and the pictures retaken if asked).
+- GitHub runs: so far one lane run.
