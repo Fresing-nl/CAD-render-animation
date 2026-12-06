@@ -7679,7 +7679,7 @@ def _check_add_own(scene):
     return f"{n_folders} folders for 360° photos, environments and props; {n_items} kept or own items"
 
 
-stop("add_own", OUT, HUB_SET, "+ Add my own (360° photo, environment, prop)",
+stop("add_own", OUT, HUB_SET, "+ Add my own 360° photo",
      "5 Scene & Render > Background & surroundings, Background \"360° photo\": beside the library button next to "
      "Photo is a + button. It opens a file window (.exr / .hdr / .blend) with \"Put it in: Mine\" (or your "
      "department's or company's folder when you may write to it). A photo shows in the photo list at once with the "
