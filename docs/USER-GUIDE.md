@@ -6700,7 +6700,7 @@ is put back as it was afterwards. **Open** beside the button opens the last quic
 machine without a graphics card (its 3D view drawn by the processor): the test crane's 4 s film (97 frames) in 17 s, a
 piece of 1 s in 4 s; the 11,228-part stress model's 5 s film in 4.7 min – a real Draft render of it would take about
 2 hours there. With a graphics card the 3D view draws much faster (not measured yet). It needs the app's window: in a
-background run (the PC check on a server) it says so and makes nothing. Since 0.2.383 the quick look has the
+background run (the PC check on a server) it says so and makes nothing. Since 0.2.384 the quick look has the
 finished video's title card, end card, logo, captions and labels on it, in the same places (a piece leaves the cards
 out, as Render animation does).
 

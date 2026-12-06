@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.383")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.384")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -7227,12 +7227,12 @@ stop("finishview", OUT, HUB_SET, "Labels and logo in camera view",
      "The 3D view looks through the camera and shows the labels 'Boom' and 'Trolley' and the Fresing logo in the bottom "
      "right corner, where and how big the finished video has them. In 6 Animation > Finishing, 'Show in the camera "
      "view': pick Title card to see the title card over the view, Film to go back.",
-     where=places.where("finishing"), setup=_finish_view_on, check=_check_finish_view, since="0.2.383")
+     where=places.where("finishing"), setup=_finish_view_on, check=_check_finish_view, since="0.2.384")
 stop("emailclip", OUT, HUB_SET, "Short clip for e-mail",
      "Make > Animation, Short clip for e-mail: it asks 'Turn round the model' or 'Start of my film'. The animation "
      "'E-mail clip' (6 Animation) turns once round the crane in 5 s with the whole crane in the picture, between a title "
      "card and an end card; the message says how many MB it will be (about 4).",
-     where="Make > Animation", check=_check_email_clip, since="0.2.383")
+     where="Make > Animation", check=_check_email_clip, since="0.2.384")
 
 
 def _check_web3d(scene):

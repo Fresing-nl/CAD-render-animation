@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.383 – 6 Dec 2026 – Labels and logo before the video, short clip for e-mail (task 0514)
+## 0.2.384 – 6 Dec 2026 – Labels and logo before the video, short clip for e-mail (task 0514)
 
 - **See the finishing before you render.** When the 3D view looks through the camera it shows the labels, a caption
   and your logo exactly where the finished video puts them. In 6 Animation > Finishing, **Show in the camera view** can
@@ -14,6 +14,9 @@ installer of that version was built from.
   video at 960 × 540 with your title card, end card and logo – the model turning once round, or the start of your film.
   The camera is fitted so the whole model stays in the picture, also a boom that swings up. It says the size first
   (about 4 MB – fits in an e-mail) and goes into the render queue.
+## 0.2.383 – 6 Dec 2026 – Groundwork for your own units (task 0536a)
+
+- Nothing changes on screen yet. Inside, the app now has one place that writes and reads every measurement in a unit of your choice – metric or imperial, a unit per kind (sizes, distances, mass, force, speed, volume, acceleration …), comma or point, kn or kt for knots, feet and inches down to 1/64″. The menu and the Settings page to choose your units come next.
 
 ## 0.2.382 – 6 Dec 2026 – Add a model from another project, copies land beside (task 0523)
 

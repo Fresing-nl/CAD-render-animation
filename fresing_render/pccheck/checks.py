@@ -7502,7 +7502,7 @@ def video_quick_look(ctx):
     return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
 
 
-@line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.383", requires=("import.crane",),
+@line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.384", requires=("import.crane",),
       what="Task 0514: the camera view shows the logo and the labels where the video has them (and the title card when "
            "picked); Short clip for e-mail fits the camera so the whole crane stays in the picture all the way round, "
            "says its size in MB, and its Time test picture has the logo in its corner")

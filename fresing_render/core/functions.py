@@ -1026,10 +1026,10 @@ fn(id="animation.piece", short="Only a piece", title="Only a piece of the film: 
 # task 0514 (user tests V4, V5): the finishing before the video, the e-mail clip
 fn(id="animation.finish_in_view", short="In camera view", title="Labels, logo and title card shown in the camera view",
    family="video", panel="FRESING_PT_finishing", prop="finish_in_view", guide="finish-in-view", tour=("finishview",),
-   pccheck=("video.email_clip",), since="0.2.383")
+   pccheck=("video.email_clip",), since="0.2.384")
 fn(id="animation.email_clip", short="E-mail clip", title="Short clip for e-mail: 5 s, the whole model, your title and logo",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.email_clip", guide="email-clip", tour=("emailclip",),
-   pccheck=("video.email_clip",), since="0.2.383")
+   pccheck=("video.email_clip",), since="0.2.384")
 fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
    family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.371")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
