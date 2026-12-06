@@ -1,6 +1,6 @@
 # 0531 – Offshore numbers in offshore units, and the bend-radius warning
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/festive-davinci-guch0c`
+**Who:** worker · **Status:** done – 0.2.381 (6 Dec) · **Branch:** `claude/festive-davinci-guch0c`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/paths_sea.py`, `blender/ops_paths_sea.py`, `blender/ui_paths.py` (the sea cable's box), `core/catenary.py`, the sea state's names (`core/sea_types.py` / `sea.py` – after **0404** if it has started), `blender/ui_sea.py` (one line beside the name); tests.
 **Not:** one continuous cable (0532); the sea's look.
@@ -113,6 +113,12 @@ Real app `--only sea`: see below.
 4. Type 0.4 in **Min. bend (m)**: the red line and the warning go.
 5. In 5 Scene & Render > Background & surroundings pick Ocean type North Sea: under Sea state a grey line like
    "Slight – Hs 0.5–1.25 m, Tp 4 s".
+
+**Version and runs:** 0.2.381. Runs: 2 `[full run]` – the first red on the version stamps (written 0.2.378, newer
+than main allowed; set to 0.2.376) plus a lifting drag timing test on a slow runner (passes locally, not this task's);
+the second green. Catch-up after the claim ran full (run 47599135953, 36.9 min, green): `tools/ci_real_app.py` and
+`tools/ci_check_pccheck.py` conflicted with main's new stops / lines and were settled by hand (tour 151, Full 209).
+Release: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.381
 
 **Open points / follow-up tasks:**
 - 0403: vessel motion above Bft 6 and with ocean types (point 4 above).
