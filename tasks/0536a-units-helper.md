@@ -1,6 +1,6 @@
 # 0536a – Units 1: the units helper `core/units.py`
 
-**Who:** worker · **Status:** running · **Branch:** `task/0536a-units-helper`
+**Who:** worker · **Status:** done – 0.2.383 · **Branch:** `task/0536a-units-helper`
 **Started by:** lead, 5 Dec 2026 (study 0536 picked 23:03 – all ★ + the owner's note) · **Model:** Opus · effort High
 **Area:** new `fresing_render/core/units.py`, new `tests/test_units.py`, new `tools/units_inventory.py` (+ a test for
 it); one-line changes in the private `_mm()` formatters of `blender/flex.py`, `blender/lifting.py`, `blender/paths.py`,
@@ -165,7 +165,12 @@ task that has merged frees its files):**
 - Speed on the web machine (4 cores, best of 3): **show 1.0 µs, read 6.6 µs** (brief: ≤ 2 / ≤ 20).
 - Locally the 300 tests of the changed files (csv_out, import_options ×2, tools_core, tracks_core, weld_cad_core,
   weld_symbols ×2, flex_panel): green.
-- GitHub: RUNS
+- GitHub: **2 full runs, both green** – the `[full run]` (47576671247, 92 min from start to end while ~10 tasks shared
+  the slots) and, after taking over the claim from a stalled 0514 and merging `main`, the version push (47613745782 – it
+  ran full, not catch-up: `main` had brought shared core files); `main`'s reuse run 47616131120 published **0.2.383**
+  and the old-version update check passed. About 3 h waiting for the version claim (0502, 0523, 0480c, 0523, 0514).
+- No subagents (a helper module with its own tests; the byte-identity tests were the independent check of the
+  `_mm()` swaps).
 
 **Owner's check:** nothing visible yet – nothing to check.
 
