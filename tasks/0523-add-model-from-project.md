@@ -1,6 +1,6 @@
 # 0523 – Bring a model from another project, and copies land beside
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:** `task/0523-add-model-from-project`
+**Who:** worker · **Status:** done (0.2.382, 6 Dec) · **Branch:** `task/0523-add-model-from-project`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** `blender/copy.py` (a shared core: bring a set of objects with its set-up from a project file), `blender/ops_copy.py`, a new `blender/ops_from_project.py` (the window), `blender/ops_import.py` / the 1 Import panel (one button "Add model from project…"), `blender/place.py` + `ops_place.py` ("Move by…"), `form_window.WINDOWS` (one entry, after 0480c if it is running); `props.py` additions; tests.
 **Not:** Ctrl+C / Ctrl+V across projects (0524 – but build the core so it only needs a file path); the model update itself.
@@ -25,10 +25,10 @@ Copy / Paste (0293) works inside one project only: `ops_copy.clipboard()` keeps 
 
 ## Done when
 
-- [ ] the drum project's drum + cable brought into the vessel project works (spool turns, cable pays out); two modules of 0465's ship generator brought from two projects line up at their own coordinates; a copy lands beside
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] the drum project's drum + cable brought into the vessel project works (spool turns, cable pays out); two modules of 0465's ship generator brought from two projects line up at their own coordinates; a copy lands beside
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -110,14 +110,24 @@ model's winch drum and wire rope brought into a crane project (pure test, PC-che
   and Add then failed – fixed (each appended object's and scene's own name is read from the file).
 - PC check `place.from_project` here: OK, 10.5 s (read 0.06 s, bring with a cable 1.4 s).
 - Tour sets `import` and `from_project`: built, Go + check, no clashes.
-- Runs: RUNS
+- Runs: 2 full runs. Run 47545009660 red: `place.from_project`'s `since=` was a version later than the app's, the
+  from_project stop's title was 55 characters (the side panel fits 32) – both fixed – and
+  `test_drum_side_0409_independent.py::test_wind_speed_ten_layers_twenty_turns[LEBUS]` took 1.517 s against its 1.5 s
+  box (core/spool.py, not touched here; it passed 3 of 3 here – a timing test near its limit on a slow runner:
+  spool lane). Run 47559797087 green (every job). Claim 0.2.380 at 01:49 (after waiting about 4 h behind other tasks); the merge of main ran full (run 47590080326 – conflicts in `tools/ci_*` settled by hand); the same spool timing test failed again (1.553 s) and its job was re-run – green. In the gap between that job and the verdict no run counted as going, the claim had passed 45 min, and task 0480c took it over (02:55): so a second claim, a merge of main with 0480c and 0531 and the version 0.2.382 (claimed 04:14). Run 47602397030 (full: conflicts in `tools/ci_*` again) red: `test_tour.py::test_every_stop_is_complete` caps the tour at 150 stops and this task's stop is the 151st – the cap is 200 now. Run 47605302369 green (full), fast-forward of main at e565d012. In all 6 full runs (2 before the claim, 4 after, one of them a re-run job).
+- Local: `test_copy*`, `test_place*`, `test_form_window`, `test_import_again`, `test_same_step_twice`, `test_mesh_import`,
+  `test_weld*`, `test_model_update_names`, `test_tour.py` (182), `test_tour_clash` (import, from_project).
 
 **Open points / follow-up tasks:**
 - Painted faces (face groups) of a brought part keep their face data, but a face group that only the other project has
   is not created here: such faces take this project's look (small; 0524 can take it).
+- A second import of the same file lands beside without a word in the message (the import tests read its exact
+  text); the guide says it.
 - `logic.apply_rules` runs over the whole scene after a bring (as Paste does); on a very big project that is the slow
   part (not measured on the stress model).
 - A cable into the sea, drawn cables, tracks, animation steps and cameras are left out and said (as Paste).
+- Spool lane: `test_drum_side_0409_independent.py::test_wind_speed_ten_layers_twenty_turns[LEBUS]` (1.5 s box) took 1.517 s and 1.553 s on two slow runners – a timing box near its limit, not this task's code.
+- CI tools: the claim timed out while a re-run of one failed job had just finished and the verdict was not yet queued (no run counted as going for that moment) – `claim_expired` could count a run whose jobs were re-run in the last minutes.
 
 **Owner's check** (on your PC, ≤ 5 steps): 1. Open a project with a model and its joints, save it, then File > New
 project. 2. 1 Import > **Add model from project…**: your project is at the top – click it, the model is ticked. 3. Click
