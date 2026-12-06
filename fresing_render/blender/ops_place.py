@@ -405,6 +405,121 @@ class FRESING_OT_place_mouse(bpy.types.Operator):
 
 
 # ---------------------------------------------------------------------------
+# task 0523: Move by… – a distance along X / Y / Z or along an edge picked on a part
+# ---------------------------------------------------------------------------
+
+class FRESING_OT_place_move_by(bpy.types.Operator):
+    """Moves what is selected by the distance above, along X, Y or Z (World or the model's own axes, as Measured says)
+    or along the edge you picked (e.g. 4 m along a deck's side). It stays there: Build, poses and model updates keep it"""
+
+    bl_idname = "fresing.place_move_by"
+    bl_label = "Move by"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_place(cls, context)
+
+    def execute(self, context):
+        scene = context.scene
+        st = scene.fresing.place
+        ob = place.target(context)
+        try:
+            D = place.by_delta(scene, ob, st.space, st.by_axis, st.by_distance, tuple(st.by_edge))
+            note = place.apply(context, D)
+        except RuntimeError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        along = f"along the edge of {st.by_edge_part}" if st.by_axis == "EDGE" else f"along {st.by_axis}"
+        return _done(self, context, note, f"'{place._name(ob)}' moved {st.by_distance * 1000.0:+.0f} mm {along}")
+
+
+PICKING = [""]                     # "EDGE" while Pick an edge waits for a click (tests)
+
+
+class FRESING_OT_place_pick_edge(bpy.types.Operator):
+    """Click an edge of a part in the view: Move by then moves along it (e.g. along a deck's side or a rail). Esc or
+    a right-click cancels"""
+
+    bl_idname = "fresing.place_pick_edge"
+    bl_label = "Pick an edge"
+
+    # scripts and tests: the part and a world point on it (no mouse)
+    part: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    face: IntProperty(default=-1, options={"SKIP_SAVE", "HIDDEN"})
+    point: bpy.props.FloatVectorProperty(size=3, options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        from . import lock
+        return getattr(context.scene, "fresing", None) is not None and not lock.ON[0]
+
+    def _take(self, context, ob, face: int, point) -> set:
+        d, length = place.edge_direction(ob, face, point)
+        if d is None:
+            self.report({"WARNING"}, "No edge there: click an edge of a part")
+            return {"CANCELLED"}
+        st = context.scene.fresing.place
+        st.by_edge = tuple(d)
+        st.by_edge_part = str(ob.get(build.PROP_NAME) or ob.name)
+        st.by_axis = "EDGE"
+        return _done(self, context, "", f"Edge of '{st.by_edge_part}' picked ({length * 1000.0:.0f} mm long): Move "
+                                        "by moves along it")
+
+    def execute(self, context):
+        ob = bpy.data.objects.get(self.part)
+        if ob is None or ob.type != "MESH":
+            self.report({"WARNING"}, "Click an edge of a part in the view")
+            return {"CANCELLED"}
+        return self._take(context, ob, self.face, Vector(self.point))
+
+    def invoke(self, context, event):
+        from . import ops_setup
+        if event is None:
+            return self.execute(context)
+        win, area, region = ops_setup.main_view(context)
+        if area is None:
+            return self.execute(context)
+        if win != context.window or context.area != area:      # pressed in the Move / turn window: the main view
+            with context.temp_override(window=win, area=area, region=region):
+                bpy.ops.fresing.place_pick_edge("INVOKE_DEFAULT")
+            return {"FINISHED"}
+        self._area, self._region = area, region
+        PICKING[0] = "EDGE"
+        context.window_manager.modal_handler_add(self)
+        context.workspace.status_text_set("Pick an edge: click an edge of a part (Esc cancels)")
+        return {"RUNNING_MODAL"}
+
+    def _end(self, context):
+        PICKING[0] = ""
+        try:
+            context.workspace.status_text_set(None)
+        except (AttributeError, RuntimeError):
+            pass
+
+    def modal(self, context, event):
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            self._end(context)
+            return {"CANCELLED"}
+        if event.type != "LEFTMOUSE" or event.value != "PRESS":
+            return {"PASS_THROUGH"} if event.type in {"MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE",
+                                                      "MOUSEMOVE"} else {"RUNNING_MODAL"}
+        r = self._region
+        m = (event.mouse_x - r.x, event.mouse_y - r.y)
+        if not (0 <= m[0] < r.width and 0 <= m[1] < r.height):
+            return {"RUNNING_MODAL"}
+        rv3d = self._area.spaces.active.region_3d
+        o = view3d_utils.region_2d_to_origin_3d(r, rv3d, m)
+        v = view3d_utils.region_2d_to_vector_3d(r, rv3d, m)
+        hit, loc, _n, face, ob, _M = context.scene.ray_cast(context.evaluated_depsgraph_get(), o, v)
+        if not hit or ob is None or ob.type != "MESH":
+            self.report({"INFO"}, "No part there: click an edge of a part (Esc cancels)")
+            return {"RUNNING_MODAL"}
+        self._end(context)
+        return self._take(context, bpy.data.objects.get(ob.name) or ob, face, loc)
+
+
+# ---------------------------------------------------------------------------
 # the Move / turn… window (right-click) and Remove…
 # ---------------------------------------------------------------------------
 
@@ -423,7 +538,7 @@ class FRESING_OT_place_window(bpy.types.Operator):
     def invoke(self, context, event):
         if place.popup(context, "WINDOW"):           # task 0338: locked in place – the Unlock popup first
             return {"CANCELLED"}
-        return form_window.open(self, context, width=360, height=560, title="Move / turn", confirm=None)
+        return form_window.open(self, context, width=360, height=670, title="Move / turn", confirm=None)
 
     def execute(self, context):
         return {"FINISHED"}
@@ -522,4 +637,5 @@ class FRESING_OT_remove_key(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_place_step, FRESING_OT_place_floor, FRESING_OT_place_back, FRESING_OT_place_lock,
-           FRESING_OT_place_mouse, FRESING_OT_place_window, FRESING_OT_remove, FRESING_OT_remove_key)
+           FRESING_OT_place_mouse, FRESING_OT_place_move_by, FRESING_OT_place_pick_edge, FRESING_OT_place_window,
+           FRESING_OT_remove, FRESING_OT_remove_key)

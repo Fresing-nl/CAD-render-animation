@@ -44,6 +44,7 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 from . import build, joints, logic, states
+from ..core import hand_keys as HK
 
 TAG = "fr_anim"
 ANIM_CAMERA = "Animation camera"
@@ -952,9 +953,10 @@ def _write_edits(scene, store: dict) -> None:
         del scene[EDITS]
 
 
-def kept_edits(scene, name: str) -> list[str]:
+def kept_edits(scene, name: str, hand: bool = True) -> list[str]:
     """The names (joint 'Boom', 'Animation camera' …) whose own keys the animation ``name`` keeps for its next Build
-    (it is not built now), [] when none."""
+    (it is not built now), [] when none. ``hand``: with the joints that have keys set with I (task 0527) – Build's
+    note on switching animations leaves them out: they are kept by design, nothing to warn about."""
     e = _read_edits(scene).get(name) or {}
     by_id = {uid: j for uid, j in _joint_ids(scene).values()}
     out = set()
@@ -962,6 +964,8 @@ def kept_edits(scene, name: str) -> list[str]:
         for key, v in (e.get(part) or {}).items():
             j = by_id.get(key.split(":", 2)[1]) if key.startswith("J:") else None
             out.add(f"joint '{j.name}'" if j is not None else v[0])     # its name now (task 0422: a rename)
+    if hand:
+        out.update(hand_names(scene, name))                             # task 0527: the keys set with I
     return sorted(out)
 
 
@@ -976,6 +980,7 @@ def forget_edits(scene, name: str | None = None) -> None:
 
 
 def rename_edits(scene, old: str, new: str) -> None:
+    _rename_hand(scene, old, new)                  # task 0527: the keys set with I go with the animation's name
     store = _read_edits(scene)
     if old in store:
         store[new] = store.pop(old)
@@ -1111,6 +1116,348 @@ def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
     return sorted(keep)
 
 
+# ---------------------------------------------------------------------------
+# the animator's own keys (task 0527, user tests M1): I on a joint's value field while an animation is built sets a
+# key at the playhead; Build lays the steps' keys and then these on top (``core/hand_keys.py``); Stop animation keeps
+# them, Forget (6 Animation) and Alt+I let them go
+# ---------------------------------------------------------------------------
+
+
+def hand_store(scene) -> dict:
+    return HK.read(scene.get(HK.KEY))
+
+
+def _hand_write(scene, store: dict) -> None:
+    text = HK.dump(store)
+    if text:
+        scene[HK.KEY] = text
+    elif HK.KEY in scene:
+        del scene[HK.KEY]
+
+
+def _json_of(scene, key: str) -> dict:
+    try:
+        d = json.loads(scene.get(key) or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def joint_uid(scene, j, make: bool = False) -> str:
+    """The id a joint's hand keys go by (its motion helper's ``JOINT_ID``, task 0422); ``make``: give it one."""
+    for uid, x in _joint_ids(scene, make=make).values():
+        if x == j:
+            return uid
+    return ""
+
+
+def _hand_joint(scene, uid: str, entry: dict, by_id: dict):
+    """The joint of a hand-key entry: by its id, else by its name (a joint a model update made again)."""
+    j = by_id.get(uid)
+    if j is None and entry.get("name"):
+        j = scene.fresing.joints.get(entry["name"])
+    return j if j is not None and j.motion is not None else None
+
+
+def hand_keys_of(scene, anim_name: str, j) -> list:
+    """[[frame, value], …] of the joint ``j``'s own keys in the animation ``anim_name``."""
+    mine = hand_store(scene).get(anim_name) or {}
+    uid = joint_uid(scene, j)
+    e = mine.get(uid) if uid else None
+    if e is None:
+        e = next((x for x in mine.values() if x.get("name") == j.name), None)
+    return list(e["keys"]) if e else []
+
+
+def hand_count(scene, anim_name: str) -> int:
+    return HK.count(hand_store(scene), anim_name)
+
+
+def hand_names(scene, anim_name: str) -> list[str]:
+    """"joint 'Boom'" … of the joints with own keys in ``anim_name`` (their names now)."""
+    mine = hand_store(scene).get(anim_name) or {}
+    by_id = {uid: j for uid, j in _joint_ids(scene).values()}
+    out = set()
+    for uid, e in mine.items():
+        j = _hand_joint(scene, uid, e, by_id)
+        out.add(f"joint '{j.name if j is not None else e.get('name', '?')}'")
+    return sorted(out)
+
+
+def forget_hand(scene, name: str | None = None) -> None:
+    """Let the hand keys of the animation ``name`` go (every animation's when None): Forget, Remove animation."""
+    store = hand_store(scene)
+    if name is None:
+        store = {}
+    else:
+        store.pop(name, None)
+    _hand_write(scene, store)
+    wins = _json_of(scene, HK.STEP_WINDOWS)
+    if name is None or wins.pop(name, None) is not None:
+        if name is None or not wins:
+            if HK.STEP_WINDOWS in scene:
+                del scene[HK.STEP_WINDOWS]
+        else:
+            scene[HK.STEP_WINDOWS] = json.dumps(wins)
+
+
+def _rename_hand(scene, old: str, new: str) -> None:
+    store = hand_store(scene)
+    if old in store:
+        store[new] = store.pop(old)
+        _hand_write(scene, store)
+    wins = _json_of(scene, HK.STEP_WINDOWS)
+    if old in wins:
+        wins[new] = wins.pop(old)
+        scene[HK.STEP_WINDOWS] = json.dumps(wins)
+
+
+def _step_ids(anim) -> None:
+    """Every step of ``anim`` gets its own id (``HK.STEP_ID``; a copied step's is made new). Build only."""
+    import uuid
+    seen = set()
+    for b in anim.blocks:
+        sid = b.get(HK.STEP_ID)
+        if not isinstance(sid, str) or not sid or sid in seen:
+            sid = uuid.uuid4().hex[:12]
+            b[HK.STEP_ID] = sid
+        seen.add(sid)
+
+
+def _step_id(b) -> str:
+    try:
+        sid = b.get(HK.STEP_ID)
+    except (AttributeError, TypeError):           # (a tool change Build makes for itself: no step of the user's)
+        return ""
+    return sid if isinstance(sid, str) else ""
+
+
+def _new_windows(anim) -> dict:
+    """{step id: (first, last frame)} of the switched-on steps of ``anim`` with their times now (not written)."""
+    out = {}
+    for b, t in zip(anim.blocks, step_times_of(anim)):
+        sid = _step_id(b)
+        if not sid or not b.enabled:
+            continue
+        f0, f1 = frame_of(anim, t.start), frame_of(anim, t.start + t.duration)
+        out[sid] = (f0, max(f1, f0 + 1))
+    return out
+
+
+def _lay_hand(scene, anim, jkeys: dict, jstate: dict, jwin: dict, jsid: dict, warnings: list) -> float:
+    """Build's part (task 0527): the hand keys of ``anim`` on top of the steps' keys in ``jkeys`` (a key that a
+    re-timed step carries along goes with it, and it is said), the windows of this Build kept for the next one.
+    Returns the frame of the last hand key (0 when none)."""
+    ids = _joint_ids(scene, make=True)
+    by_id = {uid: j for uid, j in ids.values()}
+    uid_of = {j.name: uid for uid, j in ids.values()}
+    wins = _json_of(scene, HK.STEP_WINDOWS)
+    old_wins = wins.get(anim.name) or {}
+    now = {}
+    for name, w in jwin.items():
+        uid = uid_of.get(name)
+        sids = jsid.get(name) or []
+        if uid and len(sids) == len(w):
+            now[uid] = [[sid, int(a), int(b)] for sid, (a, b) in zip(sids, w)]
+    store = hand_store(scene)
+    mine = store.get(anim.name) or {}
+    last = 0.0
+    moved, gone, idle = [], [], []
+    for uid, e in list(mine.items()):
+        j = _hand_joint(scene, uid, e, by_id)
+        if j is None:
+            gone.append(e.get("name") or "?")
+            del mine[uid]
+            continue
+        new_uid = uid_of.get(j.name, uid)
+        if new_uid != uid:                         # a joint made again: its keys go by its new id
+            mine.pop(uid)
+            mine[new_uid] = e
+            old_wins[new_uid] = old_wins.pop(uid, None) or []
+            uid = new_uid
+        e["name"] = j.name
+        if j.follows or j.name not in jstate:
+            idle.append(j.name)
+            continue
+        frames = [f for f, _v in e["keys"]]
+        new = {sid: tuple(w) for sid, w in zip(jsid.get(j.name) or [], jwin.get(j.name) or [])}
+        to = HK.carry(frames, old_wins.get(uid) or [], new)
+        if to is not None and any(abs(a - b) > 1e-6 for a, b in zip(frames, to)):
+            pairs = [(a, b) for a, b in zip(frames, to) if abs(a - b) > 1e-6]
+            moved.append(f"Moved your own key{'s' if len(pairs) > 1 else ''} of joint '{j.name}' with its step: frame "
+                         + ", ".join(f"{a:g} → {b:g}" for a, b in pairs))
+            e["keys"] = sorted([b, v] for b, (_f, v) in zip(to, e["keys"]))
+        base = jkeys.get(j.name) or [(1, jstate[j.name], "CONSTANT", "AUTO")]
+        jkeys[j.name] = HK.lay(base, e["keys"])
+        last = max(last, max(f for f, _v in e["keys"]))
+    if mine:
+        store[anim.name] = mine
+    else:
+        store.pop(anim.name, None)
+    _hand_write(scene, store)
+    wins[anim.name] = now
+    scene[HK.STEP_WINDOWS] = json.dumps(wins)
+    warnings += moved
+    if gone:
+        warnings.append(f"Your own keys of joint {', '.join(repr(n) for n in sorted(set(gone)))} are let go: the "
+                        "joint is not in the project any more")
+    if idle:
+        warnings.append(f"Your own keys of joint {', '.join(repr(n) for n in sorted(set(idle)))} are not used: it "
+                        "follows another joint now (Moves by itself uses them again)")
+    return last
+
+
+def hand_moves(scene, anim) -> list[str]:
+    """What the next Build of ``anim`` would do to its hand keys (task 0527: said before the Build): keys a re-timed
+    step carries along, keys of a joint that is gone. [] when nothing moves."""
+    mine = hand_store(scene).get(anim.name) or {}
+    if not mine:
+        return []
+    old_wins = (_json_of(scene, HK.STEP_WINDOWS).get(anim.name) or {})
+    by_id = {uid: j for uid, j in _joint_ids(scene).values()}
+    new = _new_windows(anim)
+    out = []
+    for uid, e in sorted(mine.items(), key=lambda x: x[1].get("name", "")):
+        j = _hand_joint(scene, uid, e, by_id)
+        if j is None:
+            out.append(f"joint '{e.get('name', '?')}': your keys are let go (the joint is not in the project any "
+                       "more)")
+            continue
+        old = old_wins.get(uid) or []
+        frames = [f for f, _v in e["keys"]]
+        to = HK.carry(frames, old, {w[0]: new[w[0]] for w in old if w and w[0] in new})
+        if to is None:
+            continue
+        pairs = [(a, b) for a, b in zip(frames, to) if abs(a - b) > 1e-6]
+        if pairs:
+            out.append(HK.moves_text(j.name, pairs))
+    return out
+
+
+def _one_print(frame: float, value: float, interp: int, easing: int) -> int:
+    import numpy as np
+    keys = {"n": 1, "co": np.array([frame, value], dtype=np.float32),
+            "interpolation": np.array([interp], dtype=np.int32), "easing": np.array([easing], dtype=np.int32)}
+    return int(_key_prints(keys)[0])
+
+
+def set_hand_key(scene, j, delete: bool = False) -> tuple[bool, str]:
+    """I (``delete`` False) or Alt+I on the joint ``j``'s value while an animation is built (task 0527): its own key at
+    the playhead with the value the field shows now – into the store, and into the built curve exactly as the next
+    Build lays it (so the key plays at once and is not taken for a change in the Graph Editor). Returns (done, the
+    message)."""
+    import numpy as np
+    s = scene.fresing
+    name = s.anim_baked
+    if not name:
+        return False, f"'{j.name}': I keys the built animation – Build & play first (6 Animation)"
+    if j.follows:
+        return False, f"'{j.name}' follows '{j.follows}': key that joint instead"
+    if j.motion is None:
+        return False, f"'{j.name}' is broken: no key"
+    frame = float(scene.frame_current)
+    value = float(j.motion.get(joints.VALUE, 0.0))
+    uid = joint_uid(scene, j, make=True)
+    store = hand_store(scene)
+    mine = store.setdefault(name, {})
+    e = mine.get(uid) or next((mine.pop(k) for k, x in list(mine.items()) if x.get("name") == j.name), None) \
+        or {"name": j.name, "keys": []}
+    e["name"] = j.name
+    path = f'["{joints.VALUE}"]'
+    ckey = f"J:{uid}:{path}:0"
+    ad = j.motion.animation_data
+    act = ad.action if ad is not None else None
+    cb = _bag(j.motion) if act is not None and act.get(TAG) else None
+    fc = cb.fcurves.find(path, index=0) if cb is not None else None
+    prints = _read_print(scene)
+    try:
+        per_key = json.loads(scene.get(KEY_PRINTS) or "{}")
+    except (TypeError, ValueError):
+        per_key = {}
+    edited = fc is not None and ckey in prints and _print_of(_keys_of(fc)) != prints[ckey]
+    was = list(_prints_read(per_key.get(ckey, "")).tolist()) if edited else []
+
+    def drop_print(p):
+        if p in was:
+            was.remove(p)
+
+    if delete:
+        e["keys"], had = HK.drop(e["keys"], frame)
+        if not had:
+            return False, f"'{j.name}' has no key of yours at frame {frame:g}"
+        mine[uid] = e
+        _hand_write(scene, store)
+        if fc is not None:
+            pts = fc.keyframe_points
+            co = np.zeros(len(pts) * 2, dtype=np.float32)
+            pts.foreach_get("co", co)
+            at = np.nonzero(np.abs(co[0::2] - frame) < 1e-4)[0]
+            if len(at):
+                k = pts[int(at[0])]
+                drop_print(_one_print(k.co[0], k.co[1], _INTERP[k.interpolation], _EASING_I[k.easing]))
+                pts.remove(k, fast=True)
+                pts.handles_recalc()
+    else:
+        e["keys"] = HK.put(e["keys"], frame, value)
+        mine[uid] = e
+        _hand_write(scene, store)
+        if fc is None:                             # no step moves it: the curve as Build will make it
+            base = next((v.value for v in s.anim_restore_pose.joints if v.joint == j.name), value)
+            cb = cb or _channelbag(j.motion, "OBJECT")
+            _write(cb, path, 0, HK.lay([(1, base, "CONSTANT", "AUTO")], e["keys"]))
+            fc = cb.fcurves.find(path, index=0)
+            edited = False
+        else:
+            pts = fc.keyframe_points
+            co = np.zeros(len(pts) * 2, dtype=np.float32)
+            pts.foreach_get("co", co)
+            fr = co[0::2]
+            at = np.nonzero(np.abs(fr - frame) < 1e-4)[0]
+            if len(at):
+                k = pts[int(at[0])]
+                drop_print(_one_print(k.co[0], k.co[1], _INTERP[k.interpolation], _EASING_I[k.easing]))
+                k.co = (frame, value)
+            else:
+                k = pts.insert(frame, value, options={"FAST"})
+            k.interpolation = HK.SMOOTH
+            k.easing = "AUTO"
+            k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+            before = np.nonzero(fr < frame - 1e-4)[0]
+            if len(before):
+                p = pts[int(before[-1])]
+                if p.interpolation == HK.HOLD:
+                    drop_print(_one_print(p.co[0], p.co[1], _INTERP[p.interpolation], _EASING_I[p.easing]))
+                    p.interpolation = HK.SMOOTH
+                    was.append(_one_print(p.co[0], p.co[1], _INTERP[p.interpolation], _EASING_I[p.easing]))
+            was.append(_one_print(frame, value, _INTERP[HK.SMOOTH], _EASING_I["AUTO"]))
+            pts.sort()
+            pts.handles_recalc()
+    if fc is not None:
+        keys = _keys_of(fc)
+        if edited:                                 # changed in the Graph Editor too: only the steps' key prints move
+            if keys["n"] <= KEY_PRINT_MAX:
+                per_key[ckey] = _prints_text(np.array(sorted(was), dtype=np.uint32))
+        else:                                      # as Build would have made it
+            prints[ckey] = _print_of(keys)
+            if keys["n"] <= KEY_PRINT_MAX:
+                per_key[ckey] = _prints_text(_key_prints(keys))
+            else:
+                per_key.pop(ckey, None)
+        scene[PRINT] = json.dumps(prints)
+        scene[KEY_PRINTS] = json.dumps(per_key)
+    _EDITED_NOW.clear()
+    if not scene.get(STALE):
+        scene[STALE] = True                        # hoses, cables, mechanisms and trail lines follow at Build & play
+    j.motion.update_tag(refresh={"OBJECT"})
+    scene.frame_set(scene.frame_current)
+    if delete:
+        return True, (f"'{j.name}': your key at frame {frame:g} is gone. Build & play makes the steps' keys there "
+                      "again")
+    shown = f"{math.degrees(value):.1f}°" if j.kind == "ROTATE" else f"{value * 1000.0:.1f} mm"
+    return True, (f"'{j.name}': your key at frame {frame:g} ({shown}). Build & play keeps it – and brings hoses, "
+                  "cables and mechanisms along")
+
+
 GRAPH_SHOWN = "fr_graph_shown"     # on a joint's motion helper shown for the Graph Editor (0380 row 17): hidden again
 
 
@@ -1185,6 +1532,7 @@ def _hide_graph_helpers(scene, every: bool = True) -> None:
 
 
 _INTERP = {e.identifier: e.value for e in bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items}
+_EASING_I = {e.identifier: e.value for e in bpy.types.Keyframe.bl_rna.properties["easing"].enum_items}
 _FREE = bpy.types.Keyframe.bl_rna.properties["handle_left_type"].enum_items["FREE"].value
 _AUTO_CLAMPED = bpy.types.Keyframe.bl_rna.properties["handle_left_type"].enum_items["AUTO_CLAMPED"].value
 
@@ -1777,7 +2125,7 @@ def _bake(scene, anim) -> dict:
     if CLEAN in scene:                   # (the scene is updated below, after the start scene)
         del scene[CLEAN]                 # this Build tags objects again
     warnings: list[str] = []
-    if was and was != anim.name and kept_edits(scene, was):
+    if was and was != anim.name and kept_edits(scene, was, hand=False):
         warnings.append(f"Your own change to the keys of '{was}' is kept for its next Build")
     from . import tc_person
     tc_person.begin(scene)               # the operator's tool changes are collected while the steps are built (0156)
@@ -1838,6 +2186,8 @@ def _bake(scene, anim) -> dict:
 
     busy_until: dict[str, int] = {}
     jwin: dict[str, list] = {}           # task 0422: joint -> [(first, last frame)] of the steps that move it
+    jsid: dict[str, list] = {}           # task 0527: joint -> the step id of each of those windows
+    cur_step = [""]                      # (the step the loop below is at)
     seq_home: dict = {}                  # Assembly sequence: per part a stack of its places before Take apart steps
     jumps: dict = {}                     # frame -> parts a step puts elsewhere at once (task 0132): JUMPS, clash check
 
@@ -1846,6 +2196,7 @@ def _bake(scene, anim) -> dict:
             warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
         busy_until[j.name] = max(f1, f0 + 1)
         jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
+        jsid.setdefault(j.name, []).append(cur_step[0])
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
         interp, ez = EASING.get(easing, EASING["SMOOTH"])
         _merge(keys, f0, v_from, interp, ez)
@@ -1865,6 +2216,7 @@ def _bake(scene, anim) -> dict:
             warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
         busy_until[j.name] = max(f1, f0 + 1)
         jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
+        jsid.setdefault(j.name, []).append(cur_step[0])
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
         v0 = jstate[j.name]
         speed, total = motor_speed(j, b), max(0.0, float(b.duration))
@@ -1916,6 +2268,7 @@ def _bake(scene, anim) -> dict:
         span = max(1, f1 - f0)
         busy_until[j.name] = max(busy_until.get(j.name, 0), f0 + span)
         jwin.setdefault(j.name, []).append((f0, f0 + span))
+        jsid.setdefault(j.name, []).append(cur_step[0])
         closed, full = c.closed_length, c.full_stroke
         s0 = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
         s1 = b.to_stroke
@@ -1954,6 +2307,7 @@ def _bake(scene, anim) -> dict:
         span = max(1, f1 - f0)
         busy_until[j.name] = max(busy_until.get(j.name, 0), f0 + span)
         jwin.setdefault(j.name, []).append((f0, f0 + span))
+        jsid.setdefault(j.name, []).append(cur_step[0])
         _lk, h, sign = linkages.linkage_of(m)
         lo, hi = sorted(sign * x for x in joints.limits(j))
         sol = linkages.solver(m).copy()
@@ -2044,8 +2398,10 @@ def _bake(scene, anim) -> dict:
     lead_pos: dict = {}                      # Lead motion steps (task 0309): each lead motion's slider along the way
     blocks = sorted((b for b in anim.blocks if b.enabled), key=lambda b: b.start)
     last_key = 0.0
+    _step_ids(anim)                          # task 0527: each step its own id (hand keys move along with it)
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
+        cur_step[0] = _step_id(b)
         if b.kind == "JOINT":
             j = free_joint(b)
             if j is None:
@@ -2175,6 +2531,15 @@ def _bake(scene, anim) -> dict:
         if any(joints.outside_limits(f, joints.driven_value(scene, f, {top.name: v})) for v in seen):
             warnings.append(f"'{f.name}' follows '{top.name}' and goes beyond its own limits "
                             "(check the ratio, or the limits of either joint)")
+
+    # ---- the animator's own keys (task 0527): laid on the steps' keys, carried along a step that got another time
+    hand_last = _lay_hand(scene, anim, jkeys, jstate, jwin, jsid, warnings)
+    if hand_last > f_end + 1e-6:               # (before mechanisms, hoses and cables are worked out to the end)
+        f_end = int(math.ceil(hand_last - 1e-6))
+        warnings.append(f"Your own key at frame {hand_last:g} is past the end of the steps: the animation now runs "
+                        f"to frame {f_end}")
+        scene.frame_end = f_end
+        seconds = (f_end - 1) / fps
 
     # ---- write keys ----------------------------------------------------------
     want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)

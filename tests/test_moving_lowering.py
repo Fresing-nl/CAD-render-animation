@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.join(HERE, "data", "test_moving.step")
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import animation, build, clash, flex, paths  # noqa: E402
+from fresing_render.blender import animation, build, clash, flex, paths, paths_sea  # noqa: E402
 from fresing_render.core import clash as core  # noqa: E402
 
 GAP = 0.03                      # m: the slot's clearance either side of the block's way
@@ -101,9 +101,10 @@ def lowered(tmp_path_factory):
     assert bpy.ops.fresing.import_step(filepath=MODEL, quality="draft") == {"FINISHED"}
     made = paths.set_up_moving_model(sc, with_let_go=False)
     r = animation.bake(sc, sc.fresing.animations[made["animation"]])
-    assert r["warnings"] == [], r["warnings"]
+    assert paths_sea.without_default_mbr(r["warnings"]) == [], r["warnings"]      # (task 0531: the 0.5 m sheave)
     for name in (made["cable"], made["wire"]):
-        assert paths.status(sc, paths.find(sc, name))[1] == "OK", name
+        text, state = paths.status(sc, paths.find(sc, name))
+        assert state == "OK" or paths_sea.default_mbr_note(text), (name, text)
     # the block's way: x and z of the whole lowering (frames after the tilt), y (across) of every frame
     lo, hi = _swept(sc, range(sc.frame_start, sc.frame_end + 1, 2))
     gantry = np.array(named(sc, "GANTRY").matrix_world)

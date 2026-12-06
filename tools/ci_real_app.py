@@ -71,14 +71,15 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 148, "tour2": 2, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 155, "tour2": 2, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
-              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "sea": 34, "workspaces2": 22, "copy": 16, "welds": 23, "names": 19, "measure": 17,
+              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 16, "fromproject": 19, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 37}
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 37, "queuepc": 21,
+              "jointarrows": 24}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -102,13 +103,13 @@ GROUPS = {
     "pccheck": ["pccheck", "pccheckheavy"],   # task 0386: + the PC check Heavy (scaled down, ~8 min; lane runs skip both)   # the PC check (Full) in two halves, task 0063: lines of tools/ci_pccheck_lines.py
     "pccheck-b": ["pccheck2", "lock", "clientkeys", "keys", "demokits", "drawn", "quiet", "lesson", "move", "jointfold"],   # jointfold: task 0290 (~40 s)   # move: task 0307 (~40 s)   # lesson: task 0230 (~1.5 min)   # quiet: task 0241 (~40 s)   # drawn: task 0240 (~0.5 min); demokits: task 0228 (~1 min)   # lock: task 0213 (~1 min); clientkeys: task 0227 (~40 s)          # task 0108: + the two EEVEE lines (~495 s); its small tests moved below
     "tour": ["tour", "toolbox", "forms", "welds", "trackdrive"],   # trackdrive: task 0529 (~1 min)   # welds: task 0319 (~40 s)     # forms: task 0282 (~1 min); toolbox: task 0217 (~2 min: two small house bakes); the automatic test tour (task 0060: with paths-heavy it took 18 min);
-    "tour-b": ["tour2", "highlight", "start", "route", "workspaces2"],   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
+    "tour-b": ["tour2", "highlight", "start", "route", "workspaces2", "fromproject"],   # fromproject: task 0523 (~1 min)   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
     "ui": ["ui1", "spool", "layout", "left", "settings", "locations",
            "panel", "setup", "firstsetup"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "steps", "libraries"],   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys"],   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -116,6 +117,10 @@ GROUPS = {
 }
 
 TESTS = {
+    "queuepc": ("Real app: one render queue for the PC – a picture queued in project Alpha shows in a new project Beta's "
+                "list, the later start keeps waiting through New and Open, Beta's job moved to the top (the PC's file "
+                "follows), Ctrl+Q asks \"2 jobs wait for HH:MM – keep the start?\" instead of quitting, Keep starts a "
+                "renderer that waits for the time (ui_test_queue_pc.py)", "ui_test_queue_pc.py", True),
     "libraries": ("Real app: libraries by address (task 0506) – a new user through the installer's preference step, every "
                   "request through a proxy that answers nothing: no request for Blender's Online Essentials (no red "
                   "line), + Add a library… refuses a wrong address and adds a local test library, Blender fetches its "
@@ -248,9 +253,20 @@ TESTS = {
     "panel": ("Real app: the side panel – folded start, titles, Ctrl+click, tabs, workspaces, families, an own "
               "workspace, the Client view's lock with clicks and keys, an older project, Make (ui_test_panel.py)",
               "ui_test_panel.py", True),
+    "handkeys": ("Real app: your own key with I over the boom's value field, the Key button, Show its keys opens the "
+                 "Graph Editor and Esc goes back (ui_test_hand_keys.py, task 0527)", "ui_test_hand_keys.py", True),
     "jointfold": ("Real app: 4 Motion's Joints fold opens with a click on its title, a clicked joint shows what it "
                   "moves, 'Beyond limits' on the value row and the rows under it stay put (ui_test_joint_fold.py)",
                   "ui_test_joint_fold.py", True),
+    "xviews": ("Real app: the Exploded views window (task 0480c) – an old exploded pose opens unchanged; the window opens "
+               "with the selection outline off; Explode in one click; one click on a wheel picks its sub-assembly; a "
+               "simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z / "
+               "redo; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
+               "ui_test_xviews.py", True),
+    "jointarrows": ("Real app: the clicked joint's arrow in each of the 8 styles (task 0502) changes the view only at the "
+                    "arrow and its label, the label reads the joint's name and value, Fainter draws it fainter behind "
+                    "the column, the settings are kept in the settings file (ui_test_joint_arrows.py)",
+                    "ui_test_joint_arrows.py", True),
     "colours": ("Real app: the app colour (task 0477a) – the theme's accent and the picked joint row in it at start and "
                 "after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the "
                 "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
@@ -327,6 +343,11 @@ TESTS = {
              "came along, the copy's boom moves by itself; Ctrl+Z takes the copy away in one step; the right-click "
              "menu; Paste here puts it on the clicked spot; the Client view makes no copy (ui_test_copy.py)",
              "ui_test_copy.py", True),
+    "fromproject": ("Real app: Add model from project… – the winch with its wire rope and drum written as a project of "
+                    "its own (a folder with an accent) is first in Recent projects, the window lists its model with its "
+                    "part count, ticked; Beside what is there, Add: 'TEST.PATHS (2)' beside it with its own rope and drum, "
+                    "selected and free, nothing of the other project left; Move / turn opens; Ctrl+Z takes it away in "
+                    "one step; the Client view refuses (ui_test_from_project.py)", "ui_test_from_project.py", True),
     "lesson": ("Real app: lessons – Fresing > Learn…, Build it yourself on the crane by clicking where the highlight "
                "points and Do it for me, a step done another way, Show me from the learning list at its step, Back, "
                "saved half-way and going on, nothing left after Stop (ui_test_lesson.py)", "ui_test_lesson.py", True),
@@ -469,6 +490,9 @@ def main(argv=None) -> int:
         folder = os.path.join(out, key)
         os.makedirs(folder, exist_ok=True)
         env = dict(base_env, UITEST_OUT=folder)
+        # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
+        # (the tests before it in the same job would otherwise leave their jobs in its list)
+        env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
         if key == "start":                           # task 0199: the welcome shows although events are simulated

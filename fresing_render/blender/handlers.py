@@ -218,7 +218,11 @@ def _on_load(_dummy=None):
     try:                                     # a render queue started earlier may still be going
         scene = bpy.context.scene
         from . import queue
-        if scene is not None and hasattr(scene, "fresing"):
+        if scene is not None and hasattr(scene, "fresing") and queue.pc_mode():
+            queue.on_load(scene)             # task 0515: the list shows the PC's one queue
+            if not bpy.app.background:
+                queue.ensure_polling()
+        elif scene is not None and hasattr(scene, "fresing"):
             if not queue.belongs_here(scene) and not queue.is_running(scene):
                 queue.find_live(scene)       # its queue still renders, its folder not in the file (0068 row 4)
             if scene.fresing.queue_dir or queue.belongs_here(scene):
@@ -235,7 +239,12 @@ def _after_undo(_dummy=None):
     logic.drop_driven()
     try:
         from . import queue
-        if queue.belongs_here(bpy.context.scene):
+        if queue.pc_mode():                  # task 0515: an undo of Add / Remove, then the PC queue as it is
+            queue.push(bpy.context.scene)
+            queue.pull(bpy.context.scene, force=True)
+            if queue.current(bpy.context.scene)[1]:
+                queue.sync(bpy.context.scene)
+        elif queue.belongs_here(bpy.context.scene):
             queue.sync(bpy.context.scene)    # put the running queue back into the restored scene
             queue.ensure_polling()
     except Exception:
@@ -293,6 +302,11 @@ def _before_load(_dummy=None):
 
 def _at_exit():
     try:
+        from . import queue
+        queue.at_exit()                  # task 0515: a later start that waits is kept (the renderer waits for it)
+    except Exception:
+        pass
+    try:
         from .ops_import import cancel_running_job
         cancel_running_job()
     except Exception:
@@ -306,6 +320,11 @@ def _at_exit():
 
 def register():
     import atexit
+    try:
+        from . import queue
+        queue.register_runtime()
+    except Exception:
+        pass
     _subscribe()
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)

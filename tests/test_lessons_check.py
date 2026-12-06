@@ -146,7 +146,7 @@ def test_show_me_plays_the_built_animation_or_says_to(les, monkeypatch, lesson_i
 def test_the_next_step_stops_the_playing_animation_first(les, monkeypatch):
     lesson = les
     sc = lesson.new_project("crane")
-    k = lesson.LESSONS["crane"].index_of("poses.explode")
+    k = lesson.LESSONS["crane"].index_of("poses.exploded_views")
     lesson.start(sc, "crane", "SHOW", at=k)
     stopped = []
     monkeypatch.setattr(lesson, "stop_playing", lambda: stopped.append(1))
@@ -155,12 +155,12 @@ def test_the_next_step_stops_the_playing_animation_first(les, monkeypatch):
 
 def test_show_me_shows_the_explode(les):
     """Pilot row 5: Explode, save and Reset pose ran in one go – nothing came apart on screen. Show me's short move
-    shows the saved exploded places, then puts the crane back."""
+    shows the exploded view coming apart (task 0480c: a view of the window), then puts the crane back."""
     from fresing_render.blender.lessons import crane
     lesson = les
     sc = lesson.new_project("crane")
     L = lesson.LESSONS["crane"]
-    k = L.index_of("poses.explode")
+    k = L.index_of("poses.exploded_views")
     lesson.run(sc, "crane", until=k + 1)
     st = L.steps[k]
     assert st.show is not None

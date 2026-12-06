@@ -43,6 +43,7 @@ def main() -> int:
     if not hasattr(bpy.types.Scene, "fresing"):
         pkg.register()
     queue = importlib.import_module(package + ".blender.queue")
+    qs = importlib.import_module(package + ".core.queue_store")
 
     with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
         q = json.load(fh)
@@ -82,16 +83,58 @@ def main() -> int:
     def should_stop() -> bool:
         return os.path.exists(os.path.join(qdir, "stop"))
 
+    def to_store(job_id, st):
+        """Task 0515: the PC's one queue keeps how each job ended, also when the app is closed."""
+        if not q.get("store"):
+            return
+        try:
+            qs.edit(q["store"], lambda d: qs.update(d, job_id, status=st["status"], message=st["message"],
+                                                    output=st.get("output", ""), progress=st["progress"]))
+        except Exception:  # noqa: BLE001 - the app reads status.json too
+            traceback.print_exc()
+
+    start_at = float(q.get("start_at") or 0.0)
+    if start_at > time.time():           # task 0515: the app was closed, the later start was kept
+        clock = time.strftime("%H:%M", time.localtime(start_at))
+        for st in status["jobs"].values():
+            st["message"] = f"Waits for the start at {clock}"
+        write()
+        print(f"Waiting for the start at {clock}", flush=True)
+        while time.time() < start_at and not should_stop():
+            time.sleep(min(5.0, max(0.1, start_at - time.time())))
+        for st in status["jobs"].values():
+            st["message"] = "Waiting"
+
     write()
     for job in q["jobs"]:
         st = status["jobs"][job["id"]]
         if should_stop():
             st.update(status="STOPPED", message="Stopped")
+            to_store(job["id"], st)
             continue
         if os.path.exists(os.path.join(qdir, "skip_" + job["id"])):     # taken out of the list in the app
             st.update(status="STOPPED", message="Removed from the queue")
             write()
             continue
+        project = job.get("project") or ""
+        blend = job.get("blend") or q.get("blend") or ""
+        name = job.get("name") or qs.project_name(project)
+        if project and not project.startswith(qs.UNSAVED) and not os.path.isfile(project):
+            # task 0515: moved or deleted before its turn – this job fails alone, the others go on
+            st.update(status="FAILED", progress=0.0, message=qs.missing_project_words(name, project))
+            print(f"[{job['label']}] {st['message']}", flush=True)
+            write()
+            to_store(job["id"], st)
+            continue
+        if not blend or not os.path.isfile(blend):
+            if project and os.path.isfile(project):
+                blend = project              # no copy of it was made: its saved file (opened, never written)
+            else:
+                st.update(status="FAILED", progress=0.0,
+                          message=f"The queue's copy of '{name}' is gone: open the project and add the job again")
+                write()
+                to_store(job["id"], st)
+                continue
         st.update(status="RUNNING", message="Opening project", progress=0.0)
         write()
         last = [0.0]
@@ -106,7 +149,7 @@ def main() -> int:
 
         try:
             # every job starts from the saved project, so jobs do not affect each other
-            bpy.ops.wm.open_mainfile(filepath=q["blend"], load_ui=False)
+            bpy.ops.wm.open_mainfile(filepath=blend, load_ui=False)
             res = queue.run_job(bpy.context.scene, job, progress, should_stop)
             out, msg = res if isinstance(res, tuple) else (res, "Saved " + os.path.basename(res))
             if job.get("also_dir") and job.get("kind") != "TEST" and out and os.path.exists(out):
@@ -124,12 +167,14 @@ def main() -> int:
             traceback.print_exc()
             st.update(status="FAILED", message=str(exc) or exc.__class__.__name__)
         write()
+        to_store(job["id"], st)
     status["running"] = False
     status["finished"] = time.time()
     write(tries=300)
     try:                                     # the copy of the project is not needed any more
         bpy.ops.wm.read_homefile(use_empty=True)
-        os.remove(q["blend"])
+        if q.get("blend"):                   # the copy made at the start (other projects' copies: the app tidies)
+            os.remove(q["blend"])
     except Exception:
         pass
     return 0

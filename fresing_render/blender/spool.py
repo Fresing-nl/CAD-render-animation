@@ -45,7 +45,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix
 
-from ..core import spool as S
+from ..core import spool as S, units
 from ..core.words import plural
 from . import build, cable_looks, flex, idprops, joints
 
@@ -201,8 +201,8 @@ def _unique(scene, base: str) -> str:
 
 
 def _mm(metres: float) -> str:
-    mm = metres * 1000.0
-    return f"{mm:.1f}" if abs(mm) < 10.0 else f"{mm:.0f}"
+    return units.show(metres, "size", unit="mm", decimals=1 if abs(metres * 1000.0) < 10.0 else 0, word=False,
+                      choice=units.PLAIN)
 
 
 def _metres(metres: float) -> str:

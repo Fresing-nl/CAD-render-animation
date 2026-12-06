@@ -918,6 +918,7 @@ class FRESING_OT_anim_remove(bpy.types.Operator):
         if s.anim_baked == a.name:
             animation.clear_keys(context.scene, forget=True)
         animation.forget_edits(context.scene, a.name)      # its own key changes go with it (0380 row 2)
+        animation.forget_hand(context.scene, a.name)       # … and the keys set with I (task 0527)
         s.animations.remove(s.animations_index)
         s.animations_index = max(0, s.animations_index - 1)
         return {"FINISHED"}
@@ -1166,6 +1167,16 @@ class FRESING_OT_anim_build(bpy.types.Operator):
             return False
         return True
 
+    def invoke(self, context, event):
+        """Task 0527 (user tests B4 P4): a Build that would move or let go of keys you set with I asks first."""
+        a = _active_anim(context)
+        lines = animation.hand_moves(context.scene, a) if a is not None else []
+        if lines:
+            return context.window_manager.invoke_confirm(
+                self, event, title="Build moves your own keys", confirm_text="Build & play",
+                message="; ".join(lines) + ". Undo (Ctrl+Z) after the Build puts them back", icon="INFO")
+        return self.execute(context)
+
     def execute(self, context):
         a = _active_anim(context)
         info = animation.bake(context.scene, a)
@@ -1339,6 +1350,13 @@ def register() -> None:
         return
     km = kc.keymaps.new(name="Graph Editor", space_type="GRAPH_EDITOR")
     _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_graph_back.bl_idname, "ESC", "PRESS")))
+    # task 0527: I / Alt+I over a joint's value field – first in "User Interface" (before the key lock's swallowing
+    # of Blender's I outside Full access); anywhere else their poll is False and the key goes on
+    km = kc.keymaps.new(name="User Interface", space_type="EMPTY")
+    _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_joint_key_here.bl_idname, "I", "PRESS", head=True)))
+    kmi = km.keymap_items.new(FRESING_OT_joint_key_here.bl_idname, "I", "PRESS", alt=True, head=True)
+    kmi.properties.delete = True
+    _KEYMAPS.append((km, kmi))
 
 
 def unregister() -> None:
@@ -1353,7 +1371,8 @@ def unregister() -> None:
 class FRESING_OT_anim_clear(bpy.types.Operator):
     """Stops the built animation and clears it: the model goes back as it was before Build & play, and the joints
     can be moved by hand again. The keys you changed by hand in this animation (Graph Editor, Dope Sheet) go too;
-    other animations keep theirs. Build & play (top left) builds it again"""
+    other animations keep theirs. Keys you set with I on a joint's value stay with the animation (Forget in
+    6 Animation lets them go). Build & play (top left) builds it again"""
 
     bl_idname = "fresing.anim_clear"
     bl_label = "Stop animation"
@@ -1382,8 +1401,8 @@ class FRESING_OT_anim_clear(bpy.types.Operator):
 
 
 class FRESING_OT_anim_forget(bpy.types.Operator):
-    """Lets go of the keys you changed by hand in this animation (Graph Editor, Dope Sheet): its next Build & play
-    makes every key from the steps again. Other animations keep theirs"""
+    """Lets go of the keys you changed by hand in this animation (Graph Editor, Dope Sheet) and the keys you set with
+    I on a joint's value: its next Build & play makes every key from the steps again. Other animations keep theirs"""
 
     bl_idname = "fresing.anim_forget"
     bl_label = "Forget"
@@ -1408,8 +1427,191 @@ class FRESING_OT_anim_forget(bpy.types.Operator):
         if not kept:
             return {"CANCELLED"}
         animation.forget_edits(context.scene, self.name)
+        animation.forget_hand(context.scene, self.name)        # task 0527: the keys set with I too
         context.scene.fresing.last_message = f"'{self.name}': your own keys of {', '.join(kept)} are let go"
         self.report({"INFO"}, context.scene.fresing.last_message)
+        return {"FINISHED"}
+
+
+# ---------------------------------------------------------------------------
+# task 0527 (user tests M1, M4): the animator's own keys and a joint's curves
+# ---------------------------------------------------------------------------
+
+KEY_DONE = [0]                     # keys set or taken away by I / Alt+I or the Key button (tests, the PC check)
+
+
+def hovered_joint(context):
+    """The joint whose value field is under the mouse (I / Alt+I in the side panel), or None."""
+    scene = getattr(context, "scene", None)
+    if scene is None or getattr(scene, "fresing", None) is None:
+        return None
+    owner, path = None, ""
+    try:
+        got = getattr(context, "property", None)            # (owner, data path, index) of the button under the mouse
+        if got:
+            owner, path = got[0], got[1]
+    except (TypeError, ValueError, AttributeError):
+        owner = None
+    if owner is None:
+        owner = getattr(context, "button_pointer", None)
+        prop = getattr(context, "button_prop", None)
+        path = f'["{prop.identifier}"]' if prop is not None else ""
+    if owner is None or joints.VALUE not in (path or ""):
+        return None
+    for j in scene.fresing.joints:
+        if j.motion is not None and j.motion == owner:
+            return j
+    return None
+
+
+def _key_text(scene, j) -> str:
+    keys = animation.hand_keys_of(scene, scene.fresing.anim_baked, j) if scene.fresing.anim_baked else []
+    if not keys:
+        return ""
+    frames = ", ".join(f"{f:g}" for f, _v in keys[:8]) + (" …" if len(keys) > 8 else "")
+    return f" Your keys on '{j.name}': frame {frames}"
+
+
+def key_joint(op, context, j, delete: bool):
+    ok, msg = animation.set_hand_key(context.scene, j, delete=delete)
+    op.report({"INFO"} if ok else {"WARNING"}, msg)
+    if ok:
+        KEY_DONE[0] += 1
+        context.scene.fresing.last_message = msg
+        from . import panels
+        panels.redraw()
+    return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FRESING_OT_joint_key(bpy.types.Operator):
+    """Sets your own key on this joint at the playhead, with the value its field shows: drag or type the value, then
+    Key (or I with the mouse over the value). Build & play keeps it on top of the steps' keys; a step that gets
+    another time takes it along (Build says so first). Alt+I or × takes the key at the playhead away. Only while the
+    animation is built"""
+
+    bl_idname = "fresing.joint_key"
+    bl_label = "Key"
+    bl_options = {"REGISTER", "UNDO"}
+
+    joint: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    delete: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        scene = context.scene
+        if scene is None or not animation.has_keys(scene):
+            cls.poll_message_set("Build & play the animation first (6 Animation): a key goes into the built animation")
+            return False
+        return True
+
+    @classmethod
+    def description(cls, context, properties):
+        text = " ".join(cls.__doc__.split())
+        if properties.delete:
+            text = "Takes your own key at the playhead away (Alt+I does the same). Build & play makes the steps' " \
+                   "keys there again"
+        try:
+            j = context.scene.fresing.joints.get(properties.joint)
+            if j is not None:
+                text += "." + _key_text(context.scene, j)
+        except Exception:  # noqa: BLE001 - a tooltip never fails
+            pass
+        return text
+
+    def execute(self, context):
+        j = context.scene.fresing.joints.get(self.joint)
+        if j is None:
+            self.report({"WARNING"}, f"No joint '{self.joint}'")
+            return {"CANCELLED"}
+        return key_joint(self, context, j, self.delete)
+
+
+class FRESING_OT_joint_key_here(bpy.types.Operator):
+    """I / Alt+I with the mouse over a joint's value field: sets or takes away your own key at the playhead (as the
+    Key button next to the value)"""
+
+    bl_idname = "fresing.joint_key_here"
+    bl_label = "Key the joint"
+    bl_options = {"REGISTER", "UNDO", "INTERNAL"}
+
+    delete: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return hovered_joint(context) is not None       # anywhere else I / Alt+I are Blender's (or the key lock's)
+
+    def execute(self, context):
+        j = hovered_joint(context)
+        if j is None:
+            return {"CANCELLED"}
+        return key_joint(self, context, j, self.delete)
+
+
+SHOWN_KEYS = [""]                  # the joint whose keys Show its keys showed last (tests)
+
+
+class FRESING_OT_joint_keys(bpy.types.Operator):
+    """Opens the Graph Editor over the whole window on this joint's curve only – the steps' keys and your own – to
+    see or drag them; its parts are selected, so you see which they are when you go back (Esc). The next Build & play
+    keeps a change while the steps stay the same; Stop animation lets it go"""
+
+    bl_idname = "fresing.joint_keys"
+    bl_label = "Show its keys"
+    bl_options = {"REGISTER", "UNDO"}
+
+    joint: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        scene = context.scene
+        if scene is None or not animation.has_keys(scene):
+            cls.poll_message_set("Build & play the animation first (6 Animation): the keys come from it")
+            return False
+        return True
+
+    def execute(self, context):
+        scene = context.scene
+        j = scene.fresing.joints.get(self.joint)
+        if j is None or j.motion is None:
+            self.report({"WARNING"}, f"No joint '{self.joint}'")
+            return {"CANCELLED"}
+        if j.follows:
+            top = joints.driver_of(scene, j)
+            self.report({"WARNING"}, f"'{j.name}' follows '{top.name if top is not None else j.follows}': it has no "
+                                     "keys of its own – show that joint's keys")
+            return {"CANCELLED"}
+        ad = j.motion.animation_data
+        if ad is None or ad.action is None or not ad.action.get(animation.TAG):
+            self.report({"WARNING"}, f"No step moves '{j.name}' and it has no key of yours yet: put the playhead "
+                                     "where you want one, set its value and press Key (or I over the value)")
+            return {"CANCELLED"}
+        animation.show_for_graph(scene, [j.motion])
+        vl = context.view_layer
+        for ob in joints.moved_objects(scene, j)[:50]:          # its parts, for orientation (the helper stays active)
+            try:
+                if not ob.hide_get(view_layer=vl):
+                    ob.select_set(True, view_layer=vl)
+            except RuntimeError:
+                pass
+        SHOWN_KEYS[0] = j.name
+        area = _graph_area(context)
+        if area is not None:
+            for space in area.spaces:
+                if space.type == "GRAPH_EDITOR":
+                    space.dopesheet.show_only_selected = True    # this joint's curve, not every built one
+                    space.dopesheet.show_hidden = True
+            area = _maximise(context, area)
+        if area is not None:
+            region = next((r for r in area.regions if r.type == "WINDOW"), None)
+            if region is not None:
+                try:
+                    with context.temp_override(area=area, region=region):
+                        bpy.ops.graph.view_all()
+                except RuntimeError:
+                    pass
+        where = ("in the Graph Editor (Esc goes back)" if area is not None
+                 else "in a Graph Editor (any editor's type menu)")
+        self.report({"INFO"}, f"The keys of '{j.name}' are {where}.{_key_text(scene, j)}")
         return {"FINISHED"}
 
 
@@ -1670,8 +1872,8 @@ class FRESING_OT_queue_start(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return ("Starts rendering the jobs of the list in the background; it keeps going when you close the app. "
-                "While a delayed start waits, this starts them now and cancels the wait")
+        return ("Starts rendering the jobs of the list in the background – every project's, from the top; it keeps "
+                "going when you close the app. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
 
@@ -1720,8 +1922,8 @@ class FRESING_OT_queue_start_later(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         return ("Starts the queue by itself after the time you set: in a number of hours and minutes, or at a clock "
-                "time. The app must stay open until then (a delayed start is not kept when you close it). "
-                "Cancel stops the wait, Start now starts at once")
+                "time. Every waiting job of every project starts then; opening another project keeps the start, and "
+                "closing the app asks whether to keep it. Cancel stops the wait, Start now starts at once")
 
     def execute(self, context):
         s = context.scene.fresing
@@ -1934,6 +2136,7 @@ CLASSES = (
     FRESING_OT_block_move, FRESING_OT_block_duplicate, FRESING_OT_block_target, FRESING_OT_anim_build,
     FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear, FRESING_OT_anim_forget,
     FRESING_OT_anim_value_note, FRESING_OT_graph_back,
+    FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys,
     FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_queue_remove,
     FRESING_OT_queue_start_later, FRESING_OT_queue_start_cancel, FRESING_OT_queue_start_now,
     FRESING_OT_queue_open, FRESING_OT_queue_log, FRESING_OT_open_file, FRESING_OT_show_in_folder,

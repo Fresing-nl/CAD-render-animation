@@ -288,6 +288,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             primary(layout, "fresing.import_step", "Import STEP…", "IMPORT")
             hint(layout, context, "or drag a .step file onto the view")
             layout.operator("fresing.import_mesh", text="Import mesh model…", icon="MESH_DATA")
+            layout.operator("fresing.add_from_project", text="Add model from project…", icon="FILE_BLEND")
 
         roots = panel_cache.model_roots(context.scene)
         if roots:
