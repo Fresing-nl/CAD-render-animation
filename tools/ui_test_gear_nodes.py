@@ -224,13 +224,43 @@ def home():
     redraw()
 
 
+def strip_pieces():
+    """The gear strip's pieces: (kind, label, numbers)."""
+    cells, _h = GN().strip_cells(400.0, 1.0)
+    return [p for k, _x0, _y0, _x1, _y1, p in cells if k == "cell"]
+
+
+def ready_pictures():
+    """Every gear picture on the screen made now (0544 makes them in timer steps, a stand-in meanwhile): the canvas's
+    nodes at 128 px, the strip's at 256 px. Returns how many were missing."""
+    gp = GN().pictures()
+    if gp is None:
+        return 0
+    missing = 0
+    want = [(d.get("kind", ""), d, 128) for d in GN().STATE["nodes"].values()]
+    want += [(k, {"kind": k, **numbers}, 256) for k, _label, numbers in strip_pieces()]
+    for kind, d, size in want:
+        if kind and not gp.ready(kind, d):
+            missing += 1
+            gp.image(kind, d, size, wait=True)
+    return missing
+
+
 def shot(name, crop="canvas"):
-    """The whole screen (2560 x 1440) and the canvas area at 100 %."""
+    """The whole screen and the canvas area at 100 %, every gear picture made first."""
+    n = ready_pictures()
+    redraw()
+    with ov():
+        bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=2)
+    R.setdefault("pictures_made_for_shots", {})[name] = n
     path = os.path.join(IMG, name + "_screen.png")
     subprocess.run(["import", "-window", "root", path], check=False)
     a = area()
     w = win0()
-    H = 1440
+    try:
+        H = int(subprocess.run(["identify", "-format", "%h", path], capture_output=True, text=True).stdout)
+    except ValueError:
+        H = 1440
     if crop:
         regs = [region(kind="TOOLS"), region()] if crop == "canvas" else [region(kind=crop)]
         x0 = min(r.x for r in regs)
@@ -319,6 +349,10 @@ def s_calm_mouse():
 @step
 def s_calm():
     path = shot("0545_1_set_calm")
+    gp = GN().pictures()
+    check("the nodes and the strip show 0544's gear pictures (made, not the stand-in)",
+          gp is not None and all(gp.ready(d.get("kind", ""), d) for d in GN().STATE["nodes"].values())
+          and all(gp.ready(k, {"kind": k, **nb}) for k, _l, nb in strip_pieces()))
     w, h, px = pixels(path)
     r = region()
     f = GN().fac()

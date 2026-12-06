@@ -149,6 +149,7 @@ def write(g, load=None, what: str = "") -> bool:
     if load.get(KEY) == t:
         return False
     load[KEY] = t
+    _NTEX.clear()                   # a node's settings may have changed in place: its picture is asked again
     for f in list(ON_CHANGE):
         try:
             f(load, g, what)
@@ -747,6 +748,7 @@ def _on_redo(_d=None):
 def _on_load(_d=None):
     """A project opened: the canvas (derived) is made again from its load's text, or taken away without one."""
     STATE.update({"blender_step": False, "taking_back": 0, "auto": 0, "skipping": False, "g_text": None, "g": None, "msg": "", "msg_bad": False, "hot": None, "active": None})
+    _NTEX.clear()
     t = canvas_tree(make=False)
     if t is None:
         return
@@ -793,13 +795,25 @@ def pictures():
     return gear_pictures
 
 
+_NTEX: dict = {}                   # (id(node dict), size) -> (node dict, texture): a made picture, asked once
+
+
 def texture(kind: str, node: dict, size: int = 128):
-    """A node's picture as a GPU texture (0544), else the grey stand-in."""
+    """A node's picture as a GPU texture (0544), else the grey stand-in. A made picture is kept per node dict (the
+    dicts are made again when the set changes), so a redraw does not work its key out again for every node."""
+    ck = (id(node), size)
+    hit = _NTEX.get(ck)
+    if hit is not None and hit[0] is node:
+        return hit[1]
     gp = pictures()
     if gp is not None:
         try:
             tex = gp.texture(kind, node, size)
             if tex is not None:
+                if gp.ready(kind, node):
+                    if len(_NTEX) > 4000:
+                        _NTEX.clear()
+                    _NTEX[ck] = (node, tex)
                 return tex
         except Exception:  # noqa: BLE001 – a picture that cannot be made: the stand-in
             pass
@@ -1772,5 +1786,6 @@ def unregister():
         except RuntimeError:
             pass
     _TEX.clear()
+    _NTEX.clear()
     _SH.clear()
     _ITEMS.clear()
