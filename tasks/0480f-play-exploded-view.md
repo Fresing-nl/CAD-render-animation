@@ -1,6 +1,6 @@
 # 0480f – Play an exploded view: a step "Explode to <view>", a still / saved scene with a view, the turntable; a sequence ends in a view (0480 picks P1 + S1)
 
-**Who:** worker · **Status:** open – can start (0480b merged 0.2.375, 0480c 0.2.380) · **Branch:** `task/0480f-play-a-view`
+**Who:** worker · **Status:** running (6 Dec) · **Branch:** `ccr-1c7b1b01-e5j3bc`
 **Started by:** lead, 6 Dec 2026 23:5x (study 0480 picked 4 Dec 20:35 – all ★) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/animation.py` (a new step kind **`XVIEW` appended at the end** of `props.BLOCK_KINDS`
 with the next number, 16; its keys at Build), `blender/props.py` (FRAnimBlock additions: the view's name, from % → to %;
