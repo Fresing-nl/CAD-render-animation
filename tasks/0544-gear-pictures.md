@@ -1,6 +1,6 @@
 # 0544 – Lifting G2p: the gear pictures – the app draws a picture of every piece of gear
 
-**Who:** worker · **Status:** running (6 Dec) · **Branch:** `claude/jolly-wozniak-r6aw10`
+**Who:** worker · **Status:** done (6 Dec, 0.2.387) · **Branch:** `claude/jolly-wozniak-r6aw10`
 **Started by:** lead, 6 Dec 2026 (study 0503 picked 5 Dec 17:17 – all ★ + notes a–c) · **Model:** Opus · effort Medium
 **Area:** new `fresing_render/core/lifting_pictures.py` (no Blender: which settings change a picture – `key_of(kind,
 node)` –, the camera / light set-up per kind, the picture sizes), new `fresing_render/blender/gear_pictures.py` (the
@@ -103,12 +103,67 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 6 Dec 2026 (branch `claude/jolly-wozniak-r6aw10`). No subagents (Medium
+task, one area); no independent reviewer (no Windows-only code – the PNGs are written with `os.replace`, the own-item
+reader is the import's own `ImportJob`).
 
 **What changed:**
+- `core/lifting_shapes.py` (added only): `crane_hook_block`, `fixed_point`, `swivel` (in-line), `wire_leg` (thimble eyes,
+  ferrules), `round_sling` (pressed flat, label), `spreader` (beam or frame from its padeyes, 1 … n eyes), `padeye`, `group_set`
+  (a set drawn small, 1–4 legs), plus `plate_ring`, `hand_chain`, `chain_leg`; sizes from the WLL (`_wll_scale` = the
+  shackle rule); one of each in `items_0544()`. Study faults fixed: the hook block's hook is now as tall as the block; the
+  chain hoist gets a hand chain loop of 10 mm links (was absent / thin) and a 12 mm load chain.
+- New `core/lifting_pictures.py` (no Blender): `look` / `key_of` – shackle bow / D + pin, hook clevis / eye, hoist chain /
+  lever (from the item's kind), spreader eyes n + beam / frame, round sling EN 1492-2 colour, lift point padeye / eye bolt
+  / swivel (also from a `builtin:EB-` / `SP-` item), group legs (from its graph), own item `own/<16 hex>`; inline values win
+  over the item's. 38 built-in pictures (`all_nodes`). Steel greys only; the round sling alone has a colour. Drawing set-up
+  (view per kind, two lights, rim), `raster` (NumPy drawer for a Blender without graphics – background, GitHub), PNG
+  read / write without Pillow, `own_hash` (re-read only on a size / time change), `mesh_from_cache`.
+  EN 1492-2 colours checked at their sources (the standard itself is sold): liftingequipmentstore.com "EN 1492-2 European
+  standard for polyester round slings" ("1 tonne Purple … 8 tonnes Blue, 10 tonnes and above Orange"), Mennens "colour
+  coding of polyester slings", Certex Danmark "Colour coding of textile slings" – the same as G1's `ROUND_COLOURS`.
+- New `blender/gear_pictures.py` – **the interface for 0545 / 0546** (keep it):
+  `texture(kind, node, size=128, item=None)` → `GPUTexture` (stand-in's while being made; None without a graphics
+  context) · `icon_id(kind, node, size=128, item=None)` → previews icon id · `ready(kind, node, item=None)` ·
+  `stand_in(size)` / `stand_in_icon(size)` · `on_ready.append(f)` → `f(key)` · `image(…, wait=)` (float RGBA) ·
+  `make_now`, `work_all` (tests / PC check). Sizes 128 and 256 (other sizes → the nearest). Nothing blocks: a missing
+  picture is queued and made in a timer step (one picture a step, ~30 ms budget), cached PNGs are read at once.
+  Cache `<ops_import.cache_root()>/gear_pictures/v<SHAPES_VERSION>/` (beside the STEP imports, not listed as an import);
+  older `v*` folders removed; a folder that cannot be written → memory only, one console line. Own item: a node whose
+  `ref` is a user library file (or `item=`) with a model → the model read by `ImportJob` (draft, its own process; cache under
+  `gear_pictures/models/`), key = content hash; while it is read, and if it cannot be read, the kind's own picture shows.
+- `__init__.py`: register / unregister lines (unregister frees previews, textures, stops a running reader).
+- CLAUDE.md section 3: the two new modules.
 
 **Tested and measured:**
+- `tests/test_gear_pictures.py` (37, ~3 s, NumPy drawing): keys for every look setting and what must not change the key,
+  EN 1492-2 table, only the sling coloured, inline over item, group legs from a graph, safe file names, transparent
+  corners + dark rim, PNG round trip (≤ ½ of 8 bits, no colour chunks), cache miss → hit without drawing, queued not
+  blocking (3 queued, 0 drawn until the timer work), a new `SHAPES_VERSION` (old folder gone, drawn again), a folder that
+  cannot be written (memory only, one line), a broken PNG made again, a group's picture, an own item (OBJ model) by its
+  content hash – drawn from the model, a changed file → a new key, an unreadable model → the kind's picture, no traceback.
+- `tests/test_lifting_shapes.py` (+18): the 9 new shapes valid, **closed** (no odd edge; the hook block only G1's eye
+  hook's 16), no zero-area triangle, triangle counts pinned, grow with WLL, wire / sling lengths, beam vs frame, padeye /
+  hook block proportions, group legs, hand chain thickness.
+- **Real app** (Blender 5.2.3 with a window under xvfb, software drawing, 4-core web machine; `tasks/0544/contact_sheet.py`,
+  numbers in `tasks/0544/0544_times.json`): all **38 built-in pictures from an empty cache 2.6 s** (both sizes each; median
+  65 ms, 55–114 ms; before tuning 5.0 s – the down-filter and the read-back were made lean); **from the cache (a new session)
+  0.07 s for all 38**; 76 icons + 76 textures 0.14 s; PNG ~8 KB each (two sizes ~16 KB a key). **Own item** (study 0503's
+  invented 3 × 2 m frame, 290 KB STEP): **1.06 s** to its picture (reader 1.0 s in its own process, drawing 0.06 s), 1,136
+  triangles; from the cache 2 ms. On your RTX 3090 the drawing part should be far faster (expectation, not measured).
+- Contact sheets `tasks/img/0544_pictures_100.png` (node 34 px + strip 96 px), `_200.png` (68 / 192 px), `_256_full.png`;
+  dark and light theme backs, the own frame last. **What looks wrong / weak:** at 34 px the 1-leg group, the chain leg and
+  the wire rope leg are thin lines (tall narrow pieces fill only the height); the 6-eye spreader beam's padeyes run
+  together; the frames look busy at 34 px (fine at 96); the wire rope's thimble eyes read as an open "C" where they meet
+  the ferrule. Everything else reads on both themes at 100 % and 200 %.
+- GitHub: 3 runs – lane runs while building, `[full run]` 47586410163 green (121 min wall, 408 job-minutes – slots shared with many tasks), the catch-up after merging main 47634185695 ran **full** (main had brought shared core files; 34.8 min, green), the fast-forward 47637277848 reused it and published **0.2.387** (release, Windows update check and offer green). No red run. Waited ~6 h for the version claim (5 other tasks held it in turn).
 
-**Owner's check:**
+**Owner's check:** nothing to see yet – the pictures show in the gear window (0546).
 
 **Open points / follow-up tasks:**
+- 0545: the sheets were scaled by area averaging; a texture drawn at 34 px from 128 px without mipmaps can shimmer –
+  draw at the nearest size with linear filtering, or ask for a 64 px size here (one line in `SIZES`, the version raised).
+- The first open makes pictures one per timer step (55–114 ms each in software drawing): a short stutter the very first
+  time on a PC; 0546 may want to make the strip's pictures at the window's opening behind a "preparing pictures" line.
+- G1's own shapes have a few open edges (eye hook 16, shackles 8, chain tube 16, hoists 16) – a small G1 cleanup.
+- Own items: only the model's look; an item without a model shows its kind's picture with its padeyes (spreader).
