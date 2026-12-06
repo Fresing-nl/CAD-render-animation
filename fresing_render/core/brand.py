@@ -196,6 +196,8 @@ class Finishing:
     label_dir: str = ""                   # folder for the line pictures (made when the video is built)
     cards: list = field(default_factory=list)         # [core.callouts.CardSpec]
     music: object = None                  # core.callouts.MusicSpec or None
+    keep_cards: bool = False              # task 0514: a piece that keeps its title / end card (e-mail clip)
+    kbps: int = 0                         # task 0514: a fixed bit rate in kbit/s (e-mail clip); 0 = by quality
 
     @property
     def active(self) -> bool:

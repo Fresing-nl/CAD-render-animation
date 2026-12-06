@@ -100,19 +100,20 @@ def test_a_running_render_makes_it_wait(scene, monkeypatch):
     assert not queue.delay_pending() and "on time" in scene.fresing.last_message
 
 
-def test_closing_the_project_clears_it(scene):
+def test_closing_the_project_keeps_it(scene):
+    """Task 0515 (user tests V9): the later start belongs to the PC's one queue – closing the project keeps it."""
     add_still(scene)
     bpy.ops.fresing.queue_start_later(seconds=3600)
     handlers._before_load()
-    assert not queue.delay_pending()
-    assert not bpy.app.timers.is_registered(queue._delay_tick)
+    assert queue.delay_pending()
+    assert bpy.app.timers.is_registered(queue._delay_tick)
     handlers._on_load()
-    assert "closed" in scene.fresing.last_message
+    assert queue.delay_pending()
 
 
-def test_another_project_cancels_it(scene, monkeypatch):
+def test_another_project_keeps_it(scene, monkeypatch):
     add_still(scene)
     bpy.ops.fresing.queue_start_later(seconds=3600)
     queue._DELAY["project"] = "/somewhere/else.blend"
-    assert queue._delay_tick() is None
-    assert not queue.delay_pending() and "another project" in queue._DELAY["note"]
+    assert queue._delay_tick() is not None             # still waiting for its time
+    assert queue.delay_pending() and not queue._DELAY["note"]

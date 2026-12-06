@@ -57,6 +57,17 @@ their arguments), `blender/highlight.py` (`LOOKS`, `MARKS`, `fold_open`, `_draw_
 `core/colours.py` (0477a: the `line` shade, `safe()`, `EXTRA_FIELDS`), `tasks/0477a-…`, `tasks/0502-…`, `tasks/0476a-…`
 (what changed just before you in `prefs.py` / `ui_settings.py`).
 
+## Lead's addition (6 Dec 2026): a light mode comes later – no fixed dark greys
+
+The owner wants a light mode, Follow Windows and his own modes (study **0549**, builds after this task). So that this
+task need not be redone then: **take the panel's ground from the theme in use** (Blender's `user_interface` /
+`properties` space colours, read once per redraw or at a theme change) and make the lighter step bars, the darker
+function rows, the frame and the dashed line **amounts relative to that ground** in `core/side_look.py` (one function
+`(ground, app shades) -> colours`), never `colours.PANEL` / `ROW_DARK` as fixed values. A pytest with Blender Light's
+ground (and a mid grey) checks the rows still differ from the ground and the markers stay unique. **No light-mode
+setting or picture in this task** – only the one-place colours. (If `core/colours.py`'s `PANEL` / `ROW_DARK` are
+still needed, keep them as the dark defaults.)
+
 ## Do
 
 1. **`core/side_look.py`** (no Blender, pytest): the marker table (step, fn, fnk = a function with sub-functions, fold,

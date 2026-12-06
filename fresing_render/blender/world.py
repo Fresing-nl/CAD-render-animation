@@ -204,8 +204,15 @@ def _load_hdri(path: str, scene=None):
         return None
     for img in bpy.data.images:
         if bpy.path.abspath(img.filepath) == path:
-            return img
-    return bpy.data.images.load(path, check_existing=True)
+            return _stamped(img, path)
+    return _stamped(bpy.data.images.load(path, check_existing=True), path)
+
+
+def _stamped(img, path: str):
+    """Task 0507: a photo kept from a library or added as one's own carries its ``asset.json`` facts (``fr_lib``)."""
+    from . import libraries
+    libraries.stamp_from_file(img, path)
+    return img
 
 
 def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: float, sun_elev_deg: float, y: float,

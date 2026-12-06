@@ -379,7 +379,9 @@ def test_the_hint_row_has_forget(scene, monkeypatch):
 # B4 rows 13, 14: the value field while built; the Graph Editor for a camera-only animation
 # ---------------------------------------------------------------------------
 
-def test_the_value_field_is_greyed_while_built(scene):
+def test_the_value_field_while_built(scene):
+    """0455 row 13 greyed it ("· from the steps"); task 0527 (user tests M1): it is a field again, so I keys it – the
+    keys still set the joint, and a value dragged without a key is gone at the next frame (its tooltip says so)."""
     from fresing_render.blender import ui_motion
     sc = scene
     j = joints.find(sc, "Boom")
@@ -389,7 +391,8 @@ def test_the_value_field_is_greyed_while_built(scene):
     animation.bake(sc, add_anim(sc))
     lay = Layout()
     ui_motion._value_row(lay, j, "Angle")
-    assert any(x[0] == "op" and x[1] == "fresing.anim_value_note" and "from the steps" in x[2] for x in lay.log)
+    assert not any(x[0] == "op" for x in lay.log)        # still the field: I on it keys the built animation
+    assert "Key" in ui_motion._value_row.__doc__
     tip = bpy.types.FRESING_OT_anim_value_note.description(type("C", (), {"scene": sc})(),
                                                           type("P", (), {"joint": "Boom"})())
     assert "'Boom'" in tip and "fr_value" not in tip

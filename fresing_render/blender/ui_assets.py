@@ -95,3 +95,65 @@ def draw_assets(layout, context) -> None:
     row.operator("fresing.assets_use_new", text=use.TITLE + "…", icon="MATERIAL")
     line = ops_assets.offered(scene) if not locked else ""
     ui.hint(box, context, line or use.SETTINGS_NOTE)
+
+    draw_libraries(layout, context, locked)          # task 0506: last on the page – its lines that come and go
+                                                     # (the last check's answer, offline) move nothing below them
+
+
+NO_LIBRARIES = ("None yet. A company, a supplier or a partner can offer its own asset library on any web server: "
+                "paste its address with + Add a library….")
+COMPANY_ONLY = ("Your organisation's set-up allows only Fresing's assets and its own libraries: online sources and "
+                "libraries you add yourself are off.")
+OFFLINE = "Online access is off: nothing is fetched. The rows show what is on this PC."
+ESSENTIALS_ON = ("Blender's own \"Online Essentials\" library is on: Blender fetches its list at every start (Blender's "
+                 "Preferences > File Paths > Asset Libraries).")
+
+
+def draw_libraries(layout, context, locked: bool) -> None:
+    """Task 0506: the libraries by address – name, on / off, "N assets, listing of <date>" or "offline – N on this
+    PC", Remove, + Add a library…; facts only in the Client view (the buttons are not in ``lock.ALLOWED``)."""
+    from . import libraries, ops_libraries
+    box = layout.box()
+    box.label(text="Libraries by address", icon="URL")
+    try:
+        rows = libraries.rows()
+    except Exception as exc:  # noqa: BLE001 - never break the settings page
+        rows = []
+        ui.wrap(box, context, f"The list of libraries could not be read: {exc}", icon="ERROR", alert=True)
+    if not rows:
+        ui.hint(box, context, NO_LIBRARIES)
+    pol = libraries.policy()
+    for r in rows:
+        row = box.row(align=True)
+        if r.get("fixed"):                           # task 0507: a set-up's own library – its badge, no switch or X
+            row.label(text="", icon="LOCKED")
+            row.label(text=f"{r['name']}  [{r['badge']}]")
+            row.label(text=r["text"])
+            ui.hint(box, context, r["url"], inset=1)
+            continue
+        sub = row.row(align=True)
+        sub.enabled = not locked and not r.get("blocked")
+        op = sub.operator("fresing.library_switch", text="", emboss=False,
+                          icon="CHECKBOX_HLT" if r["on"] else "CHECKBOX_DEHLT")
+        op.name, op.on = r["name"], not r["on"]
+        row.label(text=r["name"])
+        row.label(text=r["text"])
+        sub = row.row(align=True)
+        sub.enabled = not locked
+        sub.operator("fresing.library_remove", text="", icon="X", emboss=False).name = r["name"]
+        ui.hint(box, context, r["url"], inset=1)
+    row = box.row()
+    row.enabled = not locked and pol["user_addresses"]
+    row.operator("fresing.library_add", text="+ Add a library…", icon="NONE")
+    if not pol["user_addresses"]:
+        ui.hint(box, context, COMPANY_ONLY)
+    if not libraries.online():
+        ui.hint(box, context, OFFLINE)
+    try:
+        if libraries.essentials_on():
+            ui.hint(box, context, ESSENTIALS_ON)
+    except Exception:  # noqa: BLE001
+        pass
+    st = ops_libraries.STATE
+    if st["text"]:                                   # the last check's answer: at the bottom, nothing moves
+        ui.wrap(box, context, st["text"], icon="ERROR" if st["ok"] is False else "INFO", alert=st["ok"] is False)

@@ -26,6 +26,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import units
+
 FILLET = "◸"                 # arrow side: below the line (the right angle at the top left)
 FILLET_OTHER = "◺"           # other side: on the line (the right angle at the bottom left)
 SQUARE_BUTT = "‖"
@@ -93,8 +95,9 @@ def _mm(x: float) -> str:
         return "?"
     whole = math.floor(v + 0.5)
     if abs(v - whole) < 0.05 or v >= 20.0:
-        return str(int(whole))
-    return f"{math.floor(v * 10.0 + 0.5) / 10.0:.1f}"
+        return units.show(whole, "size", stored="mm", unit="mm", decimals=0, word=False, choice=units.PLAIN)
+    return units.show(math.floor(v * 10.0 + 0.5) / 10.0, "size", stored="mm", unit="mm", decimals=1, word=False,
+                      choice=units.PLAIN)
 
 
 def seam_kind(weld: Weld, seam: Seam) -> str:

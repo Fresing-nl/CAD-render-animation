@@ -49,7 +49,7 @@ def built(tmp_path_factory):
     paths.set_up_moving_model(sc)
     assert paths.find(sc, paths.MOVING_CABLE).sea_settle == pytest.approx(paths.MOVING_SETTLE)
     r = animation.bake(sc, sc.fresing.animations[paths.MOVING_ANIMATION])
-    return sc, r["warnings"]
+    return sc, paths_sea.without_default_mbr(r["warnings"])    # (task 0531: the model's 0.5 m sheave)
 
 
 def _cable(sc):

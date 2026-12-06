@@ -1,0 +1,20 @@
+{
+ "times_s": {
+  "reel": 93.3,
+  "tensioner": 124.9,
+  "stern": 104.9,
+  "touchdown": 80.7
+ },
+ "samples": 16,
+ "frame": 126,
+ "build": {
+  "build_s": 0.6366005309999991,
+  "warnings": [
+   "Drum 'Drum': fleet angle 4.4\u00b0 at the other flange (more than 1.5\u00b0)"
+  ]
+ },
+ "notes": [
+  "Cable 'Lay cable': 1 sheave, 4 rollers, 1 chute; \u00d8 120 mm, 28.42 m; the path is at most 1.7 mm off the route as drawn",
+  "Cable 'Lay cable': 5 new joints so that what it touches turns with it"
+ ]
+}

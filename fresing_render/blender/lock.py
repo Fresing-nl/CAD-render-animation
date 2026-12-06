@@ -68,7 +68,7 @@ ALLOWED = {
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
-    "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_start",
+    "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop",
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
@@ -517,6 +517,19 @@ def keys_quiet() -> bool:
 TEXT_AREAS = ("FILE_BROWSER", "TEXT_EDITOR")
 
 
+def _joint_field(context) -> bool:
+    """Task 0527: is the mouse over a joint's value field in 4 Motion > Joints (outside the Client view)? I there is
+    the app's own key (``fresing.joint_key_here``), never Blender's: the lock lets it pass. (The lock's keys in the
+    "User Interface" keymap are only I and Alt+I; Blender puts the lock's items before the app's own there.)"""
+    if ON[0]:
+        return False
+    try:
+        from . import ops_motion
+        return ops_motion.hovered_joint(context) is not None
+    except (ImportError, AttributeError, ReferenceError, RuntimeError):
+        return False
+
+
 def typing_place(context) -> bool:
     """Task 0497 (0485 row 25): is the mouse over a place where keys are for typing – a file browser's path field
     (Import STEP…), one of the app's own windows (Settings, a function window, the Set-up, output and Materials windows:
@@ -692,7 +705,7 @@ class FRESING_OT_blender_key(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return keys_quiet() and not typing_place(context)
+        return keys_quiet() and not typing_place(context) and not _joint_field(context)
 
     def execute(self, context):
         LAST_KEY[0] = self.key

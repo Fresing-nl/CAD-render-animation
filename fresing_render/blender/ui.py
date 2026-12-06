@@ -288,6 +288,7 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
             primary(layout, "fresing.import_step", "Import STEP…", "IMPORT")
             hint(layout, context, "or drag a .step file onto the view")
             layout.operator("fresing.import_mesh", text="Import mesh model…", icon="MESH_DATA")
+            layout.operator("fresing.add_from_project", text="Add model from project…", icon="FILE_BLEND")
 
         roots = panel_cache.model_roots(context.scene)
         if roots:
@@ -1164,6 +1165,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             row = col.row(align=True)
             row.prop(s, "hdri_path", text="Photo")
             row.operator("fresing.pick_hdri", text="", icon="ASSET_MANAGER").target = "BACKGROUND"
+            row.operator("fresing.library_add_own", text="", icon="ADD")     # task 0507: + Add my own…
             col.prop(s, "photo_ground", text="Stand on its ground")
             if s.photo_ground:
                 col.prop(s, "photo_height", text="Photo taken at")

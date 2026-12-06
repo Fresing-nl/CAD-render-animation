@@ -153,3 +153,30 @@ def test_places_are_those_of_the_whole_scene_and_everything_is_put_back():
     sc.frame_set(FRAMES)
     assert not drawn.hide_viewport                                         # its key still shows it later
     assert not sc.objects["other"].hide_viewport
+
+
+def test_a_part_standing_still_is_not_hidden_and_the_places_stay_the_same():
+    """Task 0532a: the pass hides only what Blender works out at a frame change (keys, drivers, constraints, modifiers
+    and what rides on them). A plain part standing still costs nothing per frame: it is never hidden and shown again
+    (5.3 s for 11,838 objects beside the stress model), and the places read are the same to the bit."""
+    sc, obs = _scene()
+    still = _mesh("still")
+    rides = _mesh("rides", sc.objects["other"])           # (rides on a keyed empty: frame work)
+    flex._STATE["closure"] = False
+    try:
+        whole = flex.read_places(sc, obs, 1, FRAMES)
+    finally:
+        flex._STATE["closure"] = True
+    hidden = []
+
+    def spy(scene):
+        hidden.append((still.hide_viewport, rides.hide_viewport))
+    bpy.app.handlers.frame_change_post.append(spy)
+    try:
+        only = flex.read_places(sc, obs, 1, FRAMES)
+    finally:
+        bpy.app.handlers.frame_change_post.remove(spy)
+    for n in only:
+        assert np.array_equal(only[n], whole[n]), n
+    assert all(not s for s, _r in hidden[:-1]) and all(r for _s, r in hidden[:-1])
+    assert not still.hide_viewport and not rides.hide_viewport             # (put back)

@@ -2148,6 +2148,7 @@ def _note(scene, item, res: dict, first) -> list[str]:
         bad = int(res["bad"][k])
         what = f"cannot go round '{wheels[bad].name}'" if 0 <= bad < len(wheels) else "has no path"
         found.append((f"{what} {when(k)}: {res['problems'].get(k, '')}", frame(k)))
+    late = []                                   # found after every other note (task 0531)
     rows = np.flatnonzero(ok & vis)
     lifted = np.asarray(res.get("lifted", np.zeros((len(ok), len(wheels)), dtype=bool)), dtype=bool)
     if len(rows) and wheels:
@@ -2170,19 +2171,30 @@ def _note(scene, item, res: dict, first) -> list[str]:
                               "contacts", frame(k)))
         from . import kinds                     # task 0376 row D: not on the CAD model's own sheaves; Ø and D/d
         checked = [i for i, on in enumerate(kinds.mbr_checked(item, wheels)) if on]
-        if item.mbr > 0.0 and checked:
+        limit = float(item.mbr)
+        if limit <= 0.0 and item.b_kind == "SEA":   # task 0531: a cable into the sea is checked against 10 x Ø when
+            from . import paths_sea as _sea_mbr     # no MBR is typed (said as such), on what it bends round – not on
+            limit = _sea_mbr.min_bend(item)         # the rollers it only runs over
+            checked = [i for i in checked if wheels[i].kind != "ROLLER"]
+        if limit > 0.0 and checked:
             j, radius = P.tightest([P.Wheel(None, None, radius_of(item, wheels[i]), int(wheels[i].side))
                                     for i in checked], wrap.max(axis=0)[checked])
             i = checked[j] if j >= 0 else -1
-            if i >= 0 and radius < float(item.mbr) - 1e-6:
+            if i >= 0 and radius < limit - 1e-6:
                 k = int(rows[int(np.argmax(wrap[:, i] >= math.radians(1.0)))])
-                found.append((kinds.mbr_words(item, wheels[i].name, radius, _mm), frame(k) if first is not None else 0))
+                mbr_found = (kinds.mbr_words(item, wheels[i].name, radius, _mm, limit=limit),
+                             frame(k) if first is not None else 0)
+                if float(item.mbr) > 0.0:
+                    found.append(mbr_found)
+                else:                           # (the 10 x Ø default: after every other note, task 0531)
+                    late.append(mbr_found)
     sea_notes = res.get("sea_notes", ())
     if res.get("sea") is not None:              # only where the cable is shown; a hang-off let go lies (task 0125)
         from . import paths_sea as _sea
         sea_notes = _sea._notes(item, res["sea"], ok & vis, _laid_down(scene, item, res["sea"], first, len(ok)))
     for k, words in sea_notes:                  # the cable into the sea (task 0081)
         found.append((f"{words} {when(k)}", frame(k)))
+    found += late
     text, at_frame = found[0] if found else ("", 0)
     if item.problem != text or item.problem_frame != at_frame:
         with _quiet(item):

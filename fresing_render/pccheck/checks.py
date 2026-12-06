@@ -1690,7 +1690,7 @@ def rules_switch(ctx):
     return f"{preview['moved']} parts moved and back"
 
 
-@line("looks.own_material", "Your own Blender material stays on its part", "0.2.376",
+@line("looks.own_material", "Your own Blender material stays on its part", "0.2.390",
       what="A material made in Blender stays through Sort parts, a group's new look and Let Sort parts set it gives it up")
 def looks_own_material(ctx):
     import bpy
@@ -2035,6 +2035,69 @@ def joints_show(ctx):
            "the trolley riding on the boom is not shown in the lighter shade")
     _check(not [o for o in scene.objects if o.select_get()], "showing a joint selected parts")
     return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
+
+
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.379",
+      what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
+           "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
+           "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "
+           "name and value")
+def joint_arrows(ctx):
+    import math
+
+    from mathutils import Vector
+
+    from ..blender import joint_show, joints, prefs
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    boom = jb.name
+    trolley_ob = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [trolley_ob], trolley_ob.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    s = scene.fresing
+    jb, jt = s.joints[boom], s.joints["Trolley"]
+    jb.use_limits, jt.use_limits = True, True
+    jb.rot_min, jb.rot_max = math.radians(-10), math.radians(60)
+    jt.slide_min, jt.slide_max = 0.0, 1.5
+    joints.set_value(jb, math.radians(30))
+    joints.set_value(jt, 0.6)
+    p = prefs.get()
+    keys = ("joint_arrow_slide", "joint_arrow_rotate", "joint_arrow_label")
+    was = {k: getattr(p, k) for k in keys} if p is not None else {}
+    styles = {}
+
+    def use(kind, st):
+        if p is not None:
+            setattr(p, "joint_arrow_" + kind, st)
+            p.joint_arrow_label = "NAME_VALUE"
+            return joint_show._arrow()
+        from ..core import joint_arrows as A               # no preferences (Blender as a module): the shapes alone
+        j = joint_show.shown_joint()
+        m = j.frame.matrix_world
+        return A.shapes(m.translation, tuple(tuple(m.col[k][:3]) for k in range(3)), joint_show._arrow_size(),
+                        j.kind, joints.get_value(j), joint_show._limits(j),
+                        A.Style(**{("rotate" if kind == "rotate" else "slide"): st}))
+    try:
+        names = [j.name for j in s.joints]
+        for name, kind, sts, label in ((boom, "rotate", ("LIMITS", "CURVED", "RING", "SOLID"), f"{boom} · 30.0°"),
+                                       ("Trolley", "slide", ("LIMITS", "LINE", "SOLID", "BAR"),
+                                        "Trolley · 600.0 mm")):
+            s.joints_index = names.index(name)               # as a click on the list row
+            _check(joint_show.active()["name"] == name, f"'{name}' is not shown")
+            for st in sts:
+                sh = use(kind, st)
+                _check(sh is not None and (sh.lines or sh.light), f"{name}: the style {st} draws nothing")
+                if st == "LIMITS":
+                    _check(sh.dots and (sh.fill if kind == "rotate" else True),
+                           f"{name}: the range or the mark at now is missing")
+                styles[f"{kind} {st}"] = sh.points()
+            if p is not None:
+                _check(joint_show.label() == label, f"the label reads {joint_show.label()!r}, not {label!r}")
+    finally:
+        joint_show.clear()
+        for k, v in was.items():
+            setattr(p, k, v)
+    return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
 
 
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
@@ -2565,6 +2628,40 @@ def motion_sea_cable(ctx):
     return note
 
 
+@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.381",
+      what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
+           "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
+           "at the touch-down, and warns at once that the 0.5 m sheave is under the cable's MBR (10 × Ø = 1.2 m, said "
+           "as such); a typed MBR of 0.4 m takes the warning away (task 0531)")
+def motion_sea_bends(ctx):
+    from ..blender import paths, paths_sea, sea_settings, ui_paths
+    scene = ctx.fresh(MOVING_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    t0 = time.time()
+    paths.set_up_moving_model(scene)
+    ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check(abs(item.sea_depth_m - 15.0) < 1e-4 and abs(item.sea_layback_m - 20.0) < 1e-4
+           and abs(item.sea_laid_m - item.sea_laid) < 1e-6,
+           f"water depth {item.sea_depth_m} m, layback {item.sea_layback_m} m (15 and 20 set)")
+    _check(abs(s.sea_depth_m - 15.0) < 1e-4, f"the sea's water depth shows {s.sea_depth_m} m")
+    line = sea_settings.state_line(scene)
+    _check(line.startswith("Calm – Hs ") and ", Tp " in line, f"the sea's line is '{line}'")
+    b = paths_sea.bends(scene, item)
+    _check(b["default"] and abs(b["mbr"] - 1.2) < 0.01, f"the MBR is {b['mbr']:.2f} m (10 × Ø = 1.2 m)")
+    _check(b["wheel"] == "SHEAVE" and b["wheel_low"], f"the bend at '{b['wheel']}' is {b['wheel_r']} m, not flagged")
+    _check(b["tdp_r"] is not None and b["tdp_r"] > b["mbr"], f"the bend at the touch-down is {b['tdp_r']}")
+    _check(paths_sea.default_mbr_note(item.problem) and "'SHEAVE'" in item.problem,
+           f"the cable does not warn at the sheave: '{item.problem}'")
+    lines = [t for t, _low in ui_paths.bend_lines(b)]
+    item.mbr_m = 0.4
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check("SHEAVE" not in item.problem, f"with an MBR of 0.4 m typed it still says: '{item.problem}'")
+    return "; ".join(lines) + f"; {line}"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -2572,7 +2669,7 @@ def motion_sea_cable(ctx):
            "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
            "2 s (task 0125)")
 def motion_moving_cable(ctx):
-    from ..blender import animation, cameras, paths, render, tour
+    from ..blender import animation, cameras, paths, paths_sea, render, tour
     scene = ctx.fresh(MOVING_CABLE)
     s = scene.fresing
     s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
@@ -2582,14 +2679,16 @@ def motion_moving_cable(ctx):
     ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
     for name in (made["cable"], made["wire"]):
         item = paths.find(scene, name)
-        _check(item is not None and not item.problem, f"'{name}': {item.problem if item is not None else 'missing'}")
+        _check(item is not None and (not item.problem or paths_sea.default_mbr_note(item.problem)),
+               f"'{name}': {item.problem if item is not None else 'missing'}")   # (task 0531: its 0.5 m sheave)
     s.sea_cutaway = True
     scene.camera = cameras.add_camera(scene, "ISO", 30.0, "Moving view", points=paths.moving_view_points(scene))
     a = s.animations[made["animation"]]
     t0 = time.time()
     info = animation.bake(scene, a)
     ctx.metric("build with a cable on a moving part", time.time() - t0, "s")
-    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    warnings = paths_sea.without_default_mbr(info["warnings"])
+    _check(not warnings, "; ".join(warnings[:2]))
     note = tour._check_moving_cable(scene)
     times = []
     for f in range(scene.frame_start, scene.frame_end + 1, 6):
@@ -3933,6 +4032,47 @@ def user_keys(ctx):
     return ("changed key kept (also after a lead slider), Quality / Size kept, turntable kept the added step")
 
 
+@line("animation.hand_keys", "Your own key with I, kept by Build; Show its keys", "0.2.385",
+      what="Task 0527 (user tests M1, M4): while 'Boom up' is built the boom's value is dragged at frame 30 and keyed "
+           "(I / Key): the key plays at once, Build & play keeps it on top of the steps' keys, Stop keeps it, a step "
+           "made to start later takes it along (said first), and Show its keys selects the boom's helper for the "
+           "Graph Editor")
+def hand_keys(ctx):
+    import bpy
+
+    from ..blender import animation, joints, tour
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.fps, a.tail = "Boom up", "25", 0.0
+    tour._joint_step(a, "Boom", 0.0, 2.0, math.radians(30))
+    animation.bake(scene, a)
+    j = joints.find(scene, "Boom")
+    scene.frame_set(30)
+    j.motion[joints.VALUE] = math.radians(10)                  # dragged in 4 Motion > Joints, then I
+    ok, msg = animation.set_hand_key(scene, j)
+    _check(ok, f"the key was refused: {msg}")
+    scene.frame_set(31)
+    scene.frame_set(30)
+    _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key does not play at once")
+    w = animation.bake(scene, a)["warnings"]
+    scene.frame_set(30)
+    _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, f"Build lost your key: {w}")
+    _check(not w, f"Build said something about a key it should simply keep: {w}")
+    animation.clear_keys(scene, forget=True)
+    _check(animation.kept_edits(scene, a.name) == ["joint 'Boom'"], "Stop animation let your key go")
+    a.blocks[0].start = 1.0                                     # the step a second later: the key goes along
+    said = animation.hand_moves(scene, a)
+    _check(said and "30 → 55" in said[0], f"Build does not say first that the key moves: {said}")
+    animation.bake(scene, a)
+    scene.frame_set(55)
+    _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
+    res = bpy.ops.fresing.joint_keys(joint="Boom")
+    _check(res == {"FINISHED"} and j.motion.select_get(), f"Show its keys: {res}, the helper is not selected")
+    return "key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys"
+
+
 @line("animation.together", "Steps that start together and last to the end", "0.2.375",
       what="Task 0480b: + Move joint takes the first joint no step moves and starts after the one above; a camera "
            "riding on the boom starts with the lift and lasts to the end; the lift made longer – the camera follows "
@@ -4066,6 +4206,80 @@ def states_all(ctx):
     _check(scene.camera is cam_a and abs(math.degrees(joints.get_value(j)) - 25) < 1e-6 and cover.hide_render
            and s.background == "TRANSPARENT", "the saved scene did not bring camera, pose, visibility and background back")
     return f"explode moved {n}"
+
+
+@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
+      what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
+           "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
+           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
+           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
+           "draft): judge the crane taken apart, the trolley lifted off its boom")
+def motion_exploded_views(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import cameras, render, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("explode_ms", ms, "ms")
+    views = scene.fresing.exploded_views
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(len(views) == 1 and views[0].kind == "LEVELS" and n >= 10,
+           f"Explode made {len(views)} views ({views[0].kind if views else '-'}), {n} pieces moved")
+    first = places()
+    _check(off(first, cad) > 0.05, "Explode moved nothing")
+    bpy.ops.fresing.xv_explode()
+    _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
+    wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
+    xviews.clicked(scene, wheel)
+    st = xviews.state()
+    _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
+    at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
+    xviews.move_piece(scene, st.current, at)
+    _update()
+    moved = trolley.matrix_world.translation.copy()
+    bpy.ops.fresing.xv_explode()
+    views[0].spread = 2.0
+    bpy.ops.fresing.xv_explode()
+    _update()
+    _check((trolley.matrix_world.translation - moved).length < 1e-5,
+           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+    views[0].spread = 1.0
+    bpy.ops.fresing.xv_explode()
+    st.shown = 0.0
+    _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    st.shown = 100.0
+    shown = places()
+    path = os.path.join(ctx.work, "PC check exploded views.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    xviews.show(scene, 1.0)
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "exploded_views.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
+                model_check=False)
+    return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
 
 
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
@@ -6167,6 +6381,48 @@ def camera_path(ctx):
     return note
 
 
+@line("camera.curve", "The camera path as a curve you drag", "0.2.388",
+      what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
+           "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
+           "Orbit step is made a curve (Make it a curve) and flies the fitted path")
+def camera_curve(ctx):
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import animation, camera_path, tour
+    from ..core import camera_path as P
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.CURVE_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    tour.camera_curve(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_camera_curve(scene)
+    fly = next(b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH")
+    p = Vector(fly.path_points[1].co)
+    t0 = time.time()
+    camera_path.move_point(scene, fly, 1, tuple(p + Vector((0.0, 0.0, 0.3))))
+    ctx.metric("follow", (time.time() - t0) * 1000, "ms")
+    orbit = a.blocks.add()
+    orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
+    fly.enabled = False
+    a.blocks_index = len(a.blocks) - 1
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    before = camera_path.keyed_places(scene, a, orbit)
+    n, worst, _look = camera_path.make_curve(scene, a, orbit)
+    after = camera_path.keyed_places(scene, a, orbit)
+    pts = [tuple(q.co) for q in orbit.path_points]
+    on = float(P.deviation(pts, after).max())
+    _check(orbit.camera_mode == "PATH" and 2 <= n <= P.FIT_MOST, f"Make it a curve gave {n} points")
+    _check(float(np.linalg.norm(after[-1] - before[-1])) < 0.01, "the curve does not end where the orbit ended")
+    _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
+    return f"{note}; Make it a curve: {n} points within {worst * 1000:.0f} mm of the orbit"
+
+
 @line("video.finishing", "Logo and watermark on a picture (brand kit)", "0.2.23",
       what="A queue picture gets the brand-kit logo in a corner and a watermark across it")
 def video_finishing(ctx):
@@ -7352,6 +7608,52 @@ def video_quick_look(ctx):
     return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
 
 
+@line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.384", requires=("import.crane",),
+      what="Task 0514: the camera view shows the logo and the labels where the video has them (and the title card when "
+           "picked); Short clip for e-mail fits the camera so the whole crane stays in the picture all the way round, "
+           "says its size in MB, and its Time test picture has the logo in its corner")
+def video_email_clip(ctx):
+    import os as _os
+
+    import bpy
+    import numpy as np
+
+    from ..blender import email_clip, finish_view, video
+    from ..core import email_clip as EC
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    s.brand_logo = _os.path.join(video.brand_dir(), "fresing-logo_full_colour_2400px.png")
+    s.brand_contact = "PC check"
+    t0 = time.time()
+    info = email_clip.make(scene, EC.TURN)
+    ctx.metric("make", time.time() - t0, "s")
+    a = info["animation"]
+    _check(info["fitted"] is not None and info["fitted"] <= 1.0001,
+           f"the crane reaches {info['fitted']} of the picture: it leaves it")
+    _check(a.fin_title_on and a.fin_end_on and a.fin_logo != "NONE", "no title card, end card or logo on the clip")
+    _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB is too big for an e-mail")
+    s.finish_in_view, s.finish_card_view = True, "NONE"
+    pic = finish_view.picture(scene)
+    _check(pic is not None and pic.of("image"), "the camera view shows no logo")
+    s.finish_card_view = "TITLE"
+    _check(finish_view.picture(scene).of("rect"), "the camera view shows no title card")
+    s.finish_card_view = "NONE"
+    a.quality = "draft"
+    job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=10)
+    img = bpy.data.images.load(job.output)
+    try:
+        w, h = img.size
+        px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[:, :, :3]
+    finally:
+        bpy.data.images.remove(img)
+    corner, rest = px[: h // 8, -w // 5:], px[: h // 8, : w // 5]
+    _check(float(np.abs(corner.mean(axis=(0, 1)) - rest.mean(axis=(0, 1))).max()) > 0.02 or corner.std() > rest.std() + 0.02,
+           "the Time test's picture has no logo in its bottom right corner")
+    ctx.picture(job.output, "email_clip", "E-mail clip: Time test picture with the logo")
+    return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
+
+
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
       what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
            "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")
@@ -7390,6 +7692,60 @@ def queue_words(ctx):
     queue.sync(scene)
     _check(len(s.queue) == n, "− did not take the job out")
     return f"{len(s.queue)} jobs, row: {row}"
+
+
+@line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
+      "0.2.378", requires=("import.crane",),
+      what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
+           "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
+           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
+def queue_one_queue(ctx):
+    import bpy
+
+    from ..blender import queue
+    from ..core import queue_store as qs
+    folder = os.path.join(ctx.work, "one_queue")
+    os.makedirs(folder, exist_ok=True)
+    queue.use_store(os.path.join(folder, "pc_queue", "queue.json"))
+    try:
+        scene = ctx.fresh(CRANE_A)
+        _small_output(scene.fresing)
+        alpha, beta = os.path.join(folder, "Alpha.blend"), os.path.join(folder, "Beta.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=alpha)
+        queue.on_load(bpy.context.scene)
+        scene = bpy.context.scene
+        queue.add_job(scene, "STILL", quality="draft")
+        _check(queue.snapshot(scene), "no copy of Alpha was made when its job was added")
+        bpy.ops.wm.save_mainfile()
+        bpy.ops.wm.save_as_mainfile(filepath=beta)            # another project from here on
+        scene = bpy.context.scene
+        queue.add_job(scene, "STILL", quality="draft")
+        names = [queue.project_label(j) for j in scene.fresing.queue]
+        _check(names == ["Alpha", "Beta"], f"the list names the projects {names}, not Alpha and Beta")
+        _check(queue.several_projects(scene), "the list does not see two projects")
+        queue.schedule(scene, 3600)
+        bpy.ops.wm.save_mainfile()
+        bpy.ops.wm.open_mainfile(filepath=alpha)
+        scene = bpy.context.scene
+        _check(queue.delay_pending(), "opening Alpha cancelled the later start set in Beta")
+        _check(len(scene.fresing.queue) == 2, f"Alpha's list shows {len(scene.fresing.queue)} jobs, not both")
+        queue.cancel_delay()
+        os.remove(beta)
+        t0 = time.time()
+        queue.start(bpy.context)
+        _wait_queue(scene, 10)
+        queue.refresh(scene)
+        got = [(queue.project_label(j), j.status) for j in scene.fresing.queue]
+        _check(got == [("Alpha", "DONE"), ("Beta", "FAILED")], f"after the queue: {got}")
+        _check("moved or deleted before its turn" in scene.fresing.queue[1].message,
+               f"Beta's job says: {scene.fresing.queue[1].message}")
+        ctx.metric("two-project queue", time.time() - t0, "s")
+        stored = sorted(j["status"] for j in qs.read(queue.store_path())["jobs"])
+        _check(stored == ["DONE", "FAILED"], f"the PC queue's file holds {stored}")
+        return "Alpha rendered, Beta failed alone; the later start was kept"
+    finally:
+        queue.cancel_delay()
+        queue.use_store("", pc=None)
 
 
 @line("app.layout", "The Fresing panel always comes back (layout on open, Live preview kept, header button)", "0.2.150",
@@ -8030,6 +8386,60 @@ def place_copy_cable(ctx):
     after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
     _check(float(np.abs(after - before).max()) < 1e-6, "paying out the copy's rope moved the original's")
     return f"model copied with its wire rope and winch drum ({len(new.contacts)} contacts), runs by itself"
+
+
+@line("place.from_project", "Add model from project: the winch with its wire rope and drum brought from another project",
+      "0.2.382",
+      what="The cable paths test model with its wire rope and winch drum is saved as a project; in a new project with the "
+           "test crane, Add model from project brings it at its own coordinates: the rope is read on the brought parts "
+           "with its drum and pays out, the crane stays as it was, nothing of the other project is left behind; a second "
+           "bring with 'Beside what is there' lands beside")
+def place_from_project(ctx):
+    import time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, copy, joints, paths, place
+    scene = ctx.fresh(PATHS)
+    paths.set_up_test_model(scene, winch=True)
+    path = os.path.join(ctx.work, "PC check winch.blend")
+    bpy.data.libraries.write(path, {scene})
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    s = scene.fresing
+    crane = build.model_roots(scene)[0]
+    w0 = crane.matrix_world.copy()
+    t0 = time.time()
+    listing = copy.read_project(path)
+    ctx.metric("read the project", time.time() - t0, "s")
+    _check(not listing["error"] and listing["scenes"], f"the project could not be read: {listing['error']}")
+    t0 = time.time()
+    p = copy.bring(scene, path)
+    ctx.metric("bring with a cable", time.time() - t0, "s")
+    _check(p["cables"] == 1 and p["drums"] == 1,
+           f"brought {p['cables']} cables, {p['drums']} drums; left out: {'; '.join(p['left']) or 'nothing'}")
+    _check(len(bpy.data.scenes) == 1 and not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)],
+           "something of the other project was left in this one")
+    rope = paths.find(scene, "Wire rope")
+    _check(rope is not None and paths.broken(scene, rope) == "",
+           f"the brought rope says: {paths.broken(scene, rope) if rope else 'not there'}")
+    _check(any(sp.cable == rope.name for sp in s.spools), "the winch drum did not come along")
+    before = np.array(paths.shape_now(scene, rope))
+    joints.set_value(joints.find(scene, rope.joint), 0.5)
+    _update()
+    paths.refresh(scene)
+    after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
+    _check(float(np.abs(after - before).max()) > 1e-4, "paying out the brought rope did not move it")
+    _check(all(abs(w0[r][c] - crane.matrix_world[r][c]) < 1e-6 for r in range(4) for c in range(4)),
+           "the crane that was here moved")
+    first = bpy.data.objects[p["roots"][0]]
+    q = copy.bring(scene, path, beside=True)
+    _update()
+    second = bpy.data.objects[q["roots"][0]]
+    (al, ah), (bl, bh) = place.bounds(scene, first), place.bounds(scene, second)
+    _check(any(ah[i] <= bl[i] + 1e-6 or bh[i] <= al[i] + 1e-6 for i in range(3)),
+           "the second bring with 'Beside what is there' landed inside the first")
+    return f"winch brought with its rope ({len(rope.contacts)} contacts) and drum, pays out; a second one beside"
 
 
 @line("place.remove", "Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing",
@@ -8948,9 +9358,10 @@ def app_lessons(ctx):
             _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
         build_s = time.time() - t0
         s = scene.fresing
-        _check(len(s.joints) >= 2 and len(s.shots) >= 2 and s.anim_baked and len(s.queue) == 1
-               and len(s.lead_motions) == 1,
-               "the crane lesson's project misses its joints, scenes, built animation, queued picture or lead motion")
+        _check(len(s.joints) >= 2 and len(s.shots) >= 1 and len(s.exploded_views) == 1 and s.anim_baked
+               and len(s.queue) == 1 and len(s.lead_motions) == 1,      # (task 0480c: an exploded view, not a scene)
+               "the crane lesson's project misses its joints, scene, exploded view, built animation, queued picture or "
+               "lead motion")
     finally:
         lesson.stop(forget=True)
     _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
@@ -9703,6 +10114,148 @@ def settings_colours(ctx):
             p.app_colour, p.highlight_same, p.lesson_colour = was
         app_colour.apply(p, force=True)
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
+
+
+
+@line("libraries.start", "Asset libraries: Blender's Online Essentials off at the start, a library by address added, "
+      "read from Blender's cache and removed", "0.2.377",
+      what="Blender's own \"Online Essentials\" library is switched off (no red \"Could not read asset listing\" line "
+           "at the start when the PC is offline or behind a firewall) – or you switched it back on yourself; the guard "
+           "that keeps Blender from asking for it anyway is in place; a made-up library by address is checked (no "
+           "network: its files are handed over on this PC), added as a Blender library, read from Blender's cache "
+           "the way the app reads it offline, drawn in Settings > Assets and removed (your own libraries and settings "
+           "are never touched)")
+def libraries_start(ctx):
+    import io
+
+    import bpy
+
+    from ..blender import libraries, ops_libraries, ui_settings
+    from ..core import libraries as core
+    real = core.read(os.path.join(bpy.utils.user_resource("CONFIG"), core.FILE_NAME))
+    ess = libraries.essentials_on()
+    if "essentials_off" in real:
+        state = "off" if not ess else "switched back on by you in Blender's Preferences (your choice is kept)"
+    else:
+        _check(not ess or bpy.app.background, "Online Essentials is on and the app never switched it off")
+        state = "off" if not ess else "on – the app switches it off at its next normal start"
+    try:
+        import bl_pkg
+        guarded = getattr(bl_pkg.remote_asset_library_sync, "fresing_guard", None) is not None
+    except ImportError:
+        guarded = None
+    _check(guarded is not False, "the guard against Blender's own Essentials request is not in place")
+    own = len(real["libraries"])
+    was_env = os.environ.get(libraries.ENV)
+    folder = os.path.join(ctx.work, "library by address é")
+    core.sample_listing(folder, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+    url = "https://pccheck.invalid/library/"
+
+    def opener(req, timeout=0):                    # the library's files from this PC: no network
+        rel = req.full_url[len(url):]
+        return io.BytesIO(open(os.path.join(folder, *rel.split("/")), "rb").read())
+
+    found = core.probe(url, "0.0.0", opener=opener)
+    _check(found.name == "PC check library" and found.count == 2, f"the check read {found}")
+    os.environ[libraries.ENV] = os.path.join(ctx.work, core.FILE_NAME)
+    try:
+        libraries.add("PC check library", url)
+        lb = libraries.entry_of(url)
+        _check(lb is not None and lb.import_method == "PACK", "the library is not a Blender library that packs")
+        lib = libraries.state()["libraries"][0]
+        cache = libraries.folder_of(lib)
+        core.sample_listing(cache, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+        lst = libraries.listing_of(lib)
+        _check(lst is not None and len(lst.assets) == 2, "the app's reader did not read the cache")
+        _check([a.name for a in libraries.assets_on_pc(lib)] == ["Sample pallet"], "the download is not seen")
+        _check(lst.assets[0].licence == "CC0-1.0" and lst.assets[0].size_m == (1.2, 0.8, 0.144),
+               "licence or size not read from the listing")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        libraries.remove("PC check library")
+        _check(libraries.entry_of(url) is None and not libraries.state()["libraries"], "Remove left it behind")
+    finally:
+        shutil.rmtree(core.cache_dir(url, bpy.app.cachedir), ignore_errors=True)   # nothing left in Blender's cache
+        if libraries.entry_of(url) is not None:
+            libraries.remove("PC check library")
+        if was_env is None:
+            os.environ.pop(libraries.ENV, None)
+        else:
+            os.environ[libraries.ENV] = was_env
+        ops_libraries.reset()
+    return (f"Online Essentials {state}; guard {'in place' if guarded else 'not needed (no Blender add-on)'}; "
+            f"your libraries by address: {own}; a test library added, read offline from the cache, removed")
+
+
+@line("libraries.keep", "Asset libraries: Keep… a downloaded asset, + Add my own (a photo and a .blend), the stamp "
+      "fr_lib, the company switch", "0.2.389",
+      what="A made-up library's downloaded prop is kept into a test folder with its asset.json (where it came from, "
+           "its licence) – the same name twice becomes \"(2)\", nothing is overwritten; a small 360° photo of your own "
+           "and a small .blend are added the way + Add my own adds them, the photo's picture carries the stamp "
+           "fr_lib; a set-up with \"online\": false switches libraries you added off and the app asks them nothing; "
+           "the kinds Environments and Props are in the Locations list. All in a test folder: your own folders, "
+           "libraries and settings are never touched")
+def libraries_keep(ctx):
+    import bpy
+
+    from ..blender import libraries, locations, ops_library_keep, world
+    from ..core import libraries as core
+    from ..core import locations as L
+    work = os.path.join(ctx.work, "kept é")
+    cache = os.path.join(work, "cache")
+    core.sample_listing(cache, name="PC check library", files={"prop_pallet.blend": b"x" * 1500})
+    lst = core.listing(cache)
+    a = next(x for x in lst.assets if x.name == "Sample pallet")
+    _check(core.kind_of(a) == "prop" and "prop_pallet.blend" in core.on_pc(cache, lst), "the download is not seen")
+    dest = os.path.join(work, "Mine", "Props")
+    side = core.sidecar_of_asset(a, {"url": "https://pccheck.invalid/library/"}, app="pc check")
+    p1 = core.keep_file(os.path.join(cache, "prop_pallet.blend"), dest, a.name, side)
+    p2 = core.keep_file(os.path.join(cache, "prop_pallet.blend"), dest, a.name, side)
+    got = core.read_sidecar(os.path.dirname(p1))
+    _check(got is not None and got["licence"] == "CC0-1.0" and got["pass_on"] is True and got["kind"] == "prop",
+           f"the asset.json beside the kept prop says {got}")
+    _check(os.path.basename(os.path.dirname(p2)) == "Sample pallet (2)" and os.path.isfile(p1), "a keep overwrote")
+    _check(core.newer_online(got, lst) == "same", "the kept prop is not the one online")
+    photo = os.path.join(work, "own", "my photo.exr")
+    os.makedirs(os.path.dirname(photo), exist_ok=True)
+    img = bpy.data.images.new("fr pccheck photo", 8, 4, float_buffer=True)
+    img.filepath_raw, img.file_format = photo, "OPEN_EXR"
+    img.save()
+    bpy.data.images.remove(img)
+    _check(ops_library_keep.kinds_of_file(photo)[0] == ["hdri"], "a .exr is not taken as a 360° photo")
+    own = core.keep_file(photo, os.path.join(work, "Mine", "HDRI"), "my photo",
+                         core.sidecar("my photo", "hdri", core.OWN, licence=core.OWN, pass_on=True))
+    img = world._load_hdri(own, bpy.context.scene)
+    try:
+        st = core.read_stamp(img)
+        _check(st is not None and st["source"] == "own" and st["sha256"] == core.file_sha256(own),
+               f"the photo's picture carries {st}")
+    finally:
+        bpy.data.images.remove(img)
+    blend = os.path.join(work, "own", "crate.blend")
+    ob = bpy.data.objects.new("fr pccheck crate", None)
+    bpy.data.libraries.write(blend, {ob}, path_remap="NONE")
+    bpy.data.objects.remove(ob)
+    kinds, info = ops_library_keep.kinds_of_file(blend)
+    _check(kinds == ["prop"] and not info["missing"], f"the .blend was read as {kinds} {info}")
+    setup = L.Setup(id="pccheck", name="PC check", assets={"online": False, "addresses": [
+        {"name": "Ours", "url": "https://ours.invalid/"}]})
+    pol = core.allowed({"assets": L.assets_policy([(L.from_data(setup.to_data()), "", "")])})
+    calls = []
+
+    def opener(req, timeout=0):
+        calls.append(req.full_url)
+        raise OSError("the PC check asks nothing")
+    try:
+        core.probe("https://yours.invalid/", "0", opener=opener, policy=pol)
+        _check(False, "a library you added was asked although the set-up switched online sources off")
+    except ValueError:
+        pass
+    _check(not calls and not core.source_allowed("polyhaven", pol), "the company switch let a request through")
+    _check("environments" in L.KIND_KEYS and "props" in L.KIND_KEYS, "the kinds Environments and Props are missing")
+    n = len(locations.folders("props", include_off=True)) + len(locations.folders("environments", include_off=True))
+    return (f"a prop kept twice (\"(2)\"), its asset.json read back; a photo and a .blend of your own read; the "
+            f"stamp fr_lib on the photo; the company switch asked nothing; {n} Environments / Props folders; your "
+            f"{len(libraries.state()['libraries'])} libraries by address untouched")
 
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)

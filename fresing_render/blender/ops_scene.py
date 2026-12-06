@@ -210,10 +210,8 @@ def _path_step(context):
 
 
 def _after_path_change(context, b) -> None:
-    from . import animation, camera_path
-    camera_path.show_path(context.scene, b)
-    if context.scene.fresing.anim_baked:
-        animation.clear_keys(context.scene)          # the built camera no longer matches: build again
+    from . import camera_path
+    camera_path.changed(context.scene, b)            # task 0528: the built camera follows at once (was: Build again)
     _redraw(context)
 
 

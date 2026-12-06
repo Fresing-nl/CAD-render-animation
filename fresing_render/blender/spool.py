@@ -45,7 +45,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix
 
-from ..core import spool as S
+from ..core import spool as S, units
 from ..core.words import plural
 from . import build, cable_looks, flex, idprops, joints
 
@@ -201,8 +201,8 @@ def _unique(scene, base: str) -> str:
 
 
 def _mm(metres: float) -> str:
-    mm = metres * 1000.0
-    return f"{mm:.1f}" if abs(mm) < 10.0 else f"{mm:.0f}"
+    return units.show(metres, "size", unit="mm", decimals=1 if abs(metres * 1000.0) < 10.0 else 0, word=False,
+                      choice=units.PLAIN)
 
 
 def _metres(metres: float) -> str:
@@ -2405,7 +2405,7 @@ def set_up_test_model(scene) -> dict:
     def way(x, y, z):
         return (m.to_3x3() @ Vector((x, y, z))).normalized()
 
-    with joints._batch(scene):
+    with joints._batch(scene, objs=[named(n) for n in ("DRUM.ASM", "LEVEL WIND.ASM", "CAROUSEL.ASM", "ARM.ASM")]):
         joints.create(scene, "ROTATE", [named("DRUM.ASM")], at(0, 0, 450), way(0, 1, 0), name="Drum turn")
         joints.create(scene, "SLIDE", [named("LEVEL WIND.ASM")], at(800, 0, 300), way(0, 1, 0), name="Level wind")
         joints.create(scene, "ROTATE", [named("CAROUSEL.ASM")], at(4000, 0, 0), way(0, 0, 1), name="Carousel turn")
