@@ -7057,7 +7057,7 @@ stop("from_project", MOTION, "from_project", "Add model from project",
 PASTE_CLIP = "paste clipboard"                 # the tour's own clipboard folder (never the user's)
 
 
-@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.389", changed="0.2.389")
+@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.391")
 def build_paste_across(b: Build):
     """The cable paths model with its wire rope read from CAD and the winch drum, copied with Copy as in the project
     "winch project" (Copy writes the clipboard file, here in a folder of the tour's own), then pasted from that file as
@@ -7114,7 +7114,7 @@ stop("paste_across", MOTION, "paste_across", "Paste in another project",
      "wire rope 'Wire rope (2)' (4 Motion > Cables and paths) and its own winch drum (4 Motion > Drums and "
      "carousels): drag its Pay out and only its rope moves. A plain Paste puts it where it stood in its own project. "
      "The copy lasts until the next Copy or until the app closes – also for a second app window.",
-     where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.389",
+     where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.391",
      select=("TEST.PATHS (2)",), check=_check_paste_across, setup=_paste_setup)
 
 # ---------------------------------------------------------------------------

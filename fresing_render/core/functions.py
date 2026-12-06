@@ -440,7 +440,7 @@ fn(id="structure.paste_across", short="Paste elsewhere", title="Copy in one proj
    "another – or in a second app window: the model comes with its joints, cables, drums and looks, at its own "
    "coordinates", family="import",
    panel="FRESING_PT_place", button="fresing.paste", guide="paste-across", tour=("paste_across",),
-   pccheck=("place.paste_across",), since="0.2.389", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   pccheck=("place.paste_across",), since="0.2.391", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.cleanup", title="Clean-up: small parts, remove for good", family="import",
    panel="FRESING_PT_cleanup", button="fresing.select_small", guide="cleanup", since="0.2.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

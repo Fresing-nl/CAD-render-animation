@@ -8443,7 +8443,7 @@ def place_from_project(ctx):
 
 
 @line("place.paste_across", "Paste in another project: the winch with its wire rope and drum copied, pasted in a new "
-      "project", "0.2.389",
+      "project", "0.2.391",
       what="The cable paths test model with its wire rope and winch drum: Copy (it writes the clipboard file – here in "
            "the check's own folder, never yours); then a new project with the test crane, Paste: the winch comes at "
            "its own coordinates with its rope and drum, the rope pays out, the note says where it came from, nothing "
