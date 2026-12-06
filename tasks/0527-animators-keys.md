@@ -1,6 +1,6 @@
 # 0527 – Animators: I keys that Build keeps, and "Show its keys"
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/blissful-dijkstra-8hiizb`
+**Who:** worker · **Status:** done – 0.2.385 (6 Dec) · **Branch:** `claude/blissful-dijkstra-8hiizb`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort High
 **Area:** `blender/animation.py` (Build keeps hand keys), `blender/joints.py` only after **0488a**, `blender/ops_motion.py` ("Show its keys"), `blender/ui_motion.py` (4 Motion > Joints, one button); `props.py` additions; tests.
 **Not:** the Graph Editor itself; the app's own key editor (not picked).
@@ -23,10 +23,10 @@ After Build, I on a joint's field turns it yellow, then shows 0 at the next fram
 
 ## Done when
 
-- [ ] a hand key on the crane's boom survives Build; Show its keys opens its curve
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] a hand key on the crane's boom survives Build; Show its keys opens its curve
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -55,7 +55,7 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 5 Dec 2026 (one session, continued once after its context filled).
+**Chat / date:** Claude Code on the web, 5–6 Dec 2026 (one session, continued once after its context filled).
 
 **What changed:**
 - **I keys (M1).** While an animation is built, **I** over a joint's value field in 4 Motion > Joints – or the new
@@ -99,7 +99,13 @@ task that has merged frees its files):**
   joint on a 42-part sub-assembly, one 3 s step): Build again (Stop + Build) median **17.2 s** without own keys, **16.1
   s** with 3 (runs 15.4–19.2 s: the difference is noise; 0498 measured 16.3 s). I = **0.27 s** a key (nearly all of it
   Blender's scene update at the new frame). The Build button's question: under 1 ms.
-- GitHub: RUNS_LINE
+- GitHub: 3 full runs. 1st (`[full run]`, 47574382952) red: the test tour's next stop after the new one got Build's
+  "your own change … is kept" note for the I keys (fixed: no note for keys set with I) and the PC-check line's
+  placeholder version was newer than the app's. 2nd (47582310305, main merged) green. The claim came after ~5.5 h
+  behind 0523 / 0480c / 0531 / 0514 / 0536a / 0514; 3rd = the merge of main + 0.2.385, full because the test lists'
+  conflicts were settled by hand (47620262375, green); main fast-forwarded after a task-list-only merge, its run (47622453495, docs) published 0.2.385.
+
+- Subagents: none (no independent review either: no Windows-only code; the real-app test found the lock fault).
 
 **Open points / follow-up tasks:**
 - A lesson step for I / Show its keys in the crane lesson once 0480c has merged (`lessons/crane.py`).
