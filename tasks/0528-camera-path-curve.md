@@ -1,6 +1,6 @@
 # 0528 – The camera path as an editable curve
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:** `claude/affectionate-gates-pmtqqi`
+**Who:** worker · **Status:** done (0.2.388, 6 Dec) · **Branch:** `claude/affectionate-gates-pmtqqi`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/camera_path.py`, `blender/ops_scene.py` / `ops_motion.py` (Fly a path – only after 0480b), `blender/ui_motion.py` (one box), `props.py` additions; tests.
 **Not:** the operator camera (0313 study – later).
@@ -93,7 +93,7 @@ task that has merged frees its files):**
   the moved point within 1.0 mm without a Build, undo / redo, add on the line, X, Esc.
 - PC check line `camera.curve`: OK – the camera through the dragged point within 1.2 mm, a second drag followed within
   1.4 mm, re-key 2.5 ms; Make it a curve on a 2 s orbit: 7 points within 44 mm of it.
-- GitHub runs: see below.
+- GitHub runs: lane runs while building; `[full run]` 1 red (version stamps above the branch's version – fixed), `[full run]` 2 green (run 47579684399). Catch-up at 0.2.387 (run 47627367211, full because `main` brought core files) red twice in `pccheck`: the PC check's first part ran past its 25 min box on an Intel Xeon 8370C and then an AMD EPYC 7763 runner – every line passed, the camera line took 0.8 s; on a Xeon 6975P the same part took 18 min (0532a's run 47622506886). Main had grown to the box's edge: `video.email_clip` and `video.quick_look` (~2 min each there) moved to `pccheck-b` (`tools/ci_pccheck_lines.py LINUX2`), which had ~18 min to spare. The claim ran out during the re-run (0544 took 0.2.387); claimed again: 0.2.388, run 47637373902 full (the rebalance is code) green in 36.7 min. 5 full-length runs in all.
 
 **Open points / follow-up tasks:**
 - A camera keyed by hand on its own (not by a Build) cannot be made a curve yet – Make it a curve reads the Animation
