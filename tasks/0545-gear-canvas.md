@@ -159,7 +159,8 @@ independent tests of the layout rules were written from the brief before the can
   100 %), the gear strip in the node editor's toolbar region (pictures 96 px at 100 %, 2 columns, 4 groups; width set
   when it opens and a dragged width kept in `<config>/fresing_gear_strip.json`; a click with a node selected snaps the
   piece in – one Ctrl+Z; with none: "Click a piece of the set first – the new piece hangs under it."; hover: name + WLL).
-  Pictures through a guard on `gear_pictures.texture(kind, node, 128)` – grey squares until 0544 merges.
+  Pictures from 0544's `gear_pictures.texture(kind, node, 128)` (strip: 256) – `main` merged at 0.2.387; a made
+  picture is asked once per node (`_NTEX`, dropped when the set's text changes, on load and at unregister).
 - **Interface for 0546:** `canvas(area, load)` · `select_node(id)` · `selected()` · `add(kind, under=id)` → `Added(ok,
   id, message)` · `home(area)` · `graph(load)` / `set_graph(load, g)` · hooks `ON_CHANGE(load, graph, what)`,
   `ON_CLICK(id)`, `LOAD_INPUT(load) -> (kg, angles)`.
@@ -168,15 +169,18 @@ independent tests of the layout rules were written from the brief before the can
 **Tested and measured (web machine, 4 cores):**
 - `test_gear_layout.py`, `test_gear_nodes.py` (29), `test_lifting_set*.py`, `test_lifting_snap*.py`, `test_panels.py`,
   `test_compat_fields.py`: 311 passed.
-- Real app `tools/ui_test_gear_nodes.py` (Blender 5.2.3 under xvfb, 2560 x 1440): 33 / 33 checks.
-- A drop with its redraw, best of 3: **41 nodes 30.8 ms** (≤ 50), **190 nodes 27.8 ms** (≤ 150). Before the lookup
-  index: 157 ms at 190 nodes.
+- Real app `tools/ui_test_gear_nodes.py` (Blender 5.2.3 under xvfb, 2560 x 1440): 34 / 34 checks (new: the nodes and
+  the strip show 0544's made pictures, not the stand-in; the test waits for them before each picture).
+- A drop with its redraw, best of 3: **41 nodes 30.8 ms** (≤ 50), **190 nodes 27.8 ms** (≤ 150) with grey squares.
+  Before the lookup index: 157 ms at 190 nodes. With 0544's real pictures: 41 nodes 44.6 ms – asking `gear_pictures`
+  for every node at every draw; with the picture kept per node: **41 nodes 37.8 ms, 190 nodes 34.8 ms**.
 - Faults found by the real-app test and fixed: after Ctrl+Z onto Blender's half-done Add-node step the tidy-up snapped
   the node in again (a loop that also wiped the redo steps); the size factor counted the UI scale twice (everything
   doubled at 200 %); a click on a title strip's left end collapsed the node; a just-dropped node showed Blender's red
   title and no picture; Blender's node sidebar was open; a simulated Ctrl+Z left Ctrl "held" in the test.
 
-**Pictures for the owner (`tasks/img/`, each as the whole screen `_screen.png` and the canvas at 100 % `_100.png`):**
+**Pictures for the owner (`tasks/img/`, each as the whole screen `_screen.png` and the canvas at 100 % `_100.png`;
+retaken 6 Dec after merging `main` 0.2.387 – with 0544's real gear pictures in the nodes and the strip):**
 1. `0545_1_set_calm` – 0478's (b) set (8 rows), the calm look
 2. `0545_2_set_amber_red` – the same with a load: one amber (80 %), one red (104 %)
 3. `0545_3a_strip_100` / `0545_3b_strip_200` – the gear strip at 100 % (hover on Swivel) and at 200 %, a node selected
@@ -189,5 +193,4 @@ independent tests of the layout rules were written from the brief before the can
 **Owner's check:** nothing to open yet – the canvas comes with the gear window, 0546.
 
 **Open points / follow-up tasks:**
-- The node pictures are grey squares until 0544 merges (then `main` is merged and the pictures retaken if asked).
 - GitHub runs: lane run 1 red (the real-app test assumed where Blender puts a new node under the mouse – wrong on GitHub's 1800 x 2600 screen; it now reads it); the drag message now sits beside the carried node, not over its name.
