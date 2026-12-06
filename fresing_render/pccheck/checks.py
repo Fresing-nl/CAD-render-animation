@@ -2605,6 +2605,40 @@ def motion_sea_cable(ctx):
     return note
 
 
+@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.381",
+      what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
+           "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
+           "at the touch-down, and warns at once that the 0.5 m sheave is under the cable's MBR (10 × Ø = 1.2 m, said "
+           "as such); a typed MBR of 0.4 m takes the warning away (task 0531)")
+def motion_sea_bends(ctx):
+    from ..blender import paths, paths_sea, sea_settings, ui_paths
+    scene = ctx.fresh(MOVING_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    t0 = time.time()
+    paths.set_up_moving_model(scene)
+    ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check(abs(item.sea_depth_m - 15.0) < 1e-4 and abs(item.sea_layback_m - 20.0) < 1e-4
+           and abs(item.sea_laid_m - item.sea_laid) < 1e-6,
+           f"water depth {item.sea_depth_m} m, layback {item.sea_layback_m} m (15 and 20 set)")
+    _check(abs(s.sea_depth_m - 15.0) < 1e-4, f"the sea's water depth shows {s.sea_depth_m} m")
+    line = sea_settings.state_line(scene)
+    _check(line.startswith("Calm – Hs ") and ", Tp " in line, f"the sea's line is '{line}'")
+    b = paths_sea.bends(scene, item)
+    _check(b["default"] and abs(b["mbr"] - 1.2) < 0.01, f"the MBR is {b['mbr']:.2f} m (10 × Ø = 1.2 m)")
+    _check(b["wheel"] == "SHEAVE" and b["wheel_low"], f"the bend at '{b['wheel']}' is {b['wheel_r']} m, not flagged")
+    _check(b["tdp_r"] is not None and b["tdp_r"] > b["mbr"], f"the bend at the touch-down is {b['tdp_r']}")
+    _check(paths_sea.default_mbr_note(item.problem) and "'SHEAVE'" in item.problem,
+           f"the cable does not warn at the sheave: '{item.problem}'")
+    lines = [t for t, _low in ui_paths.bend_lines(b)]
+    item.mbr_m = 0.4
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check("SHEAVE" not in item.problem, f"with an MBR of 0.4 m typed it still says: '{item.problem}'")
+    return "; ".join(lines) + f"; {line}"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -2612,7 +2646,7 @@ def motion_sea_cable(ctx):
            "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
            "2 s (task 0125)")
 def motion_moving_cable(ctx):
-    from ..blender import animation, cameras, paths, render, tour
+    from ..blender import animation, cameras, paths, paths_sea, render, tour
     scene = ctx.fresh(MOVING_CABLE)
     s = scene.fresing
     s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
@@ -2622,14 +2656,16 @@ def motion_moving_cable(ctx):
     ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
     for name in (made["cable"], made["wire"]):
         item = paths.find(scene, name)
-        _check(item is not None and not item.problem, f"'{name}': {item.problem if item is not None else 'missing'}")
+        _check(item is not None and (not item.problem or paths_sea.default_mbr_note(item.problem)),
+               f"'{name}': {item.problem if item is not None else 'missing'}")   # (task 0531: its 0.5 m sheave)
     s.sea_cutaway = True
     scene.camera = cameras.add_camera(scene, "ISO", 30.0, "Moving view", points=paths.moving_view_points(scene))
     a = s.animations[made["animation"]]
     t0 = time.time()
     info = animation.bake(scene, a)
     ctx.metric("build with a cable on a moving part", time.time() - t0, "s")
-    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    warnings = paths_sea.without_default_mbr(info["warnings"])
+    _check(not warnings, "; ".join(warnings[:2]))
     note = tour._check_moving_cable(scene)
     times = []
     for f in range(scene.frame_start, scene.frame_end + 1, 6):
@@ -4106,6 +4142,80 @@ def states_all(ctx):
     _check(scene.camera is cam_a and abs(math.degrees(joints.get_value(j)) - 25) < 1e-6 and cover.hide_render
            and s.background == "TRANSPARENT", "the saved scene did not bring camera, pose, visibility and background back")
     return f"explode moved {n}"
+
+
+@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
+      what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
+           "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
+           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
+           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
+           "draft): judge the crane taken apart, the trolley lifted off its boom")
+def motion_exploded_views(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import cameras, render, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("explode_ms", ms, "ms")
+    views = scene.fresing.exploded_views
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(len(views) == 1 and views[0].kind == "LEVELS" and n >= 10,
+           f"Explode made {len(views)} views ({views[0].kind if views else '-'}), {n} pieces moved")
+    first = places()
+    _check(off(first, cad) > 0.05, "Explode moved nothing")
+    bpy.ops.fresing.xv_explode()
+    _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
+    wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
+    xviews.clicked(scene, wheel)
+    st = xviews.state()
+    _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
+    at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
+    xviews.move_piece(scene, st.current, at)
+    _update()
+    moved = trolley.matrix_world.translation.copy()
+    bpy.ops.fresing.xv_explode()
+    views[0].spread = 2.0
+    bpy.ops.fresing.xv_explode()
+    _update()
+    _check((trolley.matrix_world.translation - moved).length < 1e-5,
+           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+    views[0].spread = 1.0
+    bpy.ops.fresing.xv_explode()
+    st.shown = 0.0
+    _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    st.shown = 100.0
+    shown = places()
+    path = os.path.join(ctx.work, "PC check exploded views.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    xviews.show(scene, 1.0)
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "exploded_views.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
+                model_check=False)
+    return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
 
 
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
@@ -8127,7 +8237,7 @@ def place_copy_cable(ctx):
 
 
 @line("place.from_project", "Add model from project: the winch with its wire rope and drum brought from another project",
-      "0.2.380",
+      "0.2.382",
       what="The cable paths test model with its wire rope and winch drum is saved as a project; in a new project with the "
            "test crane, Add model from project brings it at its own coordinates: the rope is read on the brought parts "
            "with its drum and pays out, the crane stays as it was, nothing of the other project is left behind; a second "
@@ -9096,9 +9206,10 @@ def app_lessons(ctx):
             _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
         build_s = time.time() - t0
         s = scene.fresing
-        _check(len(s.joints) >= 2 and len(s.shots) >= 2 and s.anim_baked and len(s.queue) == 1
-               and len(s.lead_motions) == 1,
-               "the crane lesson's project misses its joints, scenes, built animation, queued picture or lead motion")
+        _check(len(s.joints) >= 2 and len(s.shots) >= 1 and len(s.exploded_views) == 1 and s.anim_baked
+               and len(s.queue) == 1 and len(s.lead_motions) == 1,      # (task 0480c: an exploded view, not a scene)
+               "the crane lesson's project misses its joints, scene, exploded view, built animation, queued picture or "
+               "lead motion")
     finally:
         lesson.stop(forget=True)
     _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],

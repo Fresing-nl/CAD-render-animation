@@ -1,6 +1,6 @@
 # 0502 – Joint arrows: styles to choose in Settings – both ways with the travel limits, a curved arrow with its range, a dark edge, a label
 
-**Who:** worker · **Status:** running (5 Dec, branch `claude/gifted-ride-u1qxyp`; 0477a merged in 0.2.367 – it made the Settings tab "Colours" and touched
+**Who:** worker · **Status:** done (0.2.379, 6 Dec; branch `claude/gifted-ride-u1qxyp`; 0477a merged in 0.2.367 – it made the Settings tab "Colours" and touched
 `joint_show.py`, `prefs.py`, `ui_settings.py`); then can start · **Branch:** `task/0502-joint-arrows`
 **Started by:** lead, 4 Dec 2026 16:5x (owner 16:38 "more options of different types of arrows to show the joints";
 his picks from the lead's mock-up 16:44) · **Model:** Opus · effort Medium
@@ -70,13 +70,13 @@ the range and where the joint is now.
 
 ## Done when
 
-- [ ] the six settings work with the owner's picks as defaults; today's two looks still selectable
-- [ ] the owner's OK on the pictures (his reply in the report)
-- [ ] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
+- [x] the six settings work with the owner's picks as defaults; today's two looks still selectable
+- [x] the owner's OK on the pictures (his reply in the report)
+- [x] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
       released (CLAUDE.md section 2); report with an **"Owner's check"** line (4 Motion > Joints: click the boom
       joint – curved arrow with its range wedge, the label "Boom · …°", the arrow fainter behind the column; Settings >
       Colours > Joint arrows: switch to the solid arrows)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it** (owner's start sentence, 5 Dec): 0480b, 0480c, 0506 – none touches `joint_show.py`, `prefs.py`
 or `ui_settings.py`.
@@ -152,7 +152,7 @@ Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid cur
 took 1.58 / 1.62 s against its 1.5 s box – 0.9 s on the web machine; nothing of this task in that code); after the claim
 a `[full run]` at the owner's word 47575693641 (green after a re-run of the same job, 1.50 s); while that one job
 re-ran, task 0515 took the claim over and the number 0.2.378 (open point for the CI lane: a re-run of a failed job
-does not count as "a run of its branch going" for the claim's run-out); claimed again: (to come).
+does not count as "a run of its branch going" for the claim's run-out); claimed again 0.2.379, merged `main` once: full run 47584908809 green on the first try; `main` fast-forwarded to 7446c1cf (a merge of task files only on top of it), release run 47589848722. 4 GitHub runs + 2 re-runs of one job.
 **Open:** the drum speed check is near its box on GitHub's slower runners (3 of 4 tries over 1.5 s here) – a CI-lane
 point, not changed in this task.
 

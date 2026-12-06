@@ -3624,6 +3624,7 @@ direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, 
    layback, the angle at which it leaves the horn, the tension at the seabed and at the top, how much hangs and how
    much lies on the seabed.
 4. **On the seabed**: how much cable already lies there behind the touch-down. **Water depth** 0 takes the sea's.
+   Water depth, layback and the cable on the seabed are typed and shown **in metres** (the label says "(m)").
 5. **Vessel speed**: **With the lay** – the vessel moves as fast as the cable pays out, so the touch-down stays the
    same distance behind it; or **Vessel speed of Weather & time** – the vessel's own speed, the one the wake shows:
    5 Scene & Render > Vessel at work **Ahead** at the vessel speed of Weather & time (on or off), 0 when the vessel
@@ -3639,6 +3640,19 @@ paid out cable by hand).
 it – its yellow stripes stand still there, while they run down the curve. With **Vessel motion** on, the horn rides
 the vessel and the curve follows it; the touch-down and the cable on the seabed stay on the seabed. Nothing of this
 costs time while the animation plays: Build & play works out every frame once.
+
+<a id="sea-bends"></a>
+**Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
+Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked
+against:
+- **Bend at '…'**: the tightest chute, horn or sheave the cable goes round (rollers it only runs over are left out);
+- **Bend at the touch-down**: the radius of the curve where it reaches the seabed;
+- **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
+  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter").
+
+A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
+fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or
+type the data sheet's MBR when the cable may bend tighter than 10 × Ø.
 
 **Warnings** (in red, with the first frame it happens):
 - **"bends over the end of 'HORN' – more bottom tension or a longer chute"**: the curve is steeper than the horn's
@@ -3982,21 +3996,61 @@ and the note says "its teeth will drift through the links".
 
 <img class="panel" src="img/panel_4_poses.png" alt="Poses & exploded views">
 
-A **pose** stores every joint position and every moved subassembly: "Working", "Transport",
-"Exploded".
+A **pose** stores every joint position and every moved subassembly: "Working", "Transport".
 
-1. Set the joints (and explode, if you want).
+1. Set the joints.
 2. Click **+** and type a name.
 3. **Use** puts the model in that pose again; ↻ overwrites the selected pose with the positions now.
 
-**Exploded view**
+**Exploded views** – the button opens the Exploded views window (below): Explode in one click, then move any part by
+hand. A pose saved with an exploded model by an older version (its parts moved apart): select it and click **Make an
+exploded view from this pose** – its moves become a view you can change in the window; the pose stays as it is.
 
-1. Select the subassembly to explode, in the view or in 2 Structure. "Explodes: …" shows which.
-2. **Pieces**: **Subassemblies** (those inside it) or **Every part**. **Direction**: **Outwards**,
-   **Along X**, **Along Y** or **Up / down**. **Distance**: 0.5 moves each piece half its distance
-   from the centre.
-3. Click **Explode**. To keep it, save it as a scene (**+** in 5 Scene & Render > Saved scenes – the crane lesson
-   does the same). **Everything back to CAD position** (4 Motion) puts it together again.
+<a id="exploded-views"></a>
+### Exploded views
+
+<img class="panel" src="img/xviews_window.png" alt="The Exploded views window: the list of views, Explode, Shown, and the clicked piece's row">
+
+An **exploded view** takes the model apart for a picture: every sub-assembly and part pulled out so you can see how it
+goes together. Open it from the **Fresing** menu > **Exploded views…** – a window of its own beside the 3D view. Each
+view keeps its name in the project: open the window again later and it is there, ready to change.
+
+1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
+   each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
+   the parts.
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+   whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
+   **Level** row goes down to the part you clicked and back up to its sub-assembly.
+3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
+   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
+   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
+   the distance in **X mm**, **Y mm**, **Z mm**.
+4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
+
+<img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
+
+<img src="img/xviews_inside.jpg" alt="The test crane taken apart by assembly level, the trolley's wheels pulled out along their axles and the pins out of their holes">
+
+Parts inside a sub-assembly move the same way: above, Explode took the crane apart by level, then the trolley's wheels
+were dragged out along their axles and the pins out of their holes. Each moved part keeps its place relative to its
+sub-assembly: drag the trolley and its wheels go with it.
+
+- **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
+  back to the whole model).
+- **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
+  **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
+  gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**. **Spread** sets
+  how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+- **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
+- **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
+  rename it. Ctrl+Z undoes every change.
+- The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
+  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
+  open the window.
+- A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
+  says so and offers **Import settings…** to take it apart at the next import.
+- On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you
+  stop or let go.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
@@ -5086,7 +5140,9 @@ Under the type:
   (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
   state (WMO 0–9, with its word) and **Hs** + **Tp**;
 - **Sea state**: type a WMO sea state (0 glassy … 9 phenomenal) and the wave height goes to the middle of its range
-  with a usual period;
+  with a usual period. The grey line under it gives its name with the wave height and period that go with it, for
+  example **"Rough – Hs 2.5–4 m, Tp 8 s"** (Hs from the WMO sea state table, Tp a usual 4.5 × √Hs). With **Custom**
+  the line names Calm, Rough or From the wind with the Hs and Tp of the sea drawn ("Calm – Hs 0.4 m, Tp 3 s");
 - **Waves from (°)**: where the waves come from, seen from the vessel: 0 on the bow, 90 from starboard, −90 from
   port, 180 from astern. The swell turns with them;
 - **Swell (m)** and **Swell from (°)**: the height of long smooth waves from a far storm, and where they come from
@@ -5098,7 +5154,7 @@ period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** 
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth**, **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
+**Water depth** (in metres), **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
 only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
 A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
 still drawn as typed.

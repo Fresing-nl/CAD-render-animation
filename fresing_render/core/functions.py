@@ -119,7 +119,7 @@ TASK_WORKSPACES = {
     "animator": _COMMON + (
         "import.step", "import.settings", "import.drop", "import.again", "structure.tree", "structure.visibility",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.couplings", "joints.move", "poses.pose",
-        "poses.explode", "machines.cylinder", "machines.mechanism", "panel.setup_window",
+        "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
@@ -138,7 +138,7 @@ TASK_WORKSPACES = {
     # look at a finished model
     "reviewer": _COMMON + (
         "scene.save", "structure.tree", "structure.visibility", "looks.cutaway", "looks.xray", "poses.pose",
-        "poses.explode", "animation.labels", "animation.build", "animation.clash", "scene.camera", "scene.still",
+        "poses.explode", "poses.exploded_views", "animation.labels", "animation.build", "animation.clash", "scene.camera", "scene.still",
     ),
     # task 0321 (owner 24 Nov 11:44): welds on a model and pictures of them – import, the parts' looks, the welds, scene,
     # light, camera, picture. The tree is there to pick the two parts of a weld and hide what is in the way. Weld
@@ -379,7 +379,7 @@ fn(id="import.update", short="Update revision", title="Model update to a new rev
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44",
-   changed="0.2.380")
+   changed="0.2.382")
 fn(id="import.drop", short="Drop a file", title="Drop a STEP or mesh file on the view", family="import",
    panel="FRESING_PT_import", button="fresing.import_step", text="Import STEP…", guide="drop-a-file",
    pccheck=("import.drop",), since="0.2.218", changed="0.2.305")
@@ -389,7 +389,7 @@ fn(id="import.model_name", short="Model name", title="A model is named after its
 fn(id="import.from_project", short="From project", title="Add model from project: a model or subassembly of another "
    "project with its joints, cylinders, mechanisms, way covers, hoses, cables, drums, labels and looks", family="import",
    panel="FRESING_PT_import", button="fresing.add_from_project", text="Add model from project…", guide="from-project",
-   tour=("from_project",), pccheck=("place.from_project",), since="0.2.380")
+   tour=("from_project",), pccheck=("place.from_project",), since="0.2.382")
 fn(id="import.again", short="Import again", title="Imported models: import again from the cache", family="import",
    panel="FRESING_PT_import", fold="fr_import_cached", button="fresing.import_step", text="Import again", guide="imported-models",
    tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.305")
@@ -420,7 +420,7 @@ fn(id="structure.place", short="Place", title="Place a model, subassembly or par
    "Move by a distance along X / Y / Z or an edge, move and turn with the mouse, arrows and rings, Put on the floor, "
    "Back to the CAD place", family="import",
    panel="FRESING_PT_place", button="fresing.place_floor", guide="place", tour=("place", "basics_place"), pccheck=("place.move",),
-   lesson="basics_place:3", since="0.2.219", changed="0.2.380", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   lesson="basics_place:3", since="0.2.219", changed="0.2.382", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.remove", short="Remove", title="Remove a model, subassembly or parts with what lives on them (a window "
    "lists what goes; Delete / X open it)", family="import", panel="FRESING_PT_place", button="fresing.remove",
    guide="remove-model", tour=("remove",), pccheck=("place.remove",), since="0.2.219",
@@ -521,10 +521,17 @@ fn(id="joints.move", title="Move a joint: its slider, CAD (0) / Min / Max – al
    pccheck=("workspace.round3",), since="0.2.242")
 fn(id="poses.pose", title="Poses", family="motion", panel="FRESING_PT_poses", button="fresing.pose_save",
    guide="poses", tour=("update",), pccheck=("states.poses",), since="0.2.12")
-fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT_poses", button="fresing.explode",
-   guide="poses", tour=("explode",), pccheck=("states.poses",), lesson="crane:10", since="0.2.18",
+fn(id="poses.explode", short="View from a pose",
+   title="Exploded view from a pose: Make an exploded view from this pose", family="motion",
+   panel="FRESING_PT_poses", button="fresing.xv_from_pose", guide="exploded-views", tour=("explode",),
+   pccheck=("states.poses",), since="0.2.18", changed="0.2.380",   # task 0480c (O1): the Poses box opens the window
    workspaces=("offshore", "product", "education"),
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
+fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
+   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   workspaces=("offshore", "product", "education"), short="Exploded views",
+   manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",
@@ -600,6 +607,9 @@ fn(id="offshore.served_cable", title="Served cable look: yarn and marker spirals
 fn(id="offshore.sea_cable", short="Cable to sea", title="Cable into the sea", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable",),
    pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.157")
+fn(id="offshore.sea_bends", title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
+   family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr_m", text="Min. bend (m)",
+   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381")
 fn(id="offshore.moving_cable", short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_let_go", guide="moving-cable", tour=("moving_cable",), pccheck=("motion.moving_cable",),
    since="0.2.95")

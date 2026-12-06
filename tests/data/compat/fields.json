@@ -1278,6 +1278,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCable.mbr_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRCable.moving": {
    "default": false,
    "file": "blender/props.py",
@@ -1362,6 +1368,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCable.sea_depth_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRCable.sea_dir": {
    "default": [
     -1.0,
@@ -1384,10 +1396,22 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCable.sea_laid_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRCable.sea_layback": {
    "default": 30.0,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCable.sea_layback_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRCable.sea_mark": {
@@ -4147,6 +4171,72 @@
   "FRDecalSettings.text": {
    "default": "",
    "file": "blender/decals.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedPart.keep": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedPart.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedPart.offset": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedPart.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedView.kind": {
+   "default": "LEVELS",
+   "file": "blender/props.py",
+   "items": {
+    "LEVELS": 2,
+    "RADIAL": 1,
+    "STACK": 0,
+    "X": 3,
+    "Y": 4,
+    "Z": 5
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRExplodedView.name": {
+   "default": "Exploded view",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedView.parts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRExplodedPart",
+   "type": "COLLECTION"
+  },
+  "FRExplodedView.spread": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedView.target": {
+   "default": "",
+   "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
   },
@@ -7255,6 +7345,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.exploded_views": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRExplodedView",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.exploded_views_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRSceneSettings.exposure": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -8035,6 +8137,12 @@
    "default": 30.0,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_depth_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRSceneSettings.sea_foam": {
@@ -11127,6 +11235,7 @@
     "blender/tour.py",
     "blender/tracks.py",
     "blender/web3d.py",
+    "blender/xviews.py",
     "pccheck/checks.py"
    ],
    "kind": "derived"
@@ -12827,7 +12936,8 @@
     "blender/weather_fx.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
-    "core/libraries.py"
+    "core/libraries.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
@@ -12962,7 +13072,8 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/surroundings.py",
-    "blender/ui.py"
+    "blender/ui.py",
+    "blender/xviews.py"
    ],
    "kind": "derived"
   },
@@ -13185,7 +13296,9 @@
   "fr_merged": {
    "files": [
     "blender/merged.py",
-    "blender/reimport.py"
+    "blender/reimport.py",
+    "blender/ui_xviews.py",
+    "blender/xviews.py"
    ],
    "kind": "derived"
   },
@@ -14425,7 +14538,8 @@
    "files": [
     "blender/build.py",
     "blender/tour.py",
-    "pccheck/checks.py"
+    "pccheck/checks.py",
+    "pccheck/heavy.py"
    ],
    "kind": "derived"
   },

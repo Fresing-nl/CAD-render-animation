@@ -62,6 +62,7 @@ WINDOWS = (
     "fresing.render_view",                          # task 0467: Render this view's settings
     "fresing.sea_preset_save",                      # task 0402: Save as my sea preset…
     "fresing.usage_tidy", "fresing.text_size",      # task 0519: Hide what I don't use…, the text size
+    "fresing.xv_window",                            # task 0480c: Exploded views
     "fresing.library_add",                          # task 0506: + Add a library… (name + address)
     "fresing.add_from_project",                     # task 0523: Add model from project…
 )

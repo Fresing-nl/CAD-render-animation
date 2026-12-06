@@ -5,12 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.380 – 6 Dec 2026 – Add a model from another project, copies land beside (task 0523)
+## 0.2.382 – 6 Dec 2026 – Add a model from another project, copies land beside (task 0523)
 
 - **Add model from project…** (1 Import) brings a model or a subassembly you set up in another project into this one – with its joints, cylinders, mechanisms, way covers, hoses, cables with their drums, labels, logos, welds and looks. Your recent projects are at the top of its window, with each project's picture and its models with their part counts. It is a copy: the other project stays as it is.
 - **Modules line up.** A brought model stands where it stood in its own project, so modules drawn on one ship's coordinates fit together. Tick **Beside what is there** to put it beside the models already here instead.
 - **Copies land beside.** Paste and a second import of the same STEP file now land beside the first (along X, a tenth of its width between) instead of on top of it.
 - **Move by** in Move / turn: type a distance and pick X, Y, Z or **Edge** – click an edge of a part (a deck's side, a rail) and it moves that far along it.
+
+## 0.2.381 – 6 Dec 2026 – Sea cable in metres, sea state with Hs and period, bend radii (task 0531)
+
+- **The sea state shows its waves:** beside its name, the sea's row (5 Scene & Render > Background & surroundings) and the cable's Into the sea box show the wave height and period, e.g. "Rough – Hs 2.5–4 m, Tp 8 s".
+- **Metres in the sea cable's box:** water depth, layback, the cable on the seabed and the smallest bend are typed and shown in metres (4 Motion > Cables and paths > Into the sea). Your projects keep their values.
+- **Bend radii:** the box shows the bend at the chute or sheave and at the touch-down, next to the cable's smallest allowed bend (MBR). Type the MBR from the cable's data sheet; without it the app takes 10 × the diameter and says so. A bend under the MBR is shown red and warned at Build (the 0.5 m sheave of the test model warns at once).
+
+## 0.2.380 – 6 Dec 2026 – Exploded views: a window of their own, click a part and move it (task 0480c)
+
+- **Exploded views… in the Fresing menu** (and in 4 Motion > Poses): a window beside the 3D view. **Explode** takes the whole model apart in one click – sub-assemblies away from each other, and the parts of each inside it. Pressing it again never moves things further: a view is always worked out from where the CAD file has the parts.
+- **Click a part, then move it.** With the window open, one click on a part picks it (it turns the highlight colour, its row shows in the window). **Drag in the view** slides it along its axle (a wheel, a pin) or along the way Explode moved it; X / Y / Z or a typed distance in mm work too. **Reset this part** gives it back to Explode, **Keep in place** keeps it where the CAD file has it.
+- **Named views that stay in the project.** + makes a new view, Duplicate copies one, − deletes it. **Kind** (by assembly level, along a shaft, out from the middle, along X / Y / Z), **Spread** and **Shown** 0–100 %. Explode one sub-assembly only: click it and press **Use clicked**.
+- **The project always saves the CAD places.** A view shows again when you open the window; a model update keeps your views.
+- **A pose with moved parts** gets **Make an exploded view from this pose** in 4 Motion > Poses; old exploded poses stay poses.
+- **Big models** (above 20,000 objects): the slider and the drag move outlines first, the parts follow when you stop.
+- The crane lesson's exploded step now uses the window.
 
 ## 0.2.379 – 6 Dec 2026 – Joint arrows you can choose (task 0502)
 

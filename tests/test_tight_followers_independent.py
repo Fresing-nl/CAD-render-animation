@@ -574,7 +574,8 @@ def two_models(folder, tight=True, frame_shown=None):
 def test_two_kept_tight_wires_each_with_a_follower(folder):
     sc, a = two_models(folder)
     bad, steps, _fs = build_spool(sc, a)
-    assert not [t for t in bad if "piles up" not in t], bad          # (the sea cable is paid out fast: it piles up)
+    assert not [t for t in paths_sea.without_default_mbr(bad) if "piles up" not in t], bad   # (it piles up when paid
+    # out fast; task 0531: the moving model's 0.5 m sheave is under the cable's 10 x Ø MBR)
     frames = sc.frame_end - sc.frame_start + 1
     assert steps == frames, (steps, frames)                          # no extra pass (was one before the worker's change)
     sc.frame_set(sc.frame_end)
