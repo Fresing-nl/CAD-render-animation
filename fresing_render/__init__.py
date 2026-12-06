@@ -244,6 +244,8 @@ def register():
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import about
     about.register()                         # task 0206: About Fresing Render in the Help menu
+    from .blender import gear_pictures
+    gear_pictures.register()                 # task 0544: the gear pictures (made on demand, freed at unregister)
     project_lock.register()
     from .blender import ops_backups
     ops_backups.register()                   # task 0246: the backup timer, the start question
@@ -432,6 +434,8 @@ def unregister():
     ops_usage.unregister()
     from .blender import about
     about.unregister()
+    from .blender import gear_pictures
+    gear_pictures.unregister()               # task 0544: previews and textures freed, a model reader stopped
     try:
         from .blender import ui_weather
         ui_weather.free_thumbs()             # task 0299: the presets' pictures
