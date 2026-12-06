@@ -1,6 +1,6 @@
 # 0526 – Sort parts keeps your own material
 
-**Who:** worker · **Status:** running (5 Dec) – 0488a (0.2.366) and 0360 (0.2.362) have merged · **Branch:** `task/0526-sort-parts-keeps-own-material`
+**Who:** worker · **Status:** done (0.2.390, 6 Dec) · **Branch:** `task/0526-sort-parts-keeps-own-material`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Sonnet · effort Medium
 **Area:** `blender/logic.py` `apply_rules`, `blender/materials.py` `assign`, `blender/material_picker.py` `blender_materials`, the part box (grep where a part's material is shown), `tests/test_rules*.py`.
 **Not:** the pack's looks (0360).
@@ -54,10 +54,13 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 5–7 Dec 2026, branch `claude/vigilant-cray-x9f7wc`. Released as 0.2.390.
 
-**What changed:**
+**What changed:** A material the user made himself in Blender stays on its part. One definition: `materials.is_own_material` (no `fr_material`, no `fr_own_key`, name not "FR …"); `own_material_of(ob)` reads the part's first slot; `materials.assign(…, force=False)` leaves such a part alone, so Sort parts (`logic.apply_rules`, which counts `kept_own`), `refresh_group_materials`, a group's new look (`props._looks_to_parts`) and "Use the new Fresing looks" (works on the group materials only) never touch it. No new stored field: the material itself marks the part. Sort parts' line adds ", 3 parts kept their own material". The part box (`ui.py`) shows "Own material: <name> (made in Blender)" and the button **Let Sort parts set it** (`fresing.let_group_set`, `ops_main.py`). `material_picker.blender_materials` now uses the same definition. Function entry `looks.own_material` (guide anchor `own-material`), guide text, PC-check line `looks.own_material`, tour stop `own_material` (reads only; set `crane` changed 0.2.390), `tests/test_own_material.py` (4 tests).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy module, test machine STEP): new tests, test_rule_sets, test_blender, test_pccheck, test_panels, test_functions, test_tour (stop), tooltip check, precheck – green. GitHub full run 47712318903 (the merged commit, 0.2.390) green, 30 jobs, 38 min. Not tested: GPU, the click on the button in the real app on Windows (the PC-check line and tour stop call the operator).
+Runs: 4 full runs – the first red (tour record for the changed set), the second red (a PC-check `since` newer than the app: stamps stay at the current version until the claim), the third green (`a6c8ed8`), then the merge + version push (full, because `tour.py` conflicted) green. The claim took ~4 h of waiting: every claim that expired was taken by another task first.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** Own-material parts with painted faces (`faces.assign`) are also skipped. "Put selected in" keeps an own material too (use the button first). Tooltip check reports nothing for the new button.
+
+**Owner's check:** 1) In Blender give one part a material you make yourself (Material tab > New, name it e.g. "Red_cast"). 2) Click **Sort parts into groups** in 3 Looks: the line under it says "…, 1 part kept their own material" and the part keeps its red. 3) Click that part: its box shows "Own material: Red_cast (made in Blender)". 4) Click **Let Sort parts set it**: the part takes its group's look.
