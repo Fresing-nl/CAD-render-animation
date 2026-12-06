@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.383 – 6 Dec 2026 – Groundwork for your own units (task 0536a)
+
+- Nothing changes on screen yet. Inside, the app now has one place that writes and reads every measurement in a unit of your choice – metric or imperial, a unit per kind (sizes, distances, mass, force, speed, volume, acceleration …), comma or point, kn or kt for knots, feet and inches down to 1/64″. The menu and the Settings page to choose your units come next.
+
 ## 0.2.382 – 6 Dec 2026 – Add a model from another project, copies land beside (task 0523)
 
 - **Add model from project…** (1 Import) brings a model or a subassembly you set up in another project into this one – with its joints, cylinders, mechanisms, way covers, hoses, cables with their drums, labels, logos, welds and looks. Your recent projects are at the top of its window, with each project's picture and its models with their part counts. It is a copy: the other project stays as it is.
