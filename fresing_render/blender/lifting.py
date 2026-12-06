@@ -30,7 +30,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR
+from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR, units
 from . import build, joints, logic
 
 SEP = " · "                    # crane name + SEP + the sheet's joint name
@@ -1390,7 +1390,9 @@ def check_example(scene) -> str:
 
 
 def _mm(a, b) -> str:
-    return "not found" if a is None else f"{np.linalg.norm(np.asarray(a) - np.asarray(b)) * 1000:.1f} mm off"
+    if a is None:
+        return "not found"
+    return units.show(np.linalg.norm(np.asarray(a) - np.asarray(b)), "size", unit="mm", decimals=1, choice=units.PLAIN) + " off"
 
 
 def _hook_block_world(scene, crane):

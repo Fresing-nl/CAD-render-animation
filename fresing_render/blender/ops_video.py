@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core import brand
 from . import video
@@ -204,6 +204,97 @@ class FRESING_OT_make_smaller(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# ---------------------------------------------------------------------------
+# task 0514: Short clip for e-mail (V5)
+# ---------------------------------------------------------------------------
+
+class FRESING_OT_email_clip(bpy.types.Operator):
+    """Makes a 5-second video small enough to send by e-mail (960 × 540, about 4 MB): the model turning once round, or
+    the first 5 s of your film, with the brand kit's title card, end card and logo. The camera is fitted so the whole
+    model stays in the picture. It says how long it takes first, then renders in the background (7 Render queue)"""
+    bl_idname = "fresing.email_clip"
+    bl_label = "Short clip for e-mail"
+    bl_options = {"REGISTER", "UNDO"}
+
+    mode: EnumProperty(items=[("ASK", "Ask", ""), ("TURN", "Turn round the model", ""),
+                              ("FILM", "Start of my film", "")], default="ASK", options={"SKIP_SAVE", "HIDDEN"})
+    checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})        # its time was said
+
+    @classmethod
+    def poll(cls, context):
+        if context.scene.fresing.model_count <= 0:
+            cls.poll_message_set("Import a model first")
+            return False
+        return True
+
+    def _mode(self, context) -> str:
+        from . import email_clip
+        if self.mode != "ASK":
+            return self.mode
+        return "FILM" if email_clip.film_of(context.scene) is not None else "TURN"
+
+    def invoke(self, context, event):
+        from ..core import email_clip as EC
+        from . import email_clip, estimate
+        if self.mode == "ASK" and email_clip.film_of(context.scene) is not None:
+            def draw(menu, _context):                    # one question: turn round, or the start of the film
+                layout = menu.layout
+                layout.operator_context = "INVOKE_DEFAULT"
+                for key, icon in ((EC.TURN, "FILE_REFRESH"), (EC.FILM, "SEQUENCE")):
+                    op = layout.operator(self.bl_idname, text=EC.MODE_WORDS[key], icon=icon)
+                    op.mode = key
+            context.window_manager.popup_menu(draw, title=EC.QUESTION, icon="URL")
+            return {"CANCELLED"}
+        try:
+            info = email_clip.make(context.scene, self._mode(context))
+        except RuntimeError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        make = estimate.Make("VIDEO", self.bl_idname, {"mode": self._mode(context)}, anim=info["animation"].name)
+        if not estimate.before(self, context, make):
+            return {"CANCELLED"}
+        return self._queue(context, info)
+
+    def execute(self, context):
+        from . import email_clip
+        try:
+            info = email_clip.make(context.scene, self._mode(context))
+        except RuntimeError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        return self._queue(context, info)
+
+    def _queue(self, context, info):
+        from . import email_clip, estimate, queue, turntable
+        scene = context.scene
+        s = scene.fresing
+        a = info["animation"]
+        s.rendered_once = True
+        took = estimate.said(self.bl_idname)
+        if any(j.animation == a.name and j.status in ("WAITING", "RUNNING") for j in s.queue):
+            self.report({"WARNING"}, "An e-mail clip is already in the queue: wait for it, or remove it in "
+                                     "7 Render queue")
+            return {"CANCELLED"}
+        turntable.drop_unfinished_jobs(scene, a)
+        job_id = queue.add_job(scene, "ANIMATION", animation=a.name).job_id
+        msg = email_clip.summary(info) + (f" – {took}" if took else "")
+        if queue.is_running(scene) or bpy.app.background:
+            if queue.is_running(scene):
+                msg += ". It starts when you press Start queue (another render is running)"
+        else:
+            try:
+                queue.start(context, only={job_id} if queue.delay_pending() else None)
+            except (RuntimeError, OSError) as exc:
+                for i in reversed(range(len(s.queue))):
+                    if s.queue[i].job_id == job_id:
+                        s.queue.remove(i)
+                self.report({"ERROR"}, str(exc))
+                return {"CANCELLED"}
+        s.last_message = msg
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
 CLASSES = (FRESING_OT_brand_save, FRESING_OT_brand_load, FRESING_OT_brand_delete, FRESING_MT_brand_kits,
            FRESING_OT_make_quick_look, FRESING_OT_make_estimate_start, FRESING_OT_make_estimate_cancel,
-           FRESING_OT_make_smaller)
+           FRESING_OT_make_smaller, FRESING_OT_email_clip)

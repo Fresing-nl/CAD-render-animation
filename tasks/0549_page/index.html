@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0549 – Light mode, dark mode, follow Windows and your own modes</title>
+<style>
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 130px;color:#1c2430;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}figure{margin:16px 0}figure img{width:100%;border:1px solid #cfd5df;cursor:zoom-in}figcaption{font-size:14px;color:#4a5566}
+.row{display:flex;gap:16px;align-items:flex-start}.row figure{flex:1}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#c47f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center}
+#bar code{flex:1;background:#2c3646;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar input{width:220px;padding:5px}#bar button{padding:7px 16px;font-weight:600;cursor:pointer}
+#bar small{color:#aab4c4}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}.bad{color:#b3261e;font-weight:600}.good{color:#2e7d32;font-weight:600}
+a.btn{display:inline-block;background:#3b6fd8;color:#fff;padding:8px 16px;border-radius:5px;text-decoration:none;font-weight:600}
+#zoom{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out;overflow:auto}
+#zoom img{max-width:none;image-rendering:auto}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid #0004;vertical-align:middle;margin-right:4px}
+</style>
+</head>
+<body>
+<h1>0549 – Light mode, dark mode, Follow Windows and your own modes</h1>
+<p class="lead">Study, 6 Dec 2026. Your wish: "a light mode of the app, and more adjustability – a user can make a mode
+from the basis of an existing one". What happens today when the app runs in Blender's own light theme (measured in the
+real app on the test crane and the 11,000-part Stress model, on the web test machine – not on your PC), how Follow
+Windows works, how your own modes would work, and a clickable mock-up. Pick below and press <b>Copy</b>. Renders,
+videos and the web 3D page are not touched – they keep the brand kit's look.</p>
+<p><a class="btn" href="mockup.html">Open the clickable mock-up</a> &nbsp; (click <b>Fresing</b> in the top bar → Look ▸;
+<b>Settings… (Look)</b> → pick Light → <b>New from "Light"…</b> → change a colour and watch the check)</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>A light mode almost works today.</b> With Blender's own "Blender Light" theme loaded, every step, the left
+panel, Settings, the windows, the Learning hub, a lesson and the Client view stay usable, and the lesson highlight still
+finds its row.</li>
+<li class="bad">What breaks: Make's six icons nearly vanish (1.1 : 1), the white Fr logo in the top bar (1.9 : 1),
+the green lines and icon details (1.0–1.8 : 1, all four colour presets), the grey hints (2.7 : 1 – Dark has 3.7),
+two of the app's own boxes stay dark.</li>
+<li>The 3D view stays mid grey in Blender Light, so joint display, hover, measure, clash red and labels read as before.</li>
+<li><b>A switch is cheap:</b> 2.4 ms to set all 572 theme colours, then one redraw. No part is touched (0 scene updates
+on the 11,542-object Stress model), the project is not marked as changed.</li>
+<li><b>Follow Windows:</b> the app reads the same Windows setting Blender itself reads for the window frame
+(<code>AppsUseLightTheme</code>); Blender never switches its theme by itself.</li>
+<li>★ Recommended: Settings tab <b>Colours becomes Look</b> (Dark · Light · Follow Windows · company · yours), also in
+the <b>Fresing menu</b>; Dark stays the default; your own modes start from Light, Dark or a company mode with
+<b>seven colours</b> and a check that warns before text becomes unreadable. 3 build tasks after the side-panel look
+(0481a).</li>
+</ul>
+
+<h2>Today in Blender Light (real app, measured)</h2>
+<figure><img src="img/01_dark_light_window.jpg"><figcaption>Step 4 open on the test crane: today (Dark, left) and the
+same app with Blender's own Light theme loaded (right). Everything comes along – except the things below.</figcaption></figure>
+<div class="row">
+<figure><img src="img/02_make_icons_x2.png"><figcaption>Make's icons, 200 %: Dark · Light · mid grey. Their light-grey
+ink vanishes on light buttons (1.1 : 1).</figcaption></figure>
+<figure><img src="img/04_top_bar.png"><figcaption>The top bar, 100 %: the white Fr logo disappears in Light (1.9 : 1).</figcaption></figure>
+</div>
+<figure><img src="img/03_left_panel_hints.png"><figcaption>The left panel, 100 %: Dark · Light · mid grey. The grey hint
+"Learn the app on sample projects" reads 3.8 : 1 in Dark, <b>2.7 : 1 in Blender Light</b>, 2.0 in mid grey. Fresing
+Light (below) brings it to 3.5.</figcaption></figure>
+<div class="row">
+<figure><img src="img/05_lesson_highlight.png"><figcaption>A lesson pointing at "Joints": the highlight finds its row
+in Dark, Light and mid grey (100 %).</figcaption></figure>
+<figure><img src="img/06_settings_colours.png"><figcaption>Settings &gt; Colours today, Dark and Light: the "lines" swatch
+(made lighter for the dark panel) is pale on light; the notes speak of "the dark panel".</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="img/07_overlays_3d.jpg"><figcaption>3D overlays (joint shown, a measurement, clash red), Dark and
+Light, 100 %: Blender Light keeps the 3D view mid grey (#646464) – they read as before.</figcaption></figure>
+<figure><img src="img/08_hub_progress_box.png"><figcaption>The Learning hub's progress card stays a dark box in Light –
+it should take the theme's colours (like the Place lock popups).</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="img/09_stress_light.jpg"><figcaption>The Stress model (11,542 objects) in Light. Switching Dark ↔ Light
+six times: 0 scene updates, 2.4 ms for the colours, then one redraw.</figcaption></figure>
+<figure><img src="img/10_client_view_light.jpg"><figcaption>The Client view in Light.</figcaption></figure>
+</div>
+
+<h3>Contrast numbers (WCAG; text needs 4.5 : 1, lines / icons / hints 3 : 1)</h3>
+<table><tr><th></th><th>Dark</th><th>Blender Light</th><th>Fresing Light (proposal)</th></tr>
+<tr><td>Text in the side panel</td><td>10.6</td><td>8.3</td><td>12.0</td></tr>
+<tr><td>Grey hints</td><td>3.7–3.9</td><td class="bad">2.7</td><td class="good">3.5</td></tr>
+<tr><td>Make's icon ink on a button</td><td>5.8</td><td class="bad">1.1</td><td>dark ink: ≥ 7</td></tr>
+<tr><td>Fresing Green line / icon detail</td><td>6.5 / 3.0</td><td class="bad">1.0 / 1.8</td><td><span class="sw" style="background:#406931"></span>#406931 / <span class="sw" style="background:#52873F"></span>#52873F: 3.1</td></tr>
+<tr><td>Blue · Violet · Blender blue line</td><td>6.5 · 6.2 · 5.6</td><td class="bad">1.0 · 1.0 · 1.1</td><td>#135CB8 · #6C45C2 · #3E6095: 3.0–3.1</td></tr>
+<tr><td>Main buttons (white text on the app colour)</td><td>4.5–4.9</td><td>the same</td><td>the same</td></tr></table>
+<p>Colours that mean something (clash red, warning amber, picking magenta, measuring blue, the joint's yellow arrow)
+keep their colour in the 3D view – they sit on parts with a dark outline, just like Blender's own orange selection.
+Only where one is shown as text or an icon on a light panel it uses a darker twin of the same hue (e.g. clash red
+<span class="sw" style="background:#C00900"></span>#C00900, amber <span class="sw" style="background:#845203"></span>#845203).</p>
+
+<h2>Your own modes – the mock-up</h2>
+<div class="row">
+<figure><img src="img/m1_menu_dark.png"><figcaption>Fresing menu &gt; Look ▸: Dark · Light · Follow Windows · your
+company's · yours · New from… (beside Units ▸ of 0536).</figcaption></figure>
+<figure><img src="img/m3_look_tab_light.png"><figcaption>Settings &gt; Look in Light: the mode list (swatches + where it
+comes from), New from…, Import…, Back to Dark; app colour and highlight colour below as today.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="img/m4_new_from_light.png"><figcaption>New from "Light": seven colours; everything that goes with a
+colour follows; the rest stays as Light has it.</figcaption></figure>
+<figure><img src="img/m5_own_mode_red_check.png"><figcaption>A grey side panel: the check goes red (text 4.4 : 1, hints
+2.4 : 1) – Keep becomes "Keep anyway"; Back to Dark is always in the Fresing menu.</figcaption></figure>
+</div>
+<figure><img src="img/m6_company_mode.png"><figcaption>A company mode (from its set-up file): read-only, Copy to mine.</figcaption></figure>
+
+<h2>Your choices</h2>
+<div class="choice"><h3>1 · Where the choice lives</h3>
+<div class="opt"><label><input type="radio" name="q1" value="look-tab+menu" checked> <span class="star">★</span> Settings tab "Colours" becomes "Look" (mode + app colour + highlight) + Fresing menu &gt; Look ▸</label>
+<p>One tab for everything about colours; the quick switch in the same menu as Units (0536). <b>Why ★</b>: modes and the app colour belong together – the app colour is worked out against the mode's ground.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="new-tab+menu"> A new tab "Look" beside "Colours", + the menu</label>
+<p>Two tabs; the app colour stays where it is.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="settings-only"> Only in Settings (no menu entry)</label>
+<p>Fewer places, but Back to Dark is one more window away.</p></div></div>
+
+<div class="choice"><h3>2 · What a new user starts with</h3>
+<div class="opt"><label><input type="radio" name="q2" value="dark" checked> <span class="star">★</span> Dark, as today</label>
+<p>Nothing changes for anyone until they pick; the guide's pictures match. Light and Follow Windows are one click away.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="windows"> Follow Windows</label>
+<p>Most Windows 11 PCs are set to light apps – most new users would start in Light, unlike the guide.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="light"> Light</label></div></div>
+
+<div class="choice"><h3>3 · Fresing's Light</h3>
+<div class="opt"><label><input type="radio" name="q3" value="fresing-light" checked> <span class="star">★</span> Blender Light + two changes: black text, side panel a little lighter (#C4C4C4)</label>
+<p>The grey hints go from 2.7 : 1 (too faint) to 3.5 : 1, text from 8.3 to 12.0. Everything else is Blender's own Light.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="blender-light"> Blender's Light exactly</label>
+<p>The hints stay faint (2.7 : 1).</p></div></div>
+
+<div class="choice"><h3>4 · Follow Windows while the app runs</h3>
+<div class="opt"><label><input type="radio" name="q4" value="start+10s" checked> <span class="star">★</span> At start, and a quick look every 10 seconds while Follow Windows is picked</label>
+<p>Switch Windows to dark at sunset and the app follows within 10 s. One registry read – expected far below 1 ms (not measurable here, no Windows).</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="start+button"> At start only, plus a "Look again" button</label></div>
+<div class="opt"><label><input type="radio" name="q4" value="instant"> Instantly (a background thread waits for Windows' change signal)</label>
+<p>Windows-only thread code that needs an independent review – a lot for a setting changed twice a day.</p></div></div>
+
+<div class="choice"><h3>5 · Which colours your own mode offers</h3>
+<div class="opt"><label><input type="radio" name="q5" value="seven+all" checked> <span class="star">★</span> Seven (background, side panel, text, buttons, 3D-view background, app colour, highlight) + "All of Blender's theme…" in Full access</label>
+<p>The seven move 188 of Blender's 572 theme colours by rule; experts get Blender's own theme editor and the mode keeps what they changed.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="seven"> The seven only</label></div>
+<div class="opt"><label><input type="radio" name="q5" value="four"> Four: background, text, 3D-view background, app colour</label></div></div>
+
+<div class="choice"><h3>6 · Sharing modes</h3>
+<div class="opt"><label><input type="radio" name="q6" value="file+setup+xml" checked> <span class="star">★</span> Mode files to send (.frmode), company / department modes in the set-up file (read-only, Copy to mine), and Blender theme files (.xml) can be read in</label>
+<p>Like 0536's unit presets. A theme from the internet becomes a mode made from the nearer of Light / Dark.</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="file+setup"> The same without Blender theme files</label></div></div>
+
+<div class="choice"><h3>7 · A mode with unreadable text</h3>
+<div class="opt"><label><input type="radio" name="q7" value="red+keep-anyway" checked> <span class="star">★</span> Red lines under the colours; Keep becomes "Keep anyway"; Back to Dark always in the Fresing menu</label></div>
+<div class="opt"><label><input type="radio" name="q7" value="countdown"> The same, plus "Keep this look?" for 15 seconds that goes back by itself (like Windows' screen settings)</label></div>
+<div class="opt"><label><input type="radio" name="q7" value="refuse"> Refuse to keep it</label></div></div>
+
+<div class="choice"><h3>8 · Guide pictures and the PC check</h3>
+<div class="opt"><label><input type="radio" name="q8" value="dark+one" checked> <span class="star">★</span> Dark only, plus one Light picture in the Look chapter; the PC check runs in Dark with one line that switches modes</label>
+<p>Both modes everywhere would mean ~160 more pictures (2–3 hours of a worker each time the guide changes).</p></div>
+<div class="opt"><label><input type="radio" name="q8" value="both"> Both modes everywhere</label></div>
+<div class="opt"><label><input type="radio" name="q8" value="follow"> The PC check follows your mode</label>
+<p>Your PC-check pictures would then differ from GitHub's.</p></div></div>
+
+<div class="choice"><h3>9 · Plain Blender of the same install</h3>
+<div class="opt"><label><input type="radio" name="q9" value="accept" checked> <span class="star">★</span> As today: Blender writes the last colours into the install's own plain Blender – named in the guide</label>
+<p>Only someone who starts the app's own blender.exe by hand sees it (study 0477); the app sets its mode at every start anyway.</p></div>
+<div class="opt"><label><input type="radio" name="q9" value="later"> Try to keep it out (LATER: Blender gives no moment to put it back)</label></div></div>
+
+<h2>The build tasks after your picks</h2>
+<table><tr><th>#</th><th>What</th><th>Waits for</th></tr>
+<tr><td>M1</td><td>One place for the app's colours (a small helper every Fresing drawing asks); Make's icons, the Fr logo, the green lines, the two dark boxes, 3D texts follow the theme; a checklist test that fails when a new drawing picks its own colour. <b>Nothing changes in Dark.</b></td><td>the side-panel look (0481a) – can run beside Units 2 (0536b)</td></tr>
+<tr><td>M2</td><td>Light · Dark · Follow Windows: Settings &gt; Look, Fresing menu &gt; Look ▸, applied at every start, PC-check line, test-tour stop, the guide chapter</td><td>M1 and 0536b (the same Settings and menu files)</td></tr>
+<tr><td>M3</td><td>Your own modes: New from…, seven colours, the check, mode files, company modes in the set-up file, Blender theme files, "All of Blender's theme…"</td><td>M2</td></tr></table>
+<p>Order: 0502 → 0476a → 0481a → (0536b beside M1) → M2 → M3. <b>LATER:</b> a high-contrast mode, following Windows'
+accent colour, a mode per workspace (e.g. the Client view always Light for a customer), keeping plain Blender clean.</p>
+
+<div id="zoom"><img alt=""></div>
+<div id="bar"><code id="out"></code><input id="note" placeholder="note (optional)"><button id="copy">Copy</button>
+<small id="fb"></small></div>
+<script>
+const N=9;
+function line(){let s="0549 pick:";for(let i=1;i<=N;i++){const r=document.querySelector('input[name=q'+i+']:checked');s+=(i>1?" ·":"")+" "+i+" "+(r?r.value:"-");}
+const n=document.getElementById('note').value.trim();return s+" · note: "+(n||"-");}
+function show(){document.getElementById('out').textContent=line();}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',show));
+document.getElementById('copy').onclick=()=>{const t=line(),b=document.getElementById('copy');
+ const done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)};
+ const fallback=()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);
+  document.getElementById('fb').textContent="Selected – press Ctrl+C";};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,fallback)}else{fallback()}};
+document.querySelectorAll('figure img').forEach(i=>i.onclick=()=>{const z=document.getElementById('zoom');z.querySelector('img').src=i.src;z.style.display='flex'});
+document.getElementById('zoom').onclick=()=>{document.getElementById('zoom').style.display='none'};
+show();
+</script>
+</body>
+</html>

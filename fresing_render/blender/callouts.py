@@ -237,7 +237,7 @@ def model_outline(scene, size, mat=None, boxes: PartBoxes | None = None) -> tupl
 # ---------------------------------------------------------------------------
 
 
-LINE_SPACE = 1.25                     # a label of several lines: the step from line to line, in font heights
+from ..core.finish_layout import LINE_SPACE  # a label of several lines: the step from line to line, in font heights
 
 
 def measure(text: str, px: int, font_path: str = "") -> tuple[float, float]:

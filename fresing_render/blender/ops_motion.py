@@ -1872,8 +1872,8 @@ class FRESING_OT_queue_start(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return ("Starts rendering the jobs of the list in the background; it keeps going when you close the app. "
-                "While a delayed start waits, this starts them now and cancels the wait")
+        return ("Starts rendering the jobs of the list in the background – every project's, from the top; it keeps "
+                "going when you close the app. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
 
@@ -1922,8 +1922,8 @@ class FRESING_OT_queue_start_later(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         return ("Starts the queue by itself after the time you set: in a number of hours and minutes, or at a clock "
-                "time. The app must stay open until then (a delayed start is not kept when you close it). "
-                "Cancel stops the wait, Start now starts at once")
+                "time. Every waiting job of every project starts then; opening another project keeps the start, and "
+                "closing the app asks whether to keep it. Cancel stops the wait, Start now starts at once")
 
     def execute(self, context):
         s = context.scene.fresing

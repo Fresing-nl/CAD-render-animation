@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import welds as core
+from . import units, welds as core
 
 CONTACT = 0.0003          # m: a bead face this close to a part lies on it (both meshes are faceted)
 FACING = -0.7             # a bead face lies on a part only when it faces it (normals opposed)
@@ -1067,8 +1067,9 @@ def _square_groove(f: Found, body, piece, tris_a, tris_b, is_named: bool):
 
 
 def _mm(x: float) -> str:
-    v = round(x * 2000.0) / 2.0
-    return f"{v:.0f}" if abs(v - round(v)) < 1e-9 else f"{v:.1f}"
+    v = round(x * 2000.0) / 2.0                 # to half a mm
+    return units.show(v, "size", stored="mm", unit="mm", decimals=0 if abs(v - round(v)) < 1e-9 else 1, word=False,
+                      choice=units.PLAIN)
 
 
 def _extent(pts: np.ndarray) -> float:

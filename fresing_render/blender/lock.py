@@ -68,7 +68,7 @@ ALLOWED = {
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
-    "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_start",
+    "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop",
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",

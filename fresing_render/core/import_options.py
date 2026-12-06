@@ -52,7 +52,7 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from . import cad_materials, colour_words
+from . import cad_materials, colour_words, units
 
 PAINT = "PAINT"
 MATERIAL = "MATERIAL"
@@ -561,7 +561,7 @@ def summary(left_out: list, min_mm: float = 0.0, welds: int = 0) -> list:
 
 
 def _mm(v: float) -> str:
-    return f"{v:g}"
+    return units.show(v, "size", stored="mm", unit="mm", sig=6, word=False, choice=units.PLAIN)
 
 
 def left_out_uids(info: dict) -> set:

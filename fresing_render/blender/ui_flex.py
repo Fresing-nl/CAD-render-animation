@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import units
 from ..core.flex_chain import FILL_TYPES as CH_FILL
 from ..core.words import plural
 from . import flex, ops_flex
@@ -15,7 +16,7 @@ DIFFERS = 0.002               # a length this share off the CAD one was set by h
 
 
 def _mm(metres: float) -> str:
-    return f"{metres * 1000.0:.0f} mm"
+    return units.show(metres, "size", unit="mm", decimals=0, choice=units.PLAIN)
 
 
 def short_status(scene, item) -> tuple[str, bool]:

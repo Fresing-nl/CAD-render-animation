@@ -1,6 +1,6 @@
 # 0536a – Units 1: the units helper `core/units.py`
 
-**Who:** worker · **Status:** open – can start (it waits for nothing; new files + one-line changes) · **Branch:** `task/0536a-units-helper`
+**Who:** worker · **Status:** done – 0.2.383 · **Branch:** `task/0536a-units-helper`
 **Started by:** lead, 5 Dec 2026 (study 0536 picked 23:03 – all ★ + the owner's note) · **Model:** Opus · effort High
 **Area:** new `fresing_render/core/units.py`, new `tests/test_units.py`, new `tools/units_inventory.py` (+ a test for
 it); one-line changes in the private `_mm()` formatters of `blender/flex.py`, `blender/lifting.py`, `blender/paths.py`,
@@ -118,12 +118,64 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, session branch `claude/inspiring-euler-d2hdkj`, 5–6 Dec 2026.
 
 **What changed:**
+- **`core/units.py`** (no Blender) from the study's prototype: 13 kinds (`size`, `distance`, `mass`, `force`,
+  `moment`, `pressure`, `speed`, `sea_speed`, `feed`, `turning`, `angle`, `volume`, `acceleration`) with their units
+  (Sizes adds µm, Distances km, Speed mm/s – the app writes them today; Volume l · cm³ · mm³ · m³ · US gal · in³ · ft³;
+  Acceleration mm/s² · m/s² · in/s² · ft/s²), titles and examples for Settings > Units, `STORED` = the stored units of
+  the hand-labelled settings (mm, m, km, kg, t, kN, N, m/s, mm/s, m/min, mm/min, knots, rpm, °, rad, l, cm³, m³,
+  mm/s², m/s²). Temperature left out (nothing shows one); flow and area left for later.
+- **`Preset`** (name, level builtin / company / department / mine, unit + decimals per kind, decimal sign or None =
+  follow, knot kn / kt, fraction 16 / 32 / 64); **`METRIC`**, **`IMPERIAL`**; `to_dict` / `from_dict` (format 1; an
+  unknown kind, unit, level, decimal sign, knot or fraction is left out with a plain note, a newer format read as far as
+  known, anything not a dict = Metric + a note – never raises); `system_of` → metric / imperial / custom.
+- **`Choice`** = preset + the user's own decimal sign + knot symbol + the organisation's and the PC's sign; `sign` =
+  user > preset > organisation > PC > "." (`resolve_decimal`, `pc_decimal` = `csv_out._windows_decimal()` on Windows
+  only, read once); `as_units()` = what "Units for outputs" will store (the units themselves, the resolved sign and
+  knot); `output_choice(project_units, user)`; `current()` / `set_current()` for 0536b. `choice.sign == ","` is the
+  tip's test.
+- **`show`**: no-break-space grouping from five digits ("12 500", "5000"), "−" and never "−0,0", "–" for no number,
+  ft+in with the preset's fraction ("2′ 3 1/4″"), the knot word from the choice; `decimals` / `sig` / `trim` / `word`;
+  `PLAIN` = Python's own text (point, "-", no grouping) for the old texts. **`read`**: comma and point both decimal,
+  spaces (also no-break / thin) group, mixed units and fractions, a bare number after feet = inches, a bare number in
+  ft+in = inches for Sizes / feet for Distances; refused in words: "1,500 – did you mean 1500 or 1.5? Type 1500 or
+  1.5" (comma user: "1.500 … 1,5"; "0,500" and "1,5000" read fine), "'kg' is not a unit of sizes (use …)",
+  "1,234.5" (both signs), a unit missing after a metric piece, a minus inside, a fraction over 0. **`machine`**:
+  always a point, no grouping, no "-0", NaN refused.
+- **Ten `_mm()` formatters call `units.show(..., choice=units.PLAIN)`**: `blender/flex.py`, `lifting.py`, `spool.py`,
+  `tracks.py`, `ui_flex.py`, `core/import_options.py`, `tools.py`, `tracks.py`, `weld_cad.py`, `weld_symbols.py` (their
+  own rounding steps – weld halves, half-mm – stay in the caller). **`blender/paths.py` left:** 0531's branch changes it
+  (its `_mm` goes with 0536f); `ui_motion.py` is 0536g's.
+- **`tools/units_inventory.py`** (from `tasks/0536/inventory.py`): prints per lane the texts and settings that still
+  write a unit by hand and the calls already through `units.show` / `read`; `--csv` / `--md` write the study's lists.
+  Today: lifting 308 texts · 10 settings · 1 through units; cables / sea 169 · 5 · 5; CNC / motion 90 · 24 · 0; the
+  rest 269 · 11 · 5; 3D page 34 · 1; lessons 16; owner checks (stay metric) 612.
+- Nothing visible changes → no guide section, tour stop, PC-check line, function entry or saved field.
 
 **Tested and measured:**
+- `tests/test_units.py` (90 tests): the prototype's 34 checks (kind "length" → "size"), round trip of every unit with
+  a point and a comma user, presets (JSON round trip, unknown kind / unit, newer format, 7 kinds of bad data), the
+  decimal order, the comma shown and grouped, output units kept on another PC, ambiguous reads (6) and unambiguous ones
+  (11), refusals (6), kn / kt, fractions 1/16 · 1/32 · 1/64, Volume / Acceleration, `machine`, show options; **every
+  changed `_mm()` byte-identical** with its old body over ~70 000 values (zero, ±, ties at the decimals, 1 µm …
+  100 km, float32 / NumPy, NaN / inf; `import_options` over its setting's range 0.001 … 100 000 mm – its `:g` writes an
+  exponent only outside that); `tests/test_units_inventory.py` (3, ~10 s).
+- Speed on the web machine (4 cores, best of 3): **show 1.0 µs, read 6.6 µs** (brief: ≤ 2 / ≤ 20).
+- Locally the 300 tests of the changed files (csv_out, import_options ×2, tools_core, tracks_core, weld_cad_core,
+  weld_symbols ×2, flex_panel): green.
+- GitHub: **2 full runs, both green** – the `[full run]` (47576671247, 92 min from start to end while ~10 tasks shared
+  the slots) and, after taking over the claim from a stalled 0514 and merging `main`, the version push (47613745782 – it
+  ran full, not catch-up: `main` had brought shared core files); `main`'s reuse run 47616131120 published **0.2.383**
+  and the old-version update check passed. About 3 h waiting for the version claim (0502, 0523, 0480c, 0523, 0514).
+- No subagents (a helper module with its own tests; the byte-identity tests were the independent check of the
+  `_mm()` swaps).
 
-**Owner's check:**
+**Owner's check:** nothing visible yet – nothing to check.
 
 **Open points / follow-up tasks:**
+- `blender/paths.py`'s `_mm` → 0536f (after 0531), `ui_motion.py`'s → 0536g.
+- °/s² (3 settings) stays with Angle as written; flow (l/min) and area (mm², m²) not kinds yet.
+- `read` cannot tell "12 34" from a typo: it asks for the second number's unit.
+- `core/units.py` names `sys.platform`, so a lane run that changes it also runs Windows part A.
