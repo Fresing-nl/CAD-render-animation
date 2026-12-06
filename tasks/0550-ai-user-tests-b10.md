@@ -1,6 +1,6 @@
 # 0550 – AI user tests, wave 4, block B10: what the night of 5–6 Dec brought, used through the app (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0550-ai-user-tests-b10`
+**Who:** worker · **Status:** running · **Branch:** `task/0550-ai-user-tests-b10`
 **Started by:** lead, 6 Dec 2026 23:5x (owner: "go all out" – research tasks; the app moved from 0.2.340 (B7–B9) to
 0.2.389 with 49 versions no AI tester has used) · **Model:** Opus · effort High (the block's worker); helpers in the table
 **Area:** none in the app – findings only. Pushes touch only `tasks/0550-ai-user-tests-b10.md`, `tasks/0550/` and
