@@ -91,6 +91,18 @@ def short(scene) -> str:
     return f"{title(scene)} · Hs {sea_core.hs_total(sp):.1f} m"
 
 
+def state_line(scene) -> str:
+    """The sea state's name with its Hs and period (task 0531, owner's pick O1): an ocean type's WMO sea state
+    ("Rough – Hs 2.5–4 m, Tp 8 s", ``core.sea.sea_state_words``); the older sea's Calm / Rough / From the wind with the
+    Hs and Tp of the wind sea it draws ("Calm – Hs 0.4 m, Tp 3 s")."""
+    s = scene.fresing
+    if s.sea.type != T.CUSTOM:
+        return sea_core.sea_state_words(state_code(s.sea))
+    from . import surroundings
+    hs, tp, _gamma = sea_core.wind_sea(surroundings.sea_wind(s)[0])
+    return f"{_custom_title(scene)} – {sea_core.hs_tp_words(hs, tp)}"
+
+
 # ---- update callbacks (props.FRSea) -----------------------------------------------------------------------------
 
 def _refresh(scene, context, depth_was=None) -> None:

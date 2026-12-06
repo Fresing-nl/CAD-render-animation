@@ -645,6 +645,45 @@ def step_delta(scene, ob, space: str, axis: int, amount: float, turn: bool, objs
     return Matrix.Translation(p) @ Matrix.Rotation(math.radians(amount), 4, a) @ Matrix.Translation(-p)
 
 
+def by_delta(scene, ob, space: str, axis: str, distance: float, edge=None) -> Matrix:
+    """Task 0523, Move by…: the world move of ``distance`` metres along X / Y / Z (World or the model's own axes, as
+    Measured says) or – ``axis`` "EDGE" – along the picked edge's world direction ``edge``."""
+    if axis == "EDGE":
+        d = Vector(edge or (1.0, 0.0, 0.0))
+        if d.length < 1e-9:
+            raise RuntimeError("Pick an edge first: Pick an edge, then click an edge of a part in the view")
+        return Matrix.Translation(d.normalized() * distance)
+    return step_delta(scene, ob, space, "XYZ".index(axis), distance * 1000.0, False)
+
+
+def edge_direction(ob, face: int, point) -> tuple:
+    """The world direction of the edge of face ``face`` of ``ob``'s evaluated mesh nearest the world point ``point``
+    (where a click hit it), and the edge's length in metres. (None, 0) when the object has no such face."""
+    from mathutils import geometry
+    deps = bpy.context.evaluated_depsgraph_get()
+    ev = ob.evaluated_get(deps)
+    me = ev.to_mesh()
+    try:
+        if face < 0 or face >= len(me.polygons):
+            return None, 0.0
+        W = ev.matrix_world
+        poly = me.polygons[face]
+        best, out = None, (None, 0.0)
+        p = Vector(point)
+        for a, b in poly.edge_keys:
+            va, vb = W @ me.vertices[a].co, W @ me.vertices[b].co
+            if (vb - va).length < 1e-9:
+                continue
+            q, t = geometry.intersect_point_line(p, va, vb)
+            q = va if t < 0 else vb if t > 1 else q
+            d = (p - q).length
+            if best is None or d < best:
+                best, out = d, ((vb - va).normalized(), (vb - va).length)
+        return out
+    finally:
+        ev.to_mesh_clear()
+
+
 def put_on_floor(scene, objs) -> float:
     """Move the chosen things up or down so their lowest point sits on the floor. Returns the move in metres."""
     z = lowest_z(scene, objs)

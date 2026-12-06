@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.377"
+__version__ = "0.2.382"
 
 _modules = []
 
@@ -21,6 +21,7 @@ def _classes():
     from .blender import ops_section                # task 0086: 3 Looks > Slice
     from .blender import import_settings            # task 0340: the import settings window
     from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
+    from .blender import ops_queue_pc               # task 0515: the PC's one queue – move a job, keep the start at Quit
     from .blender import ops_vessel_motion, ui_vessel_motion   # task 0085: 5 Scene & Render > Vessel motion
     from .blender import ops_vessel_work                # task 0154: 5 Scene & Render > Vessel at work
     from .blender import ops_flex, ui_flex          # task 0058: 4 Motion > Hoses and drag chains
@@ -60,6 +61,7 @@ def _classes():
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
     from .blender import ops_copy                   # task 0293: Copy / Paste with joints and mechanisms
+    from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
@@ -67,6 +69,7 @@ def _classes():
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
+    from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -94,7 +97,7 @@ def _classes():
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
             + ops_callouts.CLASSES + ops_clash.CLASSES + ops_fade.CLASSES + ops_section.CLASSES + ui_section.CLASSES + ops_toolpath.CLASSES + ops_web3d.CLASSES + ops_product_video.CLASSES + tuple(looks) + ui_web3d.CLASSES + ui_motion.CLASSES + ui_machining.CLASSES
             + ui_gcode.CLASSES + ui_coolant.CLASSES + ui_waycover.CLASSES + ui_flex.CLASSES + ui_paths.CLASSES + ui_spool.CLASSES + ui_tracks.CLASSES + ui_video.CLASSES + ui_callouts.CLASSES
-            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
+            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_queue_pc.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
             + ops_house.CLASSES + ops_toolbox.CLASSES + ops_tc_person.CLASSES + ops_lifting.CLASSES + ops_lifting_rig.CLASSES + ui_lifting.CLASSES
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
@@ -106,7 +109,9 @@ def _classes():
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES)
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES
+            + ops_from_project.CLASSES)
 
 
 def _all_classes():
@@ -231,12 +236,16 @@ def register():
     from .blender import ops_motion
     ops_motion.register()                    # task 0422: Esc in the maximised Graph Editor goes back
     ops_settings.register()                  # task 0271: the presence marks in the keymap (only real input counts)
+    from .blender import ops_queue_pc
+    ops_queue_pc.register()                  # task 0515: Ctrl+Q asks to keep a later start of the PC's one queue
     from .blender import keys
     keys.register()                          # task 0295: Settings > Keys (its search field)
     from .blender import ui_material_picker
     ui_material_picker.register()            # task 0273: the Materials window's choices on the window manager
     from .blender import form_window
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
+    from .blender import xviews
+    xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import about
@@ -337,6 +346,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ops_from_project
+    ops_from_project.unregister_previews()
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
@@ -411,6 +422,8 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
+    from .blender import xviews
+    xviews.unregister()                      # task 0480c
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
@@ -418,6 +431,8 @@ def unregister():
     from .blender import ops_settings
     from .blender import ops_motion
     ops_motion.unregister()
+    from .blender import ops_queue_pc
+    ops_queue_pc.unregister()
     ops_settings.unregister()
     from .blender import keys
     keys.unregister()
