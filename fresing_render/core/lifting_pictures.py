@@ -39,7 +39,7 @@ import numpy as np
 
 from . import lifting_shapes as S
 
-SHAPES_VERSION = 1             # raise when a shape or the look changes: the cache's pictures are made again
+SHAPES_VERSION = 2             # raise when a shape or the look changes: the cache's pictures are made again
 NODE, STRIP = 128, 256         # px: a node's picture, the gear strip's picture
 SIZES = (NODE, STRIP)
 SAMPLES = 4                    # 4 x 4 samples a pixel (the study's)
@@ -193,9 +193,13 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
     if kind == "spreader":
         n = int(lk["eyes"])
         if lk["frame"]:
-            k = max(2, (n + 1) // 2)
-            xs = np.linspace(-0.5, 0.5, k)
-            bottom = [[x, -0.32] for x in xs] + [[x, 0.32] for x in xs[::-1]]
+            # exactly n eyes in two rows; an odd n has its extra eye in the front row (y = -0.32)
+            n = max(n, 2)
+            kf = (n + 1) // 2
+
+            def row(c):
+                return list(np.linspace(-0.5, 0.5, c)) if c > 1 else [0.0]
+            bottom = [[x, -0.32] for x in row(kf)] + [[x, 0.32] for x in row(n - kf)[::-1]]
         else:
             bottom = [[x, 0.0] for x in np.linspace(-0.5, 0.5, max(n, 1))] if n > 1 else [[0.0, 0.0]]
         return [(S.spreader(bottom, 8.0, padeye_t=25.0), STEEL)]
