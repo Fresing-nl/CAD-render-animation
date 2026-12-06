@@ -811,6 +811,36 @@ usable offline, after a restart and when the library drops it ("no longer online
 library has a newer version, the picker says "newer version online – Update". Nothing is ever deleted from your
 folders. (The button comes in the asset picker.)
 
+<a id="travel-check"></a>
+#### Before it leaves your PC: the travel check
+
+Some assets may not be passed on: a model whose licence says so, a Blendkit model under its Royalty Free licence in a
+public page, or an asset nobody knows the licence of. Before a file leaves your PC the app looks at what came from a
+library and lists those:
+
+- **Web 3D model > Export…** – the page is public: it lists assets whose licence says no, Blendkit Royalty Free models,
+  and assets whose licence is unknown ("unknown – check its licence").
+- **File > Save Copy…** – the copy you send, e.g. to a client: it lists only assets whose licence says no. A Blendkit
+  Royalty Free model may go to a client as part of the project (Blendkit's terms) – one line in the message says so.
+
+When something is listed, one window shows it ("These 2 Blendkit models may not be put in a public web 3D page") and
+asks what to do:
+
+1. **Leave them out** – they are not in the page or the copy. A look or a picture becomes a plain grey; a 360° photo
+   stays out of the page (the page draws its own sky).
+2. **Replace by a grey box** – a plain grey box stands where each model stood.
+3. **Export anyway (your responsibility)** – everything goes in as it is.
+
+Click **Go on**: the export or the copy goes on as always. Your open project never changes – what was left out is back
+as soon as the file is written. When nothing in the project came from a library, there is no window and no wait (on a
+model of 11,000 parts the look takes a few milliseconds).
+
+What it looks at: only what the asset libraries wrote down – the facts each asset carries into the project (where it
+came from, its licence; see [+ Add my own… and Keep…](#add-my-own)) and linked `.blend` files that lie in a library's
+download folder or beside an `asset.json`. Your own models, Fresing's looks and CC0 assets are never listed. It does not
+upload, report or ask anything on the internet. A background render or the render queue has nobody to ask: it exports
+as it is.
+
 <a id="make-a-library"></a>
 #### Make a library for Fresing Render
 

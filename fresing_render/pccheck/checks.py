@@ -10235,5 +10235,62 @@ def libraries_keep(ctx):
             f"{len(libraries.state()['libraries'])} libraries by address untouched")
 
 
+
+@line("libraries.travel_check", "Travel check: an asset that may not be passed on is asked about before a web page "
+      "or a project copy leaves the PC", "0.2.389",
+      what="The test crane gets a made-up Blendkit chair (Royalty Free) and a look whose licence says no, both "
+           "stamped the way the asset libraries stamp them: the web 3D page lists both, the project copy only the "
+           "look (the chair is fine as part of a project); Leave out and Grey box keep them out of a saved copy and "
+           "put everything back; the crane alone asks nothing. Nothing is uploaded or reported anywhere")
+def libraries_travel_check(ctx):
+    import bpy
+
+    from ..blender import travel_check as tc
+    from ..core import libraries as core
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.perf_counter()
+    res = tc.check(scene, "page")
+    ctx.metric("the walk on the crane, nothing from a library", (time.perf_counter() - t0) * 1000.0, "ms")
+    _check(not res.asks and not res.info, f"the plain crane asks: {_travel_question(res)}")
+    me = bpy.data.meshes.new("fr pccheck chair")
+    me.from_pydata([(0, 0, 0), (0.5, 0, 0), (0, 0.5, 0), (0, 0, 0.8)], [],
+                   [(0, 1, 2), (0, 1, 3), (1, 2, 3), (0, 2, 3)])
+    chair = bpy.data.objects.new("fr pccheck chair", me)
+    scene.collection.objects.link(chair)
+    look = bpy.data.materials.new("fr pccheck look")
+    me.materials.append(look)
+    core.stamp(chair, core.sidecar("Chair", "prop", "blendkit", licence="royalty_free"))
+    core.stamp(look, core.sidecar("Look", "material", "address", licence="Editorial", pass_on=False))
+    _update()
+    page = tc.check(scene, "page")
+    proj = tc.check(scene, "project")
+    _check({r.item.name for r in page.listed} == {chair.name, look.name},
+           f"the page lists {_travel_question(page)}")
+    _check([r.item.name for r in proj.listed] == [look.name] and [r.item.name for r in proj.info] == [chair.name],
+           f"the project copy lists {_travel_question(proj)}")
+    a = tc.apply(scene, "page", "grey")
+    try:
+        _check(not chair.visible_get() and any(o.name.startswith(tc.STAND_IN) for o in scene.objects),
+               "Grey box did not put a box where the chair stood")
+    finally:
+        a.restore()
+    _check(chair.visible_get() and me.materials[0] == look, "the project was not put back after the page")
+    out = os.path.join(ctx.work, "travel é", "copy.blend")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    core.stamp(chair, core.sidecar("Chair", "prop", "address", licence="Editorial", pass_on=False))
+    _check(bpy.ops.fresing.save_copy("EXEC_DEFAULT", filepath=out, travel="leave") == {"FINISHED"},
+           "Save Copy did not save")
+    with bpy.data.libraries.load(out) as (src, _dst):
+        names = set(src.objects) | set(src.materials)
+    _check(chair.name not in names and look.name not in names, "the copy still holds what was left out")
+    _check(chair.name in scene.objects and me.materials[0] == look, "the open project changed")
+    return (f"the page asks about {len(page.listed)} items, the project copy about {len(proj.listed)} (+1 info "
+            f"line); Grey box and Leave out put everything back; the copy holds neither item")
+
+
+def _travel_question(res) -> str:
+    from ..core import travel_check
+    return travel_check.question(res) or "nothing"
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)
