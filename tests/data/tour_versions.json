@@ -38,8 +38,8 @@
   },
   "copies": {
    "added": "0.2.47",
-   "changed": "0.2.203",
-   "fp": "54bbe571bac4c965"
+   "changed": "0.2.382",
+   "fp": "6897e8fdb9e6fc78"
   },
   "copy": {
    "added": "0.2.227",
@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.375",
-   "fp": "a575117400e8ecab"
+   "changed": "0.2.383",
+   "fp": "9c8da867e0cf0766"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -96,6 +96,11 @@
    "changed": "0.2.370",
    "fp": "f705a897df0d915e"
   },
+  "from_project": {
+   "added": "0.2.382",
+   "changed": "0.2.382",
+   "fp": "5140753ffbe32e15"
+  },
   "gantry": {
    "added": "0.2.47",
    "changed": "0.2.368",
@@ -113,8 +118,8 @@
   },
   "import": {
    "added": "0.2.218",
-   "changed": "0.2.373",
-   "fp": "6a90845d9542f422"
+   "changed": "0.2.382",
+   "fp": "e554256309ef09ca"
   },
   "leave_out": {
    "added": "0.2.316",
@@ -188,8 +193,8 @@
   },
   "moving_cable": {
    "added": "0.2.95",
-   "changed": "0.2.196",
-   "fp": "df3925ce70917f2d"
+   "changed": "0.2.381",
+   "fp": "d69dd3230b999a78"
   },
   "operator": {
    "added": "0.2.132",
@@ -238,8 +243,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.314",
-   "fp": "b3ab067a924d6f35"
+   "changed": "0.2.380",
+   "fp": "d044547dde77711d"
   },
   "sequenceframe": {
    "added": "0.2.102",

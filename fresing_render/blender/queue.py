@@ -11,6 +11,15 @@ writes ``status.json``; the app reads it every few seconds while it is open.
         status.json       written by the runner
         stop              created by the Stop button
         log.txt           runner output
+
+Task 0515 (user tests V9): ONE queue for the PC. In the app (``pc_mode()``) the jobs live in
+``<config>/fresing_queue/queue.json`` (``core/queue_store.py``), with every project's jobs in one list; a project's
+``scene.fresing.queue`` is only the list as shown (``pull`` fills it, ``push`` hands its own removals and undo back).
+Each job carries its project's file and a copy of the project made when it was added (``snapshot``); the renderer's
+folders are ``<config>/fresing_queue/runs/<time>/``. A later start is kept when projects are opened or closed, and
+when the app closes (``at_exit`` / ``spawn_waiting``: the renderer is started then and waits for the time).
+In a background Blender (tests, the PC check, the self-test) each open file keeps its own queue as before, unless a
+test turns the PC queue on (``use_store``).
 """
 
 from __future__ import annotations
@@ -26,6 +35,7 @@ import uuid
 
 import bpy
 
+from ..core import queue_store as qs
 from ..core import queue_words as qw
 from . import render
 
@@ -36,6 +46,394 @@ _POLL_SECONDS = 2.0
 
 class Stopped(Exception):
     pass
+
+
+# ---------------------------------------------------------------------------
+# the PC's one queue (task 0515)
+# ---------------------------------------------------------------------------
+
+_MODE = {"pc": None, "path": ""}           # use_store() in tests; None = by itself (the app: on)
+_SESSION = uuid.uuid4().hex[:8]
+_MIRRORED: set = set()                     # job ids the shown list held after its last pull
+_PULLED = {"stamp": None, "scene": ""}
+_DIRTY: set = set()                        # projects with jobs added since their last copy
+_IDENT = {"last": ""}                      # the open project's key at its load / last save
+_EXE = {"path": ""}                        # Blender's program, kept for when the app closes (no bpy then)
+
+
+def use_store(path: str = "", pc: bool | None = True) -> None:
+    """Tests: the PC queue in ``path`` (pc=None, path='': back to the default)."""
+    _MODE.update(pc=pc, path=path)
+    _MIRRORED.clear()
+    _PULLED.update(stamp=None, scene="")
+
+
+def pc_mode() -> bool:
+    """One queue for the whole PC: in the app always; in a background Blender only when a test asks for it."""
+    if _MODE["pc"] is not None:
+        return bool(_MODE["pc"])
+    return not bpy.app.background             # FRESING_QUEUE_STORE (real-app tests) only moves its file
+
+
+def store_path() -> str:
+    if _MODE["path"]:
+        return _MODE["path"]
+    env = os.environ.get("FRESING_QUEUE_STORE")
+    if env:
+        return env
+    if _MODE.get("default"):                     # worked out once (when Python ends, bpy cannot be asked)
+        return _MODE["default"]
+    try:
+        cfg = bpy.utils.user_resource("CONFIG")
+    except Exception:  # noqa: BLE001
+        cfg = ""
+    if not cfg:
+        import tempfile
+        cfg = tempfile.gettempdir()
+    _MODE["default"] = os.path.join(cfg, "fresing_queue", "queue.json")
+    return _MODE["default"]
+
+
+def register_runtime() -> None:
+    """At the add-on's start: what at_exit needs once bpy is gone."""
+    _EXE.update(path=bpy.app.binary_path or "", background=bool(bpy.app.background))
+    if pc_mode():
+        store_path()
+
+
+def runs_root() -> str:
+    return os.path.join(os.path.dirname(store_path()), "runs")
+
+
+def project_ident() -> str:
+    """The open project's key in the PC queue: its file, or '<unsaved …>' until it is saved."""
+    return os.path.abspath(bpy.data.filepath) if bpy.data.filepath else f"{qs.UNSAVED}{_SESSION}>"
+
+
+def _model_stem(scene) -> str:
+    stem = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
+    if not stem and scene is not None:          # not saved yet: name the renders after the model
+        from . import build
+        roots = build.model_roots(scene)
+        src = roots[0].get(build.PROP_SOURCE, "") if roots else ""
+        stem = os.path.splitext(os.path.basename(src))[0]
+    return stem or "project"
+
+
+def is_own(scene, job) -> bool:
+    """The job belongs to the open project (rows of other projects are shown, never edited from here)."""
+    if not pc_mode():
+        return True
+    proj = getattr(job, "project", "") if not isinstance(job, dict) else job.get("project", "")
+    return not proj or qs.same_project(proj, project_ident())
+
+
+def project_label(job) -> str:
+    """The name of a job's project in the list ("crane", "unsaved project")."""
+    proj = job.get("project", "") if isinstance(job, dict) else getattr(job, "project", "")
+    if not proj:
+        return qs.project_name(bpy.data.filepath)
+    stored = store_job(job.get("id") if isinstance(job, dict) else job.job_id) if pc_mode() else None
+    return qs.project_name(proj, (stored or {}).get("name", ""))
+
+
+def several_projects(scene) -> bool:
+    """The list holds jobs of more than one project (then every row names its project)."""
+    seen: list[str] = []
+    for j in scene.fresing.queue:
+        if not any(qs.same_project(j.project, p) for p in seen):
+            seen.append(j.project)
+            if len(seen) > 1:
+                return True
+    return False
+
+
+def store_job(job_id: str) -> dict | None:
+    return qs.find(qs.read(store_path()), job_id) if pc_mode() else None
+
+
+def _job_dict(scene, job) -> dict:
+    """A row of the open project as the PC queue keeps it: what it renders, where, and the project's name."""
+    from . import locations
+    ident = job.project or project_ident()
+    return {"id": job.job_id, "project": ident, "name": qs.project_name(ident, _model_stem(scene)),
+            "session": _SESSION, "kind": job.kind, "shot": job.shot, "animation": job.animation,
+            "camera": job.camera, "quality": job.quality, "watermark": bool(job.watermark), "scheme": job.scheme,
+            "piece": [job.piece_first, job.piece_last] if job.piece_first else [], "label": job.label,
+            "size": list(job_size(scene, job) or []) or None, "out_dir": _out_dir(scene),
+            "also_dir": locations.also_dir(scene), "status": job.status, "progress": float(job.progress),
+            "message": job.message, "output": job.output}
+
+
+def _row_dict(job) -> dict:
+    """A row of an older project's own queue, for moving it into the PC queue."""
+    return {"id": job.job_id, "kind": job.kind, "shot": job.shot, "animation": job.animation, "camera": job.camera,
+            "quality": job.quality, "watermark": bool(job.watermark), "scheme": job.scheme,
+            "piece": [job.piece_first, job.piece_last] if job.piece_first else [], "label": job.label,
+            "status": job.status, "progress": float(job.progress), "message": job.message, "output": job.output}
+
+
+def _fill(row, j: dict) -> None:
+    """One shown row from the PC queue (set only what differs: the panel draws from these)."""
+    piece = j.get("piece") or [0, 0]
+    vals = {"job_id": j["id"], "kind": j.get("kind", "STILL"), "label": j.get("label", ""), "shot": j.get("shot", ""),
+            "camera": j.get("camera", ""), "animation": j.get("animation", ""), "quality": j.get("quality", ""),
+            "status": j.get("status", "WAITING"), "progress": float(j.get("progress", 0.0)),
+            "message": j.get("message", ""), "output": j.get("output", ""), "watermark": bool(j.get("watermark")),
+            "scheme": j.get("scheme", ""), "piece_first": int(piece[0]) if piece else 0,
+            "piece_last": int(piece[1]) if len(piece) > 1 else 0, "project": j.get("project", "")}
+    for k, v in vals.items():
+        try:
+            if getattr(row, k) != v:
+                setattr(row, k, v)
+        except (TypeError, ValueError):
+            pass
+
+
+def pull(scene, force: bool = False) -> bool:
+    """The shown list = the PC queue (every project's jobs, in their order). True when it changed."""
+    if not pc_mode() or scene is None:
+        return False
+    path = store_path()
+    stamp = qs.stamp(path)
+    if not force and _PULLED["stamp"] == stamp and _PULLED["scene"] == scene.name:
+        return False
+    data = qs.read(path)
+    s = scene.fresing
+    sel = s.queue[s.queue_index].job_id if 0 <= s.queue_index < len(s.queue) else ""
+    ids = [j["id"] for j in data["jobs"]]
+    if [r.job_id for r in s.queue] != ids:
+        s.queue.clear()
+        for j in data["jobs"]:
+            _fill(s.queue.add(), j)
+    else:
+        for row, j in zip(s.queue, data["jobs"]):
+            _fill(row, j)
+    if sel in ids and s.queue_index != ids.index(sel):
+        s.queue_index = ids.index(sel)
+    elif s.queue_index >= len(ids) and ids:
+        s.queue_index = len(ids) - 1
+    _MIRRORED.clear()
+    _MIRRORED.update(ids)
+    _PULLED.update(stamp=stamp, scene=scene.name)
+    return True
+
+
+def _edited(data: dict, rows: dict, own_ids: set) -> dict:
+    """What the open project changed on its own waiting rows since they were written (a script or an undo setting
+    the quality, the shot …): {job id: changed fields}. The renderer's fields (status, progress …) never go this way."""
+    out = {}
+    for jid in own_ids:
+        r = rows.get(jid)
+        j = qs.find(data, jid)
+        if r is None or j is None or j.get("status") not in qs.PENDING:
+            continue
+        mine = _row_dict(r)
+        vals = {k: mine[k] for k in qs.SPEC_KEYS if mine[k] != (j.get(k) if k != "piece" else (j.get("piece") or []))}
+        if vals:
+            out[jid] = vals
+    return out
+
+
+def push(scene, others: bool = False) -> list[str]:
+    """The open project's own changes to the shown list go into the PC queue: rows taken out (the Remove buttons,
+    an undo of an Add) leave it, rows an undo of a Remove brought back return. ``others``: rows of other projects
+    taken out count too (the Remove buttons; never after an undo, which can bring back a list from before another
+    project's job came in). Returns the ids taken out."""
+    if not pc_mode() or scene is None:
+        return []
+    path = store_path()
+    s = scene.fresing
+    data = qs.read(path)
+    rows = {r.job_id: r for r in s.queue}
+    own_in_store = {j["id"] for j in data["jobs"] if is_own(scene, j)}
+    takeable = {j["id"] for j in data["jobs"]} if others else own_in_store
+    gone = sorted((_MIRRORED & takeable) - rows.keys())
+    back = [r for r in s.queue if is_own(scene, r) and r.job_id not in own_in_store and r.job_id not in _MIRRORED
+            and qs.find(data, r.job_id) is None]
+    edited = _edited(data, rows, own_in_store)
+    if not gone and not back and not edited:
+        return []
+    new = [_job_dict(scene, r) for r in back]
+
+    def change(d):
+        qs.remove(d, gone)
+        for j in new:
+            qs.add(d, j)
+        for jid, vals in edited.items():
+            j = qs.find(d, jid)
+            if j is not None and j.get("status") in qs.PENDING:
+                j.update(vals)
+    qs.edit(path, change)
+    _MIRRORED.difference_update(gone)
+    _MIRRORED.update(j["id"] for j in new)
+    for jid in gone:
+        skip(scene, jid)
+    if new:
+        _DIRTY.add(project_ident())
+        _snapshot_soon()
+    _PULLED["stamp"] = None
+    return gone
+
+
+def refresh(scene) -> None:
+    """push, pull and the running renderer's progress: what the panel shows (the timer, a load, an undo)."""
+    if not pc_mode() or scene is None:
+        return
+    push(scene)
+    pull(scene)
+    if current(scene)[1]:
+        sync(scene)
+
+
+def store_set(job_id: str, **fields) -> None:
+    if pc_mode():
+        qs.edit(store_path(), lambda d: qs.update(d, job_id, **fields))
+
+
+def remove_jobs(scene, ids) -> None:
+    """Take jobs out of the PC queue (any project's); a running renderer leaves them out."""
+    ids = set(ids)
+    for jid in ids:
+        skip(scene, jid)
+    if pc_mode():
+        qs.edit(store_path(), lambda d: qs.remove(d, ids))
+        _MIRRORED.difference_update(ids)
+        pull(scene, force=True)
+        tidy_copies()
+    else:
+        s = scene.fresing
+        for i in reversed(range(len(s.queue))):
+            if s.queue[i].job_id in ids:
+                s.queue.remove(i)
+
+
+def move_job(scene, job_id: str, step: int) -> bool:
+    """Move a job up (-1) or down (+1) the PC queue (any project's: the order they render in)."""
+    if not pc_mode():
+        s = scene.fresing
+        ids = [j.job_id for j in s.queue]
+        if job_id not in ids:
+            return False
+        i = ids.index(job_id)
+        k = i + step
+        if not 0 <= k < len(ids):
+            return False
+        s.queue.move(i, k)
+        s.queue_index = k
+        return True
+    moved = qs.edit(store_path(), lambda d: qs.move(d, job_id, step))
+    if moved:
+        pull(scene, force=True)
+        ids = [j.job_id for j in scene.fresing.queue]
+        if job_id in ids:
+            scene.fresing.queue_index = ids.index(job_id)
+    return bool(moved)
+
+
+def on_load(scene) -> None:
+    """A project was opened (load_post): its list shows the PC queue. An older project's own queue moves in once."""
+    if not pc_mode() or scene is None:
+        return
+    _MIRRORED.clear()
+    _PULLED.update(stamp=None, scene="")
+    _IDENT["last"] = project_ident()
+    old = [r for r in scene.fresing.queue if not r.project]       # saved by an app before the PC queue
+    n = 0
+    if old:
+        ident, name = project_ident(), qs.project_name(project_ident(), _model_stem(scene))
+        rows = [dict(_row_dict(r), out_dir=_out_dir(scene), session=_SESSION) for r in old]
+        n = qs.edit(store_path(), lambda d: qs.move_in(d, rows, ident, name))
+        if n:
+            _DIRTY.add(ident)
+            _snapshot_soon()
+            scene.fresing.last_message = qs.moved_in_words(n)
+    pull(scene, force=True)
+    if current(scene)[1]:
+        sync(scene)
+
+
+def snapshot(scene=None) -> str:
+    """The open project's copy for its jobs that have not rendered yet (made when a job is added): its jobs render it
+    even when the project is closed or changed later. Returns the copy's path ('' when none was made)."""
+    scene = scene or bpy.context.scene
+    if not pc_mode() or scene is None:
+        return ""
+    ident = project_ident()
+    data = qs.read(store_path())
+    if not any(j.get("status") in qs.PENDING for j in qs.of_project(data, ident)):
+        _DIRTY.discard(ident)
+        return ""
+    from . import compat
+    if compat.blocked(scene) or busy_job(scene):
+        return ""
+    root = os.path.join(_out_dir(scene), "_queue", "copies")
+    folder = new_queue_dir(root)
+    blend = os.path.join(folder, f"{render._safe(_model_stem(scene))}.blend")
+    undo = _absolute_paths(scene)
+    try:
+        bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
+    finally:
+        for owner, key, value in undo:
+            owner[key] = value
+    unused = qs.edit(store_path(), lambda d: qs.point_at(d, ident, blend))
+    _DIRTY.discard(ident)
+    _remove_copies(unused)
+    return blend
+
+
+def _snapshot_tick():
+    if not _DIRTY or project_ident() not in _DIRTY:
+        return None
+    try:
+        scene = bpy.context.scene
+        if busy_job(scene):
+            return 5.0                               # a House bake changes the project for a while
+        snapshot(scene)
+    except Exception as exc:  # noqa: BLE001 - the job then renders the saved file
+        print("Fresing Render: the queue's copy of the project was not made:", exc)
+        _DIRTY.discard(project_ident())
+    return None
+
+
+def _snapshot_soon() -> None:
+    if bpy.app.background or not pc_mode():
+        return                                       # no timers run there: start() makes the copy
+    if not bpy.app.timers.is_registered(_snapshot_tick):
+        bpy.app.timers.register(_snapshot_tick, first_interval=0.2)
+
+
+def _live_blends() -> set[str]:
+    """Copies the renderer that runs now reads."""
+    run = qs.read(store_path()).get("run") or {}
+    qdir = run.get("dir", "")
+    if not qdir or not _pid_alive(int(run.get("pid", 0) or 0), qdir):
+        return set()
+    return {j.get("blend", "") for j in _queued_jobs(qdir)}
+
+
+def _remove_copies(paths) -> None:
+    live = _live_blends()
+    for p in paths:
+        if not p or p in live or os.sep + "copies" + os.sep not in p:
+            continue                                 # only the queue's own copies, never a project
+        try:
+            os.remove(p)
+            os.rmdir(os.path.dirname(p))
+        except OSError:
+            pass
+
+
+def tidy_copies() -> None:
+    """Copies no job that still has to render uses any more."""
+    if not pc_mode():
+        return
+    data = qs.read(store_path())
+    _remove_copies(qs.unused_copies(data, {j.get("blend", "") for j in data["jobs"]}))
+
+
+def waiting_count() -> int:
+    return len(qs.pending(qs.read(store_path()))) if pc_mode() else 0
 
 
 # ---------------------------------------------------------------------------
@@ -64,7 +462,15 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
         job.piece_first, job.piece_last = piece_of(s.animations.get(animation))
     relabel(job)
     job.status = "WAITING"
+    job.project = project_ident()                # task 0515: the job's project in the PC's one queue
     s.queue_index = len(s.queue) - 1
+    if pc_mode():
+        entry = _job_dict(scene, job)
+        qs.edit(store_path(), lambda d: qs.add(d, entry))
+        _MIRRORED.add(job.job_id)
+        _PULLED["stamp"] = None
+        _DIRTY.add(project_ident())
+        _snapshot_soon()                             # copy-on-add: the job renders the project as it is now
     return job
 
 
@@ -153,9 +559,13 @@ def view_camera(scene):
 
 
 def tidy_queue_only(scene) -> None:
-    """Remove hidden "Add image" scenes and cameras that no job uses any more."""
+    """Remove hidden "Add image" scenes and cameras that no job uses any more. The PC queue (task 0515): rows taken
+    out of the list (the Remove buttons) leave it first."""
+    if pc_mode():
+        push(scene, others=True)
+        tidy_copies()
     s = scene.fresing
-    used = {j.shot for j in s.queue}
+    used = {j.shot for j in s.queue if is_own(scene, j)}
     for shot in [x for x in s.shots if x.get(QUEUE_ONLY)]:
         if shot.name not in used:
             s.shots.remove(list(s.shots).index(shot))
@@ -184,7 +594,7 @@ def relabel(job) -> None:
 def last_time_test(scene, animation: str):
     """The newest time test of an animation in the queue list, or None."""
     for job in reversed(scene.fresing.queue):
-        if job.kind == "TEST" and job.animation == animation:
+        if job.kind == "TEST" and job.animation == animation and is_own(scene, job):
             return job
     return None
 
@@ -201,7 +611,7 @@ def find_same(scene, kind: str, animation: str = "", shot: str = ""):
     the current view are each a new view: never the same. Another piece of the film (task 0513) is another render."""
     piece = piece_of(scene.fresing.animations.get(animation)) if animation else (0, 0)
     for j in scene.fresing.queue:
-        if j.status not in ("WAITING", "RUNNING") or j.kind != kind or j.scheme:
+        if j.status not in ("WAITING", "RUNNING") or j.kind != kind or j.scheme or not is_own(scene, j):
             continue
         if kind in ("ANIMATION", "TEST") and j.animation == animation and (j.piece_first, j.piece_last) == piece:
             return j
@@ -262,6 +672,9 @@ def job_size(scene, job) -> tuple[int, int] | None:
     """The size the job saves (Draft = half), as it would render now; None when it cannot be told."""
     from ..core import presets
     s = scene.fresing
+    if not is_own(scene, job):                       # task 0515: another project's job – its size when it was added
+        size = (store_job(job.job_id) or {}).get("size")
+        return (int(size[0]), int(size[1])) if size and len(size) == 2 else None
     pct = render.QUALITY.get(job.quality, render.QUALITY["final"])[1]
     try:
         if job.kind in ("ANIMATION", "TEST"):
@@ -341,7 +754,14 @@ _ALIVE_CACHE: dict[int, tuple[float, bool]] = {}
 
 def _run_of(scene) -> dict | None:
     """The run of the open project: the folder the scene names, else the newest run started from this file (its
-    queue_pid/queue_dir may not have been saved: starting a queue does not make the file dirty)."""
+    queue_pid/queue_dir may not have been saved: starting a queue does not make the file dirty). The PC queue
+    (task 0515): the renderer started last, whichever project started it."""
+    if pc_mode():
+        run = qs.read(store_path()).get("run") or {}
+        if not run.get("dir"):
+            return None
+        return _RUNS.setdefault(run["dir"], {"pid": int(run.get("pid", 0) or 0), "dir": run["dir"], "killed": False,
+                                             "project": run.get("project", ""), "label": run.get("label", "")})
     qdir = scene.fresing.queue_dir
     if qdir and qdir in _RUNS:
         return _RUNS[qdir]
@@ -361,6 +781,8 @@ def _ours(scene) -> bool:
 
 def belongs_here(scene) -> bool:
     """A queue this session started for the open project is still going (used when a project is opened)."""
+    if pc_mode():
+        return is_running(scene)
     run = _run_of(scene)
     return bool(run and run["pid"])
 
@@ -369,6 +791,8 @@ def current(scene) -> tuple[int, str]:
     run = _run_of(scene)
     if run is not None and run["pid"]:
         return run["pid"], run["dir"]
+    if pc_mode():
+        return 0, run["dir"] if run is not None else ""
     s = scene.fresing
     return s.queue_pid, s.queue_dir
 
@@ -376,6 +800,8 @@ def current(scene) -> tuple[int, str]:
 def other_runs(scene) -> list[dict]:
     """Queues this session started for other projects that are still rendering (one graphics card: a second
     runner makes both slower)."""
+    if pc_mode():                                # one queue: Start never starts a second renderer
+        return []
     mine = _run_of(scene)
     return [r for r in _RUNS.values() if r is not mine and r["pid"] and _pid_alive(r["pid"], r["dir"])]
 
@@ -476,9 +902,9 @@ def queue_root() -> str:
 PACKAGE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def runner_command(queue_dir: str) -> list[str]:
+def runner_command(queue_dir: str, exe: str | None = None) -> list[str]:
     from .. import winexe
-    exe = bpy.app.binary_path
+    exe = bpy.app.binary_path if exe is None else exe
     if exe and winexe.is_blender_program(exe):          # "Fresing Render.exe" too (task 0177)
         return [exe, "--background", "--python", RUNNER, "--", queue_dir, PACKAGE]
     # Blender as a Python module (tests): run the runner with this Python and import the
@@ -504,6 +930,8 @@ def start(context, only=None) -> str:
     ``only``: job IDs to start (the new job of Render animation / Time test while a delayed start waits for the
     others, 0068 row 5); None = every waiting, stopped or failed job."""
     scene = context.scene
+    if pc_mode():
+        return _start_pc(context, only)
     s = scene.fresing
     from . import compat
     if compat.blocked(scene):                    # task 0352: its copy would be rendered by an older app
@@ -529,13 +957,7 @@ def start(context, only=None) -> str:
                            + ": wait for it or stop it first")
     _tidy_old_queues(root)
     qdir = new_queue_dir(root)
-    stem = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
-    if not stem:                             # not saved yet: name the renders after the model
-        from . import build
-        roots = build.model_roots(scene)
-        src = roots[0].get(build.PROP_SOURCE, "") if roots else ""
-        stem = os.path.splitext(os.path.basename(src))[0] or "project"
-    blend = os.path.join(qdir, f"{render._safe(stem)}.blend")
+    blend = os.path.join(qdir, f"{render._safe(_model_stem(scene))}.blend")
     from . import locations
     also = locations.also_dir(scene)             # task 0272: "Also save a copy to" – the runner copies each output
     jobs = []
@@ -546,7 +968,8 @@ def start(context, only=None) -> str:
         jobs.append({"id": j.job_id, "kind": j.kind, "shot": j.shot, "animation": j.animation,
                      "camera": j.camera, "quality": j.quality, "out_dir": out_dir, "label": j.label,
                      "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also,
-                     "piece": [j.piece_first, j.piece_last] if j.piece_first else []})
+                     "piece": [j.piece_first, j.piece_last] if j.piece_first else [],
+                     "blend": blend, "project": j.project, "name": qs.project_name(j.project)})
     s.queue_dir = qdir
     undo = _absolute_paths(scene)                # '//…' would point next to the copy (bug hunt row 18)
     try:
@@ -557,8 +980,18 @@ def start(context, only=None) -> str:
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": bpy.data.filepath, "host": _host(), "started": time.time(),
                    "jobs": jobs}, fh, indent=1)
+    proc = _spawn(qdir)
+    s.queue_pid = proc.pid
+    _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
+                   "label": os.path.basename(bpy.data.filepath)}
+    ensure_polling()
+    return qdir
+
+
+def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
+    """Start the background renderer on ``qdir``: its own process group, so it keeps going when the app closes."""
     env = dict(os.environ)
-    cmd = runner_command(qdir)
+    cmd = runner_command(qdir, exe)
     if cmd[0] == sys.executable:
         # Blender as a Python module: only the folder that holds this package (Blender's own
         # script folders on sys.path would shadow the real bpy module)
@@ -572,12 +1005,126 @@ def start(context, only=None) -> str:
         kwargs["start_new_session"] = True
     with open(os.path.join(qdir, "log.txt"), "w", encoding="utf-8") as log:   # the child keeps its own handle
         proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=qdir, **kwargs)
-    s.queue_pid = proc.pid
     _PROCS[proc.pid] = proc
-    _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
-                   "label": os.path.basename(bpy.data.filepath)}
-    ensure_polling()
+    return proc
+
+
+_RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "label", "watermark", "scheme",
+             "also_dir", "piece", "blend", "project", "name")
+
+
+def _start_pc(context, only=None, start_at: float = 0.0) -> str:
+    """Start queue with the PC's one queue (task 0515): every project's waiting jobs, in the list's order. The open
+    project's jobs render a copy made now (as before); other projects' jobs the copy made when they were added (or,
+    without one, the project's saved file). ``start_at``: the renderer waits for that time (the app closes)."""
+    scene = context.scene
+    if is_running(scene):
+        raise RuntimeError("The queue is already running")
+    push(scene)
+    path = store_path()
+    jobs = qs.pending(qs.read(path), only)
+    if not jobs:
+        raise RuntimeError("Nothing to render: add images or animations to the queue first")
+    ident = project_ident()
+    own = [j for j in jobs if qs.same_project(j.get("project", ""), ident)]
+    blend = ""
+    if own:
+        from . import compat
+        if compat.blocked(scene):                # task 0352: its copy would be rendered by an older app
+            raise RuntimeError(compat.blocked(scene))
+        busy = busy_job(scene)
+        if busy:                                 # its temporary state would be copied and rendered (0118 row 11)
+            raise RuntimeError(busy_note(busy))
+        _tidy_old_queues(os.path.join(_out_dir(scene), "_queue"))
+    _tidy_runs(runs_root())
+    qdir = new_queue_dir(runs_root())
+    if own:
+        blend = os.path.join(qdir, f"{render._safe(_model_stem(scene))}.blend")
+        out_dir = _out_dir(scene)
+        os.makedirs(out_dir, exist_ok=True)
+        from . import locations
+        also = locations.also_dir(scene)
+        for j in own:                            # the open project: its renders go where it says now
+            j.update(blend=blend, out_dir=out_dir, also_dir=also)
+        undo = _absolute_paths(scene)            # '//…' would point next to the copy (bug hunt row 18)
+        try:
+            bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
+        finally:
+            for owner, key, value in undo:
+                owner[key] = value
+    return _launch(qdir, jobs, blend, start_at, scene)
+
+
+def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scene=None, exe: str | None = None) -> str:
+    """Write the run's queue.json, mark its jobs waiting in the PC queue and start the renderer (no bpy needed: the
+    app may be closing)."""
+    path = store_path()
+    run_jobs = [{k: j.get(k, "") for k in _RUN_KEYS} for j in jobs]
+    with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
+        json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
+                   "store": path, "start_at": float(start_at or 0.0)}, fh, indent=1)
+    ids = {j["id"] for j in jobs}
+    msg = "Waiting" if not start_at else f"Waits for the start at {time.strftime('%H:%M', time.localtime(start_at))}"
+
+    def change(d):
+        for j in d["jobs"]:
+            if j["id"] in ids:
+                j.update(status="WAITING", progress=0.0, message=msg)
+        d["run"] = {"dir": qdir, "pid": 0, "host": _host(), "started": time.time(), "start_at": start_at}
+    qs.edit(path, change)
+    proc = _spawn(qdir, exe)
+    qs.edit(path, lambda d: d.__setitem__("run", dict(d.get("run") or {}, dir=qdir, pid=proc.pid)))
+    _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": "", "label": ""}
+    if scene is not None:
+        s = scene.fresing
+        s.queue_pid, s.queue_dir = proc.pid, qdir
+        _PULLED["stamp"] = None
+        pull(scene)
+        sync(scene)
+        ensure_polling()
     return qdir
+
+
+KEEP_RUNS = 20                               # the newest renderer folders kept (their logs)
+
+
+def _tidy_runs(root: str) -> None:
+    """Old renderer folders of the PC queue: the newest KEEP_RUNS stay (their logs), older ended ones go."""
+    if not os.path.isdir(root):
+        return
+    names = sorted(os.listdir(root), reverse=True)[KEEP_RUNS:]
+    for name in names:
+        qd = os.path.join(root, name)
+        if os.path.isdir(qd) and _finished(qd):
+            shutil.rmtree(qd, ignore_errors=True)
+
+
+def spawn_waiting(when: float, exe: str | None = None) -> str:
+    """The app closes while a later start waits and the user keeps it (task 0515 point 2): the renderer starts now
+    and waits for the time by itself. Reads only the PC queue's file – no bpy (also called when Python ends).
+    Returns its folder ('' when nothing waits)."""
+    path = store_path()
+    data = qs.read(path)
+    jobs = qs.pending(data)
+    run = data.get("run") or {}
+    if not jobs or (run.get("pid") and _pid_alive(int(run["pid"]), run.get("dir", ""))):
+        return ""
+    root = runs_root()
+    _tidy_runs(root)
+    qdir = new_queue_dir(root)
+    return _launch(qdir, jobs, "", when, None, exe or _EXE["path"] or None)
+
+
+def at_exit() -> None:
+    """Python ends with the app: a later start that still waits is kept – the renderer waits for it (the window's
+    close button cannot ask; File > Quit and Ctrl+Q ask first, fresing.queue_quit)."""
+    try:
+        if not _DELAY["when"] or not pc_mode() or _EXE.get("background", True):
+            return
+        spawn_waiting(_DELAY["when"])
+        _DELAY["when"] = 0.0
+    except Exception as exc:  # noqa: BLE001 - never stop the app from closing
+        print("Fresing Render: the later start was not kept:", exc)
 
 
 def _host() -> str:
@@ -733,6 +1280,17 @@ def project_saved() -> None:
     instead of taking it for another project (0068 row 1); so does the run the scene names."""
     if _DELAY["when"]:
         _DELAY["project"] = _project_key()
+    new = project_ident()
+    old, _IDENT["last"] = _IDENT["last"], new
+    if pc_mode() and old.startswith(qs.UNSAVED) and old != new:     # task 0515: its jobs follow its first save
+        name = qs.project_name(new)
+        qs.edit(store_path(), lambda d: qs.rekey(d, old, new, name))
+        try:
+            for j in bpy.context.scene.fresing.queue:
+                if j.project == old:
+                    j.project = new
+        except AttributeError:
+            pass
     try:
         run = _RUNS.get(bpy.context.scene.fresing.queue_dir)
     except AttributeError:
@@ -764,10 +1322,10 @@ def keep_awake(on: bool) -> None:
     _set_execution_state(ES_CONTINUOUS | ES_SYSTEM_REQUIRED if on else ES_CONTINUOUS)
 
 
-def delay_lost(why: str = "The delayed start was cancelled: the project was closed. Set it again.") -> None:
-    """A project is being closed or opened: a delayed start is not kept."""
-    if _DELAY["when"]:
-        cancel_delay(why)
+def delay_lost(why: str = "") -> None:
+    """A project is being closed or opened. Task 0515 (user tests V9): the later start is kept – it belongs to the
+    PC's one queue, not to a project (before 0515 it was cancelled here)."""
+    return None
 
 
 def take_note() -> str:
@@ -845,10 +1403,6 @@ def warn_busy_save(scene) -> str:
 
 def _delay_tick():
     if not _DELAY["when"]:
-        return None
-    if _DELAY["project"] != _project_key():          # another project is open now (or it was saved under a new name)
-        cancel_delay("The delayed start was cancelled: another project is open now.")
-        _redraw()
         return None
     if time.time() < _DELAY["when"]:
         _redraw()
@@ -997,6 +1551,13 @@ def kill(scene) -> None:
         if j.status in ("RUNNING", "WAITING"):
             j.status = "STOPPED"
             j.message = "Stopped"
+    if pc_mode():
+        def change(d):
+            for j in d["jobs"]:
+                if j.get("status") in ("RUNNING", "WAITING"):
+                    j.update(status="STOPPED", message="Stopped")
+        qs.edit(store_path(), change)
+        _PULLED["stamp"] = qs.stamp(store_path())
 
 
 def read_status(qdir: str) -> dict:
@@ -1047,7 +1608,7 @@ def sync(scene) -> bool:
     jobs_info = st.get("jobs", {})
     known = {j.job_id for j in s.queue}
     queued = _queued_jobs(qdir)
-    for qj in queued:                        # jobs the scene lost (undo) are shown again
+    for qj in ([] if pc_mode() else queued):  # jobs the scene lost (undo) are shown again (PC queue: pull does)
         if qj["id"] not in known and qj["id"] in jobs_info and not skipped(qdir, qj["id"]):
             j = s.queue.add()
             j.job_id, j.kind, j.label = qj["id"], qj["kind"], qj.get("label", "")
@@ -1093,12 +1654,38 @@ def sync(scene) -> bool:
                     j.status = "STOPPED" if killed else "FAILED"
                     j.message = "Stopped" if killed else "Renderer stopped unexpectedly: " + (
                         log_tail(qdir) or "no log (Blender did not start)")
+    if pc_mode():
+        _ends_to_store(s)
     return alive
 
+
+def _ends_to_store(s) -> None:
+    """Jobs that ended (the renderer's own note, Stop now, a renderer that died) are kept in the PC queue too – the
+    renderer writes them itself; this is for a write it lost and for a renderer that never got to it."""
+    data = qs.read(store_path())
+    ends = {}
+    for j in s.queue:
+        if j.status in ("DONE", "FAILED", "STOPPED"):
+            st = qs.find(data, j.job_id)
+            if st is not None and (st.get("status"), st.get("output", "")) != (j.status, j.output):
+                ends[j.job_id] = {"status": j.status, "message": j.message, "output": j.output,
+                                  "progress": float(j.progress)}
+    if ends:
+        def change(d):
+            for jid, vals in ends.items():
+                qs.update(d, jid, **vals)
+        qs.edit(store_path(), change)
+        _PULLED["stamp"] = qs.stamp(store_path())     # the list already shows it
 
 def _poll():
     try:
         scene = bpy.context.scene
+        if pc_mode():                                # task 0515: the list follows the PC queue all the time
+            before = _PULLED["stamp"]
+            refresh(scene)
+            if _PULLED["stamp"] != before or is_running(scene):
+                _redraw()
+            return _POLL_SECONDS
         alive = sync(scene)
         _redraw()                                    # every window (0456 row 7)
     except Exception:

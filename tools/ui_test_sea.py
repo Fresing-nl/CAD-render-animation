@@ -282,8 +282,23 @@ def _target(prop, fold=""):
     STEPS.append(seen)
 
 
-for _c in ("type", "beaufort", "state_code", "from_deg", "swell_hs", "sea_clarity", "sea_moving", "sea_foam"):
+for _c in ("type", "beaufort", "state_code", "from_deg", "swell_hs", "sea_depth_m", "sea_clarity", "sea_moving",
+           "sea_foam"):
     _target(_c)
+
+
+@step
+def s_offshore_units():
+    """Task 0531: the sea state's line names Hs and Tp; the water depth is shown in metres (the stored value)."""
+    sc = bpy.context.scene
+    line = settings().state_line(sc)
+    check("the sea state's line names Hs and Tp", " – Hs " in line and ", Tp " in line, line)
+    s = sc.fresing
+    was = s.sea_depth
+    s.sea_depth_m = 31.5
+    check("Water depth (m) typed 31.5 is stored as 31.5 m", abs(s.sea_depth - 31.5) < 1e-6, str(s.sea_depth))
+    s.sea_depth = was                                        # (the type unchanged for the steps after this one)
+    return 0.6
 
 
 @step

@@ -82,8 +82,16 @@ def named(sc, name):
 
 
 def build_it(sc):
+    """Build's warnings, less the bend notes against the 10 x Ø default MBR (task 0531: the model's 0.5 m sheave is
+    smaller than its 120 mm cable may bend – tested in tests/test_sea_bends.py)."""
     r = animation.bake(sc, sc.fresing.animations[paths.MOVING_ANIMATION])
-    return r["warnings"]
+    return paths_sea.without_default_mbr(r["warnings"])
+
+
+def ok(sc, x) -> bool:
+    """The cable's status is OK, or only its 10 x Ø default MBR note (task 0531)."""
+    text, state = paths.status(sc, x)
+    return state == "OK" or (state == "WARN" and paths_sea.default_mbr_note(text))
 
 
 def bed_inv(sc):
@@ -114,7 +122,7 @@ def test_the_set_up_reads_both_ropes(moving):
     assert it.contacts[1].let_go_frame == -1 and it.b_let_go_frame == -1
     assert paths._stored_let_go(it) == {}                   # (a frame not built yet: its place is read at Build)
     for x in (it, w):
-        assert paths.status(sc, x)[1] == "OK", paths.status(sc, x)
+        assert ok(sc, x), paths.status(sc, x)
     assert "winch pays out 0.00 m" in paths.status(sc, w)[0]
     assert paths_sea.numbers(sc, it)["hang_off"] == "HORN" and "left" not in paths_sea.numbers(sc, it)
     # the free length: the drawn path from its start to its end, or (into the sea) to where it arrives on the horn
@@ -357,7 +365,7 @@ def test_the_hang_off_moves_to_the_sheave_carried_past_the_horn(moving):
     n = paths_sea.numbers(sc, cable(sc))
     assert n["left"] == "HORN" and n["left_frame"] == sc.frame_start + k
     # it is information, not a problem: the cable's status stays OK
-    assert cable(sc).problem == "" and paths.status(sc, cable(sc))[1] == "OK"
+    assert ok(sc, cable(sc)) and "left" not in cable(sc).problem
     # when it leaves the horn the sheave has gone past the horn's top (a sheave carried over the stern)
     sc.frame_set(sc.frame_start + k)
     sheave = np.array(named(sc, "SHEAVE").matrix_world)[:3, 3]
