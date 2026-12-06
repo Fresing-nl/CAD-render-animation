@@ -5,6 +5,108 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.389 – 6 Dec 2026 – Keep and add your own 360° photos, environments and props (task 0507)
+
+- **+ Add my own…** beside the 360° photo in 5 Scene & Render > Background: pick your own photo (.exr or .hdr) or a
+  .blend with an environment or a prop. It is copied into your folder (Mine, Department or Company) with a small note
+  of where it came from, and a photo is used at once.
+- **Keep…** copies an asset you downloaded from a library into your own folder for good: it stays when you remove the
+  library and works offline.
+- **Two new kinds of folder: Environments and Props.** Blender's Asset Browser lists them as your own libraries.
+- **A company can switch online libraries off** in its set-up file, and list its own library addresses: then the app
+  makes no request to any other address, and the company's libraries show with a lock. Save as set-up can write both.
+- Nothing you keep or add is ever deleted or overwritten; a second item with the same name gets " (2)".
+
+## 0.2.388 – 6 Dec 2026 – The camera path as a curve you drag (task 0528)
+
+- **Drag the camera's path in the 3D view.** A Fly a path camera step has a new button **Edit in the view**: the
+  path's points show as white dots on its line. Drag a dot and the line follows – and when the animation is built,
+  the camera follows at once, no Build needed. Click on the line to add a point there, X over a dot removes it,
+  Enter when done, Esc puts the path back as it was.
+- **Even speed by default, with Slow start / Slow stop ticks.** A new path flies at one even speed over the step's
+  time; tick Slow start or Slow stop (or both) to ease in or out, with the Ramp beside them.
+- **Make it a curve.** A built Move to, Orbit or Ride along step gets a button **Make it a curve**: it becomes a Fly a
+  path step through a few points that run where its camera went (within about half a percent of the way), ready to
+  drag. Steps you do not change keep their camera as before.
+- The 3D page's film plays the moved path too. New PC-check line "The camera path as a curve you drag" and a test
+  tour stop "The camera flies a curve" (crane).
+## 0.2.387 – 6 Dec 2026 – Pictures of the lifting gear, ready for the gear window (task 0544)
+
+- **Nothing to see yet:** this prepares the small pictures of the lifting gear (hooks, shackles, slings, chains,
+  spreaders, hoists …) that the coming gear window and the lifting canvas will show. They show there once those tasks
+  are in.
+- **Eight more kinds of gear have a shape:** crane hook block, fixed point under a beam, in-line swivel, wire rope leg,
+  round sling (in its standard colour by load), spreader beam and frame, welded padeye. Plain steel greys otherwise.
+- The pictures are made once, in the background, and kept on disk: the first time ~2.6 s for all 38 built-in items on
+  the test machine, then 0.07 s. A model of your own gear gets its picture from the model itself (~1 s, once).
+
+## 0.2.386 – 6 Dec 2026 – Cables, reels and tracks faster in a big project (task 0532a)
+
+- **Build beside a big model is about twice as fast** when the project has cables, hoses or tracks: the pass through
+  the frames no longer hides and shows every part that stands still, and finds the parts it hid in one go. Measured
+  with a cable-lay line (a cable over its rollers, two tracks) beside the stress model (11,700 parts): Build 22 → 12 s;
+  beside a 25,000-part ship: 86 → 36 s. The cable's shapes come out exactly the same.
+- **Setting up tracks is 3 times faster** in a big project: their wheels' joints and couplings are made in the pose
+  of the parts they touch, with one update of the scene instead of a dozen (stress model 13 → 5 s, 25k ship 30 → 9 s).
+
+## 0.2.385 – 6 Dec 2026 – Your own keys with I, kept by Build; Show its keys (task 0527)
+
+- **Your own keys on a built animation.** While an animation is built, hover over a joint's value in 4 Motion > Joints
+  and press **I** – or click **Key at …** under it – to set a key of your own at the playhead. It plays at once, and
+  **Build & play keeps it**: the steps' keys first, your keys on top. Alt+I or the **×** takes a key away again.
+- **Build asks first** when a step you gave another start or length would move your keys; they move along with it.
+  Stop animation keeps your keys; Forget lets them go. Keys you changed in the Graph Editor are still kept too.
+- **Show its keys** opens the Graph Editor over the window with only that joint's curve. Esc brings the window back.
+
+## 0.2.384 – 6 Dec 2026 – Labels and logo before the video, short clip for e-mail (task 0514)
+
+- **See the finishing before you render.** When the 3D view looks through the camera it shows the labels, a caption
+  and your logo exactly where the finished video puts them. In 6 Animation > Finishing, **Show in the camera view** can
+  also show the title card or the end card over the view. The Time test picture and the quick look have them too.
+- **Short clip for e-mail** (Make > Animation, and under Render animation in 6 Animation): one button makes a 5-second
+  video at 960 × 540 with your title card, end card and logo – the model turning once round, or the start of your film.
+  The camera is fitted so the whole model stays in the picture, also a boom that swings up. It says the size first
+  (about 4 MB – fits in an e-mail) and goes into the render queue.
+## 0.2.383 – 6 Dec 2026 – Groundwork for your own units (task 0536a)
+
+- Nothing changes on screen yet. Inside, the app now has one place that writes and reads every measurement in a unit of your choice – metric or imperial, a unit per kind (sizes, distances, mass, force, speed, volume, acceleration …), comma or point, kn or kt for knots, feet and inches down to 1/64″. The menu and the Settings page to choose your units come next.
+
+## 0.2.382 – 6 Dec 2026 – Add a model from another project, copies land beside (task 0523)
+
+- **Add model from project…** (1 Import) brings a model or a subassembly you set up in another project into this one – with its joints, cylinders, mechanisms, way covers, hoses, cables with their drums, labels, logos, welds and looks. Your recent projects are at the top of its window, with each project's picture and its models with their part counts. It is a copy: the other project stays as it is.
+- **Modules line up.** A brought model stands where it stood in its own project, so modules drawn on one ship's coordinates fit together. Tick **Beside what is there** to put it beside the models already here instead.
+- **Copies land beside.** Paste and a second import of the same STEP file now land beside the first (along X, a tenth of its width between) instead of on top of it.
+- **Move by** in Move / turn: type a distance and pick X, Y, Z or **Edge** – click an edge of a part (a deck's side, a rail) and it moves that far along it.
+
+## 0.2.381 – 6 Dec 2026 – Sea cable in metres, sea state with Hs and period, bend radii (task 0531)
+
+- **The sea state shows its waves:** beside its name, the sea's row (5 Scene & Render > Background & surroundings) and the cable's Into the sea box show the wave height and period, e.g. "Rough – Hs 2.5–4 m, Tp 8 s".
+- **Metres in the sea cable's box:** water depth, layback, the cable on the seabed and the smallest bend are typed and shown in metres (4 Motion > Cables and paths > Into the sea). Your projects keep their values.
+- **Bend radii:** the box shows the bend at the chute or sheave and at the touch-down, next to the cable's smallest allowed bend (MBR). Type the MBR from the cable's data sheet; without it the app takes 10 × the diameter and says so. A bend under the MBR is shown red and warned at Build (the 0.5 m sheave of the test model warns at once).
+
+## 0.2.380 – 6 Dec 2026 – Exploded views: a window of their own, click a part and move it (task 0480c)
+
+- **Exploded views… in the Fresing menu** (and in 4 Motion > Poses): a window beside the 3D view. **Explode** takes the whole model apart in one click – sub-assemblies away from each other, and the parts of each inside it. Pressing it again never moves things further: a view is always worked out from where the CAD file has the parts.
+- **Click a part, then move it.** With the window open, one click on a part picks it (it turns the highlight colour, its row shows in the window). **Drag in the view** slides it along its axle (a wheel, a pin) or along the way Explode moved it; X / Y / Z or a typed distance in mm work too. **Reset this part** gives it back to Explode, **Keep in place** keeps it where the CAD file has it.
+- **Named views that stay in the project.** + makes a new view, Duplicate copies one, − deletes it. **Kind** (by assembly level, along a shaft, out from the middle, along X / Y / Z), **Spread** and **Shown** 0–100 %. Explode one sub-assembly only: click it and press **Use clicked**.
+- **The project always saves the CAD places.** A view shows again when you open the window; a model update keeps your views.
+- **A pose with moved parts** gets **Make an exploded view from this pose** in 4 Motion > Poses; old exploded poses stay poses.
+- **Big models** (above 20,000 objects): the slider and the drag move outlines first, the parts follow when you stop.
+- The crane lesson's exploded step now uses the window.
+
+## 0.2.379 – 6 Dec 2026 – Joint arrows you can choose (task 0502)
+
+- **A clearer arrow on a clicked joint.** A joint that turns now shows a curved arrow round its pin with its range as a light wedge and a line where it stands now; a joint that slides shows arrows both ways with stops at its travel limits. Both follow the slider as you drag it.
+- **A label beside it** with the joint's name and value, for example "Boom · 30.0°", on a dark box so it reads on any colour.
+- **A dark edge** keeps the yellow arrow visible on a yellow machine, and the arrow is drawn **fainter where a part hides it**.
+- **Fresing Settings > Colours > Joint arrows** lets you pick: the arrow of before (a line, or an axis arrow with a ring), solid 3D arrows, a travel bar, the dark edge on or off, over all parts or fainter behind them, the label (name and value, value only, none) and the size (Auto, Small, Large). The arrow stays yellow.
+## 0.2.378 – 5 Dec 2026 – One night queue for the whole PC (task 0515)
+
+- **One render queue for the PC.** 7 Render queue now shows the jobs of every project you added them in, in one list – each row names its project. Start queue renders them all from the top; ▲ / ▼ change the order. Jobs of another project can be moved or removed here, and changed in their own project.
+- **The night start is kept.** Start later (say at 22:00) no longer stops when you open another project. Closing the app with Ctrl+Q or File > Quit asks "3 jobs wait for 22:00 – keep the start?" – keep it, and the renderer waits for the time by itself (leave the PC on).
+- **A project moved or deleted before its turn** fails with one plain line; the other jobs still render.
+- An older project's own queue moves into the PC's queue once, when you open it.
+
 ## 0.2.377 – 5 Dec 2026 – Libraries by address, no red "Online Essentials" line (task 0506)
 
 - **Libraries by address.** Fresing Settings > Assets has a new box at the bottom: **+ Add a library…** takes a name and the web address of an asset library a company, a supplier or a partner offers. The app checks the address first; each library then shows how many assets it has and the date of its list – or, without internet, "offline – N on this PC" (what was downloaded before still works, no "Internet Access Required" window). Switch a library off, or remove it with the X (its downloads stay on this PC). The list is kept by the app itself, so it is never lost with Blender's settings.

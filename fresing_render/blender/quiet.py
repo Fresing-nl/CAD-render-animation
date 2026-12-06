@@ -297,7 +297,11 @@ def _file(self, context):
     _op(layout, "fresing.house_import", text="Import House Planner scene...", icon="IMPORT")   # (task 0114)
     _op(layout, "fresing.export_mesh", text="Export mesh...", icon="EXPORT")   # task 0395: STL / OBJ / glTF
     layout.separator()
-    layout.operator("wm.quit_blender", text="Quit", icon="QUIT")
+    from . import queue                      # task 0515: a later start of the render queue waits – ask to keep it
+    if queue.delay_pending():
+        layout.operator("fresing.queue_quit", text="Quit", icon="QUIT")
+    else:
+        layout.operator("wm.quit_blender", text="Quit", icon="QUIT")
 
 
 def _render(self, context):

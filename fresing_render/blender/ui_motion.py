@@ -31,22 +31,38 @@ def value_text(j, label: str = "") -> str:
 
 def _value_row(layout, j, label: str):
     """The value field of a joint: a field to drag or type for a joint moved by hand, the worked-out value (greyed)
-    for a follower – and while an animation is built (task 0422, 0455 row 13: its keys set the joint; a value typed
-    there was gone at the next frame): greyed, its tooltip names the joint and says why."""
+    for a follower. While an animation is built its keys set the joint (task 0422): the field shows the keyed value,
+    and a value dragged there is kept only by a key of your own – Key next to it, or I over it (task 0527); without
+    one it is gone at the next frame."""
     if j.follows:
         row = layout.row(align=True)
         row.enabled = False
         row.label(text=value_text(j, label))
         return row
-    if animation.has_keys(bpy.context.scene):
-        row = layout.row(align=True)
-        sub = row.row(align=True)
-        sub.active = False
-        sub.operator("fresing.anim_value_note", text=f"{value_text(j, label)} · from the steps",
-                     emboss=False).joint = j.name
-        return row
     layout.prop(j.motion, f'["{joints.VALUE}"]', text=label)
     return layout
+
+
+def key_row(layout, context, j) -> None:
+    """Task 0527 (user tests M1, M4): Key (your own key at the playhead), × (takes it away) and Show its keys (the
+    Graph Editor on this joint's curve) – one row that is always there; greyed until the animation is built."""
+    scene = context.scene
+    built = animation.has_keys(scene)
+    mine = animation.hand_keys_of(scene, scene.fresing.anim_baked, j) if built else []
+    here = any(abs(f - scene.frame_current) < 1e-6 for f, _v in mine)
+    row = layout.row(align=True)
+    sub = row.row(align=True)
+    sub.enabled = not j.follows
+    op = sub.operator("fresing.joint_key", text=f"Key at {scene.frame_current}" if built else "Key (I)",
+                      icon="DECORATE_KEYFRAME" if here else "DECORATE_ANIMATE")
+    op.joint = j.name
+    x = sub.row(align=True)
+    x.enabled = here
+    op = x.operator("fresing.joint_key", text="", icon="X")
+    op.joint, op.delete = j.name, True
+    sub = row.row(align=True)
+    sub.enabled = not j.follows
+    sub.operator("fresing.joint_keys", text="Show its keys", icon="GRAPH").joint = j.name
 
 
 def limits_note(row, beyond: bool, text: str = "Beyond limits",
@@ -86,9 +102,9 @@ class FRESING_UL_joints(bpy.types.UIList):
             row.label(text="", icon="LINKED")
         sub = row.row(align=True)
         sub.ui_units_x = 4.2                   # room for "-1234 mm"; the name gets the rest of the row
-        if item.motion is not None and (item.follows or animation.has_keys(context.scene)):
+        if item.motion is not None and item.follows:
             sub.enabled = False
-            sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind; built: keys
+            sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
         elif item.motion is not None:
             sub.prop(item.motion, f'["{joints.VALUE}"]', text="")
         else:
@@ -280,6 +296,7 @@ def _draw_joints(context, layout, s):
                 sub = row.row(align=True)
                 sub.enabled = t == "ZERO" or (j.use_limits and not joints.is_motor(j))
                 sub.operator("fresing.joint_value", text=label).target = t
+        key_row(box, context, j)                     # task 0527: your own keys, its curve in the Graph Editor
         gap(box, size=0.5)
         if not joints.is_motor(j):
             row = box.row(align=True)
@@ -760,20 +777,14 @@ class FRESING_PT_poses(_Panel, bpy.types.Panel):
         if not workspaces.shows(context.scene, "poses.explode"):       # e.g. the workspace CNC & machining
             return
         gap(layout, line=True)
-        layout.label(text="Exploded view", icon="FULLSCREEN_EXIT")
-        box = layout.box()
-        from . import panel_cache
-        target = panel_cache.explodes_target(context)             # task 0482: the kept part tree, not a new one
-        wrap(box, context, f"Explodes: {target.get(build.PROP_NAME, target.name) if target else '-'}",
-             icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
-        col = split_props(box)
-        col.prop(s, "explode_level", text="Pieces")
-        col.prop(s, "explode_direction", text="Direction")
-        col.prop(s, "explode_factor", text="Distance")
+        layout.label(text="Exploded views", icon="FULLSCREEN_EXIT")
+        box = layout.box()                                     # task 0480c (O1): the window holds the exploded views
+        n = len(s.exploded_views)
+        wrap(box, context, f"{plural(n, 'exploded view')} in this project" if n else
+             "Explode in one click, then move any part by hand", icon="OUTLINER_OB_GROUP_INSTANCE", inset=12)
         gap(box, size=0.5)
-        big(box, "fresing.explode", "Explode", "FULLSCREEN_EXIT")
-        hint(box, context, f"Keep it: + in {where('shots')} saves it as a scene. Everything back to CAD position puts it together "
-             "again", inset=12)
+        big(box, "fresing.xv_window", "Exploded views…", "FULLSCREEN_EXIT")
+        box.operator("fresing.xv_from_pose", icon="ARMATURE_DATA")   # greyed unless the pose moved parts apart
 
 
 # =============================================================================
@@ -892,9 +903,12 @@ def _draw_camera_step(context, box, b) -> None:
         row.operator("fresing.path_add_view", text="Add this view", icon="ADD")
         row.operator("fresing.path_remove_point", text="", icon="REMOVE")
         row.operator("fresing.path_clear", text="", icon="TRASH")
+        box.operator("fresing.path_edit", text="Edit in the view", icon="CURVE_BEZCURVE")   # task 0528
         col = split_props(box)
         col.prop(b, "path_from_here", text="From where it is")
         col.prop(b, "path_look", text="Look")
+    if mode in ("MOVE", "ORBIT", "RIDE"):                   # task 0528: a built step's camera as a curve to edit
+        box.operator("fresing.path_make_curve", text="Make it a curve", icon="CURVE_BEZCURVE")
     if mode == "AIM" or (mode == "RIDE" and b.ride_look == "PART") or (mode == "PATH" and b.path_look == "PART"):
         box.label(text="Keep in the middle:")
         _pick_row(box, context, b.aim_name, "Pick the part to keep in the middle", "fresing.aim_target")
@@ -1317,9 +1331,16 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 rule.prop(b, "length_rule", text="Lasts")
                 time.prop(b, "duration", text="")
                 new_cam = b.kind == "CAMERA" and b.camera_mode in ("RIDE", "PATH", "AIM")
-                if not (new_cam and b.camera_mode != "PATH"):      # a ride or a turn follows its part
+                if new_cam and b.camera_mode == "PATH":            # task 0528: even speed, two ticks for the ramps
+                    row = col.row(align=True)
+                    row.prop(b, "path_slow_start", toggle=True)
+                    row.prop(b, "path_slow_stop", toggle=True)
+                    sub = col.row()
+                    sub.active = b.easing != "LINEAR"               # (always drawn: the rows under it stay still)
+                    sub.prop(b, "ramp", text="Ramp (s)")
+                elif not new_cam:                                  # a ride or a turn follows its part
                     col.prop(b, "easing", text="Motion")
-                if (b.kind == "MOTOR" or (new_cam and b.camera_mode == "PATH")) and b.easing != "LINEAR":
+                if b.kind == "MOTOR" and b.easing != "LINEAR":
                     col.prop(b, "ramp", text="Ramp (s)")
                 if new_cam:
                     col.prop(b, "cam_blend", text="Blend in (s)")
@@ -1377,6 +1398,9 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         op.kind, op.name, op.start = "TEST", a.name, True
         op = big(box, "fresing.queue_add", "Render animation", "RENDER_ANIMATION")
         op.kind, op.name, op.start = "ANIMATION", a.name, True
+        from . import ui_video                                          # task 0514 (V5): the short clip
+        gap(box, size=0.5)
+        ui_video.draw_email_clip(box, context)
 
 
 # =============================================================================
@@ -1394,7 +1418,10 @@ class FRESING_UL_queue(bpy.types.UIList):
         row.alert = item.status == "FAILED"
         # the icon says what kind of job it is, so the name has the row ("Animation: Luff and tra…" was cut off);
         # the box under the list shows the whole label
-        row.label(text=item.label.split(": ", 1)[-1], icon=_JOB_ICON.get(item.kind, "DOT"))
+        text = item.label.split(": ", 1)[-1]
+        if queue.several_projects(context.scene):    # task 0515 (V9): the PC's one queue – each row names its project
+            text += f" · {queue.project_label(item)}"
+        row.label(text=text, icon=_JOB_ICON.get(item.kind, "DOT"))
         sub = row.row()
         sub.alignment = "RIGHT"
         # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
@@ -1495,6 +1522,9 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         col = row.column(align=True)
         col.operator("fresing.queue_remove", text="", icon="REMOVE")
         col.operator("fresing.queue_remove", text="", icon="BRUSH_DATA").finished = True
+        col.separator()
+        col.operator("fresing.queue_move", text="", icon="TRIA_UP").step = -1      # task 0515: the order it renders
+        col.operator("fresing.queue_move", text="", icon="TRIA_DOWN").step = 1
         if 0 <= s.queue_index < len(s.queue):
             job = s.queue[s.queue_index]
             gap(layout)
@@ -1502,6 +1532,11 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.alert = job.status == "FAILED"
             wrap(box, context, job.label, icon=_STATUS_ICON.get(job.status, "DOT"), alert=job.status == "FAILED",
                  inset=12)
+            # task 0515 (V9): the job's project, always on this row (the box keeps its lines in place)
+            own = queue.is_own(scene, job)
+            wrap(box, context, f"Project: {queue.project_label(job)}" + ("" if own else
+                 " (another project – remove or move it here, change it in its own project)"),
+                 icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
             if job.status == "RUNNING":
@@ -1547,7 +1582,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             if not running:
                 row.operator("fresing.queue_start_now", text="Start now", icon="PLAY")
             row.operator("fresing.queue_start_cancel", text="Cancel", icon="CANCEL")
-            wrap(box, context, "Keep the app open and the PC on until then", icon="INFO", inset=12)
+            wrap(box, context, "Keep the PC on until then. Opening another project keeps the start; closing the app "
+                 "asks whether to keep it", icon="INFO", inset=12)
         elif not running and any(j.status in ("WAITING", "STOPPED", "FAILED") for j in s.queue):
             box = layout.box()
             row = box.row(align=True)

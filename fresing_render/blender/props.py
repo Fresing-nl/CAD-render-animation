@@ -26,6 +26,14 @@ BACKGROUND_ITEMS = env.enum_items()
 # enum item builders
 # ---------------------------------------------------------------------------
 
+def _redraw_views(self, context):
+    """Task 0514: a choice that changes what the 3D view draws (the finishing over the camera view)."""
+    for win in getattr(getattr(context, "window_manager", None), "windows", ()):
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                area.tag_redraw()
+
+
 def _material_items(self, context):
     items = []
     for cat, mats in materials_lib.items_by_category():
@@ -1468,6 +1476,45 @@ def _anim_block_timing(self, context):
     animation.timing_changed(getattr(context, "scene", None), self)
 
 
+def _path_ease_set(self, start: bool, stop: bool) -> None:
+    """Task 0528: a Fly a path step's Slow start / Slow stop ticks are its Motion (``easing``) in two ticks; nothing
+    new is stored. A path of the built animation: its camera follows at once (no Build needed)."""
+    want = {(True, True): "SMOOTH", (True, False): "EASE_IN", (False, True): "EASE_OUT",
+            (False, False): "LINEAR"}[(bool(start), bool(stop))]
+    if self.easing == want:
+        return
+    scene = getattr(bpy.context, "scene", None)
+    from . import animation, camera_path
+    was = scene is not None and bool(scene.get(animation.STALE))
+    self.easing = want
+    if scene is not None and self.kind == "CAMERA" and self.camera_mode == "PATH" \
+            and camera_path.built_anim(scene, self) is not None and camera_path.rekey(scene) is not None and not was:
+        scene.pop(animation.STALE, None)            # (the keys are worked out again: the Build is up to date)
+
+
+def _slow_start_get(self):
+    return self.easing in ("SMOOTH", "EASE_IN")
+
+
+def _slow_start_set(self, value):
+    _path_ease_set(self, value, self.easing in ("SMOOTH", "EASE_OUT"))
+
+
+def _slow_stop_get(self):
+    return self.easing in ("SMOOTH", "EASE_OUT")
+
+
+def _slow_stop_set(self, value):
+    _path_ease_set(self, self.easing in ("SMOOTH", "EASE_IN"), value)
+
+
+def _camera_mode_changed(self, context):
+    """Task 0528: a step made Fly a path before it has points flies at an even speed (the ticks Slow start / Slow
+    stop add the ramps)."""
+    if self.camera_mode == "PATH" and not len(self.path_points) and self.easing == "SMOOTH":
+        self.easing = "LINEAR"
+
+
 class FRAnimBlock(bpy.types.PropertyGroup):
     name: StringProperty(name="Label", description="Shown in the list and as a marker on the timeline. Empty: a "
                                                    "name made from the step")
@@ -1519,7 +1566,7 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                              description="The position the joint starts at, in mm (0 = CAD position)")
     to_dist: FloatProperty(name="To", unit="LENGTH", default=0.5,
                            description="The position the joint moves to, in mm (0 = CAD position)")
-    camera_mode: EnumProperty(name="Camera", default="MOVE", items=[
+    camera_mode: EnumProperty(name="Camera", default="MOVE", update=_camera_mode_changed, items=[
         ("CUT", "Cut to", "Switches to a saved camera at once"),
         ("MOVE", "Move to", "Flies smoothly to a saved camera"),
         ("ORBIT", "Orbit", "Turns around the model"),
@@ -1569,6 +1616,13 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                     "at the path's first point (it glides there during Blend in)")
     path_points: CollectionProperty(type=FRCamPathPoint)
     path_obj: PointerProperty(type=bpy.types.Object)
+    # task 0528: the path step's speed as two ticks – they read and set ``easing`` (nothing stored)
+    path_slow_start: BoolProperty(
+        name="Slow start", get=_slow_start_get, set=_slow_start_set,
+        description="The camera speeds up gently at the start of the path (over Ramp). Off: it starts at full speed")
+    path_slow_stop: BoolProperty(
+        name="Slow stop", get=_slow_stop_get, set=_slow_stop_set,
+        description="The camera slows down gently at the end of the path (over Ramp). Off: it stops at full speed")
     orbit_angle: FloatProperty(name="Angle", subtype="ANGLE", default=math.radians(90),
                                description="How far the camera turns around the model, in degrees (360 = once "
                                            "round; negative: the other way)")
@@ -2052,6 +2106,9 @@ class FRQueueJob(bpy.types.PropertyGroup):
     # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
     piece_first: IntProperty(default=0, min=0)
     piece_last: IntProperty(default=0, min=0)
+    # task 0515 (V9): the job's project in the PC's one queue (its file, or "<unsaved …>"); '' = a row saved by an app
+    # before the PC queue (moved into it once, at open). The list is the PC queue as shown – worked out, not a choice
+    project: StringProperty()
 
 
 class FRReportLine(bpy.types.PropertyGroup):
@@ -3333,6 +3390,23 @@ class FRCableRider(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
+def _shown_get(key: str, kind: str):
+    """A "shown" field (task 0531, study 0536 route B): the stored value ``key`` in the shown unit of ``kind``
+    (``core/offshore_units.py``). Stores nothing itself; setting it sets ``key`` (its update runs as before)."""
+    from ..core import offshore_units as U
+    return lambda self: U.shown(kind, getattr(self, key))
+
+
+def _shown_set(key: str, kind: str):
+    from ..core import offshore_units as U
+
+    def setter(self, value):
+        value = U.stored(kind, value)
+        if abs(float(getattr(self, key)) - value) > 1e-9:
+            setattr(self, key, value)
+    return setter
+
+
 class FRCable(bpy.types.PropertyGroup):
     """A cable or wire rope on its path (task 0078). See blender/paths.py."""
     name: StringProperty(name="Name", description="Name of this cable. Double-click to rename it",
@@ -3543,6 +3617,28 @@ class FRCable(bpy.types.PropertyGroup):
                                                               "steps in 6 Animation. The touch-down moves further "
                                                               "back or nearer when it differs from the lay speed")])
     sea_was: StringProperty(default="")                    # b_kind before the sea end (put back when it is removed)
+    # task 0531: the sea end's numbers in metres where the user reads and types them (stored values unchanged)
+    sea_layback_m: FloatProperty(
+        name="Layback (m)", min=0.5, soft_max=500.0, precision=1, step=10,
+        get=_shown_get("sea_layback", "layback"), set=_shown_set("sea_layback", "layback"),
+        description="How far behind the last contact the cable touches the seabed, measured flat, in metres. 26 to "
+                    "39 m is usual in 20 to 50 m of water")
+    sea_depth_m: FloatProperty(
+        name="Water depth (m)", min=0.0, soft_max=500.0, precision=1, step=10,
+        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
+        description="From the water's surface down to the seabed, in metres. 0 = the water depth of the sea in 5 "
+                    "Scene & Render > Background & surroundings")
+    sea_laid_m: FloatProperty(
+        name="On the seabed (m)", min=0.0, soft_max=2000.0, precision=1, step=10,
+        get=_shown_get("sea_laid", "length"), set=_shown_set("sea_laid", "length"),
+        description="How much cable already lies on the seabed behind the touch-down, in the pose where you set the "
+                    "touch-down, in metres. Its end lies still on the seabed while more is paid out")
+    mbr_m: FloatProperty(
+        name="Smallest bend (m)", min=0.0, soft_max=10.0, precision=2, step=1,
+        get=_shown_get("mbr", "bend"), set=_shown_set("mbr", "bend"),
+        description="The cable's minimum bend radius (MBR) from its data sheet, in metres, measured to the middle of "
+                    "the cable. The panel warns when the chute, a sheave or the touch-down bends it tighter. 0 = 10 "
+                    "times the cable's diameter (a usual figure; type the data sheet's)")
     sea_mark: FloatProperty(default=0.0)                   # metres along the cable (from its start, nothing paid out)
     #                                                        of the cable's end lying on the seabed
     sea_start: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))   # that end, in the seabed's coordinates (m)
@@ -5269,6 +5365,57 @@ class FRPlaceSettings(bpy.types.PropertyGroup):
     arrows: BoolProperty(name="Arrows and rings", default=True,
                          description="Shows arrows (move) and rings (turn) on what is selected while Place is open: "
                                      "drag one to move it along or turn it about that axis. Snap applies")
+    # task 0523: Move by… – a distance along X / Y / Z (as Measured says) or along an edge picked on a part
+    by_distance: FloatProperty(name="Distance", default=1.0, soft_min=-100.0, soft_max=100.0, precision=1,
+                               subtype="DISTANCE", unit="LENGTH",
+                               description="How far Move by moves what is selected (a minus moves it the other way)")
+    by_axis: EnumProperty(name="Along", default="X", items=[
+        ("X", "X", "Along X (World: the world's X; Model axes: the model's own X)", 0),
+        ("Y", "Y", "Along Y (World: the world's Y; Model axes: the model's own Y)", 1),
+        ("Z", "Z", "Along Z (World: up; Model axes: the model's own Z)", 2),
+        ("EDGE", "Edge", "Along an edge you pick on a part with Pick an edge (e.g. a deck's side, a rail)", 3)],
+        description="Which way Move by moves it")
+    by_edge: FloatVectorProperty(name="Edge", size=3, default=(1.0, 0.0, 0.0),
+                                 description="The direction of the edge picked for Move by (world)")
+    by_edge_part: StringProperty(name="Edge on", default="",
+                                 description="The part whose edge was picked for Move by")
+
+
+# ---- exploded views (task 0480c): choices only – every place is worked out again from them (blender/xviews.py) ----
+
+class FRExplodedPart(bpy.types.PropertyGroup):
+    """One piece the user moved in an exploded view (or kept in place): its part ID and offset in its sub-assembly's
+    frame."""
+    uid: StringProperty(description="The part or sub-assembly's ID (fr_uid): it keeps its row through a model update")
+    offset: FloatVectorProperty(name="Offset", size=3, subtype="TRANSLATION", unit="LENGTH",
+                                description="How far the piece is from its CAD place, in its sub-assembly's frame, "
+                                            "when the view is shown at 100 %")
+    keep: BoolProperty(name="Keep in place", default=False,
+                       description="This piece stays where the CAD file has it, whatever Explode does")
+
+
+def _xv_clicked(self, context):
+    from . import xviews
+    xviews.view_clicked(context.scene)
+
+
+def _xv_kinds():
+    from ..core import xviews as _xv
+    return [(k, label, tip, n) for k, label, tip, n in _xv.KINDS]
+
+
+class FRExplodedView(bpy.types.PropertyGroup):
+    """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
+    name: StringProperty(name="Name", default="Exploded view",
+                         description="The exploded view's name. Double-click to rename")
+    target: StringProperty(description="The ID of the sub-assembly it explodes ('' = the whole model)")
+    kind: EnumProperty(name="Kind", items=_xv_kinds(), default="LEVELS",
+                       description="How the pieces move apart. Press Explode to see a new kind")
+    spread: FloatProperty(name="Spread", default=1.0, min=0.0, soft_max=3.0, precision=2,
+                          description="How far the pieces move apart (1 = a gap of about a third of a piece; 2 = "
+                                      "twice as far). Press Explode to see it – pieces you moved stay where you put "
+                                      "them")
+    parts: CollectionProperty(type=FRExplodedPart)
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
@@ -5316,6 +5463,18 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("BR", "Bottom right", "Logo in the bottom right corner")])
     still_logo_size: FloatProperty(name="Logo size", default=0.12, min=0.03, max=0.4, precision=2, step=1,
                                    description="How wide the logo is on images, as a part of the picture width")
+    # ---- task 0514 (user tests V4): the finishing in the camera view ----
+    finish_in_view: BoolProperty(
+        name="Show in the camera view", default=True, update=_redraw_views,
+        description="Shows the labels, the logo and the captions of the video on top of the camera view, in the place "
+                    "and size the finished video has them. Only in the camera view; nothing that is switched off")
+    finish_card_view: EnumProperty(
+        name="Card in the camera view", default="NONE", update=_redraw_views,
+        description="Puts the title card or the end card over the camera view, as the video will show it, while you "
+                    "set it up. Film: the picture with the logo and labels",
+        items=[("NONE", "Film", "The camera view with the logo, labels and captions", 0),
+               ("TITLE", "Title card", "The title card as the video starts", 1),
+               ("END", "End card", "The end card as the video ends", 2)])
     wm_on: BoolProperty(name="Watermark on the next renders", default=False,
                         description="Puts the watermark across images and videos you render or add to the queue "
                                     "while this is on. Each queued job remembers it, so you can send a draft and "
@@ -5491,6 +5650,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    sea_depth_m: FloatProperty(                            # task 0531: shown in metres (stored: sea_depth)
+        name="Water depth (m)", min=1.0, soft_max=500.0, precision=1, step=10,
+        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
+        description="From the water's surface down to the seabed, in metres. The seabed shows through the cut-away; "
+                    "a cable into the sea (4 Motion > Cables and paths) lies on it")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water (m): 5 to 10 m is a usual North Sea, 30 to 40 m very "
@@ -5724,6 +5888,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                             "or every single part", items=[
         ("CHILDREN", "Subassemblies", "Move the subassemblies inside it"),
         ("PARTS", "Every part", "Move every single part")])
+    # task 0480c: named exploded views (the Exploded views window); explode_* above keep their meaning, no longer shown
+    exploded_views: CollectionProperty(type=FRExplodedView)
+    exploded_views_index: IntProperty(name="Exploded view", default=0, update=_xv_clicked,
+                                      description="Click an exploded view to show it and edit it below")
 
     # ---- visibility sets & scenes ----
     visibility_sets: CollectionProperty(type=FRVisSet)
@@ -5923,6 +6091,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
+           FRExplodedPart, FRExplodedView,
            FRPlaceSettings, FRSceneSettings)
 
 

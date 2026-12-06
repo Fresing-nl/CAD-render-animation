@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.377")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.389")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -638,6 +638,8 @@ def build_crane(b: Build):
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
+    hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
+    camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     from . import build, states
     root = build.model_roots(sc)[0]
@@ -646,6 +648,17 @@ def build_crane(b: Build):
     _camera(b, "ISO", CRANE_CAMERAS["explode"], lens=40.0)
     _shot(b, "@explode")
     states.reset_pose(sc)
+    from mathutils import Vector
+
+    from . import xviews                         # task 0480c: an exploded view, the trolley lifted by hand
+    v = _xv_make(sc, XV_CRANE)
+    tro = _ob(sc, "TROLLEY.ASM")
+    xviews.forget()
+    off = Vector(xviews.plan(sc, v)[tro["fr_uid"]][0]) + Vector((0.0, 0.0, XV_LIFT))
+    r = v.parts.add()
+    r.uid, r.offset = tro["fr_uid"], off
+    xviews.forget()
+    _shot(b, "@exploded_views")                  # the explode camera, CAD places: Go shows the view
     sc.camera = view
 
     # Output: still, blur, turntable, finished video, labels, queue, shapes
@@ -681,15 +694,18 @@ def build_crane(b: Build):
     callouts.add(sc, _ob(sc, "TROLLEY"), _ob(sc, "TROLLEY").matrix_world.translation.copy(), "Trolley")
     s.callouts_on = True
     _shot(b, "@labels")
+    _shot(b, "@finishview")                      # task 0514: the labels and logo over the camera view
     s.callouts_on = False
 
     a = _animation(b, "Queue video", "Tour view")
     _joint_step(a, "Boom", 0.0, 0.4, math.radians(20))
     a.video = "MP4"
-    for i in reversed(range(len(s.queue))):      # task 0450: the project opens with an empty queue; the queue stop's
-        s.queue.remove(i)                        # Go adds its two jobs (``_queue_jobs``)
+    from . import queue as _queue                # task 0450: the project opens with an empty queue; the queue stop's
+    _queue.remove_jobs(b.scene, [j.job_id for j in s.queue if _queue.is_own(b.scene, j)])   # Go adds its two jobs (task 0515:
+    #                                               out of the PC's one queue too; other projects' jobs stay)
     _shot(b, "@queue")
     _shot(b, "@startlater")
+    _shot(b, "@emailclip")                       # task 0514: Go makes the clip from here
     from . import logic                          # Every paint scheme (task 0074): two schemes to queue in
     logic.save_scheme(s, "Factory colours")
     g = s.groups.get(YELLOW) or (s.groups[0] if len(s.groups) else None)
@@ -832,6 +848,46 @@ def camera_rides(scene, a) -> None:
     camera_path.show_path(scene, fly)
 
 
+HAND_ANIM = "Your own key on the boom"
+HAND_FRAME, HAND_ANGLE = 38, 8.0       # task 0527: halfway up, the boom dips back to 8° – a key set with I
+
+
+def hand_key(scene, a) -> None:
+    """Task 0527 (user tests M1): the boom goes up 30° in 3 s; while it is built, its value is dragged back to 8° at
+    frame 38 and keyed (what I on the field does); then the Build comes off – the key stays with the animation."""
+    from . import animation, joints
+    _joint_step(a, "Boom", 0.0, 3.0, math.radians(30), label="The boom goes up")
+    _bake(scene, a)
+    j = joints.find(scene, "Boom")
+    scene.frame_set(HAND_FRAME)
+    j.motion[joints.VALUE] = math.radians(HAND_ANGLE)
+    ok, msg = animation.set_hand_key(scene, j)
+    _check(ok, msg)
+    animation.clear_keys(scene)
+    scene.frame_set(1)
+
+
+def _check_hand_key(scene):
+    """The boom passes through the key of one's own (8° at frame 38) on its way up to 30°, smoothly."""
+    from . import animation, joints
+    a = scene.fresing.animations.get(HAND_ANIM)
+    _check(a is not None and scene.fresing.anim_baked == a.name, f"'{HAND_ANIM}' is not built")
+    j = joints.find(scene, "Boom")
+    vals = []
+    for f in range(1, animation.frame_of(a, 3.0) + 1):
+        scene.frame_set(f)
+        vals.append(math.degrees(joints.get_value(j)))
+    at = vals[HAND_FRAME - 1]
+    _check(abs(at - HAND_ANGLE) < 0.01, f"the boom stands at {at:.2f}° at frame {HAND_FRAME}, not at your key's "
+                                        f"{HAND_ANGLE:g}°")
+    _check(abs(vals[-1] - 30.0) < 0.01, f"the boom ends at {vals[-1]:.2f}°, not 30°")
+    jump = max(abs(x - y) for x, y in zip(vals, vals[1:]))
+    _check(jump < 3.0, f"the boom jumps {jump:.1f}° in one frame")
+    keys = animation.hand_keys_of(scene, a.name, j)
+    return f"your key at frame {HAND_FRAME}: {at:.1f}°, end {vals[-1]:.1f}°, at most {jump:.2f}° a frame; " \
+           f"{len(keys)} key of your own"
+
+
 RIDE_WHOLE_ANIM = "The camera rides the whole lift"
 RIDE_LIFT = 3.0                          # the lift, made longer than the 2 s a new step gets
 
@@ -879,6 +935,91 @@ def _check_ride_whole(scene):
     _check(ride_mm < 0.01, f"the riding camera is {ride_mm:.3f} mm off the boom")
     return f"camera {ride.start:.1f}–{ride.start + ride.duration:.1f} s with the lift, keyed to frame {last:.0f}, " \
            f"{ride_mm:.4f} mm off the boom"
+
+
+CURVE_ANIM = "The camera flies a curve"
+CURVE_LIFT = 0.25                         # the middle point "dragged" up by this share of the model's size
+
+
+def camera_curve(scene, a):
+    """Task 0528: the boom goes up while the camera flies a path through three points round the crane, looking at it,
+    at an even speed; the middle point was then dragged up (as Edit in the view does: ``camera_path.move_point``).
+    Also used by the PC check line camera.curve and the real-app test ui_test_camera_curve.py. Returns the step."""
+    from mathutils import Vector
+
+    from . import camera_path
+    _joint_step(a, "Boom", 0.0, PATH_END, math.radians(30), label="The boom goes up")
+    fly = a.blocks.add()
+    fly.kind, fly.start, fly.duration = "CAMERA", 0.0, PATH_END
+    fly.camera_mode = "PATH"                       # (a new path step: even speed)
+    fly.path_from_here, fly.cam_blend, fly.path_look = False, 0.0, "MODEL"
+    fly.name = "The camera flies a curve round the crane"
+    s = scene.fresing
+    mn, mx = Vector(s.bounds_min), Vector(s.bounds_max)
+    c, size = (mn + mx) / 2, max((mx - mn).length, 0.5)
+    for d in ((1.0, -1.2, 0.5), (-0.2, -1.5, 0.6), (-1.3, -0.4, 0.7)):
+        fly.path_points.add().co = c + Vector(d) * size
+    camera_path.show_path(scene, fly)
+    up = Vector(fly.path_points[1].co) + Vector((0.0, 0.0, CURVE_LIFT * size))
+    camera_path.move_point(scene, fly, 1, tuple(up))
+    a.blocks_index = len(a.blocks) - 1
+    return fly
+
+
+def _to_line(track, p) -> float:
+    """How close the polyline ``track`` (N x 3) comes to point ``p`` (m)."""
+    import numpy as np
+    q = np.asarray(track, dtype=float)
+    a, b = q[:-1], q[1:]
+    ab = b - a
+    t = np.clip(np.einsum("ij,ij->i", np.asarray(p) - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-12), 0, 1)
+    return float(np.linalg.norm(a + ab * t[:, None] - np.asarray(p), axis=1).min())
+
+
+def _check_camera_curve(scene):
+    """The camera flies through the dragged point, the line in the view goes through it, the speed is even, and a
+    second drag moves the built camera at once (no Build)."""
+    from mathutils import Vector
+
+    from . import animation, camera_path
+    from ..core import camera_path as P
+    a = scene.fresing.animations.get(CURVE_ANIM) or animation.active(scene)
+    fly = next(b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH")
+    _check(scene.fresing.anim_baked == a.name, f"'{a.name}' is not built")
+    _check(not fly.path_slow_start and not fly.path_slow_stop, "the path step has Slow start / Slow stop ticked")
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    f_end = animation.frame_of(a, PATH_END)
+
+    def track():
+        out = []
+        for f in range(1, f_end + 1):
+            scene.frame_set(f)
+            out.append(tuple(cam.matrix_world.translation))
+        return out
+
+    mid = Vector(fly.path_points[1].co)
+    pos = track()
+    miss = _to_line(pos, tuple(mid))
+    line = [Vector(tuple(p.co)[:3]) for p in fly.path_obj.data.splines[0].points] if fly.path_obj else []
+    on_line = min(((p - mid).length for p in line), default=1e9)
+    path = P.Path([tuple(p.co) for p in fly.path_points])
+    along = [path.locate(p) for p in pos]
+    steps = [along[i + 1] - along[i] for i in range(len(along) - 1)]
+    even = (max(steps) / max(min(steps), 1e-9) - 1.0) * 100
+    _check(miss < 0.02, f"the camera passes {miss * 1000:.0f} mm from the dragged point")
+    _check(on_line < 1e-4, f"the line in the view passes {on_line * 1000:.1f} mm from the dragged point")
+    _check(even < 2.0, f"the speed along the path changes by {even:.1f} %")
+    snap = camera_path.snapshot(fly)                 # a second drag, as Edit in the view makes it: no Build
+    again = mid + Vector((0.0, 0.0, -0.5)) * (mid - Vector(fly.path_points[0].co)).length * 0.2
+    camera_path.move_point(scene, fly, 1, tuple(again))
+    built = scene.fresing.anim_baked == a.name and not scene.get(animation.STALE)
+    miss2 = _to_line(track(), tuple(again))
+    camera_path.restore(scene, fly, snap)
+    _check(built, "dragging a point took the Build off")
+    _check(miss2 < 0.02, f"after a drag the camera passes {miss2 * 1000:.0f} mm from the point (it did not follow)")
+    return (f"through the dragged point within {miss * 1000:.1f} mm, line {on_line * 1000:.2f} mm, speed even within "
+            f"{even:.2f} %; a second drag followed within {miss2 * 1000:.1f} mm without a Build")
 
 
 def _check_camera(scene):
@@ -954,6 +1095,15 @@ def _check_boom(scene):
     _check(moved > 2.5, f"the boom's tip moved only {moved * 1000:.0f} mm")
     off = luff_eye_off(scene)
     _check(off < 0.05, f"the luffing cylinder's rod eye is {off:.2f} mm off its pin under the boom")
+    from . import joint_show                                # task 0502: the clicked joint's arrow and its label
+    joint_show.show(scene, "joint", j.name)
+    try:
+        sh = joint_show._arrow()
+        _check(sh is not None and (sh.lines or sh.light), "the boom's arrow draws nothing")
+        _check(joint_show.label().startswith(f"{j.name} · ") or joint_show.style()["label"] == "NONE",
+               f"the label reads {joint_show.label()!r}")
+    finally:
+        joint_show.clear()
     return f"tip moved {moved * 1000:.0f} mm, {end} frames; rod eye on its pin to {off:.3f} mm"
 
 
@@ -995,6 +1145,73 @@ def _check_explode(scene):
     n = len(joints.free_moves(scene))
     _check(n >= 3, f"the exploded view moved only {n} subassemblies")
     return f"{n} subassemblies moved"
+
+
+XV_CRANE = "Crane taken apart"           # task 0480c: the crane set's exploded view (the trolley lifted by hand)
+XV_SPINDLE = "Spindle along its shaft"    # task 0480c: the sequence set's (along the shared axis)
+XV_LIFT = 0.4                             # m the trolley is lifted above where Explode puts it
+
+
+def _xv_view(scene, name: str):
+    s = scene.fresing
+    i = next((k for k, v in enumerate(s.exploded_views) if v.name == name), -1)
+    _check(i >= 0, f"no exploded view '{name}'")
+    return i, s.exploded_views[i]
+
+
+def _xv_show(name: str):
+    """A stop's set-up: its exploded view shown (places are worked out, never saved – Go shows it)."""
+    def setup(scene):
+        from . import xviews
+        _i, v = _xv_view(scene, name)
+        xviews.explode(scene, v)
+    return setup
+
+
+def _xv_make(scene, name: str, target=None):
+    """An exploded view in the project (its rows only: nothing is moved while the set is built); the one of that name
+    when the set's lesson made it already (the crane lesson's explode step)."""
+    from . import xviews
+    for v in scene.fresing.exploded_views:
+        if v.name == name:
+            return v
+    v = scene.fresing.exploded_views.add()
+    v.name = name
+    v.target = target.get("fr_uid", "") if target is not None else ""
+    v.kind = xviews.guess_kind(scene, v.target)
+    return v
+
+
+def _check_xviews_crane(scene):
+    from mathutils import Vector
+
+    from . import xviews
+    _i, v = _xv_view(scene, XV_CRANE)
+    _check(xviews.shown_now(scene), "the exploded view is not shown")
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(n >= 10, f"the exploded view moved only {n} pieces")
+    tro = _ob(scene, "TROLLEY.ASM")
+    r = xviews.row_of(v, tro.get("fr_uid"))
+    _check(r is not None, "the trolley's own move is missing")
+    _update()
+    want = xviews.world_at(tro, Vector(r.offset), 1.0).translation
+    d = (tro.matrix_world.translation - want).length
+    _check(d < 1e-5, f"the trolley stands {d * 1000:.2f} mm from where it was put")
+    return f"{n} pieces, the trolley {Vector(r.offset).length * 1000:.0f} mm out ({v.kind})"
+
+
+def _check_xviews_spindle(scene):
+    from mathutils import Vector
+
+    from . import xviews
+    _i, v = _xv_view(scene, XV_SPINDLE)
+    _check(v.kind == "STACK", f"the spindle's view is '{v.kind}', not along its shaft")
+    p = xviews.plan(scene) or {}
+    _check(len(p) >= 3, f"only {len(p)} pieces of the spindle moved")
+    dirs = [Vector(off).normalized() for off, _why in p.values() if Vector(off).length > 1e-6]
+    bad = [d for d in dirs if abs(d.dot(dirs[0])) < 0.999]
+    _check(not bad, f"{len(bad)} pieces moved off the shaft's line")
+    return f"{len(p)} pieces along the shaft"
 
 
 def _check_still(scene):
@@ -1064,18 +1281,21 @@ def _queue_jobs(scene):
     """The queue stop's Go (task 0450): a picture and a short video wait, as the stop says – the project itself opens
     with an empty queue, so a copy shown to a customer holds nothing nobody asked for."""
     from . import queue
-    s = scene.fresing
-    if not any(j.kind == "STILL" for j in s.queue):
+    own = [j for j in scene.fresing.queue if queue.is_own(scene, j)]     # task 0515: this project's jobs
+    if not any(j.kind == "STILL" for j in own):
         queue.add_job(scene, "STILL", shot="Still picture", quality="draft")
-    if not any(j.kind == "ANIMATION" for j in s.queue):
+    if not any(j.kind == "ANIMATION" for j in own):
         queue.add_job(scene, "ANIMATION", animation="Queue video", quality="draft")
 
 
 def _check_queue(scene):
+    from . import queue
     s = scene.fresing
-    kinds = sorted(j.kind for j in s.queue)
+    kinds = sorted(j.kind for j in s.queue if queue.is_own(scene, j))     # task 0515: other projects' jobs may wait too
     _check(kinds == ["ANIMATION", "STILL"], f"the queue holds {kinds}, not a picture and a video")
-    return "a picture and a video waiting"
+    _check(all(j.project for j in s.queue), "a job of the queue does not name its project")
+    others = len(s.queue) - len(kinds)
+    return "a picture and a video waiting" + (f" (+ {others} of other projects)" if others else "")
 
 
 def _check_start_later(scene):
@@ -1105,8 +1325,7 @@ def _check_schemes(scene):
                f"the queue got {got}, not one video per scheme")
         _check(all(j.label.endswith(f"in {j.scheme}") for j in s.queue[before:]), "a job does not name its scheme")
     finally:
-        for i in reversed(range(before, len(s.queue))):
-            s.queue.remove(i)
+        queue.remove_jobs(scene, [j.job_id for j in s.queue[before:]])
     _check([(g.name, g.color, g.material) for g in s.groups] == looks, "queueing changed the project's colours")
     return f"{len(names)} videos: " + ", ".join(names)
 
@@ -1153,6 +1372,66 @@ def _check_quick_look(scene):
         bpy.data.movieclips.remove(clip)
     _check(n == last - first + 1, f"the quick look has {n} frames, the piece {last - first + 1}")
     return note + f"; quick look {n} frames in {took:.1f} s"
+
+
+def _finish_view_on(scene):
+    """The finishing stop's Go (task 0514, V4): the labels on, the logo in a corner of 'Queue video', the camera view."""
+    import os
+
+    import bpy
+
+    from . import video
+    s = scene.fresing
+    s.callouts_on = True
+    if not s.brand_logo:
+        s.brand_logo = os.path.join(video.brand_dir(), "fresing-logo_full_colour_2400px.png")
+    a = s.animations.get("Queue video")
+    if a is not None:
+        s.animations_index = list(s.animations).index(a)
+        a.fin_logo = "BR"
+    s.finish_in_view, s.finish_card_view = True, "NONE"
+    for win in getattr(bpy.context.window_manager, "windows", ()):
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                area.spaces.active.region_3d.view_perspective = "CAMERA"
+                area.tag_redraw()
+
+
+def _check_finish_view(scene):
+    """Task 0514 (V4): the camera view's finishing is the video's – the logo in its box, both labels, the title card."""
+    from ..core import brand
+    from . import finish_view
+    s = scene.fresing
+    if s.finish_card_view != "NONE" or not s.finish_in_view:
+        _finish_view_on(scene)
+    pic = finish_view.picture(scene)
+    _check(pic is not None, "nothing is drawn over the camera view")
+    fin, _a = finish_view.finishing(scene)
+    img = pic.of("image")
+    _check(img and fin.logo_on, "no logo over the camera view")
+    lw = finish_view.logo_size(fin.logo_file)
+    box = brand.logo_box(fin.logo_corner, *pic.size, *lw, fin.logo_size)
+    _check((img[0].x, img[0].y, img[0].w, img[0].h) == box, f"the logo is not where the video has it: {box}")
+    texts = {t.text for t in pic.of("text")}
+    _check({"Boom", "Trolley"} <= texts, f"the labels over the camera view: {sorted(texts)}")
+    s.finish_card_view = "TITLE"
+    try:
+        title = finish_view.picture(scene)
+    finally:
+        s.finish_card_view = "NONE"
+    return f"logo at {box[0]}, {box[1]}; {len(texts)} labels; title card {'shown' if title and title.items else 'off'}"
+
+
+def _check_email_clip(scene):
+    """Task 0514 (V5): the clip turns round the crane with the whole crane in the picture, and says its size."""
+    from ..core import email_clip as EC
+    from . import email_clip
+    info = email_clip.make(scene, EC.TURN)
+    a = info["animation"]
+    _check(info["fitted"] is not None and info["fitted"] <= 1.0001, f"the crane reaches {info['fitted']} of the picture")
+    _check(a.fin_title_on and a.out_resolution == EC.RESOLUTION, "the clip has no title card or is not 960 x 540")
+    _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB")
+    return f"fits at {info['fitted']:.2f}; {EC.size_words(info['seconds'])}"
 
 
 def _check_shapes(scene):
@@ -3200,7 +3479,7 @@ def _check_vessel_work(scene):
 MOVING_ANIM = "Over the stern"
 
 
-@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.196")
+@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.381")
 def build_moving(b: Build):
     from . import paths
     sc = b.scene
@@ -3212,9 +3491,11 @@ def build_moving(b: Build):
     _update()
     made = paths.set_up_moving_model(sc)
     _check(made["animation"] == MOVING_ANIM, f"the animation is called '{made['animation']}'")
-    for name in (made["cable"], made["wire"]):
-        it = paths.find(sc, name)
-        _check(it is not None and not it.problem, f"'{name}': {it.problem if it is not None else 'missing'}")
+    from . import paths_sea
+    for name in (made["cable"], made["wire"]):     # (task 0531: the 0.5 m sheave is under the cable's 10 x Ø MBR – the
+        it = paths.find(sc, name)                  # stop sea_bends shows that warning)
+        _check(it is not None and (not it.problem or paths_sea.default_mbr_note(it.problem)),
+               f"'{name}': {it.problem if it is not None else 'missing'}")
     s.sea_cut_auto = True
     s.sea_cutaway = True
     _update()
@@ -3223,6 +3504,54 @@ def build_moving(b: Build):
     a = s.animations[made["animation"]]
     a.start_shot = shot.name
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+
+
+def _sea_bends_setup(scene):
+    """Task 0531: the cable end chosen and 4 Motion > Cables and paths open."""
+    from . import panels, paths
+    s = scene.fresing
+    for i, it in enumerate(s.cables):
+        if it.name == paths.MOVING_CABLE:
+            s.cables_index = i
+    try:
+        panels.open_to("FRESING_PT_cables")
+    except Exception:  # noqa: BLE001 - the stop still opens
+        pass
+
+
+def _check_sea_bends(scene):
+    """Task 0531 (owner's pick O1): the sea cable box in metres with the sea state's Hs / Tp and two bend radii; the
+    0.5 m sheave under the cable's 10 x Ø MBR warns, a typed MBR below it takes the warning away (put back after)."""
+    from . import paths, paths_sea, sea_settings, ui_paths
+    it = paths.find(scene, paths.MOVING_CABLE)
+    _check(it is not None and it.b_kind == "SEA", "the cable end into the sea is missing")
+    line = sea_settings.state_line(scene)
+    _check(" – Hs " in line and ", Tp " in line, f"the sea's line is '{line}'")
+    for shown, stored in (("sea_layback_m", "sea_layback"), ("sea_depth_m", "sea_depth"), ("sea_laid_m", "sea_laid")):
+        _check(abs(getattr(it, shown) - getattr(it, stored)) < 1e-6, f"{shown} {getattr(it, shown)} m is not "
+               f"{stored} {getattr(it, stored)} m")
+    _check(abs(it.sea_depth_m - 15.0) < 1e-4 and abs(it.sea_layback_m - 20.0) < 1e-4,
+           f"water depth {it.sea_depth_m} m, layback {it.sea_layback_m} m (15 and 20 set)")
+    b = paths_sea.bends(scene, it)
+    _check(b["default"] and abs(b["mbr"] - 10.0 * it.diameter) < 1e-6, f"the MBR is {b['mbr']:.2f} m")
+    _check(b["wheel"] == "SHEAVE" and abs(b["wheel_r"] - 0.5) < 0.01 and b["wheel_low"],
+           f"the tightest bend: {b['wheel']} {b['wheel_r']}")
+    _check(b["tdp_r"] is not None and b["tdp_r"] > 0.0, "no bend radius at the touch-down")
+    lines = ui_paths.bend_lines(b)
+    _check(lines[0][1] and "10 × Ø" in lines[2][0], f"the bend lines: {lines}")
+    _check(paths_sea.default_mbr_note(it.problem), f"the cable does not warn: '{it.problem}'")
+    was = it.mbr
+    try:
+        it.mbr_m = 0.4
+        _update()
+        it = paths.find(scene, paths.MOVING_CABLE)
+        quiet = "SHEAVE" not in it.problem and not paths_sea.bends(scene, it)["wheel_low"]
+    finally:
+        it.mbr = was
+        _update()
+    _check(quiet, "a typed MBR of 0.4 m still warns at the 0.5 m sheave")
+    return (f"{line}; bend at SHEAVE {b['wheel_r']:.2f} m under the MBR {b['mbr']:.2f} m (10 × Ø), at the "
+            f"touch-down {b['tdp_r']:.2f} m; MBR 0.4 m typed: no warning")
 
 
 def _check_moving_cable(scene):
@@ -3237,7 +3566,8 @@ def _check_moving_cable(scene):
     it, w = paths.find(scene, paths.MOVING_CABLE), paths.find(scene, paths.MOVING_WIRE)
     _check(it is not None and w is not None, "the cable end or the lift wire is missing")
     for x in (it, w):
-        _check(paths.status(scene, x)[1] == "OK", f"'{x.name}' says: {paths.status(scene, x)[0]}")
+        text, state = paths.status(scene, x)
+        _check(state == "OK" or paths_sea.default_mbr_note(text), f"'{x.name}' says: {text}")
     free0 = paths.free_length(scene, w, cad=True)
     f0 = int(round(paths.MOVING_LET_GO * 25)) + 1
     tight, totals, hangs, starts, sheaves = 0.0, [], [], [], []
@@ -3539,7 +3869,7 @@ def _check_full_spools(scene, sps) -> str:
             f"layers), one cable to {worst * 1000:.2f} mm")
 
 
-@tour_set("copies", "Two copies", "test_crane_a.step", "test_crane_a.step", added="0.2.47", changed="0.2.203")
+@tour_set("copies", "Two copies", "test_crane_a.step", "test_crane_a.step", added="0.2.47", changed="0.2.382")
 def build_copies(b: Build):
     from mathutils import Vector
 
@@ -3547,7 +3877,8 @@ def build_copies(b: Build):
     sc = b.scene
     _look("PRODUCT")
     first, second = sorted(build.model_roots(sc), key=build.uid_scope)
-    second.location = second.location + Vector((0.0, 4.5, 0.0))      # 1.5 m between the bases
+    second.location = first.location + Vector((0.0, 4.5, 0.0))       # 1.5 m between the bases (task 0523: the
+    # second import of the same file now lands beside the first along X by itself – this set keeps them side by side)
     _update()
     cover = next(o for o in sc.objects if o.get(build.PROP_NAME) == "COVER" and build.model_root_of(o) == second)
     logic.set_hidden(cover, True)
@@ -3762,7 +4093,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.314")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.380")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -3777,6 +4108,9 @@ def build_sequence(b: Build):
     follow.kind, follow.camera_mode, follow.camera = "CAMERA", "MOVE", wide
     follow.start, follow.duration = 0.0, max(apart.duration, 1.0)
     follow.name = "The camera follows the parts out"
+    _xv_make(sc, XV_SPINDLE, _ob(sc, SEQUENCE_UNIT))     # task 0480c: along the shaft (guessed)
+    _camera(b, "ISO", "Tour exploded", points=_tall_view_points(sc))
+    _shot(b, "@exploded_stack")
 
 
 PRODUCT_ANIM = "Product video"
@@ -5267,10 +5601,11 @@ def _check_mesh(scene):
     return f"ring Ø{dia:.1f} mm, axis {off:.2f}° off vertical"
 
 
-@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.373")
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.382")
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
-    copy, nothing read), moved aside and turned to Y up on its line – it lies on its side, as a Y-up file would."""
+    copy, nothing read) – it lands beside the first by itself (task 0523) – turned to Y up on its line: it lies on its
+    side, as a Y-up file would."""
     import bpy
 
     from . import build, ops_import
@@ -5289,8 +5624,6 @@ def build_import(b: Build):
     res = bpy.ops.fresing.import_step("EXEC_DEFAULT", again=e.id)
     _check(res == {"FINISHED"}, f"Import again returned {res}")
     second = build.model_roots(sc)[1]
-    second.location.x += IMPORT_ASIDE
-    build.set_mat(second, build.PROP_REST_BASIS, second.matrix_basis)
     _update()
     res = bpy.ops.fresing.model_up_axis("EXEC_DEFAULT", root=second.name, axis="Y")
     _check(res == {"FINISHED"}, f"Up axis returned {res}")
@@ -5374,9 +5707,6 @@ def _check_leave_out(scene):
     return f"cylinder left out, 8 simple bolts (at most {tris} triangles each), {len(lines)} report line(s)"
 
 
-IMPORT_ASIDE = 10.0                  # m: the second copy stands this far along +X (the crane is 8 m long; task 0521)
-
-
 MODEL_RENAMED = "Crane rev B"
 
 
@@ -5400,6 +5730,9 @@ def _check_import(scene):
     _check(len(roots) == 2, f"expected 2 copies of the crane, there are {len(roots)}")
     axes = [logic.up_axis_of(r) for r in roots]
     _check(axes == ["Z", "Y"], f"the copies' up axes are {axes}, expected Z and Y")
+    from . import place                      # task 0523: the second import landed beside the first
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x or lo1.x > hi2.x, "the second copy stands in the first (it should land beside it)")
     n = [len([o for o in build.iter_parts(scene) if build.logical_parent(o) is not None and _root_is(o, r)])
          for r in roots]
     _check(n[0] == n[1] and n[0] > 10, f"the copies have {n[0]} and {n[1]} parts")
@@ -6122,10 +6455,11 @@ stop("looks", LOOK, HUB_SET, "Light looks",
 
 stop("import_again", LOOK, "import", "Import again and Up axis",
      "Two copies of the test crane. The left one was imported as usual; the right one came from 1 Import > Imported "
-     "models > Import again – the stored copy, in a second, nothing read – and its line's Up axis was set to Y up: it "
+     "models > Import again – the stored copy, in a second, nothing read –, landed beside the first by itself (the "
+     "same file is never put on top of itself), and its line's Up axis was set to Y up: it "
      "lies on its side, as a model drawn Y up in its CAD would stand. Imported models lists the crane with its parts, "
      "date and size; Z up / Y up on each model's line turns it back.",
-     where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", check=_check_import)
+     where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", changed="0.2.382", check=_check_import)
 stop("model_name", LOOK, "import", "A model named after its file",
      "1 Import shows each model under the name of its file: the left crane \"test_crane_a\" with the line \"from "
      "test_crane_a.step · imported <today>\" under it; the right one was given its own name with Rename… beside the "
@@ -6149,9 +6483,12 @@ stop("leave_out", LOOK, "leave_out", "Import options: simple bolts",
            "options)", since="0.2.316", check=_check_leave_out)
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
-     "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom.",
-     where="4 Motion > Joints; 6 Animation", animation="Boom up", play=True, select=("BOOM",), check=_check_boom,
-     auto="clip", since="0.2.47", changed="0.2.224")
+     "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
+     "Motion > Joints: a curved yellow arrow round the pin with a dark edge, a see-through wedge for its range, a line "
+     "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
+     "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
+     where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.379")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",
@@ -6174,6 +6511,21 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip")
+stop("hand_key", MOTION, HUB_SET, "Your own key with I",
+     f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
+     "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "
+     "(or I over the value), × takes it away, and Show its keys opens the Graph Editor on the boom's curve (Esc goes "
+     "back). Build & play keeps your key on top of the steps' keys.",
+     where="4 Motion > Joints (Key, Show its keys)", since="0.2.385", animation=HAND_ANIM, play=True,
+     select=("BOOM",), check=_check_hand_key, auto="clip")
+stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
+     "The boom goes up while the camera flies round the crane at an even speed, looking at it. The thin line in the "
+     "view is the path: its middle point was dragged up, and the camera flies through it. Try it: in 6 Animation "
+     "pick the step 'The camera flies a curve round the crane' and click Edit in the view – white dots show the "
+     "path's points. Drag one: the line and the camera follow at once (look through the camera, or play). Click on "
+     "the line to add a point, X over a dot to remove it, Enter when done, Esc to put it back.",
+     where="6 Animation (Camera step: Fly a path > Edit in the view)", since="0.2.388", animation=CURVE_ANIM,
+     play=True, check=_check_camera_curve, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "
@@ -6181,8 +6533,16 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
      "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip")
 stop("explode", MOTION, HUB_SET, "Exploded view",
-     "The crane's subassemblies are pulled apart outwards; Reset pose puts them back.",
-     where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47")
+     "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "
+     "Reset pose puts them back. In 4 Motion > Poses & exploded views, Exploded views… opens the window, and a pose "
+     "saved like this becomes a view with Make an exploded view from this pose.",
+     where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47", changed="0.2.380")
+stop("exploded_views", MOTION, HUB_SET, "Exploded views window",
+     "The crane taken apart by assembly level: the base stays, the boom, the column and the trolley move out, and the "
+     "trolley's wheels and the pins come off inside their sub-assemblies. The trolley stands 400 mm higher than "
+     "Explode put it – moved by hand. Open Fresing > Exploded views…: the view 'Crane taken apart' in the list; click "
+     "a wheel in the 3D view: the whole trolley turns green and its row shows in the window; Drag in the view moves it.",
+     where="Fresing > Exploded views…", setup=_xv_show(XV_CRANE), check=_check_xviews_crane, since="0.2.380")
 stop("cylinder", MOTION, "cylinder", "Cylinder: stroke drives the arm",
      "The rod comes out of the cylinder 450 mm and pushes the arm up; the rod's eye stays on its pin all the way and "
      "the barrel, with its oil ports and pipe, tilts about its own pin.",
@@ -6318,6 +6678,16 @@ stop("moving_cable", MOTION, "moving_cable", "A cable on a moving part",
      where="4 Motion > Cables and paths (Winch keeps it tight, Let go here, Into the sea > Settles in)",
      animation=MOVING_ANIM, play=True,
      since="0.2.95", check=_check_moving_cable, auto="clip", changed="0.2.196")
+stop("sea_bends", MOTION, "moving_cable", "Sea cable in metres, bend radii",
+     "The black cable end is chosen in Cables and paths. Its fold Into the sea starts with the sea and its numbers "
+     "('Sea: Calm – Hs 0.4 m, Tp 3 s'), then Layback (m) 20.0, Water depth (m) 15.0 and On seabed (m) 40.0 – in "
+     "metres – and Min. bend (m) 0.00. Under the cable's numbers a box shows its bend radii: \"Bend at 'SHEAVE': "
+     "R 0.5 m – under the MBR\" in red, the bend at the touch-down in metres, and \"Smallest bend (MBR) 1.2 m = 10 × "
+     "Ø, from the diameter\". The cable's row warns: the block's 0.5 m sheave is smaller than the 120 mm cable may "
+     "bend. Type 0.4 in Min. bend (m) and the red line and the warning go.",
+     where="4 Motion > Cables and paths > Into the sea (open the fold)", since="0.2.381", check=_check_sea_bends,
+     shot="Tour: over the stern",
+     setup=_sea_bends_setup)
 stop("swivel", MOTION, "swivel", "Sheave turns to follow its wire",
      "A yellow deck davit slews 45° one way, 90° back and home again. Its grey wire comes from a fairlead on the deck, "
      "over a sheave under the arm's tip and straight down into the orange hook block. The sheave hangs in a swivel "
@@ -6433,6 +6803,12 @@ stop("sequence", MOTION, "sequence", "Assembly sequence",
      "on its way (the pulley's key slides up out of the shaft's keyway); a thin blue line draws each part's path. Then it all comes back down in the reverse order and "
      "ends exactly where it was.", where="6 Animation (Add step > Assembly sequence)", since="0.2.79",
      animation=SEQUENCE_ANIM, at=0.5, play=True, check=lambda scene: check_sequence(scene), auto="clip", changed="0.2.101")
+
+stop("exploded_stack", MOTION, "sequence", "Exploded view along a shaft",
+     "The spindle unit taken apart along its shaft: the pulley, the cover, the bearings and the spacer slide off one "
+     "after the other on the shaft's line, with a gap between each two and in their order, the housing stays. The app "
+     "chose 'Along the stack' by itself because the parts share one round axis.",
+     where="Fresing > Exploded views…", setup=_xv_show(XV_SPINDLE), check=_check_xviews_spindle, since="0.2.380")
 
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "
@@ -6594,6 +6970,60 @@ stop("copy", MOTION, "copy", "Copy: crane and its own joints",
      "'TEST.CRANE' and 'TEST.CRANE (2)'. Its parts share their shapes with the original.",
      where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.227", select=("TEST.CRANE (2)",),
      check=_check_copy, setup=_copy_setup)
+
+# ---------------------------------------------------------------------------
+# task 0523: Add model from project… – a model of another project with its set-up
+# ---------------------------------------------------------------------------
+
+FROM_PROJECT = "winch project.blend"
+
+
+@tour_set("from_project", "Add model from project", "test_paths_a.step", added="0.2.382", changed="0.2.382")
+def build_from_project(b: Build):
+    """The cable paths model with its wire rope read from CAD and the winch drum is saved as a project of its own
+    ("winch project.blend", next to the tour), then brought into this project with 1 Import > Add model from
+    project… with "Beside what is there" ticked: a second winch beside the first with its own wire rope
+    "Wire rope (2)", its own drum and its own sheaves' joints."""
+    import bpy
+
+    from . import copy, paths
+    sc = b.scene
+    paths.set_up_test_model(sc, winch=True)
+    _studio(b)
+    path = b.file(FROM_PROJECT)
+    bpy.data.libraries.write(path, {sc}, compress=False)
+    copy.bring(sc, path, beside=True)
+    _update()
+    _camera(b, "ISO", "Tour view")
+    _shot(b, "@from_project")
+
+
+def _check_from_project(scene):
+    import bpy
+
+    from . import build, copy, paths, place
+    s = scene.fresing
+    roots = sorted(build.model_roots(scene), key=lambda r: r.matrix_world.translation.x)
+    _check(len(roots) == 2, f"expected the winch and the one brought beside it, there are {len(roots)} models")
+    names = sorted(c.name for c in s.cables)
+    _check(names == ["Wire rope", "Wire rope (2)"], f"the cables are {names}")
+    broken = [paths.broken(scene, c) for c in s.cables]
+    _check(not any(broken), f"a cable is broken: {broken}")
+    _check(len(s.spools) == 2 and len({sp.cable for sp in s.spools}) == 2, "the brought winch has no drum of its own")
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x, "the brought winch stands in the first (Beside what is there was ticked)")
+    _check(not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)], "something of the other project was left")
+    return f"2 winches {(lo2.x - hi1.x) * 1000:.0f} mm apart, cables {names}, {len(s.spools)} drums"
+
+
+stop("from_project", MOTION, "from_project", "Add model from project",
+     "Two winches with their wire ropes: the right one was brought from the project \"winch project.blend\" with 1 "
+     "Import > Add model from project… (Beside what is there ticked). It came with its own wire rope 'Wire rope (2)' "
+     "(4 Motion > Cables and paths), its own winch drum (4 Motion > Drums and carousels) and its sheaves' joints: "
+     "drag its Pay out and only its rope moves and its drum turns. Without the tick it would stand where it stands "
+     "in its own project – modules of one ship line up that way.",
+     where=places.where("FRESING_PT_import") + " > Add model from project…", since="0.2.382",
+     select=("TEST.PATHS (2)",), check=_check_from_project)
 
 # ---------------------------------------------------------------------------
 # task 0304: Basics – how the app works, the lessons of the Learn window's first chapter on one crane
@@ -6911,12 +7341,14 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
      setup=_labels_on, since="0.2.47", changed="0.2.152")
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
-     "while you keep working; the finished files open from the list.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.335")
+     "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
+     "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
+     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.378")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
-     "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. The app must stay open for a delayed start.",
-     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.335")
+     "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
+     "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
+     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.378")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
@@ -6933,6 +7365,16 @@ stop("quicklook", OUT, HUB_SET, "Quick look and a piece of film",
      "Render animation says 'about … on this PC' when it starts.",
      where="Make > Animation", animation="Queue video", setup=_quick_look_piece, check=_check_quick_look,
      since="0.2.371")
+stop("finishview", OUT, HUB_SET, "Labels and logo in camera view",
+     "The 3D view looks through the camera and shows the labels 'Boom' and 'Trolley' and the Fresing logo in the bottom "
+     "right corner, where and how big the finished video has them. In 6 Animation > Finishing, 'Show in the camera "
+     "view': pick Title card to see the title card over the view, Film to go back.",
+     where=places.where("finishing"), setup=_finish_view_on, check=_check_finish_view, since="0.2.384")
+stop("emailclip", OUT, HUB_SET, "Short clip for e-mail",
+     "Make > Animation, Short clip for e-mail: it asks 'Turn round the model' or 'Start of my film'. The animation "
+     "'E-mail clip' (6 Animation) turns once round the crane in 5 s with the whole crane in the picture, between a title "
+     "card and an end card; the message says how many MB it will be (about 4).",
+     where="Make > Animation", check=_check_email_clip, since="0.2.384")
 
 
 def _check_web3d(scene):
@@ -7686,7 +8128,7 @@ stop("add_own", OUT, HUB_SET, "+ Add my own 360° photo",
      "badge Mine; a .blend goes to Environments or Props (when it fits both, it asks which). Each item gets a folder of "
      "its own with an asset.json beside it. Fresing Settings > Locations lists the two new kinds Environments and "
      "Props. Nothing is ever overwritten: the same name twice becomes \"name (2)\".",
-     where="5 Scene & Render > Background & surroundings > Photo (the + beside the library button)", since="0.2.377",
+     where="5 Scene & Render > Background & surroundings > Photo (the + beside the library button)", since="0.2.389",
      shot="Tour view", check=_check_add_own, auto=lambda ctx, scene, st: "")
 
 
@@ -8137,7 +8579,8 @@ def apply(st: Stop, scene=None) -> list[str]:
         s.animations_index = list(s.animations).index(a)
         if s.anim_baked != a.name:
             r = animation.bake(scene, a)
-            warnings += r["warnings"]
+            from . import paths_sea                 # (task 0531: the moving model's 0.5 m sheave under its cable's
+            warnings += paths_sea.without_default_mbr(r["warnings"])   # 10 x Ø MBR – the stop sea_bends shows it)
         scene.frame_set(frame_for(scene, st))
     else:
         shot = shot_name(st)

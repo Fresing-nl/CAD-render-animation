@@ -397,3 +397,157 @@ def angle_between(a: Matrix, b: Matrix) -> float:
     qa, qb = qa / np.linalg.norm(qa), qb / np.linalg.norm(qb)
     chord = min(np.linalg.norm(qa - qb), np.linalg.norm(qa + qb))     # exact also for tiny angles (acos is not)
     return math.degrees(4 * math.asin(min(1.0, chord / 2)))
+
+
+# ---------------------------------------------------------------------------
+# task 0528: the path as a curve you edit – the built camera follows at once; a keyed camera made into a curve
+# ---------------------------------------------------------------------------
+
+def built_anim(scene, b):
+    """The built animation when ``b`` is one of its steps, else None."""
+    s = scene.fresing
+    anim = s.animations.get(s.anim_baked) if s.anim_baked else None
+    if anim is None:
+        return None
+    return anim if any(x == b for x in anim.blocks) else None
+
+
+def rekey(scene) -> list | None:
+    """Work the built animation's camera keys out again from its steps as they are now (a path point moved, added or
+    taken off): the camera follows at once, without a new Build. Keys the user changed by hand stay named as such
+    (0493's rule, as the re-bake after a sea change). Returns Build's warnings of the camera steps, or None when
+    nothing is built (or nothing to re-key)."""
+    from . import animation, rebake
+    if not scene.fresing.anim_baked or not rebake.moving_cameras(scene):
+        return None
+    try:
+        mine = set(animation.edited_keys(scene))
+    except Exception:  # noqa: BLE001
+        mine = set()
+    warnings = rebake.cameras(scene)
+    animation.refresh_prints(scene, skip=mine)
+    _show_frame(scene)
+    return warnings
+
+
+def _show_frame(scene) -> None:
+    """Put the Animation camera where its new keys have it at the frame shown (no scene update over every part)."""
+    from mathutils import Quaternion
+
+    from . import rebake
+    cam = rebake._anim_camera()
+    if cam is None:
+        return
+    f = scene.frame_current + scene.frame_subframe
+    loc = rebake._fcurve_values(cam, "location", 3, f)
+    rot = rebake._fcurve_values(cam, "rotation_quaternion", 4, f)
+    if loc is not None and rot is not None:
+        cam.location = loc
+        cam.rotation_quaternion = Quaternion(rot).normalized()
+    lens = rebake._fcurve_values(cam.data, "lens", 1, f)
+    if lens:
+        cam.data.lens = lens[0]
+
+
+def changed(scene, b) -> None:
+    """The step's points changed: its line in the view and the built camera follow."""
+    show_path(scene, b)
+    if built_anim(scene, b) is not None:
+        rekey(scene)
+
+
+def snapshot(b) -> list:
+    return [tuple(p.co) for p in b.path_points]
+
+
+def restore(scene, b, pts: list) -> None:
+    b.path_points.clear()
+    for p in pts:
+        b.path_points.add().co = p
+    changed(scene, b)
+
+
+def move_point(scene, b, k: int, p, follow: bool = True) -> None:
+    """Point ``k`` of the path to ``p`` (world m); ``follow`` False: the line only (the camera at the mouse's release)."""
+    b.path_points[k].co = tuple(p)
+    if follow:
+        changed(scene, b)
+    else:
+        show_path(scene, b)
+
+
+def insert_point(scene, b, k: int, p) -> int:
+    """A new point ``p`` put in as point ``k`` (0 … n); returns ``k``."""
+    b.path_points.add().co = tuple(p)
+    n = len(b.path_points)
+    k = min(max(0, int(k)), n - 1)
+    b.path_points.move(n - 1, k)
+    changed(scene, b)
+    return k
+
+
+def remove_point(scene, b, k: int) -> None:
+    b.path_points.remove(int(k))
+    changed(scene, b)
+
+
+def line_points(b, cur=None) -> np.ndarray:
+    """The smooth line the camera flies, as drawn (N x 3): through the step's points (and the camera's place at the
+    step's start when the path starts where the camera is and ``cur`` is given)."""
+    pts = [tuple(p.co) for p in b.path_points]
+    if cur is not None and b.path_from_here:
+        pts = [tuple(cur)] + pts
+    try:
+        return P.Path(pts, samples=24).dense
+    except ValueError:
+        return np.asarray(pts, dtype=float).reshape(-1, 3)
+
+
+def keyed_places(scene, anim, b) -> np.ndarray:
+    """Where the built Animation camera is (world m) at every frame of step ``b``, read from its keys."""
+    from . import animation, rebake
+    cam = rebake._anim_camera()
+    if cam is None:
+        return np.zeros((0, 3))
+    f0, f1 = animation.frame_of(anim, b.start), animation.frame_of(anim, b.start + b.duration)
+    out = []
+    for f in range(f0, max(f1, f0) + 1):
+        v = rebake._fcurve_values(cam, "location", 3, f)
+        if v is None:
+            return np.zeros((0, 3))
+        out.append(v)
+    return np.asarray(out, dtype=float)
+
+
+CURVE_LOOK = {"MOVE": "MODEL", "ORBIT": "MODEL", "RIDE": "AHEAD", "PATH": None}
+
+
+def make_curve(scene, anim, b) -> tuple[int, float, str]:
+    """Make camera step ``b`` of the built animation a Fly a path step whose path runs through a few points fitted to
+    where its keys take the camera (``core.camera_path.fit``). Returns (points, largest distance from the keyed
+    places in m, the Look it got). Raises ValueError with a plain reason."""
+    if b.kind != "CAMERA" or b.camera_mode in ("CUT", "AIM"):
+        raise ValueError("only a camera step that travels (Move to, Orbit, Ride along, Fly a path) can be made a curve")
+    if scene.fresing.anim_baked != anim.name:
+        raise ValueError(f"build '{anim.name}' first: the curve is fitted to where its camera goes")
+    places = keyed_places(scene, anim, b)
+    if len(places) < 2:
+        raise ValueError("the Animation camera has no keys in this step: build the animation first")
+    try:
+        pts, worst = P.fit(places)
+    except ValueError:
+        raise ValueError("the camera does not travel in this step: there is no path to make a curve of") from None
+    mode = b.camera_mode
+    if mode == "RIDE" and b.ride_look == "PART":
+        look = "PART"                             # (the part it keeps in the middle stays picked)
+    else:
+        look = CURVE_LOOK.get(mode) or b.path_look
+    b.path_points.clear()
+    for p in pts:
+        b.path_points.add().co = tuple(p)
+    b.camera_mode = "PATH"
+    b.path_look = look
+    b.path_from_here = False                      # (its first point is where the camera is when the step starts)
+    b.cam_blend = 0.0
+    changed(scene, b)
+    return len(pts), worst, look

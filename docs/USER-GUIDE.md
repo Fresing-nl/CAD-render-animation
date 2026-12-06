@@ -560,6 +560,25 @@ Good to know:
 - The app colour is written into Blender's theme. If you ever start **the plain Blender inside the Fresing Render
   install folder** (not the Fresing Render shortcut), its buttons show your app colour too.
 
+<a id="joint-arrows"></a>
+### Joint arrows: how a clicked joint's arrow looks
+
+**Fresing > Settings… > Colours > Joint arrows.** How the arrow of a joint you click in 4 Motion > Joints is drawn
+in the view – six settings, kept for you like the colours (never in a project); a company's set-up file may bring
+them. The arrow stays yellow: yellow means "this moves".
+
+| Setting | Choices (★ = at first) |
+| --- | --- |
+| **Slide joint** | **Both ways + limits ★** (heads at both ends, a bar at each limit, a dot at now) · **Line arrow** (the thin arrow of earlier versions) · **Solid 3D arrow** (a shaded shaft and cone from where the joint is now, like a CAD move handle) · **Travel bar** (a rail from the lowest to the highest limit, filled up to now, a mark at now and a + at the positive end) |
+| **Rotate joint** | **Curved + limits ★** (a ¾ curved arrow, a cross at the pivot, the range as a see-through wedge, a line at the angle now) · **Curved arrow** (no range) · **Axis arrow + ring** (the straight arrow and ring of earlier versions) · **Solid curved arrow** (a shaded band with a head, like a CAD turn handle) |
+| **Dark edge round it** | **On ★** – a thin dark rim, so the yellow reads on yellow and green paint · Off |
+| **Where it passes behind parts** | **Fainter ★** – about a third of its strength where a part is in front · **Over all** – over everything, as in earlier versions |
+| **Label beside it** | **Name + value ★** ("Trolley · 300.0 mm") · None |
+| **Size** | **Auto ★** (about a third of the moved parts' size) · Small (60 %) · Large (160 %) |
+
+Without limits a slide joint's arrow points both ways round where it is now, and a rotate joint shows the curved
+arrow alone. The arrow is only drawn in the view: never in a render, a video or the web 3D page.
+
 <a id="function-windows"></a>
 ### Function windows: forms that stay open
 
@@ -1650,7 +1669,8 @@ how many different), its triangles and how long the import took. **A model is na
 comes in as **crane_revB** – the name in this box, at the top of **2 Structure** and the name the first save of a new
 project proposes; the name the CAD program gave the assembly stays on the parts below it. The line under the name says
 where it came from and when: "from crane_revB.step · imported 3 Dec", after a model update "from crane_revC.step ·
-updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)". **Rename…** beside the name gives
+updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)", and the second **lands beside the first** (along X,
+a tenth of its width between) instead of inside it. **Rename…** beside the name gives
 the model a name of your own ("Crane rev B"); the file and the parts keep theirs. A project made before 0.2.373 keeps
 the names it had. An unchanged file imports again in seconds, from a stored
 copy (**More > Clear import cache** throws those copies away if disk space is short).
@@ -2016,7 +2036,10 @@ panel opens in a window of its own from the right-click menu: **Move / turn…**
 5. Or move it with the mouse: **Move with mouse** / **Turn with mouse** (X / Y / Z keeps to that axis, type a number,
    click to place, Esc cancels), or drag the **arrows and rings** that show on it while Place is open (switch them
    off with **Arrows and rings**).
-6. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the surroundings'
+6. **Move by**: type a distance (e.g. 4000 mm) and pick **X**, **Y**, **Z** (World or the model's own axes, as step 2
+   says) or **Edge**: **Pick an edge**, then click an edge of a part in the view – a deck's side, a rail – and **Move
+   by** moves it that far along that edge. A minus distance moves the other way.
+7. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the surroundings'
    floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
    for a whole model the button is **Back to where it was imported**.
 
@@ -2057,7 +2080,8 @@ outside Full access **Ctrl+C** / **Ctrl+V** – make a second one of a model, a 
 and mechanisms**:
 
 1. Select what you want twice (click it, or its row in 2 Structure) and click **Copy** (or press **Ctrl+C**).
-2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original**. Right-click a spot and **Paste here**:
+2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original** (along X, a tenth of its width
+   between). Right-click a spot and **Paste here**:
    it stands there (the middle of its box over the spot, on it).
 3. The copy is selected, free to move, and **Move / turn** opens for it: type where it goes, or drag its arrows.
    At the bottom the window says what came along and what was left out. **Ctrl+Z** takes the copy away again.
@@ -2083,6 +2107,34 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="from-project"></a>
+### Add model from project – a model from another project
+
+**1 Import > Add model from project…** brings a model or a subassembly that you set up in **another project** into
+this one – with everything a copy brings: its **joints, cylinders, mechanisms, way covers, hoses and drag chains,
+cables with their drums and carousels, labels, logos and welds**, and its **looks**. Build a ship's modules – the crane,
+the deck machine, the hull – in projects of their own and put them together here.
+
+1. Click **Add model from project…**. A window opens with your **recent projects** at the top: click one, or pick a
+   file with the folder button.
+2. The window shows the project's picture and **its models** with their part counts. Tick the models you want; the
+   arrow beside a model shows its subassemblies, to bring only one of them.
+3. **Beside what is there** off (the default): each model stands at **its own coordinates** – modules drawn on one
+   ship's coordinates line up as on the ship. Ticked: it lands beside the models already here.
+4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
+   window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
+
+- **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
+  other project is not changed and need not stay where it is.
+- **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
+  a group of their own ("Yellow paint (2)") – the window says so. Own materials and the paint schemes that name its
+  groups come along.
+- **Model updates:** a brought whole model follows **its own STEP file** with **Update to new revision…**, as an
+  imported one. A brought subassembly is a model of its own with its own parts and does not follow updates.
+- **Left out**, as for a copy: what reaches outside what you brought, drawn cables, cables into the sea, tracks,
+  animation steps and cameras. A project from a newer Fresing Render is refused (update the app first), as is the
+  project that is open (use Copy and Paste there).
 
 <a id="cleanup"></a>
 ### Clean-up
@@ -2861,7 +2913,7 @@ longer).
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
 <img class="small" src="img/view_joints.png" alt="The boom of the test crane raised 20° by its joint">
-<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom and its pins tinted whole in the highlight colour, the column in front of it as it is">
+<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom tinted whole in the highlight colour, its curved arrow with the range wedge and the label Boom · 0.0°">
 
 <img class="panel" src="img/panel_4_motion.png" alt="4 Motion with two joints">
 
@@ -2878,7 +2930,16 @@ longer).
   stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
   what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
   view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
+  **The arrow shows the range and where the joint is now** (at first – change it in
+  [Joint arrows](#joint-arrows)): a rotate joint gets a ¾ curved arrow round its axis, its head the positive way, a
+  small cross at the pivot, a see-through wedge from its lowest to its highest angle and a line at the angle now; a
+  slide joint a straight arrow with heads at both ends, a short bar at each limit and a dot where it is now (without
+  limits: the arrow both ways round now). A label beside it says **"Boom · 35.0°"** – the name and the value as the
+  panel shows it; drag the value and the line, the dot and the label follow. Where a part is in front of the arrow,
+  it is drawn fainter.
 - **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).
+- **Key**, **×** and **Show its keys** (under CAD (0) / Min / Max) work while an animation is built – see
+  [Your own keys with I](#hand-keys) below.
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**
   / **Slide**) and **Sits on**: the subassembly this joint is mounted on, so it moves along with it –
@@ -3609,6 +3670,7 @@ direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, 
    layback, the angle at which it leaves the horn, the tension at the seabed and at the top, how much hangs and how
    much lies on the seabed.
 4. **On the seabed**: how much cable already lies there behind the touch-down. **Water depth** 0 takes the sea's.
+   Water depth, layback and the cable on the seabed are typed and shown **in metres** (the label says "(m)").
 5. **Vessel speed**: **With the lay** – the vessel moves as fast as the cable pays out, so the touch-down stays the
    same distance behind it; or **Vessel speed of Weather & time** – the vessel's own speed, the one the wake shows:
    5 Scene & Render > Vessel at work **Ahead** at the vessel speed of Weather & time (on or off), 0 when the vessel
@@ -3624,6 +3686,19 @@ paid out cable by hand).
 it – its yellow stripes stand still there, while they run down the curve. With **Vessel motion** on, the horn rides
 the vessel and the curve follows it; the touch-down and the cable on the seabed stay on the seabed. Nothing of this
 costs time while the animation plays: Build & play works out every frame once.
+
+<a id="sea-bends"></a>
+**Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
+Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked
+against:
+- **Bend at '…'**: the tightest chute, horn or sheave the cable goes round (rollers it only runs over are left out);
+- **Bend at the touch-down**: the radius of the curve where it reaches the seabed;
+- **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
+  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter").
+
+A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
+fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or
+type the data sheet's MBR when the cable may bend tighter than 10 × Ø.
 
 **Warnings** (in red, with the first frame it happens):
 - **"bends over the end of 'HORN' – more bottom tension or a longer chute"**: the curve is steeper than the horn's
@@ -3967,21 +4042,61 @@ and the note says "its teeth will drift through the links".
 
 <img class="panel" src="img/panel_4_poses.png" alt="Poses & exploded views">
 
-A **pose** stores every joint position and every moved subassembly: "Working", "Transport",
-"Exploded".
+A **pose** stores every joint position and every moved subassembly: "Working", "Transport".
 
-1. Set the joints (and explode, if you want).
+1. Set the joints.
 2. Click **+** and type a name.
 3. **Use** puts the model in that pose again; ↻ overwrites the selected pose with the positions now.
 
-**Exploded view**
+**Exploded views** – the button opens the Exploded views window (below): Explode in one click, then move any part by
+hand. A pose saved with an exploded model by an older version (its parts moved apart): select it and click **Make an
+exploded view from this pose** – its moves become a view you can change in the window; the pose stays as it is.
 
-1. Select the subassembly to explode, in the view or in 2 Structure. "Explodes: …" shows which.
-2. **Pieces**: **Subassemblies** (those inside it) or **Every part**. **Direction**: **Outwards**,
-   **Along X**, **Along Y** or **Up / down**. **Distance**: 0.5 moves each piece half its distance
-   from the centre.
-3. Click **Explode**. To keep it, save it as a scene (**+** in 5 Scene & Render > Saved scenes – the crane lesson
-   does the same). **Everything back to CAD position** (4 Motion) puts it together again.
+<a id="exploded-views"></a>
+### Exploded views
+
+<img class="panel" src="img/xviews_window.png" alt="The Exploded views window: the list of views, Explode, Shown, and the clicked piece's row">
+
+An **exploded view** takes the model apart for a picture: every sub-assembly and part pulled out so you can see how it
+goes together. Open it from the **Fresing** menu > **Exploded views…** – a window of its own beside the 3D view. Each
+view keeps its name in the project: open the window again later and it is there, ready to change.
+
+1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
+   each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
+   the parts.
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+   whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
+   **Level** row goes down to the part you clicked and back up to its sub-assembly.
+3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
+   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
+   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
+   the distance in **X mm**, **Y mm**, **Z mm**.
+4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
+
+<img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
+
+<img src="img/xviews_inside.jpg" alt="The test crane taken apart by assembly level, the trolley's wheels pulled out along their axles and the pins out of their holes">
+
+Parts inside a sub-assembly move the same way: above, Explode took the crane apart by level, then the trolley's wheels
+were dragged out along their axles and the pins out of their holes. Each moved part keeps its place relative to its
+sub-assembly: drag the trolley and its wheels go with it.
+
+- **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
+  back to the whole model).
+- **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
+  **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
+  gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**. **Spread** sets
+  how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+- **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
+- **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
+  rename it. Ctrl+Z undoes every change.
+- The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
+  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
+  open the window.
+- A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
+  says so and offers **Import settings…** to take it apart at the next import.
+- On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you
+  stop or let go.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
@@ -5072,7 +5187,9 @@ Under the type:
   (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
   state (WMO 0–9, with its word) and **Hs** + **Tp**;
 - **Sea state**: type a WMO sea state (0 glassy … 9 phenomenal) and the wave height goes to the middle of its range
-  with a usual period;
+  with a usual period. The grey line under it gives its name with the wave height and period that go with it, for
+  example **"Rough – Hs 2.5–4 m, Tp 8 s"** (Hs from the WMO sea state table, Tp a usual 4.5 × √Hs). With **Custom**
+  the line names Calm, Rough or From the wind with the Hs and Tp of the sea drawn ("Calm – Hs 0.4 m, Tp 3 s");
 - **Waves from (°)**: where the waves come from, seen from the vessel: 0 on the bow, 90 from starboard, −90 from
   port, 180 from astern. The swell turns with them;
 - **Swell (m)** and **Swell from (°)**: the height of long smooth waves from a far storm, and where they come from
@@ -5084,7 +5201,7 @@ period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** 
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth**, **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
+**Water depth** (in metres), **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
 only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
 A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
 still drawn as typed.
@@ -6238,8 +6355,9 @@ to see the drill's depth and press it. It changes only the view, never a picture
    step's **Start**, **Duration** or **Motion** while it is built and the line says **Built · changed – Build &
    play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
    as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
-   built, the joints' values in 4 Motion are greyed ("· from the steps"): the keys set them – Stop animation to move
-   a joint by hand.
+   built, the keys set the joints: a joint's value in 4 Motion shows where the keys put it, and a value you drag
+   there is gone at the next frame – unless you key it ([Your own keys with I](#hand-keys)). Stop animation to move a
+   joint by hand without keys.
 7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
 
 <a id="own-keys"></a>
@@ -6263,6 +6381,35 @@ Render as you set them, even when the animation's start scene was saved with oth
 them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
 on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
 while built and the warnings name it.
+
+<a id="hand-keys"></a>
+**Your own keys with I.** While an animation is built you can key a joint yourself, as in any animation program:
+
+1. Build & play the animation, then stop it where the joint should be somewhere else (the timeline's playhead, e.g.
+   frame 38).
+2. In 4 Motion > Joints pick the joint (the boom) and drag its **Angle** / **Distance** (or type it, or **CAD (0)** /
+   **Min** / **Max**).
+3. Press **Key at 38** under it – or <kbd>I</kbd> with the mouse over the value, in every workspace. The joint now
+   passes through your value at that frame: the keys play at once (the key icon turns solid while the playhead is on
+   one of your keys). Where the joint was holding still, it now moves smoothly into your key and on to the steps'
+   next key – no jump.
+4. **Build & play** keeps your key: it lays the steps' keys first and your keys on top (a key of yours on a frame
+   where a step had one replaces it). Hoses, cables and mechanisms that follow the joint catch up at that Build: until
+   then the section says **Built · changed – Build & play**.
+
+**×** next to Key (or <kbd>Alt</kbd>+<kbd>I</kbd> over the value) takes your key at the playhead away; the next Build
+puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them, and with the
+animation not built, 6 Animation says "Your own keys of joint 'Boom' come back at the next Build & play" with
+**Forget** beside it, which lets them go. Change a step's start or **Duration** and your keys inside it move with the
+step (a key halfway through stays halfway through) – **Build & play asks first**: "Build moves your own keys: joint
+'Boom': your key at frame 51 → 76 (its step got another time)"; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) after the Build
+puts them back. When a step is added, removed or switched off, your keys stay on their frames. A key past the end of
+the steps makes the animation longer. A joint that follows another one has no keys of its own (key the one it
+follows); a joint no step moves gets a curve of its own from your first key.
+
+**Show its keys** (beside Key) opens Blender's Graph Editor over the whole window on that one joint's curve – the
+steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>. Drag
+a key there and the next Build keeps that change too, as above.
 
 To change a key (Full access):
 
@@ -6296,10 +6443,24 @@ Add a **Camera** step and pick one of the three buttons on its second row:
   of that list. Or fly the view to a spot and click **Add this view**, then the next spot, and so on (the minus
   removes the last point, the bin all of them). The path shows as a thin line in the view – never in pictures or
   videos. **From where it is** (on) starts the path where the camera is, so it never jumps. **Look**:
-  **Ahead** (like a drone), **At the model** or **At a part**. **Motion** and **Ramp (s)** set the gentle start
-  and stop; in between the speed stays even.
+  **Ahead** (like a drone), **At the model** or **At a part**. A new path is flown at an even speed; tick
+  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**.
 - **Watch part**: the camera stays where it is and turns, so the part you pick stays in the middle of the
   picture – a hook, the tool, the carriage.
+
+<a id="camera-curve"></a>
+**Edit the path as a curve.** Pick the Fly a path step and click **Edit in the view**: the path's points show as
+white dots on its line in the 3D view.
+
+1. Drag a dot: the point moves with the mouse (square to the view). The line follows – and when the animation is
+   built, the camera too, at once: look through the camera or play to see it. No new Build is needed.
+2. Click on the line to add a point there (drag it right away); **X** over a dot removes it.
+3. **Enter** (or a right-click) when done – one step for Undo. **Esc** puts the path back as it was.
+
+**Make it a curve** (under a built **Move to**, **Orbit** or **Ride along** step): the step becomes a Fly a path
+step whose path runs through a few points fitted to where its camera went, so you can drag it. It looks at the
+model (a Ride along: ahead, or still at its part); change it under **Look**. Build the animation first – the curve
+is fitted to the built camera. A step you leave as it is keeps its own camera motion.
 
 **Blend in (s)**: how long the camera takes to glide from where it was into the step's view (0: it jumps). After
 the step the camera stays where the step left it; the next camera step starts from there. With background blur on,
@@ -6630,7 +6791,26 @@ is put back as it was afterwards. **Open** beside the button opens the last quic
 machine without a graphics card (its 3D view drawn by the processor): the test crane's 4 s film (97 frames) in 17 s, a
 piece of 1 s in 4 s; the 11,228-part stress model's 5 s film in 4.7 min – a real Draft render of it would take about
 2 hours there. With a graphics card the 3D view draws much faster (not measured yet). It needs the app's window: in a
-background run (the PC check on a server) it says so and makes nothing.
+background run (the PC check on a server) it says so and makes nothing. Since 0.2.384 the quick look has the
+finished video's title card, end card, logo, captions and labels on it, in the same places (a piece leaves the cards
+out, as Render animation does).
+
+<a id="email-clip"></a>
+**Short clip for e-mail**
+
+**Short clip for e-mail**, in **Make > Animation** and under **Render animation** in 6 Animation's Video box, makes a 5-second video small enough to send: 960 × 540, about 4 MB
+(the line under the button says the size before you click). When the project has a film it asks one question:
+
+- **Turn round the model** – the camera goes once round the model in 5 seconds;
+- **Start of my film** – the first 5 seconds of the animation selected in 6 Animation, with its own steps.
+
+The camera is fitted to the **whole** model: every part, at every moment of the clip, so a boom that swings up later
+stays in the picture. (A film whose own camera steps move the camera in those 5 seconds keeps its camera.) The clip
+gets the brand kit's title card (the film's title, or the project's name), the end card with the logo and contact line,
+and the logo in the bottom right corner. It says its time first, as every Make does, then renders in the background
+(7 Render queue); the MP4 is in the Renders folder. It is an ordinary animation called **E-mail clip** in 6 Animation,
+with its camera **E-mail clip camera** and its saved scene **E-mail clip**: change it there if you like; the button
+makes it again from your model and film.
 
 <a id="time-first"></a>
 **The time first**
@@ -6689,6 +6869,14 @@ to PNG frames.
 - **Captions from the step labels**: the **Label** of each step is shown at the bottom while that step
   happens, with a short fade. Only steps that have a label typed in get a caption; a caption stays
   at least a second and a half, and never runs into the next one.
+
+<a id="finish-in-view"></a>
+**Show in the camera view** puts what the video will have on top of the 3D view while it looks through the camera
+(Numpad 0, or the camera button): the labels, the logo in its corner and a caption, in the place, size and colours of
+the finished MP4 – both are drawn from one description, so they match. Pick **Title card** or **End card** under it to
+see that card over the view while you set it up, **Film** to go back. Only what is switched on is drawn; untick it to
+keep the camera view clean. The **Time test** picture has the logo and labels of that frame too. (The same switch is
+in 6 Animation > Labels.)
 
 The last line shows how long the finished video is: the cards come on top of the animation's own
 length.
@@ -6758,6 +6946,8 @@ A label is a few words in a box with a thin line to a spot on a part: "Gripper",
    and out. Empty: all the time. In stills every label that is on shows.
 6. **Move the point** clicks a new spot; **Select part** shows which part the label points at.
    **Text size** makes all words bigger or smaller; **Draw labels in renders** switches them all off.
+   **Show in the camera view** draws them over the 3D view's camera view as the video has them
+   ([more](#finish-in-view)).
 
 Labels do not look behind parts: a spot that is hidden behind another part still gets its line.
 
@@ -6830,6 +7020,18 @@ any animation. Other animations are never touched.
 The queue renders pictures and videos with a second copy of the app in the background. Keep working,
 or close the app and let it run overnight: the PC stays awake while it renders.
 
+<a id="queue-pc"></a>
+**One queue for the whole PC.** Jobs you add in any project wait in the same list: open another project and its
+jobs join the same queue, and one **Start queue** (or one start at 22:00) renders them all, one after the other.
+When the list holds jobs of more than one project, every row ends with its project's name ("Turntable · crane"), and
+the box under the list says which project a job belongs to. A job of another project can be **removed** (**−**) or
+**moved** up or down (**▲** / **▼** – the queue renders from the top), but it is changed only in its own project.
+Each job takes a copy of its project at the moment you add it, so it renders the project as it was then, also when
+you close the project or keep working on it (the project you have open when the queue starts renders as it is at
+that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
+("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
+version brings its own queue into the PC's queue once, when you open it (one line says so).
+
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
@@ -6858,10 +7060,14 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   mixes old and new frames (the job's message says so).
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
   time (today, or tomorrow when it has passed), then click **Start later**. The panel shows "Starts in 2 h 14 min –
-  at 18:30" with **Start now** (starts at once) and **Cancel**. **The app must stay open and the PC on** until the
-  time comes: a delayed start is not kept when you close the project or the app, and the panel says so if that
-  happened. While it waits, Windows does not go to sleep by itself (shutting the PC down or closing the lid still
-  stops it). Saving the project, also under a new name (**Save As**), keeps the delayed start.
+  at 18:30" with **Start now** (starts at once) and **Cancel**. **The PC must stay on** until the time comes.
+  Opening, closing or switching projects keeps the start (it belongs to the PC's queue, not to a project). Closing
+  the app with **Ctrl+Q** or **File > Quit** asks "3 jobs wait for 22:00 – keep the start?": **Keep the start and
+  quit** starts the background renderer now, and it waits for 22:00 by itself (the app may stay closed; **Stop now**
+  in the queue cancels it when the app is open again); **Cancel the start and quit** drops it. Closing the window
+  with its **×** cannot ask: then the start is kept. While it waits, Windows does not go to sleep by itself (shutting
+  the PC down or closing the lid still stops it). Saving the project, also under a new name (**Save As**), keeps the
+  delayed start.
   At the time it does exactly what **Start queue** does; if a render is still going then (a time test of the day),
   it starts as soon as that one has finished. The same while a **House bake**, a **Web 3D model** export or a
   **Clash check** runs: they change the project for a while (temporary objects, the weather, hidden parts), so the
@@ -6879,12 +7085,10 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   The brush removes all finished jobs.
 - **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.
-- The queue belongs to its project: open another project while it renders and that project keeps its own
-  list (open the first project again to follow it, also after closing and starting the app again). Starting a
-  second project's queue while the first still renders asks first: both share the graphics card, so both take
-  longer. The same jobs are never rendered twice: Start queue says so when they are already being rendered (also
-  by a colleague's PC from the same shared folder). Files typed as `//…` (next to the project: 360°
-  photo, logo, font, music, pictures) are found by the queue too.
+- The queue belongs to the PC: open another project while it renders and the list still shows it rendering (also
+  after closing and starting the app again). There is only ever one renderer, so two queues never share the graphics
+  card. The list itself is kept in the app's settings folder, not in a project. Files typed as `//…` (next to the
+  project: 360° photo, logo, font, music, pictures) are found by the queue too.
 - A video's sharp spot stays on its part, also when the part moves during the video or the start scene
   puts it elsewhere.
 

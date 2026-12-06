@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, fields, replace
 
 import numpy as np
 
-from . import machining
+from . import machining, units
 
 MM = 0.001
 INCH = 0.0254
@@ -183,7 +183,7 @@ def describe(spec: Spec) -> str:
 
 
 def _mm(v: float) -> str:
-    return f"{v * 1000:.2f}".rstrip("0").rstrip(".")
+    return units.show(v, "size", unit="mm", decimals=2, trim=True, word=False, choice=units.PLAIN)
 
 
 # ---------------------------------------------------------------------------

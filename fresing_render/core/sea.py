@@ -805,6 +805,25 @@ def from_sea_state(code: int) -> tuple[float, float]:
     return hs_, tp_typical(hs_)
 
 
+def sea_state_words(code: int) -> str:
+    """'Rough – Hs 2.5–4 m, Tp 8 s' (task 0531): a sea state's name with its Hs range (the WMO sea state code 3700 /
+    Douglas sea scale, ``WMO``) and the typical peak period of the middle of that range (``tp_typical``, 4.5 sqrt(Hs)).
+    Units from ``core/offshore_units.py``."""
+    from . import offshore_units as U
+    code = int(min(max(int(code), 0), len(WMO) - 1))
+    name, lo, hi = WMO[code]
+    if hi <= 0.0:
+        return f"{name} – Hs 0 m"
+    hs_text = (f"Hs over {U.show('hs', lo, 2)}" if code == len(WMO) - 1 else f"Hs {U.span('hs', lo, hi)}")
+    return f"{name} – {hs_text}, Tp {U.show('tp', from_sea_state(code)[1])}"
+
+
+def hs_tp_words(hs: float, tp: float) -> str:
+    """'Hs 3.2 m, Tp 8 s' (task 0531): the numbers of a sea as drawn."""
+    from . import offshore_units as U
+    return f"Hs {U.show('hs', hs)}, Tp {U.show('tp', tp)}"
+
+
 def sea_state_of_beaufort(bft: float, fetch: float | None = FETCH) -> int:
     return sea_state_code(wind_sea(bft, fetch)[0])
 

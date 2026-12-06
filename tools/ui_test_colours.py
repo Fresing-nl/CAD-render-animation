@@ -41,6 +41,7 @@ TOL = 6                    # a side-panel pixel "is" a colour when every channel
 ROW_MIN = 150              # pixels of the picked joint row (a list row ~20 px high, ~200 px wide)
 TINTED = 0.99              # share of the boom's visible pixels that must change
 FRONT_MAX = 0.003          # share of the other parts' pixels that may change (edges)
+ARROW_KEYS = ("joint_arrow_rotate", "joint_arrow_slide", "joint_arrow_edge", "joint_arrow_behind", "joint_arrow_label")
 VIEWS = {                  # eye, looked-at point (metres): the whole crane, and the column in front of the boom
     "whole": ((14.0, -10.0, 9.0), (3.5, 1.5, 1.8)),
     "front": ((-3.2, 1.2, 1.5), (4.0, 1.5, 2.55)),
@@ -162,6 +163,11 @@ def s_start():
     sysp.use_region_overlap = False                         # else the side panel is see-through
     bpy.context.preferences.view.ui_scale = 1.0
     sysp.viewport_aa = "OFF"                                # edges that settle over several redraws: none
+    # task 0502: the joint arrow as before (lines over everything, no wedge, edge or label) – this test judges the tint
+    p0 = prefs()
+    KEPT["arrows"] = {k: getattr(p0, k) for k in ARROW_KEYS}
+    p0.joint_arrow_rotate, p0.joint_arrow_slide, p0.joint_arrow_edge = "RING", "LINE", False
+    p0.joint_arrow_behind, p0.joint_arrow_label = "OVER", "NONE"
     C = mod("core.colours")
     ac = mod("blender.app_colour")
     p = prefs()
@@ -391,6 +397,8 @@ def s_guide_view():
     if not os.environ.get("GUIDE_OUT"):
         return 0.1
     bpy.context.preferences.system.viewport_aa = KEPT.get("aa", "FXAA")
+    for k, v in KEPT.get("arrows", {}).items():          # task 0502: the guide shows the arrow as the user has it
+        setattr(prefs(), k, v)
     VIEWS["guide"] = ((8.0, -6.0, 4.6), (3.8, 1.4, 2.1))
     _set_view("guide")
     ui()[1].spaces[0].overlay.show_floor = False
@@ -431,6 +439,8 @@ def s_finish():
         sysp.use_region_overlap = KEPT["overlap"]
         bpy.context.preferences.view.ui_scale = KEPT["scale"]
         sysp.viewport_aa = KEPT["aa"]
+        for k, v in KEPT.get("arrows", {}).items():
+            setattr(prefs(), k, v)
     bpy.ops.wm.quit_blender()
     return None
 
