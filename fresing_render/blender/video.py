@@ -132,13 +132,14 @@ def finish_test_frame(scene, anim, frame: int, path: str, size, watermark: bool 
     return True
 
 
-def finishing_for_still(scene, watermark: bool = False) -> Finishing:
-    """The finishing of a still, with the labels as the camera sees them now."""
+def finishing_for_still(scene, watermark: bool = False, labels: bool = True) -> Finishing:
+    """The finishing of a still, with the labels as the camera sees them now (``labels`` False: without them – the
+    camera view places its own, kept between frames, task 0551e)."""
     s = scene.fresing
     from . import callouts
     size = callouts.picture_size(scene)
     kit = _kit_fields(s)
-    draws = callouts.draws_at(scene, size, None, None, kit["font"]) if callouts.any_labels(scene) else []
+    draws = callouts.draws_at(scene, size, None, None, kit["font"]) if labels and callouts.any_labels(scene) else []
     return Finishing(label_track={1: draws} if draws else {}, label_px=C.font_px(size[1], s.callout_size),
                      logo_corner=s.still_logo, logo_file=_logo_path(s), logo_size=s.still_logo_size,
                      **_wm_fields(s, watermark), **_kit_fields(s))

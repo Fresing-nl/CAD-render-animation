@@ -6819,6 +6819,8 @@ and the logo in the bottom right corner. It says its time first, as every Make d
 (7 Render queue); the MP4 is in the Renders folder. It is an ordinary animation called **E-mail clip** in 6 Animation,
 with its camera **E-mail clip camera** and its saved scene **E-mail clip**: change it there if you like; the button
 makes it again from your model and film.
+The time comes first: nothing is made until you say Start. **It works in the Client view too**, with **Turn round the
+model** (your built film stays as it is); **Start of my film** needs the full app.
 
 <a id="time-first"></a>
 **The time first**

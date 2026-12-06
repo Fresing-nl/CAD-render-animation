@@ -192,6 +192,8 @@ class PartBoxes:
                 idx.append(i)
                 corners.append(np.array(ob.bound_box, dtype=np.float64))
         self.idx = np.array(idx, dtype=np.int64)
+        self._prev = None                  # the parts' matrices at the last ``world_corners`` and their corners
+        self._world = None
         self.corners = (np.concatenate([np.stack(corners), np.ones((len(corners), 8, 1))], axis=2)
                         if corners else np.zeros((0, 8, 4)))
 
@@ -199,19 +201,31 @@ class PartBoxes:
         return len(scene.objects) == self.count
 
     def world_corners(self, scene) -> np.ndarray:
-        """(n, 3) corners of the parts shown now."""
+        """(n, 3) corners of the parts shown now. Task 0551e: the corners of a part whose matrix did not change since
+        the last call are kept – a frame where little moved works out only the moved parts' corners."""
         objs = scene.objects
         n = self.count
         m = np.empty(n * 16, dtype=np.float32)
         objs.foreach_get("matrix_world", m)
         hide = np.empty(n, dtype=bool)
         objs.foreach_get("hide_render", hide)
-        keep = self.idx[~hide[self.idx]] if len(self.idx) else self.idx
-        if not len(keep):
+        if not len(self.idx):
             return np.zeros((0, 3))
-        sel = np.isin(self.idx, keep)
-        mats = m.reshape(n, 4, 4)[keep].astype(np.float64).transpose(0, 2, 1)     # stored column by column
-        return np.einsum("nij,nkj->nki", mats, self.corners[sel])[..., :3].reshape(-1, 3)
+        mats = m.reshape(n, 4, 4)[self.idx]                       # a copy: the parts' places, stored column by column
+        shown = ~hide[self.idx]
+        if not shown.any():
+            return np.zeros((0, 3))
+        prev = self._prev
+        if prev is not None and prev.shape == mats.shape:
+            moved = np.flatnonzero((mats != prev).any(axis=(1, 2)))
+        else:
+            moved = np.arange(len(self.idx))
+            self._world = np.zeros((len(self.idx), 8, 3))
+        if len(moved):
+            self._world[moved] = np.einsum("nij,nkj->nki", mats[moved].astype(np.float64).transpose(0, 2, 1),
+                                           self.corners[moved])[..., :3]
+        self._prev = mats
+        return self._world[shown].reshape(-1, 3)
 
 
 def model_outline(scene, size, mat=None, boxes: PartBoxes | None = None) -> tuple[float, float, float, float] | None:

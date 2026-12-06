@@ -135,17 +135,25 @@ def _shot(scene, cam, film=None):
     return shot
 
 
-def make(scene, mode: str) -> dict:
+LOCKED_FILM = ("In the Client view the clip turns round the model – the start of the film needs the full app")
+
+
+def make(scene, mode: str, keep_build: bool = False) -> dict:
     """Make or update the clip. ``mode``: TURN (the model turns once round) or FILM (the first 5 s of the film).
     Returns {"animation", "camera", "fitted" (how far the model reaches in the picture, 1 = its edge; None when the
-    film's own camera moves), "seconds" (the whole clip), "megabytes", "film"}. Raises RuntimeError in plain words."""
+    film's own camera moves), "seconds" (the whole clip), "megabytes", "film"}. Raises RuntimeError in plain words.
+    ``keep_build`` (the Client view, task 0551e): the film's Build stays as it is – only the clip's own animation,
+    camera and saved scene are made, the model is fitted as it stands; the start of the film needs the Build taken
+    off and is refused."""
     s = scene.fresing
     if s.model_count <= 0:
         raise RuntimeError("Import a model first")
+    if keep_build and mode == EC.FILM:
+        raise RuntimeError(LOCKED_FILM)
     film = film_of(scene) if mode == EC.FILM else None
     if mode == EC.FILM and film is None:
         raise RuntimeError("There is no film yet: make one in 6 Animation, or choose Turn round the model")
-    if animation.has_keys(scene):            # a built animation: back to the model as it was
+    if animation.has_keys(scene) and not keep_build:     # a built animation: back to the model as it was
         animation.clear_keys(scene)
     a = find(scene)
     if a is None:

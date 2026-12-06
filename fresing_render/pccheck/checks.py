@@ -7633,6 +7633,8 @@ def video_email_clip(ctx):
            f"the crane reaches {info['fitted']} of the picture: it leaves it")
     _check(a.fin_title_on and a.fin_end_on and a.fin_logo != "NONE", "no title card, end card or logo on the clip")
     _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB is too big for an e-mail")
+    from ..blender import lock
+    _check(lock.allowed("fresing.email_clip"), "the e-mail clip is refused in the Client view")      # task 0551e
     s.finish_in_view, s.finish_card_view = True, "NONE"
     pic = finish_view.picture(scene)
     _check(pic is not None and pic.of("image"), "the camera view shows no logo")
