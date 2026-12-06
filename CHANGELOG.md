@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.387 – 6 Dec 2026 – Pictures of the lifting gear, ready for the gear window (task 0544)
+
+- **Nothing to see yet:** this prepares the small pictures of the lifting gear (hooks, shackles, slings, chains,
+  spreaders, hoists …) that the coming gear window and the lifting canvas will show. They show there once those tasks
+  are in.
+- **Eight more kinds of gear have a shape:** crane hook block, fixed point under a beam, in-line swivel, wire rope leg,
+  round sling (in its standard colour by load), spreader beam and frame, welded padeye. Plain steel greys otherwise.
+- The pictures are made once, in the background, and kept on disk: the first time ~2.6 s for all 38 built-in items on
+  the test machine, then 0.07 s. A model of your own gear gets its picture from the model itself (~1 s, once).
+
 ## 0.2.386 – 6 Dec 2026 – Cables, reels and tracks faster in a big project (task 0532a)
 
 - **Build beside a big model is about twice as fast** when the project has cables, hoses or tracks: the pass through
