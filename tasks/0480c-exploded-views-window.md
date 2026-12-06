@@ -112,17 +112,17 @@ models: an action touches only what it affects).
 
 ## Done when
 
-- [ ] the window works as picked (X1 W1 K1 E1 R1 M1 O1); views reopen and edit; never cumulative
-- [ ] the clicked piece is tinted whole in the highlight colour, also mid-drag (pixel test fails on the prototype's draw)
-- [ ] big models: numbers for Heavy, Stress and the 100k ship (0465's generator, branch
+- [x] the window works as picked (X1 W1 K1 E1 R1 M1 O1); views reopen and edit; never cumulative
+- [x] the clicked piece is tinted whole in the highlight colour, also mid-drag (pixel test fails on the prototype's draw)
+- [x] big models: numbers for Heavy, Stress and the 100k ship (0465's generator, branch
       `claude/study-whole-ship-cad-hwl39x`) – Explode whole / one sub-assembly, a drag step, the release, the slider;
       the stand-in above ~20,000 objects; all in the report
-- [ ] old projects open unchanged; compat fields recorded
-- [ ] pictures for the owner's OK (2560 px + 100 % crops) in the report **before the claim**; the owner's Windows
+- [x] old projects open unchanged; compat fields recorded
+- [x] pictures for the owner's OK (2560 px + 100 % crops) in the report **before the claim**; the owner's Windows
       checklist from the study page in the report's "Owner's check"
-- [ ] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
+- [x] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
       released (CLAUDE.md section 2)
-- [ ] TASKS.md: this row done; 0480f, 0480g, 0480i "brief next (lead)"
+- [x] TASKS.md: this row done; 0480f, 0480g, 0480i "brief next (lead)"
 
 **Running beside it:** see 0480a's block (lead 4 Dec 20:4x) and look again when you start – by then 0477a, 0402 and
 0480b may have merged. Shared append files (`core/functions.py`, `pccheck/checks.py`, `tools/ci_check_pccheck.py`
@@ -212,7 +212,7 @@ models: an action touches only what it affects).
   `claude/study-whole-ship-cad-hwl39x`, made at run time; nothing of the ship is committed). Test crane: Explode 3 ms,
   a drag step 0.2 ms, release 0.3 ms.
 
-**Runs:** 5 full runs before the claim, then the catch-up. 47541821084 cancelled (my next push a few minutes later – should have waited); 47543596882 red (my version stamps were above the branch's version: set to the placeholder until the claim); 47550127798 red (the crane lesson's `app.lessons` line still asked for a second saved scene – the lead motion took the Build off because my explode step no longer ended with Reset pose –, and `poses.explode`'s favourite label was too long: `short=`); 47560662016 red (after merging 0480b: its new test checked the Poses hint that O1 took out); 47566933828 green. Catch-up: CATCHUP.
+**Runs:** 6 full runs in all. 47541821084 cancelled (my next push a few minutes later – should have waited); 47543596882 red (my version stamps were above the branch's version: set to the placeholder until the claim); 47550127798 red (the crane lesson's `app.lessons` line still asked for a second saved scene – the lead motion took the Build off because my explode step no longer ended with Reset pose –, and `poses.explode`'s favourite label was too long: `short=`); 47560662016 red (after merging 0480b: its new test checked the Poses hint that O1 took out); 47566933828 green. After the claim (0.2.380, 6 Dec 02:55 – I lost the race for the free claim to 0502, 0515 and 0502 again over ~3 h; my loop finally took over 0523's stale claim): merging main had conflicts in code files (`form_window.WINDOWS`, `ci_real_app.py`, `ci_check_pccheck.py`, the tour's stamp, `fields.json`), so the push ran full: 47595725372 green; `main` fast-forwarded, reuse run 47599031741 published 0.2.380 and the Windows update check passed. The claim was freed by 0531's claim right after my fast-forward (nothing left to unclaim).
 
 **Subagents:** none.
 
