@@ -1,7 +1,6 @@
 # 0476a – Show a row's parts: one drawing piece for every list, its looks chosen per kind of list in Settings
 
-**Who:** worker · **Status:** waits – after **0502** has merged (0502 waits for 0477a; both change `joint_show.py`,
-`prefs.py`, `ui_settings.py`); then can start · **Branch:** `task/0476a-part-show`
+**Who:** worker · **Status:** running (6 Dec 2026, branch `ccr-babb36bf-y4yq3b`) · **Branch:** `ccr-babb36bf-y4yq3b`
 **Started by:** lead, 4 Dec 2026 17:2x (study 0476; the owner's picks 17:13–17:20 in the lead chat) · **Model:** Opus ·
 effort High
 **Area:** new `core/part_show.py` (no Blender), new `blender/part_show.py`, new `tests/test_part_show.py`, new
