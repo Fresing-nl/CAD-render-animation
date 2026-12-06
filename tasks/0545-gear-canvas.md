@@ -169,26 +169,34 @@ independent tests of the layout rules were written from the brief before the can
 **Tested and measured (web machine, 4 cores):**
 - `test_gear_layout.py`, `test_gear_nodes.py` (29), `test_lifting_set*.py`, `test_lifting_snap*.py`, `test_panels.py`,
   `test_compat_fields.py`: 311 passed.
-- Real app `tools/ui_test_gear_nodes.py` (Blender 5.2.3 under xvfb, 2560 x 1440): 34 / 34 checks (new: the nodes and
-  the strip show 0544's made pictures, not the stand-in; the test waits for them before each picture).
+- Real app `tools/ui_test_gear_nodes.py` (Blender 5.2.3 under xvfb, 2560 x 1440): 36 / 36 checks (new: the nodes and
+  the strip show 0544's made pictures, not the stand-in; the test waits for them before each picture; 7 Dec: the
+  node pictures are 48–56 px and fit in their nodes; no name or use % is cut short, calm and with a load).
 - A drop with its redraw, best of 3: **41 nodes 30.8 ms** (≤ 50), **190 nodes 27.8 ms** (≤ 150) with grey squares.
   Before the lookup index: 157 ms at 190 nodes. With 0544's real pictures: 41 nodes 44.6 ms – asking `gear_pictures`
   for every node at every draw; with the picture kept per node: **41 nodes 37.8 ms, 190 nodes 34.8 ms**.
+- Bigger node pictures (owner 7 Dec): picture 34 → 52 px (the test read 54 px on its screen), node 176 x 63 →
+  212 x 70 px, column step 196 → 232, row step 84 → 96. A drop with its redraw, best of 3: before **41 nodes 37.8 ms,
+  190 nodes 34.8 ms**; after **41 nodes 34.8 ms, 190 nodes 34.5 ms** (same machine; the runs spread up to 46 ms).
+  At 196 px wide "Spreader 2 eyes · 62 %" was cut to "Spreader 2 e…" (caught by the new check): hence 212.
 - Faults found by the real-app test and fixed: after Ctrl+Z onto Blender's half-done Add-node step the tidy-up snapped
   the node in again (a loop that also wiped the redo steps); the size factor counted the UI scale twice (everything
   doubled at 200 %); a click on a title strip's left end collapsed the node; a just-dropped node showed Blender's red
   title and no picture; Blender's node sidebar was open; a simulated Ctrl+Z left Ctrl "held" in the test.
 
 **Pictures for the owner (`tasks/img/`, each as the whole screen `_screen.png` and the canvas at 100 % `_100.png`;
-retaken 6 Dec after merging `main` 0.2.387 – with 0544's real gear pictures in the nodes and the strip):**
+retaken 6 Dec after merging `main` 0.2.387 – with 0544's real gear pictures in the nodes and the strip; retaken again
+7 Dec after merging `main` 0.2.389 – with the bigger node pictures):**
 1. `0545_1_set_calm` – 0478's (b) set (8 rows), the calm look
 2. `0545_2_set_amber_red` – the same with a load: one amber (80 %), one red (104 %)
 3. `0545_3a_strip_100` / `0545_3b_strip_200` – the gear strip at 100 % (hover on Swivel) and at 200 %, a node selected
 4. `0545_4a_drop_in_progress` / `0545_4b_after_drop` – Shift+A → Lift point carried onto shackle D (mark + message), and after
-5. `0545_5_refused_long_message` – a master link dropped on a full master link: the long reason in red, wrapped
+5. `0545_5_refused_long_message` – a chain leg dropped on a master link that already holds its 2 legs: the long reason
+   in red, wrapped
 6. `0545_6_frame_hung_by_two` – a spreader hung by two legs, each line to its own top padeye
 
-**Owner's OK on the pictures:** waiting.
+**Owner's reply on the pictures (7 Dec 00:4x):** "OK, but bigger node pictures" – done above (52 px), all eight retaken.
+**Owner's OK on the retake:** waiting (the lead checks the retake and gives the claim line).
 
 **Owner's check:** nothing to open yet – the canvas comes with the gear window, 0546.
 
