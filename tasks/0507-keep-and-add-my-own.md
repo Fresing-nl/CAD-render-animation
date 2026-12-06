@@ -119,7 +119,9 @@ task that has merged frees its files):**
 31 tests; test_libraries / test_locations* / test_form_window / test_functions / test_workspaces / test_compat_fields /
 test_about / test_user_guide green; real app `--only libraries` 48/48 (was 37: Keep…, + Add my own…, the kept copy offline
 and after Remove); tour stops add_own + libraries_tab; PC-check lines libraries.start + libraries.keep OK. GitHub runs:
-see below. No subagents (the task was one area; the independent check is the real-app test against a proxy that answers
+3 full runs – the first red (the tour stop's title over 32 characters, `tour_versions.json` not recorded), then green; after
+the claim (0.2.389) a full run again (conflicts in the CI count files settled by hand), green in 33 min. The claim
+took ~5.5 h to get (held by 0480c, 0523, 0536a, 0532a, 0528, 0544 in turn). No subagents (the task was one area; the independent check is the real-app test against a proxy that answers
 nothing).
 
 **Owner's check:** in 5 Scene & Render > Background press the **+** beside the 360° photo, pick one of your own Insta360
