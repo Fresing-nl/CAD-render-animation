@@ -47,12 +47,13 @@ KEY = "fr_gear_set"              # on the load (an object or a scene): the set's
 GID = "fr_gid"                   # on a canvas node: its id in the set (derived)
 FROM = "fr_from"                 # on a pasted / duplicated canvas node: the id it was copied from (derived)
 LOAD_KEY = "fr_gear_load"        # on the canvas tree: which load it shows ("OB:<name>" / "SC:<name>"; derived)
-WIDTH = 176                      # node width (node units = px at 100 %)
-COL = 196                        # column step
-ROW = 84                         # row step
-PIC = 34                         # the picture on a node (px at 100 %)
+WIDTH = 212                      # node width (node units = px at 100 %): picture + dot + "name · use %"
+COL = 232                        # column step
+ROW = 96                         # row step
+PIC = 52                         # the picture on a node (px at 100 %; owner 7 Dec: "bigger node pictures", was 34)
 HEADER = 20                      # Blender's node title strip (px at 100 %, U.widget_unit)
-BODY = 1.35                      # the body's empty row (× one row): the node ~56 px high
+BODY = 1.70                      # the body's empty row (× one row): the node ~NODE_H px high
+NODE_H = 70                      # the node's height (px at 100 %) before Blender has drawn it
 REACH = 120                      # how far (node units) from a node a drop still lands on it
 STRIP_WIDTH = 216                # the gear strip's width at first (px at 100 %)
 STRIP_FILE = "fresing_gear_strip.json"
@@ -432,7 +433,7 @@ def _boxes(t, skip=(), ids=None) -> dict:
         if not gid or gid in skip or (ids is not None and gid not in ids):
             continue
         x0, y0 = n.location.x * f, -n.location.y * f
-        w, h = (n.dimensions.x or WIDTH * f), (n.dimensions.y or 56 * f)
+        w, h = (n.dimensions.x or WIDTH * f), (n.dimensions.y or NODE_H * f)
         out[gid] = (x0, y0, x0 + w, y0 + h)
     return out
 
@@ -923,7 +924,7 @@ def node_box(n, f):
     """(x0, y_top, x1, y_bottom) of a drawn node in view units (y up)."""
     x0, y1 = n.location.x * f, n.location.y * f
     w = n.dimensions.x or WIDTH * f
-    h = n.dimensions.y or 56 * f
+    h = n.dimensions.y or NODE_H * f
     return x0, y1, x0 + w, y1 - h
 
 
@@ -1072,7 +1073,7 @@ def _hot_during_move(t) -> None:
     tgt = GL.nearest(_boxes(t, skip=skip), _drop_point(n), REACH * fac())
     STATE["hot"] = tgt
     STATE["hot_pt"] = _drop_point(n)
-    STATE["hot_size"] = (n.dimensions.x or WIDTH * fac(), n.dimensions.y or 56 * fac())
+    STATE["hot_size"] = (n.dimensions.x or WIDTH * fac(), n.dimensions.y or NODE_H * fac())
     if tgt is None:
         STATE["hot_msg"], STATE["hot_ok"] = "Drop it on a node: it snaps in below that node.", False
         return
@@ -1141,6 +1142,7 @@ def draw_pixel():
     zoom = (zx - ox) / 100.0
     size = 11.0 * f * zoom
     font = 0
+    cut = 0                                          # names cut short this draw (the real-app test reads it)
     if size >= 5.0:
         blf.size(font, size)
         for n in t.nodes:
@@ -1164,7 +1166,10 @@ def draw_pixel():
             pw = blf.dimensions(font, pct)[0] if pct else 0.0
             if blf.dimensions(font, name)[0] > room - pw:
                 name = _NUMBER_END.sub("", name) or name  # 'Crane hook 10 t · 52 %': the % stays, the 10 t goes first
-            name = _fit(name, room - pw)
+            fitted = _fit(name, room - pw)
+            if fitted != name:
+                cut += 1
+            name = fitted
             ty = ry - size * 0.35
             blf.position(font, rx, ty, 0)
             blf.color(font, *text_col)
@@ -1175,6 +1180,7 @@ def draw_pixel():
                 st = _state(u)
                 blf.color(font, *(AMBER if st == "warn" else RED if st == "bad" else text_col))
                 blf.draw(font, pct)
+    STATE["names_cut"] = cut
     if moving and STATE.get("hot_msg"):
         _draw_message(reg, v2d, f)
     STATE["pixel_ms"] = (time.perf_counter() - t0) * 1000
@@ -1185,7 +1191,7 @@ def _draw_message(reg, v2d, f):
     """The outcome beside the dragged piece: wrapped, kept inside the canvas."""
     import blf
     x, y = STATE.get("hot_pt", (0.0, 0.0))          # the carried node's top middle (view units, y down)
-    w, hgt = STATE.get("hot_size", (WIDTH * f, 56 * f))
+    w, hgt = STATE.get("hot_size", (WIDTH * f, NODE_H * f))
     rx, ry = v2d.view_to_region(x + w / 2, -y, clip=False)        # its right edge, at its top
     lx, _ = v2d.view_to_region(x - w / 2, -y, clip=False)         # its left edge
     _, by_node = v2d.view_to_region(x, -y - hgt, clip=False)      # its bottom

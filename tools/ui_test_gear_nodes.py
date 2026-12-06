@@ -332,6 +332,10 @@ def s_home2():
                  r.view2d.view_to_region(b[0], b[1], clip=False)[1] <= r.height for b in boxes)
     check("our Home: the 0478 (b) set whole, centred, at 100 %", abs(z - 1.0) < 0.03 and inside, f"zoom {z:.3f}")
     R["node_px"] = [round(max(n.dimensions.x for n in tree().nodes)), round(max(n.dimensions.y for n in tree().nodes))]
+    pic = GN().PIC * f
+    low = min(n.dimensions.y for n in tree().nodes)
+    check("the node pictures are 48-56 px at 100 % and fit in their nodes (owner 7 Dec: bigger)",
+          48 <= pic <= 56 and low >= pic + 8, f"picture {pic:.0f} px, nodes {low:.0f}-{R['node_px'][1]} px high")
     R["strip_px"] = region(kind="TOOLS").width
     want = GN().strip_width() * f
     check("the gear strip beside the canvas at its width", abs(region(kind="TOOLS").width - want) <= 12,
@@ -349,6 +353,7 @@ def s_calm_mouse():
 @step
 def s_calm():
     path = shot("0545_1_set_calm")
+    S["cut_calm"] = GN().STATE.get("names_cut", -1)
     gp = GN().pictures()
     check("the nodes and the strip show 0544's gear pictures (made, not the stand-in)",
           gp is not None and all(gp.ready(d.get("kind", ""), d) for d in GN().STATE["nodes"].values())
@@ -420,6 +425,8 @@ def s_amber_red():
 @step
 def s_amber_red2():
     shot("0545_2_set_amber_red")
+    cut = (S.get("cut_calm", -1), GN().STATE.get("names_cut", -1))
+    check("every node's name and use % readable beside its picture at 100 % (none cut short)", cut == (0, 0), cut)
     GN().LOAD_INPUT.clear()
     use_set(sets().c_0478_b)
     return 0.5
