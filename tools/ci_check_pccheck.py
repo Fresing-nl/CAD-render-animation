@@ -21,8 +21,8 @@ import sys
 
 ROW = re.compile(r"^(?:NEW )?\[(?P<tag> OK |FAIL|SKIP)\] (?P<id>[\w.]+) (?P<secs>[\d.]+) s(?P<rest>.*)$")
 ALLOWED_SKIP = "no graphics card"
-MIN_LINES_FULL = 214          # raise it when the check gets new lines
-MIN_LINES_HEAVY = 24         # the Heavy lines (task 0033)
+MIN_LINES_FULL = 215          # raise it when the check gets new lines
+MIN_LINES_HEAVY = 25         # the Heavy lines (task 0033)
 MIN_LINES_TOUR = 157          # the test tour: Make test tour project + one line per stop (task 0059)
 
 

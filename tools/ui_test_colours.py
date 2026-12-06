@@ -41,7 +41,8 @@ TOL = 6                    # a side-panel pixel "is" a colour when every channel
 ROW_MIN = 150              # pixels of the picked joint row (a list row ~20 px high, ~200 px wide)
 TINTED = 0.99              # share of the boom's visible pixels that must change
 FRONT_MAX = 0.003          # share of the other parts' pixels that may change (edges)
-ARROW_KEYS = ("joint_arrow_rotate", "joint_arrow_slide", "joint_arrow_edge", "joint_arrow_behind", "joint_arrow_label")
+ARROW_KEYS = ("joint_arrow_rotate", "joint_arrow_slide", "joint_arrow_edge", "joint_arrow_behind", "joint_arrow_label",
+              "part_show_joints")
 VIEWS = {                  # eye, looked-at point (metres): the whole crane, and the column in front of the boom
     "whole": ((14.0, -10.0, 9.0), (3.5, 1.5, 1.8)),
     "front": ((-3.2, 1.2, 1.5), (4.0, 1.5, 2.55)),
@@ -168,6 +169,9 @@ def s_start():
     KEPT["arrows"] = {k: getattr(p0, k) for k in ARROW_KEYS}
     p0.joint_arrow_rotate, p0.joint_arrow_slide, p0.joint_arrow_edge = "RING", "LINE", False
     p0.joint_arrow_behind, p0.joint_arrow_label = "OVER", "NONE"
+    # task 0476a: the joint's parts as Tint only – Tint + edges draws the edges faintly through the column in front
+    # (on purpose), which this test's "the column unchanged" would count; ui_test_part_show.py judges the edges
+    p0.part_show_joints = "TINT"
     C = mod("core.colours")
     ac = mod("blender.app_colour")
     p = prefs()

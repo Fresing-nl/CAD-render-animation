@@ -141,9 +141,18 @@ def test_too_many_triangles_fall_back_to_part_by_part(shown, monkeypatch):
 
 
 def test_hiding_a_part_makes_the_batch_again(shown):
+    """Task 0476a: the parts are drawn by part_show; a part hidden makes its arrays again at the next draw."""
+    from fresing_render.blender import part_show
     j = shown.fresing.joints["Luff"]
     c = joint_show._held()
-    c["batch"], c["tried"] = object(), True
+    assert part_show.active()["source"] == ("joint", "Luff")
+    before = len(part_show._S["geo"]["main"]["tint"])
+    part_show._S["check"] = False
     c["main"][0].hide_set(True)
     assert joint_show.hidden_count(shown, j) == 1
-    assert c["batch"] is None and not c["tried"]
+    assert part_show._S["check"]                                    # made again at the next draw
+    held = part_show.held()
+    assert part_show._sig(held) != held["sig"]
+    part_show._make(held)
+    assert len(part_show._S["geo"]["main"]["tint"]) < before
+    assert part_show.active()["hidden"] == 1
