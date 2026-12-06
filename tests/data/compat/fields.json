@@ -4174,6 +4174,72 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRExplodedPart.keep": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedPart.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedPart.offset": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedPart.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedView.kind": {
+   "default": "LEVELS",
+   "file": "blender/props.py",
+   "items": {
+    "LEVELS": 2,
+    "RADIAL": 1,
+    "STACK": 0,
+    "X": 3,
+    "Y": 4,
+    "Z": 5
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRExplodedView.name": {
+   "default": "Exploded view",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRExplodedView.parts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRExplodedPart",
+   "type": "COLLECTION"
+  },
+  "FRExplodedView.spread": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedView.target": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRFlex.a_dir": {
    "default": [
     1.0,
@@ -6774,6 +6840,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRQueueJob.project": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRQueueJob.quality": {
    "default": "final",
    "file": "blender/props.py",
@@ -7238,6 +7310,18 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRSceneSettings.exploded_views": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRExplodedView",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.exploded_views_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRSceneSettings.exposure": {
    "default": 0.0,
@@ -11105,6 +11189,7 @@
     "blender/tour.py",
     "blender/tracks.py",
     "blender/web3d.py",
+    "blender/xviews.py",
     "pccheck/checks.py"
    ],
    "kind": "derived"
@@ -12803,7 +12888,9 @@
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "core/libraries.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
@@ -12905,6 +12992,12 @@
    ],
    "kind": "derived"
   },
+  "fr_licence_url": {
+   "files": [
+    "core/libraries.py"
+   ],
+   "kind": "derived"
+  },
   "fr_lift_cad": {
    "files": [
     "blender/lifting.py"
@@ -12932,7 +13025,8 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/surroundings.py",
-    "blender/ui.py"
+    "blender/ui.py",
+    "blender/xviews.py"
    ],
    "kind": "derived"
   },
@@ -13155,7 +13249,9 @@
   "fr_merged": {
    "files": [
     "blender/merged.py",
-    "blender/reimport.py"
+    "blender/reimport.py",
+    "blender/ui_xviews.py",
+    "blender/xviews.py"
    ],
    "kind": "derived"
   },
@@ -13435,6 +13531,12 @@
   "fr_park": {
    "files": [
     "blender/demo_park.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pass_on": {
+   "files": [
+    "core/libraries.py"
    ],
    "kind": "derived"
   },
@@ -13994,6 +14096,7 @@
   },
   "fr_size_m": {
    "files": [
+    "core/libraries.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
@@ -14387,7 +14490,8 @@
    "files": [
     "blender/build.py",
     "blender/tour.py",
-    "pccheck/checks.py"
+    "pccheck/checks.py",
+    "pccheck/heavy.py"
    ],
    "kind": "derived"
   },

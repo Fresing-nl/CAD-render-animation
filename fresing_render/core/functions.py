@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets", "settings.colours",
+    "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -119,7 +119,7 @@ TASK_WORKSPACES = {
     "animator": _COMMON + (
         "import.step", "import.settings", "import.drop", "import.again", "structure.tree", "structure.visibility",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.couplings", "joints.move", "poses.pose",
-        "poses.explode", "machines.cylinder", "machines.mechanism", "panel.setup_window",
+        "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
@@ -138,7 +138,7 @@ TASK_WORKSPACES = {
     # look at a finished model
     "reviewer": _COMMON + (
         "scene.save", "structure.tree", "structure.visibility", "looks.cutaway", "looks.xray", "poses.pose",
-        "poses.explode", "animation.labels", "animation.build", "animation.clash", "scene.camera", "scene.still",
+        "poses.explode", "poses.exploded_views", "animation.labels", "animation.build", "animation.clash", "scene.camera", "scene.still",
     ),
     # task 0321 (owner 24 Nov 11:44): welds on a model and pictures of them – import, the parts' looks, the welds, scene,
     # light, camera, picture. The tree is there to pick the two parts of a weld and hide what is in the way. Weld
@@ -223,6 +223,7 @@ READING = {
                           # functions have their own sections)
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
+    "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
 }
 
 
@@ -514,10 +515,17 @@ fn(id="joints.move", title="Move a joint: its slider, CAD (0) / Min / Max – al
    pccheck=("workspace.round3",), since="0.2.242")
 fn(id="poses.pose", title="Poses", family="motion", panel="FRESING_PT_poses", button="fresing.pose_save",
    guide="poses", tour=("update",), pccheck=("states.poses",), since="0.2.12")
-fn(id="poses.explode", title="Exploded view", family="motion", panel="FRESING_PT_poses", button="fresing.explode",
-   guide="poses", tour=("explode",), pccheck=("states.poses",), lesson="crane:10", since="0.2.18",
+fn(id="poses.explode", short="View from a pose",
+   title="Exploded view from a pose: Make an exploded view from this pose", family="motion",
+   panel="FRESING_PT_poses", button="fresing.xv_from_pose", guide="exploded-views", tour=("explode",),
+   pccheck=("states.poses",), since="0.2.18", changed="0.2.380",   # task 0480c (O1): the Poses box opens the window
    workspaces=("offshore", "product", "education"),
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
+fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
+   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   workspaces=("offshore", "product", "education"), short="Exploded views",
+   manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",
@@ -595,7 +603,7 @@ fn(id="offshore.sea_cable", short="Cable to sea", title="Cable into the sea", fa
    pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.157")
 fn(id="offshore.sea_bends", title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr_m", text="Min. bend (m)",
-   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.376")
+   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381")
 fn(id="offshore.moving_cable", short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_let_go", guide="moving-cable", tour=("moving_cable",), pccheck=("motion.moving_cable",),
    since="0.2.95")
@@ -1010,6 +1018,10 @@ fn(id="queue.time_first", short="Time first", title="Every Make says its time fi
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
    changed="0.2.322")                                  # task 0445: Start now says the plan goes; a video can join it
+# task 0515 (user tests V9): one queue for the PC – every project's jobs, the later start kept
+fn(id="queue.one_queue", short="One queue", title="One render queue for the PC: every project's jobs, one start at 22:00",
+   family="queue", panel="FRESING_PT_queue", button="fresing.queue_move", guide="queue-pc", tour=("queue",),
+   pccheck=("queue.one_queue",), since="0.2.378")
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))
@@ -1107,6 +1119,11 @@ fn(id="settings.colours", short="Colours", title="Colours: the app colour – Fr
    "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="colours",
    tour=("colours",), pccheck=("settings.colours",), since="0.2.367")           # task 0477a
+fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a clicked joint's arrow looks – both "
+   "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
+   "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
@@ -1127,6 +1144,12 @@ fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settin
    "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="assets-pack", tour=("assets_tab",),
    pccheck=("assets.pack",), since="0.2.294")           # task 0357
+fn(id="settings.libraries", short="Libraries", title="Libraries by address: Settings > Assets lists the asset "
+   "libraries a company, a supplier or a partner offers on the web – each with its number of assets and the date of its "
+   "listing, or \"offline – N on this PC\" –; + Add a library… checks an address before it adds it, a switch and Remove "
+   "per library; Blender's own Online Essentials is switched off once, so a start without internet shows no red line",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="libraries-by-address",
+   tour=("libraries_tab",), pccheck=("libraries.start",), since="0.2.377")       # task 0506
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

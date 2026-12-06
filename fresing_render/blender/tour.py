@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.375")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.380")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -646,6 +646,17 @@ def build_crane(b: Build):
     _camera(b, "ISO", CRANE_CAMERAS["explode"], lens=40.0)
     _shot(b, "@explode")
     states.reset_pose(sc)
+    from mathutils import Vector
+
+    from . import xviews                         # task 0480c: an exploded view, the trolley lifted by hand
+    v = _xv_make(sc, XV_CRANE)
+    tro = _ob(sc, "TROLLEY.ASM")
+    xviews.forget()
+    off = Vector(xviews.plan(sc, v)[tro["fr_uid"]][0]) + Vector((0.0, 0.0, XV_LIFT))
+    r = v.parts.add()
+    r.uid, r.offset = tro["fr_uid"], off
+    xviews.forget()
+    _shot(b, "@exploded_views")                  # the explode camera, CAD places: Go shows the view
     sc.camera = view
 
     # Output: still, blur, turntable, finished video, labels, queue, shapes
@@ -686,8 +697,9 @@ def build_crane(b: Build):
     a = _animation(b, "Queue video", "Tour view")
     _joint_step(a, "Boom", 0.0, 0.4, math.radians(20))
     a.video = "MP4"
-    for i in reversed(range(len(s.queue))):      # task 0450: the project opens with an empty queue; the queue stop's
-        s.queue.remove(i)                        # Go adds its two jobs (``_queue_jobs``)
+    from . import queue as _queue                # task 0450: the project opens with an empty queue; the queue stop's
+    _queue.remove_jobs(b.scene, [j.job_id for j in s.queue if _queue.is_own(b.scene, j)])   # Go adds its two jobs (task 0515:
+    #                                               out of the PC's one queue too; other projects' jobs stay)
     _shot(b, "@queue")
     _shot(b, "@startlater")
     from . import logic                          # Every paint scheme (task 0074): two schemes to queue in
@@ -954,6 +966,15 @@ def _check_boom(scene):
     _check(moved > 2.5, f"the boom's tip moved only {moved * 1000:.0f} mm")
     off = luff_eye_off(scene)
     _check(off < 0.05, f"the luffing cylinder's rod eye is {off:.2f} mm off its pin under the boom")
+    from . import joint_show                                # task 0502: the clicked joint's arrow and its label
+    joint_show.show(scene, "joint", j.name)
+    try:
+        sh = joint_show._arrow()
+        _check(sh is not None and (sh.lines or sh.light), "the boom's arrow draws nothing")
+        _check(joint_show.label().startswith(f"{j.name} · ") or joint_show.style()["label"] == "NONE",
+               f"the label reads {joint_show.label()!r}")
+    finally:
+        joint_show.clear()
     return f"tip moved {moved * 1000:.0f} mm, {end} frames; rod eye on its pin to {off:.3f} mm"
 
 
@@ -995,6 +1016,73 @@ def _check_explode(scene):
     n = len(joints.free_moves(scene))
     _check(n >= 3, f"the exploded view moved only {n} subassemblies")
     return f"{n} subassemblies moved"
+
+
+XV_CRANE = "Crane taken apart"           # task 0480c: the crane set's exploded view (the trolley lifted by hand)
+XV_SPINDLE = "Spindle along its shaft"    # task 0480c: the sequence set's (along the shared axis)
+XV_LIFT = 0.4                             # m the trolley is lifted above where Explode puts it
+
+
+def _xv_view(scene, name: str):
+    s = scene.fresing
+    i = next((k for k, v in enumerate(s.exploded_views) if v.name == name), -1)
+    _check(i >= 0, f"no exploded view '{name}'")
+    return i, s.exploded_views[i]
+
+
+def _xv_show(name: str):
+    """A stop's set-up: its exploded view shown (places are worked out, never saved – Go shows it)."""
+    def setup(scene):
+        from . import xviews
+        _i, v = _xv_view(scene, name)
+        xviews.explode(scene, v)
+    return setup
+
+
+def _xv_make(scene, name: str, target=None):
+    """An exploded view in the project (its rows only: nothing is moved while the set is built); the one of that name
+    when the set's lesson made it already (the crane lesson's explode step)."""
+    from . import xviews
+    for v in scene.fresing.exploded_views:
+        if v.name == name:
+            return v
+    v = scene.fresing.exploded_views.add()
+    v.name = name
+    v.target = target.get("fr_uid", "") if target is not None else ""
+    v.kind = xviews.guess_kind(scene, v.target)
+    return v
+
+
+def _check_xviews_crane(scene):
+    from mathutils import Vector
+
+    from . import xviews
+    _i, v = _xv_view(scene, XV_CRANE)
+    _check(xviews.shown_now(scene), "the exploded view is not shown")
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(n >= 10, f"the exploded view moved only {n} pieces")
+    tro = _ob(scene, "TROLLEY.ASM")
+    r = xviews.row_of(v, tro.get("fr_uid"))
+    _check(r is not None, "the trolley's own move is missing")
+    _update()
+    want = xviews.world_at(tro, Vector(r.offset), 1.0).translation
+    d = (tro.matrix_world.translation - want).length
+    _check(d < 1e-5, f"the trolley stands {d * 1000:.2f} mm from where it was put")
+    return f"{n} pieces, the trolley {Vector(r.offset).length * 1000:.0f} mm out ({v.kind})"
+
+
+def _check_xviews_spindle(scene):
+    from mathutils import Vector
+
+    from . import xviews
+    _i, v = _xv_view(scene, XV_SPINDLE)
+    _check(v.kind == "STACK", f"the spindle's view is '{v.kind}', not along its shaft")
+    p = xviews.plan(scene) or {}
+    _check(len(p) >= 3, f"only {len(p)} pieces of the spindle moved")
+    dirs = [Vector(off).normalized() for off, _why in p.values() if Vector(off).length > 1e-6]
+    bad = [d for d in dirs if abs(d.dot(dirs[0])) < 0.999]
+    _check(not bad, f"{len(bad)} pieces moved off the shaft's line")
+    return f"{len(p)} pieces along the shaft"
 
 
 def _check_still(scene):
@@ -1064,18 +1152,21 @@ def _queue_jobs(scene):
     """The queue stop's Go (task 0450): a picture and a short video wait, as the stop says – the project itself opens
     with an empty queue, so a copy shown to a customer holds nothing nobody asked for."""
     from . import queue
-    s = scene.fresing
-    if not any(j.kind == "STILL" for j in s.queue):
+    own = [j for j in scene.fresing.queue if queue.is_own(scene, j)]     # task 0515: this project's jobs
+    if not any(j.kind == "STILL" for j in own):
         queue.add_job(scene, "STILL", shot="Still picture", quality="draft")
-    if not any(j.kind == "ANIMATION" for j in s.queue):
+    if not any(j.kind == "ANIMATION" for j in own):
         queue.add_job(scene, "ANIMATION", animation="Queue video", quality="draft")
 
 
 def _check_queue(scene):
+    from . import queue
     s = scene.fresing
-    kinds = sorted(j.kind for j in s.queue)
+    kinds = sorted(j.kind for j in s.queue if queue.is_own(scene, j))     # task 0515: other projects' jobs may wait too
     _check(kinds == ["ANIMATION", "STILL"], f"the queue holds {kinds}, not a picture and a video")
-    return "a picture and a video waiting"
+    _check(all(j.project for j in s.queue), "a job of the queue does not name its project")
+    others = len(s.queue) - len(kinds)
+    return "a picture and a video waiting" + (f" (+ {others} of other projects)" if others else "")
 
 
 def _check_start_later(scene):
@@ -1105,8 +1196,7 @@ def _check_schemes(scene):
                f"the queue got {got}, not one video per scheme")
         _check(all(j.label.endswith(f"in {j.scheme}") for j in s.queue[before:]), "a job does not name its scheme")
     finally:
-        for i in reversed(range(before, len(s.queue))):
-            s.queue.remove(i)
+        queue.remove_jobs(scene, [j.job_id for j in s.queue[before:]])
     _check([(g.name, g.color, g.material) for g in s.groups] == looks, "queueing changed the project's colours")
     return f"{len(names)} videos: " + ", ".join(names)
 
@@ -3200,7 +3290,7 @@ def _check_vessel_work(scene):
 MOVING_ANIM = "Over the stern"
 
 
-@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.376")
+@tour_set("moving_cable", "A cable on a moving part", "test_moving.step", added="0.2.95", changed="0.2.381")
 def build_moving(b: Build):
     from . import paths
     sc = b.scene
@@ -3813,7 +3903,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.314")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.380")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -3828,6 +3918,9 @@ def build_sequence(b: Build):
     follow.kind, follow.camera_mode, follow.camera = "CAMERA", "MOVE", wide
     follow.start, follow.duration = 0.0, max(apart.duration, 1.0)
     follow.name = "The camera follows the parts out"
+    _xv_make(sc, XV_SPINDLE, _ob(sc, SEQUENCE_UNIT))     # task 0480c: along the shaft (guessed)
+    _camera(b, "ISO", "Tour exploded", points=_tall_view_points(sc))
+    _shot(b, "@exploded_stack")
 
 
 PRODUCT_ANIM = "Product video"
@@ -6200,9 +6293,12 @@ stop("leave_out", LOOK, "leave_out", "Import options: simple bolts",
            "options)", since="0.2.316", check=_check_leave_out)
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
-     "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom.",
-     where="4 Motion > Joints; 6 Animation", animation="Boom up", play=True, select=("BOOM",), check=_check_boom,
-     auto="clip", since="0.2.47", changed="0.2.224")
+     "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
+     "Motion > Joints: a curved yellow arrow round the pin with a dark edge, a see-through wedge for its range, a line "
+     "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
+     "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
+     where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.379")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",
@@ -6232,8 +6328,16 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
      "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip")
 stop("explode", MOTION, HUB_SET, "Exploded view",
-     "The crane's subassemblies are pulled apart outwards; Reset pose puts them back.",
-     where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47")
+     "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "
+     "Reset pose puts them back. In 4 Motion > Poses & exploded views, Exploded views… opens the window, and a pose "
+     "saved like this becomes a view with Make an exploded view from this pose.",
+     where="4 Motion > Poses & exploded views", check=_check_explode, since="0.2.47", changed="0.2.380")
+stop("exploded_views", MOTION, HUB_SET, "Exploded views window",
+     "The crane taken apart by assembly level: the base stays, the boom, the column and the trolley move out, and the "
+     "trolley's wheels and the pins come off inside their sub-assemblies. The trolley stands 400 mm higher than "
+     "Explode put it – moved by hand. Open Fresing > Exploded views…: the view 'Crane taken apart' in the list; click "
+     "a wheel in the 3D view: the whole trolley turns green and its row shows in the window; Drag in the view moves it.",
+     where="Fresing > Exploded views…", setup=_xv_show(XV_CRANE), check=_check_xviews_crane, since="0.2.380")
 stop("cylinder", MOTION, "cylinder", "Cylinder: stroke drives the arm",
      "The rod comes out of the cylinder 450 mm and pushes the arm up; the rod's eye stays on its pin all the way and "
      "the barrel, with its oil ports and pipe, tilts about its own pin.",
@@ -6376,7 +6480,7 @@ stop("sea_bends", MOTION, "moving_cable", "Sea cable in metres, bend radii",
      "R 0.5 m – under the MBR\" in red, the bend at the touch-down in metres, and \"Smallest bend (MBR) 1.2 m = 10 × "
      "Ø, from the diameter\". The cable's row warns: the block's 0.5 m sheave is smaller than the 120 mm cable may "
      "bend. Type 0.4 in Min. bend (m) and the red line and the warning go.",
-     where="4 Motion > Cables and paths > Into the sea (open the fold)", since="0.2.376", check=_check_sea_bends,
+     where="4 Motion > Cables and paths > Into the sea (open the fold)", since="0.2.381", check=_check_sea_bends,
      shot="Tour: over the stern",
      setup=_sea_bends_setup)
 stop("swivel", MOTION, "swivel", "Sheave turns to follow its wire",
@@ -6494,6 +6598,12 @@ stop("sequence", MOTION, "sequence", "Assembly sequence",
      "on its way (the pulley's key slides up out of the shaft's keyway); a thin blue line draws each part's path. Then it all comes back down in the reverse order and "
      "ends exactly where it was.", where="6 Animation (Add step > Assembly sequence)", since="0.2.79",
      animation=SEQUENCE_ANIM, at=0.5, play=True, check=lambda scene: check_sequence(scene), auto="clip", changed="0.2.101")
+
+stop("exploded_stack", MOTION, "sequence", "Exploded view along a shaft",
+     "The spindle unit taken apart along its shaft: the pulley, the cover, the bearings and the spacer slide off one "
+     "after the other on the shaft's line, with a gap between each two and in their order, the housing stays. The app "
+     "chose 'Along the stack' by itself because the parts share one round axis.",
+     where="Fresing > Exploded views…", setup=_xv_show(XV_SPINDLE), check=_check_xviews_spindle, since="0.2.380")
 
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "
@@ -6972,12 +7082,14 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
      setup=_labels_on, since="0.2.47", changed="0.2.152")
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
-     "while you keep working; the finished files open from the list.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.335")
+     "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
+     "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
+     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.378")
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
-     "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. The app must stay open for a delayed start.",
-     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.335")
+     "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
+     "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
+     where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.378")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
@@ -7685,6 +7797,37 @@ stop("assets_tab", OUT, HUB_SET, "Settings: the assets pack",
      "everything else works as before.",
      where="Fresing menu > Settings… > Assets", since="0.2.294",
      shot="Tour view", check=_check_assets_tab, auto=lambda ctx, scene, st: "")
+
+
+def _check_libraries_tab(scene):
+    """Task 0506: Settings > Assets > Libraries by address – reads only (the tour never adds, removes or switches a
+    library): the box draws, its buttons are there, each row has its text, and Blender's Online Essentials is off – or
+    the user switched it back on."""
+    import bpy
+
+    from . import libraries, ui_settings
+    _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+    for op in ("library_add", "library_remove", "library_switch"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    rows = libraries.rows()
+    _check(all(r["text"] for r in rows), f"a row without its text: {rows}")
+    ess = libraries.essentials_on()
+    if ess:
+        _check("essentials_off" in libraries.state() or bpy.app.background,
+               "Blender's Online Essentials is on and the app never switched it off")
+    return (f"{len(rows)} librar{'y' if len(rows) == 1 else 'ies'} by address; Online Essentials "
+            + ("on (switched back on by you)" if ess else "off"))
+
+
+stop("libraries_tab", OUT, HUB_SET, "Settings: libraries by address",
+     "Fresing > Settings… > the tab Assets has a box Libraries by address under the assets pack. With none yet it "
+     "says so and offers + Add a library…, which asks for a name and the address a company, a supplier or a partner "
+     "gave you; the app checks the address before it adds it (a wrong one gives one plain line, nothing is added). "
+     "Each library shows its name, its address and \"N assets, listing of <date>\" – or \"offline – N on this PC\" "
+     "without internet – with a switch and an X to remove it (it asks once). Blender's own \"Online Essentials\" "
+     "is off, so a start without internet shows no red line.",
+     where="Fresing menu > Settings… > Assets > Libraries by address", since="0.2.377",
+     shot="Tour view", check=_check_libraries_tab, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):

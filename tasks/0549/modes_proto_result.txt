@@ -1,0 +1,43 @@
+fields per colour: {"buttons": 42, "stays": 384, "app": 21, "text": 79, "ground": 40, "panels": 4, "view3d": 2}
+
+Dark: 0 red line(s)
+  ok  Text on buttons: 6.1 (need 4.5)
+  ok  Text in the side panel: 10.6 (need 4.5)
+  ok  Text in menus: 6.2 (need 4.5)
+  ok  Text in the 3D view: 10.6 (need 3.0)
+  ok  Grey hints in the side panel: 3.9 (need 3.0)
+
+Light: 1 red line(s)
+  ok  Text on buttons: 12.6 (need 4.5)
+  ok  Text in the side panel: 8.3 (need 4.5)
+  ok  Text in menus: 4.6 (need 4.5)
+  ok  Text in the 3D view: 3.5 (need 3.0)
+  RED Grey hints in the side panel: 2.7 (need 3.0)
+
+Fresing Light (proposal): 0 red line(s)
+  ok  Text on buttons: 15.2 (need 4.5)
+  ok  Text in the side panel: 12.0 (need 4.5)
+  ok  Text in menus: 6.9 (need 4.5)
+  ok  Text in the 3D view: 3.5 (need 3.0)
+  ok  Grey hints in the side panel: 3.5 (need 3.0)
+
+Soft light (from Light): 0 red line(s)
+  ok  Text on buttons: 12.6 (need 4.5)
+  ok  Text in the side panel: 11.6 (need 4.5)
+  ok  Text in menus: 4.6 (need 4.5)
+  ok  Text in the 3D view: 6.1 (need 3.0)
+  ok  Grey hints in the side panel: 3.0 (need 3.0)
+
+Mid grey (from Light, too grey): 3 red line(s)
+  ok  Text on buttons: 6.0 (need 4.5)
+  RED Text in the side panel: 3.6 (need 4.5)
+  RED Text in menus: 2.1 (need 4.5)
+  ok  Text in the 3D view: 3.5 (need 3.0)
+  RED Grey hints in the side panel: 2.0 (need 3.0)
+
+Mid grey, fixed: 3 red line(s)
+  ok  Text on buttons: 7.3 (need 4.5)
+  RED Text in the side panel: 4.4 (need 4.5)
+  RED Text in menus: 3.1 (need 4.5)
+  ok  Text in the 3D view: 3.5 (need 3.0)
+  RED Grey hints in the side panel: 2.4 (need 3.0)

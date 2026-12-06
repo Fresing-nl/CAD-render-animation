@@ -2014,6 +2014,69 @@ def joints_show(ctx):
     return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
 
 
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.379",
+      what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
+           "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
+           "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "
+           "name and value")
+def joint_arrows(ctx):
+    import math
+
+    from mathutils import Vector
+
+    from ..blender import joint_show, joints, prefs
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    boom = jb.name
+    trolley_ob = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [trolley_ob], trolley_ob.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    s = scene.fresing
+    jb, jt = s.joints[boom], s.joints["Trolley"]
+    jb.use_limits, jt.use_limits = True, True
+    jb.rot_min, jb.rot_max = math.radians(-10), math.radians(60)
+    jt.slide_min, jt.slide_max = 0.0, 1.5
+    joints.set_value(jb, math.radians(30))
+    joints.set_value(jt, 0.6)
+    p = prefs.get()
+    keys = ("joint_arrow_slide", "joint_arrow_rotate", "joint_arrow_label")
+    was = {k: getattr(p, k) for k in keys} if p is not None else {}
+    styles = {}
+
+    def use(kind, st):
+        if p is not None:
+            setattr(p, "joint_arrow_" + kind, st)
+            p.joint_arrow_label = "NAME_VALUE"
+            return joint_show._arrow()
+        from ..core import joint_arrows as A               # no preferences (Blender as a module): the shapes alone
+        j = joint_show.shown_joint()
+        m = j.frame.matrix_world
+        return A.shapes(m.translation, tuple(tuple(m.col[k][:3]) for k in range(3)), joint_show._arrow_size(),
+                        j.kind, joints.get_value(j), joint_show._limits(j),
+                        A.Style(**{("rotate" if kind == "rotate" else "slide"): st}))
+    try:
+        names = [j.name for j in s.joints]
+        for name, kind, sts, label in ((boom, "rotate", ("LIMITS", "CURVED", "RING", "SOLID"), f"{boom} · 30.0°"),
+                                       ("Trolley", "slide", ("LIMITS", "LINE", "SOLID", "BAR"),
+                                        "Trolley · 600.0 mm")):
+            s.joints_index = names.index(name)               # as a click on the list row
+            _check(joint_show.active()["name"] == name, f"'{name}' is not shown")
+            for st in sts:
+                sh = use(kind, st)
+                _check(sh is not None and (sh.lines or sh.light), f"{name}: the style {st} draws nothing")
+                if st == "LIMITS":
+                    _check(sh.dots and (sh.fill if kind == "rotate" else True),
+                           f"{name}: the range or the mark at now is missing")
+                styles[f"{kind} {st}"] = sh.points()
+            if p is not None:
+                _check(joint_show.label() == label, f"the label reads {joint_show.label()!r}, not {label!r}")
+    finally:
+        joint_show.clear()
+        for k, v in was.items():
+            setattr(p, k, v)
+    return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")
@@ -2542,7 +2605,7 @@ def motion_sea_cable(ctx):
     return note
 
 
-@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.376",
+@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.381",
       what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
            "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
            "at the touch-down, and warns at once that the 0.5 m sheave is under the cable's MBR (10 × Ø = 1.2 m, said "
@@ -4079,6 +4142,80 @@ def states_all(ctx):
     _check(scene.camera is cam_a and abs(math.degrees(joints.get_value(j)) - 25) < 1e-6 and cover.hide_render
            and s.background == "TRANSPARENT", "the saved scene did not bring camera, pose, visibility and background back")
     return f"explode moved {n}"
+
+
+@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
+      what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
+           "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
+           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
+           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
+           "draft): judge the crane taken apart, the trolley lifted off its boom")
+def motion_exploded_views(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import cameras, render, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("explode_ms", ms, "ms")
+    views = scene.fresing.exploded_views
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(len(views) == 1 and views[0].kind == "LEVELS" and n >= 10,
+           f"Explode made {len(views)} views ({views[0].kind if views else '-'}), {n} pieces moved")
+    first = places()
+    _check(off(first, cad) > 0.05, "Explode moved nothing")
+    bpy.ops.fresing.xv_explode()
+    _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
+    wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
+    xviews.clicked(scene, wheel)
+    st = xviews.state()
+    _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
+    at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
+    xviews.move_piece(scene, st.current, at)
+    _update()
+    moved = trolley.matrix_world.translation.copy()
+    bpy.ops.fresing.xv_explode()
+    views[0].spread = 2.0
+    bpy.ops.fresing.xv_explode()
+    _update()
+    _check((trolley.matrix_world.translation - moved).length < 1e-5,
+           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+    views[0].spread = 1.0
+    bpy.ops.fresing.xv_explode()
+    st.shown = 0.0
+    _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    st.shown = 100.0
+    shown = places()
+    path = os.path.join(ctx.work, "PC check exploded views.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    xviews.show(scene, 1.0)
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "exploded_views.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
+                model_check=False)
+    return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
 
 
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
@@ -7405,6 +7542,60 @@ def queue_words(ctx):
     return f"{len(s.queue)} jobs, row: {row}"
 
 
+@line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
+      "0.2.378", requires=("import.crane",),
+      what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
+           "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
+           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
+def queue_one_queue(ctx):
+    import bpy
+
+    from ..blender import queue
+    from ..core import queue_store as qs
+    folder = os.path.join(ctx.work, "one_queue")
+    os.makedirs(folder, exist_ok=True)
+    queue.use_store(os.path.join(folder, "pc_queue", "queue.json"))
+    try:
+        scene = ctx.fresh(CRANE_A)
+        _small_output(scene.fresing)
+        alpha, beta = os.path.join(folder, "Alpha.blend"), os.path.join(folder, "Beta.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=alpha)
+        queue.on_load(bpy.context.scene)
+        scene = bpy.context.scene
+        queue.add_job(scene, "STILL", quality="draft")
+        _check(queue.snapshot(scene), "no copy of Alpha was made when its job was added")
+        bpy.ops.wm.save_mainfile()
+        bpy.ops.wm.save_as_mainfile(filepath=beta)            # another project from here on
+        scene = bpy.context.scene
+        queue.add_job(scene, "STILL", quality="draft")
+        names = [queue.project_label(j) for j in scene.fresing.queue]
+        _check(names == ["Alpha", "Beta"], f"the list names the projects {names}, not Alpha and Beta")
+        _check(queue.several_projects(scene), "the list does not see two projects")
+        queue.schedule(scene, 3600)
+        bpy.ops.wm.save_mainfile()
+        bpy.ops.wm.open_mainfile(filepath=alpha)
+        scene = bpy.context.scene
+        _check(queue.delay_pending(), "opening Alpha cancelled the later start set in Beta")
+        _check(len(scene.fresing.queue) == 2, f"Alpha's list shows {len(scene.fresing.queue)} jobs, not both")
+        queue.cancel_delay()
+        os.remove(beta)
+        t0 = time.time()
+        queue.start(bpy.context)
+        _wait_queue(scene, 10)
+        queue.refresh(scene)
+        got = [(queue.project_label(j), j.status) for j in scene.fresing.queue]
+        _check(got == [("Alpha", "DONE"), ("Beta", "FAILED")], f"after the queue: {got}")
+        _check("moved or deleted before its turn" in scene.fresing.queue[1].message,
+               f"Beta's job says: {scene.fresing.queue[1].message}")
+        ctx.metric("two-project queue", time.time() - t0, "s")
+        stored = sorted(j["status"] for j in qs.read(queue.store_path())["jobs"])
+        _check(stored == ["DONE", "FAILED"], f"the PC queue's file holds {stored}")
+        return "Alpha rendered, Beta failed alone; the later start was kept"
+    finally:
+        queue.cancel_delay()
+        queue.use_store("", pc=None)
+
+
 @line("app.layout", "The Fresing panel always comes back (layout on open, Live preview kept, header button)", "0.2.150",
       what="Checks the header button, the operator that shows the Fresing panel and the stored Live preview choice")
 def app_layout(ctx):
@@ -8961,9 +9152,10 @@ def app_lessons(ctx):
             _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
         build_s = time.time() - t0
         s = scene.fresing
-        _check(len(s.joints) >= 2 and len(s.shots) >= 2 and s.anim_baked and len(s.queue) == 1
-               and len(s.lead_motions) == 1,
-               "the crane lesson's project misses its joints, scenes, built animation, queued picture or lead motion")
+        _check(len(s.joints) >= 2 and len(s.shots) >= 1 and len(s.exploded_views) == 1 and s.anim_baked
+               and len(s.queue) == 1 and len(s.lead_motions) == 1,      # (task 0480c: an exploded view, not a scene)
+               "the crane lesson's project misses its joints, scene, exploded view, built animation, queued picture or "
+               "lead motion")
     finally:
         lesson.stop(forget=True)
     _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
@@ -9716,6 +9908,76 @@ def settings_colours(ctx):
             p.app_colour, p.highlight_same, p.lesson_colour = was
         app_colour.apply(p, force=True)
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
+
+
+
+@line("libraries.start", "Asset libraries: Blender's Online Essentials off at the start, a library by address added, "
+      "read from Blender's cache and removed", "0.2.377",
+      what="Blender's own \"Online Essentials\" library is switched off (no red \"Could not read asset listing\" line "
+           "at the start when the PC is offline or behind a firewall) – or you switched it back on yourself; the guard "
+           "that keeps Blender from asking for it anyway is in place; a made-up library by address is checked (no "
+           "network: its files are handed over on this PC), added as a Blender library, read from Blender's cache "
+           "the way the app reads it offline, drawn in Settings > Assets and removed (your own libraries and settings "
+           "are never touched)")
+def libraries_start(ctx):
+    import io
+
+    import bpy
+
+    from ..blender import libraries, ops_libraries, ui_settings
+    from ..core import libraries as core
+    real = core.read(os.path.join(bpy.utils.user_resource("CONFIG"), core.FILE_NAME))
+    ess = libraries.essentials_on()
+    if "essentials_off" in real:
+        state = "off" if not ess else "switched back on by you in Blender's Preferences (your choice is kept)"
+    else:
+        _check(not ess or bpy.app.background, "Online Essentials is on and the app never switched it off")
+        state = "off" if not ess else "on – the app switches it off at its next normal start"
+    try:
+        import bl_pkg
+        guarded = getattr(bl_pkg.remote_asset_library_sync, "fresing_guard", None) is not None
+    except ImportError:
+        guarded = None
+    _check(guarded is not False, "the guard against Blender's own Essentials request is not in place")
+    own = len(real["libraries"])
+    was_env = os.environ.get(libraries.ENV)
+    folder = os.path.join(ctx.work, "library by address é")
+    core.sample_listing(folder, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+    url = "https://pccheck.invalid/library/"
+
+    def opener(req, timeout=0):                    # the library's files from this PC: no network
+        rel = req.full_url[len(url):]
+        return io.BytesIO(open(os.path.join(folder, *rel.split("/")), "rb").read())
+
+    found = core.probe(url, "0.0.0", opener=opener)
+    _check(found.name == "PC check library" and found.count == 2, f"the check read {found}")
+    os.environ[libraries.ENV] = os.path.join(ctx.work, core.FILE_NAME)
+    try:
+        libraries.add("PC check library", url)
+        lb = libraries.entry_of(url)
+        _check(lb is not None and lb.import_method == "PACK", "the library is not a Blender library that packs")
+        lib = libraries.state()["libraries"][0]
+        cache = libraries.folder_of(lib)
+        core.sample_listing(cache, name="PC check library", files={"prop_pallet.blend": b"x" * 1000})
+        lst = libraries.listing_of(lib)
+        _check(lst is not None and len(lst.assets) == 2, "the app's reader did not read the cache")
+        _check([a.name for a in libraries.assets_on_pc(lib)] == ["Sample pallet"], "the download is not seen")
+        _check(lst.assets[0].licence == "CC0-1.0" and lst.assets[0].size_m == (1.2, 0.8, 0.144),
+               "licence or size not read from the listing")
+        _check("assets" in ui_settings.draw_all(bpy.context), "the tab Assets does not draw")
+        libraries.remove("PC check library")
+        _check(libraries.entry_of(url) is None and not libraries.state()["libraries"], "Remove left it behind")
+    finally:
+        shutil.rmtree(core.cache_dir(url, bpy.app.cachedir), ignore_errors=True)   # nothing left in Blender's cache
+        if libraries.entry_of(url) is not None:
+            libraries.remove("PC check library")
+        if was_env is None:
+            os.environ.pop(libraries.ENV, None)
+        else:
+            os.environ[libraries.ENV] = was_env
+        ops_libraries.reset()
+    return (f"Online Essentials {state}; guard {'in place' if guarded else 'not needed (no Blender add-on)'}; "
+            f"your libraries by address: {own}; a test library added, read offline from the cache, removed")
 
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)

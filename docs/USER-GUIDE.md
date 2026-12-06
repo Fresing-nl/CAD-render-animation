@@ -560,6 +560,25 @@ Good to know:
 - The app colour is written into Blender's theme. If you ever start **the plain Blender inside the Fresing Render
   install folder** (not the Fresing Render shortcut), its buttons show your app colour too.
 
+<a id="joint-arrows"></a>
+### Joint arrows: how a clicked joint's arrow looks
+
+**Fresing > Settings… > Colours > Joint arrows.** How the arrow of a joint you click in 4 Motion > Joints is drawn
+in the view – six settings, kept for you like the colours (never in a project); a company's set-up file may bring
+them. The arrow stays yellow: yellow means "this moves".
+
+| Setting | Choices (★ = at first) |
+| --- | --- |
+| **Slide joint** | **Both ways + limits ★** (heads at both ends, a bar at each limit, a dot at now) · **Line arrow** (the thin arrow of earlier versions) · **Solid 3D arrow** (a shaded shaft and cone from where the joint is now, like a CAD move handle) · **Travel bar** (a rail from the lowest to the highest limit, filled up to now, a mark at now and a + at the positive end) |
+| **Rotate joint** | **Curved + limits ★** (a ¾ curved arrow, a cross at the pivot, the range as a see-through wedge, a line at the angle now) · **Curved arrow** (no range) · **Axis arrow + ring** (the straight arrow and ring of earlier versions) · **Solid curved arrow** (a shaded band with a head, like a CAD turn handle) |
+| **Dark edge round it** | **On ★** – a thin dark rim, so the yellow reads on yellow and green paint · Off |
+| **Where it passes behind parts** | **Fainter ★** – about a third of its strength where a part is in front · **Over all** – over everything, as in earlier versions |
+| **Label beside it** | **Name + value ★** ("Trolley · 300.0 mm") · None |
+| **Size** | **Auto ★** (about a third of the moved parts' size) · Small (60 %) · Large (160 %) |
+
+Without limits a slide joint's arrow points both ways round where it is now, and a rotate joint shows the curved
+arrow alone. The arrow is only drawn in the view: never in a render, a video or the web 3D page.
+
 <a id="function-windows"></a>
 ### Function windows: forms that stay open
 
@@ -722,6 +741,49 @@ Your projects keep their looks – they hold their own copies. **Use the new Fre
 project when you want them. A pack that needs a newer Fresing Render says so: update the app first. On a company PC whose
 set-up brings the pack (a shared folder, or "no downloads"), the box says so and offers nothing. **Help > About** names
 the pack in use.
+
+<a id="libraries-by-address"></a>
+#### Libraries by address
+
+A company, a supplier or a partner can offer its own asset library on the web – machines, props, materials – at an
+address such as `https://example.com/assets/`. **Fresing Settings > Assets** has a box **Libraries by address** at the
+bottom:
+
+<img class="panel" src="img/settings_libraries.png" alt="Fresing Settings, tab Assets, the box Libraries by address: a library with its switch, name, 4 assets, listing of 5 Dec 2026, its address, X to remove it, and + Add a library…">
+
+1. Click **+ Add a library…**. A window asks for a **Name** (how it shows in the list) and the **Address** you were given.
+2. Click **Add**. The app asks the address whether a library is there (at most 10 seconds, in the background; online
+   access must be on). A wrong address gives one plain line and adds nothing; what you typed stays for the next try.
+3. Once added, the row shows the name, the address and *N assets, listing of 5 Dec 2026*. The pictures come in the
+   background; an asset downloads the first time you use it.
+
+Each row has a switch (off: the library is left out and nothing is fetched for it) and an **X** to remove it (it asks
+once; what it downloaded stays on this PC). **Without internet** a row says *offline – N on this PC*: what was downloaded
+before still works, and no "Internet Access Required" window ever comes up. The list is kept in the app's own file, so
+it comes back even when Blender's preferences are lost. In the **Client view** the box shows the facts only.
+
+**Blender's own "Online Essentials" library is switched off** the first time the app starts (once per user – switch it on
+again in Blender's Preferences > File Paths > Asset Libraries if you want it; the app then leaves it on). Without that, a
+start without internet or behind a company firewall showed a red line *Could not read asset listing "Online
+Essentials"*. A company can switch libraries by address off for everyone in its set-up file (docs/COMPANY-USE.md).
+
+<a id="make-a-library"></a>
+#### Make a library for Fresing Render
+
+For a company or supplier that wants to offer its own assets:
+
+1. Put each asset in a `.blend` file of its own, with its pictures packed inside (File > External Data > Pack
+   Resources), and mark it as an asset (right-click > Mark as Asset). Fill in its **Author**, **License** (for example
+   `CC0-1.0` or `CC-BY-4.0`) and **Copyright**. The app also reads these custom properties when they are there:
+   `fr_kind` (prop, material, world …), `fr_size_m` (width, depth, height in metres), `fr_licence_url` and
+   `fr_pass_on` (may a project with it be given to a client).
+2. Put the files in one folder and run Blender once on it: `blender -c asset_listing generate <folder>`. It writes the
+   listing (`_asset-library-meta.json` and the folder `_v1`).
+3. Open `_asset-library-meta.json` and change its name **"Your Asset Library"** (what Blender writes) to your library's
+   name – the app shows it.
+4. Put the whole folder on any web server that serves plain files (https), and send the folder's address. Run step 2
+   again after every change.
+
 <a id="use-new-looks"></a>
 ### Use the new Fresing looks
 
@@ -2774,7 +2836,7 @@ longer).
 <img class="small" src="img/view_hover.png" alt="Add rotate joint: the pedestal's bore lit up in magenta with its axis line">
 
 <img class="small" src="img/view_joints.png" alt="The boom of the test crane raised 20° by its joint">
-<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom and its pins tinted whole in the highlight colour, the column in front of it as it is">
+<img class="small" src="img/view_joint_shown.png" alt="The boom joint clicked in the list: the boom tinted whole in the highlight colour, its curved arrow with the range wedge and the label Boom · 0.0°">
 
 <img class="panel" src="img/panel_4_motion.png" alt="4 Motion with two joints">
 
@@ -2791,6 +2853,13 @@ longer).
   stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
   what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
   view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
+  **The arrow shows the range and where the joint is now** (at first – change it in
+  [Joint arrows](#joint-arrows)): a rotate joint gets a ¾ curved arrow round its axis, its head the positive way, a
+  small cross at the pivot, a see-through wedge from its lowest to its highest angle and a line at the angle now; a
+  slide joint a straight arrow with heads at both ends, a short bar at each limit and a dot where it is now (without
+  limits: the arrow both ways round now). A label beside it says **"Boom · 35.0°"** – the name and the value as the
+  panel shows it; drag the value and the line, the dot and the label follow. Where a part is in front of the arrow,
+  it is drawn fainter.
 - **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**
@@ -3894,21 +3963,61 @@ and the note says "its teeth will drift through the links".
 
 <img class="panel" src="img/panel_4_poses.png" alt="Poses & exploded views">
 
-A **pose** stores every joint position and every moved subassembly: "Working", "Transport",
-"Exploded".
+A **pose** stores every joint position and every moved subassembly: "Working", "Transport".
 
-1. Set the joints (and explode, if you want).
+1. Set the joints.
 2. Click **+** and type a name.
 3. **Use** puts the model in that pose again; ↻ overwrites the selected pose with the positions now.
 
-**Exploded view**
+**Exploded views** – the button opens the Exploded views window (below): Explode in one click, then move any part by
+hand. A pose saved with an exploded model by an older version (its parts moved apart): select it and click **Make an
+exploded view from this pose** – its moves become a view you can change in the window; the pose stays as it is.
 
-1. Select the subassembly to explode, in the view or in 2 Structure. "Explodes: …" shows which.
-2. **Pieces**: **Subassemblies** (those inside it) or **Every part**. **Direction**: **Outwards**,
-   **Along X**, **Along Y** or **Up / down**. **Distance**: 0.5 moves each piece half its distance
-   from the centre.
-3. Click **Explode**. To keep it, save it as a scene (**+** in 5 Scene & Render > Saved scenes – the crane lesson
-   does the same). **Everything back to CAD position** (4 Motion) puts it together again.
+<a id="exploded-views"></a>
+### Exploded views
+
+<img class="panel" src="img/xviews_window.png" alt="The Exploded views window: the list of views, Explode, Shown, and the clicked piece's row">
+
+An **exploded view** takes the model apart for a picture: every sub-assembly and part pulled out so you can see how it
+goes together. Open it from the **Fresing** menu > **Exploded views…** – a window of its own beside the 3D view. Each
+view keeps its name in the project: open the window again later and it is there, ready to change.
+
+1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
+   each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
+   the parts.
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+   whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
+   **Level** row goes down to the part you clicked and back up to its sub-assembly.
+3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
+   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
+   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
+   the distance in **X mm**, **Y mm**, **Z mm**.
+4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
+
+<img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
+
+<img src="img/xviews_inside.jpg" alt="The test crane taken apart by assembly level, the trolley's wheels pulled out along their axles and the pins out of their holes">
+
+Parts inside a sub-assembly move the same way: above, Explode took the crane apart by level, then the trolley's wheels
+were dragged out along their axles and the pins out of their holes. Each moved part keeps its place relative to its
+sub-assembly: drag the trolley and its wheels go with it.
+
+- **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
+  back to the whole model).
+- **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
+  **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
+  gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**. **Spread** sets
+  how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+- **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
+- **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
+  rename it. Ctrl+Z undoes every change.
+- The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
+  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
+  open the window.
+- A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
+  says so and offers **Import settings…** to take it apart at the next import.
+- On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you
+  stop or let go.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
@@ -6758,6 +6867,18 @@ any animation. Other animations are never touched.
 The queue renders pictures and videos with a second copy of the app in the background. Keep working,
 or close the app and let it run overnight: the PC stays awake while it renders.
 
+<a id="queue-pc"></a>
+**One queue for the whole PC.** Jobs you add in any project wait in the same list: open another project and its
+jobs join the same queue, and one **Start queue** (or one start at 22:00) renders them all, one after the other.
+When the list holds jobs of more than one project, every row ends with its project's name ("Turntable · crane"), and
+the box under the list says which project a job belongs to. A job of another project can be **removed** (**−**) or
+**moved** up or down (**▲** / **▼** – the queue renders from the top), but it is changed only in its own project.
+Each job takes a copy of its project at the moment you add it, so it renders the project as it was then, also when
+you close the project or keep working on it (the project you have open when the queue starts renders as it is at
+that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
+("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
+version brings its own queue into the PC's queue once, when you open it (one line says so).
+
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
@@ -6786,10 +6907,14 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   mixes old and new frames (the job's message says so).
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
   time (today, or tomorrow when it has passed), then click **Start later**. The panel shows "Starts in 2 h 14 min –
-  at 18:30" with **Start now** (starts at once) and **Cancel**. **The app must stay open and the PC on** until the
-  time comes: a delayed start is not kept when you close the project or the app, and the panel says so if that
-  happened. While it waits, Windows does not go to sleep by itself (shutting the PC down or closing the lid still
-  stops it). Saving the project, also under a new name (**Save As**), keeps the delayed start.
+  at 18:30" with **Start now** (starts at once) and **Cancel**. **The PC must stay on** until the time comes.
+  Opening, closing or switching projects keeps the start (it belongs to the PC's queue, not to a project). Closing
+  the app with **Ctrl+Q** or **File > Quit** asks "3 jobs wait for 22:00 – keep the start?": **Keep the start and
+  quit** starts the background renderer now, and it waits for 22:00 by itself (the app may stay closed; **Stop now**
+  in the queue cancels it when the app is open again); **Cancel the start and quit** drops it. Closing the window
+  with its **×** cannot ask: then the start is kept. While it waits, Windows does not go to sleep by itself (shutting
+  the PC down or closing the lid still stops it). Saving the project, also under a new name (**Save As**), keeps the
+  delayed start.
   At the time it does exactly what **Start queue** does; if a render is still going then (a time test of the day),
   it starts as soon as that one has finished. The same while a **House bake**, a **Web 3D model** export or a
   **Clash check** runs: they change the project for a while (temporary objects, the weather, hidden parts), so the
@@ -6807,12 +6932,10 @@ or close the app and let it run overnight: the PC stays awake while it renders.
   The brush removes all finished jobs.
 - **Open log** shows the time per frame and any errors. A picture whose saved scene was deleted, or a
   renderer that could not start, shows as **Failed** with the reason.
-- The queue belongs to its project: open another project while it renders and that project keeps its own
-  list (open the first project again to follow it, also after closing and starting the app again). Starting a
-  second project's queue while the first still renders asks first: both share the graphics card, so both take
-  longer. The same jobs are never rendered twice: Start queue says so when they are already being rendered (also
-  by a colleague's PC from the same shared folder). Files typed as `//…` (next to the project: 360°
-  photo, logo, font, music, pictures) are found by the queue too.
+- The queue belongs to the PC: open another project while it renders and the list still shows it rendering (also
+  after closing and starting the app again). There is only ever one renderer, so two queues never share the graphics
+  card. The list itself is kept in the app's settings folder, not in a project. Files typed as `//…` (next to the
+  project: 360° photo, logo, font, music, pictures) are found by the queue too.
 - A video's sharp spot stays on its part, also when the part moves during the video or the start scene
   puts it elsewhere.
 

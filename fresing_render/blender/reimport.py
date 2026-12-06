@@ -1027,6 +1027,17 @@ def keeps_objects(prep, old_root) -> bool:
 
 
 def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
+    """Replace ``old_root`` by the model in ``cache_dir``, keeping all work (``_update_model``). An exploded view shown
+    now is put aside first – its places are worked out, never the model's own (task 0480c) – and shown again after."""
+    from . import xviews
+    shown = xviews.put_aside(context.scene)
+    try:
+        return _update_model(context, old_root, cache_dir, copies)
+    finally:
+        xviews.show_again(context.scene, shown)
+
+
+def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
     """Replace ``old_root`` by the model in ``cache_dir``, keeping all work. Returns a summary.
 
     Task 0293: a whole model that was copied (or a copy of one) updates the other models of its copy group too

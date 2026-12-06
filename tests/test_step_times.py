@@ -240,12 +240,13 @@ def test_start_scene_lists_the_scene_made_last_first(scene, addon):
 
 
 def test_the_poses_hint_and_the_crane_lesson_say_the_same(addon):
+    """Task 0480c (O1) took the Poses box's Explode and its hint out: the box and the crane lesson's step both send the
+    user to the Exploded views window (0480b's check of the old hint, kept for the new words)."""
     import inspect
 
     from fresing_render.blender import lesson, ui_motion
-    from fresing_render.core import places
     src = inspect.getsource(ui_motion.FRESING_PT_poses)          # (its draw is wrapped by panels.install)
-    assert "saves it as a scene. Everything back to CAD position puts it together " in src and "as a pose" not in src
-    step = next(x for x in lesson.LESSONS["crane"].steps if x.function == "poses.explode")
-    assert (f"+ in {places.where('shots')} saves it as a scene. Everything back to CAD position puts it together "
-            "again") in step.say
+    assert '"fresing.xv_window", "Exploded views…"' in src and "as a pose" not in src
+    assert '"fresing.explode"' not in src
+    step = next(x for x in lesson.LESSONS["crane"].steps if x.function == "poses.exploded_views")
+    assert "Exploded views…" in step.say and step.point["button"] == "fresing.xv_window"

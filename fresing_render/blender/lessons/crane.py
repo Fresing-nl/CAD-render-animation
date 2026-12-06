@@ -12,13 +12,12 @@ import math
 
 import bpy
 
-from ...core import places
 from ..lesson import Lesson, Step, import_model, lesson
 
 BOOM_UP = math.radians(35)
 SCENE = "Hero view"               # the saved scene the lesson makes (the tour adds its own "Tour view")
 ANIM = "Boom up"
-EXPLODED = "Exploded view"        # = the test tour's stop "explode" (its shot is named after the stop's title)
+EXPLODED_VIEW = "Crane taken apart"   # the exploded view the lesson makes (= tour.XV_CRANE, task 0480c)
 
 
 def _tour():
@@ -238,35 +237,39 @@ def _root(scene):
 
 
 def _explode(scene):
-    from .. import states
-    res = bpy.ops.fresing.explode()
+    """Task 0480c (O1): Explode in the Exploded views window – a view of the whole crane, then together again (the view
+    stays in the project; the window shows it again)."""
+    from .. import xviews
+    res = bpy.ops.fresing.xv_explode()
     if res != {"FINISHED"}:
         raise RuntimeError(f"Explode returned {res}")
-    bpy.context.view_layer.update()
-    states.save_shot(scene, EXPLODED)                 # (the Save scene button, with this name)
-    states.reset_pose(scene)                          # (Reset pose: back to CAD)
+    v = xviews.active_view(scene)
+    v.name = EXPLODED_VIEW                            # (a double-click on its name in the window's list)
+    xviews.reset(scene)                               # (Shown 0 %: together again for the next steps)
+    from .. import states
+    states.reset_pose(scene)                          # (Reset pose, as the step before 0480c: the joints at CAD, so
+    #                                                    the lead motion's slider at 0 % does not take the Build off)
 
 
 def _show_explode(scene, t):
-    """Show me (pilot row 5: the explode was never seen – Explode, save and Reset pose ran in one go): the saved
-    exploded places while the short move runs, then back to the CAD pose."""
-    from .. import states
-    shot = scene.fresing.shots.get(EXPLODED)
-    if shot is None:
+    """Show me (pilot row 5: the explode must be seen): the view comes apart while the short move runs, then goes
+    together again."""
+    from .. import xviews
+    if not scene.fresing.exploded_views:
         return
     if t >= 1.0:
         if _SHOWN.pop("explode", False):
-            states.reset_pose(scene)
-    elif not _SHOWN.get("explode"):
-        states.apply_pose_data(scene, shot.own_pose)
+            xviews.reset(scene)
+    else:
+        xviews.show(scene, min(1.0, 2.0 * t))
         _SHOWN["explode"] = True
 
 
 _SHOWN: dict = {}
 
 
-def _exploded_scene(scene) -> bool:
-    return any(len(sh.own_pose.places) >= 2 for sh in scene.fresing.shots)
+def _exploded_view(scene) -> bool:
+    return len(scene.fresing.exploded_views) > 0
 
 
 def _queue(scene):
@@ -369,12 +372,13 @@ CRANE = lesson(Lesson(
              "Build & play (top left) turns the steps into the time line and plays them: the boom goes up.",
              more="Build again after a change to the steps. Space plays and stops the animation in the view.",
              do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
-        Step("poses.explode", "An exploded view",
-             "Explode moves the crane's subassemblies apart. Keep it: + in "
-             f"{places.where('shots')} saves it as a scene. Everything back to CAD position puts it together again.",
-             more="Distance sets how far the pieces go; Pieces picks the subassemblies or every part. The saved scene "
-                  "keeps the exploded places for a picture.",
-             select=_root, do=_explode, done=_exploded_scene, show=_show_explode),
+        Step("poses.exploded_views", "An exploded view",
+             "Fresing > Exploded views…: Explode takes the crane apart by assembly level in one click. Click a part "
+             "in the 3D view to move it by hand; Close keeps the view in the project.",
+             more="Shown slides between together (0 %) and apart (100 %). Each view keeps its name and opens again in "
+                  "the window, ready to change.",
+             select=_root, do=_explode, done=_exploded_view, show=_show_explode,
+             point={"panel": "FRESING_PT_poses", "button": "fresing.xv_window", "text": "Exploded views…"}),
         Step("queue.still", "Render it",
              f"Add a picture of the saved scene '{SCENE}' to the render queue; Start queue renders it.",
              more="The queue renders in the background: you can go on working. Start later renders tonight.",
