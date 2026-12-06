@@ -35,7 +35,6 @@ from mathutils import Matrix
 
 GROUP = "FR view cut 4"            # (0.2.153's "FR view cut" had other inputs, 0.2.157's "… 3" no Split: swapped)
 MOD = "FR view cut"
-OLD_GROUP = "FR view cut"
 ATTR = "fr_view_cut"                # point attribute: the stored way's offset (object coordinates)
 SLAB = 0.05                         # m: the thin slab under a Simple surface (the cut wall one sees)
 HEIGHT = 2000.0                     # m: the exact way's box reaches this far up and down from the object
@@ -315,11 +314,3 @@ def set_cut(ob, box, drop: float = 1.0, way: int = STORED, band=1.0) -> None:
     if list(ob.modifiers)[-1] != mod:                       # last: after the waves
         ob.modifiers.move(list(ob.modifiers).index(mod), len(ob.modifiers) - 1)
     ob.update_tag()
-
-
-def old_cut_objects() -> list:
-    """Objects whose view cut is an older one (0.2.153 deleted the faces: +6 ms a frame on a Detailed sea)."""
-    return [ob for ob in bpy.data.objects
-            if ob.type == "MESH" and (m := ob.modifiers.get(MOD)) is not None and m.type == "NODES"
-            and (m.node_group is None or m.node_group.name != GROUP)]
-
