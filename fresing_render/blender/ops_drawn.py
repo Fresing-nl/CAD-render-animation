@@ -254,10 +254,10 @@ class FRESING_OT_flex_draw(_Picker, bpy.types.Operator):
 
 
 class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
-    """Draws a cable route by clicking: where it starts (a drum, or a point on a part), then each sheave, roller or
-    chute it runs over, in order (on the side the cable passes; click a part again for the other side), then a flat
-    face where it ends, or press Enter for a free end. It runs, turns its wheels and pays out like a cable read from
-    the CAD file"""
+    """Draws a cable route by clicking: where it starts (a drum, the top of a carousel's coil, or a point on a part),
+    then each sheave, roller or chute it runs over, in order (on the side the cable passes; click a part again for the
+    other side), then a flat face where it ends, or press Enter for a free end. It runs, turns its wheels and pays out
+    like a cable read from the CAD file; a carousel also gets its layers, and its loading arm follows"""
 
     bl_idname = "fresing.cable_draw"
     bl_label = "Draw cable route"
@@ -275,7 +275,7 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
     def _next_prompt(self, context) -> str:
         n = len(getattr(self, "_clicks", []))
         if n == 0:
-            return "Click where the cable starts: a drum, or a point on a part"
+            return "Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part"
         return (f"{plural(n - 1, 'wheel')} so far: click the next sheave, roller or chute (the same one again: the other "
                 "side), a flat face where the cable ends, or press Enter for a free end")
 
@@ -333,7 +333,7 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         item.cable_kind = DEFAULT_KIND["ROUTE"]                # task 0243: a wire rope, the size nearest its Ø
         for note in notes[2:]:
             self.report({"WARNING"}, note)
-        _say(context, self, f"Cable '{item.name}' drawn over {plural(len(paths._wheels(item)), 'wheel')}"
+        _say(context, self, f"Cable '{item.name}' drawn over {plural(len(item.contacts), 'sheave, roller or chute', 'sheaves, rollers or chutes')}"
              f" ({item.length:.2f} m): give it a speed with a Run motor step")
         return {"FINISHED"}
 

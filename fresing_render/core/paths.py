@@ -973,7 +973,7 @@ def _path(ch: _Chain, counts, step, name=_number, ease: int = 0, start_dir=None,
 
 def solve(start, wheels: list[Wheel], end, start_on_wheel: bool = False, end_on_wheel: bool = False,
           counts: list[int] | None = None, step: float = STEP, held: bool | None = None, wraps0=None,
-          ease: int = 0, start_dir=None, start_radius: float | None = None) -> Path:
+          ease: int = 0, start_dir=None, start_radius: float | None = None, lift_near: bool = False) -> Path:
     """The cable from ``start`` over the wheels to ``end`` (see the module's text).
 
     ``start_on_wheel`` / ``end_on_wheel``: the point lies on the first / last wheel (it is put on its circle) and
@@ -996,12 +996,37 @@ def solve(start, wheels: list[Wheel], end, start_on_wheel: bool = False, end_on_
     ``start_dir`` (3,) / ``start_radius``: the start's own direction (a spool's wound rope, the way it runs off) and
     the radius it is wound at there: the first straight eases from that direction as from a wheel of that radius.
 
+    ``lift_near`` (task 0532b, a route clicked by the user): a wheel the cable only just misses on its side – it would
+    have to go more than 350° round it, because its top lies in line with its neighbours' or a hair below (a roller
+    highway, a tensioner's cable rollers, a chute's top at roller height) – is **lifted off** instead of refused, as a
+    wheel the cable has left (``lifted`` names it). Wheels it really goes round are solved as without it; a drum the
+    cable starts or ends on is never lifted.
+
     Never raises on a path that cannot be: ``ok`` is False, ``problem`` says why, ``points`` is empty."""
     wrong = _asked(len(wheels), counts, step, wraps0)
     if wrong:
         return _refusal(len(wheels), wrong)
-    return _path(_one(start, wheels, end, start_on_wheel, end_on_wheel, held, wraps0), counts, step,
-                 ease=ease, start_dir=start_dir, start_radius=start_radius)
+    ch = _one(start, wheels, end, start_on_wheel, end_on_wheel, held, wraps0)
+    if lift_near and wraps0 is None and ch.code[0] == _WRAP:
+        ref = near_misses(ch, start_on_wheel, end_on_wheel)
+        if ref is not None:
+            ch = _one(start, wheels, end, start_on_wheel, end_on_wheel, held, ref)
+    return _path(ch, counts, step, ease=ease, start_dir=start_dir, start_radius=start_radius)
+
+
+def near_misses(ch: _Chain, on0: bool, on1: bool):
+    """The wraps to solve again with (``wraps0``) when the only refusals of frame 0 are wheels the cable just misses
+    (a raw wrap below nothing or above 350°: within 10° of the line on the side asked): those get 0 – they are lifted
+    off –, the others their own wrap. None when there is no such wheel (or it is a drum at an end)."""
+    raw = np.nan_to_num(np.asarray(ch.raw[0], dtype=np.float64))
+    near = (raw < 0.0) | (raw > MAX_WRAP)
+    if ch.W and on0:
+        near[0] = False
+    if ch.W and on1:
+        near[-1] = False
+    if not near.any():
+        return None
+    return np.where(near, 0.0, np.clip(raw, 0.0, None))
 
 
 def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool = False,
@@ -2600,7 +2625,7 @@ def centreline(verts, tris, spacing: float | None = None):
             c = total
         cut.append(c)
     count = len(cut) - 1
-    line, radii = [], []
+    pieces = []
     for k in range(count):
         take = (low >= cut[k] - lap) & (high <= cut[k + 1] + lap)
         used = np.unique(tri[take])
@@ -2616,8 +2641,16 @@ def centreline(verts, tris, spacing: float | None = None):
         first = p[used][np.argmin(along[used])]          # the piece's end nearer the cable's start
         if np.linalg.norm(pts[0] - first) > np.linalg.norm(pts[-1] - first):
             pts = pts[::-1]
-        gone = int(round(0.5 * lap / (piece.length / (len(pts) - 1))))   # the ragged ends where the mesh was cut
-        pts = pts[(gone if k else 0):(len(pts) - gone if k < count - 1 else len(pts))]
+        pieces.append((pts, piece, float(along[used].min()), float(along[used].max())))
+    line, radii = [], []
+    for k, (pts, piece, _, _) in enumerate(pieces):
+        # the ragged ends where the mesh was cut: half the overlap, at most half a lap. A cut behind a straight's long
+        # facets that lands at a short bend (a small roller) leaves the two pieces less than a lap in common: dropping
+        # half a lap from both then left a gap across the bend, joined by a chord (task 0532b: 17 mm off at Ø200).
+        each = piece.length / (len(pts) - 1)
+        lose0 = min(0.5 * lap, 0.5 * max(pieces[k - 1][3] - pieces[k][2], 0.0)) if k else 0.0
+        lose1 = min(0.5 * lap, 0.5 * max(pieces[k][3] - pieces[k + 1][2], 0.0)) if k < count - 1 else 0.0
+        pts = pts[int(round(lose0 / each)):len(pts) - int(round(lose1 / each))]
         if line:                                         # no point twice: go on from where the line so far ends
             last, heading = line[-1][-1], line[-1][-1] - line[-1][-2]
             go = int(np.argmin(np.linalg.norm(pts - last, axis=1)))      # (only the overlap is dropped: a cable
