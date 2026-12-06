@@ -5937,11 +5937,12 @@
    "type": "BOOLEAN"
   },
   "FRMeasureSettings.units": {
-   "default": "MM",
+   "default": "MINE",
    "file": "blender/measure.py",
    "items": {
     "INCH": 2,
     "M": 1,
+    "MINE": 3,
     "MM": 0
    },
    "kind": "choice",

@@ -51,8 +51,12 @@ PULL = 0.2                           # render labels and lines sit at this share
 # the settings (scene.fresing_measure)
 # ---------------------------------------------------------------------------
 
-UNIT_ITEMS = [("MM", "mm", "Millimetres, two decimals"), ("M", "m", "Metres, four decimals"),
-              ("INCH", "inch", "Inches, three decimals")]
+# Blender stores an enum by the item's number: the old items keep theirs, "As my units" is new at the end (task 0536h)
+UNIT_ITEMS = [("MM", "mm", "Millimetres, two decimals", "", 0), ("M", "m", "Metres, four decimals", "", 1),
+              ("INCH", "inch", "Inches, three decimals", "", 2),
+              ("MINE", "As my units",
+               "Your own units from the Fresing menu > Units: Sizes below 1 m, Distances from 1 m up. Mm, m or inch below "
+               "overrides this for measurements only", "", 3)]
 KIND_ITEMS = [(k, core.TITLES[k], core.HELP[k]) for k in core.KINDS]
 
 
@@ -88,8 +92,9 @@ class FRMeasureItem(PropertyGroup):
 
 class FRMeasureSettings(PropertyGroup):
     items: CollectionProperty(type=FRMeasureItem)
-    units: EnumProperty(name="Units", items=UNIT_ITEMS, default="MM", update=_redraw_views,
-                        description="The unit every measurement is shown and copied in: mm, m or inch")
+    units: EnumProperty(name="Units", items=UNIT_ITEMS, default="MINE", update=_redraw_views,
+                        description="The unit every measurement is shown and copied in. As my units follows your "
+                                    "units (Sizes below 1 m, Distances from 1 m up); mm, m or inch overrides them here")
     last: EnumProperty(name="Measure", items=KIND_ITEMS, default="SMART",
                        description="What the key M (Alt+M) measures: the last kind you picked in the Measure menu")
     keep: BoolProperty(name="Keep measurements", default=True,
@@ -477,7 +482,7 @@ def _row_pick(row, M, p, what: str = "") -> core.Pick:
     o, d, r = row[1:4], row[4:7], float(row[7])
     rr = r * _scale_along(M, d) if r > 0 else 0.0
     if not what:
-        what = f"round face Ø {core.fmt(2 * rr)}" if rr > 0 else "round face"
+        what = f"round face Ø {core.fmt(2 * rr, settings().units)}" if rr > 0 else "round face"
     return core.round_face(p, _pt(M, o), _dir_to_world(M, d), rr, what)
 
 
@@ -504,7 +509,7 @@ def candidates(ob, face: int, hit_loc, hit_normal, project, cut_name: str = "") 
         fa, fb, kind, p1, p2, p3 = d.edges[i]
         if kind == wf.LINE:
             a, b = _pt(M, p1), _pt(M, p2)
-            ln = core.line(loc, a, b, f"edge {core.fmt(core.length(core.sub(b, a)))}")
+            ln = core.line(loc, a, b, f"edge {core.fmt(core.length(core.sub(b, a)), settings().units)}")
             for q, k in ((a, "corner"), (b, "corner")):
                 out.append(core.Candidate(k, core.point(q, "corner"), screen=project(q)))
             mid = core.mul(core.add(a, b), 0.5)
@@ -517,7 +522,7 @@ def candidates(ob, face: int, hit_loc, hit_normal, project, cut_name: str = "") 
             axw = tuple(_m3(M) @ Vector(p3))
             sweep = float(np.linalg.norm(p3))
             ci = core.circle(loc, cc, s, axw, sweep)
-            ci.what = f"round edge Ø {core.fmt(2 * ci.r)}"
+            ci.what = f"round edge Ø {core.fmt(2 * ci.r, settings().units)}"
             out.append(core.Candidate("centre", core.point(cc, "centre of a round edge"), screen=project(cc)))
             pts = core.circle_points(cc, s, core.mul(core.unit(axw), sweep))
             if sweep < 2 * math.pi - 1e-3:
@@ -1330,7 +1335,7 @@ def selection_size(context) -> tuple | None:
 def size_line(context) -> str:
     """'Size: 5 000 × 3 000 × 500 mm' in Measure's units, or the line that asks for a selection."""
     st = getattr(context.scene, "fresing_measure", None)
-    return core.size_text(selection_size(context), st.units if st is not None else "MM")
+    return core.size_text(selection_size(context), st.units if st is not None else core.MINE)
 
 
 # ---------------------------------------------------------------------------

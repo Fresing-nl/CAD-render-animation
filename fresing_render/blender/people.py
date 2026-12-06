@@ -33,6 +33,7 @@ from ..core import people as core
 from ..core import person_rig as rigc
 from ..core.words import plural
 from . import person_rig
+from ..core import units_text as ut
 
 COLLECTION = "FR people"
 ITEM_TAG = "fr_item"                # on an item: its kind
@@ -847,9 +848,9 @@ def check_example(scene) -> str:
                 worst_slide = max(worst_slide, max((p - pts[0]).length for p in pts))
                 worst_float = max(worst_float, abs(pts[0].z - (floor + 0.085 * person.fig.k)))
     if worst_slide > 0.005:
-        raise RuntimeError(f"a foot slides {worst_slide * 1000:.0f} mm while it stands")
+        raise RuntimeError(f"a foot slides {ut.mm(worst_slide)} while it stands")
     if worst_float > 0.01:
-        raise RuntimeError(f"a standing foot is {worst_float * 1000:.0f} mm off the floor")
+        raise RuntimeError(f"a standing foot is {ut.mm(worst_float)} off the floor")
     put = next(s for s in pa.segs if s.kind == "PUT_DOWN")
     scene.frame_set(int(put.t1 * fps) + 3)
     bpy.context.view_layer.update()
@@ -859,11 +860,11 @@ def check_example(scene) -> str:
     ev.data.vertices.foreach_get("co", co)
     low = float((np.asarray(box.matrix_world) @ np.c_[co.reshape(-1, 3), np.ones(len(co) // 3)].T)[2].min())
     if abs(low - floor) > 0.01:
-        raise RuntimeError(f"the toolbox is {1000 * (low - floor):.0f} mm off the floor after Put down")
+        raise RuntimeError(f"the toolbox is {ut.mm(low - floor)} off the floor after Put down")
     scene.frame_set(1)
     walk = next(s for s in pa.segs if s.kind == "WALK")
     return (f"Anna walks {walk.t1 - walk.t0:.1f} s, puts the box down, they shake hands at {ha.t0:.1f} s and talk; "
-            f"feet slide ≤ {worst_slide * 1000:.1f} mm")
+            f"feet slide ≤ {ut.mm(worst_slide, 1)}")
 
 
 # =============================================================================

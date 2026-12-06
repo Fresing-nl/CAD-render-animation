@@ -4187,7 +4187,7 @@ remove it. The drop-down lists them: the eye hides one, the copy button puts its
 `500.00 mm`), × removes it, **Clear all** removes them all. While Measure runs, a click on a label copies its value too.
 **Esc** (or the right mouse) drops the clicks of a measurement you have not finished; a second Esc leaves Measure.
 
-- **Units**: mm (two decimals), m (four) or inch (three) – for every label and every copied value.
+- **Units**: **As my units** (the standard for a new project: your Sizes unit below 1 m, your Distances unit from 1 m up, as set under Fresing menu > Units), or an override for measurements only: mm (two decimals), m (four) or inch (three) – for every label and every copied value. A project made before keeps the unit it had.
 - **Keep measurements** (on): they are saved with the project. Off: they stay until you close it.
 - **Show in renders** (off): the labels are drawn in the 3D view only, never in a picture or a video. Tick it to have
   them in renders too (lines and labels as real objects that face the camera).

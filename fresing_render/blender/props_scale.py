@@ -24,6 +24,7 @@ import numpy as np
 from ..core import props_detail as P
 from ..core import surroundings as S
 from . import surroundings as sur
+from ..core import units_text as ut
 
 VERSION = 1                       # fr_prop_ver: 1 = task 0155 (two levels of detail)
 VER_KEY = "fr_prop_ver"
@@ -414,7 +415,7 @@ def check_line_up(scene) -> str:
         ev.data.vertices.foreach_get("co", co)
         low = float((np.asarray(ob.matrix_world) @ np.c_[co.reshape(-1, 3), np.ones(n)].T)[2].min())
         if abs(low - floor) > 0.005:
-            raise RuntimeError(f"{ob.name} stands {1000 * (low - floor):.0f} mm off the floor")
+            raise RuntimeError(f"{ob.name} stands {ut.mm(low - floor)} off the floor")
     cam = scene.camera
     near = min(obs, key=lambda o: (o.matrix_world.translation - cam.matrix_world.translation).length) if cam else None
     if near is not None and scene.fresing.props_detail != "LIGHT" and \

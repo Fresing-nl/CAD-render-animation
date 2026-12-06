@@ -9,6 +9,7 @@ import bpy
 
 from ..core import words
 from . import house_bake, house_import, lightbake, ops_house, toolbox_inbox
+from ..core import units_text as ut
 from .ui import BIG, _Panel, big, gap, header_status, hint, primary, split_props, wrap
 
 LIGHT_WORDS = {"LIVE": "Live only (nothing baked; snow, photos and videos only)",
@@ -93,7 +94,7 @@ class FRESING_PT_house(_Panel, bpy.types.Panel):
             for m in [m for m in rec.moments if m.season == season.id]:
                 row = sub.row(align=True)
                 el = m.elevation
-                state = "night" if el < 0 else f"sun {el:.0f}°"
+                state = "night" if el < 0 else f"sun {ut.deg(el)}"
                 row.label(text=f"{m.label or m.id} {m.time}, {state}",
                           icon="RADIOBUT_ON" if h.moment == m.id else "RADIOBUT_OFF")
                 row.operator("fresing.house_preview", text="", icon="HIDE_OFF").moment = m.id

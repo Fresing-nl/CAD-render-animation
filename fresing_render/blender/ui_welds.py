@@ -6,6 +6,7 @@ import bpy
 
 from ..core.words import plural
 from . import welds
+from ..core import units_text as ut
 from .ui import MEDIUM, _Panel, big, fold, gap, header_status, hint, split_props, steps, wrap
 
 
@@ -27,7 +28,7 @@ def _seam_rows(layout, coll, key: str = "", preview: bool = False) -> None:
     for i, s in enumerate(coll):
         row = col.row(align=True)
         kind = "all round" if s.closed else ("butt" if s.kind == "BUTT" else "fillet")
-        row.prop(s, "enabled", text=f"{i + 1}.  {s.length * 1000:.0f} mm  ·  {kind}  ·  {s.angle:.0f}°")
+        row.prop(s, "enabled", text=f"{i + 1}.  {ut.mm(s.length)}  ·  {kind}  ·  {ut.deg(s.angle)}")
     row = layout.row(align=True)
     for on, text in ((True, "Tick all"), (False, "Untick all")):
         op = row.operator("fresing.weld_ticks", text=text)

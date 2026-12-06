@@ -17,6 +17,7 @@ from ..core import rules as R
 from ..core.template import GroupLook, Scheme, Template
 from ..core.words import plural, verb
 from . import build, cameras, logic, render, ui_header, world
+from ..core import units_text as ut
 
 # =============================================================================
 # Structure
@@ -204,7 +205,7 @@ class FRESING_OT_select_small(bpy.types.Operator):
         for ob in objs:
             if ob.visible_get():
                 ob.select_set(True)
-        self.report({"INFO"}, f"{plural(len(objs), 'part')} smaller than {s.small_part_mm:g} mm")
+        self.report({"INFO"}, f"{plural(len(objs), 'part')} smaller than {ut.mm(s.small_part_mm / 1000.0, 1, trim=True)}")
         return {"FINISHED"}
 
 

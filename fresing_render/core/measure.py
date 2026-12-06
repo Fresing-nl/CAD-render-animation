@@ -34,6 +34,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from . import units as units_mod
+
 PARALLEL_DEG = 1.0                  # as the page: two faces / axes within 1° count as parallel
 SNAP_PX = 14                        # a corner, middle or centre this close to the mouse (px at UI scale 1) is taken
 EDGE_PX = 9                         # an edge this close is taken (after the points)
@@ -60,10 +62,21 @@ HELP = {
 }
 ICONS = {"SMART": "DRIVER_DISTANCE", "DISTANCE": "DRIVER_DISTANCE", "EDGE": "EDGESEL", "FACES": "FACESEL",
          "ANGLE": "DRIVER_ROTATIONAL_DIFFERENCE", "RADIUS": "MESH_CIRCLE", "AXIS": "EMPTY_SINGLE_ARROW"}
-UNITS = ("MM", "M", "INCH")
+UNITS = ("MM", "M", "INCH", "MINE")
+MINE = "MINE"                       # task 0536h: "As my units" – the user's Sizes unit below 1 m, his Distances unit above
 UNIT_WORDS = {"MM": "mm", "M": "m", "INCH": "in"}
 _DECIMALS = {"MM": 2, "M": 4, "INCH": 3}
 _PER_M = {"MM": 1000.0, "M": 1.0, "INCH": 1000.0 / 25.4}
+
+
+def mine_kind(*metres) -> str:
+    """The rule of "As my units": lengths below 1 m are Sizes (mm / in), 1 m and more are Distances (m / ft)."""
+    return "distance" if max((abs(float(m)) for m in metres), default=0.0) >= 1.0 else "size"
+
+
+def mine(m: float, kind: str | None = None, *, word: bool = True, choice=None) -> str:
+    """One length in the user's units (``core/units.py``): ``kind`` picked by ``mine_kind`` when not given."""
+    return units_mod.show(m, kind or mine_kind(m), word=word, choice=choice)
 
 
 # ---------------------------------------------------------------------------
@@ -204,6 +217,8 @@ class Result:
             return f"{self.angle:.2f}°"
         if self.dist is None:
             return ""
+        if units == MINE:
+            return mine(self.dist).replace(units_mod.NBSP, "")
         return f"{self.dist * _PER_M[units]:.{_DECIMALS[units]}f} {UNIT_WORDS[units]}"
 
 
@@ -213,6 +228,8 @@ class Result:
 
 def fmt(m: float, units: str = "MM") -> str:
     """A length in the unit asked for: '500.00 mm', '0.5000 m', '19.685 in'; thin spaces between thousands."""
+    if units == MINE:
+        return mine(m)
     v = m * _PER_M.get(units, 1000.0)
     dec = _DECIMALS.get(units, 2)
     a = abs(v)
@@ -242,6 +259,11 @@ def parts(frm, vec, units: str = "MM") -> list:
 
 def parts_line(vec, units: str = "MM") -> str:
     """'X 10.00 · Y −2.50 · Z 0.00 mm': the three parts on one line (the label's second line)."""
+    if units == MINE:
+        kind = mine_kind(*vec[:3])
+        nums = [f"{name} {mine(vec[i], kind, word=False)}" for i, name in enumerate("XYZ")]
+        word = units_mod.current().unit(kind)
+        return " · ".join(nums) + ("" if word.key == "ft_in" else f" {word.word}")
     w = UNIT_WORDS.get(units, "mm")
     nums = []
     for i, name in enumerate("XYZ"):
@@ -664,6 +686,12 @@ NO_SIZE = "Size: select a part, subassembly or model"
 def size_numbers(dims, units: str = "MM") -> str:
     """'5 000 × 3 000 × 500 mm': the three sides (m) in the unit asked for. Millimetres are whole when every side is
     10 mm or more (else one decimal), metres have three decimals, inches two; spaces between thousands (as ``fmt``)."""
+    if units == MINE:
+        kind = mine_kind(*dims)
+        unit = units_mod.current().unit(kind)
+        if unit.key == "ft_in":
+            return " × ".join(mine(abs(float(d)), kind) for d in dims)
+        return " × ".join(mine(abs(float(d)), kind, word=False) for d in dims) + " " + unit.word
     per = _PER_M.get(units, 1000.0)
     vals = [abs(float(d)) * per for d in dims]
     if units == "MM":

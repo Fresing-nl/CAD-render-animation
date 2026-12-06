@@ -14,6 +14,12 @@ from mathutils import Matrix, Vector, geometry
 from ..core import place as core
 from ..core.words import plural
 from . import build, form_window, logic, place, remove
+from ..core import units_text as ut
+
+
+def _signed(metres: float, decimals: int) -> str:
+    """A move in the user's Sizes unit with its sign: "+12 mm", "−0.5 mm"."""
+    return ("+" if metres >= 0 else "") + ut.mm(metres, decimals)
 
 
 def _done(op, context, note: str, what: str) -> set:
@@ -90,7 +96,7 @@ class FRESING_OT_place_floor(bpy.types.Operator):
         objs = place.movers(context)
         note = "The built animation was taken off: Build again" if place._take_build_off(context.scene) else ""
         dz = place.put_on_floor(context.scene, objs)
-        return _done(self, context, note, f"On the floor (moved {dz * 1000.0:+.1f} mm)")
+        return _done(self, context, note, f"On the floor (moved {_signed(dz, 1)})")
 
 
 class FRESING_OT_place_back(bpy.types.Operator):
@@ -431,7 +437,7 @@ class FRESING_OT_place_move_by(bpy.types.Operator):
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
         along = f"along the edge of {st.by_edge_part}" if st.by_axis == "EDGE" else f"along {st.by_axis}"
-        return _done(self, context, note, f"'{place._name(ob)}' moved {st.by_distance * 1000.0:+.0f} mm {along}")
+        return _done(self, context, note, f"'{place._name(ob)}' moved {_signed(st.by_distance, 0)} {along}")
 
 
 PICKING = [""]                     # "EDGE" while Pick an edge waits for a click (tests)
@@ -463,7 +469,7 @@ class FRESING_OT_place_pick_edge(bpy.types.Operator):
         st.by_edge = tuple(d)
         st.by_edge_part = str(ob.get(build.PROP_NAME) or ob.name)
         st.by_axis = "EDGE"
-        return _done(self, context, "", f"Edge of '{st.by_edge_part}' picked ({length * 1000.0:.0f} mm long): Move "
+        return _done(self, context, "", f"Edge of '{st.by_edge_part}' picked ({ut.mm(length)} long): Move "
                                         "by moves along it")
 
     def execute(self, context):

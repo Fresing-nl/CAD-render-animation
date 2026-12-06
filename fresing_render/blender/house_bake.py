@@ -29,6 +29,7 @@ import tempfile
 import time
 
 import bpy
+from ..core import units_text as ut
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -195,14 +196,14 @@ class HouseBake:
         st, off = hi.moment_state(self.house, moment, falling)
         if off > 0.5:
             self.problems.append(f"Moment '{moment.id}': Fresing Render's sky could not put its sun closer than "
-                                 f"{off:.1f}° to House Planner's")
+                                 f"{ut.deg(off, 1)} to House Planner's")
         hi.set_weather(self.scene, st)
         ch = wcore.derive(st)
         el, az = hs.sun_angles(moment.direction)
         got = hi._angle(el, az, float(self.scene.get(wcore.prop("sun_el"), ch["sun_el"])),
                         float(self.scene.get(wcore.prop("sun_az"), ch["sun_az"])))
         if got > 0.5 and off <= 0.5:
-            self.problems.append(f"Moment '{moment.id}': the sky's sun is {got:.1f}° from House Planner's")
+            self.problems.append(f"Moment '{moment.id}': the sky's sun is {ut.deg(got, 1)} from House Planner's")
         return st, ch
 
     def _moon(self, ch) -> list:

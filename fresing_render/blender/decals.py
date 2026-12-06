@@ -35,6 +35,7 @@ from ..core import decal_art as A
 from ..core import decal_geometry as G
 from ..core.words import plural
 from . import build, faces, logic
+from ..core import units_text as ut
 
 KIND = "decal"                     # fr_kind of a decal object
 PROP_KEY = "fr_decal"              # on a decal object: the key of its decal
@@ -1237,7 +1238,7 @@ def describe(item) -> str:
 
 
 def size_text(item) -> str:
-    return f"{item.width * 1000:.0f} × {item.height * 1000:.0f} mm"
+    return f"{ut.mm(item.width, 0, word=False)} × {ut.mm(item.height, 0)}"
 
 
 def summary(scene) -> str:

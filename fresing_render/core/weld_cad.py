@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import units, welds as core
+from . import units, units_text, welds as core
 
 CONTACT = 0.0003          # m: a bead face this close to a part lies on it (both meshes are faceted)
 FACING = -0.7             # a bead face lies on a part only when it faces it (normals opposed)
@@ -951,13 +951,12 @@ def _measure(body, piece, con, keys, is_named, by_key, seams_of) -> Found | None
         depth = float(np.median(depths)) if depths else 0.0
         f.size = max(_half(width), 0.001)
         seam_list = [_to_top(s, depth, width) for s in seam_list]
-        f.note = f"groove {round(theta):.0f}°"
+        f.note = f"groove {units_text.deg(round(theta))}"
     else:
         f.kind = "FILLET"
         f.size = max(_half(float(np.median(a_l))), 0.0005)
         if abs(za - zb) > 0.001:
-            f.note = f"legs {za * 1000:.1f} × {zb * 1000:.1f} mm".replace(".0 ", " ").replace(".0×", "×")
-            f.note = f"legs {_mm(za)} × {_mm(zb)} mm"
+            f.note = f"legs {_mmw(za, False)} × {_mmw(zb)}"
     if not is_named:
         # the shape check: a bead lies along its seam, small legs, a section no fuller than a triangle
         tri_area = 0.5 * za * zb * math.sin(math.radians(min(theta, 179.0)))
@@ -1062,7 +1061,7 @@ def _square_groove(f: Found, body, piece, tris_a, tris_b, is_named: bool):
     f.gap = float(gap)
     f.legs = (0.5 * width, 0.5 * width)
     f.closed = False
-    f.note = f"square groove, gap {_mm(gap)} mm"
+    f.note = f"square groove, gap {_mmw(gap)}"
     return f
 
 
@@ -1070,6 +1069,11 @@ def _mm(x: float) -> str:
     v = round(x * 2000.0) / 2.0                 # to half a mm
     return units.show(v, "size", stored="mm", unit="mm", decimals=0 if abs(v - round(v)) < 1e-9 else 1, word=False,
                       choice=units.PLAIN)
+
+
+def _mmw(x: float, word: bool = True) -> str:
+    """A length to half a millimetre, in the user's units ("5 mm", "15.5 mm"; ``word=False``: the number alone)."""
+    return units_text.mm(round(x * 2000.0) / 2000.0, 1, trim=True, word=word)
 
 
 def _extent(pts: np.ndarray) -> float:
@@ -1240,16 +1244,16 @@ def transform(seams: list, M: np.ndarray) -> list:
 def describe(f: Found) -> str:
     """'fillet a5, 200 mm' / 'groove (butt), cap 15.5 mm, 300 mm' / '4 × 30 (50)' – for messages and tests."""
     if f.kind == "BUTT":
-        text = f"groove (butt), cap {_mm(f.size)} mm"
+        text = f"groove (butt), cap {_mmw(f.size)}"
     elif f.kind == "FILLET":
         text = f"fillet a{_mm(f.size)}"
     else:
         text = "weld"
     if f.intermittent:
         n, l, e = f.intermittent
-        text += f", {n} × {l * 1000:.0f} ({e * 1000:.0f})"
+        text += f", {n} × {units_text.mm(l, 0, word=False)} ({units_text.mm(e, 0, word=False)})"
     else:
-        text += f", {f.length * 1000:.0f} mm"
+        text += f", {units_text.mm(f.length)}"
     if f.closed:
         text += ", all round"
     if f.note:

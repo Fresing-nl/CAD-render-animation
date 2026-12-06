@@ -60,9 +60,7 @@ def draw_menu(layout, context) -> None:
         op = row.operator("fresing.measure_remove", text="", icon="X")
         op.index = i
     col.separator()
-    row = col.row()
-    row.label(text="Units")
-    row.prop(st, "units", expand=True)
+    col.prop(st, "units", text="Units")        # a drop-down: "As my units" does not fit beside mm, m and inch
     col.prop(st, "show")
     col.prop(st, "keep")
     col.prop(st, "in_renders")

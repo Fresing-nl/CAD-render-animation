@@ -24,6 +24,7 @@ import re
 import shutil
 
 import bpy
+from ..core import units_text as ut
 
 from ..core import house_scene as hs
 from ..core import weather as wcore
@@ -329,5 +330,5 @@ def preview(scene, moment_id: str) -> str:
     from . import weather_look
     weather_look.add_objects(scene, parts(scene))      # the season's wet and snow look (0109) on the house
     settings(scene).moment = m.id
-    return f"{m.label or m.id}: sun {hs.sun_angles(m.direction)[0]:.0f}° high" + (
-        f" (0109's sun {off:.1f}° off)" if off > 0.5 else "")
+    return f"{m.label or m.id}: sun {ut.deg(hs.sun_angles(m.direction)[0])} high" + (
+        f" (0109's sun {ut.deg(off, 1)} off)" if off > 0.5 else "")

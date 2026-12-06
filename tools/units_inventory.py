@@ -88,7 +88,7 @@ KIND_ORDER = ["length", "mass", "force", "moment", "pressure", "speed", "feed", 
 _WORDS = sorted(UNITS, key=len, reverse=True)
 _ALT = "|".join(re.escape(w) for w in _WORDS)
 # a unit right after a number:  "12 mm", "1.5m", "3 t"
-AFTER_NUMBER = re.compile(r"(?<![\w.])\d[\d.,]*\s?(" + _ALT + r")(?![\w/²³·])")
+AFTER_NUMBER = re.compile(r"(?<![\w.])(?!360°)\d[\d.,]*\s?(" + _ALT + r")(?![\w/²³·])")   # "360° photo" is a kind of picture, not an angle
 # a unit at the start of a piece that follows a {value}: " mm", "mm)", " t ·"
 AFTER_VALUE = re.compile(r"^\s?(" + _ALT + r")(?![\w/²³·])")
 # a unit in brackets: "(mm)", "(t·m)", "(m/s)"

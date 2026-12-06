@@ -34,6 +34,8 @@ import time
 
 import numpy as np
 
+from ..core import units_text as ut
+
 
 def load(path: str) -> dict:
     with open(path, encoding="utf-8") as fh:
@@ -346,7 +348,7 @@ def clash_rows(scene) -> tuple[int, list]:
     clash = _mod("blender.clash")
     run = clash.check(scene)
     rows = [r for r in run.rows if r.kind == "CLASH"]
-    return len(rows), [f"{r.a} × {r.b}: {r.depth * 1000:.1f} mm, frames {r.frame_from}–{r.frame_to}" for r in rows]
+    return len(rows), [f"{r.a} × {r.b}: {ut.mm(r.depth, 1)}, frames {r.frame_from}–{r.frame_to}" for r in rows]
 
 
 def apply_scene(scene, m: Model) -> dict:
@@ -448,7 +450,7 @@ def make_decals(scene, m: Model) -> int:
         ob = m.one(d["part"])
         face, loc, n, dist = _nearest_face(ob, m.point(d["point"]), m.direction(d["normal"]))
         if dist > 0.05:
-            raise RuntimeError(f"decal '{d.get('text') or d.get('sticker')}': {dist * 1000:.0f} mm off '{d['part']}'")
+            raise RuntimeError(f"decal '{d.get('text') or d.get('sticker')}': {ut.mm(dist)} off '{d['part']}'")
         up = m.direction(d["up"]) if d.get("up") else None
         it = decals.add(ob, face, loc, n, d["kind"], text=d.get("text", ""), sticker=d.get("sticker", "CE"),
                         only_copy=True, view_up=up)
