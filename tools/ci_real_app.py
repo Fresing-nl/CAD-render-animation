@@ -78,7 +78,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 16, "fromproject": 19, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 48, "queuepc": 21,
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 48, "assetpicker": 52, "queuepc": 21,
               "jointarrows": 24, "cameracurve": 16}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
@@ -109,7 +109,7 @@ GROUPS = {
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve"],   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "assetpicker"],   # assetpicker: task 0508 (~30 s)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -303,6 +303,12 @@ TESTS = {
               "one closes it; its size kept in the settings file and used again; Return saves a pose (undo step); a "
               "refused Save says why; the Client view refuses as before; another project closes them "
               "(ui_test_forms.py)", "ui_test_forms.py", True),
+    "assetpicker": ("Real app: the asset picker (task 0508) – the Assets window opens on Environments, 360° photos, "
+                    "Props and Materials as one window and draws on each tab; a Mine prop used at its real size with "
+                    "fr_lib, Ctrl+Z / redo; a prop in mm named \"1000 × too big\" and made 1:1 only on the click; a 360° "
+                    "photo used twice is packed once; offline, a library item not on this PC is refused with a plain "
+                    "line, no dialog, no extra window, no Asset Browser; the strips start with the last used; Close; "
+                    "preferences put back (ui_test_asset_picker.py)", "ui_test_asset_picker.py", True),
     "materials": ("Real app: the material picker – More materials… opens one Materials window with only its page, a "
                   "click on a name picks it and a second one uses it, the star and this project's list, Use for the "
                   "group and Ctrl+Z, the filters, Save as my material… with its picture from a background Blender, "

@@ -145,7 +145,7 @@ def _sources(col, context, st, kind: str) -> None:
         r.active = False
         r.label(text="Reading your folders…", icon="TIME")
     if not _online():
-        ui.hint(col, context, "Offline: only what is on this PC can be used")
+        ui.hint(col, context, "Offline: this PC only")
 
 
 def _badge_row(cell, it) -> None:

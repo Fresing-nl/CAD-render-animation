@@ -49,7 +49,7 @@ def test_the_source_list_fresing_first_then_libraries_company_departments_mine()
 
 @pytest.mark.parametrize("text,badge", [("Fresing Assets Licence", "FAL"), ("FAL-1.0", "FAL"), ("CC0-1.0", "CC0"),
                                         ("Royalty free", "RF"), ("own", "own"), ("unknown", "?"), ("", "?"),
-                                        ("CC-BY-4.0", "CC BY"), ("GPL-3.0-or-later (built into the app)", "?")])
+                                        ("CC-BY-4.0", "CC BY"), ("GPL-3.0-or-later (built into the app)", "GPL")])
 def test_licence_badges(text, badge):
     assert LB.licence_badge(text) == badge
 

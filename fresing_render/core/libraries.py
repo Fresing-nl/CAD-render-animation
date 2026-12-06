@@ -891,11 +891,12 @@ def last_used(data: dict, kind: str) -> list:
 
 # Licences as a short badge on a picture: the pack's own licence, CC0, royalty free, the user's own, or "?".
 _BADGES = (("fresing", "FAL"), ("fal", "FAL"), ("cc0", "CC0"), ("public domain", "CC0"), ("royalty", "RF"),
-           ("rf", "RF"), ("cc-by", "CC BY"), ("cc by", "CC BY"))
+           ("rf", "RF"), ("cc-by", "CC BY"), ("cc by", "CC BY"), ("gpl", "GPL"))   # GPL: the app's own code looks
 
 
 def licence_badge(licence: str) -> str:
-    """FAL (the Fresing assets pack's licence), CC0, RF (royalty free), CC BY, own (the user's own item) or ?."""
+    """FAL (the Fresing assets pack's licence), CC0, RF (royalty free), CC BY, GPL (the app's own code looks), own (the
+    user's own item) or ?."""
     t = (licence or "").strip().lower()
     if not t or t == UNKNOWN:
         return "?"
