@@ -4355,6 +4355,20 @@ def _web3d_env_mode(self, context):
         web3d_env.fill_from_project(context.scene)
 
 
+def _web3d_anim_get(self):
+    """Task 0516 (S3): the panel's Animation tick – ticked by itself once the built animation's camera moves."""
+    from . import web3d
+    try:
+        return web3d.include_animation(self.id_data)
+    except Exception:  # noqa: BLE001 - a redraw never fails on it
+        return bool(self.animation)
+
+
+def _web3d_anim_set(self, value):
+    from . import web3d
+    web3d.set_include_animation(self.id_data, bool(value))
+
+
 class FRWeb3D(bpy.types.PropertyGroup):
     """Web 3D model (task 0099): settings of 5 Scene & Render > Web 3D model and the last export."""
 
@@ -4390,6 +4404,16 @@ class FRWeb3D(bpy.types.PropertyGroup):
         description="Puts the motion of the built animation into the file: the page plays it in a loop. Cables, "
                     "wire ropes, hoses, the rope on drums and carousels and track links move too, with their looks. "
                     "Milling, chips and coolant stay as at the frame shown. Makes the export slower")
+    # task 0516 (S3): Animation ticks itself when the built animation's camera moves; an untick by the user is kept
+    animation_unticked: BoolProperty(
+        name="Animation unticked", default=False,
+        description="The user unticked Animation: it stays off even when the built animation's camera moves")
+    animation_shown: BoolProperty(
+        name="Animation", get=_web3d_anim_get, set=_web3d_anim_set,
+        description="Puts the motion of the built animation into the page: it plays in a loop, and with a moving "
+                    "camera the page gets a Film button (the motion seen through the video's camera). Ticked by "
+                    "itself as soon as the built animation's camera moves; untick it to leave the motion out – the "
+                    "app keeps your choice. Cables, ropes, hoses and track links move too. Makes the export slower")
     # task 0252: the Film button plays the video's Animation camera; these add what the video shows over it
     film_captions: BoolProperty(
         name="Film: captions", default=False,

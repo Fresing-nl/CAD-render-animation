@@ -11,7 +11,8 @@ The queue's jobs live in ONE file in the app's settings folder, not in a project
 A job is a plain dict: ``id``, ``project`` (the project's file, or ``<unsaved …>``), ``name`` (the project's name
 for the list), ``session``, ``blend`` (the copy made when the job was added, '' = render the project's saved file),
 ``kind``, ``shot``, ``animation``, ``camera``, ``quality``, ``watermark``, ``scheme``, ``piece``, ``label``,
-``size`` ([w, h] or None), ``out_dir``, ``also_dir``, ``status``, ``progress``, ``message``, ``output``, ``added``.
+``size`` ([w, h] or None), ``out_dir``, ``finished_dir`` (task 0516), ``also_dir``, ``status``, ``progress``,
+``message``, ``output``, ``added``.
 
 Several programs write it: the app (add, remove, move, start), a second app window, and the background renderer (a
 job's end). Every change is read – change – write under a lock file, and the file is replaced in one step (a reader

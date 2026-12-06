@@ -10331,6 +10331,18 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRWeb3D.animation_shown": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRWeb3D.animation_unticked": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.compress": {
    "default": true,
    "file": "blender/props.py",

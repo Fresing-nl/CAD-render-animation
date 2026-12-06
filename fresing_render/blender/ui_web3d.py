@@ -37,8 +37,8 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         scene = context.scene
         w = web3d.settings(scene)
         rt = web3d.runtime(scene)
-        hint(layout, context, "One 3D file of the machine as it is shown now, with its looks, and a page that shows "
-                              "it in any web browser: drag to turn, scroll to zoom.")
+        hint(layout, context, "A page of the machine as it is shown now, with its looks, in one file: it opens by "
+                              "double-click in any web browser – drag to turn, scroll to zoom.")
         draw_export(layout, context, w, rt)
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
@@ -53,8 +53,9 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         col.prop(w, "measure_faces", text="Faces for measuring")
         col.prop(w, "compress", text="Smaller file")
         built = animation.has_keys(scene)
+        anim_on = web3d.include_animation(scene)  # task 0516 (S3): ticked by itself once the camera moves
         if built:
-            col.prop(w, "animation", text="Animation")
+            col.prop(w, "animation_shown", text="Animation")
         else:                                     # task 0336 (0328 row 15): say why it is greyed, offer the Build
             row = col.split(factor=0.4, align=True)
             left = row.row()
@@ -66,12 +67,12 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
                       "whose camera moves (6 Animation), then Build & play first.", icon="SEQUENCE")
         if web3d_film.camera(scene) is not None:  # task 0252: the page's Film button and what it shows over it
             sub = col.column(align=True)
-            sub.enabled = w.animation
+            sub.enabled = anim_on
             sub.prop(w, "film_captions", text="Film: captions")
             sub.prop(w, "film_labels", text="Film: labels")
             sub.prop(w, "film_cards", text="Film: title and end card")
             wrap(col, context, "The page gets a Film button: the motion seen through the video's camera"
-                 + ("" if w.animation else " (tick Animation)") + ".", icon="SEQUENCE")
+                 + ("" if anim_on else " (tick Animation)") + ".", icon="SEQUENCE")
         from . import web3d_lead                  # task 0310: the lead motions as sliders on the page
         lms = web3d_lead.wanted(scene)
         if lms:
@@ -120,8 +121,9 @@ def draw_export(layout, context, w, rt) -> None:
         row.label(text=f"{rt.get('text', 'Working')} … {rt.get('progress', 0.0) * 100:.0f}%", icon="SORTTIME")
         row.operator("fresing.web3d_cancel", text="Cancel", icon="CANCEL")
         return
-    done = bool(w.last_text and os.path.exists(w.last_path))
+    done = bool(w.last_text and (os.path.exists(w.last_path) or os.path.exists(w.last_html)))
     page = bool(done and w.last_html and os.path.exists(w.last_html))
+    send = web3d.send_file(w) if page else ""             # task 0516: the one file to send (the page, or its .zip)
     row = big_row(layout, BIG)
     big(row, "fresing.web3d_export", "Export…", "EXPORT", BIG)   # through big(): tools/ui_test_panel.py spies on it
     sub = row.row(align=True)
@@ -129,11 +131,23 @@ def draw_export(layout, context, w, rt) -> None:
     sub.operator("fresing.open_file", text="Open page", icon="URL").path = w.last_html if page else ""
     sub = row.row(align=True)
     sub.enabled = done
-    sub.operator("fresing.show_in_folder", text="", icon="FILE_FOLDER").path = w.last_path if done else ""
+    sub.operator("fresing.show_in_folder", text="", icon="FILE_FOLDER").path = (send or w.last_path) if done else ""
     if done:
+        from ..core import customer as outputs
         box = layout.box()
-        box.label(text=os.path.basename(w.last_path), icon="FILE_3D")
+        box.label(text=os.path.basename(send or w.last_path), icon="FILE_3D")
+        row = box.row(align=True)                          # task 0516 (S1): "Saved to … · Show in folder"
+        row.label(text=outputs.saved_words(send or w.last_path).split(":")[0])
+        row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = send or w.last_path
+        if send.lower().endswith(".zip"):
+            wrap(box, context, "The page is over 100 MB: send the .zip (the page packed).", inset=12, icon="INFO")
         wrap(box, context, w.last_text, inset=12)
+    else:
+        from . import render
+        from ..core import customer as outputs
+        line = outputs.where_line(render.finished_dir(context.scene), bool(bpy.data.filepath))
+        if line:
+            wrap(layout, context, line, icon="FILE_FOLDER")
 
 
 def draw_views(context, layout, scene, w):

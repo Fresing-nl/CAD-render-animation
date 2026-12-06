@@ -7389,7 +7389,10 @@ def _check_web3d(scene):
     scene.fresing.web3d.texture_size = "512"
     from . import web3d_film                             # task 0252: the built camera animation gives the page a Film
     film = web3d_film.camera(scene) is not None
-    out = web3d.export(scene, os.path.join(out_dir, "Crane web 3D.glb"), size=512, animation=film)
+    _check(web3d.include_animation(scene) == film,       # task 0516 (S3): Animation ticks itself when the camera moves
+           "Animation did not tick itself (the built animation's camera moves)")
+    out = web3d.export(scene, os.path.join(out_dir, "Crane web 3D.glb"), size=512,
+                       animation=web3d.include_animation(scene))
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)
@@ -7402,7 +7405,10 @@ def _check_web3d(scene):
     _check(info["names"][1:3] == ["Part 1", "Part 2"], "the part names are not hidden")
     from ..core import web3d_env as env                 # task 0134: the player is in the page, with the saved views
     with open(out["html"], encoding="utf-8") as fh:
-        st = env.page_settings(fh.read())
+        text = fh.read()
+    st = env.page_settings(text)
+    _check(env.page_glb(text) == data, "the page does not hold the model (it must be one file)")   # task 0516 (S2)
+    _check(out.get("send") == out["html"], "the page is not the one file to send")
     _check(st.get("plain") and isinstance(st.get("views"), list), "the page has no player settings or no views")
     _check(film and len(st.get("films") or []) == 1, "the page has no Film (the camera animation is built)")
     lead = st.get("lead") or {}                         # task 0310: the crane's lead motions as sliders
@@ -7498,7 +7504,8 @@ def _check_demo(scene):
 stop("web3d", OUT, HUB_SET, "Web 3D model",
      "Go saves the crane as a web 3D model in the Learning hub's folder (about 10 s; the line at the bottom says "
      "where). Press Open page in 5 Scene & Render > Web 3D model: your web browser shows the crane on a light background with its colours and shine; drag to turn it, "
-     "scroll to zoom. The page is one file and also works without internet. On the right: the gear opens the "
+     "scroll to zoom. The page is one file with the model inside – the one to send; it opens by double-click and also "
+     "works without internet. On the right: the gear opens the "
      "settings (quality, live pictures a second, your graphics card's name, auto-turn, sun; give the crane a quick flick with the mouse and let go: it keeps turning), then Fullscreen, Reset "
      "view, Screenshot, Copy link, keys (?) and the eye that hides every control; bottom left one button per saved "
      "camera. A still crane draws nothing while you do not touch it. A red bar at the top only when the browser "
@@ -7507,8 +7514,8 @@ stop("web3d", OUT, HUB_SET, "Web 3D model",
      "between them; move the pointer close to an edge – it lights up orange – and click it: a straight edge gives its "
      "length, a hole's rim its Ø; two edges: the distance between them; the numbers never cover each other), Slice (C: Add slice, then click a face or X / Y / Z – the near side of the crane is cut away, the cut "
      "faces red; add a second slice, Edit one and drag its arrow or a yellow knob, Delete it with the ×) and Fade the "
-     "rest (click a part: the rest goes see-through). The animation 'Camera rides and flies' is built, so the page "
-     "plays it with a Film button (a film camera) at the end of the play bar: pressed, the page shows the motion through "
+     "rest (click a part: the rest goes see-through). The animation 'Camera rides and flies' is built and its camera "
+     "moves, so Animation in the panel ticked itself and the page plays it with a Film button (a film camera) at the end of the play bar: pressed, the page shows the motion through "
      "the video's camera – it rides on the boom, then flies round the crane watching the trolley; drag to leave the "
      "Film (the motion plays on, the button gets an orange ring), press it again to glide back. Bottom left, above the "
      "views: Motions (3) opens a slider per lead motion – 'Boom up and out', 'Boom up', 'Trolley out' – with ▶ and Back "

@@ -5482,6 +5482,61 @@ def web3d_film(ctx):
     return f"{text}; the page's camera is the app's at the ride and holds before the cut in {os.path.basename(browser)}"
 
 
+@line("outputs.customer", "For the customer: one folder, the 3D page as one file, Film ticked by itself", "0.2.391",
+      what="Task 0516 (user tests S1–S3): the test crane saved as a project in the check's folder, on the standard "
+           "place (Next to the project): finished pictures and the 3D page go to \"<project> – for the customer\" next "
+           "to it, Draft pictures and Time tests stay in Renders; the crane's page exported with the panel's Export "
+           "lands there as ONE file that holds the model (the .glb stays in Renders) and the message says \"Saved to "
+           "… – for the customer\"; with the camera-riding animation built, Animation (the page's Film) is ticked by "
+           "itself, an untick is kept; a project not saved yet keeps today's folder")
+def outputs_customer(ctx):
+    import bpy
+
+    from ..blender import render, web3d, web3d_film as film_b
+    from ..core import customer as C
+    from ..core import web3d_env as env
+    scene = ctx.fresh(CRANE_A)
+    _check(render.finished_dir(scene) == render.default_output_dir(scene),
+           "a project not saved yet does not keep today's folder")
+    folder = os.path.join(ctx.work, "customer")
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    scene.fresing.out_folder, scene.fresing.out_place = "", "project"
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "PC check crane.blend"))
+    scene = bpy.context.scene
+    fin = os.path.join(folder, "PC check crane – for the customer")
+    _check(render.finished_dir(scene) == fin, f"finished outputs go to {render.finished_dir(scene)}, not {fin}")
+    _check(render.dir_for(scene, "STILL", "draft") == os.path.join(folder, "Renders")
+           and render.dir_for(scene, "TEST", "final") == os.path.join(folder, "Renders"),
+           "a Draft picture or a Time test does not stay in Renders")
+    s = scene.fresing
+    _check(os.path.dirname(render.output_path(scene, s, finished=True)) == fin,
+           "a finished picture does not go to the customer folder")
+    film_b.set_up_test(scene, extras=False)
+    w = web3d.settings(scene)
+    _check(web3d.include_animation(scene) and w.animation_shown, "Animation did not tick itself (the camera moves)")
+    w.animation_shown = False
+    _check(not web3d.include_animation(scene) and w.animation_unticked, "an untick of Animation is not kept")
+    w.animation_shown = True
+    w.texture_size = "512"
+    page = web3d.default_page_path(scene)
+    _check(os.path.dirname(page) == fin, f"the 3D page would go to {os.path.dirname(page)}")
+    _check(bpy.ops.fresing.web3d_export(filepath=page) == {"FINISHED"}, "the export did not finish")
+    _check(sorted(os.listdir(fin)) == [os.path.basename(page)],
+           f"the customer folder holds {sorted(os.listdir(fin))}, not just the page")
+    with open(page, encoding="utf-8") as fh:
+        text = fh.read()
+    with open(w.last_path, "rb") as fh:
+        glb = fh.read()
+    _check(env.page_glb(text) == glb, "the page does not hold the model")
+    _check(os.path.dirname(w.last_path) == os.path.join(folder, "Renders"), "the .glb is not in Renders")
+    _check(len(env.page_settings(text).get("films") or []) == 1, "the page has no Film")
+    _check(C.CUSTOMER in s.last_message, f"the message does not say where: {s.last_message[:80]}")
+    ctx.metric("page", os.path.getsize(page) / 1e6, "MB")
+    return (f"{os.path.basename(fin)}: {os.path.basename(page)} ({os.path.getsize(page) / 1e6:.1f} MB, the model "
+            f"inside, Film ticked by itself); the .glb in Renders")
+
+
 @line("web3d.lead_motions", "Web 3D model: the lead motions as sliders", "0.2.238",
       what="Task 0310: the crane with its Film animation built and three lead motions ('Boom up and out' in two "
            "windows, 'Boom up', 'Trolley out'), saved as a web 3D model with its animation: the file holds one clip per "

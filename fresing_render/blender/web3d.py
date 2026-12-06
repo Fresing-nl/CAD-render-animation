@@ -261,15 +261,48 @@ def can_export(scene) -> str:
     return ""
 
 
-def default_path(scene) -> str:
-    from . import render
-    folder = render.default_output_dir(scene)
+def _stem(scene) -> str:
     stem = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
     if not stem:
         roots = build.model_roots(scene)
         src = roots[0].get(build.PROP_SOURCE, "") if roots else ""
         stem = os.path.splitext(os.path.basename(src))[0] or "Model"
-    return os.path.join(folder, core.safe_name(stem) + " web 3D.glb")
+    return core.safe_name(stem) + " web 3D"
+
+
+def default_path(scene) -> str:
+    """The .glb – a working file in the outputs' folder (Renders); the page goes to ``default_page_path``."""
+    from . import render
+    return os.path.join(render.default_output_dir(scene), _stem(scene) + ".glb")
+
+
+def default_page_path(scene) -> str:
+    """Task 0516 (S1): the page – a finished output – in the customer folder (``render.finished_dir``)."""
+    from . import render
+    return os.path.join(render.finished_dir(scene), _stem(scene) + ".html")
+
+
+def glb_for_page(scene, page: str) -> str:
+    """The .glb of a page: in the working folder (Renders) under the page's name; next to the page when the page
+    itself is in that folder (a project not saved yet, an own folder)."""
+    from . import render
+    name = os.path.splitext(os.path.basename(page))[0] + ".glb"
+    return os.path.join(render.default_output_dir(scene), name)
+
+
+def start_path(scene) -> str:
+    """Where Export… starts: the last page, unless it was saved in the working folder while the project now has a
+    customer folder (an export from before task 0516) – then the customer folder."""
+    from . import render
+    from ..core import customer as outputs
+    last = settings(scene).last_html
+    if last:
+        folder = os.path.dirname(last)
+        fin = render.finished_dir(scene)
+        if not (outputs.is_customer_folder(fin) and os.path.normcase(os.path.normpath(folder)) ==
+                os.path.normcase(os.path.normpath(render.default_output_dir(scene)))):
+            return last
+    return default_page_path(scene)
 
 
 # ---------------------------------------------------------------------------
@@ -1342,7 +1375,8 @@ class Job:
                  surroundings: dict | None = None, light: str = "LIVE", light_quality: str = "NORMAL",
                  light_texels: float = 0.0, light_samples: int = 0, marine_detail: str = "NORMAL",
                  faces: bool = True, view_names: str = "CAMERA", film_captions: bool = False,
-                 film_labels: bool = False, film_cards: bool = False, lead_motions: bool = True):
+                 film_labels: bool = False, film_cards: bool = False, lead_motions: bool = True,
+                 page_path: str = ""):
         from . import lightbake
         self.scene = scene
         self.marine_detail = marine_detail if marine_detail in core.MARINE_DETAILS else "NORMAL"
@@ -1366,6 +1400,11 @@ class Job:
         self._faces: dict = {}                 # written mesh -> (runs, rows) of core/web3d_faces.py
         self.animation = bool(animation)
         self.page = bool(page)
+        # task 0516 (S2): the page (one file, the model packed inside) may go elsewhere than the .glb – the customer
+        # folder; '' = next to the .glb as before
+        self.page_path = os.path.abspath(bpy.path.abspath(page_path)) if page_path else ""
+        if self.page_path and not self.page_path.lower().endswith((".html", ".htm")):
+            self.page_path += ".html"
         self.compress = compress               # None: from core.COMPRESS_FROM triangles on (the panel's tick)
         self.text = "Starting"
         self.t0 = time.perf_counter()
@@ -2231,7 +2270,7 @@ class Job:
         with open(tmp, "wb") as fh:
             fh.write(data)
         os.replace(tmp, self.path)
-        page = os.path.splitext(self.path)[0] + ".html"
+        page = self.page_path or os.path.splitext(self.path)[0] + ".html"
         extra = 0
         if self.page:
             # task 0134: every page is the three.js player (0106/0107's page); Surroundings None gives its plain form
@@ -2269,9 +2308,22 @@ class Job:
                 self.result.update(env_items=env.items_text(st), env_bytes=extra,
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
+            os.makedirs(os.path.dirname(page), exist_ok=True)
             with open(page + ".part", "w", encoding="utf-8") as fh:
                 fh.write(text)
             os.replace(page + ".part", page)
+            from ..core import customer as outputs   # task 0516 (S2): one file; a big page also as a .zip
+            page_bytes = os.path.getsize(page)
+            zipped = os.path.splitext(page)[0] + ".zip"
+            if outputs.needs_zip(page_bytes):
+                outputs.zip_page(page, zipped)
+            else:
+                zipped = ""
+                old = os.path.splitext(page)[0] + ".zip"
+                if os.path.isfile(old):                    # an earlier, bigger export's zip would be sent instead
+                    os.remove(old)
+            self.result.update(page_bytes=page_bytes, zip=zipped, send=zipped or page,
+                               send_text=outputs.page_words(page, zipped, page_bytes))
         seconds = time.perf_counter() - self.t0
         textures = len(self.gltf.doc["images"])
         self.result["webp"] = sum(1 for *_x, kept in WEBP_LOG if kept == "webp")
@@ -2499,8 +2551,36 @@ def needs_light_question(scene) -> bool:
     if w.light != "ALL":
         return False
     from . import animation, vessel_motion
-    moving = w.animation and animation.has_keys(scene)
+    moving = include_animation(scene) and animation.has_keys(scene)
     return bool(moving or (w.env_mode == "PROJECT" and w.env_vessel and vessel_motion.effective(scene)))
+
+
+def send_file(w) -> str:
+    """Task 0516: the last export's one file to send – the page, or its .zip next to it when the page was big."""
+    page = w.last_html
+    if not page:
+        return ""
+    z = os.path.splitext(page)[0] + ".zip"
+    return z if os.path.isfile(z) else page
+
+
+def include_animation(scene) -> bool:
+    """Task 0516 (S3): Animation – and with it the page's Film – is ticked by itself as soon as the built animation's
+    camera moves; the user's own untick is kept (``animation_unticked``) and their own tick too."""
+    w = settings(scene)
+    if w.animation:
+        return True
+    if w.animation_unticked:
+        return False
+    from . import web3d_film
+    return web3d_film.camera(scene) is not None
+
+
+def set_include_animation(scene, on: bool) -> None:
+    """The panel's tick (``FRWeb3D.animation_shown``): stores the user's choice."""
+    w = settings(scene)
+    w.animation = bool(on)
+    w.animation_unticked = not on
 
 
 def remember(scene, out: dict) -> None:

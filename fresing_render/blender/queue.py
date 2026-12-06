@@ -161,7 +161,8 @@ def _job_dict(scene, job) -> dict:
             "camera": job.camera, "quality": job.quality, "watermark": bool(job.watermark), "scheme": job.scheme,
             "piece": [job.piece_first, job.piece_last] if job.piece_first else [], "label": job.label,
             "size": list(job_size(scene, job) or []) or None, "out_dir": _out_dir(scene),
-            "also_dir": locations.also_dir(scene), "status": job.status, "progress": float(job.progress),
+            "finished_dir": render.finished_dir(scene), "also_dir": locations.also_dir(scene),
+            "status": job.status, "progress": float(job.progress),
             "message": job.message, "output": job.output}
 
 
@@ -342,7 +343,8 @@ def on_load(scene) -> None:
     n = 0
     if old:
         ident, name = project_ident(), qs.project_name(project_ident(), _model_stem(scene))
-        rows = [dict(_row_dict(r), out_dir=_out_dir(scene), session=_SESSION) for r in old]
+        rows = [dict(_row_dict(r), out_dir=_out_dir(scene), finished_dir=render.finished_dir(scene),
+                     session=_SESSION) for r in old]
         n = qs.edit(store_path(), lambda d: qs.move_in(d, rows, ident, name))
         if n:
             _DIRTY.add(ident)
@@ -967,6 +969,7 @@ def start(context, only=None) -> str:
         j.message = "Waiting"
         jobs.append({"id": j.job_id, "kind": j.kind, "shot": j.shot, "animation": j.animation,
                      "camera": j.camera, "quality": j.quality, "out_dir": out_dir, "label": j.label,
+                     "finished_dir": render.finished_dir(scene),
                      "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also,
                      "piece": [j.piece_first, j.piece_last] if j.piece_first else [],
                      "blend": blend, "project": j.project, "name": qs.project_name(j.project)})
@@ -1009,7 +1012,8 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
     return proc
 
 
-_RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "label", "watermark", "scheme",
+_RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "finished_dir", "label", "watermark",
+             "scheme",
              "also_dir", "piece", "blend", "project", "name")
 
 
@@ -1044,8 +1048,9 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
         os.makedirs(out_dir, exist_ok=True)
         from . import locations
         also = locations.also_dir(scene)
+        fin = render.finished_dir(scene)        # task 0516: finished outputs to the customer folder
         for j in own:                            # the open project: its renders go where it says now
-            j.update(blend=blend, out_dir=out_dir, also_dir=also)
+            j.update(blend=blend, out_dir=out_dir, finished_dir=fin, also_dir=also)
         undo = _absolute_paths(scene)            # '//…' would point next to the copy (bug hunt row 18)
         try:
             bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
@@ -1745,6 +1750,9 @@ def run_job(scene, job: dict, progress, should_stop):
     s = scene.fresing
     s.out_folder = job["out_dir"]
     if job["kind"] == "STILL":
+        from ..core import customer as outputs   # task 0516: a finished picture goes to the customer folder
+        s.out_folder = outputs.folder_for("STILL", job.get("quality") or s.quality, job["out_dir"],
+                                          job.get("finished_dir", ""))
         if job.get("shot"):
             if s.shots.get(job["shot"]) is None:          # bug hunt row 17d: never a picture of something else
                 raise RuntimeError(f"The saved scene '{job['shot']}' was deleted")
@@ -1908,6 +1916,10 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         progress(96, "Making the video" + (" with cards, logo, captions or watermark" if fin.active else ""))
         from ..core import estimate
         mp4 = folder + estimate.piece_suffix(p0, p1, int(anim.fps), f_end) + ".mp4"
+        from ..core import customer as outputs   # task 0516: the finished video (not Draft, not a piece) to the customer
+        if not piece and outputs.is_finished("ANIMATION", setup["quality"]) and job.get("finished_dir"):
+            os.makedirs(job["finished_dir"], exist_ok=True)
+            mp4 = os.path.join(job["finished_dir"], os.path.basename(mp4))
         encode_mp4(folder, mp4, size.width, size.height, int(anim.fps),
                    white_under=scene.fresing.background == "TRANSPARENT", finishing=fin,
                    steps=steps, last=p1, first=p0)

@@ -370,7 +370,8 @@ def block(scene, ch: dict, model_min, model_max, floor: float) -> tuple[dict, di
     sea = sea_block(scene, ch, model_min, model_max)
     vessel = vessel_block(scene, ch, sea)
     sky, pictures = sky_block(scene, ch)
-    frame = scene.frame_start if scene.fresing.web3d.animation else scene.frame_current
+    from . import web3d                     # task 0516: Animation may be ticked by itself (the camera moves)
+    frame = scene.frame_start if web3d.include_animation(scene) else scene.frame_current
     st = env.settings(ch, model_min, model_max, sea=sea, vessel=vessel, sky=sky,
                       time_start=_seconds(scene, frame))
     st["floor"] = float(floor)

@@ -5743,7 +5743,7 @@ on a test PC without a graphics card) and offers **Use Simple (faster)**.
 
 <img class="panel" src="img/panel_5_web3d.png" alt="Web 3D model">
 
-One 3D file of the machine as it is shown now, with its colours and shine, and a page that shows it in any web
+A page of the machine as it is shown now, with its colours and shine, in **one file** that opens in any web
 browser: drag to turn it, scroll (or pinch) to zoom, right-drag to move it. For a customer who wants to look round
 the machine himself, or for your website.
 
@@ -5773,20 +5773,26 @@ the machine himself, or for your website.
    they would gain little. Some older 3D programs cannot open such a packed `.glb` on its own (Blender 5.2, Chrome,
    Edge, Firefox and Safari can); switch it off for a customer whose program refuses the file.
 5. **Animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
-   first** button in its place): the parts move as in the animation and the page plays it in a loop. A built
+   first** button in its place): the parts move as in the animation and the page plays it in a loop. **It ticks
+   itself** as soon as the built animation's camera moves – the page then gets its [Film](#web3d-film); untick it
+   to leave the motion out, and the app keeps your choice (also after the next Build). A built
    animation whose camera does not move gets no Film button; the panel says so and what to do: pick an animation whose
    camera moves (6 Animation), then **Build & play first**. That button builds in the main window, also when you press it
    in the Make window, and says why when there is no animation to build. Tools a tool change carries (spindle, changer arm, pots) and parts a Show/Hide step brings
    in or takes out come and go as in the animation. Cables, wire ropes, hoses, the rope on drums and carousels, track
    links and drag-chain links move as in the app ([below](#web3d-moving)). It makes the export slower.
 6. Click **Export…** (the first button of the panel, right under its first lines – it stays in sight however long the
-   settings under it grow, also in the small Make > 3D page window), pick a folder and a name. Two files are saved next to each other: `<name>.glb` (the 3D file,
-   which most 3D programs and websites can read) and `<name>.html` (the page). The panel shows how far it is;
-   **Cancel** or Esc stops it, and then nothing is saved.
-7. **Open page** (next to Export…) opens the page in your web browser; the folder button next to it shows the files.
-   Both are greyed until there is an export, and they stay on Export's row, so after an export they are where you
-   just clicked – also in the small Make > 3D page window. The box under the button names the file and gives its size
-   ("compressed" when it was packed), the number of triangles, the number of pictures and the time.
+   settings under it grow, also in the small Make > 3D page window); the file window starts in the project's
+   "*project* – for the customer" folder ([where outputs go](#for-the-customer)). The page `<name>.html` is saved
+   there – **one file, the model inside: send that one**; it opens by double-click. The 3D file `<name>.glb` (for
+   other 3D programs and websites) is a working file in Renders. A page above **100 MB** gets a `<name>.zip` beside it
+   (the page packed, about a quarter smaller): send the zip – e-mail and chat programs take a zip more readily; unpacked,
+   the page opens by double-click. The panel shows how far it is; **Cancel** or Esc stops it, and then nothing is saved.
+7. **Open page** (next to Export…) opens the page in your web browser; the folder button next to it shows the file to
+   send. Both are greyed until there is an export, and they stay on Export's row, so after an export they are where you
+   just clicked – also in the small Make > 3D page window. The box under the button names the file to send, says
+   "Saved to *folder*" with **Show in folder**, and gives its size ("compressed" when it was packed), the number of
+   triangles, the number of pictures and the time.
 
 **File size.** The page holds the model packed (the browser unpacks it as it opens), so the
 page is about as big as the `.glb`, not a third bigger. Pictures are saved as WebP where that is smaller and as
@@ -5881,8 +5887,8 @@ title and these controls:
 #### Film: the motion seen through the video's camera
 
 A page from a project whose animation has a built **Animation camera** (Camera steps in 6 Animation: Move to, Cut,
-Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Animation** gets a
-**Film** button (a film camera) at the end of the play bar. The page still opens in the free view.
+Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Animation** (ticked by itself
+when that camera moves) gets a **Film** button (a film camera) at the end of the play bar. The page still opens in the free view.
 
 - **Film** plays the motion **seen through the video's camera**: the same shots, camera moves, cuts and zoom as the
   rendered video, with the page's own light (live or baked). At a cut the camera jumps, as in the video. The
@@ -8107,10 +8113,18 @@ your PC.
 <a id="renders-folder"></a>
 ### Where are my renders?
 
-- Project saved: in the folder **Renders** next to the project file. Not saved yet: in
-  Pictures\Fresing Render. Unless a **Folder** is set (Image size & render > Files & graphics card).
-- Videos: an MP4 file and a folder with the single frames. Time-test frames: in `Renders\_time_tests`.
-- Quickest: **Show in folder** under Render image, or on a finished job in the queue.
+<a id="for-the-customer"></a>
+- **Finished** pictures, videos and 3D pages of a saved project go to a folder **"*project* – for the customer"**
+  next to the project file – that folder holds only what you send. Every Make says where: "Saved to Crane – for
+  the customer: crane_Front_1920x1080.png", with **Show in folder** beside it.
+- **Working files** stay in the folder **Renders** next to the project file: **Draft** pictures and videos, a
+  From – to piece of a video, Time tests (`Renders\_time_tests`), quick looks, the single frames of a video and
+  the 3D page's `.glb`.
+- Not saved yet: everything goes to Pictures\Fresing Render, and the Web 3D panel says why (save the project to
+  get the customer folder). A **Folder** set for the project (Image size & render > Files & graphics card) or another
+  export place ([Exports](#export-places)) wins: everything goes there, as before.
+- Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
+- Quickest: **Show in folder** under Render image, on a finished job in the queue, or in the Web 3D panel.
 
 <a id="whole-model"></a>
 ### Show the whole model
