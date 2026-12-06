@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import units
+
 PIN_TOL = 0.001                 # m: two links' hinge points this close are one pin
 PITCH_TOL = 0.005               # share: the links of one chain have one pitch
 ON_LOOP = 0.001                 # m: every CAD pin lies this close to the loop
@@ -54,7 +56,7 @@ def _unit(v) -> np.ndarray:
 
 
 def _mm(m: float) -> str:
-    return f"{m * 1000.0:.1f}"
+    return units.show(m, "size", unit="mm", decimals=1, word=False, choice=units.PLAIN)
 
 
 def _left(v) -> np.ndarray:

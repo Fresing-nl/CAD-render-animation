@@ -55,10 +55,16 @@ def _shape(sc) -> np.ndarray:
     return co
 
 
-def _stand_in(sc, name):
-    """An object like the sea's (no read place depends on it: the pass hides it)."""
+def _stand_in(sc, name, moving=True):
+    """An object like the sea's (no read place depends on it: the pass hides it). Task 0532a: the pass hides only what
+    Blender works out at a frame change – the sea moves with the clock (``moving``: a keyed place); a plain object
+    standing still is left as it is."""
     ob = bpy.data.objects.new(name, None)
     sc.collection.objects.link(ob)
+    if moving:
+        for f, x in ((1, 0.0), (20, 1.0)):
+            ob.location.x = x
+            ob.keyframe_insert("location", index=0, frame=f)
     return ob
 
 
@@ -95,3 +101,53 @@ def test_an_object_the_pass_reads_is_deleted_the_job_starts_over(tmp_path, monke
     for _ in gen:                                # starts over without it (before: ReferenceError)
         pass
     assert np.abs(_shape(sc) - want).max() < 1e-5
+
+
+def test_a_still_object_is_left_shown_and_one_made_again_under_its_name_is_left_alone(tmp_path):
+    """Task 0532a: the pass hides only what costs Blender work at a frame change, and puts visibility back from ONE
+    name map made at that moment: an object deleted and made again under the same name meanwhile (the surroundings
+    made again) is not the pass's – it is neither hidden nor shown by it."""
+    sc = _built(tmp_path)
+    want = _shape(sc)
+    still = _stand_in(sc, "Still stand-in", moving=False)
+    _stand_in(sc, "Sea stand-in")
+    gen = rebake.steps(sc, {"paths": True})
+    for _ in range(5):
+        next(gen)
+    assert not still.hide_viewport                                  # (never hidden: it costs nothing per frame)
+    assert bpy.data.objects["Sea stand-in"].hide_viewport
+    bpy.data.objects.remove(bpy.data.objects["Sea stand-in"])
+    again = _stand_in(sc, "Sea stand-in")                           # (the same name, made again – shown)
+    for _ in gen:
+        pass
+    assert np.abs(_shape(sc) - want).max() < 1e-5
+    assert not again.hide_viewport and not still.hide_viewport
+
+
+def test_frame_work_rule():
+    """Task 0532a: keys, drivers, constraints and modifiers make an object (and what rides on it) frame work."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+
+    def new(name, parent=None):
+        ob = bpy.data.objects.new(name, None)
+        sc.collection.objects.link(ob)
+        ob.parent = parent
+        return ob
+    plain = new("plain")
+    child_of_plain = new("child of plain", plain)
+    keyed = new("keyed")
+    keyed.keyframe_insert("location", index=0, frame=1)
+    rider = new("rider", keyed)
+    rider2 = new("rider2", rider)
+    con = new("con")
+    con.constraints.new("COPY_LOCATION").target = keyed
+    drv = new("drv")
+    drv.driver_add("location", 0).driver.expression = "frame"
+    me = bpy.data.meshes.new("m")
+    mod = bpy.data.objects.new("mod", me)
+    sc.collection.objects.link(mod)
+    mod.modifiers.new("n", "NODES")
+    busy = flex._frame_work(sc)
+    assert {"keyed", "rider", "rider2", "con", "drv", "mod"} <= busy
+    assert not {"plain", "child of plain"} & busy

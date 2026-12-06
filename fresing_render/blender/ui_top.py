@@ -447,6 +447,9 @@ def draw_anim(layout, context) -> None:
     if not len(s.animations):
         wrap(layout, context, f"No animation yet: make one in {places.where('animation')} (Add animation, "
                               "then its steps).", icon="INFO")
+        from . import ui_video                               # task 0514 (V5): the e-mail clip needs no film
+        ui.gap(layout)
+        ui_video.draw_email_clip(layout, context)
         return
     a = s.animations[min(s.animations_index, len(s.animations) - 1)]
     layout.label(text=f"Animation: {a.name}", icon="RENDER_ANIMATION")
@@ -465,6 +468,8 @@ def draw_anim(layout, context) -> None:
     op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
     op.kind, op.name, op.start = "ANIMATION", a.name, True
     ui_video.draw_time(layout, context, a)
+    ui.gap(layout)
+    ui_video.draw_email_clip(layout, context)                # task 0514 (V5)
     hint(layout, context, f"The steps, cameras and finishing are in {places.where('animation')}.")
 
 

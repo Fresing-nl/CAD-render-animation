@@ -64,7 +64,7 @@ def cable(sc):
 
 
 def build_it(sc):
-    return animation.bake(sc, sc.fresing.animations[paths.MOVING_ANIMATION])["warnings"]
+    return paths_sea.without_default_mbr(animation.bake(sc, sc.fresing.animations[paths.MOVING_ANIMATION])["warnings"])
 
 
 def sheave_index(it) -> int:

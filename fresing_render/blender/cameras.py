@@ -538,14 +538,14 @@ def _turned(points: np.ndarray, centre_xy, angle: float) -> np.ndarray:
     return out
 
 
-def fit_turntable(ob, scene, az_deg: float, el_deg: float, margin: float = 1.06) -> float:
+def fit_turntable(ob, scene, az_deg: float, el_deg: float, margin: float = 1.06, points=None) -> float:
     """Aim the camera at a point on the upright axis through the middle of the machine (the axis
     an Orbit step turns around) from azimuth ``az_deg`` and height ``el_deg``, as close as possible
     with the whole machine in the picture at every angle of the turn. Returns the distance."""
     from . import logic
     mn, mx = logic.update_bounds(scene)          # the centre the Orbit step turns around
     cxy = ((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2)
-    base = _points(scene)
+    base = _points(scene) if points is None else np.asarray(points, dtype=float)
     pts = np.concatenate([_turned(base, cxy, math.radians(a)) for a in range(0, 360, 15)])
     az, el = math.radians(az_deg), math.radians(el_deg)
     d = Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
@@ -595,14 +595,15 @@ def fit_turntable(ob, scene, az_deg: float, el_deg: float, margin: float = 1.06)
 
 
 def turntable_camera(scene, az_deg: float, el_deg: float, lens: float = 50.0, blur: str = "NONE",
-                     margin: float = 1.06) -> bpy.types.Object:
-    """The camera of the turntable video (made once, aimed again every time)."""
-    ob = next((o for o in collection(scene).objects if o.get("fr_turntable") and o.type == "CAMERA"), None)
+                     margin: float = 1.06, tag: str = "fr_turntable", name: str = "") -> bpy.types.Object:
+    """The camera of the turntable video (made once, aimed again every time). ``tag`` / ``name``: another app-made
+    turning camera (task 0514: the e-mail clip's)."""
+    ob = next((o for o in collection(scene).objects if o.get(tag) and o.type == "CAMERA"), None)
     if ob is None:
-        data = bpy.data.cameras.new(TURNTABLE_CAMERA)
-        ob = bpy.data.objects.new(TURNTABLE_CAMERA, data)
+        data = bpy.data.cameras.new(name or TURNTABLE_CAMERA)
+        ob = bpy.data.objects.new(name or TURNTABLE_CAMERA, data)
         ob["fr_camera"] = True
-        ob["fr_turntable"] = True
+        ob[tag] = True
         collection(scene).objects.link(ob)
     ob.data.lens = lens
     ob.data.display_size = display_size(scene)
@@ -610,6 +611,26 @@ def turntable_camera(scene, az_deg: float, el_deg: float, lens: float = 50.0, bl
     fit_turntable(ob, scene, az_deg, el_deg, margin)
     _see_far_enough(scene)
     return ob
+
+
+def fit_whole_model(ob, scene, frames=None, turn=None, margin: float = 1.06, direction=None) -> float:
+    """Task 0514 (user tests V5; 0517 reuses it): fit camera ``ob`` to the WHOLE model – every visible part's box at
+    each of ``frames`` (so a boom that swings up later stays in the picture), seen along the camera's own direction
+    (or ``direction``), or turning round it (``turn`` = (azimuth, height) in degrees, as the turntable). Returns how
+    far the corners reach in the picture afterwards (1.0 = on its edge; ``reach``)."""
+    frames = [int(f) for f in (frames or ())]
+    pts = points_over_frames(scene, frames) if frames else _points(scene)
+    if turn is not None:
+        fit_turntable(ob, scene, turn[0], turn[1], margin, points=pts)
+    else:
+        fit(ob, scene, direction, margin, points=pts)
+    bpy.context.view_layer.update()
+    if turn is not None:
+        from . import logic
+        mn, mx = logic.update_bounds(scene)
+        cxy = ((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2)
+        pts = np.concatenate([_turned(pts, cxy, math.radians(a)) for a in range(0, 360, 15)])
+    return reach(ob, aspect_of(scene), pts)
 
 
 def frame_matrix_for_view(direction) -> Matrix:
