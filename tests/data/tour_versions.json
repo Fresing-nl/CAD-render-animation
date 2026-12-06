@@ -206,6 +206,11 @@
    "changed": "0.2.305",
    "fp": "6cbb20d35eeb93b0"
   },
+  "paste_across": {
+   "added": "0.2.389",
+   "changed": "0.2.389",
+   "fp": "08a9842e54322315"
+  },
   "people": {
    "added": "0.2.128",
    "changed": "0.2.203",

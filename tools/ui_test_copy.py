@@ -8,7 +8,9 @@ On the test crane with the crane lesson's joints, cylinder and animation, in the
 * Ctrl+Z (one step): the copy is gone, the crane and its joints are as before;
 * a right-click on the boom: the menu draws (Copy, Paste here); Paste here at the clicked spot puts the copy there;
   Ctrl+Z again;
-* the Client view: Ctrl+V makes no copy.
+* the Client view: Ctrl+V makes no copy;
+* task 0524: another project opened (File > New), Ctrl+V: the crane comes from the clipboard file with its joints and
+  cylinder, at its own coordinates, and the note says "Pasted 'TEST.CRANE' from an unsaved project".
 
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
         --enable-event-simulate --python tools/ui_test_copy.py
@@ -27,6 +29,7 @@ OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresin
 HERE = os.path.dirname(os.path.abspath(__file__))
 CRANE = os.path.join(HERE, "..", "tests", "data", "test_crane_a.step")
 os.makedirs(OUT, exist_ok=True)
+os.environ["FRESING_CLIPBOARD_DIR"] = os.path.join(OUT, "clipboard")     # task 0524: never the PC's own clipboard
 LOG = open(os.path.join(OUT, "ui_test_copy.log"), "w", encoding="utf-8")
 RESULTS = []
 S = {}
@@ -325,6 +328,51 @@ def s_client_done():
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="All functions")
     return 0.8
+
+
+@step
+def s_other_project():
+    S["w_crane"] = root().matrix_world.copy()
+    with override():
+        bpy.ops.wm.read_homefile("EXEC_DEFAULT")        # another project (as File > New)
+    return 3.0
+
+
+@step
+def s_other_ready():
+    with override():
+        bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="All functions")
+    check("Another project: nothing of the crane, Copy's own list forgotten", root() is None
+          and not mod("blender.copy").CLIP["names"], str([o.name for o in scene().objects][:5]))
+    check("… Paste is there all the same (the clipboard file)", mod("blender.ops_copy").can_paste(scene()))
+    _w, _a, region = view()
+    S["xy"] = (region.x + region.width // 2, region.y + region.height // 2)
+    click(xy=(region.x + region.width // 2, region.y + 8))   # the first click into a region only focuses it
+    return 0.8
+
+
+@step
+def s_other_paste():
+    move(S["xy"])
+    key("V", ctrl=True)
+    return 3.0
+
+
+@step
+def s_other_pasted():
+    r = root()
+    s = scene().fresing
+    check("Ctrl+V in another project: the crane with its 2 joints and cylinder", r is not None and len(s.joints) == 2
+          and len(s.cylinders) == 1, f"{counts()}")
+    if r is not None:
+        d = max(abs(r.matrix_world[i][k] - S["w_crane"][i][k]) for i in range(4) for k in range(4))
+        check("… at its own coordinates", d < 1e-5, f"{d:.2e}")
+    check("… and says where it came from", "Pasted 'TEST.CRANE' from an unsaved project" in s.last_message, s.last_message[:120])
+    fw = mod("blender.form_window")
+    if fw.is_open("fresing.place_window"):
+        with override():
+            fw.close("fresing.place_window", bpy.context)
+    return 1.0
 
 
 @step

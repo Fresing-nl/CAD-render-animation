@@ -36,7 +36,10 @@ def clipboard(scene) -> list:
 
 
 def can_paste(scene) -> bool:
-    return bool(clipboard(scene))
+    """Something to paste: this project's own Copy, or a Copy made in another project (task 0524, the clipboard
+    file every app on this PC shares)."""
+    from . import clip_file
+    return bool(clipboard(scene)) or clip_file.can_paste()
 
 
 OPENED = [""]                          # what opening Move / turn after a paste gave (tests)
@@ -45,13 +48,15 @@ OPENED = [""]                          # what opening Move / turn after a paste 
 def do_paste(op, context, at=None, open_place: bool = True) -> set:
     """Paste (the button, Paste here and Ctrl+V – each pushes its own undo step: an operator called from another one
     pushes none, CLAUDE.md 8)."""
+    from . import clip_file
     scene = context.scene
     objs = clipboard(scene)
-    if not objs:
+    note = clip_file.note_for(scene, bool(objs))     # task 0524: a Copy made in another project (or app window)
+    if not objs and note is None:
         _say(op, context, "Nothing to paste: copy a model, subassembly or part first", "WARNING")
         return {"CANCELLED"}
     try:
-        p = copy.paste(scene, objs, at=at)
+        p = clip_file.paste(scene, note, at=at) if note is not None else copy.paste(scene, objs, at=at)
     except RuntimeError as exc:
         _say(op, context, f"Paste: {exc}", "ERROR")
         return {"CANCELLED"}
@@ -82,9 +87,9 @@ def _say(op, context, msg: str, kind: str = "INFO") -> None:
 
 
 class FRESING_OT_copy(bpy.types.Operator):
-    """Remembers the selected model, subassembly or parts, to paste a copy of it (Paste, Paste here, Ctrl+V). The copy
-    brings its joints, cylinders, mechanisms, way covers, hoses, labels and logos; its parts share their shapes with
-    the original"""
+    """Remembers the selected model, subassembly or parts, to paste a copy of it (Paste, Paste here, Ctrl+V) – in this
+    project or in another one you open next (also in a second Fresing Render window). The copy brings its joints,
+    cylinders, mechanisms, way covers, hoses, cables, labels and logos"""
 
     bl_idname = "fresing.copy"
     bl_label = "Copy"
@@ -106,15 +111,19 @@ class FRESING_OT_copy(bpy.types.Operator):
             return {"CANCELLED"}
         copy.remember(scene, top)
         what = top[0].get(build.PROP_NAME, top[0].name) + (f" and {len(top) - 1} more" if len(top) > 1 else "")
+        from . import clip_file                       # task 0524: also for Paste in another project
+        why = clip_file.write(scene, top, what)
         _say(self, context, f"Copied '{what}': Paste (or Ctrl+V) puts a copy beside it, right-click > Paste here "
-                            "where you click")
+                            "where you click" + (f" ({why})" if why else "; or open another project and paste it "
+                                                                      "there"))
         return {"FINISHED"}
 
 
 class FRESING_OT_paste(bpy.types.Operator):
     """Pastes a copy of what you copied – with its joints, cylinders, mechanisms, way covers, hoses, labels and logos
-    – beside the original (Paste here: where you right-clicked), then opens Move / turn for it. What reaches outside
-    the copy is left out (the window says what): the copy moves by itself. Ctrl+Z takes it away again"""
+    – beside the original (Paste here: where you right-clicked), then opens Move / turn for it. Copied in another
+    project: it lands at its own coordinates, with its cables, drums and looks. What reaches outside the copy is left
+    out (the window says what). Ctrl+Z takes it away again"""
 
     bl_idname = "fresing.paste"
     bl_label = "Paste"
@@ -155,8 +164,8 @@ class FRESING_OT_copy_key(bpy.types.Operator):
 
 
 class FRESING_OT_paste_key(bpy.types.Operator):
-    """Ctrl+V in the 3D view outside Full access: Paste a copy of what you copied beside it (in Full access the key is
-    Blender's own)"""
+    """Ctrl+V in the 3D view outside Full access: Paste a copy of what you copied – beside it, or from another project
+    at its own coordinates (in Full access the key is Blender's own)"""
 
     bl_idname = "fresing.paste_key"
     bl_label = "Paste (Ctrl+V)"

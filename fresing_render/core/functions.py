@@ -157,7 +157,7 @@ TASK_WORKSPACES = {
     # drag chains, tracks, the Set-up window, the clash check (0294's proposal)
     "builder": _COMMON + (
         "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.update", "import.two_copies",
-        "import.from_project", "import.up_axis", "structure.tree", "structure.move", "structure.place", "structure.remove", "structure.copy",
+        "import.from_project", "import.up_axis", "structure.tree", "structure.move", "structure.place", "structure.remove", "structure.copy", "structure.paste_across",
         "structure.cleanup", "structure.visibility", "looks.materials", "looks.picker", "looks.finishes", "looks.find",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.cad_position", "joints.couplings",
         "joints.move", "poses.pose",
@@ -436,6 +436,11 @@ fn(id="structure.copy", short="Copy", title="Copy and paste a model, subassembly
    panel="FRESING_PT_place", button="fresing.paste", guide="copy-paste", tour=("copy",),
    pccheck=("place.copy", "place.copy_cable"),
    since="0.2.227", changed="0.2.271", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.paste_across", short="Paste elsewhere", title="Copy in one project, Paste (Ctrl+V) in "
+   "another – or in a second app window: the model comes with its joints, cables, drums and looks, at its own "
+   "coordinates", family="import",
+   panel="FRESING_PT_place", button="fresing.paste", guide="paste-across", tour=("paste_across",),
+   pccheck=("place.paste_across",), since="0.2.389", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.cleanup", title="Clean-up: small parts, remove for good", family="import",
    panel="FRESING_PT_cleanup", button="fresing.select_small", guide="cleanup", since="0.2.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

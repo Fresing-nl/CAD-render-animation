@@ -8419,6 +8419,60 @@ def place_from_project(ctx):
     return f"winch brought with its rope ({len(rope.contacts)} contacts) and drum, pays out; a second one beside"
 
 
+@line("place.paste_across", "Paste in another project: the winch with its wire rope and drum copied, pasted in a new "
+      "project", "0.2.389",
+      what="The cable paths test model with its wire rope and winch drum: Copy (it writes the clipboard file – here in "
+           "the check's own folder, never yours); then a new project with the test crane, Paste: the winch comes at "
+           "its own coordinates with its rope and drum, the rope pays out, the note says where it came from, nothing "
+           "of the clipboard file is left behind")
+def place_paste_across(ctx):
+    import time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, clip_file, copy, joints, paths
+    where = os.path.join(ctx.work, "clipboard")
+    scene = ctx.fresh(PATHS)
+    paths.set_up_test_model(scene, winch=True)
+    root = build.model_roots(scene)[0]
+    w0 = root.matrix_world.copy()
+    t0 = time.time()
+    why = clip_file.write(scene, [root], "TEST.PATHS", where=where, project="PC check winch")
+    ctx.metric("Copy (writing the clipboard file)", time.time() - t0, "s")
+    _check(not why, f"Copy: {why}")
+    note = clip_file.core.read_note(where)
+    _check(note is not None, "Copy wrote no clipboard file")
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    s = scene.fresing
+    _check(clip_file.note_for(scene, False, where) is not None, "Paste in the new project does not see the copy")
+    t0 = time.time()
+    p = clip_file.paste(scene, note, where=where)
+    ctx.metric("Paste from the other project", time.time() - t0, "s")
+    _check(p["cables"] == 1 and p["drums"] == 1,
+           f"pasted {p['cables']} cables, {p['drums']} drums; left out: {'; '.join(p['left']) or 'nothing'}")
+    msg = " ".join(copy.summary(p))
+    _check("from project PC check winch" in msg, f"the note says: {msg}")
+    _check(len(bpy.data.scenes) == 1 and not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)],
+           "something of the clipboard file was left in this project")
+    pasted = bpy.data.objects[p["roots"][0]]
+    _update()
+    _check(all(abs(w0[r][c] - pasted.matrix_world[r][c]) < 1e-5 for r in range(4) for c in range(4)),
+           "the pasted winch does not stand at its own coordinates")
+    rope = paths.find(scene, "Wire rope")
+    _check(rope is not None and paths.broken(scene, rope) == "",
+           f"the pasted rope says: {paths.broken(scene, rope) if rope else 'not there'}")
+    _check(any(sp.cable == rope.name for sp in s.spools), "the winch drum did not come along")
+    before = np.array(paths.shape_now(scene, rope))
+    joints.set_value(joints.find(scene, rope.joint), 0.5)
+    _update()
+    paths.refresh(scene)
+    after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
+    _check(float(np.abs(after - before).max()) > 1e-4, "paying out the pasted rope did not move it")
+    clip_file.core.remove_own(where)
+    return f"winch pasted with its rope ({len(rope.contacts)} contacts) and drum at its own place, pays out"
+
+
 @line("place.remove", "Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing",
       "0.2.219",
       what="On the test crane with the crane lesson's set-up and a label: the window's list (parts, joints, cylinder, "

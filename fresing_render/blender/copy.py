@@ -53,6 +53,7 @@ NOTE = [""]                            # the last Copy / Paste message
 GROUP = "fr_copy_group"                # on model roots: a whole model and its copies (a model update updates them all)
 FROZEN = "fr_copy_frozen"              # on the root of a copied subassembly / parts: frozen, no model update
 COPY_OF = "fr_copy_of"                 # on a copy's root: the name of what it was copied from
+UNSAVED = "an unsaved project"         # task 0524: where a Copy came from when its project was never saved
 _NUM = re.compile(r"^(.*?) \((\d+)\)$")
 
 # object properties that tie an object to the original's set-up: never on a copy (made again where it comes along)
@@ -325,7 +326,11 @@ def summary(p: dict) -> list:
     names = p.get("names") or [c.get("name", "") for c in p.get("copies", ())]
     shown = f"{', '.join(repr(n) for n in names[:2])}{' …' if len(names) > 2 else ''}"
     if p.get("from"):                       # task 0523: brought from another project
-        lines = [(f"Brought {shown} from {p['from']}: " if names else f"From {p['from']}: ") + ", ".join(bits)]
+        if p.get("pasted"):                 # task 0524: Paste of a Copy made in another project
+            where = p["from"] if p["from"] == UNSAVED else f"project {p['from']}"
+            lines = [(f"Pasted {shown} from {where}: " if names else f"Pasted from {where}: ") + ", ".join(bits)]
+        else:
+            lines = [(f"Brought {shown} from {p['from']}: " if names else f"From {p['from']}: ") + ", ".join(bits)]
         left = list(dict.fromkeys(p.get("left", ())))
         if left:
             lines.append("Left out (things that reach outside what was brought – it moves by itself): "
@@ -1162,12 +1167,15 @@ def read_project(path: str, again: bool = False) -> dict:
     return out
 
 
-def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = False) -> dict:
+def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = False, at=None, label: str = "",
+          pasted: bool = False) -> dict:
     """Task 0523: bring models, subassemblies or parts (their part IDs ``uids``; None = every model) of the scene
     ``scene_name`` (or the first with models) of the project ``path`` into ``scene`` – with what a copy brings (the
     top of this file), their looks and the paint schemes that name their groups. They stand at their own coordinates
     (modules cut from one ship line up), or with ``beside`` beside what is here. Returns the plan with ``"roots"``,
-    ``"names"`` and ``"notes"`` (as ``paste``); raises RuntimeError with a plain reason (nothing was added then)."""
+    ``"names"`` and ``"notes"`` (as ``paste``); raises RuntimeError with a plain reason (nothing was added then).
+    Task 0524 (Paste from another project): ``at`` = Paste here, ``label`` = the project's name, ``pasted`` = the
+    note says "Pasted from project <name>"."""
     import os
     why = _check_path(path)
     if why:
@@ -1179,7 +1187,7 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
     want = [scene_name] if scene_name else None
     LAST_BRING.clear()
     LAST_BRING["path"] = path
-    label = os.path.basename(path)
+    label = label or os.path.basename(path)
     before = None
     got = _Appended(path, want)
     got.__enter__()
@@ -1209,6 +1217,7 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
             p = plan(src, objs)
         logic.drop_tree_cache()
         p["roots"], p["names"], p["notes"], p["from"], p["path"] = [], [], [], label, path
+        p["pasted"] = bool(pasted)
         if not p["copies"]:
             raise RuntimeError("; ".join(p["left"]) or f"Nothing could be brought from {label}")
         before = _snapshot(scene, p)
@@ -1238,7 +1247,7 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
                     ob.name = _plain_name(ob.name)
             p["_taken_away"] = True
 
-        _paste(scene, p, None, src=src, land="beside" if beside else "own", after_make=take_away)
+        _paste(scene, p, at, src=src, land="beside" if (beside or at is not None) else "own", after_make=take_away)
     except Exception as exc:
         try:
             if before is not None:
