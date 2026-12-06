@@ -91,6 +91,55 @@ task that has merged frees its files):**
 - shared append files (`core/functions.py`, `pccheck/checks.py`, `tools/ci_check_pccheck.py` `MIN_LINES_FULL`,
   `__init__.py` module lines, `props.py` additions): add only; whoever merges second adds one more to `MIN_LINES_FULL`.
 
+## Design (worker, 6 Dec 2026)
+
+**One window, four tabs.** The Materials window (0273, mark `fr_materials`, `fresing.materials`) stays the one window;
+its title becomes **"Assets"** and it gets a tab row **Materials · Environments · 360° photos · Props**
+(`FRMatPickState.tab`). Materials = today's page unchanged (plus the materials of libraries by address as more
+Sources); the other three tabs are drawn by a new `ui_asset_picker.py`: left **Source** (All · Fresing · Online rows
+once their task is in · each library by address · Company · each Department · Mine), **Show** All / On this PC,
+**+ Add my own…** (0507); middle search (on the PC) + pictures with badges (source, licence, ⤓); right the picked item
+(name, source, licence, real size, May travel, On this PC (size)), **Use**, **Keep…**, the scale line, download progress.
+`fresing.materials(tab=…)` opens it on a tab; 3 Looks' More… → Materials, the strips' More… → their tab. Anchors kept.
+
+**Items** (`core/asset_picker.py`, no Blender): `Item(key, kind, name, source, source_label, licence, may_travel,
+on_pc, size_bytes, size_m, tags, picture, icon, file, url, sha256, library, sidecar, code)` – kinds `material`,
+`environment`, `hdri`, `prop`; `filter_items`, `source_rows`, `licence_badge` (FAL / CC0 / RF / own / ?),
+`travel_text`. Keys are stable across starts (last used): `fresing:<kind>:<id>`, `address:<url>#<asset>`,
+`<level>:<file path>`.
+
+**The source hook** (`blender/libraries.py`): `register_source(key, entries=, picture=, download=)` +
+`libraries.show(key)`; `items(kind)` = every shown, allowed source's entries in `SOURCES` order (Fresing first);
+`download(item, done)` runs in a helper thread (`done(path, error)` back on Blender's thread by a timer).
+`blender/asset_sources.py` registers **fresing** (the built-in surroundings / props / the pack's 360° photos and
+pack-only items; pictures from the pack, else a large built-in icon), **address** (0506's cache listing; download =
+`core.libraries.fetch`: the asset's file into Blender's cache folder, size + sha256 checked, refused offline and by the
+company switch) and **company / department / mine** (the Backgrounds / Environments / Props folders, walked in a helper
+thread like 0273's own materials, `asset.json` read). 0509 / 0510 / 0511 add a module + one line in `__init__.py`.
+
+**Use** (`blender/asset_use.py`): environment = the built-in → `background`; a .blend → its one collection appended
+once and shown by ONE instance empty "FR environment <name>" at (0, 0, floor height) in "FR Environment" (a second
+replaces the first; a built hall goes to Sky). 360° photo = `hdri_path` (pack: `fresing:<id>`; a file: the file,
+its image packed ONCE into the project; an address .blend's world: its packed photo written once beside the
+download) + background 360° photo. Material = 0273's `apply` (a library material is a Blender material entry
+`lib:<url>#<asset>`). Prop = the built-in → `prop_add`'s work; a .blend → objects appended into a collection of their
+own, shown by ONE instance empty in "FR Props" (`fr_prop` = "LIBRARY", its box in `fr_box` so 0362's `place` puts it
+beside the model on the camera's side), **scale check** (`core/libraries.scale_check`: plausible sizes per tag; outside
+→ "This looks 100 × too big – make it 1:1?" + Make it 1:1 – never scaled silently). Every placed datablock gets
+`fr_lib`. Nothing walks the model: the floor height and 0362's cached bounds only.
+
+**Last used** per user in `fresing_libraries.json` `"last_used": {kind: [keys]}` (10 per kind). **Strips** (layout 3):
+5 Scene & Render > Background & surroundings: Factory hall · Open sea · Quayside + the last used environments / photos
+(5 pictures) + More…; Props for scale: the built-in buttons stay, a strip of the last used props + More…; 3 Looks keeps
+0273's list + More….
+
+**Client view** (follows 0273 + `pick_hdri`): the window opens and browses; **Use of a 360° photo** is allowed
+(`fresing.asset_use_photo` in `lock.ALLOWED`, as `fresing.pick_hdri` already is – the background is a look, not the
+model); Use of an environment / prop / material and Keep… / Add my own are refused (greyed).
+
+**Offline**: only "On this PC" items can be used; ⤓ items say "needs the internet"; no Blender Asset Browser, so no
+"Internet Access Required" dialog. Big models: the window never walks objects; Use touches only what it adds.
+
 ---
 
 ## Report (filled in by the chat that did the task)
