@@ -56,7 +56,7 @@ if mode == "import":
     out["parts"] = parts()
     out["objects"] = len(bpy.data.objects)
     out["quality"] = quality
-    if blend != "-":
+    if argv[2] != "-":
         t0 = time.time()
         bpy.ops.wm.save_as_mainfile(filepath=blend)
         out["save s (background)"] = round(time.time() - t0, 2)
