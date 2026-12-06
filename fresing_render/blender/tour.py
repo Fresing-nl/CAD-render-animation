@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.389")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.390")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6452,6 +6452,31 @@ stop("props", LOOK, "props", "Props for scale and people",
 stop("looks", LOOK, HUB_SET, "Light looks",
      "The Dark studio look: a dark background with rim lights. The other looks are one click each in 5 Scene & Render > Light look.",
      where="5 Scene & Render > Light look", check=_check_looks, since="0.2.47")
+
+def _check_own_material(scene):
+    """Task 0526: reads only – the app's materials never count as own, a made-up one does (made and removed here), and
+    the button is there."""
+    import bpy
+
+    from . import build, materials
+    _check(hasattr(bpy.ops.fresing, "let_group_set"), "the button Let Sort parts set it is missing")
+    own = [o.name for o in build.iter_parts(scene) if o.type == "MESH" and materials.own_material_of(o) is not None]
+    _check(not own, f"parts of the test project have a material counted as their own: {own[:3]}")
+    probe = bpy.data.materials.new("Tour own probe")
+    try:
+        _check(materials.is_own_material(probe), "a material made in Blender is not counted as own")
+    finally:
+        bpy.data.materials.remove(probe)
+    return "no part of the tour's project has an own material; a made-up one counts as own"
+
+
+stop("own_material", LOOK, HUB_SET, "Your own Blender material stays",
+     "A part you gave a material of your own in Blender (not one of the app's looks) is left alone by Sort parts into "
+     "groups: the line under the button says \"3 parts kept their own material\". Click such a part: its box in 3 Looks "
+     "says \"Own material: Red_cast (made in Blender)\" with the button Let Sort parts set it, which gives the "
+     "material up. The tour's own project has none, so here only the button is there.",
+     where="3 Looks > Sort parts (the line under it); the part box (click a part)", since="0.2.390", shot="Tour view",
+     check=_check_own_material)
 
 stop("import_again", LOOK, "import", "Import again and Up axis",
      "Two copies of the test crane. The left one was imported as usual; the right one came from 1 Import > Imported "

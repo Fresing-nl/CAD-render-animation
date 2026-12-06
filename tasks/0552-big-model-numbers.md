@@ -1,6 +1,6 @@
 # 0552 – Big models after the wave: measure every everyday action on the stress model and the 25k / 100k ships (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0552-big-model-numbers`
+**Who:** worker · **Status:** running · **Branch:** `task/0552-big-model-numbers`
 **Started by:** lead, 6 Dec 2026 23:5x (owner: research tasks; the big-model work T1–T6 + 0488a + 0532a is merged, and
 twelve features landed on top of it in one night – nobody has measured them together) · **Model:** Opus · effort High
 **Area:** none in the app – findings only. Pushes touch only `tasks/0552-big-model-numbers.md`, `tasks/0552/` (scripts,

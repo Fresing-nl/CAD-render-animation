@@ -2289,6 +2289,14 @@ material and colour.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
 
+<a id="own-material"></a>
+**Your own material stays** (a material you made yourself in Blender): a part that has one is left alone by
+**Sort parts into groups**, by a new look of its group and by **Use the new Fresing looks**. Sort parts says so
+under its button: "3 parts kept their own material". Click the part: its box says "Own material: Red_cast
+(made in Blender)". **Let Sort parts set it** gives the material up – the selected parts get their group's look
+and are sorted like any other part. Materials the app made (group looks, library and pack looks, "FRM …" copies)
+never count as your own.
+
 <a id="material-picker"></a>
 ### The material picker: pictures, this project's materials, your own materials
 

@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.390 – 6 Dec 2026 – Sort parts keeps your own material (task 0526)
+
+- A material you made yourself in Blender now stays on its part. **Sort parts into groups**, a new look of its group and
+  **Use the new Fresing looks** leave such a part alone, and Sort parts says so: "3 parts kept their own material".
+- Click the part: its box says "Own material: Red_cast (made in Blender)" with the button **Let Sort parts set it**, which
+  gives the material up so the group's look applies. The app's own looks never count as yours.
+
 ## 0.2.389 – 6 Dec 2026 – Keep and add your own 360° photos, environments and props (task 0507)
 
 - **+ Add my own…** beside the 360° photo in 5 Scene & Render > Background: pick your own photo (.exr or .hdr) or a

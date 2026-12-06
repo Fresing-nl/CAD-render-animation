@@ -1,6 +1,6 @@
 # 0480i – Realistic take-apart: each part's own way out, in order, worked out in helper processes (0480 pick I + 0305's L)
 
-**Who:** worker · **Status:** open – can start (0480c merged 0.2.380) · **Branch:** `task/0480i-realistic`
+**Who:** worker · **Status:** running (6 Dec) · **Branch:** `ccr-ed4025d8-ai0n61`
 **Started by:** lead, 6 Dec 2026 23:5x (study 0480 picked 4 Dec 20:35 – all ★) · **Model:** Opus · effort High
 **Area:** new `fresing_render/core/freeways.py` (no Blender: free ways and the order), new `core/freeways_pool.py`
 (helper processes, as 0474's clash helpers), new `blender/freeways.py` (meshes in, results back), `core/xviews.py`
