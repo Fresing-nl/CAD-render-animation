@@ -1,6 +1,6 @@
 # 0502 – Joint arrows: styles to choose in Settings – both ways with the travel limits, a curved arrow with its range, a dark edge, a label
 
-**Who:** worker · **Status:** running (5 Dec, branch `claude/gifted-ride-u1qxyp`; 0477a merged in 0.2.367 – it made the Settings tab "Colours" and touched
+**Who:** worker · **Status:** done (0.2.379, 6 Dec; branch `claude/gifted-ride-u1qxyp`; 0477a merged in 0.2.367 – it made the Settings tab "Colours" and touched
 `joint_show.py`, `prefs.py`, `ui_settings.py`); then can start · **Branch:** `task/0502-joint-arrows`
 **Started by:** lead, 4 Dec 2026 16:5x (owner 16:38 "more options of different types of arrows to show the joints";
 his picks from the lead's mock-up 16:44) · **Model:** Opus · effort Medium
