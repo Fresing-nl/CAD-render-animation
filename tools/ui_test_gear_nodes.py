@@ -173,6 +173,27 @@ def below_xy(n):
     return r.x + x, r.y + y
 
 
+def carried():
+    """The node being dropped (made by Shift+A: no id yet)."""
+    return next((n for n in tree().nodes if not n.get(GN().GID)), None)
+
+
+def aim(key, vx, vy):
+    """Move the mouse so the carried node's hanging point (its top middle) lands on (vx, vy) in view units (y up):
+    where Blender attaches a new node to the mouse differs with the screen, so the test reads it, not assumes it."""
+    n = carried()
+    r = region()
+    if n is None:
+        return
+    hx, hy = GN()._drop_point(n)
+    x0, y0 = r.view2d.view_to_region(hx, -hy, clip=False)
+    x1, y1 = r.view2d.view_to_region(vx, vy, clip=False)
+    mx, my = S[key]
+    for k in range(1, 4):
+        ev("MOUSEMOVE", "NOTHING", mx + (x1 - x0) * k / 3, my + (y1 - y0) * k / 3)
+    S[key] = (mx + x1 - x0, my + y1 - y0)
+
+
 def zoom():
     r = region()
     x0, _ = r.view2d.region_to_view(0, 0)
@@ -419,6 +440,14 @@ def s_d_carry():
 
 
 @step
+def s_d_aim():
+    n = node(gid_of("shackle", 3))
+    f = GN().fac()
+    aim("d_xy", n.location.x * f + n.dimensions.x / 2, n.location.y * f - n.dimensions.y - 20 * f)
+    return 0.6
+
+
+@step
 def s_d_mid():
     st = GN().STATE
     check("Shift+A: the new node hangs on the mouse and the snap mark shows its place",
@@ -519,11 +548,20 @@ def s_f_enter():
 @step
 def s_f_carry():
     n = node(gid_of("master_link"))
-    x, y = node_xy(n, dx=n.dimensions.x / 2, dy=-n.dimensions.y / 2)      # on the master link itself
+    f = GN().fac()
+    x, y = node_xy(n, dx=n.dimensions.x / 2 / f, dy=-n.dimensions.y / 2 / f)      # on the master link itself
     S["f_xy"] = (x, y)
     x0, y0 = S["at"]
     for k in range(1, 11):
         ev("MOUSEMOVE", "NOTHING", x0 + (x - x0) * k / 10, y0 + (y - y0) * k / 10)
+    return 0.6
+
+
+@step
+def s_f_aim():
+    n = node(gid_of("master_link"))
+    f = GN().fac()
+    aim("f_xy", n.location.x * f + n.dimensions.x / 2, n.location.y * f - n.dimensions.y / 2)
     return 0.6
 
 

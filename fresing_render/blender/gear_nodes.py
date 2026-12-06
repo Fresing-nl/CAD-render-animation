@@ -1058,6 +1058,7 @@ def _hot_during_move(t) -> None:
     tgt = GL.nearest(_boxes(t, skip=skip), _drop_point(n), REACH * fac())
     STATE["hot"] = tgt
     STATE["hot_pt"] = _drop_point(n)
+    STATE["hot_size"] = (n.dimensions.x or WIDTH * fac(), n.dimensions.y or 56 * fac())
     if tgt is None:
         STATE["hot_msg"], STATE["hot_ok"] = "Drop it on a node: it snaps in below that node.", False
         return
@@ -1169,8 +1170,11 @@ def draw_pixel():
 def _draw_message(reg, v2d, f):
     """The outcome beside the dragged piece: wrapped, kept inside the canvas."""
     import blf
-    x, y = STATE.get("hot_pt", (0.0, 0.0))
-    px, py = v2d.view_to_region(x, -y, clip=False)
+    x, y = STATE.get("hot_pt", (0.0, 0.0))          # the carried node's top middle (view units, y down)
+    w, hgt = STATE.get("hot_size", (WIDTH * f, 56 * f))
+    rx, ry = v2d.view_to_region(x + w / 2, -y, clip=False)        # its right edge, at its top
+    lx, _ = v2d.view_to_region(x - w / 2, -y, clip=False)         # its left edge
+    _, by_node = v2d.view_to_region(x, -y - hgt, clip=False)      # its bottom
     font = 0
     blf.size(font, 13 * f)
     pad = 6 * f
@@ -1179,7 +1183,11 @@ def _draw_message(reg, v2d, f):
     lh = 17 * f
     w = max(blf.dimensions(font, ln)[0] for ln in lines) if lines else 0
     h = lh * len(lines)
-    bx, by = px + 14 * f, py - 30 * f - h
+    bx, by = rx + 10 * f + pad, ry - h          # beside the carried node, never over its own name
+    if bx + w + pad > reg.width and lx - 10 * f - pad - w >= pad:
+        bx = lx - 10 * f - pad - w                   # no room on the right: on its left
+    elif bx + w + pad > reg.width:
+        bx, by = lx, by_node - 8 * f - h - pad       # nor on its left: under it
     bx = max(pad, min(bx, reg.width - w - 2 * pad))
     by = max(pad, min(by, reg.height - h - 2 * pad))
     import gpu
