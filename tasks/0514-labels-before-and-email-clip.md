@@ -1,6 +1,6 @@
 # 0514 – Labels and logo before the finished video, and "Short clip for e-mail"
 
-**Who:** worker · **Status:** running (5 Dec) · **Branch:** `task/0514-labels-before-and-email-clip`
+**Who:** worker · **Status:** done (0.2.384, 6 Dec) · **Branch:** `task/0514-labels-before-and-email-clip`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/callouts.py`, `blender/ops_callouts.py`, `blender/ui_callouts.py`, `blender/video.py` (the title / end card and logo drawing), `blender/cameras.py` (a "fit the camera to the model" helper – 0517 reuses it), `blender/turntable.py` if the clip builds on it, `blender/ui_motion.py` (the Video box, one button); `props.py` additions; tests.
 **Not:** `product_video.py` (0480a – read how it frames a model, reuse don't copy); the queue (0515); output folders (0516).
@@ -91,10 +91,16 @@ queue). The Video box button: a drawing test of 6 Animation's panel (`test_the_v
 - Picture cards (corner pictures) are drawn in the MP4 only, not in the camera view overlay.
 - Guide pictures of the changed panels not made again yet.
 - `queue.py` is 0515's file: 0514 only added (fixed bit rate, the Time test's finishing); whoever merges second keeps both.
+- The PC check's first part (Full) is near its 25-min limit on the slower EPYC runners now that Full has 211 lines.
 - No subagents ran (the independent review was skipped: no Windows-only code).
 
-**Runs:** 4 on GitHub – a lane run (red only on the not-yet-raised version of the PC-check line), `[full run]` 1 (red:
-the PC-check line's picture call), `[full run]` 2 (green), the catch-up after the claim.
+**Runs:** 6 on GitHub – a lane run (red only on the not-yet-raised version of the PC-check line); `[full run]` 1, run
+47572005675 (red: the PC-check line's picture call); `[full run]` 2, run 47575243579 (green); after the claim 0.2.383
+(a hand-settled conflict in `__init__.py` → full), run 47608334351: red only because the PC check's first part passed its
+25-min limit on an AMD EPYC 7763 while GitHub was busy (every other job green, the Windows PC check with this line too) –
+that one job re-run, green (26.3 min); the claim was meanwhile taken over by 0536a (its time-out does not count a re-run
+job: lead point); claim again 0.2.384, catch-up run 47616233352 green; fast-forward of main after a merge of 0536a's
+report (tasks only). Waiting for the claim: about 7 h in all (0515, 0502, 0523, 0480c, 0531, 0523, 0536a before this task).
 
 **Owner's check** (after Update now, on your PC):
 1. Open the test tour's crane project, 6 Animation, select "Queue video", and look through the camera (Numpad 0): the
