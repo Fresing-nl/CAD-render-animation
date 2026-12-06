@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.386 – 6 Dec 2026 – Cables, reels and tracks faster in a big project (task 0532a)
+
+- **Build beside a big model is about twice as fast** when the project has cables, hoses or tracks: the pass through
+  the frames no longer hides and shows every part that stands still, and finds the parts it hid in one go. Measured
+  with a cable-lay line (a cable over its rollers, two tracks) beside the stress model (11,700 parts): Build 22 → 12 s;
+  beside a 25,000-part ship: 86 → 36 s. The cable's shapes come out exactly the same.
+- **Setting up tracks is 3 times faster** in a big project: their wheels' joints and couplings are made in the pose
+  of the parts they touch, with one update of the scene instead of a dozen (stress model 13 → 5 s, 25k ship 30 → 9 s).
+
 ## 0.2.385 – 6 Dec 2026 – Your own keys with I, kept by Build; Show its keys (task 0527)
 
 - **Your own keys on a built animation.** While an animation is built, hover over a joint's value in 4 Motion > Joints
