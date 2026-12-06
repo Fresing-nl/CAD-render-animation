@@ -38,7 +38,7 @@
   },
   "copies": {
    "added": "0.2.47",
-   "changed": "0.2.374",
+   "changed": "0.2.380",
    "fp": "6897e8fdb9e6fc78"
   },
   "copy": {
@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.371",
-   "fp": "137cb69ec183a622"
+   "changed": "0.2.379",
+   "fp": "3254dd172281cd82"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -97,8 +97,8 @@
    "fp": "f705a897df0d915e"
   },
   "from_project": {
-   "added": "0.2.374",
-   "changed": "0.2.374",
+   "added": "0.2.380",
+   "changed": "0.2.380",
    "fp": "5140753ffbe32e15"
   },
   "gantry": {
@@ -118,7 +118,7 @@
   },
   "import": {
    "added": "0.2.218",
-   "changed": "0.2.374",
+   "changed": "0.2.380",
    "fp": "e554256309ef09ca"
   },
   "leave_out": {
@@ -273,8 +273,8 @@
   },
   "tools": {
    "added": "0.2.47",
-   "changed": "0.2.303",
-   "fp": "11b371ebc7c1533e"
+   "changed": "0.2.376",
+   "fp": "47b364189564b6e0"
   },
   "tracks": {
    "added": "0.2.87",

@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets", "settings.colours",
+    "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -223,6 +223,7 @@ READING = {
                           # functions have their own sections)
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
+    "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
 }
 
 
@@ -378,7 +379,7 @@ fn(id="import.update", short="Update revision", title="Model update to a new rev
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44",
-   changed="0.2.374")
+   changed="0.2.380")
 fn(id="import.drop", short="Drop a file", title="Drop a STEP or mesh file on the view", family="import",
    panel="FRESING_PT_import", button="fresing.import_step", text="Import STEP…", guide="drop-a-file",
    pccheck=("import.drop",), since="0.2.218", changed="0.2.305")
@@ -388,7 +389,7 @@ fn(id="import.model_name", short="Model name", title="A model is named after its
 fn(id="import.from_project", short="From project", title="Add model from project: a model or subassembly of another "
    "project with its joints, cylinders, mechanisms, way covers, hoses, cables, drums, labels and looks", family="import",
    panel="FRESING_PT_import", button="fresing.add_from_project", text="Add model from project…", guide="from-project",
-   tour=("from_project",), pccheck=("place.from_project",), since="0.2.374")
+   tour=("from_project",), pccheck=("place.from_project",), since="0.2.380")
 fn(id="import.again", short="Import again", title="Imported models: import again from the cache", family="import",
    panel="FRESING_PT_import", fold="fr_import_cached", button="fresing.import_step", text="Import again", guide="imported-models",
    tour=("import_again",), pccheck=("import.again",), since="0.2.218", changed="0.2.305")
@@ -419,7 +420,7 @@ fn(id="structure.place", short="Place", title="Place a model, subassembly or par
    "Move by a distance along X / Y / Z or an edge, move and turn with the mouse, arrows and rings, Put on the floor, "
    "Back to the CAD place", family="import",
    panel="FRESING_PT_place", button="fresing.place_floor", guide="place", tour=("place", "basics_place"), pccheck=("place.move",),
-   lesson="basics_place:3", since="0.2.219", changed="0.2.374", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   lesson="basics_place:3", since="0.2.219", changed="0.2.380", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.remove", short="Remove", title="Remove a model, subassembly or parts with what lives on them (a window "
    "lists what goes; Delete / X open it)", family="import", panel="FRESING_PT_place", button="fresing.remove",
    guide="remove-model", tour=("remove",), pccheck=("place.remove",), since="0.2.219",
@@ -623,6 +624,15 @@ fn(id="cnc.machine", short="CNC set-up", title="CNC machine set-up", family="cnc
    guide="cnc", lesson="ws_cnc:2", since="0.2.30")
 fn(id="cnc.gcode", short="Run G-code", title="Run a G-code program", family="cnc", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.374")
+fn(id="cnc.program_timeline", short="Next tool change", title="The program on the time line: a mark at each tool change, the line that runs",
+   family="cnc", panel="FRESING_PT_animation", button="fresing.gcode_next_change", guide="program-on-timeline",
+   tour=("cnc_round",), pccheck=("gcode.round",), since="0.2.376")
+fn(id="cnc.look_tool", short="Look at tool", title="Look at the tool: close to it, everything see-through", family="cnc",
+   panel="FRESING_PT_animation", button="fresing.cnc_look_tool", guide="look-at-the-tool", tour=("cnc_round",),
+   pccheck=("gcode.round",), since="0.2.376")
+fn(id="cnc.travel", short="Axis travel", title="Each axis' travel: Build warns at every line past it", family="cnc", panel="FRESING_PT_cnc",
+   fold="fr_cnc_machine", prop="x_travel", guide="cnc-travel", tour=("cnc_round",), pccheck=("gcode.round",),
+   since="0.2.376")
 fn(id="cnc.acceleration", title="Speed up and slow down (acceleration)", family="cnc", panel="FRESING_PT_cnc",
    fold="fr_cnc_machine", prop="use_accel", guide="cnc", tour=("accel",), pccheck=("gcode.acceleration",),
    since="0.2.83")
@@ -671,6 +681,9 @@ fn(id="milling.fast_map", title="Fast 3-axis: long programs as a height map", fa
    pccheck=("milling.fast_map",), since="0.2.117", changed="0.2.145")
 fn(id="milling.chips", title="Chips", family="milling", panel="FRESING_PT_milling_chips", prop="chips",
    guide="chips", tour=("chips",), pccheck=("milling.chips",), lesson="mill:7", since="0.2.22")
+fn(id="milling.toolpath_file", short="Toolpath file", title="The made program as a file: Show in folder, Save as…", family="milling",
+   panel="FRESING_PT_milling_toolpath", button="fresing.toolpath_save_as", guide="toolpath-file",
+   pccheck=("gcode.round",), since="0.2.376")
 fn(id="milling.toolpath", title="Make a toolpath", family="milling", panel="FRESING_PT_milling_toolpath",
    button="fresing.toolpath_make", guide="toolpath", tour=("toolpath",), pccheck=("milling.toolpath",),
    since="0.2.55", changed="0.2.338",
@@ -899,6 +912,9 @@ fn(id="animation.build", title="Build & play", family="animation", panel="FRESIN
 fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
    family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
    pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284", changed="0.2.315")     # task 0387 (0380 row 17); 0422
+fn(id="animation.starts_with", short="Starts / Lasts", title="Steps that start together and last to the end",
+   family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
+   pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
@@ -998,6 +1014,10 @@ fn(id="queue.time_first", short="Time first", title="Every Make says its time fi
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_start_later", guide="queue", tour=("startlater",), since="0.2.49",
    changed="0.2.322")                                  # task 0445: Start now says the plan goes; a video can join it
+# task 0515 (user tests V9): one queue for the PC – every project's jobs, the later start kept
+fn(id="queue.one_queue", short="One queue", title="One render queue for the PC: every project's jobs, one start at 22:00",
+   family="queue", panel="FRESING_PT_queue", button="fresing.queue_move", guide="queue-pc", tour=("queue",),
+   pccheck=("queue.one_queue",), since="0.2.378")
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))
@@ -1095,6 +1115,11 @@ fn(id="settings.colours", short="Colours", title="Colours: the app colour – Fr
    "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="colours",
    tour=("colours",), pccheck=("settings.colours",), since="0.2.367")           # task 0477a
+fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a clicked joint's arrow looks – both "
+   "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
+   "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
@@ -1115,6 +1140,12 @@ fn(id="settings.assets", short="Assets pack", title="Fresing assets pack: Settin
    "assets pack for new projects\" (for a slow PC or for testing; opened projects keep their looks)", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="assets-pack", tour=("assets_tab",),
    pccheck=("assets.pack",), since="0.2.294")           # task 0357
+fn(id="settings.libraries", short="Libraries", title="Libraries by address: Settings > Assets lists the asset "
+   "libraries a company, a supplier or a partner offers on the web – each with its number of assets and the date of its "
+   "listing, or \"offline – N on this PC\" –; + Add a library… checks an address before it adds it, a switch and Remove "
+   "per library; Blender's own Online Essentials is switched off once, so a start without internet shows no red line",
+   family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="libraries-by-address",
+   tour=("libraries_tab",), pccheck=("libraries.start",), since="0.2.377")       # task 0506
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

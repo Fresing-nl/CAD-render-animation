@@ -291,6 +291,9 @@ p.system.use_online_access = True          # the app looks for updates at start-
 for repo in p.extensions.repos:            # Blender's own extension repositories do not sync at start (task 0206)
     if repo.use_remote_url:
         repo.use_sync_on_startup = False
+import os
+if not os.path.isfile(os.path.join(bpy.utils.user_resource("CONFIG"), "fresing_libraries.json")):
+    p.asset_libraries.use_online_essentials = False   # Blender's Online Essentials off for a new user (task 0506)
 import addon_utils
 names = [m.__name__ for m in addon_utils.modules() if m.__name__.endswith(".fresing_render")]
 for name in names:

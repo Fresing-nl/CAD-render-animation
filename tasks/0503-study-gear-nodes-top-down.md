@@ -10,6 +10,15 @@ raw numbers) and `tasks/0503_page/` (pictures + pick page) on your branch. No ch
 **Not:** the Fresing 400 or a model of its size class; the private vessel's equipment; a maker's catalogue or a maker's
 product photos copied (pictures are made from the app's own shapes).
 
+
+## Owner's picks (5 Dec 2026 17:17 – all ★ + notes) → 0544 / 0545 / 0546
+
+`0503 pick: 1 compact · 2 click-strip · 3 app · 4 fold` **+ his notes:**
+- **(a)** "the menu to select the lifting gear in preview is not large enough" → the gear strip gets bigger pictures and its own width; the nodes stay compact (0544 pictures at 256 px, 0545 the strip)
+- **(b)** "not a fan of all the colours for the nodes" → one calm node look, colour only where it means something (status dot, use %, refusals) – replaces 0478 pick 5 A (0545)
+- **(c)** "in the little preview of the lifting you should be able to select the lifting points" → a click in the window's small 3D view of the load picks a lifting point (0546)
+- pick 4 fold "× 4" → 0548 (later)
+
 ## Why
 
 Study 0478 proved a lifting-gear node canvas in **Blender's own node editor** (20 / 20 real-app checks). The owner

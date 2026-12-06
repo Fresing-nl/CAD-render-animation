@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.374"
+__version__ = "0.2.380"
 
 _modules = []
 
@@ -21,6 +21,7 @@ def _classes():
     from .blender import ops_section                # task 0086: 3 Looks > Slice
     from .blender import import_settings            # task 0340: the import settings window
     from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
+    from .blender import ops_queue_pc               # task 0515: the PC's one queue – move a job, keep the start at Quit
     from .blender import ops_vessel_motion, ui_vessel_motion   # task 0085: 5 Scene & Render > Vessel motion
     from .blender import ops_vessel_work                # task 0154: 5 Scene & Render > Vessel at work
     from .blender import ops_flex, ui_flex          # task 0058: 4 Motion > Hoses and drag chains
@@ -51,6 +52,7 @@ def _classes():
     from .blender import ops_settings, ui_settings  # task 0271: the Fresing Settings window
     from .blender import ops_assets                 # task 0357: Settings > Assets (Check the pack)
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
+    from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -94,12 +96,13 @@ def _classes():
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
             + ops_callouts.CLASSES + ops_clash.CLASSES + ops_fade.CLASSES + ops_section.CLASSES + ui_section.CLASSES + ops_toolpath.CLASSES + ops_web3d.CLASSES + ops_product_video.CLASSES + tuple(looks) + ui_web3d.CLASSES + ui_motion.CLASSES + ui_machining.CLASSES
             + ui_gcode.CLASSES + ui_coolant.CLASSES + ui_waycover.CLASSES + ui_flex.CLASSES + ui_paths.CLASSES + ui_spool.CLASSES + ui_tracks.CLASSES + ui_video.CLASSES + ui_callouts.CLASSES
-            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
+            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_queue_pc.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
             + ops_house.CLASSES + ops_toolbox.CLASSES + ops_tc_person.CLASSES + ops_lifting.CLASSES + ops_lifting_rig.CLASSES + ui_lifting.CLASSES
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
+            + ops_libraries.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
@@ -231,6 +234,8 @@ def register():
     from .blender import ops_motion
     ops_motion.register()                    # task 0422: Esc in the maximised Graph Editor goes back
     ops_settings.register()                  # task 0271: the presence marks in the keymap (only real input counts)
+    from .blender import ops_queue_pc
+    ops_queue_pc.register()                  # task 0515: Ctrl+Q asks to keep a later start of the PC's one queue
     from .blender import keys
     keys.register()                          # task 0295: Settings > Keys (its search field)
     from .blender import ui_material_picker
@@ -312,6 +317,8 @@ def register():
     assets_install.register()                # task 0358: before the pack is read – the company's folder, a downloaded pack
     from .blender import assets
     assets.register()                        # task 0355: a new project's looks source at its first save; the pack read once
+    from .blender import libraries
+    libraries.register()                     # task 0506: Online Essentials off once; libraries by address into Blender
     from .blender import compat
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
@@ -327,6 +334,8 @@ def unregister():
     compat.unregister()                      # task 0352
     from .blender import assets
     assets.unregister()                      # task 0355
+    from .blender import libraries
+    libraries.unregister()                   # task 0506
     from .blender import assets_install
     assets_install.unregister()              # task 0358
     from .blender import ops_house, toolbox_inbox
@@ -416,6 +425,8 @@ def unregister():
     from .blender import ops_settings
     from .blender import ops_motion
     ops_motion.unregister()
+    from .blender import ops_queue_pc
+    ops_queue_pc.unregister()
     ops_settings.unregister()
     from .blender import keys
     keys.unregister()
