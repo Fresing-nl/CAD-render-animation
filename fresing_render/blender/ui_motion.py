@@ -1388,7 +1388,10 @@ class FRESING_UL_queue(bpy.types.UIList):
         row.alert = item.status == "FAILED"
         # the icon says what kind of job it is, so the name has the row ("Animation: Luff and tra…" was cut off);
         # the box under the list shows the whole label
-        row.label(text=item.label.split(": ", 1)[-1], icon=_JOB_ICON.get(item.kind, "DOT"))
+        text = item.label.split(": ", 1)[-1]
+        if queue.several_projects(context.scene):    # task 0515 (V9): the PC's one queue – each row names its project
+            text += f" · {queue.project_label(item)}"
+        row.label(text=text, icon=_JOB_ICON.get(item.kind, "DOT"))
         sub = row.row()
         sub.alignment = "RIGHT"
         # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
@@ -1489,6 +1492,9 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         col = row.column(align=True)
         col.operator("fresing.queue_remove", text="", icon="REMOVE")
         col.operator("fresing.queue_remove", text="", icon="BRUSH_DATA").finished = True
+        col.separator()
+        col.operator("fresing.queue_move", text="", icon="TRIA_UP").step = -1      # task 0515: the order it renders
+        col.operator("fresing.queue_move", text="", icon="TRIA_DOWN").step = 1
         if 0 <= s.queue_index < len(s.queue):
             job = s.queue[s.queue_index]
             gap(layout)
@@ -1496,6 +1502,11 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.alert = job.status == "FAILED"
             wrap(box, context, job.label, icon=_STATUS_ICON.get(job.status, "DOT"), alert=job.status == "FAILED",
                  inset=12)
+            # task 0515 (V9): the job's project, always on this row (the box keeps its lines in place)
+            own = queue.is_own(scene, job)
+            wrap(box, context, f"Project: {queue.project_label(job)}" + ("" if own else
+                 " (another project – remove or move it here, change it in its own project)"),
+                 icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
             if job.status == "RUNNING":
@@ -1541,7 +1552,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             if not running:
                 row.operator("fresing.queue_start_now", text="Start now", icon="PLAY")
             row.operator("fresing.queue_start_cancel", text="Cancel", icon="CANCEL")
-            wrap(box, context, "Keep the app open and the PC on until then", icon="INFO", inset=12)
+            wrap(box, context, "Keep the PC on until then. Opening another project keeps the start; closing the app "
+                 "asks whether to keep it", icon="INFO", inset=12)
         elif not running and any(j.status in ("WAITING", "STOPPED", "FAILED") for j in s.queue):
             box = layout.box()
             row = box.row(align=True)

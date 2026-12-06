@@ -143,6 +143,8 @@ def _cnc_axes(layout, context):
         row = box.row(align=True)
         row.prop_search(cnc, f"{ax}_joint", s, "joints", text=ax.upper(), icon="CON_LOCLIKE")
         row.prop(cnc, f"{ax}_reverse", text="", icon="ARROW_LEFTRIGHT", toggle=True)
+    from . import ui_gcode                          # task 0530 (C3): each axis' travel, Build warns past it
+    ui_gcode.draw_travel_fields(layout.box(), context, cnc)
     text = _cnc_axes_done(context)
     if text:
         done_line(layout, context, text)

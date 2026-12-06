@@ -1,6 +1,6 @@
 # 0526 – Sort parts keeps your own material
 
-**Who:** worker · **Status:** waits – after **0488a** (`logic.py`) and **0360** (`materials.py`) have merged · **Branch:** `task/0526-sort-parts-keeps-own-material`
+**Who:** worker · **Status:** running (5 Dec) – 0488a (0.2.366) and 0360 (0.2.362) have merged · **Branch:** `task/0526-sort-parts-keeps-own-material`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Sonnet · effort Medium
 **Area:** `blender/logic.py` `apply_rules`, `blender/materials.py` `assign`, `blender/material_picker.py` `blender_materials`, the part box (grep where a part's material is shown), `tests/test_rules*.py`.
 **Not:** the pack's looks (0360).

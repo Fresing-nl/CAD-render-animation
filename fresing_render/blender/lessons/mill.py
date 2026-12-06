@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import bpy
 
+from ...core import cnc_run
 from ..lesson import Lesson, Step, import_model, lesson
 
 STOCK = "STOCK 200x200x40"
@@ -17,9 +18,14 @@ BIT = "END MILL D10"
 AXES = (("Y", "Y.ASM", (0, 1, 0)), ("X", "X.ASM", (-1, 0, 0)), ("Z", "Z.ASM", (0, 0, 1)))
 SLOT = (("Z", 0.0, 0.8, -25.0), ("X", 0.8, 1.6, 60.0))      # joint, start s, seconds, to mm: plunge, then along X
 # task 0446 (B6 row 7): the cut stays 2.4 s – a lesson's video, and the set's stops count its chips and faces – and the
-# card says how much faster than a real cut it is. A real one (Ø10 carbide end mill, steel, full slot): passes of
-# ~5 mm (0.5 x D) at ~500 mm/min, plunging at ~100 mm/min: 5 x (7.2 s along + 3 s down + ~1 s back) ≈ 56 s.
-REAL_PASS_MM, REAL_FEED, REAL_SECONDS = 5, 500, 56
+# card says how much faster than a real cut it is. Task 0530 (C5): the card shows the real cut's feed per tooth and
+# depth per pass. A Ø10 4-flute solid carbide end mill, a full slot in steel (S235 / C45): cutting speed 120 m/min (the
+# app's own steel value, core/toolpath.MATERIALS; tool makers give 150-220 m/min for coated mills in carbon steel –
+# Tungaloy, GARANT / Hoffmann – a plain shop mill runs lower), 0.05 mm per tooth (GARANT's 10 mm listings: 0.05-0.065
+# mm for slot milling in steel < 900 N/mm²), 5 mm per pass (0.5 x D for a general end mill; special slot mills go to
+# 2 x D): 3,820 rpm, 760 mm/min, 5 passes, about 37 s.
+REAL = cnc_run.lesson_cut(diameter=10.0, flutes=4, vc=120.0, fz=0.05, depth=25.0, pass_depth=5.0, length=60.0)
+REAL_PASS_MM, REAL_FEED, REAL_SECONDS = REAL["pass_depth"], REAL["feed"], REAL["seconds"]
 SPEED_UP = round(REAL_SECONDS / sum(seconds for _a, _s, seconds, _t in SLOT))
 SCENE = "Close-up"
 ANIM = "Mill a slot"
@@ -383,10 +389,12 @@ MILL = lesson(Lesson(
              do=_animation, done=lambda sc: len(sc.fresing.animations) > 0),
         Step("animation.joint_step", "The cut: two steps",
              "Two Move joint steps: Z down 25 mm in 0.8 s (the plunge), then X 60 mm along in 1.6 s (the slot) – "
-             f"about {SPEED_UP} x faster than a real cut, so the video stays short.",
-             more=f"On a real machine a Ø10 end mill in steel cuts this slot in passes of about {REAL_PASS_MM} mm, "
-                  f"along at about {REAL_FEED} mm/min: about {REAL_SECONDS} s. Linear: the bit moves at one speed, as "
-                  "a machine does when it cuts.",
+             f"about {SPEED_UP} x faster than a real cut, so the video stays short. A real cut: "
+             f"{REAL['fz']:g} mm per tooth, {REAL_PASS_MM:g} mm depth per pass.",
+             more=f"On a real machine a Ø10 four-flute carbide end mill in steel turns at {REAL['rpm']:,.0f} rpm "
+                  f"({REAL['vc']:g} m/min) and moves {REAL['fz']:g} mm per tooth: {REAL_FEED:,.0f} mm/min. It cuts "
+                  f"the 25 mm deep slot in {REAL['passes']} passes of {REAL_PASS_MM:g} mm: about {REAL_SECONDS} s. "
+                  "Linear: the bit moves at one speed, as a machine does when it cuts.",
              parts=(BIT,), do=_steps, done=_cut_done, why=_cut_why),
         Step("animation.build", "Build and play",
              "Build & play (top left): the bit plunges, cuts the slot, the chips fly and the block shows its cut.",

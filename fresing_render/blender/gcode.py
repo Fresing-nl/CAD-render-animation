@@ -40,6 +40,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core import cnc_run as run
 from ..core import gcode as core
 from ..core import machining as mcore
 from . import build, joints
@@ -543,8 +544,8 @@ def accel_of(scene):
 
 
 def read_ini(scene, path: str) -> dict:
-    """Fill in the rapid speeds and accelerations from a LinuxCNC .ini (task 0103). Returns what was read
-    ({letter: {"velocity", "accel"}}); the file is not kept."""
+    """Fill in the rapid speeds, accelerations and travels (task 0530) from a LinuxCNC .ini (task 0103). Returns what
+    was read ({letter: {"velocity", "accel", "travel"}}); the file is not kept."""
     with open(path, encoding="utf-8", errors="replace") as fh:
         res = core.read_ini(fh.read())
     c = settings(scene)
@@ -555,6 +556,11 @@ def read_ini(scene, path: str) -> dict:
                 setattr(c, f"rapid_{letter}", max(1.0, row["velocity"]))
             if "accel" in row:
                 setattr(c, f"accel_{letter}", max(1.0, row["accel"]))
+            if "travel" in row:                     # task 0530: MIN_LIMIT / MAX_LIMIT
+                lo, hi = row["travel"]
+                setattr(c, f"{letter}_travel_from", lo)
+                setattr(c, f"{letter}_travel_to", hi)
+                setattr(c, f"{letter}_travel", True)
     finally:
         del c["_busy"]
     if res:
@@ -843,6 +849,7 @@ def forget() -> None:
     last rotary Check."""
     _INFO.clear()
     _COPIES.clear()
+    _RUN.clear()                                           # (task 0530: the running line's rows and texts)
     _CACHE.clear()                                         # (programs and tool tips of the project before, task 0127)
     from . import doublearm, rotary
     rotary.LAST_CHECK.clear()                              # (bug hunt 0068 row 19c)
@@ -1380,13 +1387,15 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
     offsets = _offsets(scene, mach, sch)
     lift = _lift(sch, offsets)
     g43 = []
-    for r in length_mismatches(sch, offsets):
+    mism = length_mismatches(sch, offsets)
+    for r in mism:
         warnings.append(f"'{name}': {length_text(r)}")
         if r.diff > 0:                              # the tip runs below the program: the clash check shows it
             g43 += [f0 + r.t0 * fps, f0 + r.t1 * fps, r.diff * MM, float(r.tool)]
     if g43:
         from .idprops import store_array
         store_array(c, "fr_g43", (list(c["fr_g43"]) if "fr_g43" in c else []) + g43)
+    _record_run(scene, b, name, prog, sch, f0, fps, probs, mism, warnings)     # task 0530: marks, lines, travel
     tcp = rotary.tcp(mach)
     shift = _tcp_shift(sch, mach) if tcp else None
     # X, Y, Z: a key at every move's ends and along arcs (TCP: also every few degrees while the part turns)
@@ -1868,14 +1877,253 @@ def after_clear(scene) -> None:
     from . import machining
     machining.runtime(scene).pop("sig_ok", None)
     c = settings(scene)
-    for k in ("fr_tools", "fr_corners", "fr_turns", "fr_feeds", "fr_g43"):
+    for k in ("fr_tools", "fr_corners", "fr_turns", "fr_feeds", "fr_g43", RUN_MARKS, RUN_LINES, RUN_STEPS):
         if k in c:
             del c[k]
+    for m in [m for m in scene.timeline_markers if run.is_mark(m.name)]:     # task 0530: the tool changes' marks
+        scene.timeline_markers.remove(m)
+    _RUN.clear()
     from . import air
     air.clear(scene)
     air.remove_cone()
     from . import coolant
     coolant.clear(scene)
+
+
+# ---------------------------------------------------------------------------
+# the program while it plays (task 0530, C1 + C3): marks at M6, the running line, problems on their line, travel
+# ---------------------------------------------------------------------------
+
+RUN_MARKS = "fr_run_marks"      # on the CNC settings, from the build: frame, tool, line of every M6 (flat)
+RUN_LINES = "fr_run_lines"      # frame, line, step of every change of the running line (flat; line 0 = step over)
+RUN_STEPS = "fr_run_steps"      # JSON: one entry per built step - name, file, problems by line, travel lines
+_RUN: dict = {}                 # derived from the three above (cleared with them): "rows", "texts"
+
+
+def travel(scene) -> dict:
+    """{axis index: (from, to)} of the axes the set-up gives a travel (machine coordinates, mm)."""
+    c = settings(scene)
+    out = {}
+    for i, a in enumerate("xyz"):
+        if getattr(c, f"{a}_travel"):
+            lo, hi = getattr(c, f"{a}_travel_from"), getattr(c, f"{a}_travel_to")
+            out[i] = (min(lo, hi), max(lo, hi))
+    return out
+
+
+def _record_run(scene, b, name: str, prog, sch, f0: float, fps: float, probs, mism, warnings: list) -> None:
+    """At Build: a time-line mark at every M6 of the step, the rows of its running line, its problems by line, and
+    the travel warnings (task 0530)."""
+    import json
+
+    from .idprops import store_array
+    c = settings(scene)
+    marks = run.tool_marks(sch.pieces, f0, fps)
+    for f, tool, _line in marks:
+        scene.timeline_markers.new(run.mark_name(tool), frame=run.mark_frame(f))
+    steps = json.loads(c.get(RUN_STEPS, "[]"))
+    k = len(steps)
+    rows = run.line_rows(sch.pieces, f0, fps, sch.duration)
+    store_array(c, RUN_MARKS, (list(c[RUN_MARKS]) if RUN_MARKS in c else []) + [float(x) for r in marks for x in r])
+    store_array(c, RUN_LINES, (list(c[RUN_LINES]) if RUN_LINES in c else [])
+                + [float(x) for f, line in rows for x in (f, line, k)])
+    by_line: dict = {}
+    ran = sorted({line for _f, line in rows if line})
+    import bisect
+    for p in probs:                              # a problem on a line without a move (G41, an M-code) shows while
+        for line in p.lines:                     # the next line with a move runs, with its own line number
+            k = bisect.bisect_left(ran, line)
+            if k < len(ran) and ran[k] == line:
+                by_line.setdefault(str(line), p.text)
+            elif k < len(ran):
+                by_line.setdefault(str(ran[k]), f"line {line}: {p.text}")
+    for r in mism:
+        by_line.setdefault(str(r.at or r.line), f"runs at T{r.h}'s length (G43 H{r.tool} missing here)")
+    breaches = run.travel_breaches([p.move for p in sch.pieces], travel(scene))
+    for x in breaches:
+        by_line.setdefault(str(x.line), run.breach_text(x))
+    texts = run.travel_texts(breaches)
+    for t in texts:
+        warnings.append(f"'{name}': {t}")
+    steps.append({"name": name, "file": b.gcode_file, "abs": b.get(PROGRAM_ABS, ""), "probs": by_line,
+                  "travel": texts})
+    c[RUN_STEPS] = json.dumps(steps)
+    _RUN.clear()
+    watch_frames()
+
+
+def _run_rows(scene) -> tuple:
+    """(frames, lines, steps, step entries) of the last build; cached until the next build."""
+    import json
+    hit = _RUN.get("rows")
+    c = settings(scene)
+    if hit is None or hit[0] != scene.name:
+        a = list(c[RUN_LINES]) if RUN_LINES in c else []
+        rows = sorted((a[i], int(a[i + 1]), int(a[i + 2])) for i in range(0, len(a) - 2, 3))
+        try:
+            steps = json.loads(c.get(RUN_STEPS, "[]"))
+        except ValueError:
+            steps = []
+        hit = (scene.name, [r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows], steps)
+        _RUN["rows"] = hit
+    return hit[1:]
+
+
+def run_marks(scene) -> list:
+    """[(frame, tool, line)] of the last build's tool changes."""
+    c = settings(scene)
+    a = list(c[RUN_MARKS]) if RUN_MARKS in c else []
+    return sorted((a[i], int(a[i + 1]), int(a[i + 2])) for i in range(0, len(a) - 2, 3))
+
+
+def _line_text(step: dict, line: int) -> str:
+    """The text of a program line (stripped), read once per file."""
+    key = (step.get("file", ""), step.get("abs", ""))
+    texts = _RUN.setdefault("texts", {})
+    lines = texts.get(key)
+    if lines is None:
+        try:
+            text, _note = program_text(*key)
+        except (FileNotFoundError, OSError):
+            text = ""
+        lines = text.splitlines()
+        texts[key] = lines
+    return lines[line - 1].strip() if 0 < line <= len(lines) else ""
+
+
+def running(scene, frame: float | None = None) -> dict:
+    """What the machine runs at ``frame`` (default: the current one) after a build: {"line", "text", "problem",
+    "step"}; {} when no program runs then."""
+    if frame is None:
+        frame = scene.frame_current + scene.frame_subframe
+    frames, lines, ks, steps = _run_rows(scene)
+    i = run.row_at(frames, frame)
+    if i < 0 or not lines[i] or ks[i] >= len(steps):
+        return {}
+    st = steps[ks[i]]
+    line = lines[i]
+    return {"line": line, "text": _line_text(st, line), "problem": st.get("probs", {}).get(str(line), ""),
+            "step": st.get("name", "")}
+
+
+def running_text(info: dict) -> str:
+    """'line 29: T2 M6' (shortened)."""
+    if not info:
+        return ""
+    text = info["text"]
+    if len(text) > 48:
+        text = text[:46] + "…"
+    return f"line {info['line']}: {text}" if text else f"line {info['line']}"
+
+
+def travel_lines(scene) -> list:
+    """The travel warnings of the last build, every step's."""
+    _f, _l, _k, steps = _run_rows(scene)
+    return [t for st in steps for t in st.get("travel", [])]
+
+
+_LAST_LINE: dict = {}
+
+
+def _on_frame(scene, _depsgraph=None) -> None:
+    """While a built program plays: the side panel shows the line that runs (redrawn only when the line changes)."""
+    try:
+        c = settings(scene)
+        if RUN_LINES not in c:
+            return
+        line = running(scene).get("line", 0)
+    except Exception:
+        return
+    if _LAST_LINE.get(scene.name) == line:
+        return
+    _LAST_LINE[scene.name] = line
+    wm = bpy.context.window_manager
+    for win in (wm.windows if wm else []):
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                for region in area.regions:
+                    if region.type in ("UI", "TOOLS"):
+                        region.tag_redraw()
+
+
+def watch_frames() -> None:
+    """Puts the running line's frame handler in (once; Blender drops it when a project is opened, the panel and the
+    build put it back)."""
+    lst = bpy.app.handlers.frame_change_post
+    if _on_frame not in lst:
+        lst.append(_on_frame)
+
+
+def unwatch_frames() -> None:
+    lst = bpy.app.handlers.frame_change_post
+    while _on_frame in lst:
+        lst.remove(_on_frame)
+
+
+# ---- Look at the tool (task 0530, C4): close to the tool at the playhead, everything see-through, in the view only ----
+
+_LOOK: dict = {}                # area pointer -> the view as it was (location, distance, rotation, perspective, shading)
+
+
+def looking(area) -> bool:
+    return area is not None and area.as_pointer() in _LOOK
+
+
+def tool_tip(scene):
+    """(tip in the world, tool diameter in m) of the tool in the spindle at this frame; None without a tool."""
+    c = settings(scene)
+    ob = c.tool
+    if ob is None:
+        return None
+    tip, _axis, info = _rest_tip(ob)
+    world = world_of(ob) @ tip
+    d = 2.0 * float(getattr(info, "radius", 0.0) or 0.0) * max(ob.matrix_world.to_scale())
+    if d <= 0.0:
+        dims = sorted(ob.dimensions)
+        d = dims[0] if dims and dims[0] > 0 else 0.01
+    return world, d
+
+
+def look_at_tool(scene, area) -> bool:
+    """The view goes close to the tool, a little above it from the side it is seen from now, X-ray on (the
+    stock, the head and the guards see-through); the view as it was is kept for :func:`look_back`. False without a
+    tool or view."""
+    from mathutils import Euler
+    r3d = area.spaces.active.region_3d if area is not None and area.type == "VIEW_3D" else None
+    hit = tool_tip(scene)
+    if r3d is None or hit is None:
+        return False
+    tip, d = hit
+    sp = area.spaces.active
+    sh = sp.shading
+    _LOOK[area.as_pointer()] = {"loc": r3d.view_location.copy(), "dist": r3d.view_distance,
+                                "rot": r3d.view_rotation.copy(), "persp": r3d.view_perspective,
+                                "type": sh.type, "xray": sh.show_xray, "alpha": sh.xray_alpha}
+    yaw = r3d.view_rotation.to_euler().z
+    r3d.view_rotation = Euler((math.radians(72.0), 0.0, yaw)).to_quaternion()    # 18° above level: under the head
+    r3d.view_location = tip
+    r3d.view_distance = min(0.6, max(0.05, 8.0 * d))
+    r3d.view_perspective = "PERSP"
+    if sh.type not in ("SOLID", "WIREFRAME"):
+        sh.type = "SOLID"
+    sh.show_xray = True
+    sh.xray_alpha = 0.3
+    area.tag_redraw()
+    return True
+
+
+def look_back(area) -> bool:
+    """The view as it was before Look at the tool. False when it was not looking."""
+    was = _LOOK.pop(area.as_pointer(), None) if area is not None else None
+    if was is None:
+        return False
+    r3d = area.spaces.active.region_3d
+    sh = area.spaces.active.shading
+    r3d.view_location, r3d.view_distance = was["loc"], was["dist"]
+    r3d.view_rotation, r3d.view_perspective = was["rot"], was["persp"]
+    sh.type, sh.show_xray, sh.xray_alpha = was["type"], was["xray"], was["alpha"]
+    area.tag_redraw()
+    return True
 
 
 # ---------------------------------------------------------------------------

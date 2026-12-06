@@ -353,7 +353,10 @@ def test_mill_cut_card_says_it_is_sped_up(les):
     from fresing_render.blender.lessons import mill
     st = mill.MILL.steps[mill.MILL.index_of("animation.joint_step")]
     assert f"about {mill.SPEED_UP} x faster" in st.say and 15 <= mill.SPEED_UP <= 30
-    assert "passes of about 5 mm" in st.more and "500 mm/min" in st.more
+    # task 0530 (C5): the real cut's feed per tooth and depth per pass on the card, its numbers worked out
+    assert "0.05 mm per tooth" in st.say and "5 mm depth per pass" in st.say
+    assert "3,820 rpm" in st.more and "760 mm/min" in st.more and "5 passes of 5 mm" in st.more
+    assert f"about {mill.REAL_SECONDS} s" in st.more and 30 <= mill.REAL_SECONDS <= 45
 
 
 def test_mill_own_use_as_workpiece_hides_the_finished_part(les):

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0549 – mock-up: Settings &gt; Look, the mode list, your own mode</title>
+<style>
+:root{--ground:#303030;--panel:#303030;--box:#3D3D3D;--btn:#545454;--text:#E6E6E6;--hint:#8A8A8A;--view:#303030;
+--accent:#3C8323;--line:#91C37F;--menu:#181818;--menutext:#E6E6E6;--edge:#242424}
+*{box-sizing:border-box}
+body{margin:0;font:13px "IBM Plex Sans",Arial,sans-serif;background:#1c2430;color:#1c2430}
+#help{background:#fff;padding:10px 18px;font-size:14px;line-height:1.45}
+#help b{color:#1c2430}
+#app{position:relative;height:960px;background:var(--ground);color:var(--text);overflow:hidden;border-top:3px solid #1c2430}
+#top{height:26px;background:var(--menu);display:flex;align-items:center;gap:2px;padding:0 6px}
+#top span{padding:3px 8px;border-radius:3px;cursor:default;color:var(--menutext)}
+#top span.m:hover,#top span.open{background:var(--accent);color:#fff}
+#view{position:absolute;left:0;right:300px;top:26px;bottom:0;background:var(--view)}
+#view svg{position:absolute;left:30%;top:30%}
+#side{position:absolute;right:0;top:26px;bottom:0;width:300px;background:var(--panel);padding:8px;border-left:1px solid var(--edge)}
+.bar{background:var(--box);border-radius:4px;padding:6px 10px;margin:6px 0;display:flex;justify-content:space-between;border-left:3px solid var(--line)}
+.hint{color:var(--hint);font-size:12px;margin:4px 2px}
+button{font:inherit;background:var(--btn);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 10px;cursor:pointer}
+button.main{background:var(--accent);color:#fff}
+#menu{position:absolute;top:26px;left:150px;background:var(--menu);color:var(--menutext);border:1px solid var(--edge);
+border-radius:4px;padding:4px 0;display:none;min-width:250px;z-index:5;box-shadow:0 4px 12px #0008}
+#menu div{padding:4px 14px;cursor:pointer;display:flex;justify-content:space-between}
+#menu div:hover{background:var(--accent);color:#fff}
+#menu .sep{height:1px;background:var(--hint);opacity:.4;margin:4px 0;padding:0}
+#menu .sub{opacity:.7;font-size:12px}
+#win{position:absolute;left:40px;top:60px;width:560px;background:var(--panel);border:1px solid var(--edge);border-radius:6px;
+box-shadow:0 6px 20px #0009;display:none;z-index:4}
+#win .title{padding:6px 10px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:8px}
+#tabs button{border-radius:2px}
+#tabs button.on{background:var(--accent);color:#fff}
+#page{padding:4px 12px 12px}
+.modes{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.mrow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:3px;background:var(--box);cursor:pointer}
+.mrow.on{background:var(--accent);color:#fff}
+.sw{width:34px;height:16px;border-radius:2px;border:1px solid #0006;display:inline-flex;overflow:hidden}
+.sw i{flex:1}
+.badge{font-size:11px;opacity:.75;margin-left:auto}
+#editor{display:none;margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}
+.crow{display:flex;align-items:center;gap:8px;margin:3px 0}
+.crow label{width:170px}
+.crow input[type=color]{width:60px;height:20px;border:0;padding:0;background:none}
+.check{margin:8px 0;padding:6px;border-radius:4px;background:var(--box)}
+.ok{color:#5BBF3C}.bad{color:#FF6A5C;font-weight:600}
+h4{margin:10px 0 4px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="help"><b>Clickable mock-up (study 0549, invented content only).</b> Click <b>Fresing</b> in the top bar → <b>Look ▸</b>
+to switch Dark · Light · Follow Windows · a company mode · your own. <b>Settings…</b> opens the Settings window on the
+tab <b>Look</b> (today's Colours tab, grown): the mode list, <b>New from…</b> makes your own mode from the one picked,
+the seven colours change it live, the check below them goes red when text stops being readable – <b>Keep</b> then needs
+<b>Keep anyway</b>. <b>Back to Dark</b> is always there. Colours are the measured Blender 5.2.3 values (Dark, Light) and
+the proposed Fresing Light.</div>
+<div id="app">
+ <div id="top"><span>Fr</span><span>File</span><span>Edit</span><span>Render</span><span>Window</span><span>Help</span>
+  <span class="m" id="fres">Fresing</span><span style="margin-left:auto" class="hint" id="state"></span></div>
+ <div id="menu"></div>
+ <div id="view"><svg width="420" height="260" viewBox="0 0 420 260"><polygon points="40,200 300,240 400,170 140,140" fill="#222" stroke="#000"/>
+  <rect x="150" y="60" width="40" height="110" fill="#D89A1E"/><polygon points="160,70 380,40 390,60 170,95" fill="#E3A421"/>
+  <line x1="60" y1="200" x2="300" y2="236" stroke="#1AC7FF" stroke-width="2"/></svg></div>
+ <div id="side">
+  <div class="bar"><span>1 Import</span><span>test_crane_a</span></div>
+  <div class="hint">Ctrl+click a title: only that one stays open.</div>
+  <div class="bar"><span>2 Structure</span><span>20 parts</span></div>
+  <div class="bar"><span>4 Motion</span><span>1 joint</span></div>
+  <div style="margin:6px 0"><button class="main">Build &amp; play</button> <button>Back to CAD position</button></div>
+  <div class="hint">No animation built: joints move by hand</div>
+ </div>
+ <div id="win"><div class="title"><span>Fresing Settings</span><span style="cursor:pointer" id="close">✕</span></div>
+  <div id="tabs"></div><div id="page"></div></div>
+</div>
+<script>
+const BASE={
+ Dark:{ground:"#303030",panels:"#303030",text:"#E6E6E6",buttons:"#545454",view3d:"#303030",app:"#479B29",highlight:"#479B29"},
+ Light:{ground:"#B3B3B3",panels:"#C4C4C4",text:"#000000",buttons:"#DBDBDB",view3d:"#646464",app:"#479B29",highlight:"#479B29"}};
+const KEYS=[["ground","Background of the editors"],["panels","Side panel"],["text","Text"],["buttons","Buttons"],
+ ["view3d","3D view background"],["app","App colour"],["highlight","Highlight colour"]];
+let modes=[{name:"Dark",level:"Built in",base:"Dark",c:{}},{name:"Light",level:"Built in",base:"Light",c:{}},
+ {name:"Follow Windows",level:"Built in",base:"windows",c:{}},
+ {name:"ACME workshop",level:"Company",base:"Light",c:{panels:"#D6D3CC",app:"#3D8BEB"}}];
+let cur=0,edit=null,windowsLight=true,tab="Look";
+function hx(h){h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))}
+function lum(h){return hx(h).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function con(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function mix(a,b,t){const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function darkerTo(c,g,need){let x=c;for(let i=0;i<60&&con(x,g)<need;i++)x=mix(x,lum(g)>.18?'#000000':'#ffffff',.05);return x}
+function colours(m){const b=m.base==="windows"?(windowsLight?"Light":"Dark"):m.base;return Object.assign({},BASE[b],m.c)}
+function apply(){const m=edit||modes[cur],c=colours(m),r=document.documentElement.style;
+ const light=lum(c.panels)>.18;
+ r.setProperty('--ground',c.ground);r.setProperty('--panel',c.panels);r.setProperty('--view',c.view3d);
+ r.setProperty('--btn',c.buttons);r.setProperty('--text',c.text);r.setProperty('--hint',mix(c.text,c.panels,.5));
+ r.setProperty('--box',mix(c.panels,light?'#ffffff':'#ffffff',light?.25:.06));r.setProperty('--edge',mix(c.panels,'#000000',.3));
+ r.setProperty('--menu',light?mix(c.ground,'#ffffff',.2):'#181818');r.setProperty('--menutext',c.text);
+ const fill=darkerTo(c.app,'#ffffff',4.5);r.setProperty('--accent',fill);
+ r.setProperty('--line',light?darkerTo(c.app,c.panels,3):mix(c.app,'#ffffff',.4));
+ document.getElementById('state').textContent="Look: "+(edit?edit.name+" (editing)":modes[cur].name)+
+  (modes[cur].base==="windows"?" – Windows is "+(windowsLight?"light":"dark"):"");
+ if(document.getElementById('win').style.display==="block")page();}
+function swatch(m){const c=colours(m);return '<span class="sw">'+['panels','text','view3d','app'].map(k=>'<i style="background:'+c[k]+'"></i>').join('')+'</span>'}
+function menu(){const el=document.getElementById('menu');let h='<div class="sub">Look ▸</div>';
+ modes.forEach((m,i)=>{h+='<div data-i="'+i+'"><span>'+(i===cur?'● ':'○ ')+m.name+'</span><span class="sub">'+(m.level==="Built in"?'':m.level)+'</span></div>'});
+ h+='<div class="sep"></div><div data-a="new">New from "'+modes[cur].name+'"…</div><div data-a="set">Settings… (Look)</div>';
+ h+='<div class="sep"></div><div data-a="units"><span>Units ▸</span><span class="sub">0536b</span></div><div data-a="set2">Settings…</div>';
+ el.innerHTML=h;el.style.display=el.style.display==="block"?"none":"block";
+ el.querySelectorAll('div[data-i]').forEach(d=>d.onclick=()=>{cur=+d.dataset.i;edit=null;el.style.display="none";apply()});
+ el.querySelectorAll('div[data-a]').forEach(d=>d.onclick=()=>{el.style.display="none";if(d.dataset.a==="new")startNew();openWin()});}
+function openWin(){document.getElementById('win').style.display="block";page()}
+function startNew(){const b=modes[cur];edit={name:"My "+b.name.toLowerCase()+" mode",level:"Mine",base:b.base==="windows"?(windowsLight?"Light":"Dark"):b.base,c:Object.assign({},b.c),from:b.name};apply()}
+function checks(c){const hint=mix(c.text,c.panels,.5);return[["Text in the side panel",con(c.text,c.panels),4.5],["Text on buttons",con(c.text,c.buttons),4.5],
+ ["Grey hints",con(hint,c.panels),3],["3D view: labels with their dark box",con('#ffffff',mix(c.view3d,'#000000',.6)),4.5],
+ ["Lines in the app colour on the side panel",con(lum(c.panels)>.18?darkerTo(c.app,c.panels,3):mix(c.app,'#ffffff',.4),c.panels),3]]}
+function page(){const t=document.getElementById('tabs');
+ t.innerHTML=["General","Locations","Exports","Materials","Assets","Side panel","Look","Keys","Lessons","Backups","Updates","My usage","About"]
+ .map(n=>'<button class="'+(n===tab?'on':'')+'">'+n+'</button>').join('');
+ t.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.textContent;page()});
+ const p=document.getElementById('page');if(tab!=="Look"){p.innerHTML='<div class="hint">(another tab – the mock-up shows only Look)</div>';return}
+ let h='<h4>Mode</h4><div class="hint">How the whole app looks. Yours on this PC – never in a project; renders, videos and the web 3D page keep the brand kit\'s look.</div><div class="modes">';
+ modes.forEach((m,i)=>{h+='<div class="mrow '+(i===cur&&!edit?'on':'')+'" data-i="'+i+'">'+swatch(m)+'<span>'+m.name+'</span><span class="badge">'+
+  (m.base==="windows"?'now '+(windowsLight?'Light':'Dark'):m.level+(m.from?' · from '+m.from:''))+'</span></div>'});
+ h+='</div><div><button id="new">New from "'+(edit?edit.from:modes[cur].name)+'"…</button> ';
+ const sel=modes[cur];if(sel.level==="Company")h+='<button id="copy">Copy to mine</button> ';
+ if(sel.level==="Mine")h+='<button id="ren">Rename</button> <button id="del">Delete</button> <button>Export…</button> ';
+ h+='<button>Import…</button> <button id="back">Back to Dark</button></div>';
+ h+='<label class="hint" style="display:block;margin-top:6px"><input type="checkbox" id="win11" '+(windowsLight?'checked':'')+'> (mock-up only) Windows is set to light</label>';
+ if(edit){const c=colours(edit);h+='<div id="editor" style="display:block"><h4>'+edit.name+' – made from '+edit.from+'</h4><div class="hint">Change a colour: everything that goes with it follows. The rest stays as '+edit.from+' has it.</div>';
+  KEYS.forEach(([k,n])=>{h+='<div class="crow"><label>'+n+'</label><input type="color" data-k="'+k+'" value="'+c[k]+'"> <span class="hint">'+(edit.c[k]?'changed':'as '+edit.from)+'</span></div>'});
+  h+='<div class="crow"><label></label><button disabled title="Full access only: opens Blender\'s own theme editor">All of Blender\'s theme…</button></div>';
+  const ch=checks(c);const bad=ch.filter(x=>x[1]<x[2]);
+  h+='<div class="check">'+ch.map(x=>'<div class="'+(x[1]>=x[2]?'ok':'bad')+'">'+(x[1]>=x[2]?'✓ ':'✗ ')+x[0]+': '+x[1].toFixed(1)+' : 1 (needs '+x[2]+')</div>').join('')+'</div>';
+  h+='<div>Name <input id="nm" value="'+edit.name+'"> <button class="main" id="keep">'+(bad.length?'Keep anyway':'Keep')+'</button> <button id="cancel">Cancel</button></div>';
+  if(bad.length)h+='<div class="bad" style="margin-top:4px">Some text will be hard to read. Keep it anyway? Back to Dark stays in the Fresing menu.</div>';
+  h+='</div>'}
+ h+='<h4>App colour · Highlight colour</h4><div class="hint">As today (0477a): Fresing Green · Blue · Violet · Blender blue · own colour – worked out against the mode\'s own ground.</div>';
+ p.innerHTML=h;
+ p.querySelectorAll('.mrow').forEach(d=>d.onclick=()=>{cur=+d.dataset.i;edit=null;apply()});
+ const g=id=>document.getElementById(id);
+ if(g('new'))g('new').onclick=()=>{startNew();page()};
+ if(g('back'))g('back').onclick=()=>{cur=0;edit=null;apply()};
+ if(g('copy'))g('copy').onclick=()=>{const s=modes[cur];modes.push({name:s.name+" (mine)",level:"Mine",base:s.base,c:Object.assign({},s.c),from:s.name});cur=modes.length-1;apply()};
+ if(g('del'))g('del').onclick=()=>{modes.splice(cur,1);cur=0;apply()};
+ if(g('ren'))g('ren').onclick=()=>{const n=prompt("New name",modes[cur].name);if(n){modes[cur].name=n;apply()}};
+ g('win11').onchange=e=>{windowsLight=e.target.checked;apply()};
+ p.querySelectorAll('input[type=color]').forEach(i=>i.oninput=()=>{edit.c[i.dataset.k]=i.value;apply()});
+ if(g('keep'))g('keep').onclick=()=>{edit.name=g('nm').value||edit.name;modes.push(edit);cur=modes.length-1;edit=null;apply()};
+ if(g('cancel'))g('cancel').onclick=()=>{edit=null;apply()};}
+document.getElementById('fres').onclick=menu;
+document.getElementById('close').onclick=()=>{document.getElementById('win').style.display="none"};
+apply();
+</script>
+</body>
+</html>
