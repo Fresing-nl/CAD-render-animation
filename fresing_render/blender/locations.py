@@ -467,11 +467,14 @@ def items(kind: str, exts: tuple = (), dirs: bool = False, walk: bool = False) -
         try:
             if walk:
                 for dirpath, sub, files in os.walk(loc.path):
-                    sub.sort()
+                    sub[:] = sorted(d for d in sub if not d.startswith("."))   # never a half-copied item (.partial)
+                    item = "asset.json" in files and not L.same_path(dirpath, loc.path)
                     for f in files:
                         if f.lower().endswith(exts) and not f.startswith("."):
                             full = os.path.join(dirpath, f)
                             name = os.path.splitext(os.path.relpath(full, loc.path))[0].replace(os.sep, " / ")
+                            if item:          # task 0507: a kept or own item is named by its folder
+                                name = os.path.relpath(dirpath, loc.path).replace(os.sep, " / ")
                             found.append((name, loc, full))
             else:
                 for f in os.listdir(loc.path):

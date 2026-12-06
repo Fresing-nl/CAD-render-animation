@@ -136,3 +136,61 @@ def heading(rot3) -> float:
         y = m[:, 1]
         return math.atan2(y[1], y[0]) - math.pi / 2
     return math.atan2(x[1], x[0])
+
+
+# ---------------------------------------------------------------------------
+# task 0528: a camera's keyed places as a curve through few points ("Make it a curve")
+# ---------------------------------------------------------------------------
+
+FIT_SAMPLES = 24         # points per piece when a fitted path is measured against the keyed places
+FIT_MOST = 16            # a fitted path has at most this many points
+
+
+def deviation(points, samples) -> np.ndarray:
+    """How far (m) each of ``samples`` (N x 3) lies from the smooth path through ``points``."""
+    path = Path(points, samples=FIT_SAMPLES)
+    a, b = path.dense[:-1], path.dense[1:]
+    ab = b - a
+    n2 = np.einsum("ij,ij->i", ab, ab)
+    q = np.asarray(samples, dtype=float).reshape(-1, 3)
+    out = np.empty(len(q))
+    for k in range(0, len(q), 256):                  # (N x segments at a time: kept small)
+        p = q[k:k + 256, None, :]
+        t = np.clip(np.einsum("nij,ij->ni", p - a[None], ab) / np.where(n2 > 0, n2, 1.0)[None], 0.0, 1.0)
+        d = np.linalg.norm(a[None] + ab[None] * t[..., None] - p, axis=2)
+        out[k:k + 256] = d.min(axis=1)
+    return out
+
+
+def fit(samples, tolerance: float | None = None, most: int = FIT_MOST) -> tuple[np.ndarray, float]:
+    """A few points whose smooth path (``Path``) runs within ``tolerance`` m of every one of ``samples`` (the camera's
+    places, frame by frame), starting with the first and the last sample. Each round adds one point: either the
+    samples spread evenly along the way with one more point, or the fit so far plus the sample lying farthest from
+    it – whichever runs closer – until all samples lie within the tolerance or ``most`` points are used. Default
+    tolerance: 0.5 % of the way the samples travel, at least 5 mm. Returns (points K x 3, the largest distance left
+    in m). Raises ValueError when the samples do not travel (fewer than two different places)."""
+    pts = np.asarray(samples, dtype=float).reshape(-1, 3)
+    if len(clean(pts)) < 2:
+        raise ValueError("the camera does not travel")
+    along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    travel = float(along[-1])
+    tol = max(0.005, 0.005 * travel) if tolerance is None else float(tolerance)
+    last = len(pts) - 1
+
+    def judge(idx):
+        idx = sorted(set(idx))
+        try:
+            dev = deviation(pts[idx], pts)
+        except ValueError:                   # (the chosen samples lie on one spot: a loop back to its start)
+            dev = np.linalg.norm(pts - pts[0], axis=1) + 1e9
+        return idx, dev
+
+    def even(n):
+        return {int(np.argmin(np.abs(along - d))) for d in np.linspace(0.0, travel, n)} | {0, last}
+
+    idx, dev = judge(even(2))
+    while dev.max() > tol and len(idx) < max(2, int(most)):
+        tries = [judge(even(len(idx) + 1)), judge(idx + [int(np.argmax(dev))])]
+        tries = [t for t in tries if len(t[0]) > len(idx)] or tries
+        idx, dev = min(tries, key=lambda t: float(t[1].max()))
+    return pts[idx], float(min(dev.max(), 1e9))

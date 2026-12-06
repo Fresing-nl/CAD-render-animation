@@ -68,7 +68,8 @@ def shapes(sc, item):
 
 def state(sc, out=None):
     it = cable(sc)
-    return np.array(it.sea_start), float(it.sea_mark), shapes(sc, it), list((out or {}).get("warnings", []))
+    warnings = paths_sea.without_default_mbr((out or {}).get("warnings", []))  # (task 0531: the model's 0.5 m sheave)
+    return np.array(it.sea_start), float(it.sea_mark), shapes(sc, it), list(warnings)
 
 
 def assert_same(ref, now, shapes_too=True):

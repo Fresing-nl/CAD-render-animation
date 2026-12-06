@@ -187,12 +187,16 @@ def _get(url: str, version: str, limit: int, timeout: float, opener) -> bytes:
     return data
 
 
-def probe(url: str, version: str, timeout: float = TIMEOUT, opener=None) -> Probe:
+def probe(url: str, version: str, timeout: float = TIMEOUT, opener=None, policy: dict | None = None) -> Probe:
     """Read a library's meta file (and its index for the count) – run in a helper thread, never in Blender's.
 
-    Raises ValueError (a bad address), NotALibrary, or OSError with a plain message (no answer, refused)."""
+    ``policy`` = ``allowed(…)`` of the set-ups in use (task 0507): with online sources off an address of the user's
+    own is refused here, before any request. Raises ValueError (a bad address, not allowed), NotALibrary, or OSError
+    with a plain message (no answer, refused)."""
     opener = opener or urllib.request.urlopen
     url = normalise(url)[0]
+    if policy is not None and not may_request(url, policy, user=True):
+        raise ValueError(COMPANY_ONLY)
     try:
         meta = read_meta(_get(url + META, version, MAX_META, timeout, opener))
     except NotALibrary:
@@ -219,7 +223,7 @@ def probe(url: str, version: str, timeout: float = TIMEOUT, opener=None) -> Prob
 
 
 def empty() -> dict:
-    return {"format": FORMAT, "libraries": [], "made": [], "made_urls": {}}
+    return {"format": FORMAT, "libraries": [], "made": [], "made_urls": {}, "made_local": {}}
 
 
 def read(path: str) -> dict:
@@ -251,6 +255,8 @@ def read(path: str) -> dict:
     out["made"] = [m for m in data.get("made") or [] if isinstance(m, str)]
     urls = data.get("made_urls") if isinstance(data.get("made_urls"), dict) else {}
     out["made_urls"] = {u: n for u, n in urls.items() if isinstance(u, str) and isinstance(n, str)}
+    local = data.get("made_local") if isinstance(data.get("made_local"), dict) else {}     # task 0507: folder -> name
+    out["made_local"] = {f: n for f, n in local.items() if isinstance(f, str) and isinstance(n, str)}
     return out
 
 
@@ -494,6 +500,315 @@ def row_text(lst: Listing | None, n_on_pc: int, online: bool, on: bool = True) -
         when = "?"
     n = len(lst.assets)
     return f"{n} asset{'' if n == 1 else 's'}, listing of {when}"
+
+
+# ------------------------------------------------------------------------------------------------ the company switch
+
+COMPANY_ONLY = ("Your organisation's set-up allows only Fresing's assets and its own libraries – online sources and "
+                "libraries you add yourself are switched off (Fresing Settings > Locations shows the set-up).")
+
+
+def may_request(url: str, policy: dict, user: bool = False) -> bool:
+    """May the app (or Blender for it) ask this address for anything? ``policy`` = ``allowed(…)``. A set-up's own
+    address always may; an address the user added (``user``) only while online sources are allowed."""
+    try:
+        url = normalise(url)[0]
+    except ValueError:
+        return False
+    if url in (policy.get("setup_addresses") or []):
+        return True
+    return bool(policy.get("user_addresses", True)) if user else "address" in (policy.get("sources") or [])
+
+
+def source_allowed(key: str, policy: dict) -> bool:
+    """For the online tasks (0509 Poly Haven, 0510 ambientCG, 0511 Blendkit): ask this before any request."""
+    return key in (policy.get("sources") or [])
+
+
+# ------------------------------------------------------------------------------------------------ kept and own items
+#
+# A kept or added item lies in a folder of its own inside its kind's folder (``Mine\Props\Sample pallet\``): the
+# file (a .blend, an .exr / .hdr), what it needs beside it, and ``asset.json`` – the sidecar (study 0286 section D).
+# A company can search its share for ``"pass_on": false``. Nothing here ever deletes a file of the user's.
+
+SIDECAR = "asset.json"
+SIDECAR_FORMAT = "fresing-asset"
+SIDECAR_VERSION = 1
+STAMP = "fr_lib"                      # the custom property on a placed datablock – never the pack's ``fr_asset``
+STAMP_KEYS = ("source", "source_id", "name", "licence", "licence_url", "pass_on", "author", "sha256")
+OWN = "own"
+FOLDER_OF = {"hdri": "backgrounds", "material": "materials", "environment": "environments", "prop": "props"}
+KIND_OF_ID = {"WORLD": "hdri", "MATERIAL": "material", "COLLECTION": "environment", "OBJECT": "prop"}
+PHOTO_EXTS = (".exr", ".hdr")
+NEWER = "newer version online – Update"
+GONE = "no longer online (kept, still usable)"
+MAX_SIDECAR = 64 * 1024
+
+
+def kind_of(asset: Asset) -> str:
+    """hdri / material / environment / prop for a listed asset ('' when the app has no folder for it): the listing's
+    ``fr_kind`` first, else what kind of datablock it is."""
+    k = (asset.kind or "").strip().lower()
+    if k in FOLDER_OF:
+        return k
+    return KIND_OF_ID.get((asset.id_type or "").upper(), "")
+
+
+def kinds_of_blend(n_collections: int, n_objects: int) -> list:
+    """Which kinds a .blend fits: an Environment holds exactly one collection, a Prop holds objects. Both → the user
+    is asked; none → it cannot be added."""
+    out = []
+    if n_collections == 1:
+        out.append("environment")
+    if n_objects > 0:
+        out.append("prop")
+    return out
+
+
+def _pass_on_value(v):
+    if v is True or v == "yes":
+        return True
+    if v is False or v == "no":
+        return False
+    return None
+
+
+def _str(v) -> str:
+    return v.strip() if isinstance(v, str) else ""
+
+
+def sidecar(name: str, kind: str, source: str, source_id: str = "", source_url: str = "", licence: str = "",
+            licence_url: str = "", pass_on=None, author: str = "", size_m=None, kept: str = "", app: str = "",
+            sha256: str = "") -> dict:
+    """The sidecar's content, in the study's field order. ``source`` is a key of ``SOURCES`` (``own`` for an item the
+    user added himself); ``pass_on`` True / False / None (unknown)."""
+    if source not in BY_KEY:
+        raise ValueError(f"no source {source!r}")
+    size = _size(list(size_m)) if isinstance(size_m, (list, tuple)) else None
+    return {"format": SIDECAR_FORMAT, "version": SIDECAR_VERSION, "name": _str(name), "kind": _str(kind),
+            "source": source, "source_id": _str(source_id), "source_url": _str(source_url),
+            "licence": _str(licence) or UNKNOWN, "licence_url": _str(licence_url) or UNKNOWN,
+            "pass_on": _pass_on_value(pass_on), "author": _str(author) or UNKNOWN,
+            "size_m": list(size) if size else None, "kept": kept or time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "kept_by_app": _str(app), "sha256": _str(sha256).lower().removeprefix("sha256:")}
+
+
+def sidecar_of_asset(asset: Asset, library: dict, app: str = "", source: str = "address") -> dict:
+    """The sidecar of a listed asset kept from a library (``library`` = {"name", "url"})."""
+    pass_on = {"yes": True, "no": False}.get(asset.pass_on)
+    return sidecar(asset.name, kind_of(asset), source, source_id=asset.name, source_url=library.get("url", ""),
+                   licence=asset.licence, licence_url=asset.licence_url, pass_on=pass_on, author=asset.author,
+                   size_m=asset.size_m, app=app, sha256=asset.file_hash)
+
+
+def read_sidecar(path: str) -> dict | None:
+    """A sidecar read back (a file, or the folder it lies in). None when there is none or it is not one – never an
+    error, whatever the file holds."""
+    if os.path.isdir(path):
+        path = os.path.join(path, SIDECAR)
+    try:
+        if os.path.getsize(path) > MAX_SIDECAR:
+            return None
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(data, dict) or data.get("format") != SIDECAR_FORMAT:
+        return None
+    source = data.get("source") if data.get("source") in BY_KEY else UNKNOWN
+    v = data.get("version")
+    size = _size(data.get("size_m"))
+    return {"format": SIDECAR_FORMAT, "version": v if isinstance(v, int) and not isinstance(v, bool) else 1,
+            "name": _str(data.get("name")), "kind": _str(data.get("kind")), "source": source,
+            "source_id": _str(data.get("source_id")), "source_url": _str(data.get("source_url")),
+            "licence": _str(data.get("licence")) or UNKNOWN, "licence_url": _str(data.get("licence_url")) or UNKNOWN,
+            "pass_on": _pass_on_value(data.get("pass_on")), "author": _str(data.get("author")) or UNKNOWN,
+            "size_m": list(size) if size else None, "kept": _str(data.get("kept")),
+            "kept_by_app": _str(data.get("kept_by_app")), "sha256": _str(data.get("sha256")).lower()}
+
+
+def sidecar_beside(file_path: str) -> dict | None:
+    """The sidecar of the item a file belongs to: ``asset.json`` in the file's own folder."""
+    return read_sidecar(os.path.join(os.path.dirname(file_path), SIDECAR))
+
+
+def _replace(tmp: str, path: str) -> None:
+    for attempt in range(REPLACE_TRIES):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == REPLACE_TRIES - 1:
+                raise
+            time.sleep(0.1)
+
+
+def write_sidecar(folder: str, data: dict) -> str:
+    """``asset.json`` in ``folder``, written to a temp file and moved over (a crash never leaves half a file)."""
+    path = os.path.join(folder, SIDECAR)
+    tmp = os.path.join(folder, f".{SIDECAR}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1, ensure_ascii=False)
+        _replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    return path
+
+
+def file_sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def item_name(name: str) -> str:
+    """A folder name Windows takes for an item ("Sample pallet"; never CON, never a trailing dot)."""
+    from .locations import safe_folder
+    n = " ".join((name or "").split())[:80]
+    return safe_folder(n) if n else "Item"
+
+
+def keep_file(src: str, dest: str, name: str, data: dict, extra: dict | None = None) -> str:
+    """Copy one item into a kind's folder ``dest``: a new folder ``<name>`` (``<name> (2)`` … when taken – never
+    over anything) holding the file, ``extra`` ({relative path: source file}, e.g. a .blend's pictures) and the
+    sidecar ``data`` (its ``sha256`` filled from the copy when empty). Built in a hidden folder first and renamed into
+    place, so a half-copied item never shows in a list. Returns the copied file's path; OSError when it cannot."""
+    import shutil
+    os.makedirs(dest, exist_ok=True)
+    base = item_name(name)
+    work = os.path.join(dest, f".{base}.{os.getpid()}.partial")
+    if os.path.exists(work):
+        shutil.rmtree(work, ignore_errors=True)       # our own leftover of a copy that failed: never the user's
+    os.makedirs(work)
+    try:
+        target = os.path.join(work, os.path.basename(src))
+        shutil.copy2(src, target)
+        for rel, f in (extra or {}).items():
+            parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
+            if not parts or ".." in parts:
+                continue
+            out = os.path.join(work, *parts)
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            shutil.copy2(f, out)
+        data = dict(data)
+        if not data.get("sha256"):
+            data["sha256"] = file_sha256(target)
+        write_sidecar(work, data)
+        n = 1
+        while True:
+            final = os.path.join(dest, base if n == 1 else f"{base} ({n})")
+            if not os.path.exists(final):
+                if _rename_new(work, final):          # onto a name that is free; a folder there is never touched
+                    return os.path.join(final, os.path.basename(src))
+            n += 1
+            if n > 999:
+                raise OSError(f"There are already 999 items called \"{base}\" in {dest}")
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+
+
+def _rename_new(work: str, final: str, tries: int = 30) -> bool:
+    """Rename the finished item into place. False when the name was taken meanwhile (try the next one). Windows may
+    refuse for a moment while a virus scan still reads a file just copied (CLAUDE.md section 8): tried again for up
+    to 3 s."""
+    for attempt in range(tries):
+        try:
+            os.rename(work, final)
+            return True
+        except FileExistsError:
+            return False
+        except PermissionError:
+            if os.path.exists(final):
+                return False
+            if attempt == tries - 1:
+                raise
+            time.sleep(0.1)
+        except OSError:
+            if os.path.exists(final):
+                return False
+            raise
+    return False
+
+
+def kept_items(folder: str) -> list:
+    """[(item folder, sidecar)] of the kept and own items directly in a kind's folder (a folder with ``asset.json``)."""
+    out = []
+    try:
+        names = sorted(os.listdir(folder), key=str.casefold)
+    except OSError:
+        return out
+    for n in names:
+        p = os.path.join(folder, n)
+        if n.startswith(".") or not os.path.isdir(p):
+            continue
+        side = read_sidecar(p)
+        if side is not None:
+            out.append((p, side))
+    return out
+
+
+def newer_online(side: dict | None, lst: Listing | None) -> str:
+    """A kept item against its source's listing now: ``"newer"`` (the file there differs – offer Update), ``"gone"``
+    (no longer listed – kept, still usable), ``"same"``, or ``""`` (an own item, or no listing to compare with)."""
+    if not side or side.get("source") in (OWN, "mine", "department", "company", UNKNOWN) or lst is None:
+        return ""
+    sid = side.get("source_id") or side.get("name")
+    asset = next((a for a in lst.assets if a.name == sid), None)
+    if asset is None:
+        return "gone"
+    online = (asset.file_hash or "").lower().removeprefix("sha256:")
+    if online and side.get("sha256") and online != side["sha256"]:
+        return "newer"
+    return "same"
+
+
+def newer_text(state: str) -> str:
+    return {"newer": NEWER, "gone": GONE}.get(state, "")
+
+
+# ------------------------------------------------------------------------------------------------ the stamp
+
+
+def stamp_value(side: dict) -> dict:
+    """What ``fr_lib`` holds: the sidecar's facts, all as text (an ID property holds no None)."""
+    pass_on = side.get("pass_on")
+    vals = {k: side.get(k) for k in STAMP_KEYS}
+    vals["pass_on"] = "yes" if pass_on is True else "no" if pass_on is False else UNKNOWN
+    return {k: (v if isinstance(v, str) else "") or (UNKNOWN if k in ("licence", "licence_url", "author") else "")
+            for k, v in vals.items()}
+
+
+def stamp(idblock, side: dict) -> dict:
+    """Put ``fr_lib`` on a datablock placed from a library, a kept or an own item (Blender drops the asset mark on
+    append: without it the licence would be lost). Works on anything that takes ``[key] = value``."""
+    value = stamp_value(side)
+    idblock[STAMP] = value
+    return value
+
+
+def read_stamp(idblock) -> dict | None:
+    """``fr_lib`` read back as a plain dict, or None: a datablock without it is built in (the travel check, 0512,
+    reads only this). Never an error."""
+    try:
+        raw = idblock.get(STAMP)
+    except Exception:  # noqa: BLE001 - anything that is not a datablock
+        return None
+    if raw is None:
+        return None
+    try:
+        raw = raw.to_dict() if hasattr(raw, "to_dict") else dict(raw)
+    except Exception:  # noqa: BLE001
+        return None
+    out = {k: raw.get(k) if isinstance(raw.get(k), str) else "" for k in STAMP_KEYS}
+    return out if out["source"] else None
 
 
 # ------------------------------------------------------------------------------------------------ test data

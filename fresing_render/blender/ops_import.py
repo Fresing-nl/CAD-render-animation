@@ -76,6 +76,21 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     return root
 
 
+def _beside(context, root) -> bool:
+    """Task 0523 (user tests F3): a model imported from a file another model here came from lands beside what is here
+    (``copy.land_beside``), not on top of the first; the views are pointed at both."""
+    from . import copy
+    try:
+        moved = copy.land_beside(context.scene, root)
+    except Exception as exc:  # noqa: BLE001 - the import is done all the same
+        print("Fresing Render: the second import was not put beside the first:", exc)
+        return False
+    if moved:
+        logic.update_bounds(context.scene)
+        frame_views(context, context.scene)
+    return moved
+
+
 def frame_views(context, scene) -> None:
     """Point every 3D view at the model (after an import the view may be anywhere)."""
     if bpy.app.background:
@@ -421,6 +436,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         project_name.name_new(root)                # task 0522 (F1): the model is named after its file
         s.last_message = f"Imported {os.path.basename(job.step_path)}" + (
             self._note or (" (from cache: file unchanged since last import)" if cached else ""))
+        _beside(context, root)                     # task 0523 (F3): a second import of the same file lands beside
         if saved:                                  # task 0342: the window was skipped
             s.last_message = (f"Imported {os.path.basename(job.step_path)} with your saved import settings – change "
                               "them in Settings")
@@ -792,6 +808,7 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         mesh_import.write_credits(context.scene)
         s.last_message = f"Imported {os.path.basename(job.step_path)}" + (
             self._note or (" (from cache: file unchanged since last import)" if cached else ""))
+        _beside(context, root)                     # task 0523 (F3): a second import of the same file lands beside
         _redraw_panel()
         notes = mesh_import.notes(root)
         if notes:

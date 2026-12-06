@@ -1,6 +1,6 @@
 # 0524 – Ctrl+C / Ctrl+V across projects
 
-**Who:** worker · **Status:** waits – after **0523** has merged · **Branch:** `task/0524-paste-across-projects`
+**Who:** worker · **Status:** open – can start (0523 merged in 0.2.382) · **Branch:** `task/0524-paste-across-projects`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/ops_copy.py` (`clipboard`, `do_paste`), `blender/copy.py` (write the copied set to a file at Copy); tests.
 **Not:** Blender's own Ctrl+C / Ctrl+V in Full access (they stay Blender's).

@@ -79,6 +79,7 @@ class FRESING_PT_labels(_Panel, bpy.types.Panel):
             hint(layout, context, "No labels yet. Press Add a label, then click a spot on the machine.")
         gap(layout)
         layout.prop(s, "callouts_on", text="Draw the labels in renders")      # full width: never cut off
+        layout.prop(s, "finish_in_view", text="Show in the camera view")    # task 0514 (V4)
         col = split_props(layout)
         col.prop(s, "callout_size", text="Text size")
 

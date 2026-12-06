@@ -59,8 +59,8 @@ The app reads models, logos, stickers, materials, 360° photos, templates, rule 
 equipment from **folders per kind**, each marked **Company**, **Department** or **Mine** (Fresing > Settings… >
 Locations). A company or department hands out its folders, export places and settings as **one file**,
 `<name>.frsetup` – a zip with a `setup.json` and, if wanted, the content itself in folders named `STEP models`,
-`Materials`, `Logos`, `Stickers`, `HDRI`, `Templates`, `Rule sets`, `Workspaces`, `Brand kits`, `Lifting equipment`
-(so a firm without a network share can hand out everything in one file). Example `setup.json`:
+`Materials`, `Logos`, `Stickers`, `HDRI`, `Templates`, `Rule sets`, `Workspaces`, `Brand kits`, `Lifting equipment`,
+`Sea presets`, `Environments`, `Props` (so a firm without a network share can hand out everything in one file). Example `setup.json`:
 
 ```json
 {"format": "fresing-setup", "format_version": 1, "id": "acme-standard", "name": "Acme standard",
@@ -68,8 +68,17 @@ Locations). A company or department hands out its folders, export places and set
  "settings": {"default_rule_set": "Acme", "default_workspace": "CNC milling"},
  "locations": {"logos": ["\\\\server\\share\\Fresing\\Logos"], "rule_sets": ["Rule sets"],
                "step": ["S:\\Engineering\\STEP"]},
- "exports": [{"name": "Marketing share", "path": "\\\\server\\marketing\\Renders", "project_sub": true}]}
+ "exports": [{"name": "Marketing share", "path": "\\\\server\\marketing\\Renders", "project_sub": true}],
+ "assets": {"online": false, "addresses": [{"name": "Acme parts", "url": "https://assets.acme.example/lib/"}]}}
 ```
+
+- **`"assets"`** (task 0507): `"online": false` switches the online asset sources (Poly Haven, ambientCG, Blendkit)
+  and the libraries by address a user added himself off on every PC that uses the set-up – the app and Blender send
+  them **no request** (the app's guard skips their addresses), and the user cannot add one or switch it on again.
+  `"addresses"` are the company's own libraries by address: every PC gets them with the set-up's badge and cannot
+  remove them. The strictest set-up wins (one that switches online off is enough). An older app version reads such a
+  file without a fault and leaves the block out. **Save as a set-up file…** writes both (ticks **Only Fresing + own
+  assets** and **My libraries by address**).
 
 - **Paths** may be UNC (`\\server\share\…`), a mapped drive, a local path, or **relative to the set-up file** (as
   `Rule sets` above): a set-up kept in a folder synced by OneDrive / SharePoint works wherever that folder lands.
@@ -180,8 +189,9 @@ address of row 9. The Windows test of every release checks that no remote reposi
 company that wants no Blender traffic at all can also block `extensions.blender.org` and `cdn.extensions.blender.org` –
 the app needs neither.
 
-**Switching libraries by address off:** switch a library off or Remove it (Fresing Settings > Assets > Libraries by
-address), or switch Blender's online access off: then nothing is fetched, and the app lists only what is already on the
+**Switching libraries by address off:** for everyone, a set-up file with `"assets": {"online": false}` (above); on one
+PC, switch a library off or Remove it (Fresing Settings > Assets > Libraries by address), or switch Blender's online
+access off: then nothing is fetched, and the app lists only what is already on the
 PC. Removing a library leaves its downloads in Blender's cache and never touches copies kept in your own folders.
 
 **Switching the update check off:** untick **Check for updates at start-up** (Fresing > Settings… > Updates; the same setting as before in Edit >

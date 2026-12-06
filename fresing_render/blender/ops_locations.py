@@ -272,6 +272,14 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
                                            "PC can reach. A folder whose content is packed below is not added twice")
     with_exports: BoolProperty(name="Export places", default=True,
                                description="Your own export places (Fresing Settings > Exports)")
+    assets_only: BoolProperty(name="Only Fresing + own assets", default=False,
+                              description="Switches online asset sources (Poly Haven, ambientCG, Blendkit) and the "
+                                          "libraries a user adds himself off on every PC that uses this set-up – only "
+                                          "Fresing's assets and your organisation's own folders and libraries")
+    with_libraries: BoolProperty(name="My libraries by address", default=False,
+                                 description="Your libraries by address (Fresing Settings > Assets) go in as the "
+                                             "organisation's own: every PC gets them, with the badge of the set-up, "
+                                             "and cannot remove them")
     pack: BoolVectorProperty(name="Pack", size=len(L.KINDS), default=(False,) * len(L.KINDS),
                              description="Put the content of your first folder of this kind inside the file, so a "
                                          "colleague without the network share gets it too")
@@ -279,6 +287,9 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
     def invoke(self, context, event):
         if not self.filepath:
             self.filepath = os.path.join(locations.documents(), L.safe_folder(self.name) + L.SETUP_EXT)
+        inuse = locations.setup_of(self.sid) if self.sid else None
+        if inuse is not None:                       # task 0507: editing one keeps its asset switch
+            self.assets_only = inuse.assets.get("online") is False
         return ExportHelper.invoke(self, context, event)
 
     def draw(self, context):
@@ -291,6 +302,9 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
         col.prop(self, "with_settings")
         col.prop(self, "with_folders")
         col.prop(self, "with_exports")
+        col.prop(self, "with_libraries")
+        layout.label(text="Assets:")
+        layout.prop(self, "assets_only")
         content = locations.user_content()
         layout.label(text="Pack the content of:")
         col = layout.column(align=True)
@@ -367,7 +381,26 @@ def build_setup(op, path: str) -> L.Setup:
     if op.with_exports:
         names = {e["name"] for e in s.exports}
         s.exports += [dict(e) for e in locations.state()["exports"]["own"] if e["name"] not in names]
+    if inuse is not None:
+        s.assets = dict(inuse.assets)
+    _assets_of(op, s)
     return s
+
+
+def _assets_of(op, s: L.Setup) -> None:
+    """Task 0507: the company switch ``"online": false`` and the set-up's own libraries by address."""
+    if getattr(op, "assets_only", False):
+        s.assets["online"] = False
+    else:
+        s.assets.pop("online", None)
+    if getattr(op, "with_libraries", False):
+        from . import libraries
+        have = list(s.assets.get("addresses") or [])
+        for x in libraries.state()["libraries"]:
+            if not any(a["url"] == x["url"] for a in have):
+                have.append({"name": x["name"], "url": x["url"]})
+        if have:
+            s.assets["addresses"] = have
 
 
 class FRESING_OT_loc_setup_edit(bpy.types.Operator):

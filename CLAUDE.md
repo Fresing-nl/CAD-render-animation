@@ -405,6 +405,11 @@ fresing_render/            the Blender extension (Python package)
                            Set-up (beams, jacks), C5 / C6 from the file's masses + CoGs (`Supports`), backward stability
                            above the chart's counterweight, C2–C4 from the hang –; `search` = keys + grid + golden
                            section → each check's worst moment, `every` = frame by frame; `propose` = the lift's steps)
+                           lifting_pictures.py (task 0544: the gear pictures – `key_of` = the settings that change a
+                           picture, `parts_of` = the shapes + colours (steel greys; only a round sling has its EN 1492-2
+                           colour), the view and lights, `raster` = a NumPy drawer for a Blender without graphics,
+                           SIZES 128 (node) / 256 (gear strip), `SHAPES_VERSION` = raise it when a shape changes, PNG
+                           read / write, `own_hash` of an own item's model, `mesh_from_cache`)
                            locations.py (task 0272: the kinds of folders the app reads – STEP models … lifting
                            equipment –, levels Company / Department / Mine, the set-up file ``.frsetup`` (a zip:
                            setup.json + content per kind; checks with plain-word refusals, Windows names included),
@@ -483,6 +488,10 @@ fresing_render/            the Blender extension (Python package)
                            (cylinders, mechanisms, Place, copy, the crane set-up) – `objs` names every object read (parts, not
                            only the sub-assembly above them: `parts_below`); hidden parts on the chains are woken; `ensure_bases`
                            once per project
+    gear_pictures.py       task 0544: the gear pictures for the canvas (0545) and the window (0546) – `texture` / `icon_id` /
+                           `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
+                           PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
+                           reader in its own process (`ImportJob`, draft) and keyed by its content hash
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)

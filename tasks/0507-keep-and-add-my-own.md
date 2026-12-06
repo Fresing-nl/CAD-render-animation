@@ -91,10 +91,44 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 5–6 Dec 2026, branch `claude/cool-pascal-tmqozb`.
 
 **What changed:**
+- Two new kinds **Environments** and **Props** (`core/locations.py`): folders at every level, given to existing users by
+  `add_new_kinds`, and registered with Blender as **local asset libraries** (`blender/libraries.sync_local`; the app keeps a
+  list of what it made in its library file and never touches a library the user made himself).
+- **`asset.json`** beside every kept or own item (`core/libraries.sidecar` …, study 0286's fields), written into a work
+  folder and renamed into place; a name in use gets " (2)"; nothing is ever deleted or overwritten. A broken or missing
+  file reads as "no record", never an error.
+- The stamp **`fr_lib`** (never the pack's `fr_asset`) on an image / material / object a project takes from a kept or own
+  item (`world._load_hdri`, `libraries.stamp_from_file`); marked "choice" in `tests/data/compat/fields.json`.
+- **Keep…** (`fresing.library_keep`, `blender/ops_library_keep.py`): copies a downloaded asset from Blender's cache into
+  Mine / Department / Company (a choice only when there is more than one); it stays after the library is removed and
+  works offline. "Newer online" / "gone from the library" texts are ready for the picker (0508).
+- **+ Add my own…** (`fresing.library_add_own`) beside the 360° photo picker in 5 Scene & Render > Background: an
+  `.exr` / `.hdr` photo, or a `.blend` (its kind read from its contents; both kinds → asks Environment or Prop; pictures
+  outside the file are refused in plain words).
+- **The company switch**: a set-up's `"assets": {"online": false, "addresses": [...]}` (strictest wins over all set-ups,
+  company first; an older app reads it without fault). With online off: no request at all (Blender's own sync skipped,
+  "+ Add a library…" greyed with the reason, a typed address refused before any request – the counting-fake test). The
+  company's addresses show as fixed rows with a badge. Save as set-up writes both (two ticks under "Assets:").
+- Function entry `scene.add_own`, guide sections "+ Add my own… and Keep…" and the set-up's assets block, COMPANY-USE.md,
+  PC-check line `libraries.keep`, tour stop `add_own` (crane set).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy module and real Blender 5.2.3 under xvfb): `tests/test_library_keep.py`
+31 tests; test_libraries / test_locations* / test_form_window / test_functions / test_workspaces / test_compat_fields /
+test_about / test_user_guide green; real app `--only libraries` 48/48 (was 37: Keep…, + Add my own…, the kept copy offline
+and after Remove); tour stops add_own + libraries_tab; PC-check lines libraries.start + libraries.keep OK. GitHub runs:
+3 full runs – the first red (the tour stop's title over 32 characters, `tour_versions.json` not recorded), then green; after
+the claim (0.2.389) a full run again (conflicts in the CI count files settled by hand), green in 33 min. The claim
+took ~5.5 h to get (held by 0480c, 0523, 0536a, 0532a, 0528, 0544 in turn). No subagents (the task was one area; the independent check is the real-app test against a proxy that answers
+nothing).
+
+**Owner's check:** in 5 Scene & Render > Background press the **+** beside the 360° photo, pick one of your own Insta360
+photos (.exr or .hdr), keep **Mine**: the photo is used at once and is listed under Mine (in 0508's picker under Mine in
+the Background list; today in the 360° photo list).
 
 **Open points / follow-up tasks:**
+- The Keep… *button* in the picker and the "Update" action on "Newer online" belong to 0508 (the operator and texts are
+  ready).
+- Guide pictures of the Background panel were not made again (one new small + button).

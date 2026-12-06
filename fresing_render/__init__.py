@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.378"
+__version__ = "0.2.389"
 
 _modules = []
 
@@ -29,6 +29,7 @@ def _classes():
     from .blender import ops_paths_sea              # task 0081: … > Into the sea, things on the cable
     from .blender import ops_drawn                  # task 0240: Draw hose / cable route / drag chain by clicking
     from .blender import ops_route                  # task 0298: Shape the route of a hose (via points)
+    from .blender import ops_camera_path            # task 0528: a Fly a path step's curve, edited in the view
     from .blender import ops_product_video       # task 0101: 6 Animation > Make a product video
     from .blender import ops_spool, ui_spool        # task 0080: 4 Motion > Drums and carousels (after Cables and paths)
     from .blender import ops_tracks, ui_tracks      # task 0079: 4 Motion > Tracks and belts (after Drums and carousels)
@@ -53,6 +54,7 @@ def _classes():
     from .blender import ops_assets                 # task 0357: Settings > Assets (Check the pack)
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
+    from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -61,6 +63,7 @@ def _classes():
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
     from .blender import ops_copy                   # task 0293: Copy / Paste with joints and mechanisms
+    from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
@@ -68,6 +71,7 @@ def _classes():
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
+    from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -101,13 +105,16 @@ def _classes():
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
-            + ops_libraries.CLASSES
+            + ops_libraries.CLASSES + ops_library_keep.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES)
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES
+            + ops_from_project.CLASSES
+            + ops_camera_path.CLASSES)
 
 
 def _all_classes():
@@ -240,10 +247,16 @@ def register():
     ui_material_picker.register()            # task 0273: the Materials window's choices on the window manager
     from .blender import form_window
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
+    from .blender import xviews
+    xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
+    from .blender import finish_view
+    finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
     about.register()                         # task 0206: About Fresing Render in the Help menu
+    from .blender import gear_pictures
+    gear_pictures.register()                 # task 0544: the gear pictures (made on demand, freed at unregister)
     project_lock.register()
     from .blender import ops_backups
     ops_backups.register()                   # task 0246: the backup timer, the start question
@@ -342,6 +355,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ops_from_project
+    ops_from_project.unregister_previews()
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
@@ -418,6 +433,10 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
+    from .blender import xviews
+    xviews.unregister()                      # task 0480c
+    from .blender import finish_view
+    finish_view.unregister()                 # task 0514
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
@@ -436,6 +455,8 @@ def unregister():
     ops_usage.unregister()
     from .blender import about
     about.unregister()
+    from .blender import gear_pictures
+    gear_pictures.unregister()               # task 0544: previews and textures freed, a model reader stopped
     try:
         from .blender import ui_weather
         ui_weather.free_thumbs()             # task 0299: the presets' pictures

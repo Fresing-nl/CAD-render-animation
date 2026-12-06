@@ -3,6 +3,9 @@ MP4 in the Renders folder in seconds – Blender's viewport render (Playblast), 
 only its From – to piece. It looks as the 3D view looks (Solid or Material preview; a Rendered view is drawn as Material
 preview), without the view's grid and arrows. Needs the app's window: in a background run it says so and does nothing.
 
+Task 0514 (V4): the recorded frames go through the same finishing as the real video – title card, end card, logo,
+captions and labels (``queue.encode_mp4``), so the quick look shows them where the MP4 will.
+
 Everything it changes for the recording – the output file and format, the size, the timeline's Start / End, the view's
 camera view, shading and overlays – is put back afterwards."""
 
@@ -106,26 +109,33 @@ def make(context, a) -> dict:
             im.media_type = "VIDEO"
         except (AttributeError, TypeError):
             pass
-        im.file_format = "FFMPEG"
-        ff.format, ff.codec = "MPEG4", "H264"
-        ff.constant_rate_factor, ff.ffmpeg_preset = "HIGH", "REALTIME"
-        ff.gopsize = max(1, int(a.fps))
-        ff.audio_codec = "NONE"
-        r.filepath = os.path.join(work, "quick")
+        try:
+            im.media_type = "IMAGE"
+        except (AttributeError, TypeError):
+            pass
+        im.file_format = "PNG"                        # frames first; the finishing is put on as in the real video
+        r.filepath = os.path.join(work, "frame_")
         r.use_file_extension = True
         rv3d.view_perspective = "CAMERA"
         if space.shading.type == "RENDERED":          # a real render per frame would not be quick
             space.shading.type = "MATERIAL"
         space.overlay.show_overlays = False
         space.show_gizmo = False
-        with context.temp_override(window=win, area=area, region=region):
-            bpy.ops.render.opengl(animation=True, view_context=True)
-        made = [f for f in os.listdir(work) if f.lower().endswith(".mp4")]
-        if not made:
-            raise RuntimeError("The quick look wrote no video")
+        from . import finish_view
+        finish_view.RECORDING[0] += 1                 # the camera view's own drawing of the finishing stays out
+        try:
+            with context.temp_override(window=win, area=area, region=region):
+                bpy.ops.render.opengl(animation=True, view_context=True)
+        finally:
+            finish_view.RECORDING[0] -= 1
+        if not any(f.startswith("frame_") and f.endswith(".png") for f in os.listdir(work)):
+            raise RuntimeError("The quick look wrote no frames")
+        fin, steps = _finishing(scene, a, first, last, frames, (w, h))
+        made = os.path.join(work, "quick.mp4")
+        queue.encode_mp4(work, made, w, h, int(a.fps), finishing=fin, steps=steps, last=last, first=first)
         if os.path.exists(path):
             os.remove(path)
-        shutil.move(os.path.join(work, made[0]), path)
+        shutil.move(made, path)
     finally:
         if media is not None:                         # the kind of file first: PNG is no video format
             try:
@@ -145,3 +155,20 @@ def make(context, a) -> dict:
         scene.frame_set(here)
         shutil.rmtree(work, ignore_errors=True)
     return {"path": path, "seconds": time.time() - t0, "frames": last - first + 1, "built": built}
+
+
+def _finishing(scene, a, first: int, last: int, frames: int, size):
+    """(Finishing, captions) of the quick look: what the real video of this film (or piece) has on top."""
+    from . import callouts, video
+    fps = int(a.fps)
+    fin = video.finishing_for_animation(scene, a)
+    steps = video.captions_of(a, scene)
+    piece = (first, last) != (1, frames)
+    if piece:
+        video.for_piece(fin, first, fps)
+        steps = video.steps_for_piece(steps, first, fps)
+    if callouts.any_labels(scene):
+        fin.label_px = callouts.C.font_px(size[1], scene.fresing.callout_size)
+        track = callouts.track_for_animation(scene, a, frames, fps, size, fin.font)
+        fin.label_track = {f - first + 1: v for f, v in track.items() if first <= f <= last} if piece else track
+    return fin, steps

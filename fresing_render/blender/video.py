@@ -16,6 +16,7 @@ import bpy
 
 from ..core import brand
 from ..core import callouts as C
+from ..core import finish_layout as FL
 from ..core.brand import Finishing
 
 # channels, bottom to top
@@ -95,12 +96,40 @@ def _music_of(anim):
 def finishing_for_animation(scene, anim, watermark: bool = False) -> Finishing:
     s = scene.fresing
     logo = _logo_path(s)
-    return Finishing(cards=_cards_of(anim), music=_music_of(anim),
+    fin = Finishing(cards=_cards_of(anim), music=_music_of(anim),
 
         logo_corner=anim.fin_logo, logo_file=logo, logo_size=anim.fin_logo_size,
         title_on=anim.fin_title_on, title=anim.fin_title, subtitle=anim.fin_subtitle,
         title_seconds=anim.fin_title_seconds, end_on=anim.fin_end_on, end_seconds=anim.fin_end_seconds,
         captions_on=anim.fin_captions or bool(change_captions(anim, scene)), **_wm_fields(s, watermark), **_kit_fields(s))
+    if anim.get("fr_email"):                 # task 0514: the e-mail clip – its cards stay, the size is known before
+        from ..core import email_clip
+        fin.keep_cards, fin.kbps = True, email_clip.KBPS
+    return fin
+
+
+def finish_test_frame(scene, anim, frame: int, path: str, size, watermark: bool = False) -> bool:
+    """Task 0514 (V4): the Time test's picture with what the video puts on that frame – the logo, the labels where
+    they are at that moment, and a caption. Nothing that is switched off. Returns True when anything was put on."""
+    from . import callouts
+    fin = finishing_for_animation(scene, anim, watermark)
+    fps = max(1, int(anim.fps))
+    seconds = (frame - 1) / fps
+    draws = []
+    if callouts.any_labels(scene):
+        if scene.frame_current != frame:
+            scene.frame_set(frame)
+        draws = callouts.draws_at(scene, size, seconds, anim, fin.font)
+    only = Finishing(logo_corner=fin.logo_corner, logo_file=fin.logo_file, logo_size=fin.logo_size,
+                     color1=fin.color1, color2=fin.color2, font=fin.font, watermark=fin.watermark,
+                     watermark_size=fin.watermark_size, watermark_opacity=fin.watermark_opacity,
+                     wm_logo_file=fin.wm_logo_file, wm_place=fin.wm_place, wm_tint=fin.wm_tint,
+                     label_track={1: draws} if draws else {},
+                     label_px=C.font_px(size[1], scene.fresing.callout_size))
+    if not (only.logo_on or only.watermark or only.wm_logo_file or only.label_track):
+        return False
+    finish_picture(path, only)
+    return True
 
 
 def finishing_for_still(scene, watermark: bool = False) -> Finishing:
@@ -142,7 +171,9 @@ def captions_of(anim, scene=None) -> list[tuple[str, float, float]]:
 
 def for_piece(fin: Finishing, first: int, fps: int) -> Finishing:
     """Task 0513 (V2): a piece of the film is a check – no title card, end card, picture cards or music; the logo,
-    captions, labels and watermark stay."""
+    captions, labels and watermark stay. Task 0514: the e-mail clip is a piece WITH its cards (``keep_cards``)."""
+    if fin.keep_cards:
+        return fin
     fin.title_on = fin.end_on = False
     fin.cards = []
     fin.music = None
@@ -326,7 +357,7 @@ def _card(strips, tag: str, frames: tuple[int, int], fin: Finishing, size, fps: 
             continue
         _faded(lambda fr, k, i=i, text=text, factor=factor, y=y: _text(
             strips, f"{tag} text {i + 1}.{k}", text, fr, CH_CARD + 2 + i, brand.card_font_size(height, factor), fg,
-            (0.5, y), font=font, wrap=0.85), first, last, fade)
+            (0.5, y), font=font, wrap=FL.TEXT_WRAP), first, last, fade)
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +400,7 @@ def _add_labels(strips, fin: Finishing, pl: brand.Plan, size, font, work_dir: st
     box_rgb = brand.hex_to_rgb(fin.color1)
     text_rgb = brand.hex_to_rgb(fin.color2, brand.DEFAULT_COLOR_2)
     px = fin.label_px or C.font_px(height, "MEDIUM")
-    line_w = max(1.5, height * 0.0028)
+    line_w = FL.label_line_width(height)
     made = 0
     os.makedirs(work_dir, exist_ok=True)
     for n, (a, b, _key) in enumerate(_label_runs(fin.label_track)):
@@ -386,7 +417,7 @@ def _add_labels(strips, fin: Finishing, pl: brand.Plan, size, font, work_dir: st
                 st.anchor_x = "LEFT"
                 st.location = ((d.box.x + 0.45 * px) / width, d.box.cy / height)
             st.use_box = True
-            st.box_color = (*box_rgb, 0.88)
+            st.box_color = (*box_rgb, FL.LABEL_BOX_ALPHA)
             st.box_margin = 0.45 * px / width
             st.blend_alpha = d.alpha
             made += 1
@@ -498,25 +529,19 @@ def build_sequence(enc, files: list[str], size: tuple[int, int], fps: int, fin: 
     for i, cap in enumerate(pl.captions):
         def make(fr, k, i=i, cap=cap):
             st = _text(strips, f"caption {i + 1}" if k == 0 else f"caption {i + 1}.{k}", cap.text, fr, CH_CAPTION,
-                       brand.card_font_size(height, 0.05), (1.0, 1.0, 1.0), (0.5, 0.09), font=font, wrap=0.9,
-                       shadow=True)
+                       brand.card_font_size(height, FL.CAPTION[0]), (1.0, 1.0, 1.0), (0.5, FL.CAPTION[1]), font=font,
+                       wrap=FL.CAPTION[2], shadow=True)
             st.use_box = True
-            st.box_color = (0.0, 0.0, 0.0, 0.45)
-            st.box_margin = 0.012
+            st.box_color = FL.CAPTION_BOX
+            st.box_margin = FL.CAPTION_MARGIN
             return st
         _faded(make, cap.start, cap.end, fade)
 
     if pl.title_frames:
-        _card(strips, "title", (1, pl.title_frames), fin, size, fps, font,
-              [(fin.title, 0.09, 0.56), (fin.subtitle, 0.045, 0.40)])
+        _card(strips, "title", (1, pl.title_frames), fin, size, fps, font, FL.title_lines(fin))
     if pl.end_frames:
-        lw, lh = _image_size(fin.logo_file) if fin.logo_file else (1, 1)
-        box = brand.fit_logo(width, height, lw, lh, 0.35)
-        if fin.logo_file:                      # logo above the middle, the contact line under it
-            box = (box[0], int(height * 0.5), box[2], min(box[3], int(height * 0.35)))
-        _card(strips, "end", (pl.end_start, pl.total), fin, size, fps, font,
-              [(fin.end_text, 0.04, 0.34 if fin.logo_file else 0.5)],
-              logo_box=box if fin.logo_file else None)
+        box = FL.end_logo_box(width, height, *_image_size(fin.logo_file)) if fin.logo_file else None
+        _card(strips, "end", (pl.end_start, pl.total), fin, size, fps, font, FL.end_lines(fin), logo_box=box)
 
     if fin.label_track:
         _add_labels(strips, fin, pl, size, font, fin.label_dir or tempfile.mkdtemp(prefix="fr_labels_"))
