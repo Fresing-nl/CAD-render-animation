@@ -73,6 +73,7 @@ def _classes():
     from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
+    from .blender import ops_asset_picker           # task 0508: the asset picker's Use, Download, Make it 1:1
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -109,7 +110,7 @@ def _classes():
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
-            + ops_material_picker.CLASSES + ui_material_picker.CLASSES
+            + ops_material_picker.CLASSES + ui_material_picker.CLASSES + ops_asset_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES
@@ -330,6 +331,8 @@ def register():
     assets.register()                        # task 0355: a new project's looks source at its first save; the pack read once
     from .blender import libraries
     libraries.register()                     # task 0506: Online Essentials off once; libraries by address into Blender
+    from .blender import asset_sources
+    asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
     from .blender import compat
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
@@ -346,6 +349,8 @@ def unregister():
     from .blender import assets
     assets.unregister()                      # task 0355
     from .blender import libraries
+    from .blender import asset_sources
+    asset_sources.unregister()               # task 0508
     libraries.unregister()                   # task 0506
     from .blender import assets_install
     assets_install.unregister()              # task 0358

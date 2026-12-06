@@ -19,15 +19,30 @@ GAP = 0.5                    # m between the model's box and the prop
 STEPS = 8                    # further out along the side while another prop stands there
 
 
-def _corners(ob, matrix) -> np.ndarray:
-    """World corners of the prop's mesh box at ``matrix`` (its own world matrix may not be updated yet)."""
+BOX = "fr_box"                # task 0508: a library prop's instance empty keeps its box (lo x y z, hi x y z) here
+
+
+def _box(ob):
+    """(lo, hi) of the prop in its own space: its mesh, or a library prop's stored box; None when it has neither."""
+    box = ob.get(BOX)
+    if box is not None and len(box) == 6:
+        b = np.array(list(box), float)
+        return b[:3], b[3:]
     me = ob.data
-    if me is None or not len(me.vertices):
-        return np.zeros((0, 3))
+    if me is None or not hasattr(me, "vertices") or not len(me.vertices):
+        return None
     co = np.zeros(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
-    lo, hi = co.min(axis=0), co.max(axis=0)
+    return co.min(axis=0), co.max(axis=0)
+
+
+def _corners(ob, matrix) -> np.ndarray:
+    """World corners of the prop's mesh box at ``matrix`` (its own world matrix may not be updated yet)."""
+    box = _box(ob)
+    if box is None:
+        return np.zeros((0, 3))
+    lo, hi = box
     box = np.array([[x, y, z, 1.0] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
     return (np.array(matrix) @ box.T).T[:, :3]
 
@@ -45,13 +60,11 @@ def in_frame(scene, cam, pts, pad: float = 0.0) -> bool:
 
 
 def _radius(ob) -> float:
-    me = ob.data
-    if me is None or not len(me.vertices):
+    box = _box(ob)
+    if box is None:
         return 0.5
-    co = np.zeros(len(me.vertices) * 3, np.float32)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    return 0.5 * float(np.hypot(*(co.max(axis=0) - co.min(axis=0))[:2]))
+    lo, hi = box
+    return 0.5 * float(np.hypot(*(np.asarray(hi) - np.asarray(lo))[:2])) * max(ob.scale[0], ob.scale[1], 1e-9)
 
 
 def spot(scene, ob):

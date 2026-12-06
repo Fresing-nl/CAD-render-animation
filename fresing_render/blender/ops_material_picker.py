@@ -19,6 +19,7 @@ import time
 import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
+from ..core import asset_picker as AP
 from ..core import material_files as F
 from . import locations, material_picker as MP, ops_setup, panels, ui_material_picker as UI
 from .ops_setup import MATERIALS_MARK
@@ -51,18 +52,34 @@ def _group(context):
 
 
 class FRESING_OT_materials(bpy.types.Operator):
-    """Opens the Materials window: pictures of every material – built-in, this project's, your company's,
-    department's and your own –, filters by material, colour and look, and a search. Click a name to see it large,
-    click it again to use it for the group picked in 3 Looks. The window stays open while you work"""
+    """Opens the Assets window: pictures of every material, environment, 360° photo and prop – Fresing's, your
+    libraries', your company's, department's and your own –, a tab for each, a search and the sources on the left.
+    Click a name to see it large, click it again to use it (a material for the group picked in 3 Looks). The window
+    stays open while you work"""
 
     bl_idname = "fresing.materials"
-    bl_label = "Materials"
+    bl_label = "Assets"
     bl_options = set()
+
+    tab: EnumProperty(name="Tab", items=[(t[0], t[2], "") for t in AP.TABS], default="MATERIALS",
+                      options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        tab = getattr(properties, "tab", "MATERIALS")
+        if tab == "MATERIALS":
+            return cls.__doc__
+        title = dict((t[0], t[2]) for t in AP.TABS)[tab]
+        return (f"Opens the Assets window on {title}: every one of Fresing, your libraries, your company and your own "
+                "folders, with pictures. Click a name to see it large, click it again to use it")
 
     def execute(self, context):
         st = UI.state(context)
         g = _group(context)
-        if st is not None and g is not None:
+        if st is not None:
+            if st.tab != self.tab:
+                st.tab = self.tab                    # task 0508: the window opens on the tab the button names
+        if st is not None and g is not None and self.tab == "MATERIALS":
             st.picked = MP.group_key(g)
         MP.refresh_own()
         if bpy.app.background:
@@ -432,7 +449,7 @@ class FRESING_OT_mat_show(bpy.types.Operator):
 
 
 class FRESING_OT_mat_refresh(bpy.types.Operator):
-    """Looks in the Materials folders again (a material a colleague just put there shows up)"""
+    """Looks in your folders again (a material, photo, environment or prop a colleague just put there shows up)"""
 
     bl_idname = "fresing.mat_refresh"
     bl_label = "Look again"
@@ -441,6 +458,8 @@ class FRESING_OT_mat_refresh(bpy.types.Operator):
     def execute(self, context):
         locations.look_again()
         MP.refresh_own(force=True)
+        from . import asset_sources                      # task 0508: the Backgrounds / Environments / Props folders
+        asset_sources.refresh_local(force=True)
         return {"FINISHED"}
 
 
