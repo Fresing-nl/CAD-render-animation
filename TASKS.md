@@ -387,7 +387,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0541 | Reserved – a private study (owner 5 Dec), not started | – | – | reserved | private |
 | 0542 | Private study (owner 5 Dec) – brief and report in a private repository, not here | worker | Opus · High | open – can start (private) | private |
 | 0543 | Reserved – a private study (owner 5 Dec), not started | – | – | reserved | private |
-| 0549 | **Study: light mode, dark mode, follow Windows and your own modes** (owner 6 Dec 00:58: a light mode + "a user can make a mode from the basis of an existing one") – findings only: inventory of Fresing's own colours, light measured, own modes design, pick page | worker | Opus · High | open – can start (findings only, `[skip ci]`) | tasks/0549-study-light-dark-own-modes.md |
+| 0549 | **Study: light mode, dark mode, follow Windows and your own modes** (owner 6 Dec 00:58: a light mode + "a user can make a mode from the basis of an existing one") – findings only: inventory of Fresing's own colours, light measured, own modes design, pick page | worker | Opus · High | running (findings only, `[skip ci]`) · branch claude/confident-keller-4hqqv4 | tasks/0549-study-light-dark-own-modes.md |
 
 ## Done
 

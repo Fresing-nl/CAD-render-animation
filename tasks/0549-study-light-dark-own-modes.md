@@ -1,6 +1,6 @@
 # 0549 – Study: light mode, dark mode, follow Windows, and your own modes
 
-**Who:** worker · **Status:** open – can start (findings only, `[skip ci]`) · **Branch:** the web session's own
+**Who:** worker · **Status:** running (findings only, `[skip ci]`) · **Branch:** the web session's own
 **Started by:** lead, 6 Dec 2026 01:1x (owner 00:58 + his box answers) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0549-study-light-dark-own-modes.md` (report), `tasks/0549/` (scripts, pictures), a pick
 page `tasks/0549_page/` (index.html + img/, radios with the ★ ticked + a Copy bar). No change to `fresing_render/`.
