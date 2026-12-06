@@ -505,6 +505,14 @@ def place_spreader(graph, points, mass: float, cog, hook=None, height: float | N
     sp_cog = np.asarray(nd.get("cog") or [0.0, 0.0, 0.0], float)
     sp_mass = float(nd.get("mass") or 0.0)
     top_len = float(nd.get("top_length") or 2.0)
+    # task 0545: a frame hung by two (or more) legs – those legs, each on its top padeye, are the top slings
+    uppers = [k["from"] for k in LS.ins_in_order(g, sp["id"]) if g.kind(k["from"]) in LS.LEGS]
+    if len(uppers) > 1:
+        if len(uppers) > len(top):
+            raise ValueError(f"The spreader hangs from {len(uppers)} legs but has {len(top)} top padeyes.")
+        ins = {k["from"]: k.get("in") for k in g.ins(sp["id"])}
+        top = [top[ins[u]] if isinstance(ins[u], int) and ins[u] < len(top) else top[i] for i, u in enumerate(uppers)]
+        top_len = [LS.numbers(g.node(u), lookup).length for u in uppers]
     pts = name_points(list(points), cog)
     c = np.asarray(cog, float)
     # ends by the spreader's port, and the legs below each port
@@ -552,10 +560,11 @@ def place_spreader(graph, points, mass: float, cog, hook=None, height: float | N
         s = shackles[p.name]
         crowns.append(snap(p, s, b_world[port_of[e]]).crown if s is not None else p.centre.copy())
     hk = (np.asarray(hook, float) if hook is not None else
-          np.array([c[0], c[1], max(float(t[2]) for t in t_world) + top_len]))
+          np.array([c[0], c[1], max(float(t[2]) for t in t_world) + float(np.max(top_len))]))
     names = [where[e].name for e in ends]
+    top_names = [f"top {u}" for u in uppers] if len(uppers) > 1 else None
     hang = HG.with_spreader(mass, cog, crowns, lengths, sp_mass, tuple(sp_cog + shift),
-                            t_world, [b_world[port_of[e]] for e in ends], top_len, hk, names)
+                            t_world, [b_world[port_of[e]] for e in ends], top_len, hk, names, top_names)
     pose = hang.poses[1]
     for e in ends:
         f = fittings[e]
@@ -573,6 +582,8 @@ def place_spreader(graph, points, mass: float, cog, hook=None, height: float | N
     notes += hang.notes
     by_name = {lg.name: lg for lg in hang.legs}
     angles = {x: by_name[nm].angle for x, nm in zip(legs, names)}
+    if top_names:
+        angles.update({u: by_name[nm].angle for u, nm in zip(uppers, top_names)})
     g2 = LS.Graph(g.data())
     for e, f in fittings.items():
         if f is not None:

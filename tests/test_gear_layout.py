@@ -1,0 +1,333 @@
+"""Task 0545 – the top-down layout and the drop rules of the gear canvas (``core/gear_layout.py``, plain Python).
+The study's 32 checks (0503 ``test_topdown.py``) and more: every template, a frame hung by two, a spreader under a
+spreader, 41 and 190 nodes – no overlap, no crossing, centred; the remove rules; copy / paste; the strip."""
+import itertools
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gear_sets as S  # noqa: E402
+from fresing_render.core import gear_layout as TD  # noqa: E402
+from fresing_render.core import lifting_set as LS  # noqa: E402
+
+ALL = dict(S.SETS)
+ALL.update({f"card {t}": (lambda t=t: LS.template(t)) for t in LS.TEMPLATES + LS.MORE_TEMPLATES})
+ALL.update({"40": lambda: S.big(40), "200": lambda: S.big(200)})
+
+
+def spans(g, s, d):
+    """Per gap between two rows: the horizontal piece of every parent's connector (its x range)."""
+    out = {}
+    for n in g.nodes:
+        p = n["id"]
+        ks = TD.kids(g, p)
+        if not ks:
+            continue
+        for c in ks:
+            gap = d[c] - 1                  # the connector turns in the gap just above the child
+            lo, hi = min(s[p], s[c]), max(s[p], s[c])
+            out.setdefault(gap, {}).setdefault(p, [lo, hi])
+            r = out[gap][p]
+            r[0], r[1] = min(r[0], lo), max(r[1], hi)
+    return out
+
+
+@pytest.mark.parametrize("name", sorted(ALL))
+def test_layout_rows_columns_and_no_crossing(name):
+    g = ALL[name]()
+    s, d = TD.slots(g)
+    assert set(s) == {n["id"] for n in g.nodes}
+    for k in g.links:                                   # every piece below the piece it hangs from
+        assert d[k["to"]] > d[k["from"]]
+    rows = {}
+    for x, r in d.items():
+        rows.setdefault(r, []).append(s[x])
+    for r, xs in rows.items():                          # no two nodes in one place
+        xs = sorted(xs)
+        assert all(b - a >= 1 - 1e-9 for a, b in zip(xs, xs[1:])), (r, xs)
+    for gap, per in spans(g, s, d).items():             # connectors of different parents never overlap
+        for (p1, a), (p2, b) in itertools.combinations(per.items(), 2):
+            if set(TD.kids(g, p1)) & set(TD.kids(g, p2)):
+                continue                                # both hang the same spreader: they meet on purpose
+            assert a[1] < b[0] + 1e-9 or b[1] < a[0] + 1e-9, (name, gap, p1, a, p2, b)
+
+
+@pytest.mark.parametrize("name", sorted(ALL))
+def test_children_centred(name):
+    g = ALL[name]()
+    s, d = TD.slots(g)
+    for n in g.nodes:
+        ks = TD.kids(g, n["id"])
+        if ks and all(len(TD.parents(g, c)) == 1 for c in ks):
+            mid = sum(s[c] for c in ks) / len(ks)
+            assert abs(s[n["id"]] - mid) < 1e-9, (name, n["id"], s[n["id"]], mid)
+
+
+def test_spreader_under_two_legs_is_centred_under_both():
+    g = S.s_spreader_two_legs()
+    s, _d = TD.slots(g)
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    a, b = TD.parents(g, sp)
+    assert abs(s[sp] - (s[a] + s[b]) / 2) < 1e-9
+
+
+def test_drop_add_between_refuse():
+    g = LS.template("4 legs")
+    q = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    hook = g.starts()[0]["id"]
+    leg = TD.kids(g, q)[0]
+    sh = TD.kids(g, leg)[0]
+    lp = TD.kids(g, sh)[0]
+    # a shackle on the crane hook (4 places, 1 taken): added beside
+    d = TD.decide(g, hook, "shackle")
+    assert d.ok and d.how == "add"
+    # a swivel on a shackle that holds the lift point: in between
+    d = TD.decide(g, sh, "swivel")
+    assert d.ok and d.how == "between" and d.child == lp
+    nid = TD.apply(g, d, "swivel")
+    assert TD.kids(g, sh) == [nid] and TD.kids(g, nid) == [lp]
+    # a leg on a leg
+    assert "cannot hang straight from" in TD.decide(g, leg, "round_sling").message
+    # on a lift point
+    assert TD.decide(g, lp, "shackle").message == "A lift point is an end: nothing hangs below it."
+    # a lift point on a full shackle: refused (lift points do not go in between)
+    m = TD.decide(g, nid, "lift_point").message
+    assert "full: drop the lift point" in m
+    # a leg in between a shackle and its leg-free child is fine; between a shackle and a leg it is refused
+    g2 = LS.template("1 leg", shackle=None)
+    leg2 = next(n["id"] for n in g2.nodes if n["kind"] == "chain")
+    assert TD.decide(g2, leg2, "shackle").how == "between"
+    # the quad set is full (4): a shackle refused with the split hint
+    assert "Put a master link or a quad set in between" in TD.decide(g, q, "shackle").message
+    # a start on a node
+    assert "is a start" in TD.decide(g, sh, "crane_hook").message
+    assert not LS.problems(g)
+
+
+def test_move_branch_and_loop():
+    g = S.b_hoist_two_legs()
+    ml = next(n["id"] for n in g.nodes if n["kind"] == "master_link")
+    hoist = next(n["id"] for n in g.nodes if n["kind"] == "hoist")
+    hook = g.starts()[0]["id"]
+    leg = TD.kids(g, ml)[0]
+    assert "loop" in TD.decide(g, leg, moving=ml).message
+    d = TD.decide(g, hook, moving=ml)            # the master link with its legs onto the hook (3 places left)
+    assert d.ok and d.how == "add"
+    TD.apply(g, d, moving=ml)
+    assert TD.parents(g, ml) == [hook]
+    assert TD.kids(g, hoist) == []               # the hoist now ends in the air: G1 says so
+    assert any("ends in the air" in p for p in LS.problems(g))
+
+
+def test_remove_rules():
+    g = S.b_hoist_two_legs()
+    hoist = next(n["id"] for n in g.nodes if n["kind"] == "hoist")
+    ml = TD.kids(g, hoist)[0]
+    sh = TD.parents(g, hoist)[0]
+    ok, msg = TD.remove(g, hoist)                # in a chain: the rest moves up
+    assert ok and TD.kids(g, sh) == [ml] and "moved up" in msg
+    n0 = len(g.nodes)
+    ok, msg = TD.remove(g, ml)                   # several below: it and everything only below it
+    assert ok and len(g.nodes) == n0 - 7
+    ok, msg = TD.remove(g, g.starts()[0]["id"])
+    assert not ok and "stays" in msg
+    g = S.s_spreader_two_legs()                  # a spreader hung by two legs
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    a, b = TD.parents(g, sp)
+    ml = TD.parents(g, a)[0]
+    TD.remove(g, a)                              # a leg the frame also hangs from goes alone (task 0545)
+    assert TD.parents(g, sp) == [b] and TD.parents(g, b) == [ml]
+    n0 = len(g.nodes)
+    TD.remove(g, ml)                             # the master link: in a chain now (one leg left) – the rest moves up
+    assert TD.parents(g, b) == [TD.parents(g, b)[0]] and len(g.nodes) == n0 - 1
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0545: more than the study's
+
+def test_every_set_has_no_problems_but_tandem():
+    for name, make in ALL.items():
+        p = LS.problems(make())
+        assert p == [] or (name == "h" and "later version" in p[0]), (name, p)
+
+
+@pytest.mark.parametrize("n", [40, 200])
+def test_big_sets_lay_out_fast_and_whole(n):
+    import time
+    g = S.big(n)
+    t0 = time.perf_counter()
+    s, d = TD.slots(g)
+    ms = (time.perf_counter() - t0) * 1000
+    assert len(s) == len(g.nodes) and ms < 200, ms
+    cols, rows = TD.size(g)
+    assert rows == max(d.values()) + 1 and cols >= 10
+
+
+def test_frame_on_two_legs_card_is_centred_under_both_legs_in_padeye_order():
+    g = LS.template("frame on 2 legs")
+    s, d = TD.slots(g)
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    a, b = TD.parents(g, sp)
+    assert s[a] < s[b] and abs(s[sp] - (s[a] + s[b]) / 2) < 1e-9
+    assert d[sp] == d[a] + 1
+
+
+def test_children_left_to_right_in_port_order():
+    g = LS.template("4 legs")
+    q = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    for k in g.outs(q):                                 # turn the port order round
+        k["port"] = 3 - k["port"]
+    s, _d = TD.slots(g)
+    xs = [s[c] for c in TD.kids(g, q)]
+    assert xs == sorted(xs)
+    assert [g.node(c)["id"] for c in TD.kids(g, q)] == [k["to"] for k in sorted(g.outs(q), key=lambda k: k["port"])]
+
+
+def test_layout_in_units_and_hide_leaves_a_branch_out():
+    g = LS.template("4 legs")
+    P = TD.layout(g, col=200, row=100)
+    hook = g.starts()[0]["id"]
+    assert P[hook][1] == 0 and all(y % 100 == 0 for _x, y in P.values())
+    q = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = TD.kids(g, q)
+    s, _d = TD.slots(g, hide=legs[1:])                  # the fold of 0548: one leg shown
+    assert set(s) == {hook, q} | {legs[0]} | TD.below(g, legs[0])
+
+
+def test_master_link_full_says_quad_set():
+    g = LS.template("2 legs")
+    ml = next(n["id"] for n in g.nodes if n["kind"] == "master_link")
+    m = TD.decide(g, ml, "chain").message
+    assert "full: it takes 2 below it" in m and "needs a quad set" in m
+
+
+def test_new_piece_in_between_on_every_single_place_kind():
+    for kind in ("shackle", "hook", "swivel", "hoist"):
+        g = LS.template("1 leg", shackle=None)
+        leg = next(n["id"] for n in g.nodes if n["kind"] == "chain")
+        lp = TD.kids(g, leg)[0]
+        d = TD.decide(g, leg, kind)
+        assert d.ok and d.how == "between" and d.child == lp, kind
+        nid = TD.apply(g, d, kind)
+        assert TD.kids(g, leg) == [nid] and TD.kids(g, nid) == [lp] and LS.problems(g) == [], kind
+
+
+def test_lift_point_gets_the_next_letter():
+    g = LS.template("2 legs")
+    ml = next(n["id"] for n in g.nodes if n["kind"] == "master_link")
+    for x in TD.only_below(g, TD.kids(g, ml)[1]):
+        g.remove(x)
+    d = TD.decide(g, ml, "chain")
+    leg = TD.apply(g, d, "chain")
+    lp = TD.apply(g, TD.decide(g, leg, "lift_point"), "lift_point")
+    assert g.node(lp)["name"] == "B"
+
+
+def test_remove_a_leg_a_frame_also_hangs_from():
+    g = LS.template("frame on 2 legs")
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    a, b = TD.parents(g, sp)
+    ok, msg = TD.remove(g, a)
+    assert ok and "other leg" in msg and TD.parents(g, sp) == [b]
+    assert g.node(sp) is not None and LS.problems(g) == []
+
+
+def test_move_a_frame_hung_by_two_hangs_it_by_one():
+    g = LS.template("frame on 2 legs")
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    hook = g.starts()[0]["id"]
+    d = TD.decide(g, hook, moving=sp)
+    assert d.ok and d.how == "add"
+    TD.apply(g, d, moving=sp)
+    assert TD.parents(g, sp) == [hook]
+    assert any("ends in the air" in p for p in LS.problems(g))      # the two legs above: G1 says so
+
+
+def test_in_between_above_a_frame_hung_by_two_is_refused():
+    g = LS.template("frame on 2 legs")
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    a = TD.parents(g, sp)[0]
+    d = TD.decide(g, a, "shackle")
+    assert not d.ok and "more than one leg" in d.message
+
+
+def test_copy_and_paste_a_branch():
+    g = LS.template("4 legs")
+    q = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    leg = TD.kids(g, q)[0]
+    data = TD.copy_branch(g, leg)
+    assert len(data["nodes"]) == 3
+    d, top = TD.paste_branch(g, data, q)                # the quad set is full
+    assert top is None and not d.ok and "full" in d.message
+    hook = g.starts()[0]["id"]
+    d, top = TD.paste_branch(g, data, hook)             # the hook has 3 free places
+    assert d.ok and top is not None and TD.parents(g, top) == [hook]
+    names = sorted(n["name"] for n in g.ends())
+    assert names == ["A", "B", "C", "D", "E"]
+    g2 = LS.template("1 leg", shackle=None)
+    leg2 = next(n["id"] for n in g2.nodes if n["kind"] == "chain")
+    one = {"nodes": [{"id": "x", "kind": "shackle", "wll": 2.0}], "links": [], "top": "x"}
+    d, top = TD.paste_branch(g2, one, leg2)             # one shackle alone: in between
+    assert d.ok and d.how == "between" and top is not None and LS.problems(g2) == []
+    d, top = TD.paste_branch(g2, TD.copy_branch(g, TD.kids(g, TD.kids(g, q)[0])[0]), top)  # shackle + lift point
+    assert not d.ok and "does not go in between" in d.message
+
+
+def test_nearest_and_reach():
+    boxes = {"a": (0, 0, 100, 50), "b": (200, 0, 300, 50)}
+    assert TD.nearest(boxes, (50, 20), 10) == "a"
+    assert TD.nearest(boxes, (250, 80), 40) == "b"
+    assert TD.nearest(boxes, (150, 300), 40) is None
+    assert TD.nearest(boxes, (50, 20), 10, skip=("a",)) is None
+
+
+def test_same_shape_ignores_pos_only():
+    a = LS.template("4 legs")
+    b = LS.Graph(a.data())
+    b.nodes[0]["pos"] = [1, 2]
+    assert TD.same_shape(a, b)
+    b.links[0]["port"] = 3
+    assert not TD.same_shape(a, b)
+
+
+def test_words():
+    g = LS.template("4 legs")
+    sh = next(n["id"] for n in g.nodes if n["kind"] == "shackle")
+    d = TD.decide(g, sh, "swivel")
+    assert TD.snap_words(g, d, "swivel") == "Swivel snapped in under the shackle (put in between)."
+    assert TD.hover_words(g, d) == "Snaps in under the shackle (in between)"
+
+
+def test_the_strip_groups_and_my_items():
+    groups = TD.strip_items()
+    assert [t for t, _ in groups] == ["Hooks and fixed points", "Links and shackles", "Legs and slings",
+                                      "Hoists and swivels", "Spreaders", "Lift points"]
+    kinds = {k for _t, its in groups for k, _l, _n in its}
+    assert kinds == set(LS.KINDS) - {"group"}
+
+    class Item:
+        def __init__(self, data, path, builtin=False):
+            self.data, self.path, self.builtin = data, path, builtin
+    mine = [Item({"kind": "lifting_frame", "name": "My frame 3 t"}, "/lib/frame.json"),
+            Item({"kind": "sling", "name": "My slings", "rigging": {"material": "round"}}, "/lib/s.json"),
+            Item({"kind": "rigging_set", "name": "4-leg 10 mm"}, "/lib/set.json"),
+            Item({"kind": "crane"}, "/lib/crane.json"), Item({"kind": "shackle", "name": "x"}, "builtin:SH-2", True)]
+    groups = TD.strip_items(mine)
+    assert groups[-1][0] == "My items"
+    assert [(k, lab, n["ref"]) for k, lab, n in groups[-1][1]] == [
+        ("spreader", "My frame 3 t", "/lib/frame.json"), ("round_sling", "My slings", "/lib/s.json"),
+        ("group", "4-leg 10 mm", "/lib/set.json")]
+    tip = TD.tooltip("shackle", "Bow shackle", TD.DEFAULTS["shackle"])
+    assert tip == "Bow shackle – WLL 4.75 t"
+    assert "WLL" in TD.tooltip("chain", "Chain leg", TD.DEFAULTS["chain"])
+
+
+def test_gear_layout_needs_no_blender():
+    import ast
+    import pathlib
+    src = pathlib.Path(TD.__file__).read_text()
+    mods = {a.name for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Import) for a in n.names}
+    mods |= {n.module or "" for n in ast.walk(ast.parse(src)) if isinstance(n, ast.ImportFrom)}
+    assert not {m for m in mods if m.split(".")[0] in ("bpy", "gpu", "blf", "mathutils")}

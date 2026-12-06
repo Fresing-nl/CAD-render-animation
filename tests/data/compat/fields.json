@@ -12218,6 +12218,12 @@
    ],
    "kind": "derived"
   },
+  "fr_from": {
+   "files": [
+    "blender/gear_nodes.py"
+   ],
+   "kind": "derived"
+  },
   "fr_fx_d": {
    "files": [
     "blender/finishes.py",
@@ -12296,6 +12302,24 @@
   "fr_gcode_sig": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_gear_load": {
+   "files": [
+    "blender/gear_nodes.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_gear_set": {
+   "files": [
+    "blender/gear_nodes.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_gid": {
+   "files": [
+    "blender/gear_nodes.py"
    ],
    "kind": "derived"
   },

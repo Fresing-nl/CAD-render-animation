@@ -283,6 +283,8 @@ def register():
     tc_person.register()                     # the operator at a tool change (task 0156): clash hook
     from .blender import lifting
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
+    from .blender import gear_nodes
+    gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -364,6 +366,8 @@ def unregister():
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_nodes
+    gear_nodes.unregister()
     from .blender import ops_setup_crane
     ops_setup_crane.unregister()
     ui_lifting.unregister_previews()
