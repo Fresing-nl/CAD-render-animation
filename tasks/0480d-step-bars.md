@@ -1,6 +1,6 @@
 # 0480d – Steps as bars on the time line, scrub one step (0480 picks D + E)
 
-**Who:** worker · **Status:** open – can start (0480b merged 0.2.375, 0480c 0.2.380) · **Branch:** `task/0480d-step-bars`
+**Who:** worker · **Status:** running (6 Dec) · **Branch:** `ccr-5938136d-akohw9` (the web session's branch)
 **Started by:** lead, 6 Dec 2026 23:5x (study 0480 picked 4 Dec 20:35 – all ★) · **Model:** Opus · effort High
 **Area:** new `fresing_render/blender/anim_bars.py` (the drawing + hit test), new `blender/ops_anim_bars.py` (drag /
 resize / scrub), new `tests/test_anim_bars.py`, new `tools/ui_test_anim_bars.py`; reads `blender/animation.py` (start,
@@ -78,7 +78,29 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 6–7 Dec 2026
+
+**1. Drawing test (done first, real app: Blender 5.2.3 under xvfb, 1800 x 1400, test crane, 3 steps – Boom 0–2 s, a
+camera "with the one above", Boom back 2–4 s):**
+- **Works:** a `POST_PIXEL` handler on `SpaceDopeSheetEditor` / `WINDOW` draws in the app's Timeline (it is a Dope Sheet
+  in Timeline mode; there is no `SpaceTimeline` in 5.2). `region.view2d.view_to_region(frame, 0)` gives the bar ends.
+  First draw 3 ms (the shader made), later ones well under 1 ms for 3 bars.
+- **Blender's frame cursor is drawn after our handler** (the time scrub is the region's overlay): it stays on top of the
+  bars, nothing to do. **While playing Blender redraws only that overlay**, not the region: our handler was called 0
+  times in 1 s of playback, so the bars cost nothing while playing (and must not draw anything that follows the frame).
+- **A click on the frame numbers still moves the frame** (frame 1 → 40 with the bars on). A click lower down (empty time
+  line) does not move the frame in 5.2.3 – with or without bars: there it selects keys (Blender's own behaviour).
+- **The limit is room:** the app's time line is 98 px tall (region 71 px): the frame-number strip takes ~22 px at the top,
+  the step markers ~20 px at the bottom, so ~30 px are left for bars – 2–3 rows of 10–12 px. **At 200 % UI scale nothing
+  is left** (the header and the frame numbers fill the 98 px; Blender keeps an area's height in pixels). A script cannot
+  make the time line taller: `screen.area_move`'s poll fails whenever the mouse is over any region.
+- **So the design:** thin, see-through bars (key diamonds show through) packed into as few rows as their times allow
+  (a step goes into the first row that is free at its time, in the list's order – steps one after another share a row,
+  steps that play together get rows of their own), between the frame numbers and the markers; when the rows do not fit
+  at 5 px each, the bars that fit are drawn and the time line says "Drag the time line's top edge up to see all N
+  steps". A press on a bar is taken (drag / resize / scrub); a press anywhere else, or on a key diamond of a selected
+  object inside a bar, goes to Blender as before.
+
 
 **What changed:**
 
