@@ -866,6 +866,10 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
             g = ob.get(build.PROP_GROUP, "")
             manual = " (put in by hand)" if ob.get("fr_group_manual") else ""
             wrap(col, context, f"Group: {g}{manual}", inset=12)
+            own = materials.own_material_of(ob)          # task 0526: a material the user made himself in Blender
+            if own is not None:
+                wrap(col, context, f"Own material: {own.name} (made in Blender)", icon="MATERIAL", inset=12)
+                col.operator("fresing.let_group_set", text="Let Sort parts set it", icon="LOOP_BACK")
             if ob.get(build.PROP_COLOR):
                 col.label(text=f"CAD colour: {ob[build.PROP_COLOR]}")
             if ob.get(build.PROP_CAD_MATERIAL):
