@@ -604,7 +604,16 @@ def a_add_from_project():
         update()
         r["extra"]["remove again s"] = round(time.perf_counter() - t1, 3)
         yield 0.3
-    record("Add model from project (bring)", runs, f"source {os.path.basename(src)}; read the listing {read:.2f} s")
+    row = record("Add model from project (bring)", runs, f"source {os.path.basename(src)}; read the listing {read:.2f} s",
+                 limit=2.0)
+    if (row["median s"] or 0) > 2.0:
+        before = set(o.name for o in scene().objects)
+        profile("Add model from project (bring)",
+                lambda: copy.bring(scene(), src, uids=[uid], scene_name=sc0["name"], beside=True))
+        for o in [o for o in scene().objects if o.name not in before]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        update()
+        profile("Add model from project: read the listing", lambda: copy.read_project(src))
     yield 0.2
 
 
@@ -706,9 +715,19 @@ def a_queue():
     with override():
         r = timed(lambda: sorted(bpy.ops.fresing.queue_start_later(seconds=3600)))
     record("night queue: Start later (with 3 jobs)", [r])
-    with override():
-        r = timed(lambda: sorted(bpy.ops.fresing.queue_start()))
+    def start_now():
+        with override():
+            return sorted(bpy.ops.fresing.queue_start())
+    r = timed(start_now)
     record("night queue: Start now (copy saved + renderer started)", [r])
+    yield 2.0
+    try:
+        with override():
+            bpy.ops.fresing.queue_stop(now=True)
+    except Exception:  # noqa: BLE001
+        pass
+    yield 1.0
+    profile("night queue: Start now", start_now)
     yield 2.0
     try:
         with override():
