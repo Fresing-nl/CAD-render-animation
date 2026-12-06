@@ -323,7 +323,24 @@ def summary(p: dict) -> list:
         if n:
             bits.append(plural(n, word))
     names = p.get("names") or [c.get("name", "") for c in p.get("copies", ())]
-    head = f"Copied {', '.join(repr(n) for n in names[:2])}{' …' if len(names) > 2 else ''}: " if names else "Copy: "
+    shown = f"{', '.join(repr(n) for n in names[:2])}{' …' if len(names) > 2 else ''}"
+    if p.get("from"):                       # task 0523: brought from another project
+        lines = [(f"Brought {shown} from {p['from']}: " if names else f"From {p['from']}: ") + ", ".join(bits)]
+        left = list(dict.fromkeys(p.get("left", ())))
+        if left:
+            lines.append("Left out (things that reach outside what was brought – it moves by itself): "
+                         + "; ".join(left))
+        if p.get("looks"):
+            lines.append("; ".join(p["looks"]))
+        lines.append(f"It is a copy: a later change in {p['from']} does not reach it"
+                     + ("; Update to new revision… follows its own STEP file" if any(c.get("whole") for c in
+                                                                                     p.get("copies", ())) else ""))
+        if any(not c.get("whole") for c in p.get("copies", ())):
+            lines.append("A subassembly or parts brought alone is a model of its own: a model update leaves it as it is")
+        if p.get("built"):
+            lines.append("The built animation was taken off: Build again")
+        return lines
+    head = f"Copied {shown}: " if names else "Copy: "
     lines = [head + ", ".join(bits)]
     left = list(dict.fromkeys(p.get("left", ())))
     if left:
@@ -387,6 +404,8 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str) -> tup
         new_root[build.PROP_LOCKED] = True
         new_root[FROZEN] = True
         new_root[COPY_OF] = _name(root)
+        if g.get("fresh"):                  # task 0523: the stored note says where it came from
+            new_root[COPY_OF] = f"{_name(root)} ({g['fresh']})"
         for key in ("fr_up_axis",):
             if key in root:
                 new_root[key] = root[key]
@@ -433,10 +452,15 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str) -> tup
                 del top[k]
         top[build.PROP_UID_SCOPE] = scope
         top[build.PROP_NAME] = name
-        top[COPY_OF] = _name(root)
-        group = root.get(GROUP) or uuid.uuid4().hex[:12]
-        root[GROUP] = group
-        top[GROUP] = group
+        if g.get("fresh"):                  # task 0523: brought from another project – a model of its own here
+            for k in (GROUP, COPY_OF):
+                if k in top:
+                    del top[k]
+        else:
+            top[COPY_OF] = _name(root)
+            group = root.get(GROUP) or uuid.uuid4().hex[:12]
+            root[GROUP] = group
+            top[GROUP] = group
         removed = root.get("fr_removed")
         if removed:
             try:
@@ -452,6 +476,11 @@ def place_file() -> str:
     return place.FILE
 
 
+def _free_name(one, base: str, taken) -> str:
+    """A copy's name: "<base> (2)" … – or, brought from another project (task 0523), ``base`` itself when it is free."""
+    return base if one.get("_fresh") and base and base not in taken else next_name(base, taken)
+
+
 def _joint_specs(scene, one, uids) -> tuple:
     """The joints that come along as specs on the copy (read in the CAD pose): parts, names, what they sit on and
     follow mapped."""
@@ -459,7 +488,7 @@ def _joint_specs(scene, one, uids) -> tuple:
     taken = {j.name for j in s.joints}
     names_j = {}
     for n in one["_joints"]:
-        names_j[n] = next_name(n, taken)
+        names_j[n] = _free_name(one, n, taken)
         taken.add(names_j[n])
     out = []
     for sp in one["_jspecs"]:
@@ -504,6 +533,24 @@ def paste(scene, objs, at=None) -> dict:
             raise RuntimeError(f"the paste failed ({exc or type(exc).__name__}) and could not be undone "
                                f"({exc2 or type(exc2).__name__}): reopen the project without saving") from exc
         raise RuntimeError(f"the paste failed ({exc or type(exc).__name__}); nothing was added") from exc
+
+
+def _reading(scene, src):
+    """Where step 1 of a paste reads: nothing to change for a paste; for a bring (task 0523) the appended scene of the
+    other project in its own context (its view layer is the one Blender updates) and its vessel motion at rest."""
+    import contextlib
+    if src is scene:
+        return contextlib.nullcontext()
+    from . import vessel_motion
+    stack = contextlib.ExitStack()
+    stack.enter_context(bpy.context.temp_override(scene=src, view_layer=src.view_layers[0]))
+    stack.enter_context(vessel_motion.at_rest(src))
+    return stack
+
+
+def _own_objects() -> list:
+    """This project's objects while a bring has another project's scene appended (its objects carry ``TMP``)."""
+    return [o for o in bpy.data.objects if not o.name.startswith(TMP)]
 
 
 def _snapshot(scene, p) -> dict:
@@ -570,30 +617,41 @@ def _pose_objs(scene, p):
     return objs
 
 
-def _paste(scene, p, at) -> dict:
+def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dict:
+    """Make the copies of the plan ``p`` in ``scene``. ``src`` is the scene the originals are in: ``scene`` itself (a
+    paste), or a scene of another project appended for the moment (task 0523, ``bring``: its set-up is read there –
+    in that scene's own context – and made here). ``land``: "beside" (beside the original, or at ``at``), "own" (where
+    it stands in its own project). ``after_make(p)`` runs once everything but the cables is made (a bring takes the
+    appended project away there, before the cables are read on the copied parts)."""
     from . import animation, cylinders, linkages, sequence, vessel_motion
+    src = scene if src is None else src
     s = scene.fresing
     sequence.end_preview(scene)
     p["built"] = animation.has_keys(scene)
     animation.clear_keys(scene)
-    own_chain.ensure_bases(scene)
-    values = {j.name: joints.get_value(j) for j in s.joints}
+    p["_groups_before"] = {g.name for g in s.groups}
     with vessel_motion.at_rest(scene):
-        # 1. in the CAD pose: where the tops stand and the set-up as plain data (task 0488a: only the chains of what is
-        # copied – a copy with a cylinder or a mechanism, or on a joint not at 0 …, goes the old whole-model way)
-        with own_chain.cad_pose(scene, _pose_objs(scene, p)) as chained:
-            if not chained:
-                bpy.context.view_layer.update()
-            for one in p["copies"]:
-                one["_worlds"] = {n: bpy.data.objects[n].matrix_world.copy() for n in one["objects"]}
-                one["_cspecs"] = [cylinders.to_spec(cylinders.find(scene, n)) for n in one["_cylinders"]]
-                one["_mspecs"] = [linkages.to_spec(scene, linkages.find(scene, n)) for n in one["_mechanisms"]]
-                one["_jspecs"] = joints.to_specs(scene, values, only=set(one["_joints"]))
-        used = build.used_uids()
+        with _reading(scene, src):
+            own_chain.ensure_bases(src)
+            values = {j.name: joints.get_value(j) for j in src.fresing.joints}
+            # 1. in the CAD pose: where the tops stand and the set-up as plain data (task 0488a: only the chains of
+            # what is copied – a copy with a cylinder or a mechanism, or on a joint not at 0 …, goes the old
+            # whole-model way)
+            with own_chain.cad_pose(src, _pose_objs(src, p)) as chained:
+                if not chained:
+                    bpy.context.view_layer.update()
+                for one in p["copies"]:
+                    one["_worlds"] = {n: bpy.data.objects[n].matrix_world.copy() for n in one["objects"]}
+                    one["_cspecs"] = [cylinders.to_spec(cylinders.find(src, n)) for n in one["_cylinders"]]
+                    one["_mspecs"] = [linkages.to_spec(src, linkages.find(src, n)) for n in one["_mechanisms"]]
+                    one["_jspecs"] = joints.to_specs(src, values, only=set(one["_joints"]))
+        used = build.used_uids(None if src is scene else _own_objects())
         for one in p["copies"]:
             root = bpy.data.objects[one["root"]]
             objs_in = [bpy.data.objects[n] for n in one["objects"]]
-            g = {"root": root, "whole": one["whole"], "top": [bpy.data.objects[n] for n in one["top"]]}
+            g = {"root": root, "whole": one["whole"], "top": [bpy.data.objects[n] for n in one["top"]],
+                 "fresh": p.get("from", "") if src is not scene else ""}
+            one["_fresh"] = src is not scene
             base = [build.unscoped(_uid(o)) for o in objs_in if _uid(o)] + [build.unscoped(_uid(root))]
             scope = build.free_scope(base, used)
             if one["whole"]:
@@ -602,7 +660,7 @@ def _paste(scene, p, at) -> dict:
                 label = _name(g["top"][0])
             else:
                 label = f"Parts of {_name(root)}"
-            name = next_name(label, _taken_names(scene))
+            name = _free_name(one, label, _taken_names(scene))
             top, copies, uids = _make_objects(scene, g, objs_in, one["_worlds"], scope, name)
             used |= set(uids.values())
             bpy.context.view_layer.update()
@@ -619,7 +677,7 @@ def _paste(scene, p, at) -> dict:
             mspecs = []
             for sp in one["_mspecs"]:
                 sp = dict(sp)
-                sp["name"] = next_name(sp["name"], taken)
+                sp["name"] = _free_name(one, sp["name"], taken)
                 taken.add(sp["name"])
                 sp["base"] = uids.get(sp["base"]) if sp.get("base") else None
                 sp["links"] = [[uids.get(u, "@-") for u in ln] for ln in sp["links"]]
@@ -630,7 +688,7 @@ def _paste(scene, p, at) -> dict:
             cspecs = []
             for sp in one["_cspecs"]:
                 sp = dict(sp)
-                sp["name"] = next_name(sp["name"], taken)
+                sp["name"] = _free_name(one, sp["name"], taken)
                 taken.add(sp["name"])
                 for k in ("barrel", "rod", "stages"):
                     sp[k] = [uids.get(u, "@-") for u in sp.get(k, [])]
@@ -639,15 +697,16 @@ def _paste(scene, p, at) -> dict:
                 cspecs.append(sp)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
             # 3. way covers, hoses and drag chains, labels, logos
-            notes += _covers(scene, one, names_j, copies, uids)
-            notes += _flex(scene, one, copies, uids, by_uid)
-            _labels(scene, one, copies)
+            notes += _covers(scene, one, names_j, copies, uids, src)
+            notes += _flex(scene, one, copies, uids, by_uid, src)
+            _labels(scene, one, copies, src)
             _decals(copies)
             from . import welds             # task 0320: the welds on the copied parts
-            one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies)
+            one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src)
             one["copy_root"] = top.name
             one["name"] = name
             one["_map"] = {n: c.name for n, c in copies.items()}
+            one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
             p["roots"].append(top.name)
             p["names"].append(name)
         try:
@@ -655,14 +714,18 @@ def _paste(scene, p, at) -> dict:
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: Paste: vessel motion not synced:", exc)
     logic.apply_rules(scene)
+    if src is not scene:
+        _keep_looks(scene, src, p)          # task 0523: the parts look as they did in their own project
+    if after_make is not None:
+        after_make(p)
     _tidy(scene)
-    # 4. beside the original (or where the mouse was); Back to where it was imported = here
+    # 4. beside the original (or where the mouse was), or where it stands in its own project; Back to where it was
+    # imported = here
     from . import place
     placed: list = []
     for one in p["copies"]:
         top = bpy.data.objects[one["copy_root"]]
-        orig = [bpy.data.objects[n] for n in one["top"]]
-        D = _landing(scene, top, orig, at, placed)
+        D = _landing(scene, top, at, placed) if land == "beside" else None
         if D is not None:
             place.move(scene, [top], D)
         build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
@@ -679,14 +742,15 @@ def _paste(scene, p, at) -> dict:
     return p
 
 
-def _covers(scene, one, names_j, copies, uids) -> list:
+def _covers(scene, one, names_j, copies, uids, from_scene=None) -> list:
     s = scene.fresing
+    ss = (from_scene or scene).fresing
     taken = {w.name for w in s.waycovers}
     for i in one["_covers"]:
         dst = s.waycovers.add()                 # (an item held across add() is no longer valid: CLAUDE.md 8)
-        src = s.waycovers[i]
+        src = ss.waycovers[i]
         _copy_raw(src, dst)
-        dst["name"] = next_name(src.name, taken)
+        dst["name"] = _free_name(one, src.name, taken)
         taken.add(dst.name)
         dst["axis"] = names_j.get(src.axis, src.axis)
         for sec in dst.sections:
@@ -703,19 +767,20 @@ def _covers(scene, one, names_j, copies, uids) -> list:
     return []
 
 
-def _flex(scene, one, copies, uids, by_uid) -> list:
+def _flex(scene, one, copies, uids, by_uid, from_scene=None) -> list:
     """Hoses and drag chains: a copy of the item on the copied parts. The parts' shapes and the ends' places in their
     parts are the original's (shared meshes), so what was read stays true: only the parts change; the shapes are
     worked out again. A copied part whose hose did not come along shows its CAD shape."""
     from . import flex
     s = scene.fresing
+    ss = (from_scene or scene).fresing
     taken = {it.name for it in s.flex}
     keep = set()
     for i in one["_flex"]:
         dst = s.flex.add()                      # (an item held across add() is no longer valid: CLAUDE.md 8)
-        src = s.flex[i]
+        src = ss.flex[i]
         _copy_raw(src, dst)
-        dst["name"] = next_name(src.name, taken)
+        dst["name"] = _free_name(one, src.name, taken)
         taken.add(dst["name"])
         for key in ("part", "a_part", "b_part"):
             ob = getattr(src, key)
@@ -739,37 +804,52 @@ def _flex(scene, one, copies, uids, by_uid) -> list:
     return []
 
 
-def _cables(scene, one, p) -> list:
-    """The cables and drums that come along (``_select``): made again on the copy with their own create functions –
-    the cable read from its copied part (its own speed joint, sheaves' joints, couplings), its look, typed diameter
-    and stripe pitch as the original's; a drum added on the copied barrel and coil. One that cannot be made is said."""
+def _cable_sources(src, one) -> dict:
+    """What ``_cables`` makes again, read from the originals' scene ``src`` with the copies' object names."""
     if not one.get("_cables"):
-        return []
-    from . import paths, spool
-    s = scene.fresing
+        return {"cables": [], "drums": []}
+    ss = src.fresing
     m = one.get("_map", {})
 
     def copy_of(ob):
-        return bpy.data.objects.get(m.get(ob.name, "")) if ob is not None else None
+        return m.get(ob.name, "") if ob is not None else ""
 
     srcs = []
     for i in one["_cables"]:
-        it = s.cables[i]
+        it = ss.cables[i]
         srcs.append({"name": it.name, "part": copy_of(it.part), "look": it.look, "pitch": float(it.pitch),
                      "diameter": float(it.diameter), "cad": float(it.cad_diameter), "reverse": bool(it.reverse),
                      "enabled": bool(it.enabled)})
     drums = []
     for i in one.get("_spools", ()):
-        sp = s.spools[i]
+        sp = ss.spools[i]
         drums.append({"name": sp.name, "kind": sp.kind, "cable": sp.cable, "part": copy_of(sp.part),
                       "coil": copy_of(sp.coil)})
+    return {"cables": srcs, "drums": drums}
+
+
+def _cables(scene, one, p) -> list:
+    """The cables and drums that come along (``_select``): made again on the copy with their own create functions –
+    the cable read from its copied part (its own speed joint, sheaves' joints, couplings), its look, typed diameter
+    and stripe pitch as the original's; a drum added on the copied barrel and coil. One that cannot be made is said."""
+    got = one.get("_csrc") or {}
+    if not got.get("cables"):
+        return []
+    from . import paths, spool
+    s = scene.fresing
+
+    def ob_of(name):
+        return bpy.data.objects.get(one.get("_names", {}).get(name, name)) if name else None
+
+    srcs = [dict(d, part=ob_of(d["part"])) for d in got["cables"]]
+    drums = [dict(d, part=ob_of(d["part"]), coil=ob_of(d["coil"])) for d in got.get("drums", ())]
     notes, new_names = [], {}
     taken = {it.name for it in s.cables}
     for d in srcs:
         if d["part"] is None:
             p["left"].append(f"Cable '{d['name']}' is not copied (its part did not come along): add it again on the copy")
             continue
-        name = next_name(d["name"], taken)
+        name = _free_name(one, d["name"], taken)
         taken.add(name)
         try:
             item = paths.add_cable(scene, name)
@@ -800,7 +880,7 @@ def _cables(scene, one, p) -> list:
         if cable is None or d["part"] is None:
             p["left"].append(f"Drum '{d['name']}' is not copied (its cable did not come along): add it again on the copy")
             continue
-        name = next_name(d["name"], taken)
+        name = _free_name(one, d["name"], taken)
         taken.add(name)
         try:
             spool.add(scene, d["kind"], d["part"], cable, name=name, coil=d["coil"])
@@ -810,11 +890,12 @@ def _cables(scene, one, p) -> list:
     return notes
 
 
-def _labels(scene, one, copies) -> None:
+def _labels(scene, one, copies, from_scene=None) -> None:
     s = scene.fresing
+    ss = (from_scene or scene).fresing
     for i in one["_labels"]:
         dst = s.callouts.add()                  # (an item held across add() is no longer valid: CLAUDE.md 8)
-        src = s.callouts[i]
+        src = ss.callouts[i]
         _copy_raw(src, dst)
         dst.part = copies[src.part.name]
 
@@ -839,9 +920,10 @@ def _copy_raw(src, dst) -> None:
         dst[k] = v
 
 
-def _landing(scene, top, orig, at, placed) -> Matrix | None:
-    """The move that puts the copy beside the original (+X, past the original and earlier copies, a gap between)
-    or – ``at`` – its box's middle over that point, standing on it."""
+def _landing(scene, top, at, placed) -> Matrix | None:
+    """The move that puts the copy beside the original (+X, past the original, the other models and earlier copies,
+    a gap of a tenth of its width between – task 0523) or – ``at`` – its box's middle over that point, standing on
+    it."""
     from . import place
     lo, hi = place.bounds(scene, top)
     if at is not None:
@@ -849,7 +931,7 @@ def _landing(scene, top, orig, at, placed) -> Matrix | None:
         mid = (lo + hi) / 2.0
         return Matrix.Translation(Vector((at.x - mid.x, at.y - mid.y, at.z - lo.z)))
     width = max(hi.x - lo.x, 0.01)
-    gap = max(0.2 * width, 0.1)
+    gap = max(0.1 * width, 0.1)
     boxes = [place.bounds(scene, r) for r in build.model_roots(scene) if r is not top] + placed
     for k in range(1, 200):
         dx = k * (width + gap)
@@ -868,6 +950,445 @@ def _tidy(scene) -> None:
     logic.rebuild_tree(scene)
     logic.update_bounds(scene)
     scene.fresing.bounds_valid = False
+
+
+# ---------------------------------------------------------------------------
+# task 0523: bring a model from another project (1 Import > Add model from project…)
+# ---------------------------------------------------------------------------
+#
+# Blender has one project open at a time. A bring appends the other project's scene into this file for a moment –
+# every datablock it brings is renamed with ``TMP`` in front at once, so nothing of this project is found by name
+# instead of it (and nothing of it instead of this project's) –, reads its set-up there with the paste's own code
+# (``_paste(src=…)``: the specs in the CAD pose in that scene's own context), makes the copies here, and takes the
+# appended scene and every appended datablock nothing uses away again. What the copies use (meshes, materials,
+# pictures) stays – appended, never linked – and gets its own name back. One operator, one undo step.
+
+TMP = "~fr0523~"                          # in front of an appended datablock's name while a bring runs
+_ID_KINDS = ("objects", "meshes", "materials", "node_groups", "images", "collections", "cameras", "lights", "worlds",
+             "actions", "curves", "textures", "lattices", "grease_pencils", "fonts", "particles", "armatures",
+             "speakers", "sounds", "movieclips", "masks", "linestyles", "texts", "volumes", "pointclouds",
+             "hair_curves", "metaballs", "lightprobes", "cache_files", "palettes", "paint_curves", "shape_keys",
+             "annotations", "scenes")
+_READ: dict = {}                          # path -> (mtime, size, listing): what read_project found
+_ORIG: dict = {}                          # pointer -> its name in its own project, while appended
+LAST_BRING: dict = {}                     # the last bring's result (tests, the PC check, the window's note)
+
+
+def _kinds():
+    for k in _ID_KINDS:
+        coll = getattr(bpy.data, k, None)
+        if coll is not None and hasattr(coll, "keys"):
+            yield k, coll
+
+
+def _ids_now() -> dict:
+    return {k: {i.as_pointer() for i in coll} for k, coll in _kinds()}
+
+
+class _Appended:
+    """The scenes of another project appended for a moment (``with _Appended(path, names) as got``: ``got.scenes``).
+    Leaving it takes them away with every appended datablock nothing uses; what is used gets its own name back."""
+
+    def __init__(self, path: str, names=None):
+        self.path, self.names, self.scenes, self.new = path, names, [], {}
+        self.extra: list = []              # objects a bring made from appended ones that must go too
+
+    def __enter__(self):
+        before = _ids_now()
+        with bpy.data.libraries.load(self.path, link=False) as (data_from, data_to):
+            want = list(data_from.scenes) if self.names is None else [n for n in data_from.scenes if n in self.names]
+            data_to.scenes = list(want)       # (Blender puts the IDs into the list it is given)
+            obs = list(data_from.objects)   # asked by name too: the same objects, but we learn each one's own name
+            data_to.objects = list(obs)     # (Blender numbers one whose name this project has: "BOOM.001")
+        self.scenes = [sc for sc in data_to.scenes if sc is not None]
+        for name, i in list(zip(want, data_to.scenes)) + list(zip(obs, data_to.objects)):
+            if i is not None:
+                _ORIG[i.as_pointer()] = name
+        for k, coll in _kinds():
+            self.new[k] = [i for i in coll if i.as_pointer() not in before.get(k, set())]
+        for k, ids in self.new.items():
+            for i in ids:
+                if not i.name.startswith(TMP):
+                    try:
+                        i.name = TMP + i.name
+                    except (AttributeError, RuntimeError):
+                        pass
+        from . import compat
+        for sc in self.scenes:              # the stamp read, then taken off: this project never reads it as its own
+            sc["fr_0523_format"] = compat.core.as_format(sc.get(compat.core.STAMP)) or 0
+            sc["fr_0523_by"] = str(sc.get(compat.core.STAMP_APP, "") or sc.get(compat.core.STAMP_APP_OLD, "") or "")
+            for key in (compat.core.STAMP, compat.core.STAMP_APP, compat.core.STAMP_APP_OLD):
+                if key in sc:
+                    del sc[key]
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
+
+    def close(self) -> None:
+        from . import hover
+        hover.clear()
+        objs = [o for o in self.new.get("objects", ()) if _alive(o)] + [o for o in self.extra if _alive(o)]
+        if objs:
+            bpy.data.batch_remove(objs)
+        for sc in self.new.get("scenes", ()):
+            if _alive(sc):
+                bpy.data.scenes.remove(sc)
+        alive = [i for ids in self.new.values() for i in ids if _alive(i)]
+        while True:                         # unused ones, until nothing more goes (a material unused once its mesh went)
+            gone = [i for i in alive if i.users == 0 and not getattr(i, "use_fake_user", False)]
+            if not gone:
+                break
+            bpy.data.batch_remove(gone)
+            alive = [i for i in alive if _alive(i)]
+        for i in alive:                     # what the copies use: its own name back (Blender numbers a taken one)
+            if i.name.startswith(TMP):
+                try:
+                    i.name = i.name[len(TMP):]
+                except (AttributeError, RuntimeError):
+                    pass
+        self.new = {}
+        _ORIG.clear()
+        logic.drop_tree_cache()
+
+
+def _alive(i) -> bool:
+    try:
+        i.name                              # noqa: B018 – a removed datablock raises
+        return True
+    except ReferenceError:
+        return False
+
+
+def _plain_name(name: str) -> str:
+    return name[len(TMP):] if name.startswith(TMP) else name
+
+
+def _orig_name(i) -> str:
+    """An appended scene's or object's name in its own project."""
+    return _ORIG.get(i.as_pointer()) or _plain_name(i.name)
+
+
+def _check_path(path: str) -> str:
+    """'' when ``path`` can be brought from, else why not (plain words)."""
+    import os
+    if not path:
+        return "Pick a project file (.blend) first"
+    if not os.path.isfile(path):
+        return f"There is no file {path}"
+    if not path.lower().endswith(".blend"):
+        return f"{os.path.basename(path)} is no project (.blend) file: import a STEP file with Import STEP…"
+    if bpy.data.filepath and os.path.normcase(os.path.abspath(bpy.data.filepath)) == \
+            os.path.normcase(os.path.abspath(path)):
+        return "That is the project that is open: use Copy and Paste to copy a model inside it"
+    return ""
+
+
+def _newer(sc) -> str:
+    from . import compat
+    found = sc.get("fr_0523_format", 0)
+    if compat.core.is_newer(found):
+        import os
+        return (f"{os.path.basename(LAST_BRING.get('path', '') or '')} was made by a newer Fresing Render "
+                f"({sc.get('fr_0523_by', '') or 'a newer version'}): Update now first (Fresing > Check for updates)")
+    return ""
+
+
+def _model_name(r) -> str:
+    return str(r.get(build.PROP_NAME) or "") or _orig_name(r)
+
+
+def _models_of(sc) -> list:
+    """The models of an appended scene as rows: name, part ID, part count, its first subassemblies."""
+    memo: dict = {}
+    counts: dict = {}
+    subs: dict = {}
+    for ob in sc.objects:
+        kind = ob.get(build.PROP_KIND)
+        if kind not in build.MODEL_KINDS:
+            continue
+        r = build.model_root_of(ob, memo)
+        if r is None:
+            continue
+        if kind == "part" and ob.type == "MESH":
+            counts[r.name] = counts.get(r.name, 0) + 1
+        if kind == "assembly" and ob is not r and build.logical_parent(ob) is r:
+            subs.setdefault(r.name, []).append(ob)
+    rows = []
+    for r in sorted((o for o in sc.objects if o.get(build.PROP_ROOT)), key=lambda o: _model_name(o).lower()):
+        if r.get("fr_lifting"):
+            continue                        # a crane of the lifting plan: 8 Lifting plan places another
+        try:
+            stats = json.loads(r.get("fr_stats", "{}") or "{}")
+        except ValueError:
+            stats = {}
+        rows.append({"name": _model_name(r), "uid": _uid(r), "parts": int(stats.get("placed_parts") or
+                                                                                counts.get(r.name, 0)),
+                     "subs": [{"name": _name(o), "uid": _uid(o)} for o in sorted(subs.get(r.name, ()),
+                                                                                key=lambda o: _name(o).lower())]})
+    return rows
+
+
+def read_project(path: str, again: bool = False) -> dict:
+    """What a project file holds for Add model from project…: {"scenes": [{"name", "models": [{"name", "uid", "parts",
+    "subs"}]}], "error": why not, "path"}. Read once per file version (the file is appended for a moment)."""
+    import os
+    why = _check_path(path)
+    if why:
+        return {"path": path, "scenes": [], "error": why}
+    st = os.stat(path)
+    key = os.path.normcase(os.path.abspath(path))
+    kept = _READ.get(key)
+    if kept and not again and kept[0] == st.st_mtime and kept[1] == st.st_size:
+        return kept[2]
+    out = {"path": path, "scenes": [], "error": ""}
+    try:
+        with _Appended(path) as got:
+            LAST_BRING["path"] = path
+            for sc in got.scenes:
+                why = _newer(sc)
+                if why:
+                    out["error"] = why
+                    break
+                models = _models_of(sc)
+                if models:
+                    out["scenes"].append({"name": _orig_name(sc), "models": models})
+    except (OSError, RuntimeError) as exc:
+        out["error"] = f"The file could not be read ({exc})"
+    if not out["error"] and not out["scenes"]:
+        out["error"] = f"{os.path.basename(path)} has no models: it was not made with Fresing Render, or is empty"
+    _READ[key] = (st.st_mtime, st.st_size, out)
+    return out
+
+
+def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = False) -> dict:
+    """Task 0523: bring models, subassemblies or parts (their part IDs ``uids``; None = every model) of the scene
+    ``scene_name`` (or the first with models) of the project ``path`` into ``scene`` – with what a copy brings (the
+    top of this file), their looks and the paint schemes that name their groups. They stand at their own coordinates
+    (modules cut from one ship line up), or with ``beside`` beside what is here. Returns the plan with ``"roots"``,
+    ``"names"`` and ``"notes"`` (as ``paste``); raises RuntimeError with a plain reason (nothing was added then)."""
+    import os
+    why = _check_path(path)
+    if why:
+        raise RuntimeError(why)
+    with bpy.data.libraries.load(path, link=False) as (data_from, _data_to):
+        names = list(data_from.scenes)
+    if scene_name and scene_name not in names:
+        raise RuntimeError(f"{os.path.basename(path)} has no scene '{scene_name}' (any more)")
+    want = [scene_name] if scene_name else None
+    LAST_BRING.clear()
+    LAST_BRING["path"] = path
+    label = os.path.basename(path)
+    before = None
+    got = _Appended(path, want)
+    got.__enter__()
+    try:
+        src = next((sc for sc in got.scenes if any(o.get(build.PROP_ROOT) for o in sc.objects)), None)
+        if src is None:
+            raise RuntimeError(f"{label} has no models: it was not made with Fresing Render, or is empty")
+        why = _newer(src)
+        if why:
+            raise RuntimeError(why)
+        roots = [o for o in src.objects if o.get(build.PROP_ROOT) and not o.get("fr_lifting")]
+        if uids is None:
+            objs = roots
+        else:
+            by = {}
+            for o in src.objects:
+                if _uid(o) and o.get(build.PROP_KIND) in build.MODEL_KINDS:
+                    by.setdefault(_uid(o), o)
+            objs = [by[u] for u in uids if u in by]
+            missing = [u for u in uids if u not in by]
+            if missing:
+                raise RuntimeError(f"{label} no longer has {plural(len(missing), 'model')} you picked: read it again")
+        if not objs:
+            raise RuntimeError(f"Nothing to bring from {label}: pick a model")
+        with bpy.context.temp_override(scene=src, view_layer=src.view_layers[0]):
+            logic.drop_tree_cache()
+            p = plan(src, objs)
+        logic.drop_tree_cache()
+        p["roots"], p["names"], p["notes"], p["from"], p["path"] = [], [], [], label, path
+        if not p["copies"]:
+            raise RuntimeError("; ".join(p["left"]) or f"Nothing could be brought from {label}")
+        before = _snapshot(scene, p)
+
+        def take_away(p):                    # before the cables are read on the copies (they look for parts nearby)
+            kept = {}
+            for one in p["copies"]:
+                kept.update(one.get("_map", {}))
+            own = {}
+            for orig in kept:
+                o = bpy.data.objects.get(orig)
+                own[orig] = _orig_name(o) if o is not None else _plain_name(orig)
+            got.close()
+            ren = {}
+            for orig, made in kept.items():  # the copied objects take their own names back ("BOOM", not "BOOM.001")
+                ob = bpy.data.objects.get(made)
+                if ob is not None and made.startswith(TMP):
+                    ob.name = own[orig]
+                    ren[made] = ob.name
+            for one in p["copies"]:
+                one["_names"] = ren
+                if one.get("copy_root") in ren:
+                    one["copy_root"] = ren[one["copy_root"]]
+            p["roots"] = [ren.get(n, n) for n in p["roots"]]
+            for ob in bpy.data.objects:      # made from a copied one's name (a logo …): its own name too
+                if ob.name.startswith(TMP):
+                    ob.name = _plain_name(ob.name)
+            p["_taken_away"] = True
+
+        _paste(scene, p, None, src=src, land="beside" if beside else "own", after_make=take_away)
+    except Exception as exc:
+        try:
+            if before is not None:
+                _roll_back(scene, before)
+        finally:
+            got.close()
+        if isinstance(exc, RuntimeError):
+            raise
+        raise RuntimeError(f"bringing the model failed ({exc or type(exc).__name__}); nothing was added") from exc
+    if got.new:                              # (a plan without copies never reached take_away)
+        got.close()
+    p["beside"] = bool(beside)
+    LAST_BRING.update(p)
+    NOTE[0] = " ".join(summary(p))
+    return p
+
+
+def _look_key(g) -> tuple:
+    """A group's look (what its parts look like), to compare two projects' groups of the same name."""
+    out = []
+    for k in ("material", "color", "mat_key", "wear", "rust", "fin_size", "fin_angle", "fin_amount", "fin_base",
+              "fin_kind", "adj_shine", "adj_metal", "adj_dirt", "adj_relief", "adj_coat"):
+        v = getattr(g, k, None)
+        out.append(round(v, 5) if isinstance(v, float) else v)
+    return tuple(out)
+
+
+def _keep_looks(scene, src, p) -> None:
+    """Task 0523: a brought part keeps its look. Sorted by this project's rules, a part lands in a group: when that
+    group looks as the part's group did in its own project, nothing changes; else the part is put by hand in a group
+    with its own project's look – that group by its name when this project has none of that name, else "<name> (2)".
+    The groups' own materials come along (``project_materials``), and the paint schemes that name those groups get
+    their looks (a scheme of this project of the same name gets the looks it lacks)."""
+    s, ss = scene.fresing, src.fresing
+    before = p.get("_groups_before", set())
+    made: dict = {}                          # source group -> the group here with its look
+    used_src = set()
+    changed = 0
+    for one in p["copies"]:
+        for orig, made_name in one.get("_map", {}).items():
+            o, c = bpy.data.objects.get(orig), bpy.data.objects.get(made_name)
+            if o is None or c is None or o.get(build.PROP_KIND) != "part":
+                continue
+            gs = o.get(build.PROP_GROUP)
+            sg = ss.groups.get(gs) if gs else None
+            if sg is None:
+                continue
+            used_src.add(gs)
+            dg = s.groups.get(c.get(build.PROP_GROUP, ""))
+            if dg is not None and _look_key(dg) == _look_key(sg):
+                continue
+            target = made.get(gs)
+            if target is None:
+                here = s.groups.get(gs)
+                if here is not None and _look_key(here) == _look_key(sg):
+                    target = gs
+                else:
+                    new_here = here is None or gs not in before   # (a group the bring's own sorting just made)
+                    target = gs if new_here else next_name(gs, {g.name for g in s.groups})
+                    if here is None or not new_here:
+                        s.groups.add()      # (a group held across add() is no longer valid: CLAUDE.md 8)
+                        g = s.groups[len(s.groups) - 1]
+                    else:
+                        g = here
+                    _copy_raw(sg, g)
+                    g["name"] = target
+                    g["_old_name"] = target
+                    _bring_material(s, ss, sg.mat_key)
+                    if not new_here:
+                        p.setdefault("looks", []).append(
+                            f"Group '{gs}' looks different here: its parts went to '{target}' with their own look")
+                made[gs] = target
+            c["fr_group_manual"] = target
+            changed += 1
+    for gs in used_src:
+        g = ss.groups.get(gs)
+        if g is not None and s.groups.get(made.get(gs, gs)) is not None:
+            _bring_material(s, ss, g.mat_key)
+    _bring_schemes(s, ss, used_src, made)
+    if changed:
+        logic.apply_rules(scene)
+
+
+def _bring_material(s, ss, key: str) -> None:
+    """An own material a brought group uses (``project_materials``, task 0273): its entry comes along when missing."""
+    if not key or s.project_materials.get(key) is not None:
+        return
+    src = ss.project_materials.get(key)
+    if src is None:
+        return
+    dst = s.project_materials.add()
+    _copy_raw(src, dst)
+
+
+def _bring_schemes(s, ss, groups: set, made: dict) -> None:
+    for sch in ss.schemes:
+        looks = [lk for lk in sch.looks if lk.group in groups]
+        if not looks:
+            continue
+        dst = s.schemes.get(sch.name)
+        if dst is None:
+            dst = s.schemes.add()
+            dst["name"] = sch.name
+            dst["_old_name"] = sch.name
+            dst["queue_on"] = bool(sch.queue_on)
+            dst = s.schemes.get(sch.name)
+        have = {lk.group for lk in dst.looks}
+        for lk in looks:
+            name = made.get(lk.group, lk.group)
+            if name in have:
+                continue
+            new = dst.looks.add()
+            new.group, new.material, new.color, new.key = name, lk.material, lk.color, lk.key
+            have.add(name)
+
+
+# ---------------------------------------------------------------------------
+# task 0523: a second import of the same file lands beside the first
+# ---------------------------------------------------------------------------
+
+def same_file(scene, root) -> list:
+    """The other models of ``scene`` imported from the same file as ``root``."""
+    import os
+    src = str(root.get(build.PROP_SOURCE, "") or "")
+    if not src:
+        return []
+    key = os.path.normcase(os.path.abspath(bpy.path.abspath(src)))
+    out = []
+    for r in build.model_roots(scene):
+        if r is root or r.get("fr_lifting"):
+            continue
+        other = str(r.get(build.PROP_SOURCE, "") or "")
+        if other and os.path.normcase(os.path.abspath(bpy.path.abspath(other))) == key:
+            out.append(r)
+    return out
+
+
+def land_beside(scene, root) -> bool:
+    """A model just imported from a file another model here came from: moved beside what is here (+X, clear of every
+    model's box, a tenth of its width between), its import place there. True when it moved."""
+    if not same_file(scene, root):
+        return False
+    from . import place
+    bpy.context.view_layer.update()
+    D = _landing(scene, root, None, [])
+    if D is None:
+        return False
+    place.move(scene, [root], D)
+    build.set_mat(root, build.PROP_REST_BASIS, root.matrix_basis)
+    return True
 
 
 # ---------------------------------------------------------------------------

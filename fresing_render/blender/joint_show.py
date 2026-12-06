@@ -3,7 +3,11 @@
 A click on a joint in 4 Motion > Joints (or on a mechanism in 4 Motion > Mechanisms) shows, in the 3D view:
 
 * the joint's **arrow** (its axis, drawn by this module: also when "Show joint arrows in the view" is off – the
-  selected joint's only), with a ring round it for a rotate joint;
+  selected joint's only). Task 0502: in the user's style (Fresing Settings > Colours > Joint arrows; the shapes come
+  from ``core/joint_arrows.py``) – by default a slide joint's arrow both ways with a bar at each limit and a dot at the
+  value now, a rotate joint's ¾ curved arrow with its range as a see-through wedge and a line at the angle now; a dark
+  edge under it, fainter where a part is in front, and a label "Boom · 35.0°" beside its tip (a POST_PIXEL handler
+  added and removed with the show). Everything follows the joint's value at each redraw;
 * the **parts it moves** tinted in the highlight colour (Fresing Settings > Colours, task 0477a: Fresing Green unless
   the user picked another); the parts of joints riding on it (a stack) in its lighter ``rider`` shade. Task 0477a:
   whole parts, no stripes – the tint is drawn by ``tint_draw`` a hair in front of the parts' own faces.
@@ -40,13 +44,25 @@ LIGHT = (0.62, 0.85, 0.55)                  # the riders of a stack: a lighter s
 MAIN_ALPHA = 0.45
 RIDER_ALPHA = 0.25
 ARROW = (1.0, 0.78, 0.1, 1.0)               # the arrow: a warm yellow, seen on grey and green parts
+# task 0502: the arrow's styles (Fresing Settings > Colours > Joint arrows; the shapes: core/joint_arrows.py)
+ARROW_DARK = (0.72, 0.53, 0.04, 1.0)        # a solid arrow's second tone (faces away from the light)
+WEDGE = (1.0, 0.78, 0.1, 0.22)              # the see-through range wedge
+EDGE = (0.04, 0.04, 0.04, 0.85)             # the dark edge under every line and shape
+FAINT = 0.33                                # "Fainter": the arrow where a part is in front of it
+LINE, THICK, THIN, DOT, EDGE_PX = 3.0, 7.0, 1.5, 9.0, 4.0     # widths in px (dark edge: 2 px each side)
+LABEL_PT = 12                               # the label's text size at UI scale 1
+LABEL_BOX = (0.03, 0.03, 0.03, 0.9)
+LABEL_TEXT = (1.0, 0.92, 0.62, 1.0)
+STYLE_DEFAULTS = {"slide": "LIMITS", "rotate": "LIMITS", "edge": True, "behind": "FAINT", "label": "NAME_VALUE",
+                  "size": "AUTO"}           # the owner's picks, 4 Dec 2026
 
 MAX_TRIS = 2_500_000                        # the merged batch of one joint: above this the parts are drawn one by one
 NAME_SCANS = [0]                            # + 1 per pass over bpy.data.objects (the name map): the speed guard of the tests
 
 # "obs" = what is held while a joint is shown (task 0469): the part objects themselves (never looked up by name at a
 # redraw), their count in the file when taken, the arrow's size and the merged batch – each made once per show.
-_S: dict = {"kind": "", "name": "", "main": [], "riders": [], "sel": None, "handle": None, "obs": None}
+_S: dict = {"kind": "", "name": "", "main": [], "riders": [], "sel": None, "handle": None, "obs": None,
+            "label": None, "label_box": {}}
 _NAMES: dict = {"n": -1, "map": {}}
 
 
@@ -153,6 +169,8 @@ def show(scene, kind: str, name: str) -> None:
               sel=_sel_sig(), obs=_hold(parts[0], parts[1]))
     if not bpy.app.background and _S["handle"] is None:
         _S["handle"] = bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_VIEW")
+    if not bpy.app.background and _S["label"] is None:
+        _S["label"] = bpy.types.SpaceView3D.draw_handler_add(_draw_label, (), "WINDOW", "POST_PIXEL")
     _redraw()
 
 
@@ -165,7 +183,20 @@ def clear() -> None:
         except (ValueError, RuntimeError):
             pass
         _S["handle"] = None
+    if _S["label"] is not None:
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(_S["label"], "WINDOW")
+        except (ValueError, RuntimeError):
+            pass
+        _S["label"] = None
+    _S["label_box"] = {}
     if had:
+        _redraw()
+
+
+def redraw() -> None:
+    """A joint-arrow setting changed (task 0502): the shown arrow is drawn again at once."""
+    if _S["kind"]:
         _redraw()
 
 
@@ -308,20 +339,92 @@ def axis_lines(origin: Vector, direction: Vector, size: float, rotate: bool) -> 
     return out
 
 
-def _arrow():
-    """(origin, direction, size, rotate) of the shown joint (a mechanism: its drive joint), or None."""
-    from . import joints, linkages
+def style() -> dict:
+    """The user's joint-arrow settings (Fresing Settings > Colours > Joint arrows, task 0502); the owner's picks when
+    there are no settings (Blender as a module)."""
+    out = dict(STYLE_DEFAULTS)
+    try:
+        from . import prefs
+        p = prefs.get()
+    except Exception:  # noqa: BLE001 - drawing never fails over a setting
+        p = None
+    if p is not None:
+        for key in out:
+            v = getattr(p, "joint_arrow_" + key, None)
+            if v is not None:
+                out[key] = v
+    return out
+
+
+def shown_joint():
+    """The joint whose arrow is drawn: the shown joint, or a shown mechanism's drive joint; None when there is none."""
+    from . import linkages
     scene = bpy.context.scene
     s = scene.fresing
     if _S["kind"] == "joint":
         j = s.joints.get(_S["name"])
-    else:
+    elif _S["kind"] == "mechanism":
         m = s.mechanisms.get(_S["name"])
         j = linkages.input_joint(scene, m) if m is not None else None
+    else:
+        return None
     if j is None or j.frame is None:
         return None
-    o, d = joints.axis_world(j)
-    return o, d, _arrow_size(), j.kind == "ROTATE"
+    return j
+
+
+def _limits(j):
+    """(lo, hi) when the joint has limits of its own (a motor has none), else None."""
+    from . import joints
+    if not j.use_limits or joints.is_motor(j):
+        return None
+    return joints.limits(j)
+
+
+def _ref(c, j, frame_m) -> float:
+    """Task 0502: the moved parts' direction in the turning plane at the CAD position (radians from the frame's x), so
+    the line "now" lies along the boom; worked out once per show from the parts' bounds (taken with the arrow's size,
+    at the same moment, so the value then is the value now)."""
+    from ..core import joint_arrows
+    from . import joints
+    if c is None:
+        return 0.0
+    got = c.get("ref")
+    if got is None or got[0] != j.name:
+        r = 0.0
+        _arrow_size()                       # the bounds, once: they give the centre too
+        centre = c.get("centre")
+        if centre is not None and j.kind == "ROTATE":
+            local = frame_m.inverted() @ centre
+            r = joint_arrows.ref_angle(local) - joints.get_value(j)
+        got = c["ref"] = (j.name, r)
+    return got[1]
+
+
+def _arrow():
+    """What one redraw draws for the shown joint's arrow (task 0502): ``core.joint_arrows.Shapes`` in the user's style
+    from the joint's value now, or None. Its label text is ``label()``."""
+    from ..core import joint_arrows
+    from . import joints
+    j = shown_joint()
+    if j is None:
+        return None
+    st = style()
+    m = j.frame.matrix_world
+    axes = tuple(tuple(m.col[k][:3]) for k in range(3))
+    return joint_arrows.shapes(m.translation, axes, _arrow_size(), j.kind, joints.get_value(j), _limits(j),
+                               joint_arrows.Style(slide=st["slide"], rotate=st["rotate"], size=st["size"]),
+                               ref=_ref(_held(), j, m) if j.kind == "ROTATE" else 0.0)
+
+
+def label() -> str:
+    """The label beside the arrow: "Boom · 35.0°" (the value as the joint's panel shows it); '' with the label off."""
+    from ..core import joint_arrows
+    j = shown_joint()
+    if j is None or style()["label"] == "NONE":
+        return ""
+    from .ui_motion import value_text
+    return joint_arrows.label_text(j.name, value_text(j))
 
 
 def _arrow_size() -> float:
@@ -335,6 +438,7 @@ def _arrow_size() -> float:
         if c["main"]:
             mn, mx = build.world_bounds(c["main"])
             size = max(0.05, 0.35 * (Vector(mx) - Vector(mn)).length)
+            c["centre"] = (Vector(mn) + Vector(mx)) * 0.5      # task 0502: the rotate arrow's "now" points at it
         c["size"] = size
     return c["size"]
 
@@ -411,6 +515,136 @@ def _draw_main(c, rgb) -> None:
     tint_draw.draw(c["batch"], motion.matrix_world, (*rgb, MAIN_ALPHA))
 
 
+def _passes(st) -> tuple:
+    """(depth test, alpha factor) of each pass: "Fainter" = the arrow behind parts at a third, then in front at full
+    strength; "Over all" = one pass over everything (task 0502)."""
+    if st.get("behind") == "OVER":
+        return (("NONE", 1.0),)
+    return (("GREATER", FAINT), ("LESS_EQUAL", 1.0))
+
+
+def draw_arrow(sh, st, region) -> None:
+    """Draw ``sh`` (``core.joint_arrows.Shapes``) in the view's POST_VIEW stage: per pass the dark edge first (the same
+    shapes wider and dark; only in the full-strength pass), then the wedge, the lines, the solid's two tones (back
+    faces culled) and the dots. The
+    depth buffer is never written (``depth_mask`` off), so the passes and the parts' tint never hide each other."""
+    import gpu
+    from gpu_extras.batch import batch_for_shader
+
+    from ..core import joint_arrows
+    line_sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
+    line_sh.uniform_float("viewportSize", (region.width, region.height))
+    flat = gpu.shader.from_builtin("UNIFORM_COLOR")
+    point = gpu.shader.from_builtin("POINT_UNIFORM_COLOR")
+    edge = bool(st.get("edge", True))
+    solid = sh.light + sh.dark
+    outline = joint_arrows.outline(solid) if (edge and solid) else []
+    batches = {}
+
+    def lines(key, pts):
+        if key not in batches:
+            batches[key] = batch_for_shader(line_sh, "LINES", {"pos": pts})
+        return batches[key]
+
+    def draw_lines(key, pts, width, rgba):
+        if not pts:
+            return
+        line_sh.uniform_float("lineWidth", width)
+        line_sh.uniform_float("color", rgba)
+        lines(key, pts).draw(line_sh)
+
+    def draw_tris(key, pts, rgba):
+        if not pts:
+            return
+        if key not in batches:
+            batches[key] = batch_for_shader(flat, "TRIS", {"pos": pts})
+        flat.uniform_float("color", rgba)
+        batches[key].draw(flat)
+
+    def draw_dots(width, rgba):
+        if not sh.dots:
+            return
+        if "dots" not in batches:
+            batches["dots"] = batch_for_shader(point, "POINTS", {"pos": sh.dots})
+        gpu.state.point_size_set(width)
+        point.uniform_float("color", rgba)
+        batches["dots"].draw(point)
+
+    def faded(rgba, f):
+        return (*rgba[:3], rgba[3] * f)
+
+    gpu.state.blend_set("ALPHA")
+    gpu.state.depth_mask_set(False)
+    for test, f in _passes(st):
+        gpu.state.depth_test_set(test)
+        if edge and f >= 1.0:           # the dark edge only where the arrow is seen whole: behind a part its rim
+            dk = EDGE                   # lines would show through the faint solid as a lattice
+            draw_lines("thin", sh.thin, THIN + EDGE_PX, dk)
+            draw_lines("lines", sh.lines, LINE + EDGE_PX, dk)
+            draw_lines("thick", sh.thick, THICK + EDGE_PX, dk)
+            draw_lines("outline", outline, EDGE_PX + 1.0, dk)
+            draw_dots(DOT + EDGE_PX, dk)
+        draw_tris("fill", sh.fill, faded(WEDGE, f))
+        draw_lines("thin", sh.thin, THIN, faded(ARROW, f))
+        draw_lines("lines", sh.lines, LINE, faded(ARROW, f))
+        draw_lines("thick", sh.thick, THICK, faded(ARROW, f))
+        if solid:
+            gpu.state.face_culling_set("BACK")
+            draw_tris("light", sh.light, faded(ARROW, f))
+            draw_tris("dark", sh.dark, faded(ARROW_DARK, f))
+            gpu.state.face_culling_set("NONE")
+        draw_dots(DOT, faded(ARROW, f))
+    gpu.state.point_size_set(1.0)
+    gpu.state.depth_test_set("NONE")
+
+
+def _draw_label() -> None:
+    """POST_PIXEL: the label in a small dark box beside the arrow's tip, on the side away from the arrow (task 0502)."""
+    try:
+        if not _S["kind"]:
+            return
+        context = bpy.context
+        space, region = context.space_data, context.region
+        if space is None or region is None or not space.overlay.show_overlays:
+            return
+        text = label()
+        if not text:
+            return
+        sh = _arrow()
+        if sh is None:
+            return
+        import blf
+        import gpu
+        from bpy_extras.view3d_utils import location_3d_to_region_2d
+        from gpu_extras.batch import batch_for_shader
+
+        from ..core import joint_arrows
+        rv3d = context.region_data
+        at = location_3d_to_region_2d(region, rv3d, Vector(sh.label_at))
+        mid = location_3d_to_region_2d(region, rv3d, Vector(sh.centre))
+        if at is None:
+            return
+        scale = context.preferences.system.ui_scale or 1.0
+        font = 0
+        blf.size(font, LABEL_PT * scale)
+        w, th = blf.dimensions(font, text)
+        pad = 5 * scale
+        x, y = joint_arrows.label_box(tuple(at), tuple(mid) if mid is not None else tuple(at), w + 2 * pad,
+                                      th + 2 * pad, 4 * scale, 10 * scale, region.width, region.height)
+        _S["label_box"][region.as_pointer()] = (x, y, w + 2 * pad, th + 2 * pad, text)   # per view: tests read it
+        box = [(x, y), (x + w + 2 * pad, y), (x + w + 2 * pad, y + th + 2 * pad), (x, y + th + 2 * pad)]
+        flat = gpu.shader.from_builtin("UNIFORM_COLOR")
+        gpu.state.blend_set("ALPHA")
+        flat.uniform_float("color", LABEL_BOX)
+        batch_for_shader(flat, "TRI_FAN", {"pos": box}).draw(flat)
+        blf.color(font, *LABEL_TEXT)
+        blf.position(font, x + pad, y + pad, 0)
+        blf.draw(font, text)
+        gpu.state.blend_set("NONE")
+    except Exception as e:  # noqa: BLE001 - drawing must never break the view
+        print("Fresing Render (joint label):", e)
+
+
 def _draw() -> None:
     try:
         context = bpy.context
@@ -421,7 +655,6 @@ def _draw() -> None:
             bpy.app.timers.register(clear, first_interval=0.0)     # not from inside a draw handler
             return
         import gpu
-        from gpu_extras.batch import batch_for_shader
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_test_set("LESS_EQUAL")
         gpu.state.depth_mask_set(False)
@@ -433,14 +666,7 @@ def _draw() -> None:
         _draw_main(c, main_rgb)
         arrow = _arrow()
         if arrow is not None:
-            gpu.state.depth_test_set("NONE")
-            sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
-            region = context.region
-            sh.uniform_float("viewportSize", (region.width, region.height))
-            sh.uniform_float("lineWidth", 3.0)
-            sh.uniform_float("color", ARROW)
-            lines = [tuple(p) for p in axis_lines(*arrow)]
-            batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
+            draw_arrow(arrow, style(), context.region)
         gpu.state.depth_test_set("NONE")
         gpu.state.blend_set("NONE")
     except Exception as e:  # noqa: BLE001 - drawing must never break the view

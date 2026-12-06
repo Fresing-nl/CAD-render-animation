@@ -80,6 +80,19 @@ def draw_place(layout, context, window: bool = False) -> None:
     if not window:
         layout.prop(st, "arrows")
     gap(layout)
+    col = layout.column(align=True)               # task 0523: Move by… – a distance along an axis or a picked edge
+    col.enabled = not is_locked
+    col.label(text="Move by")
+    col.prop(st, "by_distance", text="Distance")
+    col.row(align=True).prop(st, "by_axis", expand=True)
+    row = col.row(align=True)
+    sub = row.row(align=True)
+    sub.enabled = st.by_axis == "EDGE"
+    sub.operator_context = "INVOKE_DEFAULT"
+    sub.operator("fresing.place_pick_edge", text=(f"Edge: {st.by_edge_part}" if st.by_edge_part else "Pick an edge"),
+                 icon="EYEDROPPER")
+    row.operator("fresing.place_move_by", text="Move by", icon="ARROW_LEFTRIGHT")
+    gap(layout)
     col = layout.column(align=True)
     col.enabled = not is_locked
     col.operator("fresing.place_floor", text="Put on the floor", icon="TRIA_DOWN_BAR")

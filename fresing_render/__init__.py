@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.378"
+__version__ = "0.2.386"
 
 _modules = []
 
@@ -61,6 +61,7 @@ def _classes():
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
     from .blender import ops_copy                   # task 0293: Copy / Paste with joints and mechanisms
+    from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
@@ -68,6 +69,7 @@ def _classes():
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
+    from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -107,7 +109,9 @@ def _classes():
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES)
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES
+            + ops_from_project.CLASSES)
 
 
 def _all_classes():
@@ -240,8 +244,12 @@ def register():
     ui_material_picker.register()            # task 0273: the Materials window's choices on the window manager
     from .blender import form_window
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
+    from .blender import xviews
+    xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
+    from .blender import finish_view
+    finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
     about.register()                         # task 0206: About Fresing Render in the Help menu
     from .blender import gear_pictures
@@ -342,6 +350,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ops_from_project
+    ops_from_project.unregister_previews()
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
@@ -416,6 +426,10 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
+    from .blender import xviews
+    xviews.unregister()                      # task 0480c
+    from .blender import finish_view
+    finish_view.unregister()                 # task 0514
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup

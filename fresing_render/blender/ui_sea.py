@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import offshore_units as U
 from ..core import sea_types as T
 from ..core import weather as weather_core
 from . import sea_settings
@@ -26,17 +27,19 @@ def draw(layout, col, context, s, bg: str) -> None:
     sub.operator("fresing.sea_reset", text="", icon="LOOP_BACK")
     if custom:
         col.prop(s, "sea_state", text="Sea")       # a drop-down: "From the wind" was cut off as a button
+        _state_line(col, context)
         draw_start_scene(col, context, ["sea_state", "water_level"])   # Build puts the start scene's sea back (0160)
     else:
         col.prop(sea, "beaufort", text="How rough (Bft)")
         col.prop(sea, "state_code", text="Sea state")
+        _state_line(col, context)
         col.prop(sea, "from_deg", text="Waves from (°)")
         col.prop(sea, "swell_hs", text="Swell (m)")
         col.prop(sea, "swell_from", text="Swell from (°)")
         draw_start_scene(col, context, ["water_level"])
     if bg == "SEA":
         col.prop(s, "water_level", text="Water level")
-        col.prop(s, "sea_depth", text="Water depth")
+        col.prop(s, "sea_depth_m", text=U.label("Water depth", "depth"))
     col.prop(s, "sea_clarity", text="Water clarity")
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
@@ -55,6 +58,13 @@ def draw(layout, col, context, s, bg: str) -> None:
         wrap(layout, context, lines[0], icon="ERROR")
     else:
         hint(layout, context, "Every number is one a real sea can have.")
+
+
+def _state_line(col, context) -> None:
+    """One greyed line under the sea state: its name with Hs and period (task 0531)."""
+    r = col.row()
+    r.active = False
+    r.label(text=sea_settings.state_line(context.scene))
 
 
 def _draw_more(layout, context, s) -> None:
@@ -90,7 +100,7 @@ def _draw_more(layout, context, s) -> None:
     col.prop(sea, "chop", text="Sharp crests")
     col.prop(sea, "current", text="Current")
     col.prop(sea, "current_from", text="Current from (°)")
-    col.prop(s, "sea_depth", text="Water depth")
+    col.prop(s, "sea_depth_m", text=U.label("Water depth", "depth"))
     col.separator()
     col.prop(sea, "ripples", text="Ripples")
     col.prop(sea, "foam_amount", text="Foam amount")
