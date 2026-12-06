@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.387")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.388")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6524,7 +6524,7 @@ stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
      "pick the step 'The camera flies a curve round the crane' and click Edit in the view – white dots show the "
      "path's points. Drag one: the line and the camera follow at once (look through the camera, or play). Click on "
      "the line to add a point, X over a dot to remove it, Enter when done, Esc to put it back.",
-     where="6 Animation (Camera step: Fly a path > Edit in the view)", since="0.2.387", animation=CURVE_ANIM,
+     where="6 Animation (Camera step: Fly a path > Edit in the view)", since="0.2.388", animation=CURVE_ANIM,
      play=True, check=_check_camera_curve, auto="clip")
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "

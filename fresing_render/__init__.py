@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.387"
+__version__ = "0.2.388"
 
 _modules = []
 
@@ -254,6 +254,8 @@ def register():
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
     about.register()                         # task 0206: About Fresing Render in the Help menu
+    from .blender import gear_pictures
+    gear_pictures.register()                 # task 0544: the gear pictures (made on demand, freed at unregister)
     project_lock.register()
     from .blender import ops_backups
     ops_backups.register()                   # task 0246: the backup timer, the start question
@@ -448,6 +450,8 @@ def unregister():
     ops_usage.unregister()
     from .blender import about
     about.unregister()
+    from .blender import gear_pictures
+    gear_pictures.unregister()               # task 0544: previews and textures freed, a model reader stopped
     try:
         from .blender import ui_weather
         ui_weather.free_thumbs()             # task 0299: the presets' pictures

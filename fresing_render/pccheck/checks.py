@@ -6358,7 +6358,7 @@ def camera_path(ctx):
     return note
 
 
-@line("camera.curve", "The camera path as a curve you drag", "0.2.387",
+@line("camera.curve", "The camera path as a curve you drag", "0.2.388",
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
            "Orbit step is made a curve (Make it a curve) and flies the fitted path")
