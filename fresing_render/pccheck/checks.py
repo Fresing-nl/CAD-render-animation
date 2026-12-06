@@ -2077,7 +2077,7 @@ def joint_arrows(ctx):
     return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
 
 
-@line("view.part_show", "A list row shows its parts in the 3D view", "0.2.391",
+@line("view.part_show", "A list row shows its parts in the 3D view", "0.2.389",
       what="The test crane's orange group shown as a list row shows it, in each look of Settings > Colours > Show a "
            "row's parts (tint + edges, edges only, tint only, see-through, rest faded): the tint and the edges lie on "
            "the group's parts and nowhere else, the label reads '<row> · 2 parts', a very big row is drawn as boxes "

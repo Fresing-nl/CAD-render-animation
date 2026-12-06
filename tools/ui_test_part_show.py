@@ -772,7 +772,8 @@ def s_guide():
         tiles += ["-label", title, tile]
     out = os.path.join(GUIDE, "view_part_show_looks.png")
     subprocess.run(["montage", *tiles, "-tile", "5x", "-geometry", "+4+4", "-background", "#2b2b2b", "-fill",
-                    "white", "-pointsize", "18", out], check=False)
+                    "white", "-pointsize", "18", "-depth", "8", out], check=False)
+    subprocess.run(["convert", out, "-depth", "8", "+dither", "-colors", "255", out], check=False)     # the guide's 250 kB
     log("guide picture", out)
     return 0.1
 

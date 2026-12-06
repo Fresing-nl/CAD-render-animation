@@ -1154,11 +1154,11 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
 fn(id="settings.part_show", short="Row's parts look", title="Show a row's parts: how a clicked list row shows its "
    "parts in the view, per kind of list – tint + edges, edges only, tint only, see-through, rest faded (Structure: "
    "selection); Reset to standard", family="help", panel="TOPBAR_MT_fresing", button="fresing.settings",
-   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.391")        # task 0476a
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.389")        # task 0476a
 fn(id="view.part_show", short="Row's parts", title="A clicked list row shows its parts in the view – a picture, never "
    "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
    "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
-   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.391")        # task 0476a
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.389")        # task 0476a
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

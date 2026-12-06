@@ -626,7 +626,7 @@ def _lit():
     info.vertex_in(0, "VEC3", "pos")
     info.vertex_in(1, "VEC3", "nor")
     info.vertex_in(2, "VEC3", "col")
-    iface = gpu.types.GPUStageInterfaceInfo("fr_part_show_lit")
+    iface = gpu.types.GPUStageInterfaceInfo("part_show_lit")
     iface.flat("VEC3", "c")
     info.vertex_out(iface)
     info.fragment_out(0, "VEC4", "frag")
