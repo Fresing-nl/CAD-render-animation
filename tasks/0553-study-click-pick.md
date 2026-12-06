@@ -1,6 +1,6 @@
 # 0553 – Study: what one click in the 3D view picks – levels of sub-assemblies, never the part behind (findings + pick page)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0553-study-click-pick`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0553-un1ni5`
 **Started by:** lead, 6 Dec 2026 23:5x (owner 4 Dec 20:35: "not currently happy with how it works now" – the 0480 X1
 pick kept for now, an app-wide improvement later, a study first after 0480c; 0480c merged 0.2.380) · **Model:** Opus ·
 effort High
