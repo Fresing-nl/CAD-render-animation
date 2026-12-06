@@ -1256,7 +1256,13 @@ def _cover(scene, objs) -> None:
     if st is None or not st["chain"]:
         return
     made = _BATCH.get(scene.name, ())
-    todo = [ob for ob in objs if ob is not None and getattr(ob, "name", None) not in st["on"]]
+    todo = []
+    for ob in objs:
+        try:
+            if ob is not None and ob.name not in st["on"]:
+                todo.append(ob)
+        except ReferenceError:                  # (deleted meanwhile: nothing of it is read)
+            continue
     if not todo:
         return
     on = chain_objects(todo)
