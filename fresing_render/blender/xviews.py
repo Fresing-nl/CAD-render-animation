@@ -360,6 +360,51 @@ def plan(scene, view=None) -> dict:
     return out
 
 
+def plan_of(scene, view) -> dict:
+    """Task 0480f: the plan of any view – the active one's kept plan, another's worked out without touching what the
+    window keeps (Build, a sequence that ends in a view)."""
+    if view is None:
+        return {}
+    if view == active_view(scene):
+        return plan(scene, view)
+    mdl = model(scene)
+    target = mdl.target(scene, view)
+    if target is None:
+        return {}
+    p = X.plan(node(target, mdl), view.kind, view.spread, rows_of(view), known=mdl.by_uid)
+    return {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
+
+
+def show_view(scene, view, shown: float) -> int:
+    """Task 0480f: a saved scene (or the turntable) shows ``view`` at ``shown`` (0 … 1): it becomes the active view and
+    the window's slider follows, so the window shows what stands."""
+    _S["quiet"] = True
+    try:
+        for i, v in enumerate(views(scene)):
+            if v == view and scene.fresing.exploded_views_index != i:
+                scene.fresing.exploded_views_index = i
+        try:
+            state().shown = shown * 100.0
+        except AttributeError:
+            pass
+    finally:
+        _S["quiet"] = False
+    _S["plan"] = None
+    _S["key"] = None
+    return show(scene, shown)
+
+
+def shown_view(scene):
+    """Task 0480f: (the view shown now, its share 0 … 1), or None – what saving a scene stores instead of the places."""
+    if not shown_now(scene):
+        return None
+    v = active_view(scene)
+    if v is None:
+        return None
+    st = _S["stand"]
+    return v, float(st["shown"] if st is not None else _S.get("shown", 1.0))
+
+
 def guess_kind(scene, target_uid: str = "") -> str:
     """K1 for the whole model ('') or one sub-assembly."""
     mdl = model(scene)
@@ -425,6 +470,7 @@ def show(scene, shown: float | None = None) -> int:
                 pass
         _S["put"].pop(uid, None)
     _S["batch"]["key"] = None
+    _S["shown"] = shown                        # task 0480f: how far it stands (a saved scene keeps it)
     STATS["show_s"] = time.perf_counter() - t0
     STATS["show_pieces"] = len(now)
     return len(now)

@@ -198,8 +198,49 @@ def plan_now(b, sub, parts: list, rays=None, obstacles=None, carried: dict | Non
         carried = _carried_of(parts)
     if obstacles is None:
         obstacles = Obstacles(scene, sub, parts)
-    return core.plan(cp, settings(b, sub.matrix_world), rays if rays is not None else Rays(parts),
-                     obstacle=obstacles or None, carried=carried)
+    moves = core.plan(cp, settings(b, sub.matrix_world), rays if rays is not None else Rays(parts),
+                      obstacle=obstacles or None, carried=carried)
+    ends = view_ends(scene, b, parts)
+    if ends is not None:                     # S1 (task 0480f): to the view's places; order and times stay
+        for mv in moves:
+            mv.offset = ends.get(mv.name, np.zeros(3))
+            n = float(np.linalg.norm(mv.offset))
+            if n > 1e-12:
+                mv.direction = mv.offset / n
+    return moves
+
+
+def ends_in(scene, b):
+    """The exploded view an Assembly sequence step ends in (task 0480f), or None (none picked, or gone)."""
+    if not getattr(b, "seq_view", ""):
+        return None
+    from . import xviews
+    return xviews.views(scene).get(b.seq_view)
+
+
+def view_ends(scene, b, parts: list):
+    """S1 (task 0480f): {part name: world offset} – where each part stands in the view the step ends in (its own offset
+    and those of the sub-assemblies above it, each turned by its CAD parent's turn now), or None when the step ends in
+    no view."""
+    view = ends_in(scene, b)
+    if view is None:
+        return None
+    from ..core import xview_play
+    from . import xviews
+    p = xviews.plan_of(scene, view)
+    out = {}
+    for o in parts:
+        chain = []
+        x = o
+        while x is not None:
+            lp = build.logical_parent(x)
+            ent = p.get(xviews.uid_of(x))
+            if ent is not None:
+                rot = logic.world(lp).to_3x3() if lp is not None else Matrix.Identity(3)
+                chain.append((np.array(rot), np.array(ent[0])))
+            x = lp
+        out[o.name] = xview_play.world_offset(chain)
+    return out
 
 
 def _carried_of(parts: list) -> dict:
@@ -372,6 +413,9 @@ def _bake_step(scene, b, f_start: int, k: Keys) -> None:
     if not m.parts:
         k.warnings.append(f"'{name}': '{b.target_name}' has no parts that can move")
         return
+    if getattr(b, "seq_view", "") and ends_in(scene, b) is None:
+        from ..core import xview_play
+        k.warnings.append(f"'{name}': {xview_play.gone_words(b.seq_view)}; the parts fly out the sequence's own way")
     ident = Matrix.Identity(4)
     together = b.seq_mode == "TOGETHER"
     start = {o.name: k.ostate.get(o.name, ident) for o in m.parts}
@@ -922,12 +966,16 @@ def _plan_key(scene, b, sub, parts: list) -> tuple:
     a second time at the slider's second step (found in task 0129). The step by its ``seq_id``, never by its memory
     address (task 0140)."""
     names = ("seq_mode", "seq_direction", "seq_axis", "seq_distance", "seq_by_size", "seq_order", "seq_part_time",
-             "seq_overlap", "target_uid")
+             "seq_overlap", "target_uid", "seq_view")
     mine = {o.name for o in parts}
     others = [o for o in scene.objects if o.type == "MESH" and o.get(build.PROP_KIND) == "part"
               and o.name not in mine]
     look = tuple((o.name, bool(o.hide_render), bool(o.get(build.PROP_EXCLUDED))) for o in others)
-    ident = (scene.name, b.seq_id, tuple(getattr(b, n) for n in names), sub.name, tuple(o.name for o in parts), look)
+    view = ends_in(scene, b)                 # task 0480f: the view it ends in, as its choices (a changed view: planned again)
+    vkey = None if view is None else (view.kind, round(view.spread, 6), view.target,
+                                      tuple((r.uid, tuple(round(v, 7) for v in r.offset), r.keep) for r in view.parts))
+    ident = (scene.name, b.seq_id, tuple(getattr(b, n) for n in names), sub.name, tuple(o.name for o in parts), look,
+             vkey)
     places = np.array([list(sub.matrix_world)] + [list(o.matrix_world) for o in parts]
                       + [list(o.matrix_world) for o in others], dtype=float).ravel()
     return ident, places

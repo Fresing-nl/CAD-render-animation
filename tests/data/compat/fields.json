@@ -297,7 +297,8 @@
     "SEQUENCE": 11,
     "SHOW": 3,
     "VESSEL": 14,
-    "WEATHER": 12
+    "WEATHER": 12,
+    "XVIEW": 16
    },
    "kind": "choice",
    "type": "ENUM"
@@ -559,6 +560,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRAnimBlock.seq_view": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.speed_mmin": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -782,6 +789,24 @@
   },
   "FRAnimBlock.wx_wind_from": {
    "default": 225.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.xview": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.xview_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.xview_to": {
+   "default": 100.0,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
@@ -8372,6 +8397,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.turntable_xview": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.turntable_xview_shown": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.unmatched": {
    "default": 0,
    "file": "blender/props.py",
@@ -8855,6 +8892,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRShot.xview": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRShot.xview_shown": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRSpool.a_bot": {
    "default": 0.0,

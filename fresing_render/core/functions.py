@@ -123,7 +123,8 @@ TASK_WORKSPACES = {
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.couplings", "joints.move", "poses.pose",
         "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
-        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
+        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
         "scene.light", "scene.save", "scene.weather", "scene.turntable",      # task 0333 (owner 25 Nov)
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
@@ -178,7 +179,8 @@ TASK_WORKSPACES = {
         "scene.weather", "scene.weather_presets", "animation.weather_change", "scene.start_scene_save",
         "scene.turntable", "scene.render_view", "joints.move",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
-        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
+        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.product_video",
         "animation.lead_motion_step", "animation.weather_step", "animation.people",
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later", "queue.schemes",
@@ -956,6 +958,10 @@ fn(id="animation.sequence", short="Assembly order", title="Assembly sequence", f
 fn(id="animation.back_to_cad", title="Back to CAD step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="back-to-cad", tour=("backtocad",), pccheck=("animation.back_to_cad",),
    since="0.2.102")
+# task 0480f: an exploded view played by a step (P1); a saved scene / the turntable show one at a %; a sequence ends in one
+fn(id="animation.xview_step", short="Play a view", title="Play an exploded view (Explode to view step)",
+   family="animation", panel="FRESING_PT_animation", prop="xview", guide="play-exploded-view", tour=("play_view",),
+   pccheck=("anim.xview",), since="0.2.389", workspaces=("offshore", "product", "education"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
 fn(id="animation.vessel_step", title="Vessel at work step", family="animation", panel="FRESING_PT_animation",
