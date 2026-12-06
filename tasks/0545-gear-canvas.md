@@ -190,4 +190,4 @@ independent tests of the layout rules were written from the brief before the can
 
 **Open points / follow-up tasks:**
 - The node pictures are grey squares until 0544 merges (then `main` is merged and the pictures retaken if asked).
-- GitHub runs: so far one lane run.
+- GitHub runs: lane run 1 red (the real-app test assumed where Blender puts a new node under the mouse – wrong on GitHub's 1800 x 2600 screen; it now reads it); the drag message now sits beside the carried node, not over its name.
