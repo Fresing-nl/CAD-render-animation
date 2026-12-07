@@ -121,6 +121,7 @@ task that has merged frees its files):**
 Windows-only code; the F1–F3 tests were written to fail on the code before the fix).
 
 **What changed:**
+- **Version:** see the CHANGELOG heading (set at the claim).
 - **Test line** `tools/make_test_lay.py` → `tests/data/test_lay.step` (+ byte copy in `fresing_render/data/`), **855,101
   bytes**, 253 parts, every part one solid with its colour: the workboat hull (as `make_test_sea.py`'s), a carousel
   (base, turntable, inner core, rim fence, a 4-layer cable coil) with a loading arm on a slew post and its guide sheave,
@@ -177,7 +178,12 @@ Windows-only code; the F1–F3 tests were written to fail on the code before the
 - **Draw cable route beside the stress model** (11,228-part `Fresing stress topside` + the lay line, 11,835 objects):
   plain **11.2 → 7.5 s**, onto the carousel **12.0 → 7.2 s**; whole-scene updates 10 → 5. The lay line alone:
   1.27 → 1.32 s plain, 1.67 → 1.40 s wound (noise level).
-- GitHub runs: see below.
+- **GitHub runs: 3 full runs** (no lane run – the work was finished before the first push). Run 47719636188 red:
+  `test_sea_bends` read the moving-cable model's layback 25 µm short of 25 m – its test set-up's joints were made with
+  a per-chain batch (float noise; that set-up poses the whole model again, users' drawing keeps the per-chain batch).
+  Run 47730483696 red: `test_pccheck` refuses a line `since` a version later than the app's (0.2.390 on 0.2.389; the
+  stamps now follow the claim). Run 47753959789 green (97 min, 24 jobs). Before each push the cable / spool / sea / tour
+  tests ran locally (879 + 656 + 223 tests).
 
 **Owner's check:** on your PC after the update: Help > Fresing Render PC check… – the line "A lay line drawn with
 plain clicks …" must say OK. Then import `test_lay.step` (in the app's data folder) and draw it yourself: Add joint on
