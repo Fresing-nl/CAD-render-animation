@@ -1187,7 +1187,8 @@ fn(id="scene.add_own", short="Add my own", title="+ Add my own…: a 360° photo
 fn(id="help.travel_check", short="Travel check", title="Before a web 3D page or a project copy leaves your PC: assets "
    "whose licence does not allow passing them on are listed – Leave them out, Replace by a grey box or Export anyway; "
    "File > Save Copy… gets the same check", family="help", panel="TOPBAR_MT_file", button="fresing.save_copy",
-   guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.389")      # task 0512
+   guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.389",
+   workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
