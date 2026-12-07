@@ -6748,7 +6748,7 @@ def camera_path(ctx):
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
            "Orbit step of a whole turn is made a curve (Make it a curve): a closed loop with no gap, flown smoothly "
-           "round (0.2.405)")
+           "round")
 def camera_curve(ctx):
     import numpy as np
     from mathutils import Vector
