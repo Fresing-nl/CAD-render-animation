@@ -1,5 +1,6 @@
-"""The Sea's rows in 5 Scene & Render > Background & surroundings (task 0402): Ocean type, then 7 Simple controls, a
-fold More with the other 18, Sea presets and one line of warnings at the bottom (never a refusal)."""
+"""The Sea's rows in 5 Scene & Render > Background & surroundings (task 0402): Ocean type, then 9 Simple controls
+(task 0554: Hs and Tp first, typed up front), a fold More with the other 16, Sea presets and one line of warnings at
+the bottom (never a refusal)."""
 
 from __future__ import annotations
 
@@ -30,6 +31,8 @@ def draw(layout, col, context, s, bg: str) -> None:
         _state_line(col, context)
         draw_start_scene(col, context, ["sea_state", "water_level"])   # Build puts the start scene's sea back (0160)
     else:
+        col.prop(sea, "hs", text="Wave height Hs (m)")     # task 0554 (0550 row 11): what an offshore engineer types
+        col.prop(sea, "tp", text="Period Tp (s)")
         col.prop(sea, "beaufort", text="How rough (Bft)")
         col.prop(sea, "state_code", text="Sea state")
         _state_line(col, context)
@@ -40,6 +43,7 @@ def draw(layout, col, context, s, bg: str) -> None:
     if bg == "SEA":
         col.prop(s, "water_level", text="Water level")
         col.prop(s, "sea_depth_m", text=U.label("Water depth", "depth"))
+        _cable_depths(col, context)
     col.prop(s, "sea_clarity", text="Water clarity")
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
@@ -58,6 +62,32 @@ def draw(layout, col, context, s, bg: str) -> None:
         wrap(layout, context, lines[0], icon="ERROR")
     else:
         hint(layout, context, "Every number is one a real sea can have.")
+
+
+def cable_depth_words(scene) -> str:
+    """Task 0554 (0550: the sea 35 m, the cable's Into the sea 15 m): which water depth each cable into the sea lies at
+    – "Cable 'Export': from the sea" / "Cable 'Export': its own 15 m". '' without one."""
+    from ..core import words as W
+    from . import paths_sea
+    own = [it for it in paths_sea.sea_cables(scene) if float(it.sea_depth) > 0.0]
+    if not paths_sea.sea_cables(scene):
+        return ""
+    if not own:
+        n = len(paths_sea.sea_cables(scene))
+        return f"{W.plural(n, 'cable')} into the sea: on this seabed"
+    first = own[0]
+    more = f" (+{len(own) - 1})" if len(own) > 1 else ""
+    return f"Cable '{first.name}' lies at its own {U.show('depth', float(first.sea_depth))}{more}"
+
+
+def _cable_depths(col, context) -> None:
+    """One greyed line under the water depth while a cable goes into the sea (a cable is a project's state: the row
+    does not come and go while you type)."""
+    text = cable_depth_words(context.scene)
+    if text:
+        r = col.row()
+        r.active = False
+        r.label(text=text, icon="MOD_OCEAN")
 
 
 def _state_line(col, context) -> None:
@@ -80,8 +110,6 @@ def _draw_more(layout, context, s) -> None:
         hint(body, context, f"{t.title}: {t.what}. Goes with the weather {' or '.join(names)}.")
     col = split_props(body)
     vals = sea_settings.values(context.scene)
-    col.prop(sea, "hs", text="Wave height (m)")
-    col.prop(sea, "tp", text="Wave period (s)")
     r = col.row()
     r.active = False
     r.label(text=T.wavelength_words(vals))
