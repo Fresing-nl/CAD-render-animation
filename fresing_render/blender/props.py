@@ -4688,13 +4688,20 @@ class FRSea(bpy.types.PropertyGroup):
     foam_amount: FloatProperty(name="Foam amount", default=1.0, min=0.0, max=3.0, subtype="FACTOR",
                                update=_sea_value_changed, description=_sea_tip("foam_amount"))
     foam_fade: FloatProperty(name="Foam fade", default=4.0, min=1.0, max=10.0, precision=1, unit="TIME_ABSOLUTE",
-                             description=_sea_tip("foam_fade"))
+                             update=_sea_value_changed, description=_sea_tip("foam_fade"))
     height_scale: FloatProperty(name="Height for the picture", default=1.0, min=0.5, max=2.0, precision=2,
                                 update=_sea_value_changed, description=_sea_tip("height_scale"))
     quality: EnumProperty(name="Sea quality", default="MEDIUM", description=_sea_tip("quality"),
-                          items=[("LOW", "Low", "Fewer waves near the camera: the fastest", 0),
-                                 ("MEDIUM", "Medium", "Fits a usual PC", 1),
-                                 ("HIGH", "High", "The finest waves (baked)", 2)])
+                          update=_sea_value_changed,
+                          items=[("LOW", "Low", "The waves and the shader's small ripples: nothing to make, the "
+                                                "fastest", 0),
+                                 ("MEDIUM", "Medium", "Real short waves and white water near the camera, made once "
+                                                      "per shot (about 600 MB in the cache folder)", 1),
+                                 ("HIGH", "High", "The finest short waves, made once per shot (about 1.5 GB in the "
+                                                  "cache folder): for close-ups of the hull in a final render", 2)])
+    bake_project: StringProperty(name="Fine sea folder", default="", options={"HIDDEN"},
+                                 description="The project's own folder in the cache folder's 'sea' folder, where its "
+                                             "fine seas are made (task 0404): only the name, never the pictures")
 
 
 class FRWeather(bpy.types.PropertyGroup):

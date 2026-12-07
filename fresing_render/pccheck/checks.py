@@ -4866,6 +4866,65 @@ def scene_ocean_types(ctx):
             f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
 
 
+@line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.390",
+      what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
+           "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "
+           "and a small picture close to the water (processor, draft); a sea changed afterwards no longer uses it "
+           "(drawn as Low); then it is deleted")
+def scene_sea_detail(ctx):
+    import time as _time
+
+    from mathutils import Vector
+
+    from ..blender import cameras, sea_detail, sea_settings, surroundings, world
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail = "SEA", "DETAILED"
+    s.sea_moving = s.sea_foam = True
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    s.sea.quality = "MEDIUM"
+    world.apply(scene, s)
+    _update()
+
+    def water():
+        ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(ob is not None and ob.data.materials, "the sea was not built")
+        return ob.data.materials[0]
+
+    state, words = sea_detail.status(scene)
+    _check(state == "missing", f"before Make the Sea panel says '{words}'")
+    _check("fine" not in water().name, "the sea uses a fine sea before one was made")
+    folder = os.path.join(ctx.work, "fine_sea")
+    with sea_detail.cache_in(folder):
+        t0 = _time.perf_counter()
+        info = sea_detail.bake_now(scene)
+        secs = _time.perf_counter() - t0
+        _check(info.get("done"), "the fine sea was not made")
+        _check(sea_detail.check(scene), "the sea was not built again with the fine sea")
+        _check(sea_detail.status(scene)[0] == "made" and "fine" in water().name, "the sea does not use the fine sea")
+        mb = info["bytes"] / 1e6
+        _small_output(s, 320, 180)
+        level = surroundings.waterline(scene)
+        cam = cameras.add_camera(scene, "ISO", 30.0, "Fine sea view")
+        eye, at = Vector((-40.0, -25.0, level + 8.0)), Vector((-40.0, -5.0, level))
+        cam.matrix_world = (at - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        cam.matrix_world.translation = eye
+        cam.data.lens = 35.0
+        scene.camera = cam
+        scene.frame_set(12)
+        pic = _cpu_still(ctx, scene, "sea_detail", "The fine sea 8 m above the water (North Sea, Medium; processor, "
+                                                   "draft)", model_check=False)
+        s.sea.hs = s.sea.hs * 1.2                       # another sea: its fine sea is not this one
+        world.apply(scene, s)
+        _check(sea_detail.status(scene)[0] == "missing" and "fine" not in water().name,
+               "a changed sea still uses the fine sea made for the old one")
+        freed = sea_detail.remove(scene)
+    _check(freed > 0 and not os.listdir(folder), "the fine sea was not deleted")
+    ctx.metric("fine sea Medium (North Sea): time to make", round(secs, 1), "s")
+    ctx.metric("fine sea Medium (North Sea): size", round(mb), "MB")
+    return f"made in {secs:.0f} s, {mb:,.0f} MB; rendered in {pic['seconds']} s; deleted"
+
+
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
       what="The crane on the open sea with a bright red pile that goes 30 m into the ground; the cut-away box round the "
            "pile also cuts the seabed: the soil section shows (layers) and the pile is seen down into it, rendered "

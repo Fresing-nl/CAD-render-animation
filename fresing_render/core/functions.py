@@ -738,6 +738,9 @@ fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, cre
 fn(id="scene.sea_presets", title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
    since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.sea_fine", title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
+   family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
+   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.390", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))

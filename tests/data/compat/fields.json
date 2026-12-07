@@ -8609,6 +8609,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSea.bake_project": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
   "FRSea.beaufort": {
    "default": 5.0,
    "file": "blender/props.py",
@@ -12192,6 +12198,12 @@
    ],
    "kind": "derived"
   },
+  "fr_fine": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_finish": {
    "files": [
     "blender/faces.py",
@@ -12352,6 +12364,12 @@
    "kind": "derived"
   },
   "fr_foam": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_fade": {
    "files": [
     "blender/surroundings.py"
    ],
@@ -12964,6 +12982,7 @@
    "files": [
     "blender/assets_scene.py",
     "blender/coolant.py",
+    "blender/sea_detail.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
@@ -12978,6 +12997,7 @@
     "blender/fade.py",
     "blender/lock.py",
     "blender/place.py",
+    "blender/sea_detail.py",
     "blender/surroundings.py",
     "blender/tour.py",
     "blender/ui_flex.py",

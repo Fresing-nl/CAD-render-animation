@@ -5209,8 +5209,10 @@ period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** 
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth** (in metres), **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
-only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
+**Water depth** (in metres), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
+the fine sea's foam and the wake behind the ship fade over this time), **Height x** (the waves drawn higher or lower for
+the picture – a look only: the numbers shown stay the real ones) and **Quality** (below). **Big wave** is shown greyed:
+it comes in a later version.
 A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
 still drawn as typed.
 
@@ -5218,6 +5220,22 @@ An ocean type's white caps follow its own wind and sea, also while Weather & tim
 Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="fine-sea"></a>
+**The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.
+**Medium** and **High** add the real short wind waves near the camera, and white water where the water is squeezed at a
+breaking crest (it stays for the **Foam fade** time). They are worked out once per shot by **Make the fine sea** under
+**Quality**: it first says how big it gets and how long it takes (North Sea Medium: about 600 MB and 20–30 s on a
+4-core machine; High: about 1.5 GB and 2–3 min), you can keep working meanwhile, and **Cancel** stops it. Until it is
+made the line under Quality says "Fine sea not made for this shot – Make it (~… MB, ~… s)" and the sea is drawn as
+Low, so nothing changes by itself. The waves repeat every 30 seconds without a seam; a longer video plays them again.
+
+The fine sea is kept in the app's **cache folder** (next to the stored imports), not in the project: the project stays
+small, and a project opened on another PC draws the sea as Low until it is made there too. Each sea gets its own: a
+shot with another ocean type, another wave height, another frame rate or another Foam fade asks for its own (the old one
+is kept for when you go back). **Delete the fine sea** (the bin next to the button) deletes this project's fine seas;
+**1 Import > More > Clear import cache** deletes every project's. A sea with no short wind waves (Harbour, Sheltered
+fjord, Glassy swell) looks the same at every quality.
 
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
