@@ -66,6 +66,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import test_install_linux  # noqa: E402
 
 SCREEN = "-screen 0 1800x2600x24"
+SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"])}   # task 0532b: the report's pictures
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
@@ -79,7 +80,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 19, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18,
-              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36}
+              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 38}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -109,7 +110,7 @@ GROUPS = {
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars"],   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow"],   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -117,6 +118,10 @@ GROUPS = {
 }
 
 TESTS = {
+    "layline": ("Real app: a lay line drawn with plain clicks – the carousel's coil, the loading arm's guide, the "
+                "tensioners' rollers, the deck rollers and the chute clicked, Enter; the carousel winds, the arm "
+                "follows; Into the sea, a 10 s lay built and played: the cable passes every station and leaves the "
+                "carousel where its rope ends (ui_test_lay_line.py)", "ui_test_lay_line.py", True),
     "queuepc": ("Real app: one render queue for the PC – a picture queued in project Alpha shows in a new project Beta's "
                 "list, the later start keeps waiting through New and Open, Beta's job moved to the top (the PC's file "
                 "follows), Ctrl+Q asks \"2 jobs wait for HH:MM – keep the start?\" instead of quitting, Keep starts a "
@@ -284,6 +289,12 @@ TESTS = {
                "simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z / "
                "redo; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
                "ui_test_xviews.py", True),
+    "partshow": ("Real app: a list row shows its parts (task 0476a) – each of the five looks changes the view only on the "
+                 "row's parts and the label (Rest faded greys the rest), Edges only keeps the paint within dE 2 away "
+                 "from the edges, the edges read on a RAL 6018 crane, the mill's guides fainter under the way covers, "
+                 "the size fallbacks' label, a joint drawn through it, Esc / a selection / a render / another project "
+                 "end it, a Cycles and an EEVEE picture the same with it, the Client view (ui_test_part_show.py)",
+                 "ui_test_part_show.py", True),
     "jointarrows": ("Real app: the clicked joint's arrow in each of the 8 styles (task 0502) changes the view only at the "
                     "arrow and its label, the label reads the joint's name and value, Fainter draws it fainter behind "
                     "the column, the settings are kept in the settings file (ui_test_joint_arrows.py)",
@@ -564,7 +575,8 @@ def main(argv=None) -> int:
         elif gui:
             # --python-exit-code: an error while loading the script closes Blender instead of
             # leaving it open with nothing to drive it until the timeout
-            cmd = ["xvfb-run", "-a", "-s", SCREEN, blender, "--app-template", "fresing_render",
+            screen, window = SCREENS.get(key, (SCREEN, []))
+            cmd = ["xvfb-run", "-a", "-s", screen, blender, *window, "--app-template", "fresing_render",
                    "--enable-event-simulate", "--python-exit-code", "1", "--python", script_path]
         else:
             pdir = os.path.join(work, "pad test", "Mijn Projecten é ü", "Klant O'Brien – 2026")

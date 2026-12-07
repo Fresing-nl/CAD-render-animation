@@ -54,6 +54,7 @@ PATHS = os.path.join(DATA, "test_paths_a.step")
 SPOOL = os.path.join(DATA, "test_spool.step")
 TRACKS = os.path.join(DATA, "test_tracks.step")
 SEA_CABLE = os.path.join(DATA, "test_sea.step")
+LAY_LINE = os.path.join(DATA, "test_lay.step")
 MOVING_CABLE = os.path.join(DATA, "test_moving.step")
 SWIVEL = os.path.join(DATA, "test_swivel.step")
 SEQUENCE = os.path.join(DATA, "test_sequence.step")
@@ -2100,6 +2101,69 @@ def joint_arrows(ctx):
     return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
 
 
+@line("view.part_show", "A list row shows its parts in the 3D view", "0.2.404",
+      what="The test crane's orange group shown as a list row shows it, in each look of Settings > Colours > Show a "
+           "row's parts (tint + edges, edges only, tint only, see-through, rest faded): the tint and the edges lie on "
+           "the group's parts and nowhere else, the label reads '<row> · 2 parts', a very big row is drawn as boxes "
+           "and says so, the boom joint draws through it, and a render starting ends it")
+def part_show(ctx):
+    import time
+
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import part_show as PS
+    from ..core import part_show as P
+    from ..blender import logic
+    scene = ctx.fresh(CRANE_A)
+    group = "Welded frames & structures #F9A800"
+    parts = logic.parts_in_group(scene, group)
+    _check(len(parts) >= 2, f"the group '{group}' has {len(parts)} parts")
+    corners = np.array([tuple(p.matrix_world @ Vector(b)) for p in parts for b in p.bound_box])
+    lo, hi = corners.min(0) - 0.01, corners.max(0) + 0.01
+    times = {}
+    try:
+        for look in P.LOOK_KEYS:
+            t0 = time.perf_counter()
+            PS.show_group(scene, group, look=look)
+            times[look] = time.perf_counter() - t0
+            a = PS.active()
+            _check(a["kind"] == "groups" and a["look"] == look, f"{look}: the group is not shown ({a['kind']!r})")
+            _check(a["text"] == f"{group} · {len(parts)} parts", f"{look}: the label reads {a['text']!r}")
+            geo = PS._S["geo"]["main"]
+            for key in ("tint", "edges"):
+                pts = geo.get(key)
+                if pts is None or not len(pts):
+                    continue
+                pts = np.asarray(pts)
+                _check(bool(((pts >= lo) & (pts <= hi)).all()), f"{look}: the {key} reaches outside the group's parts")
+            want = P.plan(look, 1, 1)
+            _check(PS._S["plan"] == want, f"{look}: drawn as {PS._S['plan']}, not {want}")
+            drawn = geo.get("edges" if want.edges else "tint")
+            _check(drawn is not None and len(drawn) > 0, f"{look}: nothing to draw")
+        limits = P.EDGE_LIMIT, P.TRI_LIMIT
+        try:
+            P.TRI_LIMIT = 10
+            PS.show_group(scene, group, look=P.TINT_EDGES)
+            _check(PS._S["plan"].boxes and PS.active()["text"].endswith(P.TOO_MANY),
+                   f"a very big row: the label reads {PS.active()['text']!r}")
+        finally:
+            P.EDGE_LIMIT, P.TRI_LIMIT = limits
+        jb = _boom_joint(scene)
+        names = [j.name for j in scene.fresing.joints]
+        scene.fresing.joints_index = names.index(jb.name)              # as a click on the joint's row
+        a = PS.active()
+        _check(a["kind"] == "joints" and a["source"] == ("joint", jb.name),
+               f"the boom joint is not drawn through it ({a['kind']!r})")
+        PS.show_group(scene, group)
+        PS._on_render()
+        _check(PS.active()["kind"] == "", "a render starting did not end the show")
+    finally:
+        PS.clear()
+    ctx.metric("slowest show", max(times.values()) * 1000.0, "ms")
+    return f"{len(times)} looks, slowest show {max(times.values()) * 1000:.0f} ms; label '{group} · {len(parts)} parts'"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")
@@ -2660,6 +2724,59 @@ def motion_sea_bends(ctx):
     item = paths.find(scene, paths.MOVING_CABLE)
     _check("SHEAVE" not in item.problem, f"with an MBR of 0.4 m typed it still says: '{item.problem}'")
     return "; ".join(lines) + f"; {line}"
+
+
+@line("cables.lay_line", "A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea", "0.2.403",
+      what="The lay-line test model: the loading arm's slew joint, then Draw cable route clicked on the carousel's coil, "
+           "the arm's guide sheave, the four tensioner rollers, two deck rollers and the stern chute, and Enter: one "
+           "cable from the carousel's top layer (the carousel turns as a whole, the arm follows) over every station "
+           "to a free end over the chute; Into the sea hangs it to the seabed 30 m aft; a 10 s lay at 12 m/min is "
+           "built and the cable keeps every station (task 0532b)")
+def cables_lay_line(ctx):
+    import numpy as np
+
+    from ..blender import animation, joints, paths, paths_sea, spool
+    scene = ctx.fresh(LAY_LINE)
+    t0 = time.time()
+    made = paths.set_up_lay_line(scene)
+    ctx.metric("draw the lay line and hang it into the sea", time.time() - t0, "s")
+    item = paths.find(scene, made["cable"])
+    names = [c.name for c in item.contacts]
+    _check(names == ["GUIDE SHEAVE"] + ["CABLE ROLLER"] * 4 + ["DECK ROLLER"] * 2 + ["STERN CHUTE"],
+           f"the cable runs over {names}")
+    _check(item.a_kind == "SPOOL" and item.b_kind == "SEA", f"it starts on '{item.a_kind}', ends at '{item.b_kind}'")
+    left = paths_sea.without_default_mbr([item.problem] if item.problem else [])
+    _check(not left, f"the cable says: {left[0] if left else ''}")
+    sp = spool.find(scene, made["spools"][0])
+    _check(sp is not None and sp.kind == "CAROUSEL" and not sp.problem
+           and [f.joint for f in sp.followers] == [made["arm"]],
+           "the carousel has no layers, or the loading arm does not follow it")
+    n = paths_sea.numbers(scene, item)
+    _check(abs(n.get("layback", 0.0) - 30.0) < 0.05 and n.get("hang_off") == "STERN CHUTE",
+           f"layback {n.get('layback', 0.0):.2f} m from '{n.get('hang_off')}' (30 m from the chute set)")
+    t0 = time.time()
+    info = animation.bake(scene, scene.fresing.animations[made["animation"]])
+    ctx.metric("build the 10 s lay", time.time() - t0, "s")
+    warn = paths_sea.without_default_mbr(info.get("warnings", []))
+    _check(not warn, "; ".join(warn[:2]))
+    worst = 0.0
+    arm = []
+    for f in (scene.frame_start, scene.frame_end):
+        scene.frame_set(f)
+        pts = paths.shape_now(scene, item)
+        a, b = pts[:-1], pts[1:]
+        ab = b - a
+        for x in (14.2, 11.4, 10.4, 7.6, 2.0):          # over each tensioner roller and the chute's top (m)
+            p = np.array([x, 0.0, 4.5])
+            t = np.clip(np.einsum("ij,ij->i", p - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-18), 0, 1)
+            worst = max(worst, float(np.linalg.norm(a + ab * t[:, None] - p, axis=1).min()))
+        arm.append(joints.get_value(joints.find(scene, made["arm"])))
+    _check(worst < 0.002, f"the cable is {worst * 1000:.1f} mm off a station (2 mm allowed)")
+    paid = joints.get_value(joints.find(scene, made["joint"]))
+    _check(abs(paid - 2.0) < 1e-3, f"{paid:.3f} m paid out (12 m/min for 10 s = 2 m)")
+    _check(abs(arm[1] - arm[0]) > 1e-5, "the loading arm did not swing while the cable was paid out")
+    return (f"{len(names)} stations, layback {n['layback']:.2f} m, top tension {n.get('top') or 0.0:.2f} kN, "
+            f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
 
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",

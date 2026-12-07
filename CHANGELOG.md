@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.404 – 7 Dec 2026 – A clicked list row shows its parts: five looks (task 0476a)
+
+- **Click a joint or a mechanism in 4 Motion and its parts light up in the 3D view** – a picture over the model, never
+  a selection: your own selection, G and Delete still act on what you picked yourself. Standard look: the parts
+  tinted in the highlight colour with their **edges** round them; where another part is in front, the edges show
+  through, fainter. For half a second the parts pulse brighter, so you find them in a big machine.
+- **A label at the top of the view** says what is shown: "Boom · 3 parts · 1 hidden".
+- **Esc** clears it, and so do a click in the view, playing the animation, a render and opening another project. It
+  never shows in a picture, a video or the web 3D page.
+- **Fresing > Settings… > Colours > Show a row's parts:** pick the look for each kind of list – Tint + edges, Edges only
+  (the paint stays exactly as it is), Tint only, See-through, Rest faded (everything else under a grey veil, as a lesson
+  points). Structure keeps selecting its parts. **Reset to standard** puts your standards back. The other lists (groups,
+  welds, cables, cuts …) get the same click in the next version.
+- **Very big rows** are drawn simpler, and the label says so: more than 300,000 edges → tint + boxes; more than 6 million
+  triangles → boxes.
+- PC check: a new line in Full and in Heavy (the big machine shown as one row in each look); the test tour's joint stop
+  shows it.
+
+## 0.2.403 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
+
+- **Draw cable route** now draws a whole lay line with plain clicks: click the **top of the cable coil** in a carousel,
+  then the loading arm's guide sheave, each tensioner roller, the deck rollers and the stern chute, and press Enter.
+  The carousel gets its own joint and its layers at once, and the loading arm's joint follows it layer by layer.
+  **Into the sea** then hangs the cable from the chute to the seabed, as before.
+- Fixed: a free end after a chute hung on the chute's bow side, and **Flip side** moved the cable to the chute's other
+  side too – it now hangs aft, over the side the cable leaves, and Flip side flips only the chute.
+- Fixed: a roller exactly in line with its neighbours (a tensioner's rollers, a chute at roller height) was refused as
+  "more than 350° round" – the cable now runs straight over it.
+- Fixed: a start clicked just past a drum's underside wound the long way round the drum (or was refused).
+- Fixed: a long drawn cable could be read back 2 cm beside itself where it bends briefly over a roller, and refused.
+- Draw cable route is faster on a big model: 11.2 → 7.5 s beside an 11,000-part model (4-core test machine).
+- The message after drawing counts every sheave, roller or chute clicked ("drawn over 8 …"; before: only the ones
+  the cable bends round).
+- New test model **test_lay.step** (a workboat with a carousel, loading arm, two tensioners, deck rollers, a stern
+  chute and a quadrant), a PC-check line and a guide section "A lay line with one cable" (4 Motion > Cables and paths).
 ## 0.2.402 – 7 Dec 2026 – Exploded views: a realistic take-apart, each piece its own way out (task 0480i)
 
 - Exploded views has a new **Kind: Realistic take-apart**. Press **Explode** and the app takes the model (or a

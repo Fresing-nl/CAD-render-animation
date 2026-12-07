@@ -498,7 +498,7 @@ def _new_cable_joint(scene, name: str, joint_name: str = ""):
         raise PathError("There is no model yet: import one first (1 Import).")
     base = roots[0]
     jname = joint_name or (name if name.lower().startswith("cable") else f"Cable {name}")
-    with joints._batch(scene):
+    with joints._batch(scene, objs=[base]):          # task 0532b: the model's top only (it moves nothing)
         w = joints.world_of(scene, base)
         try:
             j = joints.create(scene, "SLIDE", [], w.translation.copy(),
@@ -585,7 +585,7 @@ def _make_joints(scene, item, rows: list, memo: dict) -> None:
         else:
             todo.append(d)
     if todo:
-        with joints._batch(scene):
+        with joints._batch(scene, objs=[d["part"] for d in todo]):   # task 0532b: the chains of the wheels only
             for d in todo:
                 key = d["part"].name
                 if key in by_part:              # the cable passes the same part twice: one joint
@@ -682,10 +682,10 @@ def _couple(scene, item) -> None:
         return
     _STATE["busy"] += 1
     try:
-        if joints.in_batch(scene) or len(todo) <= 2:
+        if joints.in_batch(scene) or len(todo) <= 1:
             run()
         else:
-            with joints._batch(scene):
+            with joints._batch(scene, objs=[]):     # task 0532b: a coupling reads no place: one update for them all
                 run()
     finally:
         _STATE["busy"] -= 1
@@ -700,7 +700,8 @@ def _remove_joints(scene, names: list) -> None:
         joints.remove(scene, joints.find(scene, names[0]))
         return
     s = scene.fresing
-    with joints._batch(scene):
+    # task 0532b: the chains of the parts these joints move (they go back to their CAD parents)
+    with joints._batch(scene, objs=[ob for n in names for ob in joints.members(joints.find(scene, n))]):
         for name in names:
             for f in [x.name for x in joints.followers(scene, joints.find(scene, name))]:
                 joints._free(scene, joints.find(scene, f))
@@ -1302,9 +1303,23 @@ def _wheel_at(scene, ob, hit, cable_r: float) -> dict:
             axis, tris)), "hit": hit, "flip": False}
 
 
+def _turned(p, centre, axis, angle: float) -> np.ndarray:
+    """The point ``p`` turned by ``angle`` (rad, right hand) about the axis through ``centre``."""
+    k = _unit(np.asarray(axis, dtype=float))
+    v = np.asarray(p, dtype=float) - centre
+    c, s = math.cos(angle), math.sin(angle)
+    return centre + v * c + np.cross(k, v) * s + k * float(k @ v) * (1.0 - c)
+
+
+BACK = (0.0, math.radians(10.0), math.radians(25.0))   # task 0532b: a start on a drum turned back this far (F3)
+
+
 def _route(start, wheels: list, end, on_drum: bool) -> tuple:
     """(the path, the wheels with their sides) of a drawn route; tries the side a click asks for, the drum's both
-    ways (the shorter wrap first). Raises PathError with the solver's words."""
+    ways (the shorter wrap first). A wheel the cable only just misses on the side clicked (its top in line with its
+    neighbours': a roller highway, a tensioner's rollers) is lifted off, not refused (task 0532b, F2); a start on a
+    drum clicked just where the cable leaves it (an underwound reel clicked on its underside) is turned back a little
+    so the cable wraps it (F3). Raises PathError with the solver's words."""
     stops = [start] + [w["centre"] for w in wheels] + [end]
     sides = []
     for k, w in enumerate(wheels):
@@ -1313,46 +1328,60 @@ def _route(start, wheels: list, end, on_drum: bool) -> tuple:
         side = P._side(w["hit"], w["centre"], w["axis"], heading) or 1
         if k == 0 and on_drum:
             side = 0                            # decided below: the shorter wrap
+        if "side" in w:                         # (fixed by the free end's place: F1)
+            sides.append(int(w["side"]))
+            continue
         sides.append(-side if w["flip"] else side)
 
-    def solve(sd):
+    def solve(sd, a):
         ws = [P.Wheel(w["centre"], w["axis"], w["radius"], int(x)) for w, x in zip(wheels, sd)]
         # held: every arc in its wheel's plane (a groove holds the cable), a straight that leaves it meets it with a
         # kink of the fleet angle – as a CAD cable is drawn, so the route reads back the same (a helix would not)
-        return P.solve(start, ws, end, start_on_wheel=on_drum, held=True, ease=EASE)
+        return P.solve(a, ws, end, start_on_wheel=on_drum, held=True, ease=EASE, lift_near=True)
 
-    tries = [sides]
+    tries = [(sides, start)]
     if on_drum:
-        tries = [[1] + sides[1:], [-1] + sides[1:]]
-    results = [(solve(t), t) for t in tries]
-    good = [(r, t) for r, t in results if r.ok]
+        w0 = wheels[0]
+        tries = [([x] + sides[1:], _turned(start, w0["centre"], w0["axis"], -x * back))
+                 for x in (1, -1) for back in BACK]
+    results = []
+    for t, a in tries:
+        if on_drum and any(r.ok and t[0] == tt[0] for r, tt, _a in results):
+            continue                            # (this way round already has a path: turned no further)
+        results.append((solve(t, a), t, a))
+    good = [(r, t, a) for r, t, a in results if r.ok]
     if not good:
         r = results[0][0]
         raise PathError(f"The route cannot be drawn: {r.problem}")
     if on_drum:
-        good.sort(key=lambda rt: float(rt[0].wrap[0]))
+        good.sort(key=lambda rta: float(rta[0].wrap[0]))
         if wheels[0]["flip"]:
             good = good[::-1]
-    return good[0]
+    r, t, a = good[0]
+    return r, t, a
 
 
 def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
     """The route of clicked stops (see ``draw_cable``): (the path, the wheel rows, starts on a drum). Raises
     PathError."""
     if start is None or start.get("part") is None:
-        raise PathError("Click where the cable starts: a drum, or a point on a part.")
+        raise PathError("Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part.")
     wheels = list(wheels or [])
     on_drum = False
     rows = []
     s_ob = start["part"]
     s_hit = np.asarray(start.get("hit", start["point"]), dtype=float)       # where it was clicked
     found = _axis_of(s_ob, s_hit) if start.get("round") else None
+    w0 = None
+    if found is None:
+        w0 = _coil_top(scene, s_ob, start, cable_r)
     if found is not None:                       # a drum or carousel: the cable starts wrapped on it
         try:
             w0 = _wheel_at(scene, s_ob, s_hit, cable_r)
         except PathError:
             w0 = None
-        if w0 is not None and w0["full"]:
+    if w0 is not None:
+        if w0["full"]:
             on_drum = True
             w0["flip"] = bool(start.get("flip"))
             rows.append(w0)
@@ -1379,16 +1408,95 @@ def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
             raise PathError("Click where the cable ends on a part, or press Enter for a free end.")
         b_point = np.asarray(end["point"], dtype=float) + np.asarray(end["dir"], dtype=float) * cable_r
     elif rows:
-        last = rows[-1]
-        b_point = last["centre"] + np.array((0.0, 0.0, -1.0)) * (last["radius"] + FREE_DROP)
-        b_point = b_point + _unit(np.cross(last["axis"], (0.0, 0.0, 1.0))) * last["radius"] * \
-            (1 if not last["flip"] else -1)
+        b_point = _free_end(rows, a_point, on_drum)
     else:
         raise PathError("Click where the cable ends, or a wheel it runs over first.")
     if not rows and float(np.linalg.norm(b_point - a_point)) < 0.01:
         raise PathError("The cable's start and end are the same place: click two places apart.")
-    path, _sides = _route(a_point, rows, b_point, on_drum)
+    path, _sides, _a = _route(a_point, rows, b_point, on_drum)
     return path, rows, on_drum
+
+
+def _tube_points(path) -> np.ndarray:
+    """The drawn route's points as the tube is made from them: without repeats – a wheel the cable does not go round
+    (lifted off, or a wrap of nothing: a roller in line) keeps its points in one place (task 0532b)."""
+    pts = np.asarray(path.points, dtype=float)
+    if len(pts) < 2:
+        return pts
+    keep = np.r_[True, np.linalg.norm(np.diff(pts, axis=0), axis=1) > 1e-7]
+    return pts[keep]
+
+
+def _free_end(rows: list, a_point, on_drum: bool) -> np.ndarray:
+    """Where a free end hangs after the last wheel: ``FREE_DROP`` straight down from where the cable leaves it on the
+    side it passes. Task 0532b (F1): that side comes from the way the cable arrives (the stop before it) and the click,
+    and ``flip`` turns only it – before, the end always hung on the wheel's +axis x up side (a stern chute read with
+    its axis along +Y: on the bow side), and a flip moved the cable to the chute's other side as well."""
+    last = rows[-1]
+    up = np.array((0.0, 0.0, 1.0))
+    across = np.cross(last["axis"], up)
+    if float(np.linalg.norm(across)) < 1e-6:            # a wheel lying flat: as before, off to one side
+        across = np.cross(last["axis"], (1.0, 0.0, 0.0))
+    across = _unit(across)
+    if len(rows) == 1 and on_drum:                      # off a drum alone: the drum decides its way round itself
+        side = -1 if last["flip"] else 1
+    else:
+        before = rows[-2]["centre"] if len(rows) > 1 else np.asarray(a_point, dtype=float)
+        heading = np.asarray(last["centre"], dtype=float) - np.asarray(before, dtype=float)
+        side = P._side(last["hit"], last["centre"], last["axis"], _unit(heading)) or 1
+        if last["flip"]:
+            side = -side
+        last["side"] = side                             # (``_route`` takes this side: it is where the end hangs)
+    return last["centre"] - up * (last["radius"] + FREE_DROP) + across * last["radius"] * side
+
+
+CAROUSEL_UP = math.cos(math.radians(25.0))      # task 0532b: a carousel's axis is this close to straight up
+CAROUSEL_WORDS = ("CAROUSEL", "CARROUSEL", "KARUSSELL", "TURNTABLE", "DRAAITAFEL", "DREHTELLER", "COIL", "SPOOL",
+                  "HASPEL", "WOUND")   # in the clicked part's name or an assembly above it: a flat top click starts on it
+
+
+def _carousel_named(ob) -> bool:
+    p = ob
+    while p is not None and p.get(build.PROP_KIND) in ("part", "assembly"):
+        name = str(p.get(build.PROP_NAME, p.name) or "").upper()
+        if any(w in name for w in CAROUSEL_WORDS):
+            return True
+        p = p.parent
+    return False
+
+
+def _coil_top(scene, ob, start: dict, cable_r: float):
+    """Task 0532b: a click on the flat top of a carousel's coil (or turntable) starts the cable on it, at the turn
+    clicked: a wheel row as ``_wheel_at`` gives it – the cable's middle half a diameter below the face, at the
+    click's distance from the axis – or None when ``ob`` is no part round all the way about an axis that stands up
+    along the clicked face's normal, or neither it nor an assembly above it is named like a carousel or a coil
+    (``CAROUSEL_WORDS``: a flat face of a round post stays a plain start)."""
+    if ob is None or ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or ob.get("fr_drawn"):
+        return None
+    if not _carousel_named(ob):
+        return None
+    normal = np.asarray(start.get("dir", (0.0, 0.0, 0.0)), dtype=float)
+    if float(np.linalg.norm(normal)) < 1e-9 or float(_unit(normal)[2]) < CAROUSEL_UP:
+        return None
+    found = _axis_of(ob, None)
+    if found is None:
+        return None
+    w = _world(ob)
+    origin, axis = _at(w, found[0]), _unit(w[:3, :3] @ found[1])
+    if abs(float(axis @ _unit(normal))) < CAROUSEL_UP:
+        return None
+    verts, tris = flex._mesh_arrays(ob.data)
+    if not P.is_round(verts, found[0], found[1], tris):
+        return None
+    hit = np.asarray(start.get("hit", start["point"]), dtype=float)
+    mid = hit - _unit(normal) * cable_r
+    rel = mid - origin
+    along = float(rel @ axis)
+    rho = float(np.linalg.norm(rel - axis * along))
+    if rho < 2.0 * cable_r:
+        return None
+    return {"part": ob, "centre": origin + axis * along, "axis": axis, "radius": rho, "full": True, "hit": mid,
+            "flip": False}
 
 
 EASE = 8                                # task 0409: points on each end of a straight where it eases into a groove
@@ -1456,7 +1564,7 @@ def relay(scene, item, find_part=None) -> bool:
     from . import drawn
     r = 0.5 * float(item.diameter or DRAWN_DIAMETER)
     path, _rows, _on = _lay(scene, start, wheels, end, r)
-    drawn.set_tube(item.part, path.points, r)
+    drawn.set_tube(item.part, _tube_points(path), r)
     read_cad(scene, item, item.part, update=True)
     return True
 
@@ -1468,13 +1576,17 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
     clicked (world), flip)] in order – sheaves, rollers, drums, chutes; the cable passes on the side clicked, ``flip``
     the other –, ``end`` (a spot: the cable ends there; None: a free end hanging ``FREE_DROP`` below the last wheel).
     The route is solved as a tight cable (``core/paths.solve``), drawn as the app's own object and read like a CAD
-    cable (``read_cad``): it runs, turns its wheels and pays out as one. ``wind``: a drum or carousel at the start
-    also gets its layers (4 Motion > Drums and carousels). Returns (item, notes). Raises PathError; nothing stays."""
+    cable (``read_cad``): it runs, turns its wheels and pays out as one. ``wind``: a drum at the start also gets its
+    layers (4 Motion > Drums and carousels); a carousel always does (task 0532b: clicked on its coil's top, it turns as
+    a whole, and a loading arm whose guide the cable runs over follows the turn paid out). Returns (item, notes).
+    Raises PathError; nothing stays."""
     cable_r = 0.5 * float(diameter or DRAWN_DIAMETER)
     from . import drawn
     if start is None or start.get("part") is None:
-        raise PathError("Click where the cable starts: a drum, or a point on a part.")
+        raise PathError("Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part.")
     path, rows, on_drum = _lay(scene, start, wheels, end, cable_r)
+    if on_drum and abs(float(rows[0]["axis"][2])) > CAROUSEL_UP:
+        wind = True                             # task 0532b: a carousel clicked first always gets its layers
     item = add_cable(scene, name or "Cable 1", joint)
     iname = item.name
     with _quiet(item):
@@ -1482,10 +1594,13 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
         item.drawn = True
     item["look_was"] = look
     _store_route(item, start, list(wheels or []), end)
-    part = drawn.make_object(scene, "CABLE", iname, path.points, cable_r)
+    part = drawn.make_object(scene, "CABLE", iname, _tube_points(path), cable_r)
     with _quiet(find(scene, iname)):
         find(scene, iname).part = part          # (so that removing it on a failure takes the object too)
     early = []
+    made = _carousel_joint(scene, rows[0]) if on_drum and wind else ""
+    if made:
+        early.append(f"Joint '{made}' made: the carousel turns as a whole")
     if replace is not None:                     # first: the CAD cable lies where the drawn one is read
         try:
             drawn.replace(scene, find(scene, iname), replace)
@@ -1498,18 +1613,112 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
         if it is not None:
             remove(scene, index_of(scene, it))
         drawn.delete_object(part)
+        if made and joints.find(scene, made) is not None:
+            joints.remove(scene, joints.find(scene, made))
         raise
     notes = [n.replace("off the cable as drawn in CAD", "off the route as drawn") for n in notes] + early
     item = find(scene, iname)
     if on_drum and wind:
         from . import spool as _spool
         kind = "CAROUSEL" if abs(float(rows[0]["axis"][2])) > 0.9 else "DRUM"
-        try:
-            _spool.add(scene, kind, rows[0]["part"], iname)
-        except Exception as exc:                # noqa: BLE001 - the cable stays; the drum turns with it as a wheel
-            notes.append(f"'{_part_name(rows[0]['part'])}' turns with the cable; its layers could not be set up "
-                         f"({exc}): add it in 4 Motion > Drums and carousels")
+        spool_part, coil = _spool_parts(scene, kind, rows[0]["part"])
+        # task 0532b: the spool's tables and the loading arm's in one scene update (each table alone updates the
+        # whole scene); only the spool's chain is read, in its CAD pose
+        with joints._batch(scene, objs=[spool_part] + ([coil] if coil is not None else [])):
+            try:
+                sp = _spool.add(scene, kind, spool_part, iname, coil=coil)
+            except Exception as exc:            # noqa: BLE001 - the cable stays; the drum turns with it as a wheel
+                notes.append(f"'{_part_name(rows[0]['part'])}' turns with the cable; its layers could not be set "
+                             f"up ({exc}): add it in 4 Motion > Drums and carousels")
+            else:
+                notes += _spool_followers(scene, sp, iname)
     return find(scene, iname), notes
+
+
+def _carousel_joint(scene, row: dict) -> str:
+    """Task 0532b: a carousel the cable starts on turns as a whole – turntable, core, rim and coil. When no rotate
+    joint turns the clicked part yet, one is made on the assembly it is in (not on the clicked coil alone, as a
+    sheave's own joint would be); a drum (axis lying) keeps the old way (its joint is made with the cable's other
+    joints). Returns the new joint's name ('' = none made)."""
+    from . import spool as _spool
+    ob = row["part"]
+    if abs(float(row["axis"][2])) <= 0.9 or _spool._turning_joint(scene, ob) is not None:
+        return ""
+    asm = ob.parent if ob.parent is not None and ob.parent.get(build.PROP_KIND) == "assembly" and \
+        not ob.parent.get(build.PROP_ROOT) else None
+    if asm is None:
+        return ""
+    base = str(asm.get(build.PROP_NAME, asm.name) or "Carousel").replace(".ASM", "").strip().capitalize()
+    name = joints.unique_name(scene, f"{base} turn")
+    try:
+        with joints._batch(scene, objs=[asm]):
+            joints.create(scene, "ROTATE", [asm], Vector(row["centre"]), Vector(row["axis"]), name=name)
+    except RuntimeError:
+        return ""
+    return name
+
+
+def _spool_parts(scene, kind: str, ob) -> tuple:
+    """(the part the spool is set up on, its coil): a click on a carousel's coil sets the carousel up on its
+    turntable – the lowest other part that turns with it – with the clicked part as its coil (task 0532b)."""
+    from . import spool as _spool
+    if kind != "CAROUSEL" or not _spool._is_coil(ob):
+        return ob, None
+    j = _spool._turning_joint(scene, ob)
+    if j is None:
+        return ob, None
+    up = _unit(_world(j.frame)[:3, 2]) if j.frame is not None else np.array((0.0, 0.0, 1.0))
+    best = None
+    for o in _spool._turning_parts(scene, j):
+        if o == ob or _spool._is_coil(o) or o.type != "MESH" or not len(o.data.vertices):
+            continue
+        v, _t = flex._mesh_arrays(o.data)
+        top = float((_at(_world(o), v) @ up).max())
+        if best is None or top < best[0]:
+            best = (top, o)
+    return (best[1], ob) if best is not None else (ob, None)
+
+
+def _spool_followers(scene, sp, iname: str) -> list[str]:
+    """Task 0532b: a loading arm (or a level wind) that carries the cable's first guide after the spool follows the
+    layer by itself – a rotate joint about an axis parallel to the carousel's (or a slide joint along the drum),
+    above the guide's part, not the guide's own turning joint. Returns notes."""
+    from . import spool as _spool
+    it = find(scene, iname)
+    sj = _spool._joint(scene, sp)
+    if it is None or sj is None or sj.frame is None:
+        return []
+    turning = {o.name for o in _spool._turning_parts(scene, sj)}
+    on = set(_spool._on_spool(scene, it, sj, turning))
+    first = next((c for i, c in enumerate(it.contacts) if i not in on and c.part is not None), None)
+    if first is None:
+        return []
+    axis = _unit(_world(sj.frame)[:3, 2])
+    chain = []
+    p = first.part.parent
+    while p is not None:
+        chain.append(p)
+        p = p.parent
+    have = {f.joint for f in sp.followers}
+    notes = []
+    for j in scene.fresing.joints:
+        if j.motion is None or j.frame is None or j.motion not in chain or j.name in have or j.name == first.joint:
+            continue
+        if j.kind not in ("ROTATE", "SLIDE") or (j.kind == "SLIDE" and sp.kind != "DRUM"):
+            continue
+        if abs(float(_unit(_world(j.frame)[:3, 2]) @ axis)) < 0.999:
+            continue
+        name = j.name
+        try:
+            mode = _spool.add_follower(scene, _spool.find(scene, sp.name), name)
+        except _spool.SpoolError as exc:
+            notes.append(f"'{name}' carries the cable's guide but cannot follow the layer: {exc}")
+            continue
+        word = {"ARM": "swings its guide over the turn being paid out", "ALONG": "keeps its guide along the turn",
+                "ACROSS": "moves along the drum with the wrap"}.get(mode, "follows the layer")
+        notes.append(f"'{name}' {word}")
+        break
+    return notes
 
 
 def _usual_pitch(look: str, diameter: float) -> float:
@@ -3819,10 +4028,10 @@ def remove(scene, index: int) -> None:
             def run():
                 for n in todo:
                     joints.set_follows(scene, joints.find(scene, n), "")
-            if len(todo) <= 2:
+            if len(todo) <= 1:
                 run()
             else:
-                with joints._batch(scene):
+                with joints._batch(scene, objs=[]):     # (couplings read no place: task 0532b)
                     run()
         _remove_joints(scene, list(dict.fromkeys(gone)) + ([lead] if made_lead and lead else []))
         item = _cable(scene, name)
@@ -4994,6 +5203,79 @@ def set_up_test_model(scene, winch: bool = False) -> dict:
 
 
 TEST_DRUM = "Winch drum"                # task 0263: the cable paths test model's drum (``set_up_test_model``)
+LAY_CABLE, LAY_ARM, LAY_ANIMATION = "Lay cable", "Arm slew", "Lay"
+# task 0532b: the clicks of the lay line (test_lay.step, tools/make_test_lay.py), in the model's mm: (where the ray
+# starts, its direction, the part it must hit). The coil's top 30° before the cable comes off, the guide sheave
+# from aft and below, the tensioners' four cable rollers, the two deck rollers and the chute from above.
+LAY_CLICKS = ((((19270.0, -206.0, 5000.0), (0.0, 0.0, -1.0)), "CABLE COIL"),
+              (((16000.0, 0.0, 3400.0), (0.9979, 0.0, -0.0647)), "GUIDE SHEAVE"),
+              (((14200.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+              (((11400.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+              (((10400.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+              (((7600.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+              (((6000.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "DECK ROLLER"),
+              (((4300.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "DECK ROLLER"),
+              (((2000.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "STERN CHUTE"))
+LAY_PIVOT = (20800.0, 0.0, 2500.0)      # the loading arm's slew axis (+Z through it), mm
+
+
+def lay_clicks(scene, root=None) -> tuple:
+    """The plain clicks of the lay line on the imported test_lay.step (``root``: its model root, else the first one
+    found): ``(start, wheels)`` as "Draw cable route" makes them – rays from the 3D view onto the parts
+    (``hover.cast``, ``drawn.spot``). Raises PathError when a ray hits another part."""
+    from . import drawn, hover
+    if root is None:
+        root = next((o for o in scene.objects if o.get(build.PROP_NAME) == "TEST.LAY"), None)
+    m = root.matrix_world if root is not None else Matrix()
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    got = []
+    for (o, d), want in LAY_CLICKS:
+        origin = m @ (Vector(o) * 0.001)
+        ob, index, loc, normal = hover.cast(scene, dg, origin, (m.to_3x3() @ Vector(d)).normalized())
+        if ob is None or ob.get(build.PROP_NAME) != want:
+            raise PathError(f"The lay line's click on '{want}' hit {ob.get(build.PROP_NAME) if ob else 'nothing'}.")
+        got.append((ob, index, loc, normal))
+    ob, index, loc, normal = got[0]
+    start = drawn.spot(ob, index, loc, normal)
+    return start, [(ob, np.array(loc), False) for ob, _, loc, _ in got[1:]]
+
+
+def set_up_lay_line(scene, seconds: float = 10.0, speed: float = 12.0, depth: float = 20.0,
+                    layback: float = 30.0, sea: bool = True) -> dict:
+    """Task 0532b: the lay line test model (test_lay.step), already imported, set up the way a user does it: the
+    rotate joint "Arm slew" on the loading arm (Add joint), the cable drawn with plain clicks (``lay_clicks``: the
+    carousel's coil, the guide sheave, the four tensioner rollers, the deck rollers, the chute, Enter = a free end)
+    and wound on the carousel, into the sea (``sea``: ``depth`` m of water, layback ``layback`` m) and the animation
+    "Lay": the cable pays out at ``speed`` m/min for ``seconds`` s. Not built. Returns the names and the notes."""
+    root = next((o for o in scene.objects if o.get(build.PROP_NAME) == "TEST.LAY"), None)
+    arm = next((o for o in scene.objects if o.get(build.PROP_NAME) == "ARM.ASM"
+                and (root is None or build.model_root_of(o) is root)), None)
+    if arm is None:
+        raise PathError("The model has no part 'ARM.ASM': import test_lay.step first.")
+    m = root.matrix_world if root is not None else Matrix()
+    with joints._batch(scene, objs=[arm]):
+        j = joints.create(scene, "ROTATE", [arm], m @ (Vector(LAY_PIVOT) * 0.001),
+                          (m.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized(), name=LAY_ARM)
+        arm_name = j.name
+    start, wheels = lay_clicks(scene, root)
+    item, notes = draw_cable(scene, start, wheels, None, name=LAY_CABLE, look="POWER", diameter=0.12, wind=True)
+    name = item.name
+    if sea:
+        from . import paths_sea
+        item = find(scene, name)
+        with _quiet(item):
+            item.sea_depth, item.sea_layback = float(depth), float(layback)
+        notes += paths_sea.add_sea_end(scene, find(scene, name))
+    item = find(scene, name)
+    a = scene.fresing.animations.add()
+    a.name, a.tail, a.fps = LAY_ANIMATION, 0.0, "25"
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.easing = "MOTOR", item.joint, 0.0, float(seconds), "LINEAR"
+    b.speed_mmin = float(speed)
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    return {"cable": name, "joint": item.joint, "arm": arm_name, "animation": a.name, "notes": notes,
+            "spools": [s.name for s in scene.fresing.spools if s.cable == name]}
 MOVING_ANIMATION = "Over the stern"
 MOVING_CABLE, MOVING_WIRE = "Cable end", "Lift wire"
 MOVING_LET_GO = 9.2                     # s: the cable end and the sheave are let go (the block lies near the seabed)
@@ -5029,7 +5311,7 @@ onto the seabed in 2 s (task 0125); the wire
     def way(x, y, z):
         return (m.to_3x3() @ Vector((x, y, z))).normalized()
 
-    with joints._batch(scene):
+    with joints._batch(scene):               # (the whole-model pose: its numbers are what the tests store)
         joints.create(scene, "SLIDE", [named("CARRIER.ASM")], at(8000, 0, 7300), way(-1, 0, 0), name="Travel")
         joints.create(scene, "ROTATE", [named("HANGER.ASM")], at(8000, 0, 6500), way(0, 1, 0), name="Tilt")
         joints.create(scene, "SLIDE", [named("LOWER.ASM")], at(8000, 0, 5150), way(0, 0, -1), name="Lower")
