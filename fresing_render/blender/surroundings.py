@@ -2710,6 +2710,8 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
     ob = _new_object("FR Sea", me, "sea", col, root)
     if work:
         ob[_work().LAYOUT_KEY] = _work().layout_json(work)
+        from . import tagged
+        tagged.bump()
     _work().sync(scene)
     ob.location.z = level
     if kind == "QUAY":

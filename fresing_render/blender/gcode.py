@@ -43,7 +43,7 @@ from mathutils import Matrix, Vector
 from ..core import cnc_run as run
 from ..core import gcode as core
 from ..core import machining as mcore
-from . import build, joints
+from . import build, joints, tagged
 from ..core import units
 
 MM = 0.001
@@ -942,7 +942,7 @@ def length_offsets(scene, mach: Machine, numbers, first: int) -> dict:
 
 def _remove_tool_copies(scene=None) -> None:
     _COPIES.clear()
-    obs = [o for o in bpy.data.objects if o.get(TAG) == "tool"]
+    obs = list(tagged.objects("tool"))
     meshes = {o.data for o in obs if o.data is not None and o.data.get(TAG) == "tool"}
     for o in obs:
         bpy.data.objects.remove(o)
@@ -1019,6 +1019,7 @@ def tool_objects(scene, mach: Machine, prog, numbers, offsets: dict | None = Non
         tip = frame.translation if frame is not None else Vector((0, 0, 0))
         ax = (frame.to_3x3() @ Vector((0, 0, 1))) if frame is not None else Vector((0, 0, 1))
         ob[TAG] = "tool"
+        tagged.bump()
         ob["fr_cnc_t"] = n
         ob["fr_shift"] = off
         ob["fr_spec"] = tools.spec_json(spec)
