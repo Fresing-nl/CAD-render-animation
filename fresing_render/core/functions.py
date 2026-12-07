@@ -785,7 +785,7 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
    lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
 fn(id="web.for_customer", short="For the customer", title="For the customer: finished pictures, videos and 3D pages in one folder next to the project; the 3D page as one file; Film ticked by itself",
    family="web", panel="FRESING_PT_web3d", prop="animation_shown", guide="for-the-customer", tour=("web3d",),
-   pccheck=("outputs.customer",), since="0.2.391")
+   pccheck=("outputs.customer",), since="0.2.389")
 fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list

@@ -5482,7 +5482,7 @@ def web3d_film(ctx):
     return f"{text}; the page's camera is the app's at the ride and holds before the cut in {os.path.basename(browser)}"
 
 
-@line("outputs.customer", "For the customer: one folder, the 3D page as one file, Film ticked by itself", "0.2.391",
+@line("outputs.customer", "For the customer: one folder, the 3D page as one file, Film ticked by itself", "0.2.389",
       what="Task 0516 (user tests S1–S3): the test crane saved as a project in the check's folder, on the standard "
            "place (Next to the project): finished pictures and the 3D page go to \"<project> – for the customer\" next "
            "to it, Draft pictures and Time tests stay in Renders; the crane's page exported with the panel's Export "
