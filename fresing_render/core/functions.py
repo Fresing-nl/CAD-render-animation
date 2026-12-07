@@ -88,6 +88,7 @@ _COMMON = (
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
+    "make.parts_list",               # task 0568: Make > Parts list (CSV)…, under Make in every workspace
 )
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
@@ -327,6 +328,10 @@ fn(id="scene.render_view", short="Render this view", title="Render this view: wh
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
    tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), lesson="basics_render:2", since="0.2.223",
    changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
+fn(id="make.parts_list", short="Parts list", title="Parts list (CSV): every different part with its count, group, "
+   "material and mass, for Excel", family="panel", panel="FRESING_PT_make", button="fresing.parts_list",
+   guide="parts-list", tour=("parts_list",), pccheck=("make.parts_list",), since="0.2.410",
+   manual_estimate=("part", 2.0, "typing a part's name, count and material into a spreadsheet"))
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.368")   # 0519: Done closes

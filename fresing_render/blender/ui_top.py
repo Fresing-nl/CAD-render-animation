@@ -371,6 +371,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
         if opened:
             draw_make(box, context)
         draw_render_view(box)
+        draw_parts_list(box)
 
 
 def draw_render_view(layout) -> None:
@@ -378,6 +379,17 @@ def draw_render_view(layout) -> None:
     row = layout.row(align=True)
     row.scale_y = 1.15
     row.operator("fresing.render_view", text=VIEW_TEXT, icon=VIEW_ICON)
+
+
+PARTS_TEXT = "Parts list (CSV)…"           # task 0568: every different part for Excel
+PARTS_ICON = "SPREADSHEET"
+
+
+def draw_parts_list(layout) -> None:
+    """Task 0568: Make > Parts list (CSV)… – name, file, count, group, material and mass of every different part."""
+    row = layout.row(align=True)
+    row.scale_y = 1.15
+    row.operator("fresing.parts_list", text=PARTS_TEXT, icon=PARTS_ICON)
 
 
 class _Popover:
@@ -496,6 +508,7 @@ class FRESING_PT_make_header(bpy.types.Panel):
             row.operator("fresing.make_window", text="", icon="PREFERENCES").key = _key
         layout.separator()
         draw_render_view(layout)
+        draw_parts_list(layout)
 
 
 def _draw_view_header(self, context):

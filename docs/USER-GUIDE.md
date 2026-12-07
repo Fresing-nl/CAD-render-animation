@@ -349,12 +349,13 @@ folded, also in other projects, until you open it again.
 <a id="make"></a>
 ### Make: every picture, video and 3D page in one place
 
-<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, above the section tabs">
+<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, Render this view and Parts list (CSV) under it">
 
 **Make**, at the top of the Fresing panel, is one row: the word **Make** and six large icons – **Picture**,
 **Product video**, **Turntable**, **3D page** (the web 3D model), **Animation** and **Queue** (rest the mouse on an icon
 for its name). Click **Make** for the list with names; click it again for the row. The app keeps your choice. Under
-the row is **Render this view** ([below](#render-this-view)).
+the row are **Render this view** ([below](#render-this-view)) and **Parts list (CSV)…** ([a parts list for
+Excel](#parts-list)).
 
 Each icon opens that output's **own window** with its settings and its Make button – the same settings as in
 5 Scene & Render, 6 Animation and 7 Render queue: a change in one shows in the other. Drag the window anywhere, also
@@ -413,6 +414,36 @@ render.
   were.
 - **In camera view** (Numpad 0, or a saved camera's view) it renders the camera you look through.
 - It waits while a render, the render queue or a long job (House bake, web 3D export, clash check) runs, and says so.
+
+<a id="parts-list"></a>
+#### A parts list for Excel
+
+**Make > Parts list (CSV)…** (under Make in the side panel, or in **Make** in the header of the 3D view) saves every
+different part of the model as one row of a CSV file that Excel opens with a double-click – for a quote, a bill of
+materials or a check.
+
+1. Select a sub-assembly first (in the 3D view or in 2 Structure) if you want only its parts.
+2. Press **Parts list (CSV)…**. A file window opens in the project's folder with the name *project* parts list.csv.
+3. On its right: **Whole model** or **Selected sub-assembly** (greyed when nothing is selected), and **Hidden parts
+   too** (off: parts you hid are left out).
+4. Press **Save the parts list**. A small box says "Saved: 412 rows, 2180 parts" with **Open it** and **Show in
+   folder**.
+
+| Column | What it holds |
+| --- | --- |
+| **Name** | The part's name in the CAD file (in Inventor usually the part file's name) |
+| **File** | The STEP file the part came from |
+| **Count** | How many times the part is placed. The same file + the same name is one row – never only the same shape |
+| **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
+| **Material** | The look of that group, as 3 Looks shows it |
+| **Mass each / Mass total** | In your units (Fresing > Units); empty when the app does not know it |
+| **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load) – or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
+
+- The first line names the project and the date, the last one the totals: parts, different parts, and for how many
+  rows the mass is known.
+- The file uses your PC's list separator and decimal sign (Windows' Region settings), so Excel splits the columns and
+  reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
+- It only reads the model: it also works in the Client view, and nothing is stored in the project.
 
 This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
 app's Tools folder (**Fresing > Tools and checks > Open the app folder**).

@@ -68,6 +68,7 @@ def _classes():
     from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
+    from .blender import parts_list as parts_list_ops   # task 0568: Make > Parts list (CSV)…
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
     from .blender import ops_liquid                 # task 0346: the coolant liquid's bake (Cancel)
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
@@ -118,6 +119,7 @@ def _classes():
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
+            + parts_list_ops.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES)
