@@ -145,3 +145,76 @@ still needed, keep them as the dark defaults.)
 **Running beside it:** the lead writes this block when the task can start (after 0476a).
 
 ## Report (filled in by the chat that did the task)
+
+**Chat / date:** Claude Code on the web, 6–7 Dec 2026.
+
+**What changed:**
+- `core/side_look.py` (new, no Blender): the marker colours, the one-pass search `find_all`, `plan` (bars, function rows,
+  the open function's frame line, the fold's dashes), the shades as amounts on the theme's ground (`look`), `one_open`.
+- `blender/side_look.py` (new): a POST_PIXEL overlay on the side panel. It reads the left strip once per draw, finds the
+  markers that `panels.draw_title` / `ui.fold` put in the green arrows (in-memory icons, premultiplied) and draws the
+  step bars, function rows with a green ›, the open function's green line and the app's own folds' dashes. The same read
+  is handed to the lesson highlight (`highlight.draw_shared`). Any error, or two misses in a row, = `off()`: one console
+  line, the old boxes come back.
+- `panels.py`, `ui.py`, `ui_top.py`: markers in the title rows and folds; one function open at a time (Ctrl+click keeps
+  others open); green arrows on Make, Workspace and What's next; the left panel quiet (arrows only). Section look "4"
+  moved to the header's right edge.
+- `app_colour.py`: the theme field `wcol_box.outline` (#575757, the open function's frame) through `EXTRA_FIELDS`; put
+  back when the look is off.
+- Settings > Side panel: "One function open at a time" and "Lines and shaded rows" (both ticked by default; stored per
+  user, never in a project).
+- Lead's addition (6 Dec): every shade is an amount relative to the theme's ground. Pytest checks it on Blender Dark,
+  Blender Light (235) and mid grey, plus pure black and white.
+- PC-check Full line `panel.side_look` (ms per redraw as a metric), `MIN_LINES_FULL` 225; tour stop `side_look` in the
+  crane set (`MIN_LINES_TOUR` 165, tour `MIN_CHECKS` 165), `tour_versions.py --record`; functions `panel.side_look` and
+  `settings.side_look`; guide chapter "How the side panel looks" in words (pictures = 0481b); CLAUDE.md section 3 and
+  two section 8 lessons.
+
+**Tested and measured** (web machine, 4 cores, software GL under xvfb – not a graphics card):
+- `tests/test_side_look.py` (new) and the tests of the touched areas: test_highlight, test_panels,
+  test_panel_title_rows, test_left_folds, test_functions, test_tour_versions, test_user_guide, test_pccheck,
+  test_workspaces, test_essentials – all pass. Tooltip check: 0 missing.
+- Real app `tools/ui_test_side_look.py` (new, 49 checks, group "motion"): no marker colour left in the panel at 2560
+  and 1920; one open at a time + its setting; Ctrl+click; the theme field set and put back; a fold's state kept; the
+  dashes stop at the fold's end; a lesson pointing into a folded step lights its row; a clicked joint row (0476a)
+  beside the green line; Show all of Blender; the Settings window untouched; a forced error gives one console line
+  and the fallback; lines off and on.
+- **The 18 click-spot tests**, all pass with their spots unchanged: ui1 28, decals 13, faces 10, flex 31, highlight
+  74 (its look-4 check moved to the header's right edge), jointfold 12, keys 32, leadmotions 28 (failed once under
+  load, passed on its own), left 55, lesson 45, measure 17, paths 36, quiet 148, rulesets 19, setup 48, spool 43,
+  usage 33, welds 23.
+- **Speed** – the overlay's own time per side-panel redraw (region tagged before each redraw), next to Blender's
+  whole redraw:
+
+  | Model | 2560 px: overlay | 2560 px: whole redraw | 1920 px: overlay | 1920 px: whole redraw |
+  |---|---|---|---|---|
+  | Test crane | 2.4–2.6 ms | 65–84 ms | 2.0–2.1 ms | 43–62 ms |
+  | Heavy (3,050 objects) | 2.3–2.5 ms | 74–108 ms | 2.4 ms | 59–89 ms |
+  | Stress (11,542 objects) | 2.3–2.8 ms | 81–103 ms | 2.0–2.2 ms | 49–79 ms |
+
+  Within the study's 1.5–3 ms. The fallback adds 0 ms (its redraws 46–101 ms, the same spread). The owner's RTX 3090
+  number comes from the PC check's `panel.side_look` line.
+
+**Pictures for the owner's OK** (`tasks/0481a/`, test crane, 2560 × 1440, side panel crops at 100 %):
+`contact_sheet.jpg` (all of them on one sheet); `window_cyl.jpg` (whole window, step 4 + Cylinders open),
+`window_closed.jpg`, `window_clicked_row.jpg`; `panel_closed.png` (steps 1–8 closed), `panel_step4.png`, `panel_cyl.png`,
+`panel_cnc.png` (CNC machine open), `panel_three.png`, `panel_step3.png`, `panel_step5.png`, `panel_tab4.png` (section
+tab 4), `panel_blue.png` (Blue as the app colour), `panel_fallback.png` + `panel_fallback_closed.png` (the safe way
+back), `panel_lesson_header.png` + `panel_lesson_button.png` (a lesson on a folded step), `panel_clicked_row.png`
+(0476a's clicked row beside the green line), `left_panel.png`. Made by `tools/side_look_shots.py`.
+
+**Owner's reply on the pictures:** (waiting)
+
+**Subagents:** none.
+
+**Runs:** (filled in at the end)
+
+**Owner's check** (on your PC after the update): at 2560 × 1440, 100 %: sharp bars, green line and arrows, no coloured
+dot left on any row; UI scale 125 % and 150 % – the green line on the frame's edge; the window on the second monitor;
+Learn > Show me on the crane pointing into a folded step – the row lights up; Settings > Side panel: untick "One function
+open at a time", open two functions; the PC check's `panel.side_look` ms.
+
+**Open points:**
+- A branch `task/0481a-side-panel-look` was pushed by mistake at the start (empty of work): please delete it on github.com
+  (Code → branches → bin icon).
+- The side windows (Set-up, output windows, Settings) keep the old look – as briefed (later task).

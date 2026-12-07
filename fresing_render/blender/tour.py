@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.404")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.407")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -8375,6 +8375,50 @@ stop("colours", OUT, HUB_SET, "Colours: app and highlight",
      "the buttons stay blue. Back to Fresing Green puts both back.",
      where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.367",
      shot="Tour view", check=_check_colours, auto=lambda ctx, scene, st: "")
+
+def _side_look_open(scene):
+    """Task 0481a: 4 Motion open with Joints in it (the rows, the frame and its green line show)."""
+    from . import panels
+    panels.open_to("FRESING_PT_joints")
+
+
+def _check_side_look(scene):
+    """Task 0481a: one function open at a time (opening Cylinders folds Joints, the step stays open), with the setting
+    off both stay open; the look's shades differ from the theme's ground; in a window the look found its markers."""
+    from . import panels, prefs, side_look
+    lk = side_look.current()
+    _check(lk.bar != 0 and lk.row != 0 and lk.bar != lk.row, f"the rows have no shade of their own: {lk}")
+    p = prefs.get()
+    kept, was = set(panels.OPEN), (p.side_one_open if p is not None else None)
+    try:
+        if p is not None:
+            p.side_one_open = True
+        panels.OPEN.clear()
+        panels.open_to("FRESING_PT_joints")
+        panels.set_open("FRESING_PT_cylinders")
+        _check("FRESING_PT_cylinders" in panels.OPEN and "FRESING_PT_joints" not in panels.OPEN
+               and "FRESING_PT_motion" in panels.OPEN, "opening Cylinders did not fold Joints")
+        if p is not None:
+            p.side_one_open = False
+            panels.set_open("FRESING_PT_joints")
+            _check({"FRESING_PT_joints", "FRESING_PT_cylinders"} <= panels.OPEN, "with the setting off one folded")
+    finally:
+        if p is not None:
+            p.side_one_open = was
+        panels.OPEN.clear()
+        panels.OPEN.update(kept)
+    st = side_look.stats()
+    return ("look off: " + str(side_look._S["off"])) if side_look.is_off() else \
+        f"one open at a time; {st['found']} markers at the last draw"
+
+
+stop("side_look", OUT, HUB_SET, "Side panel: bars and rows",
+     "4 Motion is a lighter bar with a green edge; its functions are darker rows, set in, each with a green ›. Joints "
+     "is open: a frame with a green line down its left and a green ⌄. Click Cylinders: it opens and Joints folds. Open "
+     "Cylinders' How it works: a dashed line runs down the fold and stops where it ends. No coloured dot shows on any "
+     "row. Fresing > Settings… > Side panel: untick Lines and shaded rows – plain boxes; tick it again.",
+     where="the side panel, 4 Motion; Fresing menu > Settings… > Side panel", since="0.2.407", shot="Tour view",
+     setup=_side_look_open, check=_check_side_look, auto=lambda ctx, scene, st: "")
 
 def _check_assets_update(scene):
     """Task 0358: Settings > Updates – the pack's lines (reads only: the tour never checks, downloads or moves a pack):

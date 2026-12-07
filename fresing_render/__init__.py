@@ -73,6 +73,7 @@ def _classes():
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
+    from .blender import side_look                  # task 0481a: the side panel's look
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
     from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
@@ -116,7 +117,7 @@ def _classes():
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES + side_look.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
@@ -212,6 +213,8 @@ def register():
         print("Fresing Render: workspace for new projects not checked:", exc)
     from .blender import locations
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
+    from .blender import side_look
+    side_look.register()                     # task 0481a: the side panel's overlay (its theme field: app_colour below)
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
@@ -370,6 +373,8 @@ def unregister():
     make_icons.unregister()
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
+    from .blender import side_look
+    side_look.unregister()                   # task 0481a: the overlay off, the box outline put back
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store

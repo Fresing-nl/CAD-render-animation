@@ -84,7 +84,7 @@ _COMMON = (
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
-    "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
+    "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
@@ -339,6 +339,16 @@ fn(id="usage.declutter", title="Offer to hide what you never use", family="panel
 fn(id="usage.tidy", short="Hide unused…", title="Hide what I don't use…: the panels you did not use lately, hidden at any time",
    family="panel", panel="FRESING_PT_workspace", button="fresing.usage_tidy", guide="tidy-up", tour=("usage",),
    pccheck=("app.first_start_view",), since="0.2.368")             # task 0519 (user tests P3)
+
+# task 0481a: the side panel's look
+fn(id="panel.side_look", short="Side panel look", title="The side panel's look: steps as lighter bars with a green edge, "
+   "their functions as darker rows with a green ›, an open function framed with a green line down its left, folds with "
+   "a green arrow and a dashed line to their end; one function of a step open at a time", family="panel",
+   panel="FRESING_PT_tabs", button="fresing.panel_toggle", guide="side-look", tour=("side_look",), pccheck=("panel.side_look",), since="0.2.407")
+fn(id="settings.side_look", short="Side panel ticks", title="Side panel settings: One function open at a time (opening "
+   "a function folds the one open before) and Lines and shaded rows (off: plain boxes, for a slow PC)", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.settings", guide="side-look", tour=("side_look",),
+   pccheck=("panel.side_look",), since="0.2.407")
 
 # task 0260: two panels – the left panel, the Learning hub's switch
 fn(id="panel.left", headline=True, title="The left panel: Live preview, Build & play, Workspace, Learning hub, Favourites, "

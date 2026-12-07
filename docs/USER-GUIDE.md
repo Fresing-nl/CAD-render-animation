@@ -111,6 +111,22 @@ Every section works the same way:
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes almost everything, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>
   redoes it.
 
+<a id="side-look"></a>
+**How the side panel looks.** The eight steps are the lighter bars with a green edge on the left. Under an open
+step its functions are darker rows, set in a little, each with a green **›**. Click a function's row to open it: it
+sits in a frame with a green line down its left and a green **⌄**, and **the function that was open before folds**, so
+only one function of a step is open at a time. A fold inside a function (**How it works**, **Set-up**, **More**) has a
+green arrow too; while it is open a dashed line runs down its left edge and stops where the fold ends. A whole row is
+one button: click its arrow, its icon, its name or the empty space after the name.
+
+- Several functions open at once: <kbd>Ctrl</kbd>+click keeps only the one you click open ([below](#sections)); to
+  keep every function you open, untick **Fresing > Settings… > Side panel > One function open at a time**.
+- **Lines and shaded rows** (same place, ticked) draws the bars, rows and lines over the panel. Untick it on a slow
+  PC: the steps are then plain boxes and an open function a frame, with the same green arrows. The app does the same
+  by itself if the drawing ever fails (one line in the System Console says why) – the panel keeps working.
+- The left panel stays quiet: only its arrows are green. The colours follow your app colour (Fresing > Settings… >
+  Colours) and the shades follow the Blender theme in use.
+
 The same word always means the same thing: **Remove** takes something out of the project, **Clear**
 empties a list or a result, **Delete** deletes a file in the library, **Show in folder** opens the folder
 in Explorer, **Add** makes a new thing, **Use as** takes the part you clicked, **Back to …** says where
@@ -500,7 +516,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
-| **Side panel** | Keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
+| **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |

@@ -585,8 +585,8 @@ def section_steps(key):
               float(shift @ (col - sub_b.reshape(-1, 3).mean(axis=0))) > 0
               and np.abs(shift).max() > (10 if key == "5" else 1.5), f"shift {np.round(shift, 1)}")
         if key == "4":
-            bar = after[(b + t) // 2, l + 2, :3]
-            check("section look 4: a bar in the colour on the header's left edge", np.abs(bar - col).max() < 30, str(bar))
+            bar = after[(b + t) // 2, r - 2, :3]          # task 0481a: on the right (the left edge is the look's line)
+            check("section look 4: a bar in the colour on the header's right edge", np.abs(bar - col).max() < 30, str(bar))
         else:
             white = (sub_a.min(axis=2) > 235).sum()
             check("section look 5: the fold arrow is drawn (white on a disc in the colour)", white > 8, f"{white} px")

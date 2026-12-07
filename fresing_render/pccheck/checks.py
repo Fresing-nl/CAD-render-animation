@@ -10230,6 +10230,60 @@ def panel_folds(ctx):
         panels._LEFT_DONE.clear()
 
 
+@line("panel.side_look", "Side panel look: step bars, function rows, green lines and arrows; one function open at a time",
+      "0.2.407",
+      what="Task 0481a: on the crane, with 4 Motion and Cylinders open, the side panel's little coloured markers are "
+           "found in the picture and painted over (none left), the step bars and rows are drawn, and the time the "
+           "look adds to one redraw of the side panel is measured (ms); opening Joints folds Cylinders (Settings > "
+           "Side panel: One function open at a time). (Run without a window: the colours and the setting only.)")
+def panel_side_look(ctx):
+    import bpy
+
+    from ..blender import panels, side_look
+    from ..core import side_look as L
+    lk = side_look.current()
+    _check(lk.bar != 0 and lk.row != 0 and lk.bar != lk.row, f"the rows have no shade of their own: {lk}")
+    ctx.fresh(CRANE_A)
+    kept = set(panels.OPEN)
+    one = side_look.one_open()
+    try:
+        panels.OPEN.clear()
+        panels.OPEN.add("FRESING_PT_motion")
+        panels.set_open("FRESING_PT_cylinders")
+        panels.set_open("FRESING_PT_joints")
+        if one:
+            _check("FRESING_PT_cylinders" not in panels.OPEN, "opening Joints left Cylinders open (one at a time)")
+        panels.set_open("FRESING_PT_cylinders")
+        if bpy.app.background or not bpy.context.window_manager.windows:
+            return "colours and the setting checked; no window in this run (the look is checked by the real-app test)"
+        if not side_look.lines_on():
+            return "Settings > Side panel: Lines and shaded rows is off – the plain look is in use"
+        win = bpy.context.window_manager.windows[0]
+        area = max((a for a in win.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height)
+        region = next((r for r in area.regions if r.type == "UI"), None)
+        _check(region is not None and region.width > 50, "the side panel is not shown in the main 3D view")
+        side_look.reset()
+        side_look.stats(reset=True)
+        side_look.probe(True)
+        with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+            for _ in range(12):
+                region.tag_redraw()                     # an untagged redraw draws nothing (study 0481)
+                bpy.ops.wm.redraw_timer(type="DRAW_SWAP", iterations=1)
+        st = side_look.stats(reset=True)
+        shot = side_look.shot()
+        side_look.probe(False)
+        _check(not side_look.is_off(), f"the look switched itself off: {side_look._S['off']}")
+        _check(st["n"] >= 3 and st["found"] >= 3, f"the look found {st['found']} markers in {st['n']} draws")
+        _check(shot is not None, "the look's picture was not read")
+        left = L.left_over(shot[1])
+        _check(left == 0, f"{left} pixels of the markers are left on the panel")
+        ctx.metric("overlay", st["ms"], "ms")
+        return f"{st['found']} markers found and painted over, {st['ms']:.1f} ms a redraw"
+    finally:
+        panels.OPEN.clear()
+        panels.OPEN.update(kept)
+
+
 @line("tour.make", "Learning hub: the projects are made, every stop's Go works", "0.2.47",
       what="Makes the Learning hub (a small project per test model) and does Go and the number check of every stop, "
            "without pictures (the PC check's mode Learning hub renders them)")

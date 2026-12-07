@@ -19,7 +19,7 @@ from ..core import functions as F
 from ..core import places
 from ..core import workspaces as W
 from ..core.words import plural
-from . import panels, ui, workspaces
+from . import panels, side_look, ui, workspaces
 from .ui import _Panel, big_row, header_status, hint, wrap
 from .ui_left import LeftPanel
 
@@ -46,7 +46,7 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
         left = row.row(align=True)
         left.alignment = "LEFT"
         op = left.operator("fresing.panel_toggle", text="", emboss=False,
-                           icon="DOWNARROW_HLT" if opened else "RIGHTARROW")
+                           **side_look.arrow_kw(opened))
         op.name = "FRESING_PT_workspace"
         left.label(text="", icon="LOCKED" if ws.lock else "WORKSPACE")
         row.menu("FRESING_MT_workspaces", text=name)       # task 0294: favourites on top, a star beside each
@@ -216,7 +216,7 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
         opened = not ui_left.next_folded()        # task 0260: a fold arrow, open for a new user, kept per user
         left = row.row(align=True)
         left.alignment = "LEFT"
-        left.operator("fresing.next_fold", text="", icon="DOWNARROW_HLT" if opened else "RIGHTARROW", emboss=False)
+        left.operator("fresing.next_fold", text="", **side_look.arrow_kw(opened), emboss=False)
         left.operator("fresing.next_fold", text="What's next", icon="LIGHT", emboss=False)
         if _show_step(context.scene.fresing):
             right = row.row(align=True)
@@ -361,7 +361,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
         row = box.row(align=True)
         left = row.row(align=True)
         left.alignment = "LEFT"
-        left.operator("fresing.make_fold", text="Make", icon="DOWNARROW_HLT" if opened else "RIGHTARROW",
+        left.operator("fresing.make_fold", text="Make", **side_look.arrow_kw(opened),
                       emboss=False)
         n = len(context.scene.fresing.queue)
         if not opened:

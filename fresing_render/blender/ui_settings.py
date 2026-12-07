@@ -107,6 +107,9 @@ def draw_side_panel(layout, context) -> None:
         return _no_prefs(layout)
     layout.label(text="Sections", icon="MENU_PANEL")
     prefs.draw_side_panel(layout, p)
+    col = layout.column()                            # task 0481a: the side panel's look
+    col.prop(p, "side_one_open")
+    col.prop(p, "side_lines")
     layout.separator()
     ops_usage.draw_panel_switches(layout, context)
 

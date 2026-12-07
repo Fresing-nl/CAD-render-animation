@@ -96,6 +96,7 @@ ALLOWED = {
     "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
+                    "fresing.fold_",                            # task 0481a: the app's own fold rows
                     "fresing.make_", "fresing.usage_",
                     "fresing.settings", "fresing.presence",     # task 0271: Fresing Settings, the presence mark
                     "fresing.keys", "fresing.key_change", "fresing.key_reset", "fresing.key_sheet",   # task 0295: Keys
