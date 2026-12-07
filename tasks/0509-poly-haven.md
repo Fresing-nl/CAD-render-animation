@@ -8,6 +8,18 @@
 **Not:** 0508's window files beyond what the hook asks (a bug there: fix it and say so); `core/libraries.py`'s `SOURCES`
 table (the row is there – set its "shown" flag from your module); `blender/assets*.py` (the pack).
 
+## Lead's addition (7 Dec 2026) – the owner's 0550 P2 (a): a texture folder of his own
+
+In the AI user tests (0550) Femke could not use a texture she had downloaded; the owner picked **(a): a downloaded
+texture folder (colour / roughness / normal / … as Poly Haven and ambientCG give them) becomes a material in one pick.**
+Your step 2 builds exactly that from Poly Haven's maps, so: **make the maps-to-material maker one shared piece**
+(`core/` for recognising the maps by their file names – `_diff` / `_col` / `_color`, `_rough`, `_nor_gl` / `_nor_dx` /
+`_normal`, `_disp`, `_ao`, `_metal`, upper / lower case, .jpg / .png / .exr; `blender/` for the node set with the pack's
+box- / tri-planar mapping at a real size) and use it twice: for Poly Haven's textures, and in the picker's Materials tab
+under **+ Add my own… > A texture folder…** (a folder → a material in Mine, its real size asked once with a sensible
+default from the folder's name or 1 m, stamped `fr_lib` as 0507's own items are). 0510 (ambientCG) reuses it. A test
+with a small invented folder per naming style (no outside files in the repository). No .jpg 360° photos (not picked).
+
 ## Owner's pick (4 Dec 2026 20:48)
 
 **polyhaven ★** – free CC0 skies, studios, floors and models one click away, also for companies. The pack still lists

@@ -1,7 +1,7 @@
 # 0551d – Build record, hand keys and the camera curve: right results, no whole-model passes; a path that closes
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0480f merged 0.2.392, 0536g 0.2.393, 0480d 0.2.401)
-· **Branch:** `task/0551d-build-record-keys-curve`
+**Who:** worker · **Status:** running (7 Dec)
+· **Branch:** `claude/awesome-lovelace-q7tggl` (the web session's branch)
 **Started by:** lead, 7 Dec 2026 (review 0551 "#### 0527 …" #1–3 and "#### 0528 …" #1–3; 0552 F3; 0550 row 25 and the
 owner's pick **P3 (a)**, 7 Dec 14:3x) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/hand_keys.py`, `blender/animation.py` (`set_hand_key`, `_channelbag` / `_note` outside a

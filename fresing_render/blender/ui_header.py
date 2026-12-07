@@ -134,6 +134,11 @@ def put_layout_right() -> bool:
 def _on_load(_dummy=None):
     if bpy.app.background:
         return
+    try:                                   # task 0557: the kept text size, before the window is drawn
+        from . import view_start
+        view_start.apply_kept()
+    except Exception as exc:  # noqa: BLE001 - never break loading
+        print("Fresing Render: the text size was not put back:", exc)
     try:
         put_layout_right()
         _restore_preview()
