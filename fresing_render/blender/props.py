@@ -3567,8 +3567,10 @@ class FRCable(bpy.types.PropertyGroup):
                     "paint gone from the grooves and smudged black in places")
     mbr: FloatProperty(
         name="Smallest bend", unit="LENGTH", default=0.0, min=0.0, soft_max=10.0, precision=4, update=_cable_edited,
-        description="The tightest bend the cable may make (its minimum bend radius, MBR), in mm, measured to the "
-                    "middle of the cable. You get a warning naming the sheave or bend that is tighter. 0 = no check")
+        description="The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middle of "
+                    "the cable; stored in metres – type it in the field 'Smallest bend', in the unit shown there. You "
+                    "get a warning naming the sheave or bend that is tighter. 0 = 10 times the cable's diameter "
+                    "(a usual figure; type the data sheet's)")
     still: BoolProperty(
         name="Stays as drawn", default=False, update=_cable_changed,
         description="Off: the cable follows the sheaves and chutes it lies on when they move against each other "
@@ -3686,9 +3688,9 @@ class FRCable(bpy.types.PropertyGroup):
     mbr_m: FloatProperty(
         name="Smallest bend (m)", min=0.0, soft_max=10.0, precision=2, step=1,
         get=_shown_get("mbr", "bend"), set=_shown_set("mbr", "bend"),
-        description="The cable's minimum bend radius (MBR) from its data sheet, in metres, measured to the middle of "
-                    "the cable. The panel warns when the chute, a sheave or the touch-down bends it tighter. 0 = 10 "
-                    "times the cable's diameter (a usual figure; type the data sheet's)")
+        description="The cable's minimum bend radius (MBR) from its data sheet, in the unit shown beside it, measured "
+                    "to the middle of the cable. The panel warns when the chute, a sheave or the touch-down bends it "
+                    "tighter. 0 = 10 times the cable's diameter (a usual figure; type the data sheet's)")
     sea_mark: FloatProperty(default=0.0)                   # metres along the cable (from its start, nothing paid out)
     #                                                        of the cable's end lying on the seabed
     sea_start: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))   # that end, in the seabed's coordinates (m)
