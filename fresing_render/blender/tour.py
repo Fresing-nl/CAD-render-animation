@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.401")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.404")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6746,9 +6746,11 @@ stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
      "Motion > Joints: a curved yellow arrow round the pin with a dark edge, a see-through wedge for its range, a line "
      "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
-     "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
+     "The boom's parts are tinted with their edges round them, the edges fainter behind the column, and the label "
+     "\"Boom · … parts\" sits at the top of the view; Esc clears it. Fresing > Settings… > Colours > Joint arrows: "
+     "switch Rotate joint to Solid curved arrow; Show a row's parts: Joints → Rest faded.",
      where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
-     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.379")
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.404")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",

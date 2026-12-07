@@ -432,7 +432,7 @@ def heavy_explode(ctx):
     return f"whole: {n_whole} pieces, one module: {n_mod}, drag step {ms:.1f} ms"
 
 
-@line("heavy.part_show", "Big machine: a list row shows its parts", "0.2.389", (H,), requires=("heavy.import",),
+@line("heavy.part_show", "Big machine: a list row shows its parts", "0.2.404", (H,), requires=("heavy.import",),
       expected=60,
       what="The 3,000-part machine's parts shown as one list row in each look of Settings > Colours > Show a row's "
            "parts (tint + edges, edges only, tint only, see-through, rest faded), then one module of it; a part hidden "

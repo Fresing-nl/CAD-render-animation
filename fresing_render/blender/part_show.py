@@ -303,8 +303,9 @@ def arrays(objs, plan: core.Plan, inv=None, members=None, colours: bool = False)
         c = out["tint"].reshape(-1, 3, 3)
         n = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-        out["nor"] = np.repeat(n, 3, axis=0).astype(np.float32)
-        out["col"] = np.concatenate([np.tile(np.array(col, np.float32), (k, 1)) for k, col in cols])
+        nor = np.repeat(n, 3, axis=0).astype(np.float32)       # a plain dict, never an ID property (test_idprops)
+        col = np.concatenate([np.tile(np.array(c3, np.float32), (k, 1)) for k, c3 in cols])
+        out.update(nor=nor, col=col)
     return out
 
 

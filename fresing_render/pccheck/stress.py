@@ -1316,7 +1316,7 @@ def stress_joint_show(ctx):
 
 
 @stress_line("stress.part_show", "Stress model: a list row shows its parts", 10, 30,
-             requires=("stress.import_normal",), since="0.2.389",
+             requires=("stress.import_normal",), since="0.2.404",
              what="The biggest group (bolts, nuts and washers) shown as a list row in each look of Settings > Colours > "
                   "Show a row's parts. Timed per look: the click until the drawing is ready, and what one redraw "
                   "works out (the parts held, the label with its hidden count)",

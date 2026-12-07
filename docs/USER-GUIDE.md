@@ -3627,6 +3627,27 @@ within about 1 m of it, also when other parts of the model changed; only the cab
 You can also use a **Move joint** step on the cable's joint: "pay out to 25 m". The value of the joint is the
 metres of cable paid out, so the same cable can be moved by hand in 4 Motion, like any slide joint.
 
+<a id="lay-line"></a>
+**A lay line with one cable** (a carousel, its loading arm, tensioners, a chute, into the sea)
+
+A whole lay line is drawn with the same plain clicks, in the order the cable runs:
+
+1. Give the loading arm its joint first (4 Motion > Joints, **Add joint**: a rotate joint about the arm's slew post).
+2. In 4 Motion > **Cables and paths**, press **Draw cable route**.
+3. Click the **flat top of the cable coil** in the carousel. The app finds the carousel round it, gives the carousel
+   its own joint ("Carousel turn", on the carousel's assembly) and starts the cable on its top layer.
+4. Click the loading arm's **guide sheave**, then each **tensioner roller** the cable rests on (click the roller
+   between the tracks – zoom in until the hover names it), the **deck rollers** and the **stern chute**, in order.
+   A roller that lies exactly in line with the others is fine: the cable runs straight over it.
+5. Press **Enter**. The cable hangs from the chute's sea side; **Flip side** on the chute hangs it on the other side.
+6. Set its look and size under the list (a power cable of 120 mm, for example) and under **More** its smallest bend.
+7. Open **Into the sea** and press it: the cable hangs from the chute to the seabed, with the layback you type.
+
+The carousel gets its layers at once (4 Motion > Drums and carousels) and turns as cable is paid out; the loading arm
+swings with it, layer by layer. Add a **Run motor** step on the cable's joint (a lay is about 10 m/min) and press
+**Build & play**: the carousel turns, the arm follows, the cable runs over every roller and the chute, and the
+touch-down moves aft.
+
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
 
