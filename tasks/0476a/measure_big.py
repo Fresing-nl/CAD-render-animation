@@ -188,7 +188,14 @@ def measure(sc):
     log(f"a whole window draw with nothing shown: {base:.2f} s")
     RES["window_draw_s"] = base
     for kind, name, objs in rows:
-        frame_view(objs)
+        with override():                            # the row's parts (a sub-assembly's empty has no size of its own)
+            ps.show(sc, objs, kind=kind, label=name, look="TINT")
+        parts = list(ps.held()["main"])
+        ps.clear()
+        frame_view(parts)
+        big = sorted(parts, key=lambda o: -max(o.dimensions))[:5]
+        log("largest parts of the row: " + "; ".join(
+            f"{o.name} {max(o.dimensions):.2f} m at {tuple(round(v, 1) for v in o.matrix_world.translation)}" for o in big))
         draw_now()
         row = {"kind": kind, "name": name, "parts": 0, "looks": {}}
         for look in LOOKS:
