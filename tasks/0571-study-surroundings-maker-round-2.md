@@ -1,6 +1,6 @@
 # 0571 – Study: the surroundings maker round 2 – Outdoor (0311 brought up to date) + a parametric Workshop maker with rooms, doors, a floor plan under it and a working overhead crane (findings + prototype + pick page)
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 2026, 20:1x) · **Branch:** the web session's own
+**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0571-study-surroundings-maker-round-2.md` (report), `tasks/0571/` (prototype scripts,
 measurements, pictures, clips), a pick page `tasks/0571_page/` (index.html + img/). Every push `[skip ci]`, touching
