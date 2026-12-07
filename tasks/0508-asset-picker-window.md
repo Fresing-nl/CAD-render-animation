@@ -144,10 +144,68 @@ model); Use of an environment / prop / material and Keep… / Add my own are ref
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 6–7 Dec 2026, branch `claude/cad-render-task-0508-28ilqk`.
 
 **What changed:**
+- **One window, "Assets"** (0273's Materials window, grown): tabs Materials · Environments · 360° photos · Props
+  (`FRMatPickState.tab`; `fresing.materials(tab=…)` opens it on a tab; 3 Looks' More… → Materials as before). The
+  Materials tab is today's page unchanged, plus the materials of libraries by address (source "library", keyed
+  `own:lib<hash>`, kept in the project as an own material is; not on this PC → downloaded on Use, then given to the
+  group). The other tabs: `ui_asset_picker.py` – Source (Fresing first · each library by address · Company · each
+  Department · Mine; a row stays with count 0 so the list stands still), Show All / On this PC, Find (on the PC only),
+  + Add my own…, the picture grid (source · licence badge FAL / CC0 / RF / CC BY / GPL / own / ?; download icon when
+  not on this PC), the picked item (source, licence, real size, May travel yes / no / ask, On this PC + size), Use /
+  Download and use, Keep… (0507) or Download, Show in folder. "Online" sources: none yet (they come with their tasks
+  through the hook).
+- **The source hook** (`blender/libraries.py`): `register_source(key, entries, picture, download, show)`,
+  `items(kind)`, `download(item, done)` in a helper thread with a progress line, `done` on Blender's thread.
+  `blender/asset_sources.py` registers Fresing (the app's own environments and props – pack pictures when the pack has
+  them –, the pack's 360° photos), libraries by address (0506's cache; `core.libraries.fetch` checks size + sha256,
+  never leaves half a file) and Company / Department / Mine (read in a helper thread, 30 s).
+- **Use per kind** (`blender/asset_use.py`): environment = its one collection appended once, shown by an instance
+  empty at the machine's floor height in "FR Environment", a second one replaces the first (nothing left behind);
+  360° photo = the background, one packed image per project (used twice: still one); prop = appended once into a
+  collection "FR lib <name>" (origin at its bottom centre), an instance empty in FR Props placed by 0155's
+  `props_place` beside the machine at real size (the brief said "in front of the camera": the props' own placement
+  keeps it on the floor, clear of the machine, and in view); material = 0273's `apply`. The **scale check**
+  (`core.libraries.PLAUSIBLE`, `scale_check`): a wrong unit (mm, cm, inch, ft …) is named – "This looks 1000 × too big
+  for a pallet – make it 1:1?" with Make it 1:1 / Keep this size; never scaled without the click. Every placed
+  datablock (empty, appended objects / collection, image, material) gets 0507's `fr_lib`.
+- **Strips (layout 3):** 5 Scene & Render > Background & surroundings: Factory · Sea · Quay first, then the last used
+  environments and photos, + More… (the window on Environments); Props for scale: the last used props + More… above the
+  built-in buttons. Last used per user in `fresing_libraries.json` (`last_used`, 10 per kind), never in a project.
+- **Big models:** the window lists only the sources' entries (no pass over the scene); Use appends and adds one empty.
+- **Client view (decision):** the window stays as 0273 left it – not openable (`fresing.materials` not in
+  `lock.ALLOWED`). In the strips a **360° photo can be used** (`fresing.asset_use_photo` in `lock.ALLOWED`, as
+  `pick_hdri`: the background is a look of the picture, not the model); **environments and props cannot** (their
+  button greys out: they add objects to the client's project, like Add a prop).
+- PC-check line `assets.picker`, tour stop `asset_picker` (hub set; the stop `material_picker`'s text names the Assets
+  window), function entry `scene.assets` (`looks.picker` changed=), guide chapter "The Assets window" (anchors
+  `material-picker` kept + `assets-window`), the mill lesson's words, saved keys `fr_asset_key` / `fr_asset_sha` (choice),
+  `fr_box` (derived).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy 5.2.3 / real Blender 5.2.3 under xvfb):
+- `tests/test_asset_picker.py` 26 tests (filters, badges, scale check, fetch, a Mine prop 1:1 stamped, mm prop made
+  1:1 only on the click, environment replaced, photo packed once, library download over a file address + offline
+  refused, a library material offline refused then given to a group stamped, every tab drawn with 200 items < 2 s).
+- Real app `ui_test_asset_picker.py` (written by a subagent from the brief, group motion): 52/52, the window opens in
+  1.1 s, an asset tab's page draws in 1.7 ms (median); Ctrl+Z / redo after Use; offline: no dialog, no extra window.
+- PC-check line `assets.picker`: 208 props listed, slowest tab 5 ms (stand-in layout), crate 1:1 with fr_lib, photo
+  packed once. Tour stops `asset_picker` + `material_picker` pass.
+- GitHub: see "Runs" below.
+
+**Subagents:** one (general-purpose) wrote the real-app test from the brief, then the owner's picture maker
+`tools/make_0508_pictures.py`; it found the cut-off offline hint, the "?" badge on built-ins and pack items (fixed:
+"Offline: this PC only", GPL / FAL). Nothing of its work was redone.
+
+**Owner's check:** on your PC, after the update: (1) 3 Looks > a group > More materials…: the Assets window opens –
+drag it to your second monitor; (2) its tab 360° photos: pick a Fresing photo, Use; then one of yours (Mine), Use;
+(3) tab Materials: pick a material, Use for the group; (4) 5 Scene & Render > Background & surroundings: the strip
+Factory · Sea · Quay and your last photo – click one; Props for scale: More… opens the Props tab.
 
 **Open points / follow-up tasks:**
+- Built-in items without a pack picture show a small icon in a large cell (Blender draws ordinary icons at 16 px):
+  pictures for the code environments and props would look better – a small follow-up (render them once, as 0273's
+  material pictures), or the pack brings them.
+- Pack-only environments and props (no code twin) are not listed: the app cannot use them yet.
+- The prop strip is empty in a project where no prop was used (only More…): it fills with the last used.
