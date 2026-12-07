@@ -5875,7 +5875,9 @@ the machine himself, or for your website.
 1. Show the machine the way it should look: hidden parts (2 Structure) stay out, the pose and paint scheme you see
    are the ones that go in.
 2. **Texture size**: how sharp the looks are close up. **1024** is right for most screens; **512** gives a smaller
-   file for phones and e-mail; **2048** is sharpest but makes the file bigger and the export slower.
+   file for phones and e-mail; **2048** is sharpest but makes the file bigger and the export slower. Looks and 360°
+   photos from the Fresing assets pack are never sent full size (the pack's licence): the page gets the photo at 2,048
+   px at most and the looks at 1,024 px at most; a grey line under Export… says so when it lowered something.
 3. **Hide part names** (on by default): the parts are called Part 1, Part 2 … in the file, so a customer does not
    see your part numbers. Switch it off to keep the names you see in the app.
    <a id="web3d-view-names"></a>**View names** (Camera names by default): what the page calls its saved views – one
