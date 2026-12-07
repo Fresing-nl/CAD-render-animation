@@ -1,6 +1,6 @@
 # 0404 – Sea S4: the finer sea – FFT detail tiles, Low / Medium / High, white caps from the squeezed water
 
-**Who:** worker · **Status:** running (7 Dec; 0401 S1 merged .332, 0402 S2 merged .360) · **Branch:**
+**Who:** worker · **Status:** done 7 Dec – 0.2.397 · **Branch:**
 `ccr-4de9444c-pql88b` (the web session's branch)
 **Started by:** lead, 7 Dec 2026 00:5x (study 0396 picked 29 Nov 22:07; S4 ★) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/sea.py` (the one description: the tiles are made from the same `Spec`), a new
@@ -71,11 +71,11 @@ the camera-following sea + curved horizon (S5, 0405); one bigger wave (S6); `web
 
 ## Done when
 
-- [ ] findings (step 1) pushed first; then the build
-- [ ] tests above; lane runs green; one `[full run]` green; version claim; merged; released
-- [ ] report with numbers, the pictures listed, and an **"Owner's check"** line (Sea > More > Quality Medium → Make the
+- [x] findings (step 1) pushed first; then the build
+- [x] tests above; lane runs green; one `[full run]` green; version claim; merged; released
+- [x] report with numbers, the pictures listed, and an **"Owner's check"** line (Sea > More > Quality Medium → Make the
       fine sea for a shot; size shown first; Final render close to the hull; RTX 3090 time per frame)
-- [ ] TASKS.md: this row done; next in the lane: 0405 (S5) or 0403 (S3) – the lead briefs
+- [x] TASKS.md: this row done; next in the lane: 0405 (S5) or 0403 (S3) – the lead briefs
 
 **Running beside it now (lead 7 Dec 00:5x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -139,7 +139,7 @@ wavelength; the tiles hold the shorter ones).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web (worker), 7 Dec 2026 · released as **@VERSION@**
+**Chat / date:** Claude Code on the web (worker), 7 Dec 2026 · released as **0.2.397**
 
 **What changed:**
 - **Sea > More > Quality** works: **Low** = today's sea (the 64 sines + the shader's ripples, no bake); **Medium**
@@ -187,7 +187,7 @@ wavelength; the tiles hold the shorter ones).
   = `low`, `medium`, `high`, close = 8 m, mid = 40 m (12 pictures), and `0404_<sea>_<quality>_crop.png` = 100 % crops of
   the close shot (North Sea 800×450, storm 640×450 from the open water left of the crane's hull foam). Render time per
   picture 227–263 s at every quality (Low 227–263, Medium 240–262, High 230–263).
-- GitHub runs: @RUNS@
+- GitHub runs: 3 – no lane run (the findings push touched only `tasks/`, the build went up in one push with `[full run]`): the `[full run]` 47725280994 (green, 264 min from start to end because the job slots were busy), the version's full run 47758389224 (green; full, not a catch-up: the count lines `MIN_LINES_FULL` / `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` conflicted with main and were settled by hand – 218 / 161 / 161), and main's release run. No red run.
 
 **Owner's check:** Sea > More > Quality **Medium** → **Make the fine sea** (the size, ~620 MB, is shown before it
 starts; ~20–30 s) → a Final render close to the hull: the water near the camera should show small sharp wavelets and
