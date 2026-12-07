@@ -121,7 +121,7 @@ def _read(d, again: bool = False) -> dict:
     return got
 
 
-READING: dict = {"proc": None, "path": "", "out": "", "t0": 0.0, "timer": False}
+READING: dict = {"proc": None, "path": "", "out": "", "t0": 0.0}
 READ_DONE: list = []                        # the paths a background read finished (newest last; the real-app test)
 
 
@@ -132,18 +132,24 @@ def reading(path: str = "") -> float:
     return time.time() - READING["t0"]
 
 
-def start_reading(path: str) -> bool:
-    """Task 0551c: the model list of a project, read by a background Blender (``models_listing.py`` as its script):
-    when this project is big (``copy.big_here``) or the other one was saved by an older version (it has no list
-    inside: the background Blender opens it). False when no Blender program can be started."""
-    stop_reading()
+def _blender_exe() -> str:
+    """The Blender program to start in the background ("" when there is none: Blender as a Python module)."""
     exe = bpy.app.binary_path
     try:
         from .. import winexe
         exe = winexe.console_exe(exe) or exe          # Windows: blender.exe (no window: CREATE_NO_WINDOW below)
     except Exception:  # noqa: BLE001
         pass
-    if not exe or not os.path.isfile(exe):
+    return exe if exe and os.path.isfile(exe) else ""
+
+
+def start_reading(path: str) -> bool:
+    """Task 0551c: the model list of a project, read by a background Blender (``models_listing.py`` as its script):
+    when this project is big (``copy.big_here``) or the other one was saved by an older version (it has no list
+    inside: the background Blender opens it). False when no Blender program can be started."""
+    stop_reading()
+    exe = _blender_exe()
+    if not exe:
         return False
     out = os.path.join(tempfile.gettempdir(), f"fresing_models_{os.getpid()}_{int(time.time() * 1000)}.json")
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models_listing.py")
@@ -157,35 +163,46 @@ def start_reading(path: str) -> bool:
         print("Fresing Render: Add model from project: the background read did not start:", exc)
         return False
     READING.update(proc=proc, path=path, out=out, t0=time.time())
-    if not READING["timer"]:
-        READING["timer"] = True
-        bpy.app.timers.register(_poll_reading, first_interval=0.25)
+    # (persistent: a timer that is not is dropped when another project is opened – the read would never end)
+    if not bpy.app.timers.is_registered(_poll_reading):
+        bpy.app.timers.register(_poll_reading, first_interval=0.25, persistent=True)
     return True
+
+
+READ_LIMIT = 600.0                          # seconds a background read may take before it counts as failed
 
 
 def stop_reading() -> None:
     proc = READING["proc"]
-    if proc is not None and proc.poll() is None:
-        try:
-            proc.kill()
-        except OSError:
+    if proc is not None:
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        try:                                # (Windows: its files are held until it has really ended)
+            proc.wait(timeout=2.0)
+        except (OSError, subprocess.TimeoutExpired):
             pass
     out = READING["out"]
     READING.update(proc=None, path="", out="", t0=0.0)
     for f in (out, out + ".part") if out else ():
-        try:
-            os.remove(f)
-        except OSError:
-            pass
+        for _try in range(3):
+            try:
+                os.remove(f)
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                time.sleep(0.05)
 
 
 def _poll_reading():
     import json
     proc = READING["proc"]
     if proc is None:
-        READING["timer"] = False
         return None
-    if proc.poll() is None:
+    if proc.poll() is None and time.time() - READING["t0"] < READ_LIMIT:
         _redraw()                           # (the seconds on the progress line)
         return 0.25
     path, out = READING["path"], READING["out"]
@@ -195,7 +212,6 @@ def _poll_reading():
     except (OSError, ValueError):
         got = None
     stop_reading()
-    READING["timer"] = False
     if got is None:
         copy.keep_listing(path, {"format": 0, "app": "", "scenes": []})["error"] = \
             "The project could not be read: Read the project tries again"
@@ -519,6 +535,8 @@ CLASSES = (FRESING_OT_add_from_project, FRESING_OT_from_project_use, FRESING_OT_
 
 def unregister_previews() -> None:
     stop_reading()
+    if bpy.app.timers.is_registered(_poll_reading):
+        bpy.app.timers.unregister(_poll_reading)
     coll = _PREVIEWS.get("coll")
     if coll is not None:
         try:

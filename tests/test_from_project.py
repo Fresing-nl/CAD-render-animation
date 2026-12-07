@@ -460,3 +460,45 @@ def test_the_model_list_reads_the_importers_names():
     from fresing_render.blender import models_listing as ml
     for k in ("PROP_UID", "PROP_NAME", "PROP_KIND", "PROP_ROOT", "PROP_CAD_PARENT", "MODEL_KINDS", "JOINT_KINDS"):
         assert getattr(ml, k) == getattr(build, k), k
+
+
+def test_a_background_read_ends_after_another_project_is_opened(winch_project, monkeypatch, tmp_path):
+    """The window's background read (an older project, or a big one open here) is polled by a timer that outlives
+    opening another project (independent review of 0551c: a plain timer was dropped and "Reading…" never ended);
+    Cancel / the end leave no file behind."""
+    import json
+    import subprocess
+    from fresing_render.blender import models_listing, ops_from_project as fp
+    got = models_listing.read(winch_project)
+    assert got is not None
+    started = []
+
+    class Proc:                              # stands in for the background Blender: writes its answer at once
+        def __init__(self, args, **kw):
+            started.append(args)
+            out = args[args.index("--") + 1]
+            with open(out, "w", encoding="utf-8") as f:
+                json.dump(got, f)
+
+        def poll(self):
+            return 0
+
+        def wait(self, timeout=None):
+            return 0
+
+        def kill(self):
+            pass
+    monkeypatch.setattr(fp, "_blender_exe", lambda: str(tmp_path / "blender"))
+    monkeypatch.setattr(subprocess, "Popen", Proc)
+    _fresh(CRANE)
+    copy._READ.clear()
+    assert fp.start_reading(winch_project)
+    assert started and started[0][-1] == winch_project and fp.reading(winch_project) >= 0
+    out = fp.READING["out"]
+    bpy.ops.wm.read_factory_settings(use_empty=True)      # another project opened while it reads
+    assert bpy.app.timers.is_registered(fp._poll_reading)
+    assert fp._poll_reading() is None                    # (what the timer does next)
+    assert fp.reading() < 0 and not os.path.exists(out) and not os.path.exists(out + ".part")
+    kept = fp.kept(winch_project)
+    assert kept and not kept["error"] and kept["scenes"][0]["models"][0]["name"] == "TEST.PATHS", kept
+    assert winch_project in fp.READ_DONE
