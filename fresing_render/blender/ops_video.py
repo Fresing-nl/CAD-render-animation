@@ -254,7 +254,8 @@ class FRESING_OT_email_clip(bpy.types.Operator):
         if self._locked(context) and mode == EC.FILM:
             self.report({"WARNING"}, email_clip.LOCKED_FILM)
             return {"CANCELLED"}
-        # task 0551e: the time first – nothing is made, changed or taken off before the answer
+        # task 0551e: the time first – nothing is made, changed or taken off before the answer (a cancel at
+        # the question leaves the project as it was; the estimate needs no animation: ``estimate.email_seconds``)
         make = estimate.Make("EMAIL", self.bl_idname, {"mode": mode})
         if not estimate.before(self, context, make):
             return {"CANCELLED"}
