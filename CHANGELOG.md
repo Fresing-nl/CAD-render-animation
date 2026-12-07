@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
+
+- The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.
+- **Fresing Settings > General** has a **Text size** row with the same three buttons; the set-up now points there.
+- The first-start window is never smaller than its content, also at 125 / 150 %, and "Set up again" opens at the same size.
+
 ## 0.2.407 – 7 Dec 2026 – A 3D web page never carries a full-size pack file (task 0364)
 
 - **Fresing assets pack items stay small in the 3D web page:** a 360° photo from the pack is sent at 2,048 px at most
