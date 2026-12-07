@@ -62,3 +62,34 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**Chat / date:** worker (Claude Code on the web, Sonnet), 7 Dec 2026.
+
+**What changed:** new `blender/tagged.py` – ONE map (kind → object names) made by one pass over the objects the first
+time it is asked and kept while `len(bpy.data.objects)` stays the same; `bump()` after a stamp on an existing object,
+at load and at undo / redo. A kept name is looked up again and its stamp read again, so a stale name never gives a
+wrong object (it makes the map again). The hooks now ask it: `people.items`, `vessel_work.stored_layout`,
+`tc_person.operator` / `trolley` / `spot` / the cradles / the tool holders (`_hide_unused`, `apply_visible`, the check),
+`gcode._remove_tool_copies`, `air.remove_cone` / `_remove_cone_copies`. Their stamp sites call `bump()`. A walk skips
+every object that has none of the seven stamp keys at once. `coolant.py` already kept its own list (`wet_parts`) and
+`gcode.prepare` only reached the scans above – nothing else in them walked the model. `fade`, `trails`, `flex`, `paths`,
+`weather` not touched (not measured as whole-model passes here).
+
+**Tested and measured (4-core web machine, bpy module, synthetic scene of plain empties – NOT the 0552 ship):**
+six scans per Build / Stop before; now one walk per file state, then ~0. At 100,000 objects: the first call 0.05 s (the
+walk), every later hook call 0.004–0.013 s, all hooks together a second time 0.04 s (mostly the "is it in this scene"
+lookups of the few kept objects). My 100k empties scan fast (0.028 s a scan); real parts carry properties, and 0552
+measured those scans at 0.3–0.6 s each (~1.5 s together) – **the ~1.5 s at 100k on the real ship is expected to go to
+one walk (~0.3 s) and then about nothing, but I did not measure it on the ship** (not here). Tests: new
+`tests/test_tagged.py` (20,000 plain objects + 3 of each kind: only the stamped ones found, one walk serves all hooks,
+none stamped = no more walks, a stamp added later is found after `bump`, a stamp taken off never gives a wrong
+object); `test_people`, `test_tc_person`, `test_tc_person_blender`, `test_vessel_work` pass locally; GitHub full run
+green (run 47844076860). Runs: 2 full runs (the first was cancelled by my own second push that made the walk skip
+objects without stamp keys faster).
+
+**Open points / follow-up tasks:** a Build that makes tool copies changes the object count, so the next hook asks one
+fresh walk – 1 instead of 6. Measuring on the 100k ship (`tasks/0552/` driver) is for the owner's / lead's next check.
+
+**Owner's check:** none needed on your PC; Build and Stop of a big model should be about a second faster.
