@@ -2103,7 +2103,7 @@ def look_at_tool(scene, area) -> bool:
     _LOOK[area.as_pointer()] = {"loc": r3d.view_location.copy(), "dist": r3d.view_distance,
                                 "rot": r3d.view_rotation.copy(), "persp": r3d.view_perspective,
                                 "type": sh.type, "xray": sh.show_xray, "alpha": sh.xray_alpha,
-                                "color": sh.color_type, "light": sh.light}
+                                "color": getattr(sh, "color_type", None), "light": getattr(sh, "light", None)}
     yaw = r3d.view_rotation.to_euler().z
     r3d.view_rotation = Euler((math.radians(72.0), 0.0, yaw)).to_quaternion()    # 18° above level: under the head
     r3d.view_location = tip
@@ -2113,8 +2113,10 @@ def look_at_tool(scene, area) -> bool:
         sh.type = "SOLID"
     sh.show_xray = True
     sh.xray_alpha = 0.6              # task 0558 (0550): 0.3 grey on grey was murky – the parts' own colours, lighter
-    sh.color_type = "MATERIAL"
-    sh.light = "STUDIO"
+    if hasattr(sh, "color_type"):    # (a stand-in view in the PC check has neither)
+        sh.color_type = "MATERIAL"
+    if hasattr(sh, "light"):
+        sh.light = "STUDIO"
     area.tag_redraw()
     return True
 
@@ -2129,8 +2131,10 @@ def look_back(area) -> bool:
     r3d.view_location, r3d.view_distance = was["loc"], was["dist"]
     r3d.view_rotation, r3d.view_perspective = was["rot"], was["persp"]
     sh.type, sh.show_xray, sh.xray_alpha = was["type"], was["xray"], was["alpha"]
-    if "color" in was:
-        sh.color_type, sh.light = was["color"], was["light"]
+    if was.get("color") is not None:
+        sh.color_type = was["color"]
+    if was.get("light") is not None:
+        sh.light = was["light"]
     area.tag_redraw()
     return True
 

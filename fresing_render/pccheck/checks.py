@@ -3033,11 +3033,13 @@ def gcode_round(ctx):
     # Look at the tool, in a stand-in view (a check has no window), and back
     r3d = types.SimpleNamespace(view_location=Vector((0, 0, 0)), view_distance=5.0,
                                 view_rotation=Quaternion((1, 0, 0, 0)), view_perspective="PERSP")
-    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5)
+    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5, color_type="OBJECT", light="FLAT")
     area = types.SimpleNamespace(type="VIEW_3D", tag_redraw=lambda: None, as_pointer=lambda: 530,
                                  spaces=types.SimpleNamespace(active=types.SimpleNamespace(region_3d=r3d, shading=sh)))
     _check(gcode.look_at_tool(scene, area) and sh.show_xray and r3d.view_distance < 0.5, "Look at the tool did not")
-    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0, "the view did not come back")
+    _check(sh.color_type == "MATERIAL", "Look at the tool kept the grey X-ray (task 0558: the parts' own colours)")
+    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0 and sh.color_type == "OBJECT",
+           "the view did not come back")
     # the made program as a file: Save as… writes a copy
     b[tp.STEP_TAG] = True
     out = tp.save_copy(scene, os.path.join(ctx.work, "for the machine"))
