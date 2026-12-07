@@ -1008,6 +1008,11 @@ class FRESING_OT_block_add(bpy.types.Operator):
             b.duration = 5.0
             b.easing = "SMOOTH"                       # task 0299: no kink where the change starts and ends
             weather.step_init(context.scene, a, b)
+        elif self.kind == "XVIEW":                       # task 0480f: the view picked in its window, 0 -> 100 %
+            from . import xviews
+            v = xviews.active_view(context.scene)
+            if v is not None:
+                b.xview = v.name
         elif self.kind == "LEAD":                        # task 0309: the active lead motion, 0 -> 100 %
             from . import lead_motions
             lm = lead_motions.active(context.scene) or (s.lead_motions[0] if len(s.lead_motions) else None)

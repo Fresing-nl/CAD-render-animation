@@ -30,6 +30,7 @@ from mathutils import Matrix, Vector
 from ..core import places
 from ..core.words import plural
 from . import build, faces, joints, logic, states, tree_maps
+from ..core import units_text as ut
 
 _VERSION_SUFFIX = re.compile(r"\s+v\d+$", re.I)       # Fusion: "Bracket v12"
 _COUNT_SUFFIX = re.compile(r"[:#]\d+$")               # Inventor: "Frame:1"
@@ -567,7 +568,7 @@ def _group_notes(pairs, tol) -> list[str]:
         if moved.length <= tol:
             continue
         changed = sum(1 for a, b in kids if a.get("shape") != b.get("shape"))
-        line = f"{o['ob'].get(build.PROP_NAME, o['ob'].name)} moved {moved.length * 1000:.0f} mm"
+        line = f"{o['ob'].get(build.PROP_NAME, o['ob'].name)} moved {ut.mm(moved.length)}"
         if changed:
             line += f"; {plural(changed, 'part')} changed"
         out.append(line + " – its work is kept")

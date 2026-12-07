@@ -1690,6 +1690,29 @@ def rules_switch(ctx):
     return f"{preview['moved']} parts moved and back"
 
 
+@line("looks.own_material", "Your own Blender material stays on its part", "0.2.390",
+      what="A material made in Blender stays through Sort parts, a group's new look and Let Sort parts set it gives it up")
+def looks_own_material(ctx):
+    import bpy
+
+    from ..blender import build, logic, materials
+    scene = ctx.fresh(MACHINE)
+    parts = [o for o in build.iter_parts(scene) if o.type == "MESH"]
+    _check(len(parts) >= 2, "the test machine has too few parts")
+    mine = bpy.data.materials.new("PC check own")
+    materials.assign(parts[0], mine, force=True)
+    res = logic.apply_rules(scene)
+    _check(res["kept_own"] == 1, f"Sort parts counted {res['kept_own']} own materials, not 1")
+    _check(parts[0].material_slots[0].material is mine, "Sort parts replaced the own material")
+    _check(materials.own_material_of(parts[1]) is None, "an app material counted as an own one")
+    bpy.ops.object.select_all(action="DESELECT")
+    parts[0].select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    _check(bpy.ops.fresing.let_group_set() == {"FINISHED"}, "Let Sort parts set it did not run")
+    _check(parts[0].material_slots[0].material is not mine, "the own material stayed after Let Sort parts set it")
+    return "1 own material kept through Sort parts, then given up"
+
+
 @line("panel.workspaces", "Workspaces: families hidden and shown, an own workspace, the Client view's lock", "0.2.152",
       what="A workspace hides panels and keeps the work; an own workspace is one file in a folder with a space and "
            "an accent; the Client view locks every part and Full access unlocks them exactly")
@@ -4259,6 +4282,79 @@ def motion_exploded_views(ctx):
     return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
 
 
+@line("anim.xview", "Play an exploded view: a step, a saved scene, the turntable", "0.2.392",
+      what="6 Animation's step Explode to view on the test crane: Explode makes a view of the whole crane, a step plays "
+           "it 0 → 100 % and Back to CAD brings it home; at the step's end every piece stands where the view puts it "
+           "and no part the view does not move has keys; a saved scene stores the view at 50 % (not the places) and "
+           "Use shows it again; the turntable with the view; rendered small (processor, draft) at the step's end: "
+           "judge the crane taken apart")
+def anim_xview(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import animation, cameras, render, states, turntable, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    view = xviews.active_view(scene)
+    exploded = places()
+    xviews.show_view(scene, view, 0.5)
+    half = places()
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-6, "the view's places stayed after Reset")
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "Play the view", 0.5
+    b = a.blocks.add()
+    b.kind, b.xview, b.start, b.duration = "XVIEW", view.name, 0.0, 2.0
+    c = a.blocks.add()
+    c.kind, c.start, c.duration = "CAD", 2.5, 1.0
+    t = time.perf_counter()
+    res = animation.bake(scene, a)
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("build_ms", ms, "ms")
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    n = animation.XVIEW_STATS.get("pieces", 0)
+    moved = {u for u in cad if np.abs(exploded[u] - cad[u]).max() > 1e-6}
+    by_uid = {o.get("fr_uid"): o for o in scene.objects if o.get("fr_uid")}
+    keyed = {u for u, o in by_uid.items() if o.animation_data is not None and o.animation_data.action is not None
+             and o.get("fr_kind") in ("part", "assembly")}
+    _check(n >= 5 and not (keyed - moved), f"{n} pieces keyed; {len(keyed - moved)} parts the view does not move "
+                                           "got keys")
+    end = animation.frame_of(a, 2.0)
+    scene.frame_set(end)
+    _check(off(places(), exploded) < 1e-4, "at the step's end the pieces are not where the view puts them")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check play view")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "anim_xview.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "anim_xview", "The crane at the end of Explode to view (processor, draft)", model_check=False)
+    scene.frame_set(scene.frame_end)
+    _check(off(places(), cad) < 1e-5, "Back to CAD did not bring the pieces home")
+    animation.clear_keys(scene)
+    xviews.show_view(scene, view, 0.5)
+    shot = states.save_shot(scene, "Half apart")
+    _check(shot.xview == view.name and abs(shot.xview_shown - 50.0) < 0.01 and not len(shot.own_pose.places),
+           "the saved scene did not store the view at 50 % (or stored the places)")
+    states.reset_pose(scene)
+    states.apply_shot(scene, "Half apart")
+    _check(off(places(), half) < 1e-5, "Use on the saved scene did not show the view at 50 %")
+    scene.fresing.turntable_xview = view.name
+    info2 = turntable.make(scene)
+    _check(info2["shot"].xview == view.name, "the turntable's scene does not show the view")
+    return (f"{n} pieces keyed, Build {ms:.0f} ms, the scene at 50 % shown again, the turntable with the view; "
+            f"render {info['seconds']} s")
+
+
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
       what="A new revision of the crane: joints, poses and hidden parts are kept")
 def model_update(ctx):
@@ -4841,6 +4937,65 @@ def scene_ocean_types(ctx):
     ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
     return (f"11 types made, Hs / Tp back within {worst * 100:.1f} %; a switch {sorted(times)[len(times) // 2]:.1f} s "
             f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
+
+
+@line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.397",
+      what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
+           "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "
+           "and a small picture close to the water (processor, draft); a sea changed afterwards no longer uses it "
+           "(drawn as Low); then it is deleted")
+def scene_sea_detail(ctx):
+    import time as _time
+
+    from mathutils import Vector
+
+    from ..blender import cameras, sea_detail, sea_settings, surroundings, world
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail = "SEA", "DETAILED"
+    s.sea_moving = s.sea_foam = True
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    s.sea.quality = "MEDIUM"
+    world.apply(scene, s)
+    _update()
+
+    def water():
+        ob = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(ob is not None and ob.data.materials, "the sea was not built")
+        return ob.data.materials[0]
+
+    state, words = sea_detail.status(scene)
+    _check(state == "missing", f"before Make the Sea panel says '{words}'")
+    _check("fine" not in water().name, "the sea uses a fine sea before one was made")
+    folder = os.path.join(ctx.work, "fine_sea")
+    with sea_detail.cache_in(folder):
+        t0 = _time.perf_counter()
+        info = sea_detail.bake_now(scene)
+        secs = _time.perf_counter() - t0
+        _check(info.get("done"), "the fine sea was not made")
+        _check(sea_detail.check(scene), "the sea was not built again with the fine sea")
+        _check(sea_detail.status(scene)[0] == "made" and "fine" in water().name, "the sea does not use the fine sea")
+        mb = info["bytes"] / 1e6
+        _small_output(s, 320, 180)
+        level = surroundings.waterline(scene)
+        cam = cameras.add_camera(scene, "ISO", 30.0, "Fine sea view")
+        eye, at = Vector((-40.0, -25.0, level + 8.0)), Vector((-40.0, -5.0, level))
+        cam.matrix_world = (at - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        cam.matrix_world.translation = eye
+        cam.data.lens = 35.0
+        scene.camera = cam
+        scene.frame_set(12)
+        pic = _cpu_still(ctx, scene, "sea_detail", "The fine sea 8 m above the water (North Sea, Medium; processor, "
+                                                   "draft)", model_check=False)
+        s.sea.hs = s.sea.hs * 1.2                       # another sea: its fine sea is not this one
+        world.apply(scene, s)
+        _check(sea_detail.status(scene)[0] == "missing" and "fine" not in water().name,
+               "a changed sea still uses the fine sea made for the old one")
+        freed = sea_detail.remove(scene)
+    _check(freed > 0 and not os.listdir(folder), "the fine sea was not deleted")
+    ctx.metric("fine sea Medium (North Sea): time to make", round(secs, 1), "s")
+    ctx.metric("fine sea Medium (North Sea): size", round(mb), "MB")
+    return f"made in {secs:.0f} s, {mb:,.0f} MB; rendered in {pic['seconds']} s; deleted"
 
 
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
@@ -5480,6 +5635,61 @@ def web3d_film(ctx):
         _check(off <= 1e-3 * max(size, 1.0) and ang <= 0.05,
                f"the page's camera {what} is {off * 1000:.1f} mm / {ang:.2f}° off the app's")
     return f"{text}; the page's camera is the app's at the ride and holds before the cut in {os.path.basename(browser)}"
+
+
+@line("outputs.customer", "For the customer: one folder, the 3D page as one file, Film ticked by itself", "0.2.400",
+      what="Task 0516 (user tests S1–S3): the test crane saved as a project in the check's folder, on the standard "
+           "place (Next to the project): finished pictures and the 3D page go to \"<project> – for the customer\" next "
+           "to it, Draft pictures and Time tests stay in Renders; the crane's page exported with the panel's Export "
+           "lands there as ONE file that holds the model (the .glb stays in Renders) and the message says \"Saved to "
+           "… – for the customer\"; with the camera-riding animation built, Animation (the page's Film) is ticked by "
+           "itself, an untick is kept; a project not saved yet keeps today's folder")
+def outputs_customer(ctx):
+    import bpy
+
+    from ..blender import render, web3d, web3d_film as film_b
+    from ..core import customer as C
+    from ..core import web3d_env as env
+    scene = ctx.fresh(CRANE_A)
+    _check(render.finished_dir(scene) == render.default_output_dir(scene),
+           "a project not saved yet does not keep today's folder")
+    folder = os.path.join(ctx.work, "customer")
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    scene.fresing.out_folder, scene.fresing.out_place = "", "project"
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "PC check crane.blend"))
+    scene = bpy.context.scene
+    fin = os.path.join(folder, "PC check crane – for the customer")
+    _check(render.finished_dir(scene) == fin, f"finished outputs go to {render.finished_dir(scene)}, not {fin}")
+    _check(render.dir_for(scene, "STILL", "draft") == os.path.join(folder, "Renders")
+           and render.dir_for(scene, "TEST", "final") == os.path.join(folder, "Renders"),
+           "a Draft picture or a Time test does not stay in Renders")
+    s = scene.fresing
+    _check(os.path.dirname(render.output_path(scene, s, finished=True)) == fin,
+           "a finished picture does not go to the customer folder")
+    film_b.set_up_test(scene, extras=False)
+    w = web3d.settings(scene)
+    _check(web3d.include_animation(scene) and w.animation_shown, "Animation did not tick itself (the camera moves)")
+    w.animation_shown = False
+    _check(not web3d.include_animation(scene) and w.animation_unticked, "an untick of Animation is not kept")
+    w.animation_shown = True
+    w.texture_size = "512"
+    page = web3d.default_page_path(scene)
+    _check(os.path.dirname(page) == fin, f"the 3D page would go to {os.path.dirname(page)}")
+    _check(bpy.ops.fresing.web3d_export(filepath=page) == {"FINISHED"}, "the export did not finish")
+    _check(sorted(os.listdir(fin)) == [os.path.basename(page)],
+           f"the customer folder holds {sorted(os.listdir(fin))}, not just the page")
+    with open(page, encoding="utf-8") as fh:
+        text = fh.read()
+    with open(w.last_path, "rb") as fh:
+        glb = fh.read()
+    _check(env.page_glb(text) == glb, "the page does not hold the model")
+    _check(os.path.dirname(w.last_path) == os.path.join(folder, "Renders"), "the .glb is not in Renders")
+    _check(len(env.page_settings(text).get("films") or []) == 1, "the page has no Film")
+    _check(C.CUSTOMER in s.last_message, f"the message does not say where: {s.last_message[:80]}")
+    ctx.metric("page", os.path.getsize(page) / 1e6, "MB")
+    return (f"{os.path.basename(fin)}: {os.path.basename(page)} ({os.path.getsize(page) / 1e6:.1f} MB, the model "
+            f"inside, Film ticked by itself); the .glb in Renders")
 
 
 @line("web3d.lead_motions", "Web 3D model: the lead motions as sliders", "0.2.238",
@@ -8419,6 +8629,60 @@ def place_from_project(ctx):
     return f"winch brought with its rope ({len(rope.contacts)} contacts) and drum, pays out; a second one beside"
 
 
+@line("place.paste_across", "Paste in another project: the winch with its wire rope and drum copied, pasted in a new "
+      "project", "0.2.391",
+      what="The cable paths test model with its wire rope and winch drum: Copy (it writes the clipboard file – here in "
+           "the check's own folder, never yours); then a new project with the test crane, Paste: the winch comes at "
+           "its own coordinates with its rope and drum, the rope pays out, the note says where it came from, nothing "
+           "of the clipboard file is left behind")
+def place_paste_across(ctx):
+    import time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, clip_file, copy, joints, paths
+    where = os.path.join(ctx.work, "clipboard")
+    scene = ctx.fresh(PATHS)
+    paths.set_up_test_model(scene, winch=True)
+    root = build.model_roots(scene)[0]
+    w0 = root.matrix_world.copy()
+    t0 = time.time()
+    why = clip_file.write(scene, [root], "TEST.PATHS", where=where, project="PC check winch")
+    ctx.metric("Copy (writing the clipboard file)", time.time() - t0, "s")
+    _check(not why, f"Copy: {why}")
+    note = clip_file.core.read_note(where)
+    _check(note is not None, "Copy wrote no clipboard file")
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    s = scene.fresing
+    _check(clip_file.note_for(scene, False, where) is not None, "Paste in the new project does not see the copy")
+    t0 = time.time()
+    p = clip_file.paste(scene, note, where=where)
+    ctx.metric("Paste from the other project", time.time() - t0, "s")
+    _check(p["cables"] == 1 and p["drums"] == 1,
+           f"pasted {p['cables']} cables, {p['drums']} drums; left out: {'; '.join(p['left']) or 'nothing'}")
+    msg = " ".join(copy.summary(p))
+    _check("from project PC check winch" in msg, f"the note says: {msg}")
+    _check(len(bpy.data.scenes) == 1 and not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)],
+           "something of the clipboard file was left in this project")
+    pasted = bpy.data.objects[p["roots"][0]]
+    _update()
+    _check(all(abs(w0[r][c] - pasted.matrix_world[r][c]) < 1e-5 for r in range(4) for c in range(4)),
+           "the pasted winch does not stand at its own coordinates")
+    rope = paths.find(scene, "Wire rope")
+    _check(rope is not None and paths.broken(scene, rope) == "",
+           f"the pasted rope says: {paths.broken(scene, rope) if rope else 'not there'}")
+    _check(any(sp.cable == rope.name for sp in s.spools), "the winch drum did not come along")
+    before = np.array(paths.shape_now(scene, rope))
+    joints.set_value(joints.find(scene, rope.joint), 0.5)
+    _update()
+    paths.refresh(scene)
+    after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
+    _check(float(np.abs(after - before).max()) > 1e-4, "paying out the pasted rope did not move it")
+    clip_file.core.remove_own(where)
+    return f"winch pasted with its rope ({len(rope.contacts)} contacts) and drum at its own place, pays out"
+
+
 @line("place.remove", "Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing",
       "0.2.219",
       what="On the test crane with the crane lesson's set-up and a label: the window's list (parts, joints, cylinder, "
@@ -10236,7 +10500,64 @@ def libraries_keep(ctx):
 
 
 
-@line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.389",
+@line("libraries.travel_check", "Travel check: an asset that may not be passed on is asked about before a web page "
+      "or a project copy leaves the PC", "0.2.399",
+      what="The test crane gets a made-up Blendkit chair (Royalty Free) and a look whose licence says no, both "
+           "stamped the way the asset libraries stamp them: the web 3D page lists both, the project copy only the "
+           "look (the chair is fine as part of a project); Leave out and Grey box keep them out of a saved copy and "
+           "put everything back; the crane alone asks nothing. Nothing is uploaded or reported anywhere")
+def libraries_travel_check(ctx):
+    import bpy
+
+    from ..blender import travel_check as tc
+    from ..core import libraries as core
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.perf_counter()
+    res = tc.check(scene, "page")
+    ctx.metric("the walk on the crane, nothing from a library", (time.perf_counter() - t0) * 1000.0, "ms")
+    _check(not res.asks and not res.info, f"the plain crane asks: {_travel_question(res)}")
+    me = bpy.data.meshes.new("fr pccheck chair")
+    me.from_pydata([(0, 0, 0), (0.5, 0, 0), (0, 0.5, 0), (0, 0, 0.8)], [],
+                   [(0, 1, 2), (0, 1, 3), (1, 2, 3), (0, 2, 3)])
+    chair = bpy.data.objects.new("fr pccheck chair", me)
+    scene.collection.objects.link(chair)
+    look = bpy.data.materials.new("fr pccheck look")
+    me.materials.append(look)
+    core.stamp(chair, core.sidecar("Chair", "prop", "blendkit", licence="royalty_free"))
+    core.stamp(look, core.sidecar("Look", "material", "address", licence="Editorial", pass_on=False))
+    _update()
+    page = tc.check(scene, "page")
+    proj = tc.check(scene, "project")
+    _check({r.item.name for r in page.listed} == {chair.name, look.name},
+           f"the page lists {_travel_question(page)}")
+    _check([r.item.name for r in proj.listed] == [look.name] and [r.item.name for r in proj.info] == [chair.name],
+           f"the project copy lists {_travel_question(proj)}")
+    a = tc.apply(scene, "page", "grey")
+    try:
+        _check(not chair.visible_get() and any(o.name.startswith(tc.STAND_IN) for o in scene.objects),
+               "Grey box did not put a box where the chair stood")
+    finally:
+        a.restore()
+    _check(chair.visible_get() and me.materials[0] == look, "the project was not put back after the page")
+    out = os.path.join(ctx.work, "travel é", "copy.blend")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    core.stamp(chair, core.sidecar("Chair", "prop", "address", licence="Editorial", pass_on=False))
+    _check(bpy.ops.fresing.save_copy("EXEC_DEFAULT", filepath=out, travel="leave") == {"FINISHED"},
+           "Save Copy did not save")
+    with bpy.data.libraries.load(out) as (src, _dst):
+        names = set(src.objects) | set(src.materials)
+    _check(chair.name not in names and look.name not in names, "the copy still holds what was left out")
+    _check(chair.name in scene.objects and me.materials[0] == look, "the open project changed")
+    return (f"the page asks about {len(page.listed)} items, the project copy about {len(proj.listed)} (+1 info "
+            f"line); Grey box and Leave out put everything back; the copy holds neither item")
+
+
+def _travel_question(res) -> str:
+    from ..core import travel_check
+    return travel_check.question(res) or "nothing"
+
+
+@line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.401",
       what="Task 0480d: the animation's steps as bars on the time line, packed into rows; the second step dragged "
            "later, the first made longer, both built again at once with your own key carried along; a G-code step's "
            "length refused in words; the scrub of the first step holds the camera step beside it still; 30 bars "

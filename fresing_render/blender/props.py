@@ -684,6 +684,18 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.lead == old:
                         b.lead = new
+        elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
+            for a in s.animations:
+                for b in a.blocks:
+                    if b.xview == old:
+                        b.xview = new
+                    if b.seq_view == old:
+                        b.seq_view = new
+            for shot in s.shots:
+                if shot.xview == old:
+                    shot.xview = new
+            if s.turntable_xview == old:
+                s.turntable_xview = new
 
     return update
 
@@ -1152,6 +1164,13 @@ class FRShot(bpy.types.PropertyGroup):
     world: StringProperty()
     output: StringProperty()
     cuts: StringProperty()         # which cuts are on (task 0086); '' = saved before cuts
+    # task 0480f: an exploded view shown in this scene, and how far (its places are worked out again when it is used)
+    xview: StringProperty(name="Exploded view",
+                          description="The exploded view this scene shows (made in Fresing > Exploded views…). Empty: "
+                                      "none – the parts stand as the pose has them")
+    xview_shown: FloatProperty(name="Shown", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
+                               description="How far the exploded view is shown in this scene: 0 % = every piece where "
+                                           "the CAD file has it, 100 % = the exploded view")
 
 
 EASE_ITEMS = [("SMOOTH", "Smooth", "Slow start and slow stop (a motor speeds up and slows down: Ramp)"),
@@ -1204,6 +1223,10 @@ BLOCK_KINDS = [
     ("LEAD", "Lead motion", "Moves a whole function of the machine – one of its lead motions (Boom up, Outriggers) – "
      "from one slider position to another: every joint in it moves, each in its own part of the slider",
      "CON_ACTION", 15),
+    # task 0480f: an exploded view (Exploded views window) played from % to % – appended, never inserted (0416)
+    ("XVIEW", "Explode to view", "Plays an exploded view: its pieces move from their places at From % to their places "
+     "at To % (0 % = where the CAD file has them, 100 % = the exploded view). Back to CAD brings them back",
+     "FULLSCREEN_ENTER", 16),
 ]
 
 
@@ -1929,6 +1952,23 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                              description="How hard the thrusters push at the end of the step (1 = full power): "
                                          "the propellers' speed and the size of the jets follow it")
 
+    # ---- Explode to view step + an Assembly sequence that ends in a view (task 0480f) ----
+    xview: StringProperty(name="Exploded view", update=_anim_block_timing,
+                          description="The exploded view this step plays (made in Fresing > Exploded views…). Its "
+                                      "pieces move, nothing else does")
+    xview_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
+                              update=_anim_block_timing,
+                              description="How far the view is shown when the step starts, in %: 0 = every piece where "
+                                          "the CAD file has it, 100 = the exploded view")
+    xview_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
+                            update=_anim_block_timing,
+                            description="How far the view is shown when the step ends, in %: 100 = the exploded view. "
+                                        "To below From plays it back together")
+    seq_view: StringProperty(name="Ends in", update=_anim_block_timing,
+                             description="The parts fly to their places in this exploded view instead of the "
+                                         "sequence's own spread; the order and the times stay. Empty: the sequence's "
+                                         "own spread (Direction, Distance)")
+
 
 def _piece_switched(self, context):
     """Task 0513: switched on, the piece takes the timeline's Start / End (inside the film)."""
@@ -1953,9 +1993,19 @@ def _start_shot_names(anim) -> list[str]:
     return [sh.name for sh in reversed(list(shots)) if not sh.get("fr_queue_only") or sh.name == anim.start_shot]
 
 
+def _shot_label(shots, name: str) -> str:
+    """Task 0480f: a saved scene's name in the Start scene list, with the exploded view it shows."""
+    shot = shots.get(name) if shots is not None else None
+    if shot is None or not shot.xview:
+        return name
+    from ..core import xview_play
+    return f"{name} · {xview_play.shown_words(shot.xview, shot.xview_shown)}"
+
+
 def _start_shot_items(self, context):
     items = [("NONE", "As the model is now", "No saved scene: the video starts as the model is now", "X", 0)]
-    items += [(f"S{i}", name, f"Starts from the saved scene '{name}'", "SCENE_DATA", i + 1)
+    shots = getattr(getattr(self.id_data, "fresing", None), "shots", None)
+    items += [(f"S{i}", _shot_label(shots, name), f"Starts from the saved scene '{name}'", "SCENE_DATA", i + 1)
               for i, name in enumerate(_start_shot_names(self))]
     _START_SHOT_ITEMS[:] = items
     return items
@@ -4355,6 +4405,20 @@ def _web3d_env_mode(self, context):
         web3d_env.fill_from_project(context.scene)
 
 
+def _web3d_anim_get(self):
+    """Task 0516 (S3): the panel's Animation tick – ticked by itself once the built animation's camera moves."""
+    from . import web3d
+    try:
+        return web3d.include_animation(self.id_data)
+    except Exception:  # noqa: BLE001 - a redraw never fails on it
+        return bool(self.animation)
+
+
+def _web3d_anim_set(self, value):
+    from . import web3d
+    web3d.set_include_animation(self.id_data, bool(value))
+
+
 class FRWeb3D(bpy.types.PropertyGroup):
     """Web 3D model (task 0099): settings of 5 Scene & Render > Web 3D model and the last export."""
 
@@ -4390,6 +4454,16 @@ class FRWeb3D(bpy.types.PropertyGroup):
         description="Puts the motion of the built animation into the file: the page plays it in a loop. Cables, "
                     "wire ropes, hoses, the rope on drums and carousels and track links move too, with their looks. "
                     "Milling, chips and coolant stay as at the frame shown. Makes the export slower")
+    # task 0516 (S3): Animation ticks itself when the built animation's camera moves; an untick by the user is kept
+    animation_unticked: BoolProperty(
+        name="Animation unticked", default=False,
+        description="The user unticked Animation: it stays off even when the built animation's camera moves")
+    animation_shown: BoolProperty(
+        name="Animation", get=_web3d_anim_get, set=_web3d_anim_set,
+        description="Puts the motion of the built animation into the page: it plays in a loop, and with a moving "
+                    "camera the page gets a Film button (the motion seen through the video's camera). Ticked by "
+                    "itself as soon as the built animation's camera moves; untick it to leave the motion out – the "
+                    "app keeps your choice. Cables, ropes, hoses and track links move too. Makes the export slower")
     # task 0252: the Film button plays the video's Animation camera; these add what the video shows over it
     film_captions: BoolProperty(
         name="Film: captions", default=False,
@@ -4688,13 +4762,20 @@ class FRSea(bpy.types.PropertyGroup):
     foam_amount: FloatProperty(name="Foam amount", default=1.0, min=0.0, max=3.0, subtype="FACTOR",
                                update=_sea_value_changed, description=_sea_tip("foam_amount"))
     foam_fade: FloatProperty(name="Foam fade", default=4.0, min=1.0, max=10.0, precision=1, unit="TIME_ABSOLUTE",
-                             description=_sea_tip("foam_fade"))
+                             update=_sea_value_changed, description=_sea_tip("foam_fade"))
     height_scale: FloatProperty(name="Height for the picture", default=1.0, min=0.5, max=2.0, precision=2,
                                 update=_sea_value_changed, description=_sea_tip("height_scale"))
     quality: EnumProperty(name="Sea quality", default="MEDIUM", description=_sea_tip("quality"),
-                          items=[("LOW", "Low", "Fewer waves near the camera: the fastest", 0),
-                                 ("MEDIUM", "Medium", "Fits a usual PC", 1),
-                                 ("HIGH", "High", "The finest waves (baked)", 2)])
+                          update=_sea_value_changed,
+                          items=[("LOW", "Low", "The waves and the shader's small ripples: nothing to make, the "
+                                                "fastest", 0),
+                                 ("MEDIUM", "Medium", "Real short waves and white water near the camera, made once "
+                                                      "per shot (about 600 MB in the cache folder)", 1),
+                                 ("HIGH", "High", "The finest short waves, made once per shot (about 1.5 GB in the "
+                                                  "cache folder): for close-ups of the hull in a final render", 2)])
+    bake_project: StringProperty(name="Fine sea folder", default="", options={"HIDDEN"},
+                                 description="The project's own folder in the cache folder's 'sea' folder, where its "
+                                             "fine seas are made (task 0404): only the name, never the pictures")
 
 
 class FRWeather(bpy.types.PropertyGroup):
@@ -5406,7 +5487,7 @@ def _xv_kinds():
 
 class FRExplodedView(bpy.types.PropertyGroup):
     """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
-    name: StringProperty(name="Name", default="Exploded view",
+    name: StringProperty(name="Name", default="Exploded view", update=_renamer("xview"),
                          description="The exploded view's name. Double-click to rename")
     target: StringProperty(description="The ID of the sub-assembly it explodes ('' = the whole model)")
     kind: EnumProperty(name="Kind", items=_xv_kinds(), default="LEVELS",
@@ -5771,6 +5852,15 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: a quick look at the turn, in minutes"),
                ("draft", "Draft", "Real light, grainy, quick"), ("preview", "Preview", "Real light, a bit grainy"),
                ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])
+    # task 0480f: the turntable shows an exploded view the whole turn round
+    turntable_xview: StringProperty(
+        name="Exploded view",
+        description="An exploded view the turntable shows all the way round (made in Fresing > Exploded views…). "
+                    "Empty: the model as it is now. Make turntable again after a change")
+    turntable_xview_shown: FloatProperty(
+        name="Shown", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
+        description="How far the exploded view is shown in the turntable: 100 % = the exploded view, 50 % = half "
+                    "way")
 
     # ---- one-click product video (task 0101) ----
     pv_seconds: EnumProperty(

@@ -1,0 +1,446 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 11.0833,
+     "peak MB": 7003,
+     "draw s": 0.9097,
+     "extra": 12
+    }
+   ],
+   "median s": 11.0833,
+   "median draw s": 0.9097,
+   "peak MB": 7003,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "Build: one joint step (3 s)": {
+   "runs": [
+    {
+     "s": 7.6334,
+     "peak MB": 6968,
+     "draw s": 0.5642,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 6.7086,
+     "peak MB": 6985,
+     "draw s": 0.5498,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 6.5155,
+     "peak MB": 6986,
+     "draw s": 0.4848,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    }
+   ],
+   "median s": 6.7086,
+   "median draw s": 0.5498,
+   "peak MB": 6986,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Build: 30 joint steps (12 s)": {
+   "runs": [
+    {
+     "s": 7.373,
+     "peak MB": 6986,
+     "draw s": 0.4934,
+     "extra": 301
+    },
+    {
+     "s": 6.8529,
+     "peak MB": 6987,
+     "draw s": 0.5203,
+     "extra": 301
+    },
+    {
+     "s": 6.78,
+     "peak MB": 6990,
+     "draw s": 0.5634,
+     "extra": 301
+    }
+   ],
+   "median s": 6.8529,
+   "median draw s": 0.5203,
+   "peak MB": 6990,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Stop animation (clear the keys)": {
+   "runs": [
+    {
+     "s": 6.1575,
+     "peak MB": 6990,
+     "draw s": 0.6438
+    },
+    {
+     "s": 6.3199,
+     "peak MB": 6989,
+     "draw s": 0.5785
+    },
+    {
+     "s": 6.0843,
+     "peak MB": 6993,
+     "draw s": 0.5074
+    }
+   ],
+   "median s": 6.1575,
+   "median draw s": 0.5785,
+   "peak MB": 6993,
+   "note": "",
+   "limit s": 0.5
+  },
+  "playing: one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.23678
+    },
+    {
+     "s": 0.23028
+    },
+    {
+     "s": 0.23644
+    }
+   ],
+   "median s": 0.2364,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "playing: one frame drawn": {
+   "runs": [
+    {
+     "s": 0.76876
+    },
+    {
+     "s": 0.77566
+    },
+    {
+     "s": 0.76374
+    }
+   ],
+   "median s": 0.7688,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run, frame_set + window draw",
+   "limit s": null
+  },
+  "Build: one joint + one camera orbit": {
+   "runs": [
+    {
+     "s": 13.5986,
+     "peak MB": 7032,
+     "draw s": 0.8938,
+     "extra": 101
+    },
+    {
+     "s": 18.0383,
+     "peak MB": 7035,
+     "draw s": 0.5294,
+     "extra": 101
+    },
+    {
+     "s": 17.6529,
+     "peak MB": 7034,
+     "draw s": 0.4834,
+     "extra": 101
+    }
+   ],
+   "median s": 17.6529,
+   "median draw s": 0.5294,
+   "peak MB": 7035,
+   "note": "",
+   "limit s": 1.0
+  },
+  "camera path: Make curve": {
+   "runs": [
+    {
+     "s": 11.2811,
+     "peak MB": 7054,
+     "draw s": 0.8846,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 4.9965,
+     "peak MB": 7037,
+     "draw s": 0.4776,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 4.9225,
+     "peak MB": 7035,
+     "draw s": 0.4877,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 4.9965,
+   "median draw s": 0.4877,
+   "peak MB": 7054,
+   "note": "",
+   "limit s": 0.3
+  },
+  "night queue: add a job (3 jobs)": {
+   "runs": [
+    {
+     "s": 0.0066,
+     "peak MB": 7036,
+     "draw s": 0.4886,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.0016,
+     "peak MB": 7045,
+     "draw s": 0.4641,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.0016,
+     "peak MB": 7081,
+     "draw s": 0.2421,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.0016,
+   "median draw s": 0.4641,
+   "peak MB": 7081,
+   "note": "the copy saved after each add is not in s",
+   "limit s": null
+  },
+  "night queue: Start later (with 3 jobs)": {
+   "runs": [
+    {
+     "s": 0.0004,
+     "peak MB": 7165,
+     "draw s": 0.3579,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.0004,
+   "median draw s": 0.3579,
+   "peak MB": 7165,
+   "note": "",
+   "limit s": null
+  },
+  "sea: background Sea + North Sea": {
+   "runs": [
+    {
+     "s": 34.2357,
+     "peak MB": 7133,
+     "draw s": 0.9517,
+     "extra": [
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "median s": 34.2357,
+   "median draw s": 0.9517,
+   "peak MB": 7133,
+   "note": "",
+   "limit s": 1.0
+  },
+  "sea: type Hs (rebuilds the sea)": {
+   "runs": [
+    {
+     "s": 14.0248,
+     "peak MB": 7132,
+     "draw s": 0.5554
+    },
+    {
+     "s": 14.3977,
+     "peak MB": 7136,
+     "draw s": 0.5588
+    },
+    {
+     "s": 14.0803,
+     "peak MB": 7142,
+     "draw s": 0.5206
+    }
+   ],
+   "median s": 14.0803,
+   "median draw s": 0.5554,
+   "peak MB": 7142,
+   "note": "",
+   "limit s": 1.0
+  },
+  "sea: type Tp (rebuilds the sea)": {
+   "runs": [
+    {
+     "s": 14.1548,
+     "peak MB": 7148,
+     "draw s": 0.5591
+    },
+    {
+     "s": 14.0877,
+     "peak MB": 7141,
+     "draw s": 0.5027
+    },
+    {
+     "s": 14.2727,
+     "peak MB": 7142,
+     "draw s": 0.5353
+    }
+   ],
+   "median s": 14.1548,
+   "median draw s": 0.5353,
+   "peak MB": 7148,
+   "note": "",
+   "limit s": 1.0
+  },
+  "playing with a moving sea: one frame (no draw)": {
+   "runs": [
+    {
+     "s": 0.23822
+    },
+    {
+     "s": 0.23439
+    },
+    {
+     "s": 0.23587
+    }
+   ],
+   "median s": 0.2359,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "nothing animated but the sea",
+   "limit s": null
+  },
+  "Settings: open the window (until shown)": {
+   "runs": [
+    {
+     "s": 3.0192,
+     "draw s": 0.7105
+    },
+    {
+     "s": 3.4617,
+     "draw s": 0.7019
+    },
+    {
+     "s": 3.1626,
+     "draw s": 0.717
+    }
+   ],
+   "median s": 3.1626,
+   "median draw s": 0.7105,
+   "peak MB": 0,
+   "note": "",
+   "limit s": 1.0
+  },
+  "save (copy, in the window)": {
+   "runs": [
+    {
+     "s": 23.7606,
+     "peak MB": 7644,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 22.788,
+     "peak MB": 7615,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 22.3515,
+     "peak MB": 7625,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 22.788,
+   "median draw s": null,
+   "peak MB": 7644,
+   "note": "",
+   "limit s": null
+  }
+ },
+ "notes": [
+  "queue: Start now left out (nostart=1)",
+  "saved file 48 MB"
+ ],
+ "opts": {
+  "src": "/tmp/w/small/src.blend",
+  "only": "build,camera_curve,queue,sea,settings,save",
+  "nostart": "1"
+ },
+ "version": "0.2.389",
+ "parts": 98940,
+ "objects": 101782,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "Build: one joint step (3 s)": {
+   "file": "prof_Build__one_joint_step__3_s_.txt",
+   "wall s": 6.899,
+   "python s": 6.898
+  },
+  "Build: 30 joint steps (12 s)": {
+   "file": "prof_Build__30_joint_steps__12_s_.txt",
+   "wall s": 7.219,
+   "python s": 7.219
+  },
+  "Stop animation (clear the keys)": {
+   "file": "prof_Stop_animation__clear_the_keys_.txt",
+   "wall s": 6.086,
+   "python s": 6.086
+  },
+  "Build: one joint + one camera orbit": {
+   "file": "prof_Build__one_joint___one_camera_orbit.txt",
+   "wall s": 18.341,
+   "python s": 18.341
+  },
+  "camera path: Make curve": {
+   "file": "prof_camera_path__Make_curve.txt",
+   "wall s": 5.174,
+   "python s": 5.174
+  },
+  "sea: background Sea + North Sea": {
+   "file": "prof_sea__background_Sea___North_Sea.txt",
+   "wall s": 6.604,
+   "python s": 6.603
+  },
+  "sea: type Hs (rebuilds the sea)": {
+   "file": "prof_sea__type_Hs__rebuilds_the_sea_.txt",
+   "wall s": 14.348,
+   "python s": 14.348
+  },
+  "sea: type Tp (rebuilds the sea)": {
+   "file": "prof_sea__type_Tp__rebuilds_the_sea_.txt",
+   "wall s": 15.223,
+   "python s": 15.223
+  }
+ }
+}

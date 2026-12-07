@@ -23,6 +23,7 @@ from ..core import import_options as IO
 from ..core import part_types
 from ..core import rules as R
 from . import build
+from ..core import units_text as ut
 
 PROP = "fresing_import"
 WELD_OFF = "fr_weld_off"            # a weld body left out because the model's Welds switch is off
@@ -139,7 +140,7 @@ def saved_line() -> str:
     parts.append("welds on" if got["welds"] else "welds off")
     parts.append(got["quality"].capitalize())
     parts.append(f"{got['up_axis']} up")
-    parts.append(f"parts under {got['min_mm']:g} mm left out" if got["min_mm"] else "all parts")
+    parts.append(f"parts under {ut.mm(got['min_mm'] / 1000.0, 1, trim=True)} left out" if got["min_mm"] else "all parts")
     parts.append({"INCLUDE": "bolts included", "SIMPLE": "bolts simple", "LEAVE": "bolts left out"}[got["fasteners"]])
     parts.append("first model on the floor" if got["floor"] else "CAD place")
     if got["merge"]:                                              # task 0341
@@ -1346,7 +1347,7 @@ def size_line(op) -> str:
         return "Every part comes in"
     sizes = STATE.get("sizes")
     if sizes is None:
-        return f"Parts smaller than {mm:g} mm are left out: counted during the import"
+        return f"Parts smaller than {ut.mm(mm / 1000.0, 1, trim=True)} are left out: counted during the import"
     from ..core.words import plural
     return f"Leaves out about {plural(IO.count_smaller(sizes, mm), 'part')} of {len(sizes)}"
 

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.389"
+__version__ = "0.2.401"
 
 _modules = []
 
@@ -55,6 +55,7 @@ def _classes():
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
     from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
+    from .blender import travel_check               # task 0512: the travel check, File > Save Copy…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -107,6 +108,7 @@ def _classes():
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_libraries.CLASSES + ops_library_keep.CLASSES
+            + travel_check.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
@@ -273,6 +275,8 @@ def register():
     liquid.register()                        # task 0346: the coolant liquid on the machine
     from .blender import liquid_lab
     liquid_lab.register()                    # task 0347: the liquid's six checks (test tour)
+    from .blender import sea_detail
+    sea_detail.register()                    # task 0404: the finer sea follows its bake at load
     linkages.register()
     clash.register()
     from .blender import finishes
@@ -301,6 +305,8 @@ def register():
     tc_person.register()                     # the operator at a tool change (task 0156): clash hook
     from .blender import lifting
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
+    from .blender import gear_nodes
+    gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -384,6 +390,8 @@ def unregister():
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_nodes
+    gear_nodes.unregister()
     from .blender import ops_setup_crane
     ops_setup_crane.unregister()
     ui_lifting.unregister_previews()
@@ -408,6 +416,8 @@ def unregister():
     from .blender import copy as copy_paste
     copy_paste.unregister()
     linkages.unregister()
+    from .blender import sea_detail
+    sea_detail.unregister()
     from .blender import liquid_lab
     liquid_lab.unregister()
     from .blender import liquid

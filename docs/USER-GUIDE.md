@@ -811,6 +811,36 @@ usable offline, after a restart and when the library drops it ("no longer online
 library has a newer version, the picker says "newer version online – Update". Nothing is ever deleted from your
 folders. (The button comes in the asset picker.)
 
+<a id="travel-check"></a>
+#### Before it leaves your PC: the travel check
+
+Some assets may not be passed on: a model whose licence says so, a Blendkit model under its Royalty Free licence in a
+public page, or an asset nobody knows the licence of. Before a file leaves your PC the app looks at what came from a
+library and lists those:
+
+- **Web 3D model > Export…** – the page is public: it lists assets whose licence says no, Blendkit Royalty Free models,
+  and assets whose licence is unknown ("unknown – check its licence").
+- **File > Save Copy…** – the copy you send, e.g. to a client: it lists only assets whose licence says no. A Blendkit
+  Royalty Free model may go to a client as part of the project (Blendkit's terms) – one line in the message says so.
+
+When something is listed, one window shows it ("These 2 Blendkit models may not be put in a public web 3D page") and
+asks what to do:
+
+1. **Leave them out** – they are not in the page or the copy. A look or a picture becomes a plain grey; a 360° photo
+   stays out of the page (the page draws its own sky).
+2. **Replace by a grey box** – a plain grey box stands where each model stood.
+3. **Export anyway (your responsibility)** – everything goes in as it is.
+
+Click **Go on**: the export or the copy goes on as always. Your open project never changes – what was left out is back
+as soon as the file is written. When nothing in the project came from a library, there is no window and no wait (on a
+model of 11,000 parts the look takes a few milliseconds).
+
+What it looks at: only what the asset libraries wrote down – the facts each asset carries into the project (where it
+came from, its licence; see [+ Add my own… and Keep…](#add-my-own)) and linked `.blend` files that lie in a library's
+download folder or beside an `asset.json`. Your own models, Fresing's looks and CC0 assets are never listed. It does not
+upload, report or ask anything on the internet. A background render or the render queue has nobody to ask: it exports
+as it is.
+
 <a id="make-a-library"></a>
 #### Make a library for Fresing Render
 
@@ -2085,6 +2115,7 @@ and mechanisms**:
    it stands there (the middle of its box over the spot, on it).
 3. The copy is selected, free to move, and **Move / turn** opens for it: type where it goes, or drag its arrows.
    At the bottom the window says what came along and what was left out. **Ctrl+Z** takes the copy away again.
+4. Another project open? Paste there too: [Paste in another project](#paste-across).
 
 **What comes along:** its parts (they **share their shapes** with the original, so the project hardly grows), their
 looks and groups, its **joints** (limits, the pose it is in, couplings between them), **cylinders**, **mechanisms**,
@@ -2107,6 +2138,26 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="paste-across"></a>
+### Paste in another project
+
+**Copy** works across projects too: copy a model, subassembly or parts in one project, open another project, and
+**Paste** (or **Ctrl+V**) there.
+
+1. In the first project select what you want and click **Copy** (or press **Ctrl+C**).
+2. Open the other project (or switch to a **second Fresing Render window** on the same PC) and click **Paste** (or
+   press **Ctrl+V**).
+3. It comes with everything [Add model from project](#from-project) brings – its **joints, cylinders, mechanisms,
+   way covers, hoses, cables with their drums and carousels, labels, logos, welds** and its **looks** – and stands at
+   **its own coordinates** (where it stood in its own project). **Paste here** (right-click) puts it where you
+   clicked. Pasted back into the project it came from, it lands beside the original.
+4. It is selected and **Move / turn** opens for it. The window's note says **"Pasted … from project <name>"** and
+   what was left out. **Ctrl+Z** takes it away again.
+
+The copy lasts **until your next Copy** or until the app that copied it closes. Copy keeps it in a small project file
+in your temporary folder (a copy of the project as it is at that moment; the app removes it when it closes) – so a
+Copy in a big project takes a moment longer. In the project you copied in, Paste works as before and reads no file.
 
 <a id="from-project"></a>
 ### Add model from project – a model from another project
@@ -2267,6 +2318,14 @@ material and colour.
   and CAD material, with **Move selected to group…**.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
+
+<a id="own-material"></a>
+**Your own material stays** (a material you made yourself in Blender): a part that has one is left alone by
+**Sort parts into groups**, by a new look of its group and by **Use the new Fresing looks**. Sort parts says so
+under its button: "3 parts kept their own material". Click the part: its box says "Own material: Red_cast
+(made in Blender)". **Let Sort parts set it** gives the material up – the selected parts get their group's look
+and are sorted like any other part. Materials the app made (group looks, library and pack looks, "FRM …" copies)
+never count as your own.
 
 <a id="material-picker"></a>
 ### The material picker: pictures, this project's materials, your own materials
@@ -4187,7 +4246,7 @@ remove it. The drop-down lists them: the eye hides one, the copy button puts its
 `500.00 mm`), × removes it, **Clear all** removes them all. While Measure runs, a click on a label copies its value too.
 **Esc** (or the right mouse) drops the clicks of a measurement you have not finished; a second Esc leaves Measure.
 
-- **Units**: mm (two decimals), m (four) or inch (three) – for every label and every copied value.
+- **Units**: **As my units** (the standard for a new project: your Sizes unit below 1 m, your Distances unit from 1 m up, as set under Fresing menu > Units), or an override for measurements only: mm (two decimals), m (four) or inch (three) – for every label and every copied value. A project made before keeps the unit it had.
 - **Keep measurements** (on): they are saved with the project. Off: they stay until you close it.
 - **Show in renders** (off): the labels are drawn in the 3D view only, never in a picture or a video. Tick it to have
   them in renders too (lines and labels as real objects that face the camera).
@@ -5201,8 +5260,10 @@ period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** 
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth** (in metres), **Ripples**, **Foam amount**, **Height x** (the waves drawn higher or lower for the picture – a look
-only: the numbers shown stay the real ones). **Big wave**, **Foam fade** and **Quality** are shown greyed: they come in a later version.
+**Water depth** (in metres), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
+the fine sea's foam and the wake behind the ship fade over this time), **Height x** (the waves drawn higher or lower for
+the picture – a look only: the numbers shown stay the real ones) and **Quality** (below). **Big wave** is shown greyed:
+it comes in a later version.
 A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
 still drawn as typed.
 
@@ -5210,6 +5271,22 @@ An ocean type's white caps follow its own wind and sea, also while Weather & tim
 Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="fine-sea"></a>
+**The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.
+**Medium** and **High** add the real short wind waves near the camera, and white water where the water is squeezed at a
+breaking crest (it stays for the **Foam fade** time). They are worked out once per shot by **Make the fine sea** under
+**Quality**: it first says how big it gets and how long it takes (North Sea Medium: about 600 MB and 20–30 s on a
+4-core machine; High: about 1.5 GB and 2–3 min), you can keep working meanwhile, and **Cancel** stops it. Until it is
+made the line under Quality says "Fine sea not made for this shot – Make it (~… MB, ~… s)" and the sea is drawn as
+Low, so nothing changes by itself. The waves repeat every 30 seconds without a seam; a longer video plays them again.
+
+The fine sea is kept in the app's **cache folder** (next to the stored imports), not in the project: the project stays
+small, and a project opened on another PC draws the sea as Low until it is made there too. Each sea gets its own: a
+shot with another ocean type, another wave height, another frame rate or another Foam fade asks for its own (the old one
+is kept for when you go back). **Delete the fine sea** (the bin next to the button) deletes this project's fine seas;
+**1 Import > More > Clear import cache** deletes every project's. A sea with no short wind waves (Harbour, Sheltered
+fjord, Glassy swell) looks the same at every quality.
 
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
@@ -5743,7 +5820,7 @@ on a test PC without a graphics card) and offers **Use Simple (faster)**.
 
 <img class="panel" src="img/panel_5_web3d.png" alt="Web 3D model">
 
-One 3D file of the machine as it is shown now, with its colours and shine, and a page that shows it in any web
+A page of the machine as it is shown now, with its colours and shine, in **one file** that opens in any web
 browser: drag to turn it, scroll (or pinch) to zoom, right-drag to move it. For a customer who wants to look round
 the machine himself, or for your website.
 
@@ -5773,20 +5850,26 @@ the machine himself, or for your website.
    they would gain little. Some older 3D programs cannot open such a packed `.glb` on its own (Blender 5.2, Chrome,
    Edge, Firefox and Safari can); switch it off for a customer whose program refuses the file.
 5. **Animation** (only after Build & play in 6 Animation – before that the panel shows a **Build & play
-   first** button in its place): the parts move as in the animation and the page plays it in a loop. A built
+   first** button in its place): the parts move as in the animation and the page plays it in a loop. **It ticks
+   itself** as soon as the built animation's camera moves – the page then gets its [Film](#web3d-film); untick it
+   to leave the motion out, and the app keeps your choice (also after the next Build). A built
    animation whose camera does not move gets no Film button; the panel says so and what to do: pick an animation whose
    camera moves (6 Animation), then **Build & play first**. That button builds in the main window, also when you press it
    in the Make window, and says why when there is no animation to build. Tools a tool change carries (spindle, changer arm, pots) and parts a Show/Hide step brings
    in or takes out come and go as in the animation. Cables, wire ropes, hoses, the rope on drums and carousels, track
    links and drag-chain links move as in the app ([below](#web3d-moving)). It makes the export slower.
 6. Click **Export…** (the first button of the panel, right under its first lines – it stays in sight however long the
-   settings under it grow, also in the small Make > 3D page window), pick a folder and a name. Two files are saved next to each other: `<name>.glb` (the 3D file,
-   which most 3D programs and websites can read) and `<name>.html` (the page). The panel shows how far it is;
-   **Cancel** or Esc stops it, and then nothing is saved.
-7. **Open page** (next to Export…) opens the page in your web browser; the folder button next to it shows the files.
-   Both are greyed until there is an export, and they stay on Export's row, so after an export they are where you
-   just clicked – also in the small Make > 3D page window. The box under the button names the file and gives its size
-   ("compressed" when it was packed), the number of triangles, the number of pictures and the time.
+   settings under it grow, also in the small Make > 3D page window); the file window starts in the project's
+   "*project* – for the customer" folder ([where outputs go](#for-the-customer)). The page `<name>.html` is saved
+   there – **one file, the model inside: send that one**; it opens by double-click. The 3D file `<name>.glb` (for
+   other 3D programs and websites) is a working file in Renders. A page above **100 MB** gets a `<name>.zip` beside it
+   (the page packed, about a quarter smaller): send the zip – e-mail and chat programs take a zip more readily; unpacked,
+   the page opens by double-click. The panel shows how far it is; **Cancel** or Esc stops it, and then nothing is saved.
+7. **Open page** (next to Export…) opens the page in your web browser; the folder button next to it shows the file to
+   send. Both are greyed until there is an export, and they stay on Export's row, so after an export they are where you
+   just clicked – also in the small Make > 3D page window. The box under the button names the file to send, says
+   "Saved to *folder*" with **Show in folder**, and gives its size ("compressed" when it was packed), the number of
+   triangles, the number of pictures and the time.
 
 **File size.** The page holds the model packed (the browser unpacks it as it opens), so the
 page is about as big as the `.glb`, not a third bigger. Pictures are saved as WebP where that is smaller and as
@@ -5881,8 +5964,8 @@ title and these controls:
 #### Film: the motion seen through the video's camera
 
 A page from a project whose animation has a built **Animation camera** (Camera steps in 6 Animation: Move to, Cut,
-Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Animation** gets a
-**Film** button (a film camera) at the end of the play bar. The page still opens in the free view.
+Orbit, Ride along, Fly a path, Keep a part in the middle) and that was exported with **Animation** (ticked by itself
+when that camera moves) gets a **Film** button (a film camera) at the end of the play bar. The page still opens in the free view.
 
 - **Film** plays the motion **seen through the video's camera**: the same shots, camera moves, cuts and zoom as the
   rendered video, with the page's own light (live or baked). At a cut the camera jumps, as in the video. The
@@ -6596,6 +6679,35 @@ the other steps).
 
 The step only writes keys on the joints, as a Move joint step does: it works with scripts switched off and in the
 render queue.
+
+<a id="play-exploded-view"></a>
+**Play an exploded view**
+
+An exploded view (4 Motion > Poses & exploded views) can be played in the video, shown in a still or a saved scene,
+and shown all the way round a turntable.
+
+1. Add a step **Explode to view** (**+** next to the steps) and pick the view under **View** (the one open in 4 Motion
+   is picked for you). **From** and **To** (in %) say how far apart it starts and ends: 0 → 100 % opens it over the
+   step's **Duration**, 100 → 0 % brings it together ("Together from …"), 0 → 50 % opens it half way.
+2. Every piece of the view moves at once, along its own line, with the step's **Motion** (smooth, linear …). Parts the
+   view does not move get no keys at all – also on a model of many thousands of parts.
+3. A **Back to CAD** step after it brings the pieces home again.
+4. Rename the view and the step follows. Delete it and the box says "the exploded view '…' is gone": the step then
+   moves nothing until you pick another one.
+
+- **A still or a saved scene:** show the view at the % you want (the slider in 4 Motion) and press **Save scene**. The
+  scene keeps the view's name and the %, not the places: **Use** shows it again, and an animation's **Start scene**
+  list says it ("Front · Crane taken apart at 60 %"). An Explode to view step that starts at that % goes on without a
+  jump. The scene's box in 5 Scene & Render > Saved scenes has the same two fields (**Exploded view** and the %)
+  to change it later.
+- **A turntable:** in 5 Scene & Render > Turntable, pick a view and its % on the line **Exploded view**: the machine turns
+  shown that far apart, the whole turn.
+- **An Assembly sequence that ends in a view:** in a Take apart step, pick the view under **Ends in**. The parts still
+  leave one after another in the sequence's order and timing, but each flies to where the view puts it instead of the
+  sequence's own spread. A part that passes one still in place is said under Build, as always ("runs into").
+
+Build takes away a view that is only shown in the window first, so every animation starts from the CAD places (or its
+start scene) – never from what happened to be open.
 
 <a id="lead-motion-step"></a>
 **Lead motion: a whole function in one step**
@@ -8135,10 +8247,18 @@ your PC.
 <a id="renders-folder"></a>
 ### Where are my renders?
 
-- Project saved: in the folder **Renders** next to the project file. Not saved yet: in
-  Pictures\Fresing Render. Unless a **Folder** is set (Image size & render > Files & graphics card).
-- Videos: an MP4 file and a folder with the single frames. Time-test frames: in `Renders\_time_tests`.
-- Quickest: **Show in folder** under Render image, or on a finished job in the queue.
+<a id="for-the-customer"></a>
+- **Finished** pictures, videos and 3D pages of a saved project go to a folder **"*project* – for the customer"**
+  next to the project file – that folder holds only what you send. Every Make says where: "Saved to Crane – for
+  the customer: crane_Front_1920x1080.png", with **Show in folder** beside it.
+- **Working files** stay in the folder **Renders** next to the project file: **Draft** pictures and videos, a
+  From – to piece of a video, Time tests (`Renders\_time_tests`), quick looks, the single frames of a video and
+  the 3D page's `.glb`.
+- Not saved yet: everything goes to Pictures\Fresing Render, and the Web 3D panel says why (save the project to
+  get the customer folder). A **Folder** set for the project (Image size & render > Files & graphics card) or another
+  export place ([Exports](#export-places)) wins: everything goes there, as before.
+- Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
+- Quickest: **Show in folder** under Render image, on a finished job in the queue, or in the Web 3D panel.
 
 <a id="whole-model"></a>
 ### Show the whole model
