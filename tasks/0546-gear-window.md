@@ -131,7 +131,7 @@ task that has merged frees its files):**
 
 **Tested and measured (web machine, 4 cores, no graphics card):**
 - `tests/test_gear_window.py` 9 + `tests/test_gear_points.py` 11 pass; the 10 lifting tour stops pass (5 min).
-- Real app `ui_test_gear.py`: 42 / 42 checks (one window, all the clicks above simulated, real Client view switch).
+- Real app `ui_test_gear.py`: 44 / 44 checks (one window, all the clicks above simulated, real Client view switch).
   The window's first layout under xvfb took 4.9–7.7 s (software drawing; no limit in the brief – please look on your PC).
 - PC-check line on the bpy module: card to drawn gear 0.12 s; a drop on a set of 41 nodes 4 ms.
 - GitHub runs: (filled in at the end).
@@ -145,7 +145,23 @@ task that has merged frees its files):**
    spreader card, close up);
 6. `0546_6_client_view` – the window in the Client view.
 
-**Owner's OK on the pictures:** (waiting)
+**Owner's OK on the pictures:** 7 Dec 19:3x – "OK, with two fixes. (1) A set whose rating is below the load (e.g.
+"Rating 5.00 t · load 6 t · limited by hoist", the chain hoist at 120 %) must not get the green tick, neither in the
+canvas header nor in the words under it: use the warning look the over-80 % lines already use, red over 100 %, and add a
+test for it. (2) The node text in the canvas is too small on a 2560 × 1440 screen at 100 % (~7 px). Make the node words
+at least as large as the panel's normal text, sizing the nodes to fit, and keep 0545's bigger pictures. The other object
+in the load's view (the container) is fine, leave it. Retake 1_window, 1b and 5b."
+- **Fix 1:** the set's summary carries a state (`gear_nodes.STATE["summary_state"]`, `summary_look()`): the tick only
+  below 80 % of the rating, the warning sign from 80 %, red (alert) when the rating is below the load; no load = a plain
+  line. Canvas header and the window's words both use it. Test `test_the_summary_has_no_tick_when_the_load_nears_or_passes_the_rating`
+  (the same set at 50 / 90 / 120 % of its rating).
+- **Fix 2:** the node words are drawn at 11 px (the panel's text) and never smaller when zoomed out (`TEXT`); the name
+  on one line, the use % under it (amber / red), a long name over both lines (`node_lines`, test
+  `test_node_words_on_two_lines_at_the_panel_size`); nodes 212 → 184 wide, column step 232 → 200, row step 96 → 92,
+  Home's margin 30 → 14 px, pictures kept at 52 px; the window opens at 1800 × 1250 (was 1715 × 978; on the test
+  screen it is held to 1881 × 1223 px) so 0478 (b) shows at 100 %. The real-app test checks it (zoom ≥ 0.97, no name
+  cut); 0545's `ui_test_gear_nodes.py` still 36 / 36.
+- Retakes: `0546_1_window`, `0546_1b_window_four_points`, `0546_5b_put_on_window` (`_screen` + `_100`).
 
 **Owner's check:**
 1. Open the test tour project, Go to the stop "Lifting: the Lifting gear window".
