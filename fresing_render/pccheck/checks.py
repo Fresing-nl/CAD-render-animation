@@ -8061,7 +8061,9 @@ def queue_words(ctx):
       "0.2.378", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
            "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
-           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
+           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line. Task "
+           "0551a: the queue's file cut off in the middle (a write that never ended) still reads both jobs from its "
+           "backup copy, and the next job added keeps them")
 def queue_one_queue(ctx):
     import bpy
 
@@ -8080,7 +8082,10 @@ def queue_one_queue(ctx):
         queue.add_job(scene, "STILL", quality="draft")
         _check(queue.snapshot(scene), "no copy of Alpha was made when its job was added")
         bpy.ops.wm.save_mainfile()
-        bpy.ops.wm.save_as_mainfile(filepath=beta)            # another project from here on
+        scene = ctx.fresh(CRANE_A)                            # another project (task 0551a: Save As would take
+        _small_output(scene.fresing)                          # Alpha's jobs along to its new name)
+        bpy.ops.wm.save_as_mainfile(filepath=beta)
+        queue.on_load(bpy.context.scene)
         scene = bpy.context.scene
         queue.add_job(scene, "STILL", quality="draft")
         names = [queue.project_label(j) for j in scene.fresing.queue]
@@ -8105,7 +8110,17 @@ def queue_one_queue(ctx):
         ctx.metric("two-project queue", time.time() - t0, "s")
         stored = sorted(j["status"] for j in qs.read(queue.store_path())["jobs"])
         _check(stored == ["DONE", "FAILED"], f"the PC queue's file holds {stored}")
-        return "Alpha rendered, Beta failed alone; the later start was kept"
+        path = queue.store_path()                          # task 0551a: a broken file never reads as empty
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text[:len(text) // 2])
+        got = sorted(j["status"] for j in qs.read(path)["jobs"])
+        _check(got == ["DONE", "FAILED"], f"a cut-off queue file reads {got}, not the two jobs from its backup")
+        queue.add_job(scene, "STILL", quality="draft")
+        got = len(qs.read(path)["jobs"])
+        _check(got == 3, f"after a job was added to a cut-off queue file it holds {got} jobs, not 3")
+        return "Alpha rendered, Beta failed alone; the later start was kept; a cut-off queue file lost no job"
     finally:
         queue.cancel_delay()
         queue.use_store("", pc=None)

@@ -1881,8 +1881,13 @@ class FRESING_OT_queue_start(bpy.types.Operator):
                 "going when you close the app. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
+    memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
 
     def invoke(self, context, event):
+        from . import ops_queue_pc                   # task 0551a: the memory first – never into an out-of-memory kill
+        asked = ops_queue_pc.ask_memory(self, context)
+        if asked:
+            return asked
         from . import estimate                       # task 0513 (V3): the whole queue's time, a long one asks first
         if not queue.is_running(context.scene) and not estimate.before(
                 self, context, estimate.Make("QUEUE", self.bl_idname)):
@@ -1970,7 +1975,13 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
         return (queue_words.start_now_words(queue.delay_clock()) + ": every waiting job renders now. To keep the "
                 "plan, leave it and render one video with Render animation instead")
 
+    memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
+
     def invoke(self, context, event):
+        from . import ops_queue_pc                   # task 0551a (0552 F7): the memory it needs, said first
+        asked = ops_queue_pc.ask_memory(self, context)
+        if asked:
+            return asked
         return _confirm_second_runner(self, context, event)
 
     def execute(self, context):
@@ -2009,7 +2020,9 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
         return "Stops when the current frame or picture is done. Start queue continues an animation where it stopped"
 
     def execute(self, context):
-        if self.now:
+        if queue.stop_own(context.scene):              # task 0551a: the Client view stops its own jobs only
+            msg = queue.OWN_STOP_WORDS
+        elif self.now:
             queue.kill(context.scene)
             msg = "Queue stopped"
         else:
@@ -2041,13 +2054,16 @@ class FRESING_OT_queue_remove(bpy.types.Operator):
         s = context.scene.fresing
         if self.finished:
             for i in reversed(range(len(s.queue))):
-                if s.queue[i].status == "DONE":
+                if s.queue[i].status == "DONE" and queue.may_change(context.scene, s.queue[i]):
                     s.queue.remove(i)
         elif 0 <= s.queue_index < len(s.queue):
             if s.queue[s.queue_index].status == "RUNNING":
                 self.report({"WARNING"}, "Stop the queue first")
                 return {"CANCELLED"}
             job = s.queue[s.queue_index]
+            if not queue.may_change(context.scene, job):    # task 0551a: the Client view removes its own jobs only
+                self.report({"INFO"}, queue.CLIENT_WORDS)
+                return {"CANCELLED"}
             if job.status != "DONE":
                 # the running queue leaves it out (bug hunt row 17a); after Stop now the list must not take it back
                 # from the last queue's files either (B4 row 11) – so marked whether the queue runs or not

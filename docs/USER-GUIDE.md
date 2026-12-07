@@ -7219,6 +7219,19 @@ you close the project or keep working on it (the project you have open when the 
 that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
 ("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
 version brings its own queue into the PC's queue once, when you open it (one line says so).
+A project you have not saved yet keeps its own jobs (two unsaved projects never mix them up), and **Save As** takes
+the project's jobs along to its new name. In the **Client view** the queue's buttons change only the open project's
+own jobs: other projects' rows are grey, and **Stop now** stops only this project's jobs while the others go on.
+
+**When the queue's file is busy.** The PC's queue is one small file. If another window, a backup program or a virus
+scan holds it for a moment, a click says "The render queue is busy – try again in a moment" and the list stays as it
+was: the queue is never emptied by it. A damaged file is read again from its backup copy (`queue.json.bak` beside
+it); only when that is damaged too is it kept aside as `queue.json.damaged`, and one line says the queue starts
+again empty.
+
+**Memory first.** Before **Start queue** or **Start now** the app works out the memory the background renderer needs
+(about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
+anyway**, or **Later** to close other programs or render tonight with the app closed.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
@@ -7253,7 +7266,9 @@ version brings its own queue into the PC's queue once, when you open it (one lin
   the app with **Ctrl+Q** or **File > Quit** asks "3 jobs wait for 22:00 – keep the start?": **Keep the start and
   quit** starts the background renderer now, and it waits for 22:00 by itself (the app may stay closed; **Stop now**
   in the queue cancels it when the app is open again); **Cancel the start and quit** drops it. Closing the window
-  with its **×** cannot ask: then the start is kept. While it waits, Windows does not go to sleep by itself (shutting
+  with its **×** cannot ask: then the start is kept. With a render still running when you quit, the later start is
+  kept too: the question says "A render is still running: the jobs that wait start after it, at 22:00 at the
+  earliest", and the new renderer waits for the running one to finish. While it waits, Windows does not go to sleep by itself (shutting
   the PC down or closing the lid still stops it). Saving the project, also under a new name (**Save As**), keeps the
   delayed start.
   At the time it does exactly what **Start queue** does; if a render is still going then (a time test of the day),

@@ -1453,6 +1453,8 @@ class FRESING_UL_queue(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
         row.alert = item.status == "FAILED"
+        if not queue.may_change(context.scene, item):   # task 0551a: the Client view – another project's job, greyed
+            row.active = False
         # the icon says what kind of job it is, so the name has the row ("Animation: Luff and tra…" was cut off);
         # the box under the list shows the whole label
         text = item.label.split(": ", 1)[-1]
@@ -1571,8 +1573,9 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                  inset=12)
             # task 0515 (V9): the job's project, always on this row (the box keeps its lines in place)
             own = queue.is_own(scene, job)
-            wrap(box, context, f"Project: {queue.project_label(job)}" + ("" if own else
-                 " (another project – remove or move it here, change it in its own project)"),
+            wrap(box, context, f"Project: {queue.project_label(job)}" + ("" if own else " (another project)"
+                 if queue.client_view(scene) else " (another project – remove or move it here, change it in its "
+                 "own project)"),
                  icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
