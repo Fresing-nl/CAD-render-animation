@@ -80,12 +80,16 @@ def _keep_or_drop(depsgraph) -> None:
     Place, vessel motion, a frame change – so the tree is kept; ``logic._TREE["gen"]`` still goes up, so what depends
     on places (the selection's size, 0482's panel answers) is worked out again. Measured in Blender 5.2.3: a re-parent,
     a new, removed, linked or hidden object updates the scene and its collections (Blender rebuilds its relations); a
-    move updates only objects, each with ``is_updated_transform``; a rename updates only its object, with no flag. So:
-    the scene or a collection updated -> drop (re-parent, import, model update, copy, 0482's one-in-one-out);
+    move updates only objects, each with ``is_updated_transform``; a rename updates only its object, with no flag; a
+    selection change (a click on a row or a part, task 0556) updates the scene alone, one update without a flag. So:
+    a selection only -> keep (no ``gen`` raise); the scene or a collection updated otherwise -> drop (re-parent,
+    import, model update, copy, 0482's one-in-one-out);
     an update with no flag (a rename, or something not known) -> drop; only flagged updates -> keep. No ``u.id`` is read
     (a freed mesh's can crash, CLAUDE.md section 8). Cost of the keep: one pass over the flags, ~3 ms per 10,000
     moved objects (a dragged joint's parts)."""
     if depsgraph.id_type_updated("SCENE") or depsgraph.id_type_updated("COLLECTION"):
+        if not depsgraph.id_type_updated("COLLECTION") and _only_selection(depsgraph):
+            return                           # a click: the tree and every answer kept (task 0556)
         logic.drop_tree_cache()
         return
     if not depsgraph.id_type_updated("OBJECT"):
@@ -94,6 +98,22 @@ def _keep_or_drop(depsgraph) -> None:
         logic.drop_tree_cache()              # a rename (the tree is kept by name), or a change not known
         return
     logic._TREE["gen"] += 1                  # moved: the tree stays, answers that depend on places are made again
+
+
+def _only_selection(depsgraph) -> bool:
+    """The update is a selection change: select / deselect, the active object, the eye (``hide_set``) – task 0556.
+
+    Measured in Blender 5.2.3 (bpy module, test crane): such a change updates the SCENE alone and lists exactly one
+    update, without a flag, and no object or collection. A re-parent, a new, removed or linked object, ``hide_viewport``
+    list the collections too and many objects; a rename lists its object with no flag but not the scene. A selection
+    that comes in one update with anything else (two entries or more) is not taken for one: the tree is dropped.
+    The tree is the CAD structure by name, so neither the selection nor the eye changes it, and ``logic._TREE["gen"]``
+    stays: 0482's kept panel answers (model roots, the part count) do not depend on the selection either."""
+    ups = depsgraph.updates
+    if len(ups) != 1:
+        return False
+    u = ups[0]
+    return not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading)
 
 
 @persistent
