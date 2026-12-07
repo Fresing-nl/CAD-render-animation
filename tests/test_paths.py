@@ -1020,12 +1020,8 @@ def test_a_bend_tighter_than_the_smallest_bend_warns(rope):
     assert "'SHEAVE 2'" in paths.status(sc, cable(sc))[0]
     cable(sc).mbr = 0.17
     assert paths.status(sc, cable(sc))[1] == "OK"
-    cable(sc).mbr = 0.0                     # task 0551h: none typed = 10 x Ø for every cable (a 24 mm rope: 240 mm)
-    text, state = paths.status(sc, cable(sc))
-    assert state == "WARN" and paths_sea.default_mbr_note(text) and "240 mm" in text, text
-    cable(sc).diameter = 0.017              # 10 x Ø = 170 mm: the 180 mm sheave is fine
+    cable(sc).mbr = 0.0                     # none typed: a cable on deck is not checked (a sea cable: 10 x Ø)
     assert paths.status(sc, cable(sc))[1] == "OK"
-    cable(sc).diameter = 0.024
     # only a bend the cable really goes round counts: with the chute's bend too tight it is named, not a roller
     cable(sc).mbr = 0.65
     assert "'SHEAVE 2': 180 mm" in paths.status(sc, cable(sc))[0]

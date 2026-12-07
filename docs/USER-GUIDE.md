@@ -3671,7 +3671,7 @@ touch-down moves aft.
 | **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); smallest bend 10 × Ø – a sheave at least 20 × the rope's Ø (ISO 4308-1, class M5) |
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
-**Custom**. **Min. bend (MBR)** is one field for every cable: 0 means 10 × the cable's diameter. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
+**Custom**. **Min. bend (MBR)** is one field for every cable, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
 of the colour). **Own look** (every cable from before this version) keeps the look you picked.
 
 <a id="cable-cad-rope"></a>
@@ -3761,7 +3761,7 @@ in red.
 
 - **"bends tighter than its smallest bend (MBR … mm)"**: the cable is bent round a sheave tighter than the maker
   allows; the warning names the sheave. Change **Min. bend (MBR)** (in **More**; the unit shown beside it) to the
-  value of the data sheet – at 0 the app takes 10 × the cable's diameter and says so – then use a bigger sheave or a
+  value of the data sheet (0 = no check; a cable into the sea takes 10 × its diameter and says so), then use a bigger sheave or a
   smaller motion.
 - **"no longer touches 'SHEAVE 2'"**: at that frame the cable lifts off a sheave and is drawn straight past it.
   Check the motion, or take the sheave off the list with **Remove**.
