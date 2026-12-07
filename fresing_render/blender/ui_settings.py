@@ -246,6 +246,25 @@ def draw_joint_arrows(layout, context, p) -> None:
         sp.prop(p, name)
 
 
+def draw_part_show(layout, context, p) -> None:
+    """Task 0476a (owner's picks 4 Dec 2026): how a click on a list row shows its parts in the view – one drop-down per
+    kind of list, the owner's standards, Reset to standard; kept per user like the colours."""
+    from ..core import part_show as P
+    from . import part_show
+    col = layout.column()
+    col.label(text="Show a row's parts", icon="RESTRICT_SELECT_OFF")
+    ui.hint(col, context, "A click on a row of a list (a paint group, a joint, a cable …) shows its parts in the view "
+                          "in the highlight colour – a picture, never a selection. Esc or a click in the view ends it")
+    sp = ui.split_props(col)
+    for k in P.KINDS:
+        sp.prop(p, P.setting(k.key))
+    ui.hint(col, context, "Rest faded looks like a lesson pointing at a part. Very big rows are drawn simpler: tint + "
+                          "boxes, then boxes")
+    row = col.row()
+    row.enabled = not part_show.is_standard(p)
+    row.operator("fresing.settings_part_show_reset", text="Reset to standard", icon="LOOP_BACK")
+
+
 def draw_colours(layout, context) -> None:
     """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
     highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
@@ -289,6 +308,9 @@ def draw_colours(layout, context) -> None:
     ui.gap(layout, line=True)
 
     draw_joint_arrows(layout, context, p)
+    ui.gap(layout, line=True)
+
+    draw_part_show(layout, context, p)                         # task 0476a
     ui.gap(layout, line=True)
 
     col = layout.column()

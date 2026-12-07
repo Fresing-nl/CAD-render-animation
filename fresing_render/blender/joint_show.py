@@ -25,6 +25,11 @@ joint's own frame with the joint's matrix (part by part above ``MAX_TRIS`` trian
 show makes the batch again at the next redraw of the joint's panel.
 
 Nothing runs until a joint is clicked: the draw handler is added then and removed when the show ends.
+
+Task 0476a: the moved parts and the riders are drawn by ``part_show`` (kind "joints": the look the user chose in
+Fresing Settings > Colours > Show a row's parts – Tint + edges by standard – with its label at the top of the view, its
+pulse, Esc and size rules); this module keeps the arrow, its label beside the tip, the limits note, and what a joint
+or a mechanism moves. The name map is ``part_show``'s (one for both).
 """
 
 from __future__ import annotations
@@ -56,14 +61,16 @@ LABEL_TEXT = (1.0, 0.92, 0.62, 1.0)
 STYLE_DEFAULTS = {"slide": "LIMITS", "rotate": "LIMITS", "edge": True, "behind": "FAINT", "label": "NAME_VALUE",
                   "size": "AUTO"}           # the owner's picks, 4 Dec 2026
 
-MAX_TRIS = 2_500_000                        # the merged batch of one joint: above this the parts are drawn one by one
-NAME_SCANS = [0]                            # + 1 per pass over bpy.data.objects (the name map): the speed guard of the tests
+MAX_TRIS = 2_500_000                        # ``merged_points`` (exploded views): above this None
 
 # "obs" = what is held while a joint is shown (task 0469): the part objects themselves (never looked up by name at a
 # redraw), their count in the file when taken, the arrow's size and the merged batch – each made once per show.
 _S: dict = {"kind": "", "name": "", "main": [], "riders": [], "sel": None, "handle": None, "obs": None,
             "label": None, "label_box": {}}
-_NAMES: dict = {"n": -1, "map": {}}
+from . import part_show  # noqa: E402 - task 0476a: the parts are drawn there
+
+NAME_SCANS = part_show.NAME_SCANS           # + 1 per pass over bpy.data.objects (the name map, shared): the speed guard
+_NAMES = part_show._NAMES
 
 
 # ---------------------------------------------------------------------------
@@ -119,8 +126,9 @@ def hidden_count(scene, j) -> int:
             c = _held()
             if c is not None:
                 n = sum(1 for o in c["main"] + c["riders"] if not o.visible_get())
-                if n != c["hidden"]:                    # a part was hidden or shown: the merged batch is made again
-                    c["hidden"], c["batch"], c["tried"] = n, None, False
+                if n != c["hidden"]:                    # a part was hidden or shown: the picture is made again
+                    c["hidden"] = n
+                    part_show.refresh()
                 return n
         main, riders = joint_parts(scene, j)
         return sum(1 for o in main + riders if not o.visible_get())
@@ -165,6 +173,9 @@ def show(scene, kind: str, name: str) -> None:
     if parts is None:
         clear()
         return
+    motion = item.motion if kind == "joint" else None      # a joint's parts are rigid with its motion empty
+    part_show.show(scene, parts[0], kind="joints", label=name, riders=parts[1], source=(kind, name), frame=motion,
+                   still=lambda context: still_wanted(context), on_clear=_parts_cleared)   # (the row before ends)
     _S.update(kind=kind, name=name, main=[o.name for o in parts[0]], riders=[o.name for o in parts[1]],
               sel=_sel_sig(), obs=_hold(parts[0], parts[1]))
     if not bpy.app.background and _S["handle"] is None:
@@ -174,9 +185,18 @@ def show(scene, kind: str, name: str) -> None:
     _redraw()
 
 
-def clear() -> None:
+def _parts_cleared() -> None:
+    """``part_show`` ended the picture (Esc, a render, a lesson, another row …): the arrow goes with it."""
+    if _S["kind"]:
+        clear(parts=False)
+
+
+def clear(parts: bool = True) -> None:
     had = bool(_S["kind"])
+    source = (_S["kind"], _S["name"])
     _S.update(kind="", name="", main=[], riders=[], sel=None, obs=None)
+    if parts and had and part_show._S["source"] == source:
+        part_show.clear(quiet=True)
     if _S["handle"] is not None:
         try:
             bpy.types.SpaceView3D.draw_handler_remove(_S["handle"], "WINDOW")
@@ -255,28 +275,13 @@ def still_wanted(context=None) -> bool:
 # ---------------------------------------------------------------------------
 
 def _name_map() -> dict:
-    """Name -> object of the whole file, made in ONE pass and made again only when the number of objects changed
-    (``bpy.data.objects.get(name)`` searches the whole file at every call: ~0.4 ms on 80,000 objects, task 0469)."""
-    n = len(bpy.data.objects)
-    if _NAMES["n"] != n:
-        NAME_SCANS[0] += 1
-        _NAMES.update(n=n, map={o.name: o for o in bpy.data.objects})
-    return _NAMES["map"]
+    """Name -> object of the whole file (``part_show.name_map``: one map for both, task 0469's rules)."""
+    return part_show.name_map()
 
 
 def _lookup(name):
-    """The object called ``name`` or None; a stale entry (undo freed it, it was renamed) is noticed and the map made
-    again once."""
-    for fresh in (False, True):
-        ob = _name_map().get(name)
-        try:
-            if ob is not None and ob.name == name:
-                return ob
-        except ReferenceError:
-            pass
-        if fresh:
-            return None
-        _NAMES["n"] = -1
+    """The object called ``name`` or None (``part_show.lookup``)."""
+    return part_show.lookup(name)
 
 
 def _objects(names) -> list:
@@ -289,8 +294,8 @@ def _objects(names) -> list:
 
 
 def _hold(main, riders) -> dict:
-    return {"main": list(main), "riders": list(riders), "n": len(bpy.data.objects), "size": None, "batch": None,
-            "tried": False, "hidden": sum(1 for o in [*main, *riders] if not o.visible_get())}
+    return {"main": list(main), "riders": list(riders), "n": len(bpy.data.objects), "size": None,
+            "hidden": sum(1 for o in [*main, *riders] if not o.visible_get())}
 
 
 def _valid(c) -> bool:
@@ -453,15 +458,6 @@ def colours() -> tuple:
         return GREEN, LIGHT
 
 
-def _fill(obs, rgba) -> None:
-    from . import highlight, tint_draw
-    for ob in obs:
-        batch = highlight._geo(ob, False)
-        if not batch:
-            continue
-        tint_draw.draw(batch, ob.matrix_world, rgba)
-
-
 def merged_points(motion, objs):
     """All triangles of ``objs`` as one (n, 3) float32 array in the frame of ``motion`` (a joint's motion empty: the
     parts it moves are rigid with it), or None when they are more than ``MAX_TRIS``. Parts that share a mesh read it
@@ -488,31 +484,6 @@ def merged_points(motion, objs):
     if not parts:
         return np.empty((0, 3), np.float32)
     return np.concatenate(parts).astype(np.float32, copy=False)
-
-
-def _joint_motion():
-    """The shown joint's motion empty when the parts it moves are rigid with it (a joint, not a mechanism)."""
-    if _S["kind"] != "joint":
-        return None
-    j = bpy.context.scene.fresing.joints.get(_S["name"])
-    return j.motion if j is not None else None
-
-
-def _draw_main(c, rgb) -> None:
-    """The moved parts: one merged batch drawn with the joint's matrix; part by part when there is no batch."""
-    from . import tint_draw
-    motion = _joint_motion()
-    if c["batch"] is None and not c["tried"]:
-        c["tried"] = True
-        pos = None
-        if motion is not None:
-            pos = merged_points(motion, [o for o in c["main"] if o.visible_get()])
-        if pos is not None and len(pos):
-            c["batch"] = tint_draw.batch(pos)
-    if c["batch"] is None or motion is None:
-        _fill([o for o in c["main"] if o.visible_get()], (*rgb, MAIN_ALPHA))
-        return
-    tint_draw.draw(c["batch"], motion.matrix_world, (*rgb, MAIN_ALPHA))
 
 
 def _passes(st) -> tuple:
@@ -658,13 +629,9 @@ def _draw() -> None:
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_test_set("LESS_EQUAL")
         gpu.state.depth_mask_set(False)
-        c = _held()
-        if c is None:
+        if _held() is None:
             return
-        main_rgb, rider_rgb = colours()
-        _fill([o for o in c["riders"] if o.visible_get()], (*rider_rgb, RIDER_ALPHA))
-        _draw_main(c, main_rgb)
-        arrow = _arrow()
+        arrow = _arrow()                    # task 0476a: the parts are part_show's (kind "joints")
         if arrow is not None:
             draw_arrow(arrow, style(), context.region)
         gpu.state.depth_test_set("NONE")
