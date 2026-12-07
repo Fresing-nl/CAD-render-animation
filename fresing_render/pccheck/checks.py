@@ -5951,6 +5951,87 @@ def web3d_lead_motions(ctx):
     return f"{text}; the page at 50 % gives the app's joint values and places in {os.path.basename(browser)}"
 
 
+@line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.404",
+      what="Task 0480g: the crane with an exploded view (Levels), saved as a web 3D model: the file holds one clip "
+           "for the view (tracks only for the parts it moves, the view's name in its extras) and the page lists the "
+           "view's slider among the Motions; at 50 % the page puts every part where the app's view at 50 % puts it "
+           "(within 0.5 mm) – a piece half way –; the export changes nothing of the project; opened in Edge or Chrome "
+           "without a window with the view's slider at 50 %, the page gives the app's places")
+def web3d_explode(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import web3d, xviews
+    from ..core import web3d as core
+    from ..core import web3d_env as env
+    from ..core import web3d_lead as lead
+    scene = ctx.fresh(CRANE_A)
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode made no exploded view of the crane")
+    view = xviews.active_view(scene)
+    xviews.reset(scene)
+    bpy.context.view_layer.update()
+    before = [(v.name, v.kind, v.spread, v.target, len(v.parts)) for v in scene.fresing.exploded_views]
+    places = {o.name: np.array(o.matrix_basis) for o in scene.objects}
+    t0 = time.perf_counter()
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Crane exploded.glb"), size=512, animation=False)
+    out = job.run()
+    seconds = time.perf_counter() - t0
+    data = open(out["path"], "rb").read()
+    _check(not core.problems(data), f"the file is not valid glTF: {core.problems(data)[:1]}")
+    _check(before == [(v.name, v.kind, v.spread, v.target, len(v.parts)) for v in scene.fresing.exploded_views]
+           and all(np.abs(np.array(o.matrix_basis) - places[o.name]).max() < 1e-6 for o in scene.objects),
+           "saving the web 3D model changed the project (a view's setting or a part's place)")
+    doc, binary = core.read_glb(data)
+    with open(out["html"], encoding="utf-8") as fh:
+        st = env.page_settings(fh.read())
+    block = st.get("lead") or {}
+    names = [m["name"] for m in block.get("motions", [])]
+    _check(view.name in names and block["motions"][names.index(view.name)].get("xview") == view.name,
+           f"the page's Motions ({names}) have no slider for the view '{view.name}'")
+    k = names.index(view.name)
+    clip = doc["animations"][block["joints"][block["motions"][k]["rows"][0]["j"]]["clip"]]
+    _check(clip.get("extras", {}).get("fr_xview") == view.name, "the view's clip does not carry the view's name")
+    moving = {c["target"]["node"] for c in clip["channels"]}
+    ids = [n for _ob, n in job._nodes]
+    _check(0 < len(moving) < len(ids), f"the view's clip moves {len(moving)} of {len(ids)} parts")
+
+    def app(share):                           # the app's places with the view at ``share``, then back
+        xviews.show(scene, share, view)
+        bpy.context.view_layer.update()
+        got = np.array([np.array(ob.matrix_world) for ob, _n in job._nodes], np.float64)
+        xviews.reset(scene)
+        bpy.context.view_layer.update()
+        return got
+
+    a0, a50, a100 = app(0.0), app(0.5), app(1.0)
+    got = lead.page_places(doc, binary, block, ids, [(k, 50.0)])
+    off = float(np.abs(got[:, :3, 3] - a50[:, :3, 3]).max())
+    _check(off <= 5e-4 and float(np.abs(got[:, :3, :3] - a50[:, :3, :3]).max()) <= 2e-4,
+           f"at 50 % the page's parts are {off * 1000:.2f} mm off the app's")
+    way = np.linalg.norm(a100[:, :3, 3] - a0[:, :3, 3], axis=1)
+    far = int(np.argmax(way))
+    half = float(np.linalg.norm(got[far, :3, 3] - (a0[far, :3, 3] + a100[far, :3, 3]) / 2))
+    _check(way[far] > 0.01 and half <= 5e-4,
+           f"at 50 % the piece that travels furthest is {half * 1000:.2f} mm off half way ({way[far]:.3f} m)")
+    text = (f"1 view, {len(moving)} parts in its clip, {out.get('xview_keys', 0)} keys; worst {off * 1000:.2f} mm; "
+            f"export {seconds:.1f} s")
+    ctx.metric("explode_export", seconds, "s")
+    browser = env.find_browser()
+    if not browser:
+        return f"{text}; no Edge or Chrome on this PC: the page was not opened"
+    got = _web_page(out["html"], browser, f"auto=0&frames=2&places=1&lead={k}:50")
+    places = got.get("places") or {}
+    seen = 0
+    for i, n in enumerate(ids):
+        if str(n) in places:
+            x = np.array(places[str(n)], np.float64)
+            o = float(np.abs(x[:3] - a50[i][:3, 3]).max())
+            _check(o <= 5e-4, f"the page's part {n} at 50 % is {o * 1000:.2f} mm off the app's")
+            seen += 1
+    _check(seen > 0, "the page gave no places")
+    return f"{text}; the page at 50 % gives the app's places in {os.path.basename(browser)}"
+
+
 def _player_check(page_path: str, ctx) -> str:
     """Task 0134: the page's player in this PC's Edge or Chrome without a window (software drawing): the settings
     menu, the keys help and the link work, Space pauses and plays a page with motion, and the page says it draws

@@ -4483,9 +4483,9 @@ class FRWeb3D(bpy.types.PropertyGroup):
     lead_sliders: BoolProperty(
         name="Lead motions as sliders", default=True,
         description="Puts the project's lead motions on the page: a Motions button opens one slider per function "
-                    "(with ▶ and Back to start), so a visitor moves the machine as in the app. The parts the joints "
-                    "move go into the file once per joint. Hoses, cables and ropes stay where the page starts. Off: "
-                    "no sliders on the page")
+                    "(with ▶ and Back to start), so a visitor moves the machine as in the app – and one slider per "
+                    "exploded view, together to apart. The parts the joints and views move go into the file once per "
+                    "joint or view. Hoses, cables and ropes stay where the page starts. Off: no sliders on the page")
     measure_faces: BoolProperty(
         name="Faces for measuring", default=True,
         description="Puts the flat and round faces of the parts and their straight and round edges into the file, "
@@ -5490,8 +5490,29 @@ class FRExplodedPart(bpy.types.PropertyGroup):
 
 
 def _xv_clicked(self, context):
-    from . import xviews
+    from . import xview_client, xviews
+    if xview_client.refuse(context.scene):     # task 0480g: the Client view's lock – the row clicked is put back
+        return
     xviews.view_clicked(context.scene)
+
+
+def _xv_field(self, context):
+    """Task 0480g: a view's Kind / Spread typed under the Client view's lock is put back."""
+    from . import xview_client
+    xview_client.field_changed(self, context)
+
+
+_xv_rename_core = _renamer("xview")
+
+
+def _xv_renamed(self, context):
+    """Task 0480g: a rename under the Client view's lock is put back; otherwise what refers to the view follows."""
+    from . import xview_client
+    if xview_client._BUSY[0]:
+        return
+    if xview_client.refuse(getattr(context, "scene", None)):
+        return
+    _xv_rename_core(self, context)
 
 
 def _xv_kinds():
@@ -5501,12 +5522,12 @@ def _xv_kinds():
 
 class FRExplodedView(bpy.types.PropertyGroup):
     """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
-    name: StringProperty(name="Name", default="Exploded view", update=_renamer("xview"),
+    name: StringProperty(name="Name", default="Exploded view", update=_xv_renamed,
                          description="The exploded view's name. Double-click to rename")
     target: StringProperty(description="The ID of the sub-assembly it explodes ('' = the whole model)")
-    kind: EnumProperty(name="Kind", items=_xv_kinds(), default="LEVELS",
+    kind: EnumProperty(name="Kind", items=_xv_kinds(), default="LEVELS", update=_xv_field,
                        description="How the pieces move apart. Press Explode to see a new kind")
-    spread: FloatProperty(name="Spread", default=1.0, min=0.0, soft_max=3.0, precision=2,
+    spread: FloatProperty(name="Spread", default=1.0, min=0.0, soft_max=3.0, precision=2, update=_xv_field,
                           description="How far the pieces move apart (1 = a gap of about a third of a piece; 2 = "
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")

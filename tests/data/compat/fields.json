@@ -13153,7 +13153,8 @@
   },
   "fr_lead": {
    "files": [
-    "blender/web3d_lead.py"
+    "blender/web3d_lead.py",
+    "blender/web3d_xview.py"
    ],
    "kind": "derived"
   },
@@ -15242,6 +15243,13 @@
   "fr_xray_strength": {
    "files": [
     "blender/fade.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_xview": {
+   "files": [
+    "blender/web3d_xview.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },

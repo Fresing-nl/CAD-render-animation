@@ -74,12 +74,13 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
             wrap(col, context, "The page gets a Film button: the motion seen through the video's camera"
                  + ("" if anim_on else " (tick Animation)") + ".", icon="SEQUENCE")
         from . import web3d_lead                  # task 0310: the lead motions as sliders on the page
-        lms = web3d_lead.wanted(scene)
+        lms = [lm.name for lm in web3d_lead.wanted(scene)]
+        lms += [v.name for v in getattr(scene.fresing, "exploded_views", [])]   # task 0480g: the exploded views too
         if lms:
             col.prop(w, "lead_sliders", text="Motion sliders")
             if w.lead_sliders:
                 from ..core.words import plural
-                shown = ", ".join(lm.name for lm in lms[:3]) + (", …" if len(lms) > 3 else "")
+                shown = ", ".join(lms[:3]) + (", …" if len(lms) > 3 else "")
                 wrap(col, context, f"Motions on the page ({plural(len(lms), 'slider')}): {shown}", icon="OPTIONS")
         gap(layout)
         draw_surroundings(context, layout, w)

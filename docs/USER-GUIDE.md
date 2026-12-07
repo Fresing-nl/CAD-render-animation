@@ -325,6 +325,17 @@ For showing a finished project, or handing the PC to someone who should only loo
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
   or Preferences entries (the app's own settings are under **Fresing Settings**).
 
+<a id="client-exploded-views"></a>
+**Exploded views in the Client view.** The top bar's **Lead motions** lists every [exploded view](#exploded-views) of the
+project under its lead motions: one row per view – its name, a slider from **Together** to **Apart** and **▶** (plays it
+apart in 3 seconds; at Apart it plays it back together; ▶ again stops it). The slider shows the view as the app does –
+a realistic take-apart round by round – one view at a time: moving one puts the view shown before back together. It
+only shows: no view, row or setting of the project changes, and a save keeps the parts where the CAD file has them. On
+a model of more than 20,000 parts the slider moves outlines first and the parts follow when you let go. The
+**Exploded views** window closes when the Client view comes on; opened from a script or still open in another window,
+everything in it is greyed and a value typed in is put back. **Unlock…** (back to Full access) puts the model back as it
+stood before the Client view.
+
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is
 locked like the rest. What still gets through on purpose: the settings of a Properties editor you opened yourself
@@ -6068,6 +6079,23 @@ ropes, the rope on a drum and track links** stay where the page starts (they fol
 machine, 4 cores): the test crane (3 lead motions, 2 joints) – the page +7 KB (0.5 %); a big invented machine of
 3,000 parts with 3 lead motions moving 816 of them – the page +0.33 MB (2.4 %), the export 26 s instead of 14 s. Both
 pages open as fast as without the sliders. **Motion sliders** off: nothing of them is in the file.
+
+<a id="web3d-exploded-views"></a>
+#### Exploded views as sliders
+
+A project with [exploded views](#exploded-views) gets each of them on the page as one more row of **Motions** (under
+the lead motions; **Motion sliders** in the panel lists them too): the view's name, a slider from **Together** to
+**Apart** and **▶** (apart in 4 seconds, back together at Apart). The slider gives every part the place the app's view
+gives it at that % – a realistic take-apart keeps its rounds: one piece after another. One view at a time, as in the
+app: moving a view's slider puts the other views back together. A view and a lead motion mix: the trolley moved out,
+the view's pieces on it go apart from where the trolley stands. The view shown in the app when the page was saved
+stands on the page at its % (its slider starts there).
+
+What the file holds: one animation per view, with a track only for the parts the view moves (named Exploded view 1, 2 …
+when **Hide part names** is on; the view's own name stays in the file's notes for other viewers). Measured (web
+machine, 4 cores): the test crane with two views and one lead motion – the page +14 KB (+7.5 %); the invented
+11,500-part topside of the Stress check with a view of its 66/33 kV transformer (261 pieces) – the page +0.12 MB
+(+1.9 %), the views read in 2.4 s. **Motion sliders** off: nothing of them is in the file.
 
 <a id="web3d-phone"></a>
 <img src="img/web3d_phone.jpg" alt="The page on a phone held upright: the saved views as one control, and the list of all views" width="540">

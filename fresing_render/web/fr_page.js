@@ -1936,6 +1936,9 @@
   // ``apply`` order (the carrier last). A slider moved: the sliders rule – the animation pauses and its parts stand as
   // in the file (the frame shown). Play, the time line or the Film give the parts back to the animation and the
   // sliders go back to where they started.
+  // Task 0480g: an exploded view comes as one more "motion" (``xview`` = its name) whose one "joint" (kind XVIEW, value
+  // 0 … 1 = the slider's share) has the view's clip – its pieces' moves, a realistic take-apart's rounds in its keys –
+  // and the lowest ``apply`` (its offsets ride on the joints): nothing below plays it differently.
   var leadMotions = [], leadJoints = [], leadNodes = [], mainNodes = [], leadOn = false, leadPlay = null, leadUsed = 0;
   var jointVal = {};
   var lmA = new T.Matrix4(), lmB = new T.Matrix4(), lmP = new T.Vector3(), lmQ = new T.Quaternion();
@@ -1998,7 +2001,8 @@
     LEAD.motions.forEach(function (m, k) {
       var mo = { k: k, name: m.name, about: m.about || '', seconds: Math.max(0.1, +m.seconds || 4),
                  rows: (m.rows || []).filter(function (r) { return leadJoints[r.j]; }),
-                 ends: m.ends || ['0 %', '100 %'], at0: m.at == null ? 0 : +m.at, used: 0 };
+                 ends: m.ends || ['0 %', '100 %'], at0: m.at == null ? 0 : +m.at, used: 0,
+                 xview: m.xview ? String(m.xview) : '' };   // task 0480g: an exploded view (its own clip, applied first)
       mo.j = mo.rows.map(function (r) { return r.j; });
       mo.pos = mo.at0;
       leadMotions.push(mo);
@@ -2054,6 +2058,11 @@
     var mo = leadMotions[k];
     if (!mo) return false;
     if (!playing) leadPlay = null;
+    if (mo.xview) leadMotions.forEach(function (o) {      // task 0480g: one exploded view at a time (the app's rule;
+      if (o === mo || !o.xview) return;                   // core/web3d_xview.one_view): the others back to 0 %
+      o.pos = 0;
+      if (!o.used || o.used !== leadUsed) o.used = ++leadUsed;
+    });
     mo.pos = Math.min(Math.max(+pct || 0, 0), 100);
     if (!mo.used || mo.used !== leadUsed) mo.used = ++leadUsed;    // moved last
     leadSetOn();
@@ -2098,7 +2107,8 @@
     return { on: leadOn, playing: leadPlay ? leadPlay.k : -1, nodes: leadNodes.length,
              joints: leadJoints.map(function (J) { return jv[J.j] === undefined ? null : jv[J.j]; }),
              motions: leadMotions.map(function (m, k) {
-               return { name: m.name, pos: Math.round(m.pos * 1000) / 1000, used: m.used, movedBy: page.movedBy(k) };
+               return { name: m.name, pos: Math.round(m.pos * 1000) / 1000, used: m.used, movedBy: page.movedBy(k),
+                        xview: m.xview };
              }) };
   };
 
