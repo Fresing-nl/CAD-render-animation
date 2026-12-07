@@ -1,8 +1,11 @@
 """Task 0514 in Blender: the camera fitted to the whole model (V5's helper, 0517 reuses it), the e-mail clip, the
 finishing over the camera view and on the Time test's picture (V4)."""
 
+import functools
 import math
 import os
+import subprocess
+import sys
 
 import pytest
 
@@ -201,6 +204,23 @@ def _job(sc, name, kind="ANIMATION"):
             "piece": [job.piece_first, job.piece_last]}
 
 
+def fresh_process(fn):
+    """Run a test that draws text in a process of its own (as ``test_video_labels.py``): Blender as a Python module
+    draws no text strips after ``read_factory_settings()`` once it has drawn some, so the clip's title card made
+    ``test_video.py``'s watermark and title checks blank when the two files shared a pytest group (task 0480d's run)."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        if os.environ.get("FR_FRESH_PROCESS") == "1":
+            return fn(*args, **kwargs)
+        env = dict(os.environ, FR_FRESH_PROCESS="1")
+        done = subprocess.run([sys.executable, "-m", "pytest", f"{__file__}::{fn.__name__}", "-q", "-x",
+                               "-p", "no:cacheprovider"], env=env, capture_output=True, text=True,
+                              cwd=os.path.dirname(HERE), timeout=1500)
+        assert done.returncode == 0, done.stdout[-4000:] + done.stderr[-1500:]
+    return wrapper
+
+
+@fresh_process
 def test_the_clip_has_its_cards_and_the_size_it_says(crane, monkeypatch):
     _film_with_boom_up(crane)
     info = email_clip.make(crane, EC.FILM)

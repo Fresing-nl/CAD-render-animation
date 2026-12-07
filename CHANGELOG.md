@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.398 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
+## 0.2.403 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
 
 - **Draw cable route** now draws a whole lay line with plain clicks: click the **top of the cable coil** in a carousel,
   then the loading arm's guide sheave, each tensioner roller, the deck rollers and the stern chute, and press Enter.
@@ -22,6 +22,68 @@ installer of that version was built from.
   the cable bends round).
 - New test model **test_lay.step** (a workboat with a carousel, loading arm, two tensioners, deck rollers, a stern
   chute and a quadrant), a PC-check line and a guide section "A lay line with one cable" (4 Motion > Cables and paths).
+## 0.2.402 – 7 Dec 2026 – Exploded views: a realistic take-apart, each piece its own way out (task 0480i)
+
+- Exploded views has a new **Kind: Realistic take-apart**. Press **Explode** and the app takes the model (or a
+  sub-assembly) apart the way a fitter would: the screws, bolts and nuts first, each head first along its own axis,
+  then what they held, outer pieces before inner ones – every piece along its own free way out. The biggest piece
+  stays where it is.
+- Each piece leaves in **its own part of the Shown slider**: drag Shown from 0 to 100 % and the pieces come off one
+  round after another. Click a piece: its row says its way and its part of the slider ("PULLEY: along its round axis,
+  316 mm, 17–33 % of the slider"); From / To give it another part.
+- **Leaves together with…** makes a piece leave with another (a nut with its bolt), **Keep in place** keeps one
+  where it is. A piece with no way out stays and its row says what holds it.
+- On a big sub-assembly the work is shared by helper programs, with a progress bar and Cancel; the window stays
+  usable. Measured on a 4-core machine: 300 pieces in 1–2.5 s, the 3,000-part test machine in 10 s.
+- An **Explode to** step in an animation plays a realistic take-apart round by round too.
+- Test tour: two new stops (the spindle and the mill taken apart); the mill lesson has a last step "Take it apart".
+
+## 0.2.401 – 7 Dec 2026 – The animation's steps as bars on the time line (task 0480d)
+
+- **Every step of the animation is a bar on the time line** at the bottom of the window: the selected step in the app
+  colour, the others grey, a step that starts with the one above a little lighter. The mouse over a bar shows its name,
+  start and length.
+- **Drag a bar** to move its step (it then starts at that time); **drag its right end** to make it longer or shorter
+  (steps after it move along). Hold Shift to snap to another step's start or end. A built animation is built again at
+  once, so it plays the new timing straight away; Ctrl+Z undoes each drag.
+- **The small light block at a bar's left end** plays only that step under the mouse: the rest of the machine and the
+  camera stand still.
+- A step whose length is not its own says why when you drag its end ("A G-code step lasts as its program …").
+- Switch it off with **Steps on the time line** under the steps list in 6 Animation.
+
+## 0.2.400 – 7 Dec 2026 – For the customer: one folder, the 3D page as one file, Film ticked by itself (task 0516)
+
+- **A "for the customer" folder next to your project.** Once the project is saved, finished pictures, videos and 3D
+  pages go to "<project> – for the customer" beside it; working files (Draft renders, time tests, quick looks, the
+  .glb of the 3D page) stay in Renders. Every Make ends with "Saved to <folder>: <file>" and Show in folder. A project
+  that is not saved yet keeps using Renders, and the panel says why in one line. An own output folder still wins.
+- **The 3D page is one file to send.** Export… now saves the page (.html) with the model inside it in the customer
+  folder; it opens by double-click. A page above 100 MB also gets a .zip beside it – the panel then says to send that.
+- **Animation on the 3D page ticks itself** once the built animation's camera moves, so the page gets its Film without
+  a click. Untick it and it stays off for this project.
+
+## 0.2.399 – 7 Dec 2026 – Before it leaves your PC: the travel check (task 0512)
+
+- **Web 3D model > Export… asks first when an asset may not be passed on.** Assets from an outside library carry
+  their licence into the project. Before the page is written, one window lists those whose licence says no, Blendkit
+  models under their Royalty Free licence, and assets whose licence nobody knows – choose **Leave them out**,
+  **Replace by a grey box** or **Export anyway (your responsibility)**. Your own models, Fresing's looks and CC0
+  assets are never listed; with nothing from a library there is no window and no wait.
+- **File > Save Copy…** (the copy you send to a client) gets the same check for assets whose licence says no. A
+  Blendkit Royalty Free model may go to a client as part of the project – one line in the message says so.
+- Your open project never changes: what was left out or greyed is back as soon as the file is written. The check
+  uploads, reports or asks nothing on the internet.
+
+## 0.2.398 – 7 Dec 2026 – The lifting-gear canvas, top-down (task 0545)
+
+- **Groundwork for the gear window (0546), nothing to open yet.** A lifting set – hook, shackles, master link, legs,
+  slings, spreaders down to the lift points – is drawn as a tree of nodes, top-down: each node shows the gear's
+  picture (52 px), its name and how much of its working load limit it uses, with a green, amber or red dot.
+- Add a piece by clicking it in the gear strip beside the canvas (it hangs under the selected node), or with Shift+A
+  and dropping it on a node: it snaps in, or the drop is refused with a plain reason (for example a full master
+  link). One Ctrl+Z takes back one snap.
+- A frame hung by two legs gets one spreader under both legs. The Client view shows the set without changing it.
+- Speed (4-core test machine): a drop draws in about 35 ms with 41 nodes and with 190 nodes.
 
 ## 0.2.397 – 7 Dec 2026 – The fine sea: Quality Medium / High with small sharp wavelets and white water (task 0404)
 

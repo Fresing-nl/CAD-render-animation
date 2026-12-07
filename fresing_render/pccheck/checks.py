@@ -2663,7 +2663,7 @@ def motion_sea_bends(ctx):
     return "; ".join(lines) + f"; {line}"
 
 
-@line("cables.lay_line", "A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea", "0.2.398",
+@line("cables.lay_line", "A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea", "0.2.403",
       what="The lay-line test model: the loading arm's slew joint, then Draw cable route clicked on the carousel's coil, "
            "the arm's guide sheave, the four tensioner rollers, two deck rollers and the stern chute, and Enter: one "
            "cable from the carousel's top layer (the carousel turns as a whole, the arm follows) over every station "
@@ -4409,6 +4409,128 @@ def anim_xview(ctx):
             f"render {info['seconds']} s")
 
 
+@line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.402",
+      what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
+           "own free way and the order (the bolts and the nut first, head first along their axes, the housing stays), "
+           "each piece leaves in its own part of the Shown slider, Keep in place on the cover leaves what it holds in "
+           "with no way out (said in words), Leaves together with makes the nut leave with the pulley, saved and opened "
+           "again the same places; the test mill's take-apart worked out by 2 helper programs gives the same answer as "
+           "without them; rendered small (processor, draft): judge the spindle taken apart along its axis")
+def motion_realistic(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import cameras, freeways, render, xviews
+    from ..core import freeways_pool
+    scene = ctx.fresh(SEQUENCE)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b, keys=None):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in (keys or a))
+
+    def realistic(sc, target):
+        _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new exploded view could not be made")
+        v = sc.fresing.exploded_views[sc.fresing.exploded_views_index]
+        v.target, v.kind = target, "REALISTIC"
+        return v
+
+    cad = places()
+    unit = _ob(scene, "SPINDLE.UNIT")
+    v = realistic(scene, unit.get("fr_uid"))
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("work out + explode", ms, "ms")
+    st = dict(freeways.STATS)
+    _check(st.get("pieces") == 12 and st.get("out") == 11 and st.get("stays") == 0,
+           f"the spindle unit: {st.get('pieces')} pieces, {st.get('out')} with a way out, {st.get('stays')} stay "
+           "(expected 12, 11 and 0)")
+    res = freeways.result(scene, v)
+    meta = freeways._C["meta"]
+    by = {}
+    for a in res.answers:
+        by.setdefault(meta.names[a.uid], []).append(a)
+    bolts = [a for k, al in by.items() if k.startswith("ISO 4762") for a in al]
+    _check(len(bolts) == 4 and all(a.round == 0 and "head first" in a.text for a in bolts),
+           "the 4 cap screws do not leave first, head first along their axes")
+    _check(by["HOUSING"][0].status == "base", "the housing does not stay")
+    pul = _ob(scene, "PULLEY")
+    _check(0 < by["PULLEY"][0].round < by["SHAFT"][0].round, "the pulley does not leave before the shaft")
+    full = places()
+    xv = xviews.state()
+    xv.shown = bolts[0].window[1] * 100.0
+    now = places()
+    bolt = meta.members[bolts[0].uid][0]
+    _check(off(now, full, [bolt]) < 1e-5 and off(now, cad, [pul.get("fr_uid")]) < 1e-6,
+           "at the end of the screws' part of the slider the screws are not out, or the pulley has moved already")
+    xv.shown = 100.0
+    # Keep in place on the cover: what it holds in stays, and says why
+    cov = _ob(scene, "COVER")
+    xv.current = cov.get("fr_uid")
+    _check(bpy.ops.fresing.xv_keep() == {"FINISHED"}, "Keep in place did not run")
+    xviews.explode(scene, v)
+    stays = [a for a in freeways.result(scene, v).answers if a.status == "stays"]
+    _check(off(places(), cad, [cov.get("fr_uid")]) < 1e-6, "the cover kept in place moved")
+    _check(stays and all(a.blocked_by for a in stays), "with the cover kept in place nothing stays behind it")
+    a, name, blockers = freeways.answer_of(scene, v, meta.members[stays[0].uid][0])
+    said = freeways.words(a, name, blockers)
+    _check("no way out" in said, f"a piece that cannot leave says {said!r}")
+    bpy.ops.fresing.xv_keep()
+    # Leaves together with: the nut with the pulley
+    nut = _ob(scene, "SKF KM 5 Locknut M25x1.5")
+    freeways.set_together(scene, v, nut.get("fr_uid"), pul.get("fr_uid"))
+    xviews.explode(scene, v)
+    _check(xviews.window_of(scene, nut.get("fr_uid")) == xviews.window_of(scene, pul.get("fr_uid"))
+           and freeways.STATS.get("pieces") == 11, "the nut does not leave together with the pulley")
+    shown = places()
+    path = os.path.join(ctx.work, "PC check realistic take-apart.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    xviews.explode(scene, scene.fresing.exploded_views[0])
+    _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "realistic_take_apart.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "realistic_take_apart", "The spindle unit taken apart along its axis (processor, draft)",
+                model_check=False)
+    # the helpers: the test mill worked out by 2 helper programs = without them
+    scene = ctx.fresh(MILL)
+    v = realistic(scene, "")
+    alone = freeways.result(scene, v)
+    want = {a.uid: (a.status, a.round, a.text, round(a.distance, 7)) for a in alone.answers}
+    keep = (freeways_pool.MIN_PIECES, freeways_pool.WAIT)
+    freeways_pool.MIN_PIECES, freeways_pool.WAIT = 1, True
+    try:
+        freeways.forget()
+        t = time.perf_counter()
+        gen = freeways.steps(scene, v, helpers=2)
+        while True:
+            try:
+                next(gen)
+            except StopIteration as e:
+                res = e.value
+                break
+        ctx.metric("mill with 2 helpers", time.perf_counter() - t, "s")
+    finally:
+        freeways_pool.MIN_PIECES, freeways_pool.WAIT = keep
+    errs = res.stats.get("pool_errors") or []
+    _check(res.stats.get("by_helpers", 0) >= 1, "the helper programs did no work" + (f": {errs[0]}" if errs else ""))
+    got = {a.uid: (a.status, a.round, a.text, round(a.distance, 7)) for a in res.answers}
+    _check(got == want, f"with helpers {sum(got[k] != want.get(k) for k in got)} pieces got another answer")
+    c = res.counts()
+    return (f"spindle 12 pieces in {ms:.0f} ms, reopened the same; mill {c['out']} out, {c['stays']} stay, "
+            f"{res.stats.get('helpers', 0)} helpers; render {info['seconds']} s")
+
+
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
       what="A new revision of the crane: joints, poses and hidden parts are kept")
 def model_update(ctx):
@@ -5689,6 +5811,61 @@ def web3d_film(ctx):
         _check(off <= 1e-3 * max(size, 1.0) and ang <= 0.05,
                f"the page's camera {what} is {off * 1000:.1f} mm / {ang:.2f}° off the app's")
     return f"{text}; the page's camera is the app's at the ride and holds before the cut in {os.path.basename(browser)}"
+
+
+@line("outputs.customer", "For the customer: one folder, the 3D page as one file, Film ticked by itself", "0.2.400",
+      what="Task 0516 (user tests S1–S3): the test crane saved as a project in the check's folder, on the standard "
+           "place (Next to the project): finished pictures and the 3D page go to \"<project> – for the customer\" next "
+           "to it, Draft pictures and Time tests stay in Renders; the crane's page exported with the panel's Export "
+           "lands there as ONE file that holds the model (the .glb stays in Renders) and the message says \"Saved to "
+           "… – for the customer\"; with the camera-riding animation built, Animation (the page's Film) is ticked by "
+           "itself, an untick is kept; a project not saved yet keeps today's folder")
+def outputs_customer(ctx):
+    import bpy
+
+    from ..blender import render, web3d, web3d_film as film_b
+    from ..core import customer as C
+    from ..core import web3d_env as env
+    scene = ctx.fresh(CRANE_A)
+    _check(render.finished_dir(scene) == render.default_output_dir(scene),
+           "a project not saved yet does not keep today's folder")
+    folder = os.path.join(ctx.work, "customer")
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    scene.fresing.out_folder, scene.fresing.out_place = "", "project"
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "PC check crane.blend"))
+    scene = bpy.context.scene
+    fin = os.path.join(folder, "PC check crane – for the customer")
+    _check(render.finished_dir(scene) == fin, f"finished outputs go to {render.finished_dir(scene)}, not {fin}")
+    _check(render.dir_for(scene, "STILL", "draft") == os.path.join(folder, "Renders")
+           and render.dir_for(scene, "TEST", "final") == os.path.join(folder, "Renders"),
+           "a Draft picture or a Time test does not stay in Renders")
+    s = scene.fresing
+    _check(os.path.dirname(render.output_path(scene, s, finished=True)) == fin,
+           "a finished picture does not go to the customer folder")
+    film_b.set_up_test(scene, extras=False)
+    w = web3d.settings(scene)
+    _check(web3d.include_animation(scene) and w.animation_shown, "Animation did not tick itself (the camera moves)")
+    w.animation_shown = False
+    _check(not web3d.include_animation(scene) and w.animation_unticked, "an untick of Animation is not kept")
+    w.animation_shown = True
+    w.texture_size = "512"
+    page = web3d.default_page_path(scene)
+    _check(os.path.dirname(page) == fin, f"the 3D page would go to {os.path.dirname(page)}")
+    _check(bpy.ops.fresing.web3d_export(filepath=page) == {"FINISHED"}, "the export did not finish")
+    _check(sorted(os.listdir(fin)) == [os.path.basename(page)],
+           f"the customer folder holds {sorted(os.listdir(fin))}, not just the page")
+    with open(page, encoding="utf-8") as fh:
+        text = fh.read()
+    with open(w.last_path, "rb") as fh:
+        glb = fh.read()
+    _check(env.page_glb(text) == glb, "the page does not hold the model")
+    _check(os.path.dirname(w.last_path) == os.path.join(folder, "Renders"), "the .glb is not in Renders")
+    _check(len(env.page_settings(text).get("films") or []) == 1, "the page has no Film")
+    _check(C.CUSTOMER in s.last_message, f"the message does not say where: {s.last_message[:80]}")
+    ctx.metric("page", os.path.getsize(page) / 1e6, "MB")
+    return (f"{os.path.basename(fin)}: {os.path.basename(page)} ({os.path.getsize(page) / 1e6:.1f} MB, the model "
+            f"inside, Film ticked by itself); the .glb in Renders")
 
 
 @line("web3d.lead_motions", "Web 3D model: the lead motions as sliders", "0.2.238",
@@ -10496,6 +10673,140 @@ def libraries_keep(ctx):
     return (f"a prop kept twice (\"(2)\"), its asset.json read back; a photo and a .blend of your own read; the "
             f"stamp fr_lib on the photo; the company switch asked nothing; {n} Environments / Props folders; your "
             f"{len(libraries.state()['libraries'])} libraries by address untouched")
+
+
+
+@line("libraries.travel_check", "Travel check: an asset that may not be passed on is asked about before a web page "
+      "or a project copy leaves the PC", "0.2.399",
+      what="The test crane gets a made-up Blendkit chair (Royalty Free) and a look whose licence says no, both "
+           "stamped the way the asset libraries stamp them: the web 3D page lists both, the project copy only the "
+           "look (the chair is fine as part of a project); Leave out and Grey box keep them out of a saved copy and "
+           "put everything back; the crane alone asks nothing. Nothing is uploaded or reported anywhere")
+def libraries_travel_check(ctx):
+    import bpy
+
+    from ..blender import travel_check as tc
+    from ..core import libraries as core
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.perf_counter()
+    res = tc.check(scene, "page")
+    ctx.metric("the walk on the crane, nothing from a library", (time.perf_counter() - t0) * 1000.0, "ms")
+    _check(not res.asks and not res.info, f"the plain crane asks: {_travel_question(res)}")
+    me = bpy.data.meshes.new("fr pccheck chair")
+    me.from_pydata([(0, 0, 0), (0.5, 0, 0), (0, 0.5, 0), (0, 0, 0.8)], [],
+                   [(0, 1, 2), (0, 1, 3), (1, 2, 3), (0, 2, 3)])
+    chair = bpy.data.objects.new("fr pccheck chair", me)
+    scene.collection.objects.link(chair)
+    look = bpy.data.materials.new("fr pccheck look")
+    me.materials.append(look)
+    core.stamp(chair, core.sidecar("Chair", "prop", "blendkit", licence="royalty_free"))
+    core.stamp(look, core.sidecar("Look", "material", "address", licence="Editorial", pass_on=False))
+    _update()
+    page = tc.check(scene, "page")
+    proj = tc.check(scene, "project")
+    _check({r.item.name for r in page.listed} == {chair.name, look.name},
+           f"the page lists {_travel_question(page)}")
+    _check([r.item.name for r in proj.listed] == [look.name] and [r.item.name for r in proj.info] == [chair.name],
+           f"the project copy lists {_travel_question(proj)}")
+    a = tc.apply(scene, "page", "grey")
+    try:
+        _check(not chair.visible_get() and any(o.name.startswith(tc.STAND_IN) for o in scene.objects),
+               "Grey box did not put a box where the chair stood")
+    finally:
+        a.restore()
+    _check(chair.visible_get() and me.materials[0] == look, "the project was not put back after the page")
+    out = os.path.join(ctx.work, "travel é", "copy.blend")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    core.stamp(chair, core.sidecar("Chair", "prop", "address", licence="Editorial", pass_on=False))
+    _check(bpy.ops.fresing.save_copy("EXEC_DEFAULT", filepath=out, travel="leave") == {"FINISHED"},
+           "Save Copy did not save")
+    with bpy.data.libraries.load(out) as (src, _dst):
+        names = set(src.objects) | set(src.materials)
+    _check(chair.name not in names and look.name not in names, "the copy still holds what was left out")
+    _check(chair.name in scene.objects and me.materials[0] == look, "the open project changed")
+    return (f"the page asks about {len(page.listed)} items, the project copy about {len(proj.listed)} (+1 info "
+            f"line); Grey box and Leave out put everything back; the copy holds neither item")
+
+
+def _travel_question(res) -> str:
+    from ..core import travel_check
+    return travel_check.question(res) or "nothing"
+
+
+@line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.401",
+      what="Task 0480d: the animation's steps as bars on the time line, packed into rows; the second step dragged "
+           "later, the first made longer, both built again at once with your own key carried along; a G-code step's "
+           "length refused in words; the scrub of the first step holds the camera step beside it still; 30 bars "
+           "laid out in well under 2 ms")
+def anim_bars(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import anim_bars as bars, animation, build, joints, ops_anim_bars, tour
+    from ..core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Bars", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    tour._joint_step(a, "Boom", 0.0, 2.0, math.radians(30))         # 0: the lift, 0–2 s
+    ride = a.blocks.add()                                            # 1: a camera riding on the boom beside it
+    ride.kind, ride.camera_mode, ride.cam_blend = "CAMERA", "RIDE", 0.0
+    ride.target_uid, ride.target_name = tour._ob(scene, "BOOM")[build.PROP_UID], "BOOM"
+    ride.start_rule, ride.length_rule = "WITH", "SAME"
+    back = tour._joint_step(a, "Boom", 0.0, 2.0, 0.0)               # 2: the boom down again, after the lift
+    back.start_rule = "AFTER"
+    animation.resolve_times(a)
+    lay = core.lay_out(bars.bars_of(scene, a), lambda t: 40 + 50 * t, 71.0)
+    _check(lay.rows == 2 and not lay.hidden and len(lay.placed) == 3, f"{lay.rows} rows, {lay.hidden} left out")
+    animation.bake(scene, a)
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    k = fc.keyframe_points[1]                         # the top of the lift (frame 51), changed by hand
+    mine = k.co[1] - 0.05
+    k.co[1] = k.handle_left[1] = k.handle_right[1] = mine
+    d = ops_anim_bars.Drag(scene, a, 0, core.END, 50.0)
+    d.to(24.0)                                        # the lift 12 frames longer
+    text, _changed = d.finish()
+    _check(abs(a.blocks[0].duration - 2.48) < 1e-6 and abs(a.blocks[1].duration - 2.48) < 1e-6,
+           f"the lift lasts {a.blocks[0].duration} s, the camera beside it {a.blocks[1].duration} s")
+    _check("built again" in text, f"not built again: {text}")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    top = [kp.co[:] for kp in fc.keyframe_points if abs(kp.co[1] - mine) < 1e-4]
+    _check(top and abs(top[0][0] - 63.0) < 1e-6, f"your own key at the top did not go along to frame 63: "
+           f"{[tuple(kp.co) for kp in fc.keyframe_points]}")
+    d = ops_anim_bars.Drag(scene, a, 2, core.BODY, 50.0)
+    d.to(24.0)                                        # the way down 12 frames later
+    text, _changed = d.finish()
+    _check(abs(a.blocks[2].start - 2.96) < 1e-6 and a.blocks[2].start_rule == "AT", f"the dragged step: "
+           f"{a.blocks[2].start} s, '{a.blocks[2].start_rule}' ({text})")
+    g = a.blocks.add()
+    g.kind = "GCODE"
+    d = ops_anim_bars.Drag(scene, a, len(a.blocks) - 1, core.END, 50.0)
+    _check(d.problem.startswith("A G-code step lasts as its program"), f"the G-code step's end: '{d.problem}'")
+    d.cancel()
+    a.blocks.remove(len(a.blocks) - 1)
+    animation.bake(scene, a)
+    cam = bpy.data.objects[animation.ANIM_CAMERA]
+    sc = bars.Scrub(scene, a, 0)                      # the lift alone: the camera riding beside it stays put
+    _check(sc.mode == "motion", f"the scrub shows the plain frame ({sc.mode})")
+    sc.show(sc.first)
+    at = cam.matrix_world.copy()
+    sc.show(sc.last)
+    up = math.degrees(joints.get_value(j))
+    moved_mm = (cam.matrix_world.translation - at.translation).length * 1000
+    _check(moved_mm < 0.01, f"the camera moved {moved_mm:.2f} mm while only the lift was scrubbed")
+    _check(up > 20.0, f"the boom is at {up:.1f}° at the lift's end")
+    sc.end(keep=False)
+    many = [core.Bar(i, i * 0.5, 1.0, f"Step {i}") for i in range(30)]
+    t0 = time.perf_counter()
+    for _ in range(100):
+        core.lay_out(many, lambda t: 40 + 50 * t, 71.0)
+    ms = (time.perf_counter() - t0) * 10
+    ctx.metric("anim.bars layout of 30 steps", ms, "ms")
+    _check(ms < 2.0, f"30 bars took {ms:.2f} ms to lay out")
+    return f"3 bars in 2 rows; moved, stretched and built again with your key kept; G-code length refused; " \
+           f"scrub held the camera; 30 bars {ms:.3f} ms"
 
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)

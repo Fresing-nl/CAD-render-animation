@@ -50,6 +50,7 @@ _S: dict = {
     "draw": None,            # draw handler
     "batch": {"key": None, "batch": None, "axis": None},
     "saved": None,           # round a save: what was shown
+    "windows": {},           # {uid: (start, end)} – each piece's part of the slider (task 0480i: Realistic)
 }
 _OWNER = object()
 
@@ -108,6 +109,34 @@ def _undo_later(text: str) -> None:
     bpy.app.timers.register(push, first_interval=0.05)
 
 
+def _win_get(i):
+    def get(self):
+        w = window_of(bpy.context.scene, state().current)
+        return (w[i] if w is not None else float(i)) * 100.0
+    return get
+
+
+def _win_set(i):
+    def set_(self, value):
+        scene = bpy.context.scene
+        view = active_view(scene)
+        uid = state().current
+        if view is None or not uid:
+            return
+        w = list(window_of(scene, uid) or (0.0, 1.0))
+        w[i] = max(0.0, min(1.0, value / 100.0))
+        r = row_of(view, uid)
+        if r is None:
+            r = row_of(view, uid, make=True)
+            r.order_only = True
+        r.win_set = True
+        r.win_start, r.win_end = min(w) * 100.0, max(w) * 100.0
+        show(scene)
+        redraw()
+        _undo_later("Window of a piece")
+    return set_
+
+
 class FRXVWindow(bpy.types.PropertyGroup):
     """The Exploded views window's own state (task 0480c): not a choice of the project."""
     shown: FloatProperty(name="Shown", default=100.0, min=0.0, max=100.0, subtype="PERCENTAGE", precision=0,
@@ -126,6 +155,14 @@ class FRXVWindow(bpy.types.PropertyGroup):
     z_mm: FloatProperty(name="Z", get=_mm_get(2), set=_mm_set(2), precision=1, step=100,
                         description="This piece's distance from its CAD place along its sub-assembly's Z, in mm. "
                                     "Type a number to place it exactly")
+    win_from: FloatProperty(name="From", get=_win_get(0), set=_win_set(0), min=0.0, max=100.0, precision=0,
+                            subtype="PERCENTAGE",
+                            description="Where on the Shown slider this piece starts to leave (realistic take-apart). "
+                                        "Type a number to give it its own part of the slider; Reset this part gives "
+                                        "it back the one the take-apart worked out")
+    win_to: FloatProperty(name="To", get=_win_get(1), set=_win_set(1), min=0.0, max=100.0, precision=0,
+                          subtype="PERCENTAGE",
+                          description="Where on the Shown slider this piece has left (realistic take-apart)")
 
 
 def state():
@@ -320,7 +357,8 @@ def active_view(scene):
 
 
 def rows_of(view) -> list:
-    return [X.Row(r.uid, tuple(r.offset), r.keep) for r in view.parts]
+    return [X.Row(r.uid, tuple(r.offset), r.keep, r.together,
+                  (r.win_start / 100.0, r.win_end / 100.0) if r.win_set else None, r.order_only) for r in view.parts]
 
 
 def row_of(view, uid: str, make: bool = False):
@@ -334,9 +372,14 @@ def row_of(view, uid: str, make: bool = False):
     return None
 
 
-def _key(view, mdl) -> tuple:
-    return (mdl.sig(), view.name, view.target, view.kind, round(view.spread, 6),
-            tuple((r.uid, tuple(round(v, 7) for v in r.offset), r.keep) for r in view.parts))
+def _key(view, mdl, scene=None) -> tuple:
+    real = None
+    if view.kind == "REALISTIC" and scene is not None:
+        from . import freeways
+        real = (freeways.ready(scene, view), freeways.running())
+    return (mdl.sig(), view.name, view.target, view.kind, round(view.spread, 6), real,
+            tuple((r.uid, tuple(round(v, 7) for v in r.offset), r.keep, r.order_only, r.together, r.win_set,
+                   round(r.win_start, 4), round(r.win_end, 4)) for r in view.parts))
 
 
 def plan(scene, view=None) -> dict:
@@ -345,34 +388,86 @@ def plan(scene, view=None) -> dict:
     if view is None:
         return {}
     mdl = model(scene)
-    key = _key(view, mdl)
+    key = _key(view, mdl, scene)
     if key == _S["key"] and _S["plan"] is not None:
         return _S["plan"]
     t = time.perf_counter()
     target = mdl.target(scene, view)
     out = {}
+    wins: dict = {}
     if target is not None:
-        p = X.plan(node(target, mdl), view.kind, view.spread, rows_of(view), known=mdl.by_uid)
+        given = None
+        if view.kind == "REALISTIC":            # task 0480i: the free ways (worked out here unless a job is due)
+            from . import freeways
+            compute = bpy.app.background or not freeways.big(scene, view)
+            given, given_w = freeways.offsets(scene, view, compute=compute)
+            key = _key(view, mdl, scene)
+        rows = rows_of(view)
+        p = X.plan(node(target, mdl), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
         out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
-    _S["plan"], _S["key"] = out, key
+        wins = _windows(view, out, rows, given_w if view.kind == "REALISTIC" else None)
+    _S["plan"], _S["key"], _S["windows"] = out, key, wins
     STATS["plan_s"] = time.perf_counter() - t
     STATS["plan_pieces"] = len(out)
     return out
 
 
-def plan_of(scene, view) -> dict:
+def _windows(view, out: dict, rows, given_w) -> dict:
+    """{uid: (start, end)} of the pieces of ``out`` that have a part of the slider: a row's own, else the free ways'
+    (Realistic, ``given_w``)."""
+    wins: dict = {}
+    if view.kind == "REALISTIC":
+        for uid in out:
+            w = X.window_of(uid, rows, given_w)
+            if w is not None:
+                wins[uid] = w
+    else:
+        for r in rows:
+            if r.window is not None and r.uid in out:
+                wins[r.uid] = X.window_of(r.uid, rows)
+    return wins
+
+
+def window_of(scene, uid: str):
+    """The piece's part of the slider (start, end as 0 … 1), or None (the whole slider)."""
+    if not uid:
+        return None
+    plan(scene)
+    return _S["windows"].get(uid)
+
+
+def share_of(scene, uid: str, shown: float) -> float:
+    """How far piece ``uid`` is along its way at the slider's ``shown`` (0 … 1): its window's share (Realistic), else
+    ``shown`` itself. Playing a view (an animation step, a still) keys each piece at this share."""
+    plan(scene)
+    return X.share_at(_S["windows"].get(uid), shown)
+
+
+def plan_of(scene, view, windows: dict | None = None) -> dict:
     """Task 0480f: the plan of any view – the active one's kept plan, another's worked out without touching what the
-    window keeps (Build, a sequence that ends in a view)."""
+    window keeps (Build, a sequence that ends in a view). ``windows`` (a dict) gets each piece's part of the slider
+    (task 0480i: a realistic take-apart's pieces leave one round after another; a row's own From / To)."""
     if view is None:
         return {}
     if view == active_view(scene):
-        return plan(scene, view)
+        p = plan(scene, view)
+        if windows is not None:
+            windows.update(_S["windows"])
+        return p
     mdl = model(scene)
     target = mdl.target(scene, view)
     if target is None:
         return {}
-    p = X.plan(node(target, mdl), view.kind, view.spread, rows_of(view), known=mdl.by_uid)
-    return {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
+    given = given_w = None
+    if view.kind == "REALISTIC":                # task 0480i: the free ways of that view, worked out now
+        from . import freeways
+        given, given_w = freeways.offsets(scene, view, compute=True)
+    rows = rows_of(view)
+    p = X.plan(node(target, mdl), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
+    out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
+    if windows is not None:
+        windows.update(_windows(view, out, rows, given_w))
+    return out
 
 
 def show_view(scene, view, shown: float) -> int:
@@ -455,7 +550,7 @@ def show(scene, shown: float | None = None) -> int:
         if ob is None:
             continue
         try:
-            _set_basis(ob, basis_at(ob, off, shown))
+            _set_basis(ob, basis_at(ob, off, X.share_at(_S["windows"].get(uid), shown)))
         except ReferenceError:
             continue
         now.add(uid)
@@ -509,6 +604,8 @@ def put_aside(scene):
 def show_again(scene, shown) -> None:
     """After a model update: the view shown again from its rows on the updated model (a part that is gone waits)."""
     forget()
+    from . import freeways
+    freeways.forget()                  # the parts' shapes may have changed: the ways out are worked out again
     if shown is None or scene is None or active_view(scene) is None:
         return
     try:
@@ -598,7 +695,7 @@ def current_offset(scene):
     if not uid or view is None:
         return None
     r = row_of(view, uid)
-    if r is not None:
+    if r is not None and not r.order_only:
         return Vector((0, 0, 0)) if r.keep else Vector(r.offset)
     ent = plan(scene).get(uid)
     return ent[0].copy() if ent else Vector((0, 0, 0))
@@ -607,7 +704,7 @@ def current_offset(scene):
 def why_of(scene, uid: str) -> str:
     view = active_view(scene)
     r = row_of(view, uid) if view is not None else None
-    if r is not None:
+    if r is not None and not r.order_only:
         return "kept in place" if r.keep else "moved by you"
     return "placed by Explode" if uid in plan(scene) else "not moved"
 
@@ -623,16 +720,18 @@ def move_piece(scene, uid: str, offset, store: bool = True, shown: float | None 
     if view is None or ob is None:
         return 0.0
     s = state().shown / 100.0 if shown is None else shown
+    s = X.share_at(_S["windows"].get(uid), s)
     off = Vector(offset)
     if store:
         r = row_of(view, uid, make=True)
         r.keep = False
+        r.order_only = False
         r.offset = off
     _set_basis(ob, basis_at(ob, off, s))
     if _S["plan"] is not None:
         _S["plan"][uid] = (off.copy(), "moved")
         if store:
-            _S["key"] = _key(view, mdl)
+            _S["key"] = _key(view, mdl, scene)
     _S["batch"]["key"] = None
     return time.perf_counter() - t
 
@@ -697,7 +796,7 @@ def _stand_boxes(scene, mdl, shown):
         if ob is None or ob.type != "MESH":
             continue
         try:
-            w = world_at(ob, off, shown)
+            w = world_at(ob, off, X.share_at(_S["windows"].get(uid), shown))
         except ReferenceError:
             continue
         bb = [w @ Vector(c) for c in ob.bound_box]
@@ -892,6 +991,8 @@ def _subscribe() -> None:
 @persistent
 def _on_load(_dummy=None):
     forget()
+    from . import freeways
+    freeways.forget()
     _S["touched"].clear()
     _S["put"].clear()
     _S["stand"] = None

@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.390",
-   "fp": "67dae71a521ecc07"
+   "changed": "0.2.401",
+   "fp": "907af36a262b5bd1"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -193,8 +193,8 @@
   },
   "mill": {
    "added": "0.2.47",
-   "changed": "0.2.303",
-   "fp": "70a806648cafe740"
+   "changed": "0.2.402",
+   "fp": "6f761f1b7475dc17"
   },
   "moving_cable": {
    "added": "0.2.95",
@@ -253,8 +253,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.380",
-   "fp": "d044547dde77711d"
+   "changed": "0.2.402",
+   "fp": "4c58232e7efd0879"
   },
   "sequenceframe": {
    "added": "0.2.102",

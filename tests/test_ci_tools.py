@@ -646,7 +646,9 @@ def test_lane_plan_web3d_picks_the_web_tests_not_milling():
     assert not plan["full"], plan["why"]
     files = _plan_files(plan)
     assert "tests/test_web3d.py" in files and "tests/test_machining.py" not in files and "tests/test_air.py" not in files
-    assert not plan["realapp"] and not plan["windows"] and not plan["build"]     # no milling, no installer
+    real = {t for g in plan["realapp"] for t in g["only"].split(",")}
+    assert real <= {"customer"} and not plan["windows"] and not plan["build"]   # no milling, no installer
+    # (task 0516: the "for the customer" real-app test exports the 3D page, so it names web3d)
     assert len(plan["pytest"]) < G.PYTEST_GROUPS
     plan = G.lane_plan(["fresing_render/blender/ops_web3d.py"])                # ops_x: the tests of x too
     assert "tests/test_web3d.py" in _plan_files(plan)

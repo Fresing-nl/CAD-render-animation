@@ -4233,11 +4233,41 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRExplodedPart.order_only": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedPart.together": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRExplodedPart.uid": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRExplodedPart.win_end": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedPart.win_set": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedPart.win_start": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRExplodedView.kind": {
    "default": "LEVELS",
@@ -4245,6 +4275,7 @@
    "items": {
     "LEVELS": 2,
     "RADIAL": 1,
+    "REALISTIC": 6,
     "STACK": 0,
     "X": 3,
     "Y": 4,
@@ -7057,6 +7088,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRSceneSettings.anim_bars": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.anim_restore_camera": {
    "default": "",
@@ -10387,6 +10424,18 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRWeb3D.animation_shown": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRWeb3D.animation_unticked": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.compress": {
    "default": true,
    "file": "blender/props.py",
@@ -12490,6 +12539,12 @@
    ],
    "kind": "derived"
   },
+  "fr_from": {
+   "files": [
+    "blender/gear_nodes.py"
+   ],
+   "kind": "derived"
+  },
   "fr_fx_d": {
    "files": [
     "blender/finishes.py",
@@ -12568,6 +12623,24 @@
   "fr_gcode_sig": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_gear_load": {
+   "files": [
+    "blender/gear_nodes.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_gear_set": {
+   "files": [
+    "blender/gear_nodes.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_gid": {
+   "files": [
+    "blender/gear_nodes.py"
    ],
    "kind": "derived"
   },

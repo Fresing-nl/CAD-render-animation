@@ -298,3 +298,140 @@ def test_todays_three_fields_read_as_a_graph():
     kinds = [n["kind"] for n in g.nodes]
     assert "spreader" in kinds and "shackle" in kinds and LS.problems(g) == []
     assert LS.rate(g, 30).rating > 0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0545: a frame hung by two, port order, pos no longer used
+
+def test_a_frame_hung_by_two_legs_is_a_set():
+    g = LS.template("frame on 2 legs")
+    assert LS.problems(g) == []
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    ins = LS.ins_in_order(g, sp)
+    assert [k["in"] for k in ins] == [0, 1] and all(g.kind(k["from"]) == "chain" for k in ins)
+    r = LS.rate(g, angles=30, load=3000)
+    ml = next(n["id"] for n in g.nodes if n["kind"] == "master_link")
+    assert r.rating == pytest.approx(1.4 * 3150)                  # the two legs above it rated as one 2-leg sling
+    assert r.row(sp).need == pytest.approx(r.rating)              # the frame carries everything below it
+    assert r.row(ml).need == pytest.approx(r.rating)
+    drop = next(k["to"] for k in g.outs(sp))
+    assert r.row(drop).need == pytest.approx(r.rating / 2)        # 4 drops on a rigid load: two carry
+    assert len(LS.ends_of(g)) == 4
+
+
+def test_a_frame_hung_by_two_refusals():
+    g = LS.template("frame on 2 legs")
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    ins = g.ins(sp)
+    ins[1]["in"] = 0
+    assert any("same top padeye" in p for p in LS.problems(g))
+    ins[1]["in"] = 5
+    assert any("top padeyes 0 to 1" in p for p in LS.problems(g))
+    ins[1].pop("in")
+    assert any("say which top padeye" in p for p in LS.problems(g))
+    ins[1]["in"] = -1
+    assert any("whole number 0 or more" in p for p in LS.problems(g))
+    ins[1]["in"] = 1
+    assert LS.problems(g) == []
+    # hung by two that are not legs
+    g2 = LS.template("frame on 2 legs")
+    sp2 = next(n["id"] for n in g2.nodes if n["kind"] == "spreader")
+    ml = next(n["id"] for n in g2.nodes if n["kind"] == "master_link")
+    k = g2.ins(sp2)[1]
+    k["from"] = ml
+    assert any("each must be a leg" in p for p in LS.problems(g2))
+    # more legs than top padeyes
+    g3 = LS.template("frame on 2 legs")
+    sp3 = next(n["id"] for n in g3.nodes if n["kind"] == "spreader")
+    q = g3.add("chain", grade=8, diameter=10, length=2.0)
+    g3.link(next(n["id"] for n in g3.nodes if n["kind"] == "crane_hook"), q)
+    g3.link(q, sp3)
+    g3.links[-1]["in"] = 1
+    assert any("hangs from 2 legs at most, not 3" in p for p in LS.problems(g3))
+    # anything else than a spreader still may not join again
+    g4 = LS.template("2 legs")
+    legs = [n["id"] for n in g4.nodes if n["kind"] == "chain"]
+    sh = g4.children(legs[1])[0]
+    g4.link(legs[0], sh)
+    assert any("Two ways meet again" in p for p in LS.problems(g4))
+
+
+def test_a_frame_hung_by_two_reads_both_ways():
+    """A 1.1 set file: an older reader keeps every field (``in`` too) and says plain words; this one reads it back."""
+    g = LS.template("frame on 2 legs")
+    t = g.to_json()
+    back = LS.Graph.from_json(t)
+    assert back.to_json() == t
+    assert any("in" in k for k in back.links)
+    old = LS.Graph.from_json(t)
+    old.links = [{x: v for x, v in k.items() if x != "in"} for k in old.links]      # an older app drops nothing,
+    assert any("top padeye" in p for p in LS.problems(old))                         # but without 'in' it is refused
+
+
+def test_children_are_in_port_order():
+    g = LS.Graph()
+    h = g.add("crane_hook")
+    q = g.add("quad_set", ref="builtin:QS8-10")
+    g.link(h, q)
+    a, b, c = (g.add("chain", grade=8, diameter=10, length=2.0) for _ in range(3))
+    g.link(q, a, 2)
+    g.link(q, b)
+    g.link(q, c, 0)
+    assert g.children(q) == [c, a, b]
+
+
+def test_pos_is_never_written_and_still_read():
+    for name in LS.TEMPLATES + LS.MORE_TEMPLATES:
+        g = LS.template(name)
+        assert all("pos" not in n for n in g.nodes), name
+    assert all("pos" not in n for n in LS.from_old(sling={"rigging": {"legs": 2}, "wll": 2.0}).nodes)
+    g = LS.template("2 legs")
+    g.nodes[0]["pos"] = [3.0, -1.0]
+    assert LS.problems(g) == [] and LS.Graph.from_json(g.to_json()).nodes[0]["pos"] == [3.0, -1.0]
+
+
+def test_the_master_link_takes_two_and_says_quad_set():
+    g = LS.template("2 legs")
+    ml = next(n["id"] for n in g.nodes if n["kind"] == "master_link")
+    leg = g.add("chain", grade=8, diameter=10, length=2.0)
+    g.link(ml, leg)
+    lp = g.add("lift_point", name="C")
+    g.link(leg, lp)
+    assert any("takes 2 links below it, not 3. A set with 3 or 4 legs needs a quad set." in p for p in LS.problems(g))
+
+
+def test_a_groups_inner_set_needs_a_start():
+    inner = LS.template("4 legs").data()
+    inner["nodes"] = [n for n in inner["nodes"] if n["kind"] != "crane_hook"]
+    inner["links"] = [k for k in inner["links"] if k["from"] != "n1"]
+    g = LS.Graph()
+    h = g.add("crane_hook")
+    gr = g.add("group", name="4-leg", graph=inner)
+    g.link(h, gr)
+    for i in range(4):
+        p = g.add("lift_point", name="ABCD"[i])
+        g.link(gr, p, i)
+    assert any("4-leg" in p and "start" in p for p in LS.problems(g))
+
+
+def test_the_set_keeps_its_lookups_right_through_changes():
+    """Task 0545: node / outs / ins come from an index made again when the set changes."""
+    g = LS.template("4 legs")
+    q = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    kids = g.children(q)
+    assert len(kids) == 4 and g.node(q)["kind"] == "quad_set"
+    x = g.add("shackle", wll=2.0)
+    g.link(q, x, 4)
+    assert g.children(q)[-1] == x and g.parent(x) == q and g.node(x)["wll"] == 2.0
+    g.remove(kids[0])
+    assert kids[0] not in g.children(q) and g.node(kids[0]) is None
+    for k in g.outs(q):                                     # ports changed in place: read in their new order
+        k["port"] = 10 - (k.get("port") or 0)
+    assert [k["port"] for k in g.outs(q)] == sorted(k["port"] for k in g.outs(q))
+    k = next(k for k in g.outs(q) if k["to"] != x)
+    old = k["to"]
+    k["to"] = x                                             # a link moved in place: touch()
+    g.touch()
+    assert old not in g.children(q) and g.ins(x) and len(g.ins(old)) == 0
+    g.links = [k for k in g.links if k["to"] != x]          # a new list: seen without touch()
+    assert x not in g.children(q)

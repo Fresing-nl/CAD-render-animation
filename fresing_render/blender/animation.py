@@ -2380,8 +2380,11 @@ def _bake(scene, anim) -> dict:
     def xview_step(b, f0, f1):
         """Keys of an Explode to view step (task 0480f): each piece of the view from its place at From % to its place
         at To %, as Go to pose writes a move (``rest @ delta``); a piece the view does not move gets no key. A piece
-        that stands elsewhere when the step starts goes to its From place at once (said to the clash check)."""
+        that stands elsewhere when the step starts goes to its From place at once (said to the clash check). A piece
+        with its own part of the slider (task 0480i: a realistic take-apart's rounds, a row's From / To) moves only
+        in the frames of that part."""
         from ..core import xview_play
+        from ..core import xviews as XV
         from . import xviews
         view = xviews.views(scene).get(b.xview) if b.xview else None
         if view is None:
@@ -2393,7 +2396,8 @@ def _bake(scene, anim) -> dict:
         by_uid = xviews.model(scene).by_uid
         interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
         n = 0
-        for uid, (off, _why) in xviews.plan_of(scene, view).items():
+        wins: dict = {}
+        for uid, (off, _why) in xviews.plan_of(scene, view, wins).items():
             ob = by_uid.get(uid)
             if ob is None or ob.get(build.PROP_ROOT) or not xview_play.moves(off):
                 continue
@@ -2401,13 +2405,24 @@ def _bake(scene, anim) -> dict:
                 rinv = build.rest_basis(ob).inverted()
             except ValueError:
                 continue
-            d0, d1 = rinv @ xviews.basis_at(ob, off, a), rinv @ xviews.basis_at(ob, off, z)
+            w = wins.get(uid)
+            d0 = rinv @ xviews.basis_at(ob, off, XV.share_at(w, a))
+            d1 = rinv @ xviews.basis_at(ob, off, XV.share_at(w, z))
+            fa, fb = f0, max(f1, f0 + 1)
+            if w is not None and abs(z - a) > 1e-9:         # its part of the slider: the frames of that part
+                lo, hi = max(w[0], min(a, z)), min(w[1], max(a, z))
+                if hi > lo:
+                    ta, tb = sorted(((lo - a) / (z - a), (hi - a) / (z - a)))
+                    fa = f0 + int(round(ta * (fb - f0)))
+                    fb = max(fa + 1, f0 + int(round(tb * (fb - f0))))
             now = place_now(ob)
             keys = okeys.get(ob.name) or okeys.setdefault(ob.name, [(1, now, "CONSTANT", "AUTO")])
             if differs(now, d0, 1e-7):
                 jumps.setdefault(f0, set()).add(ob.name)        # (a cut, not a motion: the clash check)
-            _merge(keys, f0, d0, interp, ez)
-            _merge(keys, max(f1, f0 + 1), d1, "CONSTANT")
+            if fa > f0:
+                _merge(keys, f0, d0, "CONSTANT")
+            _merge(keys, fa, d0, interp, ez)
+            _merge(keys, fb, d1, "CONSTANT")
             ostate[ob.name] = d1
             n += 1
         XVIEW_STATS.update(pieces=n, seconds=time.perf_counter() - t)

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.398"
+__version__ = "0.2.403"
 
 _modules = []
 
@@ -55,6 +55,7 @@ def _classes():
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
     from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
+    from .blender import travel_check               # task 0512: the travel check, File > Save Copy…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
@@ -72,6 +73,8 @@ def _classes():
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
+    from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
+    from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -106,13 +109,15 @@ def _classes():
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_libraries.CLASSES + ops_library_keep.CLASSES
+            + travel_check.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
-            + ops_xviews.CLASSES + ui_xviews.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
+            + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES)
 
@@ -249,6 +254,9 @@ def register():
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import anim_bars, ops_anim_bars
+    anim_bars.register()                     # task 0480d: the step bars drawn on the time line
+    ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import finish_view
@@ -298,6 +306,8 @@ def register():
     tc_person.register()                     # the operator at a tool change (task 0156): clash hook
     from .blender import lifting
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
+    from .blender import gear_nodes
+    gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -381,6 +391,8 @@ def unregister():
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_nodes
+    gear_nodes.unregister()
     from .blender import ops_setup_crane
     ops_setup_crane.unregister()
     ui_lifting.unregister_previews()
@@ -435,6 +447,9 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
     xviews.unregister()                      # task 0480c
+    from .blender import anim_bars, ops_anim_bars
+    ops_anim_bars.unregister()               # task 0480d
+    anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
     from .blender import form_window
