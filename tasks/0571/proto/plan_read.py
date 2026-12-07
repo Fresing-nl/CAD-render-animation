@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dxf_read  # noqa: E402
 import layout as L  # noqa: E402
-import trace  # noqa: E402
+import plan_trace as trace  # noqa: E402
 
 
 def seg_len(segs):
@@ -174,6 +174,8 @@ def main(plan_dir, out_json):
     def clean_px(xm, ym):
         X, Y = O[0] + xm * S, O[1] + ym * S
         return X * px, (tr["page_mm"][1] - Y) * px
+    res["photo_clicks_ideal"] = {"a": photo_px(tr["a"]), "b": photo_px(tr["b"]), "distance_m": tr["distance_m"],
+                                 "a_m": (-0.15, -5.15), "size": [W1, H1]}
     rng = np.random.default_rng(1)
     rows = []
     for trial in range(20):
