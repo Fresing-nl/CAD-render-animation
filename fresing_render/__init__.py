@@ -20,6 +20,7 @@ def _classes():
                           ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, ui_machining, ui_motion, ui_tour, ui_video,
                           ui_section, ui_waycover, updates)
     from .blender import ops_section                # task 0086: 3 Looks > Slice
+    from .blender import app_layout, ui_app_layout  # task 0563: started without the app's layout
     from .blender import import_settings            # task 0340: the import settings window
     from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
     from .blender import ops_queue_pc               # task 0515: the PC's one queue – move a job, keep the start at Quit
@@ -108,7 +109,7 @@ def _classes():
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
-            + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
+            + ui_left.CLASSES + app_layout.CLASSES + ui_app_layout.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_libraries.CLASSES + ops_library_keep.CLASSES
             + travel_check.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
@@ -138,7 +139,7 @@ def _all_classes():
         classes += [c for c in extra if c not in classes]
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
-    left_order = ["FRESING_PT_left_quick", "FRESING_PT_update", "FRESING_PT_workspace", "FRESING_PT_hub",
+    left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_workspace", "FRESING_PT_hub",
                   "FRESING_PT_tour", "FRESING_PT_lesson", "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))

@@ -8375,6 +8375,17 @@ props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd
 - Still missing? Run Install.bat again (it repairs the installation; projects and renders are not
   touched).
 
+<a id="plain-blender"></a>
+### Fresing Render opened as plain Blender (a cube)
+
+Blender's own crash box ("Blender has stopped working") has a **Restart** button. It starts Blender again without the
+app's layout: Blender's start screen, a cube, Blender's logo – the Fresing panels are there, the layout is not.
+- The left panel then says **Started without the Fresing Render layout**. Click **Open Fresing Render**: the app closes
+  and opens again as usual, with the project that was open (unsaved changes: it asks first – save them or not).
+- **New project** (File > New) in such a start already opens the Fresing start, not the cube.
+- Next time the crash box shows, click **Close** and start the app from its **Fresing Render** shortcut. Send the
+  crash log (**View Crash Log**, or `%TEMP%\blender.crash.txt`) along when you report it.
+
 <a id="import-problems"></a>
 ### Import problems
 

@@ -10228,6 +10228,36 @@ def panel_folds(ctx):
         panels._LEFT_DONE.clear()
 
 
+@line("panel.app_layout", "Started without the app's layout: the left panel says so, Open Fresing Render, New project",
+      "0.2.404",
+      what="Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up "
+           "install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render "
+           "layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template "
+           "fresing_render and the project; New project uses the app's start there. Nothing is closed or started.")
+def panel_app_layout(ctx):
+    from ..blender import app_layout as A
+    from ..blender import panels
+    folder = os.path.join(ctx.work, "app layout", "FresingRender")
+    bdir = os.path.join(folder, "blender-5.2.3-windows-x64")
+    os.makedirs(bdir, exist_ok=True)
+    with open(os.path.join(folder, "installed.txt"), "w", encoding="utf-8") as fh:
+        fh.write("test\n")
+    own = os.path.join(bdir, "blender.exe")
+    other = os.path.join(ctx.work, "app layout", "Blender", "blender.exe")
+    A._FOLDER.pop(own, None)
+    A._FOLDER.pop(other, None)
+    _check(A.missing(own, "", False, True), "the app's own Blender without its layout is not noticed")
+    _check(not A.missing(own, A.TEMPLATE, False, True), "a normal start of the app is taken for one without its layout")
+    _check(not A.missing(other, "", False, True), "another Blender with the extension gets the line")
+    _check(not A.missing(own, "", True, True), "a background run gets the line")
+    _check(A.own_template(own, True) and not A.own_template(other, True), "New project's template rule is wrong")
+    from ..blender import updates
+    cmd = updates.build_restart(own, A.TEMPLATE, "C:\\Projects\\Crane.blend", False)
+    _check(cmd[1:] == ["--app-template", "fresing_render", "C:\\Projects\\Crane.blend"],
+           f"Open Fresing Render would start {cmd}")
+    _check("FRESING_PT_app_layout" in panels.LEFT, "the line is not in the left panel")
+
+
 @line("tour.make", "Learning hub: the projects are made, every stop's Go works", "0.2.47",
       what="Makes the Learning hub (a small project per test model) and does Go and the number check of every stop, "
            "without pictures (the PC check's mode Learning hub renders them)")

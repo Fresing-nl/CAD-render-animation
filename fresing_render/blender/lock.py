@@ -63,6 +63,7 @@ ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
     "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
     "fresing.import_row_pick",
+    "fresing.open_app_layout",                          # task 0563: back to the app's layout
     "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.light_look", "fresing.pick_hdri",
     "fresing.camera_activate", "fresing.shot_apply",
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)

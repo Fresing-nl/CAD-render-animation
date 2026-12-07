@@ -85,6 +85,7 @@ _COMMON = (
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
+    "help.app_layout",               # task 0563: the line shows in every workspace (the update notice's place)
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
@@ -1264,6 +1265,10 @@ fn(id="help.open_read_only", short="Read-only", title="Open read-only: a project
    "never saved over (\"Read-only – open by jan on PC-7\"); Save As… makes your own copy", family="help",
    panel="FRESING_PT_left_quick", button="fresing.open_read_only", guide="open-read-only",
    pccheck=("project.read_only",), since="0.2.373")
+fn(id="help.app_layout", short="App layout back", title="Started without the Fresing Render layout (a cube, Blender's "
+   "splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; "
+   "New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
+   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.404")      # task 0563
 fn(id="help.tools", short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")
