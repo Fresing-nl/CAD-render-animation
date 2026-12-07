@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.410 – 7 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
+
+- **Height Hs** and **Period Tp** are now on the sea's main rows, under the ocean type – the two numbers a weather
+  forecast or a work limit gives. Typing Hs sets How rough to the wind that makes those waves; the grey line shows the
+  numbers you typed ("Hs 2.5 m, Tp 8 s") and says "your own Hs / Tp" when they are not that wind's sea. Each ocean
+  type's tooltip names its Hs and Tp.
+- **Typing Hs or Tp no longer rebuilds the sea**: only the sea's numbers change, the ship's waterline is kept. On the
+  11,228-part stress model Hs went from 3.0 s to 0.9 s and Tp from 3.0 s to 1.8 s; on a 100,000-part model Hs from
+  about 14 s to 2.5 s. Changing to another ocean type is faster the same way.
+- While a cable goes into the sea, a grey line under Water depth says which seabed it lies on – the sea's, or the
+  cable's own depth.
+
 ## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
 
 - **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
