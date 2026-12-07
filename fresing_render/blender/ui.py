@@ -866,6 +866,10 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
             g = ob.get(build.PROP_GROUP, "")
             manual = " (put in by hand)" if ob.get("fr_group_manual") else ""
             wrap(col, context, f"Group: {g}{manual}", inset=12)
+            own = materials.own_material_of(ob)          # task 0526: a material the user made himself in Blender
+            if own is not None:
+                wrap(col, context, f"Own material: {own.name} (made in Blender)", icon="MATERIAL", inset=12)
+                col.operator("fresing.let_group_set", text="Let Sort parts set it", icon="LOOP_BACK")
             if ob.get(build.PROP_COLOR):
                 col.label(text=f"CAD colour: {ob[build.PROP_COLOR]}")
             if ob.get(build.PROP_CAD_MATERIAL):
@@ -1486,6 +1490,12 @@ class FRESING_PT_turntable(_Panel, bpy.types.Panel):
         row = col.row(align=True)
         row.prop(s, "turntable_height", text="Camera height", expand=True)
         col.prop(s, "turntable_quality", text="Quality")
+        row = col.row(align=True)                       # task 0480f: an exploded view all the way round (one row)
+        row.prop_search(s, "turntable_xview", s, "exploded_views", text="Exploded view", icon="FULLSCREEN_ENTER")
+        sub = row.row(align=True)
+        sub.active = bool(s.turntable_xview)
+        sub.ui_units_x = 3.2
+        sub.prop(s, "turntable_xview_shown", text="")
         a = turntable.find_animation(scene)
         fps = int(a.fps) if a is not None else 25
         frames = studio.turntable_timing(s.turntable_seconds, fps)[0]

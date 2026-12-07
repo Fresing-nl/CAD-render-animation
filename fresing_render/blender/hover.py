@@ -48,6 +48,7 @@ from bpy.app.handlers import persistent
 from mathutils import Vector
 
 from . import build
+from ..core import units
 
 COLOUR = (1.0, 0.10, 0.80)          # the highlight: magenta. Not orange: Blender outlines the selection in orange, and
                                     # machines are often painted yellow or orange; no paint scheme uses magenta
@@ -416,7 +417,7 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
         else:
             kind = "hole" if Vector(normal).dot(radial) < 0 else "shaft"
         word = {"hole": "Hole", "shaft": "Shaft", "round": "Round face"}[kind]
-        what = (f"{word} Ø{_size_text(dia)} mm" if dia else word) + " – axis through its centre"
+        what = (f"{word} Ø{units.show(dia, 'size', stored='mm', mdec=1, trim=True)}" if dia else word) + " – axis through its centre"
     else:
         kind = "flat"
         what = "Flat face – axis at right angles to it"

@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.389",
-   "fp": "76eb004a8a999bb7"
+   "changed": "0.2.390",
+   "fp": "67dae71a521ecc07"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -206,6 +206,11 @@
    "changed": "0.2.305",
    "fp": "6cbb20d35eeb93b0"
   },
+  "paste_across": {
+   "added": "0.2.391",
+   "changed": "0.2.391",
+   "fp": "08a9842e54322315"
+  },
   "people": {
    "added": "0.2.128",
    "changed": "0.2.203",
@@ -218,8 +223,8 @@
   },
   "productvideo": {
    "added": "0.2.81",
-   "changed": "0.2.213",
-   "fp": "f3200a45394995f0"
+   "changed": "0.2.392",
+   "fp": "33550825ddd291f0"
   },
   "props": {
    "added": "0.2.124",

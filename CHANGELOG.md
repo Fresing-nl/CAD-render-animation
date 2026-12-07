@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.393 – 7 Dec 2026 – Machine, motion and way-cover texts in your units (task 0536g)
+
+- The texts about the CNC machine, tool changer, milling, cylinders, way covers and joint values now write their
+  numbers in your units (millimetres, inches, degrees) with your decimal sign – on a Dutch or German PC "12,5 mm".
+  Nothing else changes; with the default (metric) the numbers are the same. Minus signs are now the real "−".
+
+## 0.2.392 – 7 Dec 2026 – Play an exploded view (task 0480f)
+
+- **Explode to view**, a new animation step: pick an exploded view and how far it opens (**From** → **To**, in %). Its
+  parts slide out together over the step's time; 100 → 0 % brings them together. Only the view's parts move, also on a
+  very big model. A **Back to CAD** step after it brings them home.
+- **A saved scene keeps an exploded view at a %** (e.g. "Crane taken apart at 60 %"): Use shows it again, and an
+  animation's Start scene list says it. Before, the parts' places were saved instead.
+- **Turntable:** one new line, **Exploded view** and its %: the machine turns that far apart all the way round.
+- **Take apart (Assembly sequence) can end in a view:** pick it under **Ends in** – the parts leave in the same order
+  and timing, each to where the view puts it.
+- Renaming a view keeps every step, scene and turntable that uses it; a deleted view is said in words.
+
+## 0.2.391 – 7 Dec 2026 – Copy in one project, paste in another (task 0524)
+
+- **Ctrl+C / Ctrl+V across projects:** copy a model, subassembly or parts, open another project (or use a second
+  Fresing Render window) and **Paste** or press **Ctrl+V** there. It comes with its joints, cylinders, mechanisms,
+  cables with their drums, labels, logos, welds and its looks, at the place it had in its own project; Move / turn
+  opens. The note says "Pasted '…' from project <name>". Ctrl+Z takes it away.
+- **Paste here** (right-click) puts it where you clicked; pasted back into the project it came from, it lands beside
+  the original. In the project you copied in, Paste works as before.
+- The copy lasts until your next Copy or until the app closes (it is kept in a small file in your temporary folder).
+
+## 0.2.390 – 6 Dec 2026 – Sort parts keeps your own material (task 0526)
+
+- A material you made yourself in Blender now stays on its part. **Sort parts into groups**, a new look of its group and
+  **Use the new Fresing looks** leave such a part alone, and Sort parts says so: "3 parts kept their own material".
+- Click the part: its box says "Own material: Red_cast (made in Blender)" with the button **Let Sort parts set it**, which
+  gives the material up so the group's look applies. The app's own looks never count as yours.
+
 ## 0.2.389 – 6 Dec 2026 – Keep and add your own 360° photos, environments and props (task 0507)
 
 - **+ Add my own…** beside the 360° photo in 5 Scene & Render > Background: pick your own photo (.exr or .hdr) or a

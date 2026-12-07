@@ -1,6 +1,6 @@
 # 0553 – Study: what one click in the 3D view picks – levels of sub-assemblies, never the part behind (findings + pick page)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0553-un1ni5`
+**Who:** worker · **Status:** done – findings, 7 Dec (pick page `tasks/0553_page/index.html`) · **Branch:** `claude/cad-render-task-0553-un1ni5`
 **Started by:** lead, 6 Dec 2026 23:5x (owner 4 Dec 20:35: "not currently happy with how it works now" – the 0480 X1
 pick kept for now, an app-wide improvement later, a study first after 0480c; 0480c merged 0.2.380) · **Model:** Opus ·
 effort High
@@ -71,3 +71,124 @@ object in depth – check); (3) his idea: **an easy level choice beside the norm
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**7 Dec 2026 · worker (Claude Code on the web, 4 cores, no graphics card, real Blender 5.2.3 under xvfb, app `main`
+0.2.389).** Pick page: `tasks/0553_page/index.html` (pictures, a clickable sketch of A–D, the questions, Copy bar).
+Scripts, numbers and notes: `tasks/0553/` (`inventory.md`, `others.md`, `probe_clicks.py` + `run_probe.sh` = the
+click measurements, `proto_pick.py` + `run_proto.sh` = the prototypes, `show_rows.py`, `results/` = every measured row as JSON). Models: the test crane
+(`test_crane_a.step`, 20 parts), the stress topside (11,228 parts, 6 levels) and 0465's invented 100k ship (98,940
+parts, 101,782 objects) – all invented.
+
+### 1. Inventory (`tasks/0553/inventory.md`, 28 rows)
+- The left click in the view is **Blender's own `view3d.select`** (the app adds no key to it); the app then widens it
+  in `handlers._on_active_changed` (message bus on the active object + a depsgraph trigger that compares
+  `(active, selected)`).
+- **One rule, five callers:** `logic.subassembly_for_pick` → always the child of the (effective) top on the chain =
+  level 1, whatever the depth. Asked by `handlers.py:148`, `context_menu.target_of` (right-click, Client view H, and
+  through it Exploded views, Measure's size, the tour), `ops_motion.py:77`, `panel_cache.py:85`. A level choice changes
+  them all in one place.
+- No level helper exists (`logic.Tree` = parent → children by name); `ui_xviews.levels` is the only chain list. Rays
+  differ: the right-click ray (`ops_motion._raycast`) does not look through welds and has no box index; `hover.cast`
+  does both.
+- The ~20 pickers (axes, pins, lift points, cables, measure, labels, decals …) use `hover.pick` and are not touched by
+  the level question.
+
+### 2. The owner's three points – reproduced and explained
+| Model | Parts | "Subassembly" click selects | App's widening | Repeat click, mouse still | First click = part under the pointer |
+|---|---:|---|---:|---|---|
+| Crane | 20 | trolley's sub-assembly, 4 | 0.1–0.5 ms | 12 of 12 another part (6 behind, 2 beside, 4 back to front) | 12 of 12 |
+| Stress topside | 11,228 | a whole deck: 3,699 / 556 | 43–156 ms (median 52) | 8 of 8 another part (2 behind, 6 beside) | 2 of 8 |
+| 100k ship | 98,940 | the accommodation block, 38,119 | 504–1,764 ms (median 571) | 8 of 8 another part (all beside) | 2 of 8 |
+
+1. **No levels in between** = the rule above (level 1 always). A cabinet 5 levels deep → the Mezzanine deck (3,699
+   objects); a ceiling panel in a ship's cabin → the whole accommodation block (38,119 objects, 0.5–1.8 s).
+2. **"The part behind"** = **Blender's click cycling** (`view3d_select.cc` `mouse_select_eval_buffer`: mouse not moved
+   + X-ray off → the next object by depth after the active one). 28 of 28 repeat clicks took another part. On dense
+   models Blender's pick is also **not the part under the pixel**: it takes the nearest object inside a box of a few
+   pixels round the pointer – 6 of 8 first clicks on the topside and the ship took a part beside it (a wall panel, a
+   panel clip, a hanger bolt).
+3. **"First the assembly, then the part"** = an accident of point 2 + the app's trigger: when Blender's next click
+   lands on the part that is already active (the mouse moved a little, cycling came round), the key `(active,
+   selected)` does not change, the handler does not run, and the part stays alone (crane: 1 of 1 such click; the
+   handler ran 0 times).
+- Pictures (2560 px + 100 % crops, red ring = the pointer) on the page, section 1. Under xvfb the app's widening
+  waits for the next scene update; the probe forces one before reading (on a PC the window's redraw does that).
+
+### 3. Other tools (`tasks/0553/others.md`, quotes + addresses)
+Four common patterns: a **level switch** (Inventor Component / Part priority, Fusion Body / Component, Navisworks
+Selection Resolution); **click again = one level deeper** (Navisworks Shift+click, wraps to the top); a **"select
+other" list** under the pointer, front to back (Inventor Ctrl+A, SolidWorks, Fusion press-and-hold with Depth +
+Parents tabs, Solid Edge QuickPick, Creo, Blender Alt+click); **up the tree** (SolidWorks breadcrumbs + Select
+Subassembly, Fusion's Parents tab). Blender's "again = the object behind" is the odd one out. Vendor help sites were
+outside the session's network: their quotes are the search engine's excerpts (marked so).
+
+### 4. Prototypes (`tasks/0553/proto_pick.py`, registered at run time – nothing in `fresing_render/`)
+All four take the **front part under the pixel with the app's own ray** (`hover.pick`) instead of Blender's pick, and
+select a level of its chain with the clicked part active (`handlers.ignore_next`).
+- **A** – a row *Pick: Part · Sub · 1 · 2 · 3 · Top* in the 3D view's header + Page Up / Page Down one level up / down,
+  a breadcrumb of the chain at the header's right (the picked level green, each crumb clickable).
+- **B** – a click on the same part (within 4 px) goes one level deeper, past the part back to level 1.
+- **C** – Alt+click: a list of the chain (with "N below") and the parts behind, front to back.
+- **D** – Ctrl+click: the parent of what is picked, with the same breadcrumb.
+
+| Measured (ms, after the click) | Crane | Stress topside | 100k ship |
+|---|---:|---:|---:|
+| The app's ray: the front part under the pointer | 0.6–1.1 | 15–33 | 129–190 |
+| A · click, Part … level 4 (1–86 / 6–97 objects) | 1.4–1.6 | 22–79 | 159–346 |
+| A · click, level 1 (4 / 3,699 / 38,119 objects) | 1.3–1.4 | 32 | 330 |
+| A · click, Top (whole model) | 2.4 | 52 | 551 |
+| A · Page Up / Page Down (no ray) | 1.3–1.6 | 13–16 | 59–68 |
+| B · click again = one level deeper | 1.3–2.5 | 21–78 | 172–792 * |
+| C · Alt+click, the list opens | 3.9 | 134 | 1,109 |
+| C · a row picked | 0.6–0.7 | 7–15 | 30–95 |
+| D · Ctrl+click = the parent | 1.1–2.3 | 23–95 * | 177–520 |
+| Today: the app's widening after Blender's click (level 1) | 0.1–0.5 | 43–156 | 504–1,764 |
+
+\* the first click of a run includes making the part tree once (0.4–0.5 s on the ship, 70 ms on the topside).
+
+- **Selecting many objects one by one is fast; Blender's own "select children" is not:** on the topside the same
+  level 1 / 2 / top selection took 7.6 / 17.6 / 53 ms object by object, and 2.0 / 4.6 / 14.6 s with
+  `object.select_grouped(CHILDREN_RECURSIVE)` (same objects); on the ship one level-2 node (4,758 objects): 21 ms
+  against 104 s. Build with the loop.
+- **The 50 ms aim:** met on the crane and the topside (13–79 ms; Top 52), **not on the 100k ship**: there the app's ray
+  alone is 129–190 ms and a level-1 / Top selection adds 100–300 ms. Still faster than today's widening (0.5–1.8 s), but
+  T1 has to profile `hover.pick` on the ship (not done here) and T4 has to make big selections cheap. The C list's
+  "N below" counts cost 1.1 s on the ship: count once per tree, or leave the counts out.
+- Blender's own redraw of the selection comes on top of these numbers (not measurable here: software drawing).
+
+### 5. Recommendation (★ on the page)
+**A's level row + B's "again = deeper" + Page Up / Down + D's breadcrumb, C on Alt+click; the click takes the part
+under the pixel (the app's ray), never Blender's cycling.** Default level 1 (= today), so nothing changes until the
+owner picks another level. 2 Structure's "Click selects: Subassembly / Part" goes (the row replaces it).
+**Stored per user** (one small file in Blender's config folder, as `fresing_layout.json`): a way of working with the
+mouse, the same in every project, and it must survive a restart – an extension's own preferences do not with the app
+template (CLAUDE.md section 8, task 0278). Not per project: a project stores the user's work, not how they like to
+click; a customer opening the project keeps their own.
+
+### 6. Build tasks (after the owner's picks)
+| Task | Files | Model · effort | Running tasks on those files (7 Dec) |
+|---|---|---|---|
+| **T1 – the pick rule and the app's own click**: `logic.chain_of(ob)` / `node_at(ob, level)` (one tree walk, cached with `logic.cached_tree`), `subassembly_for_pick(ob, tree, level=)` for all five callers; a click operator on LEFTMOUSE in the app's keymap (the front part by `hover.pick`, same spot = one deeper), `handlers.py` widening from the level, Client view keys (`lock.APP_KEYS`), `context_menu.target_of`, Exploded views' `current` | `logic.py`, `handlers.py`, new `blender/pick.py` + `ops_pick.py`, `context_menu.py`, `lock.py` (keys), `xviews.py` / `ops_xviews.py` (one call), `panel_cache.py`, `ops_motion.py`; tests + a real-app click test | Opus · High | 0350c (`handlers.py`, one call – tiny), 0476a + 0551e (`lock.py`), 0480f / 0480i (`xviews.py`, `ui_xviews.py`) – start T1 after 0480f / 0480i merge or touch xviews last |
+| **T2 – the level row, the breadcrumb, Page Up / Down, the per-user store**: header row in the 3D view (also the Client view), breadcrumb, keys, a `fresing_pick.json` (or a key in `fresing_layout.json`), 2 Structure's row out (`props.pick_mode` kept as a dead field until the baseline rules say otherwise), function entry, guide, tour stop, PC-check line, lesson step if a lesson uses the click | `quiet.py` / `ui_header`-area (the 3D header draw), `ui.py` (2 Structure row), `props.py` (only if a field stays), `core/functions.py`, `tour.py`, `pccheck/checks.py`, guide | Sonnet · Medium (Opus if the header is crowded) | 0545 (`quiet.py`, `lock.py`), 0508 (`ui.py`) |
+| **T3 – Alt+click "Pick from list"** (chain + behind, hover highlights the row's parts with 0476a's drawing piece) | new `ops_pick.py` part, `hover.py` (the "behind" walk) | Sonnet · Medium | 0476a (`hover.py`, the drawing piece – after it) |
+| **T4 – big levels fast** (38,119 objects = 0.5–1.8 s today): select by a kept member list per node, the redraw of a big selection on the owner's PC measured | `handlers.py`, `logic.py` / `tree_maps.py` | Opus · Medium | as T1; 0552 measures clicks on the big models (findings only) – read its numbers first |
+
+T1 → T2 → T3 in that order (T2 needs T1's helpers; T3 needs both). T4 can go with T1.
+
+### Deviations, open points
+- Software drawing under xvfb: Blender's own pick and the redraw are slower here than on a graphics card; the app's
+  Python (widening, ray, selection) is about the same on the owner's PC. The first-click misses (6 of 8) come from
+  Blender's pick box, not from the speed.
+- The probe forces a scene update before it reads (the app's widening waits for one under xvfb).
+- Vendor pages read as search excerpts (no network to their sites); Onshape not verified.
+- Not prototyped: a hover preview of the level that a click would pick (a natural part of T2/T3 with 0476a's drawing).
+
+### Subagents
+- **Explore** (read-only): mapped every click path in `fresing_render/blender/` → the inventory; I checked the rows against
+  the code on `main` 0.2.389 before writing `inventory.md`.
+- **general-purpose** (web): searched the other tools' help → `others.md` (its quotes are search excerpts, marked
+  so); Blender's cycling I read in the source myself.
+- No subagent wrote code; probes, prototypes, page and report are mine.
+
+### Runs
+No GitHub run (findings only, every push `[skip ci]`).
