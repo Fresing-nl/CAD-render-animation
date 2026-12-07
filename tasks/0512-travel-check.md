@@ -1,7 +1,6 @@
 # 0512 – Asset libraries 7: before a project, a 3D page or a Viewer file leaves the PC – what may not be passed on
 
-**Who:** worker · **Status:** waits – after **0507** has merged (its `fr_lib` stamp); `ops_web3d.py` after **0364** if
-0364 has started by then · **Branch:** `task/0512-travel-check`
+**Who:** worker · **Status:** running (6 Dec) · **Branch:** `claude/cad-render-task-0512-t4gzuj`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick travel-check) · **Model:** Opus · effort Medium
 **Area:** new `core/travel_check.py` (no Blender), new `blender/travel_check.py` (the walk + the window),
 `blender/ops_web3d.py` (one call before the export), the place(s) where a project is saved for sending / exported (find

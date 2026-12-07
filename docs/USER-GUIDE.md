@@ -2085,6 +2085,7 @@ and mechanisms**:
    it stands there (the middle of its box over the spot, on it).
 3. The copy is selected, free to move, and **Move / turn** opens for it: type where it goes, or drag its arrows.
    At the bottom the window says what came along and what was left out. **Ctrl+Z** takes the copy away again.
+4. Another project open? Paste there too: [Paste in another project](#paste-across).
 
 **What comes along:** its parts (they **share their shapes** with the original, so the project hardly grows), their
 looks and groups, its **joints** (limits, the pose it is in, couplings between them), **cylinders**, **mechanisms**,
@@ -2107,6 +2108,26 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="paste-across"></a>
+### Paste in another project
+
+**Copy** works across projects too: copy a model, subassembly or parts in one project, open another project, and
+**Paste** (or **Ctrl+V**) there.
+
+1. In the first project select what you want and click **Copy** (or press **Ctrl+C**).
+2. Open the other project (or switch to a **second Fresing Render window** on the same PC) and click **Paste** (or
+   press **Ctrl+V**).
+3. It comes with everything [Add model from project](#from-project) brings – its **joints, cylinders, mechanisms,
+   way covers, hoses, cables with their drums and carousels, labels, logos, welds** and its **looks** – and stands at
+   **its own coordinates** (where it stood in its own project). **Paste here** (right-click) puts it where you
+   clicked. Pasted back into the project it came from, it lands beside the original.
+4. It is selected and **Move / turn** opens for it. The window's note says **"Pasted … from project <name>"** and
+   what was left out. **Ctrl+Z** takes it away again.
+
+The copy lasts **until your next Copy** or until the app that copied it closes. Copy keeps it in a small project file
+in your temporary folder (a copy of the project as it is at that moment; the app removes it when it closes) – so a
+Copy in a big project takes a moment longer. In the project you copied in, Paste works as before and reads no file.
 
 <a id="from-project"></a>
 ### Add model from project – a model from another project
@@ -2267,6 +2288,14 @@ material and colour.
   and CAD material, with **Move selected to group…**.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
+
+<a id="own-material"></a>
+**Your own material stays** (a material you made yourself in Blender): a part that has one is left alone by
+**Sort parts into groups**, by a new look of its group and by **Use the new Fresing looks**. Sort parts says so
+under its button: "3 parts kept their own material". Click the part: its box says "Own material: Red_cast
+(made in Blender)". **Let Sort parts set it** gives the material up – the selected parts get their group's look
+and are sorted like any other part. Materials the app made (group looks, library and pack looks, "FRM …" copies)
+never count as your own.
 
 <a id="material-picker"></a>
 ### The material picker: pictures, this project's materials, your own materials
