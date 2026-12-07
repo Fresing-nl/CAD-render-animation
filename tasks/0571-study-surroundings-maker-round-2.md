@@ -90,3 +90,12 @@ Workshop tab** (lead's proposal – confirm or argue against it with findings).
       `[skip ci]`)
 
 ## Report (filled in by the chat that did the task)
+
+**Early note for 0570 (7 Dec, while 0571 runs) – the shared crane.** 0571 proposes ONE module for the overhead crane's
+shape and rig: **`core/workshop_crane.py`** (no Blender: `Crane(span, length, rail_z, capacity_t, girders, hook_low)`,
+`parts(crane)` = the shapes per moving group – runway, bridge, trolley, hook, rope, pendant –, `rig(crane)` = three
+joints: bridge SLIDE along the runway, trolley SLIDE across on the bridge, hoist SLIDE down on the trolley, each with
+its limits) and **`blender/workshop_crane.py`** (makes it as an app-made **model** – a root marked like an import, so
+`joints.create` takes it and it plays in lead motions and later in Lifting L8 – with a rope stretched by a simple
+driver). The prototype is `tasks/0571/proto/workshop_crane.py`. 0570's ready-made workshop background and 0571's
+maker both call these; Lifting L8 adds WLL and checks on top.
