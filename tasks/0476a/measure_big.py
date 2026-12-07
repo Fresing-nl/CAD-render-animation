@@ -2,7 +2,7 @@
 
     BLENDER_USER_RESOURCES=~/fr_user MEASURE_STEP=<model.step> MEASURE_OUT=<folder> [MEASURE_ROWS=<rows>] \\
         [MEASURE_PICTURES=1] [MEASURE_HIDE=<top assembly names, comma>] \\
-        xvfb-run -a -s "-screen 0 2800x1600x24" blender -p 0 0 2800 1600 --app-template fresing_render \\
+        xvfb-run -a -s "-screen 0 2800x1600x24" blender -p 0 0 2800 1600 --app-template fresing_render --enable-event-simulate \\
         --python tasks/0476a/measure_big.py
 
 The model is imported at Normal. Rows: ``group`` = the biggest paint group, ``asm:<name>`` = a top sub-assembly's
@@ -138,6 +138,9 @@ def run():
             win.event_simulate(type="ESC", value="PRESS", x=700, y=500)
             win.event_simulate(type="ESC", value="RELEASE", x=700, y=500)
             bpy.context.preferences.system.use_region_overlap = False
+            st["step"] = 0.5          # an Esc in the same step as the import cancels it (CLAUDE.md section 8)
+            return 1.0
+        if st["step"] == 0.5:
             st["t"] = time.time()
             with override():
                 bpy.ops.fresing.import_step(filepath=STEP, quality="normal")

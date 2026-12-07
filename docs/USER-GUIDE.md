@@ -603,6 +603,8 @@ colours (never in a project); a company's set-up file may bring them:
 At first: **Structure** = Selection, **groups** and **welds** = Edges only, every other list = Tint + edges.
 **Reset to standard** puts these back.
 
+<img class="small" src="img/settings_part_show.png" alt="Fresing Settings, Colours: Show a row's parts – one look per kind of list, Reset to standard">
+
 <img class="small" src="img/view_part_show_looks.png" alt="The test crane's orange boom and pedestal shown in the five looks: Tint + edges, Edges only, Tint only, See-through, Rest faded">
 
 Good to know:
