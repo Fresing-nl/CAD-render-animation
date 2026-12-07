@@ -10895,6 +10895,7 @@ def app_view_nav(ctx):
     except RuntimeError as exc:
         raise RuntimeError(f"zoom / turn where the mouse is: {exc}") from None
     ctx.metric("view_nav wheel tick", got["tick_ms"], "ms")
+    ctx.metric("view_nav first tick", got["first_ms"], "ms")
     ctx.metric("view_nav turn start", got["turn_ms"], "ms")
     ctx.metric("view_nav closest", got["closest"] * 1000, "mm")
     _check(got["tick_ms"] < 20 and got["turn_ms"] < 20,

@@ -1125,9 +1125,11 @@ fn(id="help.view_whole", short="Whole model", title="Show the whole model: the v
    "surroundings – also a double-click of the middle mouse button, and Home outside Full access", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_whole", guide="whole-model", tour=("whole_model",),
    pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.410")
+# task 0564: the mouse does it; its button is the header's Show the whole model (the way back), which the Client view's
+# lock allows (a click on it counts for help.view_whole, the first entry naming it)
 fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
-   family="help", panel="VIEW3D_HT_header", button="fresing.view_turn", guide="view-pointer", tour=("whole_model",),
+   family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
    pccheck=("app.view_nav",), since="0.2.410")
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",

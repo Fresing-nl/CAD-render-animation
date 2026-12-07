@@ -147,3 +147,98 @@ task that has merged frees its files):**
   `blender/tour.py`, `docs/USER-GUIDE.md` – your lines in your own places; whoever merges later merges `main` first.
 - `blender/keys.py` and `core/keys.py`: no running branch.
 - 0525 (Settings switches) waits for 0481a; 0553a–d (click pick) not started – don't touch the left-click path.
+
+## Report
+
+**Chat / date:** Claude Code on the web, 7 Dec 2026, branch `claude/keen-meitner-c7ldv8`.
+
+### What the view does today (findings, step 1)
+
+Real app 5.2.3 under xvfb (**software drawing – no graphics card**; redraw times are not the owner's), 4-core web
+machine, `tasks/0564/findings.py`. Models: the test crane (26 objects, 9.1 m), the PC check's stress topside (11,542
+objects, 65 m, Draft), 0465's ship (101,782 objects, 140 m, Draft). The pointer on a deck plate / the crane's base, off
+the view's middle; Zoom to Mouse Position on (the app's default since 0519); the sea on for Home.
+
+| | crane | stress | 100k ship |
+| --- | --- | --- | --- |
+| **1 – zoom stalls**: Blender alone, closest the eye gets to the part / tick where a tick moves < 1 % | 0.26 m / 36 | 0.20 m / 16 | 1.09 m / 11 (then drifts off to 22 m) |
+| Blender with **Auto Depth** | 0.02 m, then backs off | 0.12 m | 0.18 m |
+| **the app's way** (this task) | **1.3 cm**, goes on through | **9 cm**, goes on through | **15 cm**, goes on through |
+| **2 – pivot drift** after the zoom: Blender's pivot from the part under the pointer | 0.25 m, 180 px | 4.2 m, 180 px | 22 m, 163 px |
+| a 46° middle-drag turn: the point under the pointer moves, Blender alone | 761 px | 783 px | 509 px |
+| … with **Orbit Around Selection** (the part selected first) | 72 px | 113 px | 47 px |
+| … **the app's turn** | **0.7 px** | **0.7 px** | **0.7 px** |
+| **3 – Home with the sea on**: the model's share of the view (Frame All) | 0 % (48 km away) | 0.1 % | 0.2 % |
+| Show the whole model | 44 % | 51 % | 44 % |
+| **costs** – Auto Depth's depth read on a wheel tick (software drawing) | 14 ms | 194 ms | 1,050 ms |
+| one wheel tick as an event incl. a redraw, Auto Depth off / on | 122 / 131 ms | 391 / 598 ms | 1,518 / 2,560 ms |
+| the app's ray (hover's boxes) | 0.07 ms | 0.23 ms | 1.6 ms |
+| the app's own work per wheel tick (real app, mean / max) | 0.37 / 0.53 ms | 0.63 / 0.85 ms | 4.5 / 6.0 ms |
+| the app's own work per drag start | 0.4 ms | 0.55 ms | 3.9 ms |
+| making hover's boxes after a change | 0.004 s | 0.05 s | 0.44 s |
+
+- **Zoom to Mouse Position survives a restart** with the app template (a second app in the same settings folder:
+  saved off → off, saved on → on), so `view_start.py` is not touched.
+- **Why Blender stalls:** its zoom divides the view distance (pivot → eye) by 1.2 per tick and stops at Blender's
+  minimum distance; the pivot stays on the view's middle line at Home's depth, so pointing off-centre the eye creeps
+  towards a point that is not the part, and the part under the pointer is never reached.
+- **Auto Depth** cures part of 1 (it reads the depth under the pointer) but not 2 (Blender's own turn can only go
+  about a point on the view's middle line unless it draws depth or uses the selection), still slows down in front of
+  the part, and its depth read costs a full depth redraw: 1 s a tick on the 100k ship here (software; far less on an
+  RTX 3090, but it grows with the model). **Orbit Around Selection** helps 2 only after a click on the part, and turns
+  about the selected part's middle, not about the point under the pointer.
+- **Decision: the app's own ray + its own turn.** One ray through hover's part boxes costs the same on every PC
+  (1.6 ms on 100k objects, no drawing), and only with it can both the zoom and the turn go to the point under the
+  pointer. The turn is Blender's turntable / trackball maths written out (`core/view_nav.turntable`, `trackball`) with
+  Blender's own preferences, so it feels the same; Blender's zoom and pan still do the moving (the app's key item
+  passes the event on).
+
+### What changed
+
+- `core/view_nav.py` (new, no Blender): the pivot to the depth under the pointer with the eye kept (perspective and
+  orthographic, < 1e-6 m), the zoom floor `min_step` (a tenth of the part under the pointer, at most 1 % of the model,
+  never below 1 mm – so the wheel keeps going in, also through an opening), Blender's turntable / trackball and the
+  turn about a point, the near / far clip, the frame of Show the whole model.
+- `blender/view_nav.py` (new): own items at the head of the add-on keymap "3D View": wheel in / out, a touchpad pinch,
+  Ctrl / Shift + middle drag → `fresing.view_pivot` (moves the pivot, passes the event on to Blender's own zoom / pan);
+  middle drag → `fresing.view_turn` (the app's turn, Esc / right-click puts the view back); middle double-click →
+  `fresing.view_whole` (every workspace); Home → `fresing.view_home` (Show the whole model outside Full access,
+  Blender's Frame All in Full access). Nothing while the view looks through a camera, is locked to an object / the 3D
+  cursor, or its turn is locked. **Big models:** one ray per event; boxes that are out of date are made at the event
+  when that is cheap (last making ≤ 0.15 s: the stress model), else the event keeps the last pivot (Blender's own zoom)
+  and the boxes and the model's size are made once the view stood still 0.6 s – never a pause while the user moves the
+  view. The model's size comes from the boxes (0.08 s on 100k; `frame_box` took 1.9 s). Not counted by the usage
+  tracker. Nothing is stored in projects.
+- `blender/ui_header.py`: Show the whole model sets the near / far clip for the model (`core.clip_range`), its tooltip
+  names the double-click and Home. *(after 0557 – see "Clip" below)*
+- Settings > Keys: the zoom / turn rows say "where the pointer is"; two rows for Show the whole model (double-click
+  middle mouse; Home – Blender's Frame All in Full access); Home cannot be given to a function (`core/keys.FIXED`), the
+  middle mouse with any click stays refused.
+- Guide `#whole-model` updated, new `#view-pointer`; function list `help.view_whole` changed, `help.view_pointer` new;
+  tour stop `whole_model` (its check runs `view_nav.check_on`); PC check line `app.view_nav` (metrics: wheel tick,
+  first tick, turn start, how close the wheel got).
+- The app's own modal tools: Measure, Place and People pass the wheel and the middle mouse on (Measure tested in the
+  real app); Decals' and Lifting's own wheel use stays theirs.
+
+### Owner's check (on your PC, after the update)
+
+1. Open a big project (or Help > Make demo project…). Put the mouse on a small part away from the middle of the view
+   and roll the wheel forward many times: the view goes straight into that part and does not stop in front of it.
+2. Keep the mouse on the part and drag with the middle mouse button: the view turns, and the part stays under the
+   mouse.
+3. Zoom and turn far away from the model (or switch the sea on and press Blender's View > Frame All).
+4. Double-click the middle mouse button: the whole model fills the view, without the sea.
+5. Press Home: the same (in Full access Home is Blender's Frame All). Then Help > Fresing Render PC check… and send
+   the line **app.view_nav** (the times per wheel tick and per turn on your RTX 3090).
+
+### Open points
+
+- A touchpad's two-finger turn (TRACKPADPAN) stays Blender's own turn about the view's middle; a turn that snaps to a
+  side view (Alt during the drag) and switching to pan / zoom with Ctrl / Shift in the middle of a drag are not in the
+  app's turn (Blender's own keys still do them when the drag starts with Ctrl / Shift).
+- On the 100k ship, after a change to the model (a click, a hide, a joint), the wheel zooms Blender's way until the view
+  has stood still 0.6 s (the part boxes take 0.44 s there); on the stress model (0.05 s) the boxes are made at once.
+- The app's view operators keep the Client view's lock off by `_fr_installed` (like other always-allowed operators);
+  the lead may prefer a `fresing.view_` prefix in `lock.ALLOWED` once `lock.py` is free.
+- A real double-click cannot be simulated in the real-app test (Blender makes it only from the system's own events):
+  the test checks that the item is the first active one for it and runs its operator.

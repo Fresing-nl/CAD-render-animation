@@ -16,8 +16,9 @@
   turn is locked (Blender's own navigation runs as before).
 
 **Big models:** one ray per event, through ``hover``'s part boxes only when they are up to date. When they are not
-(the model changed since) a big model keeps the last pivot for that event and the boxes are made once the view has
-stood still for a moment (``_later``) – never a pause while the user moves the view. Small models (``SMALL``
+(the model changed since) and they are quick to make (``BUILD_NOW_S``), they are made at the event; else a big model
+keeps the last pivot for that event and the boxes are made once the view has stood still for a moment (``_later``) –
+never a pause while the user moves the view. Small models (``SMALL``
 objects) use ``hover.ray`` as it is.
 
 Own keymap items in the add-on keyconfig's "3D View" keymap (``_ITEMS``, at its head so they come before Blender's
@@ -35,6 +36,8 @@ from ..core import view_nav as core
 
 SMALL = 5000                   # objects: below this, hover's ray as it is (boxes made at once, or Blender's ray)
 IDLE_S = 0.6                   # s without a view event before the boxes of a big model are made
+BUILD_NOW_S = 0.15             # s: boxes whose last making took at most this are made at the event itself (the
+                               # stress model's 11,000 objects: 0.05 s; the 100k ship: 0.44 s – made when it stands still)
 _S: dict = {"last": 0.0, "pending": False, "size": None, "times": {"zoom": [], "turn": []}, "events": 0,
             "skipped": 0, "hits": 0}
 _KEYMAPS: list = []
@@ -107,6 +110,8 @@ def hit_under(scene, depsgraph, origin, direction):
         res = hover.ray(scene, depsgraph, origin, direction)
     else:
         idx = _fresh_index(scene, depsgraph)
+        if idx is None and hover._B.get("builds", 0) and hover._B.get("build_s", 1.0) <= BUILD_NOW_S:
+            idx = hover.box_index(scene, depsgraph, build_now=True)       # cheap to make: no pause the user feels
         res = idx.ray(depsgraph, origin, direction) if idx is not None else None
         if res is None:                    # stale boxes, or an instance in the way: keep the pivot, no slow ray
             _S["skipped"] += 1
@@ -162,11 +167,52 @@ def model_size(scene, now: bool = False) -> float:
     if not now and not bpy.app.background and _count(scene) > SMALL:
         _later(scene)
         return got[1] if got is not None else 0.0
-    from . import ui_header
-    box = ui_header.frame_box(ui_header.whole_model_objects(scene))
-    size = float(((box[1] - box[0]) ** 2).sum() ** 0.5) if box is not None else 0.0
+    size = _size_from_boxes(scene)
+    if size is None:
+        from . import ui_header
+        box = ui_header.frame_box(ui_header.whole_model_objects(scene))
+        size = float(((box[1] - box[0]) ** 2).sum() ** 0.5) if box is not None else 0.0
     _S["size"] = (key, size)
     return size
+
+
+def _size_from_boxes(scene):
+    """The model's size from hover's part boxes when they are up to date (the same shown meshes as Show the whole
+    model takes: 0.1 s at 100,000 objects, ``frame_box`` 2 s), else None."""
+    import numpy as np
+
+    from . import build
+    try:
+        idx = _fresh_index(scene, bpy.context.evaluated_depsgraph_get())
+    except (AttributeError, ReferenceError, RuntimeError):
+        return None
+    if idx is None:
+        return None
+    kinds = build.MODEL_KINDS
+    try:
+        keep = np.fromiter((ob.get(build.PROP_KIND) in kinds for ob in idx.objs), dtype=bool, count=len(idx.objs))
+    except ReferenceError:
+        return None
+    if not keep.any():
+        return 0.0
+    lo = idx.boxes.lo[keep].min(axis=0)
+    hi = idx.boxes.hi[keep].max(axis=0)
+    return float(np.linalg.norm(hi - lo))
+
+
+@bpy.app.handlers.persistent
+def _on_load(_dummy=None):
+    """A big project just opened: its boxes and size are made once the view stands still, not at the first wheel."""
+    if bpy.app.background:
+        return
+    _S["size"] = None
+    _S["count"] = None
+    try:
+        sc = bpy.context.scene
+        if sc is not None and _count(sc) > SMALL:
+            _later(sc)
+    except (AttributeError, ReferenceError, RuntimeError):
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -408,10 +454,14 @@ def _remove_keys() -> None:
 def register() -> None:
     if not bpy.app.background:
         _add_keys()
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
 
 
 def unregister() -> None:
     _remove_keys()
+    if _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
 
 
 # ---------------------------------------------------------------------------
@@ -432,7 +482,8 @@ class StandIn:
 
 def check_on(scene) -> dict:
     """On the open model: a view from the front-right above, the pointer on a part's middle. The wheel's work (the
-    pivot to the part's depth, the view unchanged), 80 wheel ticks as Blender's zoom does them (a sixth of the pivot's
+    pivot to the part's depth, the view unchanged), 80 wheel ticks as Blender's zoom does them (``tick_ms`` = their
+    median; ``first_ms`` = the first, with the model's size worked out) (a sixth of the pivot's
     distance each) – the eye must reach the part –, a turn about the point under the pointer (it stays put on the
     screen), and Show the whole model's box (the model only). Raises ``RuntimeError`` with a plain reason."""
     import math
@@ -461,7 +512,7 @@ def check_on(scene) -> dict:
     point = Vector(got[0])
     t0 = time.perf_counter()
     pivot_step(scene, dg, view, eye0, direction, zoom_in=True)
-    tick_ms = (time.perf_counter() - t0) * 1000
+    first_ms = (time.perf_counter() - t0) * 1000          # with the model's size worked out after a change
     eye1 = Vector(core.eye(view.view_location, rot, view.view_distance))
     if (eye1 - eye0).length > 1e-5:
         raise RuntimeError(f"the wheel moved the eye by {(eye1 - eye0).length:.6f} m before Blender's zoom")
@@ -472,15 +523,19 @@ def check_on(scene) -> dict:
     # the pivot's plane (the distance / 1.2)
     closest = (eye1 - point).length
     fwd = Vector(core.forward(rot))
+    ticks = []
     for _ in range(80):
         e = Vector(core.eye(view.view_location, rot, view.view_distance))
+        t0 = time.perf_counter()
         pivot_step(scene, dg, view, e, direction, zoom_in=True)
+        ticks.append((time.perf_counter() - t0) * 1000)
         dist = view.view_distance
         on_plane = e + direction * (dist / direction.dot(fwd))
         e2 = e + (on_plane - e) * (1 - 1 / 1.2)
         view.view_distance = dist / 1.2
         view.view_location = tuple(e2 + fwd * view.view_distance)
         closest = min(closest, (e2 - point).length)
+    tick_ms = sorted(ticks)[len(ticks) // 2]
     step = core.min_step(size, got[1])
     if closest > 2 * step:
         raise RuntimeError(f"80 wheel ticks stopped {closest:.3f} m in front of the part (step {step:.3f} m)")
@@ -504,5 +559,5 @@ def check_on(scene) -> dict:
     # Show the whole model: the model only
     every = ui_header.frame_box([o for o in scene.objects if o.type == "MESH" and o.visible_get()])
     whole = (Vector(every[1]) - Vector(every[0])).length if every is not None else size
-    return {"tick_ms": tick_ms, "turn_ms": turn_ms, "closest": closest, "step": step, "size": size,
+    return {"tick_ms": tick_ms, "first_ms": first_ms, "turn_ms": turn_ms, "closest": closest, "step": step, "size": size,
             "everything": whole, "part": got[1], "parts": len(objs)}

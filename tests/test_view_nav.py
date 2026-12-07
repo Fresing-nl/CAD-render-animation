@@ -103,6 +103,7 @@ def test_min_step():
     assert V.min_step(9.0, 0.2) == pytest.approx(0.02)              # a tenth of a 0.2 m part
     assert V.min_step(9.0, 0.004) == V.MIN_STEP_FLOOR               # never below 1 mm
     assert V.min_step(130.0, 50.0) == pytest.approx(1.3)            # never above 1 % of the model
+    assert V.min_step(0.0, 5.0) == pytest.approx(0.5)               # the model's size not known yet: the part decides
 
 
 def test_zoom_floor_keeps_the_eye_and_never_stalls():

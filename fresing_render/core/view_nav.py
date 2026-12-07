@@ -150,10 +150,13 @@ def pivot_at(location, rotation, distance, point, ortho: bool = False):
 
 def min_step(model_size: float, part_size: float = 0.0) -> float:
     """The smallest distance the pivot is kept ahead of the eye while zooming in (m): a tenth of the part under the
-    pointer, at most 1 % of the model, never below 1 mm."""
-    top = max(MIN_STEP_MODEL * max(model_size, 0.0), MIN_STEP_FLOOR)
-    want = MIN_STEP_PART * part_size if part_size > 0 else top
-    return max(MIN_STEP_FLOOR, min(top, want))
+    pointer, at most 1 % of the model, never below 1 mm. ``model_size`` 0 = not known yet (a big model works it out
+    when the view stands still): the part alone decides."""
+    if model_size > 0:
+        top = max(MIN_STEP_MODEL * model_size, MIN_STEP_FLOOR)
+        want = MIN_STEP_PART * part_size if part_size > 0 else top
+        return max(MIN_STEP_FLOOR, min(top, want))
+    return max(MIN_STEP_FLOOR, MIN_STEP_PART * part_size)
 
 
 def zoom_floor(location, rotation, distance, step: float, ortho: bool = False):

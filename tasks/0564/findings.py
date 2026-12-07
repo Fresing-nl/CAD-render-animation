@@ -319,6 +319,32 @@ drift("Blender alone")
 
 
 @step
+def s_orbit_on():
+    """Blender's Orbit Around Selection: the part under the pointer selected (a click would), the view as at the start."""
+    ob = bpy.data.objects.get(S["part"])
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    if ob is not None:
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+    bpy.context.preferences.inputs.use_rotate_around_active = True
+    set_view()
+    move(S["x"], S["y"])
+    return 0.5
+
+
+drift("Orbit Around Selection")
+
+
+@step
+def s_orbit_off():
+    bpy.context.preferences.inputs.use_rotate_around_active = False
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    return 0.3
+
+
+@step
 def s_costs():
     """A wheel tick's own time (Blender's zoom invoked at the pointer), Auto Depth off / on."""
     inp = bpy.context.preferences.inputs
@@ -394,6 +420,8 @@ def s_app_on():
     bpy.context.preferences.inputs.use_mouse_depth_navigate = False
     vn = mod("blender.view_nav")
     vn._add_keys()
+    # the boxes as the app makes them once the view stood still (Auto Depth's depth drawing above changed the scene)
+    mod("blender.hover").box_index(bpy.context.scene, bpy.context.evaluated_depsgraph_get(), build_now=True)
     S["vn"] = vn
     set_view()
     move(S["x"], S["y"])
