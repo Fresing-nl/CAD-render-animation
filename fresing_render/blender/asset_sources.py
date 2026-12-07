@@ -221,7 +221,7 @@ def register() -> None:
     libraries.register_source("pack", fresing_entries)
     libraries.register_source("address", address_entries, download=address_download)
     for level in AP.LEVEL_SOURCES:
-        libraries.register_source(level, _level_entries(level))
+        libraries.register_source(level, _level_entries(level), show=False)   # listed by libraries.LOCAL
 
 
 def unregister() -> None:

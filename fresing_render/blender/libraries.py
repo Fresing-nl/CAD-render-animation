@@ -473,6 +473,9 @@ _DONE_CALLS: list = []               # (callback, path, error) to run on Blender
 _LOCK = __import__("threading").Lock()
 
 
+LOCAL = ("company", "department", "mine")       # the user's and the organisation's own folders: always listed
+
+
 def register_source(key: str, entries, picture=None, download=None, show: bool = True) -> None:
     if key not in core.BY_KEY:
         raise KeyError(f"no source {key!r} in core.libraries.SOURCES")
@@ -489,8 +492,9 @@ def picker_sources() -> list:
     """[(key, label)] of the sources the picker lists now: shown, registered and allowed by the company switch."""
     pol = policy()
     allowed = set(pol.get("sources") or [])
-    return [(s.key, s.label or core.label(s.key)) for s in core.shown()
-            if s.key in _SOURCE_HOOKS and (s.key in allowed or s.key in ("company", "department", "mine"))]
+    shown = {s.key for s in core.shown()}                  # the online sources whose task put them in (0506)
+    return [(s.key, s.label or core.label(s.key)) for s in core.SOURCES
+            if s.key in _SOURCE_HOOKS and (s.key in LOCAL or (s.key in shown and s.key in allowed))]
 
 
 def items(kind: str) -> list:

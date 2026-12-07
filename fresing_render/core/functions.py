@@ -103,6 +103,7 @@ TASK_WORKSPACES = {
     "sales": _COMMON + (
         "joints.move", "joints.cad_position", "poses.pose",
         "scene.save", "looks.materials", "looks.picker", "looks.schemes", "looks.decals", "looks.light_look", "scene.surroundings",
+        "scene.assets",                                                                                 # task 0508
         "scene.light", "scene.weather", "scene.props", "scene.camera", "scene.blur", "scene.still", "scene.shapes",
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
@@ -1194,7 +1195,7 @@ fn(id="scene.assets", short="Assets window", title="The Assets window: Materials
    "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
-   since="0.2.391", workspaces=_WORK + ("lifting", "sales"))          # task 0508
+   since="0.2.391", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

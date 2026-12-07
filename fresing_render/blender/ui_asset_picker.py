@@ -300,13 +300,17 @@ def draw_strip(layout, context, kind: str, more_text: str = "More…") -> None:
     region = getattr(context, "region", None)
     scale = context.preferences.system.ui_scale or 1.0
     width = (getattr(region, "width", 300) or 300) / 1.0
-    n = max(1, min(5, int(width / (scale * 62)) or 1))
-    if items:
-        labels = ML2.unique([it.name for it in items], ML2.chars_for(width, n, scale, spare=4))
-        grid = layout.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=True)
-        for it, lines in zip(items, labels):
-            cell = grid.column(align=True)
-            cell.template_icon(icon_value=picture_icon(it), scale=STRIP_SIZE)
-            UI.name_buttons(cell, use_op(it), it.key, (lines[0], ""), False)
-    op = layout.operator("fresing.materials", text=more_text, icon="ASSET_MANAGER")
-    op.tab = AP.TAB_OF["environment" if kind == "environment" else kind]
+    n = max(2, min(6, int(width / (scale * 56)) or 2))
+    items = items[:n - 1]                       # ONE row (the panel stays short): the pictures, then More…
+    labels = ML2.unique([it.name for it in items], ML2.chars_for(width, n, scale, spare=4)) if items else []
+    grid = layout.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=True)
+    for it, lines in zip(items, labels):
+        cell = grid.column(align=True)
+        cell.template_icon(icon_value=picture_icon(it), scale=STRIP_SIZE)
+        UI.name_buttons(cell, use_op(it), it.key, (lines[0], ""), False)
+    cell = grid.column(align=True)
+    tab = AP.TAB_OF["environment" if kind == "environment" else kind]
+    big = cell.column(align=True)
+    big.scale_y = STRIP_SIZE
+    big.operator("fresing.materials", text="", icon="ASSET_MANAGER").tab = tab
+    cell.operator("fresing.materials", text=more_text).tab = tab
