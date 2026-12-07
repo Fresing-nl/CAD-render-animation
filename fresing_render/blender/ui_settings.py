@@ -38,10 +38,20 @@ def draw_general(layout, context) -> None:
         return _no_prefs(layout)
     prefs.draw_general(layout, p)
     layout.separator()
+    draw_text_size(layout, context)                 # task 0557: the text size, also for a user who skipped the set-up
+    layout.separator()
     draw_import(layout, context, p)                 # task 0342: ask for import settings, the saved ones
     layout.separator()
     from . import gpu_choice
     gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
+
+
+def draw_text_size(layout, context) -> None:
+    """Task 0557: Settings > General > Text size – the set-up's three buttons, kept over a restart."""
+    from . import view_start
+    col = layout.column()
+    col.label(text="Text size", icon="FONT_DATA")
+    view_start.draw_choice(col, context, later=False)
 
 
 def draw_import(layout, context, p) -> None:
