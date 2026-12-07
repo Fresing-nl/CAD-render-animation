@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from . import units_text
+
 # Formats named by use. kind "screen": aspect ratio (landscape, w:h);
 # kind "paper": ISO paper size in mm (portrait w x h).
 FORMATS: dict[str, dict] = {
@@ -79,7 +81,7 @@ def compute(fmt: str, resolution: str = "hd", orientation: str = "auto", dpi: in
         h = round(h_mm / 25.4 * dpi)
         note = f"{spec['label']} at {dpi} dpi"
         if bleed_mm:
-            note += f", {bleed_mm:g} mm bleed"
+            note += f", {units_text.mm(bleed_mm / 1000.0, 1, trim=True)} bleed"
         return OutputSize(w, h, note)
 
     aw, ah = spec["aspect"]

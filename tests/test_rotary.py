@@ -130,7 +130,7 @@ def test_4axis_set_up_and_check(tmp_path):
     assert ax.centre[2] - m.g54[2] == pytest.approx(-25.0, abs=1e-3)       # the bar's axis 25 below its top
     lines = rotary.check(sc)
     assert all(ok for ok, _t in lines), lines
-    assert any("centre from the work zero" in t and "Z -25.00" in t for _ok, t in lines)
+    assert any("centre from the work zero" in t and "Z −25.00" in t for _ok, t in lines)
     # Check puts every joint back
     assert joints.get_value(ax.joint) == pytest.approx(0.0, abs=1e-9)
 

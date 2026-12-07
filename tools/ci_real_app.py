@@ -71,15 +71,15 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 157, "tour2": 2, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 161, "tour2": 2, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 55, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 18, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
-              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 16, "fromproject": 19, "welds": 23, "names": 19, "measure": 17,
+              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 19, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "libraries": 48, "queuepc": 21, "customer": 18,
-              "jointarrows": 24, "cameracurve": 16}
+              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -105,7 +105,7 @@ GROUPS = {
     "tour": ["tour", "toolbox", "forms", "welds", "trackdrive"],   # trackdrive: task 0529 (~1 min)   # welds: task 0319 (~40 s)     # forms: task 0282 (~1 min); toolbox: task 0217 (~2 min: two small house bakes); the automatic test tour (task 0060: with paths-heavy it took 18 min);
     "tour-b": ["tour2", "highlight", "start", "route", "workspaces2", "fromproject"],   # fromproject: task 0523 (~1 min)   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
     "ui": ["ui1", "spool", "layout", "left", "settings", "locations",
-           "panel", "setup", "firstsetup"],     # spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
+           "panel", "setup", "firstsetup", "gearnodes"],     # gearnodes: task 0545 (~1.5 min); spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
@@ -166,6 +166,12 @@ TESTS = {
                 "two clicks measure (top face to front face 90°), a click on a label copies it, Edge length from the "
                 "drop-down, the Client view measures, in Full access M is Blender's and Alt+M measures "
                 "(ui_test_measure.py)", "ui_test_measure.py", True),
+    "gearnodes": ("Real app: the lifting-gear canvas, top-down (task 0545) – our Home at 100 %, one calm node look, dots and "
+                  "use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and no "
+                  "empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the gear "
+                  "strip (a click with and without a node selected, hover, 200 %), X by the rules, Ctrl+C / Ctrl+V, the "
+                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed (ui_test_gear_nodes.py)",
+                  "ui_test_gear_nodes.py", True),
     "leadmotions": ("Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, "
                     "one click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their "
                     "windows, the Client view moves the sliders but cannot edit (ui_test_lead_motions.py)",

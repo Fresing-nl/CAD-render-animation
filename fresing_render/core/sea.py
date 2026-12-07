@@ -61,11 +61,14 @@ numbers; their omega is sqrt(g k)) – every reader takes both (``row_omega``).
 **Sharp crests (the crest push).** The drawn surface moves each point of the still water sideways towards the crests
 (Gerstner, Tessendorf 2001): a rest point (x0, y0) is drawn at::
 
-    (x0, y0) + D,  D = -lam sum amp (dx, dy) cos(phase),  height h(x0, y0, t)
+    (x0, y0) + D,  D = +lam sum amp (dx, dy) cos(phase),  height h(x0, y0, t)
 
-``lam`` = ``chop`` x ``chop_limit(rows)`` – the largest push for which the surface never folds (the push's strain
-sum amp k sin(phase) (d d^T) times lam stays below 0.85 at its worst – the largest of many points and moments, or
-its mean + 6.5 standard deviations: the Jacobian of the drawn surface stays above 0.15).
+(Before task 0404 the sign was minus, which drew sharp troughs and broad crests.) The push squeezes the water
+at a crest: its strain dD/dx0 = -lam sum amp k sin(phase) (d d^T) is most negative where sin(phase) = 1. ``lam`` =
+``chop`` x ``chop_limit(rows)`` – the largest push for which the surface never folds (the strain's most negative
+eigenvalue times lam stays above -0.85 at its worst – the largest of many points and moments, or its mean + 6.5
+standard deviations: the Jacobian of the drawn surface stays above 0.15). The FFT detail tiles of the finer sea
+(task 0404, ``core/sea_detail.py``) push the same way.
 
 **Height, slope and the water's speed at a world point exactly as drawn** (:class:`Drawn`): the rest point whose
 drawn place is (x, y) is found by Newton steps on x0 + D(x0) = x (its 2 x 2 Jacobian I + dD/dx0; 4 steps reach
@@ -579,15 +582,65 @@ def seen_period(spec: Spec, tp: float, toward: float) -> float:
     return 2.0 * math.pi / (w + k * (math.cos(d) * ux + math.sin(d) * uy))
 
 
+# ---- the finer sea's short waves (task 0404, ``core/sea_detail.py``) -----------------------------------------------
+
+def detail_from(spec: Spec) -> float:
+    """The frequency (rad/s, in the water) where the rows of the wind sea stop (``OMEGA_HI`` x its peak): the finer
+    sea's FFT tiles hold the waves above it, so nothing is counted twice. 0 for a sea of swells only (no short wind
+    waves: no tiles)."""
+    if spec.hs <= 0.0:
+        return 0.0
+    return OMEGA_HI * 2.0 * math.pi / spec.tp
+
+
+def group_speed(k, depth: float = 0.0):
+    """d omega / d k (m/s) of waves of wave number ``k`` in water ``depth`` m deep (0: deep)."""
+    k = np.maximum(np.asarray(k, float), 1e-12)
+    if not depth or depth <= 0.0:
+        return 0.5 * np.sqrt(G / k)
+    kh = np.minimum(k * depth, 350.0)
+    w = np.sqrt(G * k * np.tanh(kh))
+    return 0.5 * w / k * (1.0 + 2.0 * kh / np.sinh(np.minimum(2.0 * kh, 700.0)))
+
+
+def _spread_norm(s):
+    """1 / the integral of cos^(2s)(theta / 2) over a turn: Gamma(s + 1) / (2 sqrt(pi) Gamma(s + 1/2))."""
+    s = np.maximum(np.asarray(s, float), 0.05)
+    lg = np.vectorize(math.lgamma)
+    return np.exp(lg(s + 1.0) - lg(s + 0.5)) / (2.0 * math.sqrt(math.pi))
+
+
+def density(spec: Spec, kx, ky):
+    """The sea's directional wave-number spectrum F(kx, ky) (m^4): for every wave system S(omega) d omega/dk
+    D(theta) / k – the same JONSWAP (TMA in shallow water) and cos-2s spreading the rows are drawn from, x
+    ``height_scale`` squared – so the integral of F over the wave numbers is the sea's m0 = (Hs / 4)^2."""
+    kx, ky = np.asarray(kx, float), np.asarray(ky, float)
+    k = np.hypot(kx, ky)
+    kk = np.maximum(k, 1e-12)
+    w = np.asarray(omega_of(kk, spec.depth), float)
+    cg = group_speed(kk, spec.depth)
+    theta = np.arctan2(ky, kx)
+    out = np.zeros_like(kk)
+    for hs_, tp_, gamma, toward, s_peak in systems(spec):
+        wp = 2.0 * math.pi / tp_
+        r = w / wp
+        sv = s_peak * np.where(r < 1.0, r ** 5, r ** -2.5)
+        dth = (theta - math.radians(toward) + math.pi) % (2.0 * math.pi) - math.pi
+        dd = np.cos(dth / 2.0) ** (2.0 * np.maximum(sv, 0.05)) * _spread_norm(sv)
+        out += jonswap(w, hs_, tp_, gamma, spec.depth) * cg * dd / kk
+    out[k <= 1e-12] = 0.0
+    return out * spec.height_scale ** 2
+
+
 # ---- the crest push ------------------------------------------------------------------------------------------------
 
 def _strain(x, y, t, rows):
-    """The push's strain per unit lam: sum amp k sin(phase) (dx dx, dx dy, dy dy)."""
+    """The push's strain per unit lam: -sum amp k sin(phase) (dx dx, dx dy, dy dy) – negative (squeezed) at a crest."""
     x, y, t = (np.asarray(v, float) for v in (x, y, t))
     jxx = np.zeros(np.broadcast(x, y, t).shape)
     jxy, jyy = np.zeros_like(jxx), np.zeros_like(jxx)
     for c in rows:
-        sn = c[0] * c[3] * np.sin(_phase(x, y, t, c))
+        sn = -c[0] * c[3] * np.sin(_phase(x, y, t, c))
         jxx += sn * c[1] * c[1]
         jxy += sn * c[1] * c[2]
         jyy += sn * c[2] * c[2]
@@ -600,7 +653,7 @@ def _chop_limit(rows: tuple, samples: int = 50000, seed: int = 3) -> float:
     r = np.random.default_rng(seed)
     x, y, t = r.uniform(0.0, 3000.0, samples), r.uniform(0.0, 3000.0, samples), r.uniform(0.0, 600.0, samples)
     jxx, jxy, jyy = _strain(x, y, t, rows)
-    eig = (jxx + jyy) / 2.0 + np.sqrt(((jxx - jyy) / 2.0) ** 2 + jxy * jxy)
+    eig = -(jxx + jyy) / 2.0 + np.sqrt(((jxx - jyy) / 2.0) ** 2 + jxy * jxy)      # minus the most squeezing eigenvalue
     worst = max(float(eig.max()), float(eig.mean() + CHOP_SIGMAS * eig.std()))
     return CHOP_SAFETY / worst if worst > 0.0 else 0.0
 
@@ -619,15 +672,16 @@ def chop_limit(rows) -> float:
 
 
 def push(x, y, t, rows, lam: float):
-    """The sideways push (m) of the drawn surface at the rest point (x, y): -lam sum amp (dx, dy) cos(phase)."""
+    """The sideways push (m) of the drawn surface at the rest point (x, y): +lam sum amp (dx, dy) cos(phase) – towards
+    the crests (task 0404: the sign was minus before)."""
     x, y, t = (np.asarray(v, float) for v in (x, y, t))
     px = np.zeros(np.broadcast(x, y, t).shape)
     py = np.zeros_like(px)
     if lam:
         for c in rows:
             cs = c[0] * np.cos(_phase(x, y, t, c))
-            px -= lam * cs * c[1]
-            py -= lam * cs * c[2]
+            px += lam * cs * c[1]
+            py += lam * cs * c[2]
     return px, py
 
 

@@ -100,6 +100,12 @@ def _settings_key(s, kind: str) -> dict:
         key.update(sea=s.sea_state, foam=bool(s.sea_foam), moving=bool(s.sea_moving))
         if sea_spec(s) is not None:              # task 0401: a Spec's sea (only while one is drawn)
             key["spec"] = _spec_hash(sea_spec(s))
+            fine = _fine(s)                      # task 0404: the finer sea's bake, while one is made for this sea
+            if fine is not None:
+                key["fine"] = fine["key"]
+            fade = float(getattr(getattr(s, "sea", None), "foam_fade", WAKE_FADE))
+            if abs(fade - WAKE_FADE) > 1e-6:     # task 0404: the wake's foam fades with the sea's Foam fade
+                key["fade"] = round(fade, 2)
         if s.sea_state == "WIND":                # task 0109: the sea follows the wind of Weather & time
             bft, toward = sea_wind(s)
             key["wind"] = [round(bft, 2), round(toward, 1)]
@@ -199,7 +205,8 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
 
 
-SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut")     # what the sea's own build reads
+SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
+                 "fine", "fade")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut")
 
 
@@ -1596,10 +1603,11 @@ def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0):
     """(height, push x, push y) of the sea at the rest point (x, y) and time t (sockets): every wave of 1 m or longer
     (``core.sea.DRAWN_FROM``), each faded out where the rings get too coarse for it, the whole faded out between
     ``near`` and 1.6 x near (the material's normals carry the waves on to the horizon). The push (task 0401,
-    ``core.sea.push``: -chop sum amp d cos(phase)) only when ``chop``; else (height, None, None).
+    ``core.sea.push``: +chop sum amp d cos(phase), towards the crests – task 0404 turned its sign) only when ``chop``;
+    else (height, None, None).
 
     With the push each wave is one vector: sin((p + pi/2, p + pi/2, p)) = (cos p, cos p, sin p) times
-    (-chop amp dx, -chop amp dy, amp) added up – four nodes a wave (``_surface_group`` holds them once)."""
+    (chop amp dx, chop amp dy, amp) added up – four nodes a wave (``_surface_group`` holds them once)."""
     P = b.comb(x, y, t)
     r = b.vec("LENGTH", b.comb(x, y, 0.0))
     total = None
@@ -1619,7 +1627,7 @@ def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0):
         q = b.vec("SINE", b.vec("ADD", dot, (ph + math.pi / 2, ph + math.pi / 2, ph)))
         if faded:
             q = b.vec("SCALE", q, None, None, scale=b.ramp(r, 5.0 * lam, 8.0 * lam, 1.0, 0.0))
-        w = (-chop * a * dx, -chop * a * dy, a)
+        w = (chop * a * dx, chop * a * dy, a)
         total = b.vec("MULTIPLY", q, w) if total is None else b.vec("MULTIPLY_ADD", q, w, total)
     if total is None:
         return 0.0, None, None
@@ -1639,11 +1647,11 @@ def _surface_group(rows, chop: float, near: float) -> bpy.types.NodeTree:
     """A node group "(X, Y, T) -> (Height, Push X, Push Y)" of a sea drawn with the crest push (``_surface_sum``),
     made once and called by the sea's and the cut-away water's waves (task 0401)."""
     rows = [tuple(float(v) for v in r) for r in rows]
-    name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f}"
+    name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f} p2"     # p2: task 0404's sign
     ng = bpy.data.node_groups.get(name)
     if ng is not None and ng.get("fr_env") == "surface" and ng.library is None and ng.get(ORDER_KEY) is not None:
         return ng
-    sig = f"{_height_sig(rows, near)} push"
+    sig = f"{_height_sig(rows, near)} push2"
     ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "surface" and not g.users and g.library is None
                and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
     if ng is not None:
@@ -1682,19 +1690,22 @@ def _scene_seconds(b: _NB, moving: bool):
     return 0.0
 
 
-def _waves_group(label: str, rows, chop: float, moving: bool, near: float) -> bpy.types.NodeTree:
+def _waves_group(label: str, rows, chop: float, moving: bool, near: float, fine: dict | None = None
+                 ) -> bpy.types.NodeTree:
     """Geometry nodes: the waves (a sum of travelling sine waves, ``core/sea.py``) near the machine, flat far
     away. ``rows``: the sea's own waves and the long waves of vessel motion (task 0085; they lift the sea but make no
     foam). ``chop`` (task 0401): the crest push – each point moves sideways towards the crests and keeps its rest
-    place in the attribute ``fr_rest`` (``fr_pushed`` = 1) for the water's shader."""
+    place in the attribute ``fr_rest`` (``fr_pushed`` = 1) for the water's shader. ``fine`` (task 0404, ``_fine``): the
+    big FFT tile's height and push added where the rings are fine enough for its waves (``_fine_geometry``)."""
     rows = [tuple(float(v) for v in r) for r in rows]
     name = (f"{WAVES_GROUP} {label}{' moving' if moving else ''} {near:.0f} {_rows_hash(rows)}"
-            f"{f' chop {chop:.4f}' if chop else ''}")
+            f"{f' chop {chop:.4f} p2' if chop else ''}"          # p2: task 0404's sign of the push
+            f"{' fine ' + fine['key'] if fine else ''}")
     ng = bpy.data.node_groups.get(name)
     if ng is not None:
         return ng
     # task 0202: a waves group no object uses any more (the sea was just made again) keeps its nodes, new numbers
-    sig = f"{'m' if moving else 's'} {_height_sig(rows, near)}{' push' if chop else ''}"
+    sig = f"{'m' if moving else 's'} {_height_sig(rows, near)}{' push2' if chop else ''}{' fine' if fine else ''}"
     ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "waves" and not g.users and g.library is None
                and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
     if ng is not None:
@@ -1715,6 +1726,8 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float) -> bp
             h, px, py = _surface_call(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near, chop)
         else:
             h, px, py = _surface_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
+        if fine:
+            h, px, py = _fine_geometry(b, xyz["X"], xyz["Y"], h, px, py, fine, moving)
         geo = gin.outputs[0]
         if px is not None:               # task 0401: the rest place for the shader (exact normals, foam on the crest)
             for attr, kind, value in (("fr_rest", "FLOAT_VECTOR", pos), ("fr_pushed", "FLOAT", 1.0)):
@@ -1729,6 +1742,106 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float) -> bp
         b.put(gout.inputs[0], setp.outputs[0])
     _build_tree(ng, ng, build)
     return ng
+
+
+# ---- the finer sea (task 0404): FFT detail tiles read from their bake -----------------------------------------
+
+FINE_IMAGE = "FR sea fine"
+FINE_GEOMETRY = (6.8, 13.6)      # the big tile's waves are drawn by the rings out to this x its longest wave (fading)
+FINE_NEAR = 1.2                  # the tiles' squeezed foam shows where the foam field is this close below a cap
+FINE_SHADED = (7.5, 50.0)        # a tile's slopes fade out between these x its size of camera distance (no sparkle)
+WAKE_FADE = 4.0                  # s: the foam fade at which the wake is as long as before task 0404
+
+
+def _fine(s) -> dict | None:
+    """The finer sea the scene's sea draws (``sea_detail.in_use``) as the numbers the nodes need, or None (Low,
+    Custom, no bake for this sea, or a Spec drawn for a moment by ``spec_sea``)."""
+    if _SPEC[0] is not None or sea_spec(s) is None:
+        return None
+    from . import sea_detail
+    from ..core import sea_detail as D
+    try:
+        use = sea_detail.in_use(s.id_data)
+    except Exception:              # (an older project being read)
+        return None
+    if use is None:
+        return None
+    p, path = use
+    lam_cut = 2.0 * math.pi / p.k_from
+    return {"key": p.key, "dir": path, "sizes": [float(v) for v in p.sizes], "frames": int(p.frames),
+            "push": float(p.spec.chop) * D.TILE_PUSH, "lam_cut": float(lam_cut), "fade": float(p.foam_fade)}
+
+
+def _fine_images(fine: dict) -> list:
+    """The two tiles' image sequences (channel-packed data, never packed into the project: files in the cache)."""
+    from ..core import sea_detail as D
+    out = []
+    for i in range(2):
+        name = f"{FINE_IMAGE} {fine['key']} t{i}"
+        path = os.path.join(fine["dir"], D.FILE.format(tile=i, frame=1))
+        img = bpy.data.images.get(name)
+        if img is None or os.path.normcase(bpy.path.abspath(img.filepath)) != os.path.normcase(path):
+            img = bpy.data.images.load(path, check_existing=False)
+            img.name = name
+        img.source = "SEQUENCE"
+        img.colorspace_settings.is_data = True
+        img.alpha_mode = "CHANNEL_PACKED"
+        img[TAG] = "sea_fine"
+        out.append(img)
+    return out
+
+
+def drop_fine_images() -> int:
+    """Removes the finer sea's images no material or node group uses any more."""
+    old = [im for im in bpy.data.images if im.get(TAG) == "sea_fine" and im.users == 0]
+    if old:
+        bpy.data.batch_remove(old)
+    return len(old)
+
+
+def _fine_frame_gn(b: _NB, frames: int, moving: bool):
+    """The image sequence's frame in Geometry Nodes: ((frame - 1) mod N) + 1 (file k = time k / fps), the last one
+    while the sea stands still (time 0 = the end of the loop)."""
+    if not moving:
+        return float(frames)
+    f = b.new("GeometryNodeInputSceneTime").outputs["Frame"]
+    return b.math("ADD", b.math("FLOORED_MODULO", b.math("SUBTRACT", f, 1.0), float(frames)), 1.0)
+
+
+def fine_user(user, frames: int, moving: bool) -> None:
+    """A shader Image Texture's sequence settings: scene frame f shows file ((f - 1) mod N) + 1 (no driver: scripts
+    off); standing still: the last file."""
+    user.frame_start = 1
+    if moving:
+        user.frame_duration = int(frames)
+        user.frame_offset = 0
+        user.use_cyclic = True
+        user.use_auto_refresh = True
+    else:
+        user.frame_duration = 1
+        user.frame_offset = int(frames) - 1
+        user.use_cyclic = False
+        user.use_auto_refresh = False
+
+
+def _fine_geometry(b: _NB, x, y, h, px, py, fine: dict, moving: bool):
+    """(height, push x, push y) with the big tile's added (the small tile's waves are shorter than the rings: the
+    shader draws them). Faded out where the rings get too coarse for its longest wave (``FINE_GEOMETRY``)."""
+    img = _fine_images(fine)[0]
+    L = fine["sizes"][0]
+    tex = b.new("GeometryNodeImageTexture", interpolation="Linear", extension="REPEAT")
+    tex.inputs["Image"].default_value = img
+    b.put(tex.inputs["Vector"], b.comb(b.math("DIVIDE", x, L), b.math("DIVIDE", y, L), 0.0))
+    b.put(tex.inputs["Frame"], _fine_frame_gn(b, fine["frames"], moving))
+    c = b.sep(tex.outputs["Color"])
+    r = b.vec("LENGTH", b.comb(x, y, 0.0))
+    lc = fine["lam_cut"]
+    fade = b.ramp(r, FINE_GEOMETRY[0] * lc, FINE_GEOMETRY[1] * lc, 1.0, 0.0, smooth=True)
+    h = b.math("MULTIPLY_ADD", c["Z"], fade, h) if not isinstance(h, float) else b.math("MULTIPLY", c["Z"], fade)
+    push = b.math("MULTIPLY", fade, fine["push"])
+    px = b.math("MULTIPLY_ADD", c["X"], push, px if px is not None else 0.0)
+    py = b.math("MULTIPLY_ADD", c["Y"], push, py if py is not None else 0.0)
+    return h, px, py
 
 
 # ---- the water's material ----------------------------------------------------
@@ -1749,8 +1862,10 @@ def _foam_threshold_socket(b: _NB, bft: float, weather: bool, own_th=None):
     return b.math("MULTIPLY_ADD", missing, const, v)
 
 
-def _wake_shader(b: _NB, x, y, t):
-    """Foam of the wake behind the stern (``core/sea.wake``): its place and the speed from the sea object."""
+def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE):
+    """Foam of the wake behind the stern (``core/sea.wake``): its place and the speed from the sea object. ``fade``
+    (task 0404): the sea's Foam fade (s) – the wake's foam lives as much longer as the white caps' (its length x
+    fade / ``WAKE_FADE``: at 4 s as before)."""
     w = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake").outputs["Vector"]
     v = _work().speed_socket(b)          # task 0154: the speed is a channel (a Vessel at work step keys it)
     ws = b.sep(w)
@@ -1760,7 +1875,8 @@ def _wake_shader(b: _NB, x, y, t):
     xb = b.math("SUBTRACT", x, stern)
     xp = b.math("MAXIMUM", xb, 0.0)
     ay = b.math("ABSOLUTE", b.math("SUBTRACT", y, mid))
-    length = b.math("MULTIPLY_ADD", v, 12.0, 20.0)
+    f = float(fade) / WAKE_FADE
+    length = b.math("MULTIPLY_ADD", v, 12.0 * f, 20.0 * f)
     width = b.math("MULTIPLY", hb, b.math("MULTIPLY_ADD", b.math("SQRT", xp), 0.09, 0.85))
     fade = b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", xp, -1.0), length))
     band = b.math("MULTIPLY", b.ramp(ay, b.math("MULTIPLY", width, 0.55), width, 1.0, 0.0, smooth=True), fade)
@@ -1804,8 +1920,9 @@ def _water_shader(t: _NT, mat):
     tv.name = "fr_time"
     tv.outputs[0].default_value = 0.0
     time = tv.outputs[0]
+    fine = json.loads(mat.get("fr_fine", "") or "{}")
     xr, yr = x, y
-    if chop:                       # task 0401: the waves are read at the rest point the geometry pushed from
+    if chop or fine:               # task 0401: the waves are read at the rest point the geometry pushed from
         rest = b.sep(b.new("ShaderNodeAttribute", attribute_type="GEOMETRY",
                            attribute_name="fr_rest").outputs["Vector"])
         pushed = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_pushed").outputs["Fac"]
@@ -1833,8 +1950,8 @@ def _water_shader(t: _NT, mat):
             height = b.acc(height, s, a)
             if field is not None:
                 F = b.acc(F, s, field.terms[i].c_sin)
-        if chop:                   # the push's strain: lam a k sin(phase) (dx dx, dx dy, dy dy)
-            j = b.vec("MULTIPLY", (chop * a * k * dx * dx, chop * a * k * dx * dy, chop * a * k * dy * dy),
+        if chop:                   # the push's strain: -lam a k sin(phase) (dx dx, dx dy, dy dy) (task 0404's sign)
+            j = b.vec("MULTIPLY", (-chop * a * k * dx * dx, -chop * a * k * dx * dy, -chop * a * k * dy * dy),
                       b.math("MULTIPLY", s, f))
             strain = j if strain is None else b.vec("ADD", strain, j)
     if field is not None:
@@ -1848,17 +1965,35 @@ def _water_shader(t: _NT, mat):
         normal = b.vec("NORMALIZE", b.vec("CROSS_PRODUCT", tx, ty))
     else:
         normal = b.vec("NORMALIZE", b.vec("SUBTRACT", (0.0, 0.0, 1.0), grad)) if grad is not None else None
-    # small ripples near the camera (shorter than the waves above; Blender noise: only the look, never the foam)
-    rip = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    rip.inputs["Scale"].default_value = 1.3
-    rip.inputs["Detail"].default_value = 4.0
-    rip.inputs["Roughness"].default_value = 0.6
-    b.put(rip.inputs["Vector"], co)
-    b.put(rip.inputs["W"], b.math("MULTIPLY", time, 0.45))
-    bump = b.new("ShaderNodeBump")
-    bump.inputs["Distance"].default_value = 0.06
-    b.put(bump.inputs["Strength"], b.ramp(dist, 25.0, 250.0, RIPPLE * float(mat.get("fr_ripples", 1.0)), 0.0))
-    b.put(bump.inputs["Height"], rip.outputs["Fac"])
+    tile_foam = None
+    if fine:
+        # task 0404: the short waves are the FFT tiles' (their heights as a bump; the noise ripples are not drawn)
+        hd = None
+        for img, L in zip(_fine_images(fine), fine["sizes"]):
+            tex = b.new("ShaderNodeTexImage", interpolation="Cubic", extension="REPEAT")
+            tex.image = img
+            fine_user(tex.image_user, fine["frames"], bool(mat.get("fr_moving")))
+            b.put(tex.inputs["Vector"], b.comb(b.math("DIVIDE", xr, L), b.math("DIVIDE", yr, L), 0.0))
+            fi = b.ramp(dist, FINE_SHADED[0] * L, FINE_SHADED[1] * L, 1.0, 0.0)
+            hd = b.acc(hd, b.sep(tex.outputs["Color"])["Z"], fi)
+            a = b.math("MULTIPLY", tex.outputs["Alpha"], fi)
+            tile_foam = a if tile_foam is None else b.math("MAXIMUM", tile_foam, a)
+        bump = b.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 1.0
+        bump.inputs["Strength"].default_value = min(float(mat.get("fr_ripples", 1.0)), 1.0)
+        b.put(bump.inputs["Height"], hd)
+    else:
+        # small ripples near the camera (shorter than the waves above; Blender noise: only the look, never the foam)
+        rip = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
+        rip.inputs["Scale"].default_value = 1.3
+        rip.inputs["Detail"].default_value = 4.0
+        rip.inputs["Roughness"].default_value = 0.6
+        b.put(rip.inputs["Vector"], co)
+        b.put(rip.inputs["W"], b.math("MULTIPLY", time, 0.45))
+        bump = b.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 0.06
+        b.put(bump.inputs["Strength"], b.ramp(dist, 25.0, 250.0, RIPPLE * float(mat.get("fr_ripples", 1.0)), 0.0))
+        b.put(bump.inputs["Height"], rip.outputs["Fac"])
     if normal is not None:
         b.put(bump.inputs["Normal"], normal)
     normal = bump.outputs["Normal"]
@@ -1872,15 +2007,22 @@ def _water_shader(t: _NT, mat):
     if F is not None:
         th = _foam_threshold_socket(b, bft, weather, mat.get("fr_foam_th"))
         caps = b.ramp(F, th, b.math("ADD", th, sea_core.EDGE), 0.0, 1.0, smooth=True)
-        n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-        n.inputs["Scale"].default_value = 0.45
-        n.inputs["Detail"].default_value = 6.0
-        n.inputs["Roughness"].default_value = 0.65
-        b.put(n.inputs["Vector"], co)
-        b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
-        foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
+        if tile_foam is not None:
+            # task 0404: white caps from the squeezed water – inside a cap the tiles' foam draws its lace, and near
+            # the caps (where the big waves are about to break) the squeezed short waves are white and fade slowly
+            near = b.ramp(F, b.math("SUBTRACT", th, FINE_NEAR), b.math("ADD", th, sea_core.EDGE), 0.0, 1.0)
+            foam = b.math("MAXIMUM", b.math("MULTIPLY", caps, b.ramp(tile_foam, 0.0, 0.6, 0.55, 1.0)),
+                          b.math("MULTIPLY", b.ramp(tile_foam, 0.2, 0.7, 0.0, 1.0), near))
+        else:
+            n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
+            n.inputs["Scale"].default_value = 0.45
+            n.inputs["Detail"].default_value = 6.0
+            n.inputs["Roughness"].default_value = 0.65
+            b.put(n.inputs["Vector"], co)
+            b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
+            foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
     if wake and foam_on:
-        w = _wake_shader(b, x, y, time)
+        w = _wake_shader(b, x, y, time, float(mat.get("fr_foam_fade", WAKE_FADE)))
         foam = w if foam is None else b.math("MAXIMUM", foam, w)
     work = json.loads(mat.get("fr_vw", "") or "{}")
     if work and foam_on:                 # task 0154: the Kelvin waves, the thrusters' jets
@@ -1902,12 +2044,12 @@ def _water_shader(t: _NT, mat):
     return p
 
 
-def _water_sig(own, swell, bft: float, toward: float, foam: bool, chop: float = 0.0) -> str:
+def _water_sig(own, swell, bft: float, toward: float, foam: bool, chop: float = 0.0, fine: bool = False) -> str:
     """The kind of nodes the water's shader has for these waves (``_water_shader``): counts of waves, swell rows and
     white-cap terms (with a meander from about Beaufort 7), and whether the crests are pushed (task 0401)."""
     field = sea_core.foam_field(own, bft, toward) if (foam and own) else None
     terms = (len(field.terms), sum(1 for tm in field.terms if tm.m_amp)) if field is not None else (0, 0)
-    return f"{len(own)} {len(swell)} {terms[0]} {terms[1]}{' push' if chop else ''}"
+    return f"{len(own)} {len(swell)} {terms[0]} {terms[1]}{' push2' if chop else ''}{' fine' if fine else ''}"
 
 
 def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool, work: bool, sig: str):
@@ -1927,22 +2069,26 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
                     wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
-                    spec_key: str = "", spec=None) -> bpy.types.Material:
+                    spec_key: str = "", spec=None, fine: dict | None = None,
+                    foam_fade: float = WAKE_FADE) -> bpy.types.Material:
     """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's.
-    ``spec`` (task 0402): its colours, ripples and its own white caps' threshold."""
+    ``spec`` (task 0402): its colours, ripples and its own white caps' threshold. ``fine`` (task 0404, ``_fine``): the
+    FFT tiles' bake; ``foam_fade``: the sea's Foam fade (s; the wake's foam fades with it)."""
     bft, toward = wind if wind is not None else (sea_core.STATES.get(state, 3.0), sea_core.DEFAULT_TOWARD)
     own = _waves(state, (), (bft, toward)) if own is None else [tuple(float(v) for v in r) for r in own]
     rows = own + [tuple(float(v) for v in w) for w in swell]
-    label = f"spec {spec_key}" if spec_key else state.lower()
+    label = f"spec {spec_key}{' p2' if chop else ''}" if spec_key else state.lower()     # p2: task 0404's push sign
     name = (f"{MAT_PREFIX}water {label}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' and not spec_key else ''}"
             f"{' foam' if foam else ''}{' moving' if moving else ''}{' weather' if weather else ''}"
             f"{' wake' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
-            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}")
+            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
+            f"{' fine ' + fine['key'] if fine else ''}"
+            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
         return mat
     if mat is None:
-        sig = _water_sig(own, swell, bft, toward, foam, chop)
+        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
             mat.name = name
@@ -1959,7 +2105,9 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_n_own"] = len(own)
     mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
-    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop)
+    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+    mat["fr_fine"] = json.dumps(fine) if fine else ""           # task 0404
+    mat["fr_foam_fade"] = float(foam_fade)
     for k in ("fr_deep", "fr_scatter", "fr_ripples", "fr_foam_th"):      # task 0402: an ocean type's look
         if k in mat:
             del mat[k]
@@ -2553,9 +2701,12 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
             work["thrusters"] = []
     own, chop = own_waves(s, (bft, toward))           # task 0401: a Spec's 64 rows and crest push, or today's
     spec_key = _spec_hash(sea_spec(s)) if sea_spec(s) is not None else ""
+    fine = _fine(s)                                    # task 0404: the FFT detail tiles, when made for this sea
+    fade = float(s.sea.foam_fade) if spec_key and hasattr(s, "sea") else WAKE_FADE
     me.materials.append(_water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
                                         wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
-                                        work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s)))
+                                        work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
+                                        fine=fine, foam_fade=fade))
     ob = _new_object("FR Sea", me, "sea", col, root)
     if work:
         ob[_work().LAYOUT_KEY] = _work().layout_json(work)
@@ -2567,7 +2718,7 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
     swell_rows = [tuple(float(v) for v in w) for w in swell]
     if detailed:
         mod = ob.modifiers.new("Waves", "NODES")
-        mod.node_group = _waves_group(label, own + swell_rows, chop, moving, near)
+        mod.node_group = _waves_group(label, own + swell_rows, chop, moving, near, fine)
     if outline is not None:
         xs, ys = outline[:, 0], outline[:, 1]
         side = stern_side(s, outline)          # task 0082: +1 stern at max x (as before), -1 at min x
@@ -2578,7 +2729,8 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
         ob["fr_wake_flip"] = 0.0 if side > 0 else 1.0
         ob["fr_wake_v"] = float(speed)
         if foam:
-            _build_hull_foam(scene, s, col, root, ob, outline, bft, own + swell_rows, near, detailed, cut, chop)
+            _build_hull_foam(scene, s, col, root, ob, outline, bft, own + swell_rows, near, detailed, cut,
+                             chop if not fine else max(chop, 1.0))    # (task 0404: on the drawn mesh, tiles and all)
     _build_spray(s, col, root, ob, own, bft, toward, outline, near, detailed)
     if kind == "SEA":                              # task 0081: the seabed, the cut-away's water
         _build_under_water(s, col, root, ob, level, detailed, near, swell, (bft, toward))
@@ -2773,33 +2925,6 @@ def _view_cuts(col, box, depth: float, pit: float | None, detailed: bool) -> Non
             view_cut.set_cut(ob, box, drop=below, way=way)
         elif role == "stones":
             view_cut.set_cut(ob, box, drop=below, way=view_cut.LIVE)
-
-
-def refresh_view_cuts(scene) -> int:
-    """Projects of 0.2.153 (task 0202): their view cut deleted faces at every frame; it is put on again the new way,
-    from the box the surroundings were built with. Returns how many objects changed."""
-    olds = view_cut.old_cut_objects()
-    root = root_object()
-    if not olds or root is None or root.get("fr_kind") != "SEA" or not root.get("fr_seacut_box"):
-        return 0
-    s = scene.fresing
-    try:
-        box = json.loads(root["fr_seacut_box"])
-    except ValueError:
-        return 0
-    col = bpy.data.collections.get(COLLECTION)
-    sea_ob = next((ob for ob in col.objects if ob.get(TAG) == "sea"), None) if col is not None else None
-    if sea_ob is None:
-        return 0
-    level = float(sea_ob.location.z)               # (the water's height in the root's frame, as it was built)
-    depth = float(s.sea_depth)
-    pit = ground_depth_now(root, level, depth) if ground_wanted(s) else None
-    _view_cuts(col, box, depth, pit, s.env_detail == "DETAILED")
-    for name in (view_cut.OLD_GROUP,):
-        old = bpy.data.node_groups.get(name)
-        if old is not None and not old.users:
-            bpy.data.node_groups.remove(old)
-    return len(olds)
 
 
 def _box_test(b: _NB):
@@ -3280,7 +3405,7 @@ def _build_under_water(s, col, root, sea_ob, level: float, detailed: bool, near:
         own, chop = own_waves(s, wind)
         label = f"spec {_spec_hash(sea_spec(s))}" if sea_spec(s) is not None else s.sea_state.lower()
         mod.node_group = _waves_group(label, own + [tuple(float(v) for v in w) for w in swell], chop,
-                                      bool(s.sea_moving), near)
+                                      bool(s.sea_moving), near, _fine(s))
     root["fr_seacut_box"] = json.dumps(box)
 
 

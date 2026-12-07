@@ -30,6 +30,7 @@ import numpy as np
 from mathutils import Matrix
 
 from . import build
+from ..core import units_text as ut
 
 TAG = "fr_drawn"                        # on a drawn object: "HOSE" / "CHAIN" / "CABLE"
 OWNER = "fr_drawn_owner"                # on a drawn object: the name of the item it draws (a hint; the item points at it)
@@ -259,7 +260,7 @@ def spot_words(sp: dict, what: str) -> str:
     """'End A: the end of the round face Ø22 mm, along its axis' – what the click takes, for the status line."""
     name = sp["part"].get(build.PROP_NAME, sp["part"].name)
     if sp["round"]:
-        dia = f" Ø{sp['diameter'] * 1000.0:.0f} mm" if sp["diameter"] else ""
+        dia = f" Ø{ut.mm(sp['diameter'])}" if sp["diameter"] else ""
         return f"{what} on '{name}': the end of the round face{dia}, along its axis"
     return f"{what} on '{name}': this flat face, at right angles to it"
 

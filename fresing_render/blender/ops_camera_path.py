@@ -24,6 +24,7 @@ import numpy as np
 
 from ..core.words import plural
 from . import camera_path
+from ..core import units_text as ut
 from .ops_route import hot, screen
 
 HELP = ("Drag a white dot to move the path.  Click on the line to add a point.  X: remove the dot under the mouse."
@@ -289,7 +290,7 @@ class FRESING_OT_path_make_curve(bpy.types.Operator):
             self.report({"WARNING"}, str(exc)[:1].upper() + str(exc)[1:])
             return {"CANCELLED"}
         looks = {"AHEAD": "ahead", "MODEL": "at the model", "PART": "at the part"}
-        msg = (f"Now a curve through {plural(n, 'point')} (within {worst * 1000:.0f} mm of the old camera); it looks "
+        msg = (f"Now a curve through {plural(n, 'point')} (within {ut.mm(worst)} of the old camera); it looks "
                f"{looks.get(look, look)} – change it under Look")
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
