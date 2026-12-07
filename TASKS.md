@@ -404,6 +404,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0558 | **Animator round** (0550 F4: Show its keys / Back puts the time line back, a clamped joint says so + the CNC travel check (owner's P6 (b)), a new joint's parts that stay behind get a Sits on hint, small rows) | worker | Opus · Medium | running – branch claude/beautiful-bardeen-60i6qb (7 Dec) | tasks/0558-animator-round.md |
 | 0559 | **The Video box: Time test progress + Stop, Quick look / From – to offered beside a long result (owner's P4 (a)), the still's logo in the camera view, a stale result greyed** (0550 F7: rows 9, 10, 13, 19, 28) | worker | Sonnet · Medium | waits – after **0551e** has merged (brief on main, 7 Dec) | tasks/0559-video-box-time-test.md |
 | 0560 | **Project files and Structure words** (0550 F8: read-only goes with Save as, the Structure row's own menu and the model's name, a line on greyed tabs, the save question goes on) | worker | Sonnet · Medium | open – can start (brief 7 Dec 15:xx) | tasks/0560-share-and-structure-words.md |
+| 0561 | **PC check `stress.hover` failed on the owner's PC: the app's hover ray and Blender's ray disagree on 1 of 40** (owner's Stress run 0.2.403, 7 Dec 15:35) – the check names the ray and both parts; a tie at the same distance counts as the same; a box too tight gets fixed (0553a's clicks will use this ray) | worker | Opus · Medium | open – can start (brief 7 Dec 15:5x) | tasks/0561-stress-hover-ray.md |
 
 ## Done
 
