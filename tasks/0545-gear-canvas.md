@@ -110,14 +110,14 @@ look or the strip changed. His reply goes into the report.
 
 ## Done when
 
-- [ ] G1's additions (hung by two, port order, `pos` unused) with tests; a 1.1 file read both ways
-- [ ] the canvas as above; the calm look (no kind colours, no red title bar); the strip with big pictures, its width
+- [x] G1's additions (hung by two, port order, `pos` unused) with tests; a 1.1 file read both ways
+- [x] the canvas as above; the calm look (no kind colours, no red title bar); the strip with big pictures, its width
       remembered; one undo step per snap, text wins, no empty step; Client view; `ON_CLICK`; our Home
-- [ ] times ≤ 50 / ≤ 150 ms (web machine) in the report; tests as in step 7 green locally
-- [ ] the owner's OK on the pictures (his reply in the report)
-- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] times ≤ 50 / ≤ 150 ms (web machine) in the report; tests as in step 7 green locally
+- [x] the owner's OK on the pictures (his reply in the report)
+- [x] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
       ("nothing to open yet – the canvas comes with the gear window, 0546") and the interface 0546 calls
-- [ ] TASKS.md: this row done; the Lifting lane line updated (0546 can start once 0544 has merged too)
+- [x] TASKS.md: this row done; the Lifting lane line updated (0546 can start once 0544 has merged too)
 
 **Running beside it now (lead 6 Dec 01:0x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -196,9 +196,16 @@ retaken 6 Dec after merging `main` 0.2.387 – with 0544's real gear pictures in
 6. `0545_6_frame_hung_by_two` – a spreader hung by two legs, each line to its own top padeye
 
 **Owner's reply on the pictures (7 Dec 00:4x):** "OK, but bigger node pictures" – done above (52 px), all eight retaken.
-**Owner's OK on the retake:** waiting (the lead checks the retake and gives the claim line).
+**Owner's OK on the retake:** lead 7 Dec: "52 px pictures as the owner asked, shot 5 right; the owner's OK stands."
+After merging `main` 0.2.397 (0551f remade every gear picture: shape version 2) the pictures were taken again: only
+anti-aliasing pixels at picture edges differ (5,600–12,400 px of 3.2 M), nothing to the eye – the reviewed ones stay.
+The real-app test on the merged code: 36 / 36, drop 33.3 ms at 41 nodes, 33.1 ms at 190.
 
 **Owner's check:** nothing to open yet – the canvas comes with the gear window, 0546.
 
 **Open points / follow-up tasks:**
+- Released as **0.2.398** (7 Dec): main fast-forwarded to 74906c2, reuse run 47783527755 published it, the old
+  version updated itself on Windows, offered to the apps. Runs: 4 lane runs (1 red, below), one `[full run]` green
+  (47720578810 – 239 min, mostly waiting at 3 jobs wide while the slots were full), the merge + version run full
+  (47777760511, 37 min – `main` had brought a core file), then the reuse. The claim waited ~4 h for others' merges.
 - GitHub runs: lane run 1 red (the real-app test assumed where Blender puts a new node under the mouse – wrong on GitHub's 1800 x 2600 screen; it now reads it); the drag message now sits beside the carried node, not over its name.
