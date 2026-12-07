@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.394 – 7 Dec 2026 – The rest of the texts in your units, and "As my units" in Measure (task 0536h)
+
+- The messages about people, welds, props placing, clashes, imported parts, the CNC program's travel and the house's sun
+  now write their lengths and angles in your units, with your decimal sign. Nothing else changes; with the default
+  (metric) the numbers are the same.
+- **Measure** has a new unit **"As my units"**, the standard for a new project: lengths below 1 m in your Sizes unit,
+  from 1 m up in your Distances unit. mm, m and inch stay as a choice for measurements only; a project that used one of
+  them keeps it. The Units row is now a drop-down.
+
 ## 0.2.393 – 7 Dec 2026 – Machine, motion and way-cover texts in your units (task 0536g)
 
 - The texts about the CNC machine, tool changer, milling, cylinders, way covers and joint values now write their
