@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.395 – 7 Dec 2026 – Old projects: the sea's old 3D-view cut is no longer converted (task 0350c)
+
+- Old projects: the sea's old 3D-view cut is no longer converted (0350c). A project made with 0.2.153 – 0.2.156 still opens and renders the same; only its 3D view is slower on the sea.
+
 ## 0.2.394 – 7 Dec 2026 – The rest of the texts in your units, and "As my units" in Measure (task 0536h)
 
 - The messages about people, welds, props placing, clashes, imported parts, the CNC program's travel and the house's sun
