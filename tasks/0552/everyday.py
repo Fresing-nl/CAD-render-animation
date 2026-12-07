@@ -831,6 +831,25 @@ def a_save():
     yield 0.2
 
 
+@action
+def a_save_split():
+    """Where a save in the window goes: a profile of one save, then the same save without the file's thumbnail
+    (Preferences > Save & Load > File Preview Type = None) – the thumbnail is the 3D view drawn once more."""
+    path = os.path.join(OUT, "save_split.blend")
+    save_it = lambda: sorted(bpy.ops.wm.save_as_mainfile(filepath=path, copy=True))  # noqa: E731
+    profile("save (copy, in the window)", save_it)
+    fp = bpy.context.preferences.filepaths
+    was = fp.file_preview_type
+    R["notes"].append(f"file preview type was {was}")
+    fp.file_preview_type = "NONE"
+    try:
+        simple("save (copy, in the window) without its thumbnail", save_it, limit=None, with_draw=False)
+    finally:
+        fp.file_preview_type = was
+    os.remove(path)
+    yield 0.2
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # runner
 # ---------------------------------------------------------------------------------------------------------------------

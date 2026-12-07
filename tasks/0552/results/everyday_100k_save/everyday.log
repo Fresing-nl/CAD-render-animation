@@ -1,0 +1,7 @@
+01:13:35 start 0.2.389 98940 parts 101782 objects
+01:13:38 -- action joints_from_sheet
+01:13:49 ACTION make the sheet's joints (once) median 10.7778 draw 0.9273 peak 7001 12 joints
+01:13:51 -- action save_split
+01:14:14 PROFILE save (copy, in the window) 22.809 python 22.809
+01:14:20 ACTION save (copy, in the window) without its thumbnail median 2.0593 draw None peak 7341 
+01:14:21 DONE
