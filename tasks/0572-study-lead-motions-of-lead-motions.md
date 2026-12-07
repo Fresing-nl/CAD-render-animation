@@ -1,6 +1,6 @@
 # 0572 – Study: lead motions made of lead motions – one slider 0–100 % runs several motions, each in its own window (findings + core prototype + mock-up + pick page)
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 2026, 20:1x) · **Branch:** the web session's own
+**Who:** worker · **Status:** running (web session, 7 Dec)  · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x: study + mock-up first) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0572-study-lead-motions-of-lead-motions.md` (report), `tasks/0572/` (a pure-Python
 prototype of the core, tests of it, pictures), a pick page `tasks/0572_page/` (index.html + img/ + the clickable
