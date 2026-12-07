@@ -437,6 +437,9 @@ fresing_render/            the Blender extension (Python package)
                            compat.py (task 0352: the project format number `FORMAT`, `BASELINE_FORMAT`, the upgrade
                            chain `STEPS` – plain data, `plan` / `run` / `chain_problems` –, the newer-project message,
                            `FAMILY_DATA`, the test projects' `compare` and `NOT_CHOICES`)
+                           guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
+                           of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
+                           the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -1297,6 +1300,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   `docs/USER-GUIDE.md` in the same commit, and replaces the pictures of its panels
   (`tools/guide_screens.py`, test crane only). The guide is built into the release by
   `tools/build_release.py` (needs `markdown`); it opens from Help > Fresing Render user guide.
+  **Its search (task 0537a):** a new section whose everyday word is not in its title adds a line to
+  `docs/SEARCH-WORDS.md`; a new function adds a question to `tests/data/guide_questions.json` (it must come in the top 3).
 - Commit messages say what changed and why, in plain words, and end with the attribution
   lines the chat's instructions give.
 

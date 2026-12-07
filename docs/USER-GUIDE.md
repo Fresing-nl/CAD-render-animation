@@ -20,6 +20,12 @@ Rules for the guide
   list (fresing_render/core/functions.py), the website and later the app link to it. Never change or reuse an
   id; a new section gets a new one and an entry in the function list names it (the precheck checks both).
 - Check the result: ~/venv/bin/python tools/build_guide.py, then open dist/guide/user_guide.html.
+- The guide's search box (task 0537a) finds a section by the words of its title, the names of the functions
+  that name its anchor (core/functions.py) and docs/SEARCH-WORDS.md. A section whose everyday word is not in its
+  title adds a line to docs/SEARCH-WORDS.md; a new function adds a question to tests/data/guide_questions.json (the
+  test wants it in the top 3). A paragraph with an anchor is found too: its bold lead words are its title.
+- ~/venv/bin/python tools/build_guide.py --report lists the sections older than their function's last change and
+  the sections without a picture.
 
 TOOLTIP STYLE GUIDE (every button and setting, CLAUDE.md section 6)
 Blender shows the operator's docstring (or its description() for a button with options) and a
@@ -115,6 +121,16 @@ The same word always means the same thing: **Remove** takes something out of the
 empties a list or a result, **Delete** deletes a file in the library, **Show in folder** opens the folder
 in Explorer, **Add** makes a new thing, **Use as** takes the part you clicked, **Back to …** says where
 you go back to.
+
+**Finding things in this guide.** The box at the top of the contents (left) searches the whole guide: press
+<kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere on the page, or click it, and type a word or two – a button's
+name, a part of the machine, or your own word ("arrow" finds **Labels**, "STL" finds **Export mesh**). Every word you
+type must be in the section; the start of a word is enough ("cyl" finds **Cylinders**). Only when that finds little
+does it also try words one letter off (two letters swapped in "turntable" still find **Turntable video**, with a line
+"close to: turntable").
+<kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>Enter</kbd> opens the section, <kbd>Esc</kbd> closes the list. The contents
+show the chapters folded: the chapter you are reading opens by itself and your section is marked. Printed (or saved
+as a PDF) the guide has the full contents, without the box.
 
 <a id="left-panel"></a>
 ### The left panel

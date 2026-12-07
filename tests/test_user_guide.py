@@ -1,7 +1,10 @@
 """User guide (task 0021): the page builds with every chapter and picture, the Help-menu entry of the app
-template finds and opens it, and the tooltip check reads every button and setting of the side panel."""
+template finds and opens it, and the tooltip check reads every button and setting of the side panel. Task 0537a: the
+page's own search finds every test question in its top 3 and at MiniSearch's place or better, every anchor is in its
+index, the contents fold and fit one screen."""
 
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -13,6 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TOOLS = os.path.join(ROOT, "tools")
 DOCS = os.path.join(ROOT, "docs")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.dirname(__file__))
 
 CHAPTERS = ["layout", "start-here", "learn", "usage", "start", "import", "structure", "looks", "motion", "scene", "animation", "queue", "lifting", "tour", "demo", "lifting-equipment", "tips",
             "about-licences", "troubleshooting"]
@@ -72,6 +76,179 @@ def test_missing_picture_is_an_error(tmp_path):
     md.write_text('# T\n\n<a id="x"></a>\n## X\n\n<img class="panel" src="img/nope.png" alt="">\n', encoding="utf-8")
     with pytest.raises(FileNotFoundError, match="nope.png"):
         build_guide.build(str(tmp_path / "out.html"), source=str(md))
+
+
+# ---- the guide's own search and its contents (task 0537a) -------------------------------------------------------
+
+QUESTIONS = os.path.join(ROOT, "tests", "data", "guide_questions.json")
+
+
+@pytest.fixture(scope="module")
+def entries(page):
+    from fresing_render.core import guide_search as GS
+    return GS.read_page_index(page)
+
+
+def test_every_internal_link_and_function_anchor_resolves(page):
+    html_only = re.sub(r"<script\b.*?</script>", "", page, flags=re.S)
+    ids = set(re.findall(r'<a id="([^"]+)"></a>', html_only))
+    links = set(re.findall(r'href="#([^"]*)"', html_only))
+    assert not links - ids, f"links to no anchor: {sorted(links - ids)}"
+    from fresing_render.core import functions as F
+    missing = sorted({f.guide for f in F.FUNCTIONS.values() if f.guide and f.guide not in ids})
+    assert not missing, f"function anchors not in the guide: {missing}"
+
+
+def test_every_section_is_in_the_index(page, entries):
+    ids = re.findall(r'<a id="([^"]+)"></a>', re.sub(r"<script\b.*?</script>", "", page, flags=re.S))
+    got = [e["id"] for e in entries]
+    assert got == ids, f"not in the index: {sorted(set(ids) - set(got))}"
+    from fresing_render.core import functions as F            # never a function's or a lesson's id in a result row
+    lessons = F.read_lessons(os.path.join(ROOT, "fresing_render", "blender", "lessons"))
+    internal = [n for n in list(F.FUNCTIONS) + list(lessons) if "." in n or "_" in n]
+    assert "basics_animate" in internal and "panel.workspace" in internal
+    for e in entries:
+        if "alias" in e:
+            assert e["alias"] in got
+            continue
+        assert e["t"] and e["l"] in (2, 3, 4, 5), e["id"]
+        shown = " ".join((e["t"], e["p"], e["k"], e["o"]))
+        assert not [n for n in internal if n in shown], f"an internal name in {e['id']}: {e['k']}"
+        assert " ." not in e["x"] and " ," not in e["x"], e["id"]
+        assert "data:" not in e.get("img", "")
+
+
+def test_the_page_carries_no_outside_search_code(page):
+    assert "minisearch" not in page.lower()
+    assert open(os.path.join(TOOLS, "guide_search.js"), encoding="utf-8").read() in page
+
+
+def test_page_size(page):
+    import build_guide
+    size = len(page.encode("utf-8"))
+    if size > build_guide.SIZE_WARN:                        # warns, never fails: pictures may make it grow
+        import warnings
+        warnings.warn(f"the user guide is {size / 1e6:.1f} MB (above {build_guide.SIZE_WARN / 1e6:.0f} MB): too big "
+                      "to e-mail? Make big pictures smaller (tools/guide_screens.py)")
+
+
+def _questions():
+    return json.load(open(QUESTIONS, encoding="utf-8"))
+
+
+def test_questions_cover_every_chapter():
+    import build_guide
+    from fresing_render.core import guide_search as GS
+    _t, body = build_guide.body_html(build_guide.read_source())
+    entries, _ = build_guide.index_entries(body)
+    chapter, of = None, {}
+    for e in entries:
+        if e.get("l") == 2:
+            chapter = e["id"]
+        of[e["id"]] = chapter
+    qs = _questions()
+    assert len(qs) >= 40 and len({q for q, _ in qs}) == len(qs)
+    for q, want in qs:
+        assert want and all(a in of for a in want), f"{q}: {want} is no anchor of the guide"
+    assert {of[a] for _q, want in qs for a in want} >= set(CHAPTERS)
+    assert any(r.typo for q, _ in qs for r in GS.find(entries, q)[:1])      # typos among the questions
+
+
+def test_every_question_finds_its_section_in_the_top_3(entries):
+    from fresing_render.core import guide_search as GS
+    s = GS.Search(entries)
+    bad = []
+    for q, want in _questions():
+        ids = [r.id for r in s.find(q)]
+        place = next((n + 1 for n, x in enumerate(ids) if x in want), 99)
+        if place > 3:
+            bad.append((q, want, ids[:4]))
+    assert not bad, f"not in the top 3: {bad}"
+
+
+def test_our_search_beats_minisearch_on_every_question(entries, tmp_path):
+    """The owner's yardstick (0537 note): MiniSearch – fetched pinned at test time, never shipped – over the same
+    index with the study's settings; our place must be the same or better for every question (not found = 99)."""
+    import shutil
+    import subprocess
+    from outside_code import minisearch
+    node = shutil.which("node")
+    assert node, "node is needed (GitHub's runners have it)"
+    (tmp_path / "index.json").write_text(json.dumps(entries), encoding="utf-8")
+    r = subprocess.run([node, os.path.join(ROOT, "tests", "guide_yardstick.js"), minisearch(),
+                        os.path.join(TOOLS, "guide_search.js"), str(tmp_path / "index.json"), QUESTIONS],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    rows = [(q, o[0], m[0]) for (q, _w), o, m in zip(_questions(), out["ours"], out["minisearch"])]
+    worse = [row for row in rows if row[1] > row[2]]
+    assert not worse, f"MiniSearch places these higher (question, ours, MiniSearch): {worse}"
+    assert sum(o == 1 for _q, o, _m in rows) >= sum(m == 1 for _q, _o, m in rows)
+
+
+def test_print_shows_the_full_contents_and_no_search(page):
+    css = re.search(r"@media print \{(.*?)\n\}", page, re.S).group(1)
+    assert "#fr-search" in css and ".toc.fold" in css and "display: none" in css
+    assert ".toc.print { display: block; }" in css
+    plain_toc = re.search(r'<ol class="toc print">(.*?)</ol>', page, re.S).group(1)
+    assert plain_toc.count("<li") == len(re.findall(r'<a id="[^"]+"></a>\s*<h[23]', page))
+
+
+BROWSER_CHECK = r"""<script>
+window.addEventListener("load", function () { setTimeout(function () {
+  var out = {}, q = document.getElementById("fr-q"), res = document.getElementById("fr-res");
+  function key(k, o) { var e = new KeyboardEvent("keydown", Object.assign({key: k, bubbles: true, cancelable: true}, o || {}));
+                       (document.activeElement || document.body).dispatchEvent(e); }
+  document.body.focus(); key("k", {ctrlKey: true}); out.ctrlk = document.activeElement === q;
+  q.blur(); key("/"); out.slash = document.activeElement === q;
+  function type(t) { q.value = t; q.dispatchEvent(new Event("input")); return Array.prototype.map.call(res.querySelectorAll("a"), function (a) { return a.dataset.id; }); }
+  out.turntabel = type("turntabel"); out.also = (res.querySelector(".also") || {}).textContent || "";
+  var qb = q.getBoundingClientRect(), rb = res.getBoundingClientRect();
+  out.below = rb.top >= qb.bottom; out.lines = Array.prototype.map.call(res.querySelectorAll(".s"), function (s) { return s.textContent; });
+  out.drag = type("drag"); out.dragMarks = Array.prototype.map.call(res.querySelectorAll("mark"), function (m) { return m.textContent.toLowerCase(); });
+  type("turntabel"); key("ArrowDown"); key("Enter"); out.hash = location.hash; out.hidden = res.hidden;
+  type("camera"); key("Escape"); out.escHidden = res.hidden;
+  var fits = {};
+  document.querySelectorAll(".toc.fold details").forEach(function (d) {
+    document.querySelectorAll(".toc.fold details").forEach(function (o) { o.open = o === d; });
+    var nav = document.querySelector("nav"); fits[d.querySelector("a").getAttribute("href")] = nav.scrollHeight;
+  });
+  out.navHeights = fits;
+  location.hash = "cylinders"; window.FR_FOLLOW();
+  out.open = Array.prototype.map.call(document.querySelectorAll(".toc.fold details[open] > summary a"), function (a) { return a.getAttribute("href"); });
+  out.here = Array.prototype.map.call(document.querySelectorAll(".toc.fold a.here"), function (a) { return a.getAttribute("href"); });
+  document.documentElement.setAttribute("data-fr-test", JSON.stringify(out));
+}, 200); });
+</script>"""
+
+
+def test_the_box_and_the_contents_in_a_browser(page, tmp_path):
+    """Chrome without a window at 1920 x 1080: Ctrl+K and / reach the box, results under the box, typo line, Enter
+    opens, Esc closes, every chapter's open contents fit one screen, reading Cylinders opens 4 Motion and marks it."""
+    import html as H
+    import subprocess
+    from fresing_render.core import web3d_env
+    browser = web3d_env.find_browser()
+    if not browser:
+        if os.environ.get("GITHUB_ACTIONS"):
+            pytest.fail("no Chrome on the runner")
+        pytest.skip("no Chromium-family browser on this machine")
+    path = tmp_path / "guide.html"
+    path.write_text(page.replace("</body>", BROWSER_CHECK + "</body>"), encoding="utf-8")
+    r = subprocess.run([browser, "--headless", "--no-sandbox", "--disable-gpu", "--window-size=1920,1080",
+                        "--virtual-time-budget=8000", "--dump-dom", path.as_uri()],
+                       capture_output=True, text=True, timeout=180)
+    m = re.search(r'data-fr-test="([^"]*)"', r.stdout)
+    assert m, r.stderr[-2000:]
+    out = json.loads(H.unescape(m.group(1)))
+    assert out["ctrlk"] and out["slash"]
+    assert out["turntabel"][0] == "turntable" and "turntable" in out["also"] and out["below"]
+    assert all(not re.search(r" [.,;:]", s) for s in out["lines"])
+    assert "draw" not in out["drag"] and "draw" not in out["dragMarks"] and out["drag"]
+    assert out["hash"] == "#" + out["turntabel"][1] and out["hidden"] and out["escHidden"]
+    tall = {k: v for k, v in out["navHeights"].items() if v > 1080 - 48}
+    assert not tall, f"the contents with these chapters open do not fit one screen: {tall}"
+    assert out["open"] == ["#motion"] and out["here"] == ["#cylinders"]
 
 
 # ---- Help > Fresing Render user guide (app template) --------------------------------------------------
@@ -175,7 +352,7 @@ def test_old_anchors_still_work_and_find_is_on_find_and_sort(page):
 
 
 def test_contents_list_shows_the_sections(page):
-    toc = re.search(r'<ol class="toc">(.*?)</ol>', page, re.S).group(1)
+    toc = re.search(r'<ol class="toc print">(.*?)</ol>', page, re.S).group(1)
     subs = re.findall(r'<li class="toc3"><a href="#([^"]+)">', toc)
     assert len(subs) >= 50
     assert "cylinders" in subs and "light-look" in subs and "product-video" in subs
@@ -183,3 +360,11 @@ def test_contents_list_shows_the_sections(page):
     assert set(subs) <= ids
     order = re.findall(r'href="#([^"]+)"', toc)
     assert order.index("motion") < order.index("cylinders") < order.index("scene")    # under their chapter
+
+
+def test_the_report_never_fails():
+    """Task 0537a: ``build_guide.py --report`` lists stale sections and sections without a picture, and never fails."""
+    import build_guide
+    text = build_guide.report()
+    assert "Sections behind their function" in text and "without a picture" in text
+    assert build_guide.main(["--report"]) == 0
