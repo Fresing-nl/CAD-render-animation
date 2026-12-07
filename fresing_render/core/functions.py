@@ -486,7 +486,7 @@ fn(id="looks.adjust", short="Adjust a look",
 fn(id="looks.rule_sets", title="Rule sets", family="looks", panel="FRESING_PT_looks",
    button="fresing.rule_set_switch", guide="rule-sets", pccheck=("rules.switch",), since="0.2.13", changed="0.2.319")
 fn(id="looks.faces", title="Paint faces", family="looks", panel="FRESING_PT_faces", button="fresing.paint_faces",
-   guide="faces", tour=("faces",), pccheck=("faces.painted",), since="0.2.9")
+   guide="faces", tour=("faces",), pccheck=("faces.painted", "faces.undo"), since="0.2.9")
 fn(id="looks.decals", title="Logos & stickers", family="looks", panel="FRESING_PT_decals",
    button="fresing.decal_add", guide="decals", tour=("decals",), pccheck=("decals.add",), since="0.2.21")
 fn(id="looks.welds", title="Welds", family="looks", panel="FRESING_PT_welds", button="fresing.weld_add",

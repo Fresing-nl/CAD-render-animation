@@ -1943,6 +1943,16 @@ the release → Delete); the next run on `main` publishes it again.
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
   0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
   walks `scene.objects`).
+- **Blender 5.2.3's undo takes the project in memory to be exactly its last undo step** (task 0565: Ctrl+Z after Paint
+  faces stopped the owner's app). Memfile undo keeps an object that is the same in the step it leaves and the step it
+  loads AS IT IS IN MEMORY – so a part changed after the last step (painted inside a modal whose one step comes only at
+  its end) kept its new material slot, pointing at a material that undo had just removed; the next Ctrl+Z read that
+  pointer: a crash in `object_foreach_id` (shortest sequence: paint a face, New group, paint, New group, paint, Ctrl+Z
+  twice). Rule: a modal that changes the project on its own clicks and lets keys pass (`PASS_THROUGH`) pushes an undo
+  step after every change (`ops_panels.undo_step`) and has no `UNDO` flag of its own (its step at the end came after
+  an undo made while it ran and wiped the redo). Twelve other modals still change IDs while passing Ctrl+Z through
+  (task 0565's report lists them). A project just opened in a background Blender has an empty undo history: Undo
+  needs two pushed steps before `ed.undo.poll()` is true.
 - Blender 5.2.3 floors on a big model (task 0498, ship test models, bpy module, 4 cores): a Scene / property-group
   property with `update=` makes Blender re-evaluate the whole scene at every set (~150 ms at 25k objects, ~0.7 s at
   100k), even with an empty callback; the same property with `get=` / `set=` costs nothing (the lead slider and the

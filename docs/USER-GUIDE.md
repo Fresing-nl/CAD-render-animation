@@ -2630,7 +2630,9 @@ Gives single faces of a part another look: a painted end face, a coloured edge s
 3. Click **Paint faces…**, then click faces on the model. A click paints the whole CAD face under the
    mouse; <kbd>Shift</kbd>+click gives a face back the look of its part. You can still turn and zoom
    the view. <kbd>Enter</kbd>, <kbd>Esc</kbd>, a right-click or **Done** ends and keeps what you
-   painted; <kbd>Ctrl</kbd>+<kbd>Z</kbd> afterwards takes the painting back.
+   painted. Each click is one step of <kbd>Ctrl</kbd>+<kbd>Z</kbd> – also while you are still painting –
+   and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> brings it back. Undo back to before your first click
+   ends painting.
 4. Click a part to see its painted faces under the button. **Other group…** gives a set of faces the
    look of another group; **Whole part** makes them look like the rest of the part again.
 

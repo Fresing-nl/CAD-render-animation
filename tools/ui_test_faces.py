@@ -222,12 +222,16 @@ def s_after():
     faces = mod("blender.faces")
     check("the painted face has the group's material", faces.groups_on(cover) == ["Red paint"]
           and cover.material_slots[1].material.name == "FR Red paint", faces.groups_on(cover))
+    # task 0565: each click is one undo step (three clicks: COVER, BLOCK, Shift+click BLOCK)
     with override():
-        res = bpy.ops.ed.undo()
-    check("undo takes the painting back", res == {"FINISHED"} and sets_of("COVER") == [], sets_of("COVER"))
+        res = [bpy.ops.ed.undo() for _k in range(3)]
+    check("undo takes the painting back, one click a step", res == [{"FINISHED"}] * 3 and sets_of("COVER") == []
+          and sets_of("BLOCK") == [], sets_of("COVER"))
     with override():
-        bpy.ops.ed.redo()
-    check("redo brings it again", [st["faces"] for st in sets_of("COVER")] == [[5]], sets_of("COVER"))
+        for _k in range(3):
+            bpy.ops.ed.redo()
+    check("redo brings it again", [st["faces"] for st in sets_of("COVER")] == [[5]] and sets_of("BLOCK") == [],
+          sets_of("COVER"))
     bpy.context.view_layer.objects.active = find("COVER")
     return 1.0
 

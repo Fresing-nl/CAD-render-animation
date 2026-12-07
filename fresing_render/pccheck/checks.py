@@ -672,6 +672,61 @@ def faces_painted(ctx):
     return "2 CAD faces, 1 by hand"
 
 
+def _face_looks(scene):
+    """Every painted part's face sets and the material of each of its slots (task 0565)."""
+    from ..blender import build, faces
+    out = []
+    for o in sorted(build.iter_parts(scene), key=lambda o: o.name):
+        if o.type == "MESH" and faces.has_sets(o):
+            out.append((o.name, [list(st["faces"]) for st in faces.get_sets(o.data)],
+                        [sl.material.name if sl.material else "" for sl in o.material_slots]))
+    return [g.name for g in scene.fresing.groups], out
+
+
+@line("faces.undo", "Painted faces: Ctrl+Z and Ctrl+Shift+Z", "0.2.407",
+      what="Three faces painted one click at a time – on a part with two copies, then a new group made while painting, "
+           "then two more parts – each click its own undo step; then Undo four times and Redo four times: every step "
+           "brings the looks of just before / after it back and Blender keeps running (task 0565: Ctrl+Z after Paint "
+           "faces stopped Blender)")
+def faces_undo(ctx):
+    import bpy
+
+    from ..blender import logic, ops_panels
+    scene = ctx.fresh(FACES)
+    s = scene.fresing
+    logic.ensure_group(s, "PC check red")
+    ops_panels.undo_step("PC check: project opened")         # a project just opened in the background has no step:
+    ops_panels.undo_step("PC check: before painting")        # Undo needs one to go back to
+    if not bpy.ops.ed.undo.poll():
+        raise Skipped("skipped: no undo history here (Blender as a Python module keeps none)")
+    snaps = [_face_looks(scene)]
+
+    def paint(name, group):
+        sc = bpy.context.scene
+        sc.fresing.face_group = group
+        ob = _ob(sc, name)
+        bpy.context.view_layer.objects.active = ob
+        ops_panels.click_step(bpy.context, ob, 5)
+        snaps.append(_face_looks(sc))
+
+    paint("BRACKET", "PC check red")
+    _check(len([o for o in snaps[-1][1] if o[2][-1:] == ["FR PC check red"]]) == 2,
+           "painting a face of a part with two copies did not paint both copies")
+    logic.ensure_group(bpy.context.scene.fresing, "PC check wood")      # New group, pressed while painting
+    ops_panels.undo_step("New group")
+    snaps.append(_face_looks(bpy.context.scene))
+    paint("COVER", "PC check wood")
+    paint("BLOCK", "PC check wood")
+    for back in range(len(snaps) - 2, -1, -1):
+        _check(bpy.ops.ed.undo() == {"FINISHED"}, "Undo did not run")
+        _check(_face_looks(bpy.context.scene) == snaps[back],
+               f"after Undo {len(snaps) - 1 - back} the faces do not look as before that step")
+    for fwd in range(1, len(snaps)):
+        _check(bpy.ops.ed.redo() == {"FINISHED"}, "Redo did not run")
+        _check(_face_looks(bpy.context.scene) == snaps[fwd], f"after Redo {fwd} the faces do not look as after that step")
+    return f"{len(snaps) - 1} steps undone and redone"
+
+
 @line("lifting.place", "Lifting plan: place a crane from the library", "0.2.156",
       what="The built-in AT-40 sample crane placed beside the test crane (import, joints, cylinders, poses, the hoist "
            "rope as a cable); every pose of its file puts the hook block where the crane's own kinematics say; a "
