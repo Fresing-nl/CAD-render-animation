@@ -1,6 +1,6 @@
 # 0536g – Units 4c: CNC, motion and way-cover texts in your units
 
-**Who:** worker · **Status:** open – can start (0536a merged 0.2.383) · **Branch:** `task/0536g-units-cnc-motion`
+**Who:** worker · **Status:** done – 0.2.393 · **Branch:** `task/0536g-units-cnc-motion`
 **Started by:** lead, 6 Dec 2026 23:5x (study 0536 picked 5 Dec 23:03) · **Model:** Sonnet · effort Medium
 **Area:** one-line text changes (a number + its unit → `core.units.show(...)`) in the CNC and motion files of the
 study's inventory (`tasks/0536/inventory.csv`, areas **"CNC / milling"** 50 places and **"motion"** 40 places):
@@ -78,12 +78,28 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 7 Dec 2026
 
-**What changed:**
+**What changed:** 64 of the 92 hand-written places in the CNC / motion / way-cover files now go through `units.show`
+(inventory: 92 → 28 left, "through units" 2 → 61): check lines of the double arm, rotary axes, G43 length mismatch, tool
+descriptions, cylinder / animation warnings, way-cover lines, toolpath result, joint value text, lead-motion text,
+`distance_words`, hover "Hole Ø…". New `mdec=` in `units.show` (decimals a text had in a metric unit; an imperial unit
+takes the preset's own, so 10 mm is "0.394 in", not "0 in"). Digits are now grouped and minus is "−" (the helper's
+rule), so a few tests changed their expected text (waycover, rotary, couplings).
 
-**Tested and measured** (name the machine and the model):
+**Left (28), each on purpose:** areas "mm²" (no kind yet); `l/min` flow (`ui_coolant.py`); G-code and program text
+(`toolpath.py` Stock comment, `doublearm.py` test program, `gcode.py` rpm / L words – machine files keep mm);
+`joints.py` "round face Ø" (hover parses it; `hover.py` shows the converted one); `kinds.py` MBR line (its `mm`
+formatter comes from `paths.py` – 0536f); setting names `Visibility (m)`, `Drop size (mm)`, `Speed (kn / rpm / m/min /
+mm/s)` in `ui_motion.py` (0536d "shown fields"); docstrings of `core/liquid.py`, `core/toolpath.py`, a tooltip in `joints.py`,
+CSS in `core/keys.py`. One visible change: the operator-hand warning said "15 cm", now "150 mm" (size kind has no cm).
 
-**Owner's check:**
+**Tested and measured:** web machine (4 cores, Linux, point): new `tests/test_units_texts_cnc_motion.py` (metric / Imperial /
+comma for way covers, tool text, `distance_words`) + the tests of every changed file; GitHub: 2 full runs (the first red:
+`test_couplings` expected "-40.0 mm", now "−40.0 mm"; fixed), then a full run on the merge (green), docs run on `main`
+(green), release 0.2.393 published and offered. 3 runs in all. No picture changes (point, metric).
 
-**Open points / follow-up tasks:**
+**Owner's check:** on a point PC nothing to see. On your comma PC: Motion > Joints value ("Distance: −40,0 mm"), the Double
+arm Check lines and a way cover's line show "12,5 mm".
+
+**Open points / follow-up tasks:** `ui_motion.py` setting labels and the `l/min` / `mm²` kinds → 0536d / a later kind.

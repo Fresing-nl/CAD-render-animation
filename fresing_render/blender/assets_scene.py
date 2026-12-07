@@ -29,6 +29,7 @@ import numpy as np
 
 from ..core import assets_keep as K
 from . import assets
+from ..core import units_text as ut
 
 MODULE_TAG = "fr_module"            # on a pack environment's object: the code module it replaces ("floor", "bench" …)
 SRC = "fr_pack_src"                 # on a placed prop's / person's mesh made from a pack item: "<id>@<version>"
@@ -174,7 +175,7 @@ def check_prop(ob, kind: str = "") -> list:
     co = _coords(me)
     lo, hi = co.min(axis=0), co.max(axis=0)
     if abs(float(lo[2])) > FLOOR_TOL:
-        bad.append(f"its lowest point is at z = {float(lo[2]):.4f} m, not on the floor")
+        bad.append(f"its lowest point is at z = {ut.m(float(lo[2]), 4)}, not on the floor")
     if not (lo[0] <= 0.0 <= hi[0] and lo[1] <= 0.0 <= hi[1]):
         bad.append("its origin is not inside its footprint")
     if kind:
@@ -183,7 +184,7 @@ def check_prop(ob, kind: str = "") -> list:
             want = max(S.prop_size(kind))
             have = float(max(hi - lo))
             if not (SIZE_RATIO[0] * want <= have <= SIZE_RATIO[1] * want):
-                bad.append(f"it is {have:.3f} m across where the {kind.lower()} is {want:.2f} m (not in metres?)")
+                bad.append(f"it is {ut.m(have, 3)} across where the {kind.lower()} is {ut.m(want, 2)} (not in metres?)")
         except Exception:  # noqa: BLE001 - an unknown kind: no size to compare
             pass
     return bad
@@ -275,7 +276,7 @@ def check_person(item) -> list:
                         off.append(b)
                         break
             if off:
-                bad.append(f"bones not in the app's rest pose (more than {BONE_TOL * 100:.0f} cm off): "
+                bad.append(f"bones not in the app's rest pose (more than {ut.mm(BONE_TOL)} off): "
                            f"{', '.join(off)}")
     groups = {g.name for g in mesh.vertex_groups}
     if not set(rigc.BONES) <= groups:
@@ -286,10 +287,10 @@ def check_person(item) -> list:
         bad.append(f"it needs the shape keys {', '.join(person_rig.FINGER_KEYS)}")
     co = _coords(mesh.data)
     if abs(float(co[:, 2].min())) > FEET_TOL:
-        bad.append(f"its feet are at z = {float(co[:, 2].min()):.3f} m, not on the floor")
+        bad.append(f"its feet are at z = {ut.m(float(co[:, 2].min()), 3)}, not on the floor")
     top = float(co[:, 2].max())
     if abs(top - P.REST_HEIGHT) > HEIGHT_TOL * P.REST_HEIGHT:
-        bad.append(f"it is {top:.3f} m tall, not {P.REST_HEIGHT} m")
+        bad.append(f"it is {ut.m(top, 3)} tall, not {ut.m(P.REST_HEIGHT, 2)}")
     return bad
 
 

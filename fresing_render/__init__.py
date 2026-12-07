@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.389"
+__version__ = "0.2.399"
 
 _modules = []
 
@@ -270,6 +270,8 @@ def register():
     liquid.register()                        # task 0346: the coolant liquid on the machine
     from .blender import liquid_lab
     liquid_lab.register()                    # task 0347: the liquid's six checks (test tour)
+    from .blender import sea_detail
+    sea_detail.register()                    # task 0404: the finer sea follows its bake at load
     linkages.register()
     clash.register()
     from .blender import finishes
@@ -298,6 +300,8 @@ def register():
     tc_person.register()                     # the operator at a tool change (task 0156): clash hook
     from .blender import lifting
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
+    from .blender import gear_nodes
+    gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -381,6 +385,8 @@ def unregister():
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_nodes
+    gear_nodes.unregister()
     from .blender import ops_setup_crane
     ops_setup_crane.unregister()
     ui_lifting.unregister_previews()
@@ -405,6 +411,8 @@ def unregister():
     from .blender import copy as copy_paste
     copy_paste.unregister()
     linkages.unregister()
+    from .blender import sea_detail
+    sea_detail.unregister()
     from .blender import liquid_lab
     liquid_lab.unregister()
     from .blender import liquid

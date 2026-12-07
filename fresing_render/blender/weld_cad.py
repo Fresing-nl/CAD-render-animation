@@ -31,6 +31,7 @@ from ..core import weld_pool
 from ..core import welds as core
 from ..core.words import plural
 from . import build, logic, welds
+from ..core import units_text as ut
 
 SOURCE = "fr_weld_source"          # on a part whose bodies became welds (it is left out: excluded)
 LAST: dict = {}                    # the last run's numbers: welds, by_shape, seconds (tests, the PC check, the report)
@@ -393,7 +394,7 @@ def describe(item) -> str:
     """'From the CAD file (by its name) · fillet a5 · legs 10 × 6 mm' for the panel."""
     how = "by its name" if item.cad_how == "name" else "by its shape – check it"
     if item.cad_kind == "BUTT":
-        size = f"groove, cap {cad._mm(item.butt_width)} mm"
+        size = f"groove, cap {ut.mm(item.butt_width, 1, trim=True)}"
     elif item.cad_kind == "FILLET":
         size = f"fillet a{cad._mm(item.size)}"
     else:

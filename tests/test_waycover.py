@@ -614,7 +614,7 @@ def test_drawn_at_mid_travel_builds_clean_and_fits_at_the_drawn_position(tmp_pat
     add_sections(sc)
     built, problems = waycover.make(sc)
     assert built == 5 and not problems, problems
-    assert waycover.check_line(sc, c).startswith("At 0 mm: section 1 … 5 at -100 / -200 / -300 / -400 / -500 mm")
+    assert waycover.check_line(sc, c).startswith("At 0 mm: section 1 … 5 at −100 / −200 / −300 / −400 / −500 mm")
     for a in (0.0, 0.2, MID, 0.8, 1.0):
         axis_to(sc, a)
         for k, (got, r) in enumerate(zip(positions(sc), cad), start=1):

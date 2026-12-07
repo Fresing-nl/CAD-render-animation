@@ -36,6 +36,7 @@ from ..core import machining as core
 from ..core import toolmarks
 from . import build, logic
 from .idprops import store_array
+from ..core import units
 
 CUT_TAG = "fr_milled"                 # on the workpiece's own mesh
 SHARP_ANGLE = math.radians(30.0)      # edges sharper than this stay crisp; round faces look smooth
@@ -1176,7 +1177,7 @@ def _marks_text(teeth: tuple, block_id: str, rows: list, step: bool) -> str:
     from ..core import words
     per_tooth, material = core.typical_feed(block_id)
     typical = f"typical feed for {material}" if material else "a typical feed"
-    typical += f" ({per_tooth * 1000:g} mm per tooth)"
+    typical += f" ({units.show(per_tooth, 'size', sig=3)} per tooth)"
     prog = list(dict.fromkeys((n, face) for n, face, program in teeth if program))
     cutting = [(f, abs(r)) for _fr, f, r in rows if f > 0]
     if not prog or not cutting:
@@ -1450,7 +1451,7 @@ def refresh(scene, frame: float | None = None, force: bool = False, quick: bool 
         st = tl.stats
         fast = st.extra.get("map_moves", 0)             # (task 0146: how many of them the height map took)
         rt["status"] = (f"Frame {T:g}: {st.triangles:,} triangles, {st.last_ms:.0f} ms "
-                        f"({st.cutting_segments} cutting moves" + (f", {fast} as height map, {st.extra.get('map_cell', 0.0) * 1000:.2g} mm grid)" if fast else ")"))
+                        f"({st.cutting_segments} cutting moves" + (f", {fast} as height map, {units.show(st.extra.get('map_cell', 0.0), 'size', sig=2)} grid)" if fast else ")"))
         rt.pop("error", None)
         return True
     except core.SolidError:

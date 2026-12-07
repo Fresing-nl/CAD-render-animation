@@ -53,6 +53,12 @@ def make(scene) -> dict:
     s = scene.fresing
     if animation.has_keys(scene):            # a built animation: back to the model as it was
         animation.clear_keys(scene)
+    if s.turntable_xview:                    # task 0480f: the view shown first, so the camera fits it all the way round
+        from ..core import xview_play
+        from . import xviews
+        view = xviews.views(scene).get(s.turntable_xview)
+        if view is not None:
+            xviews.show_view(scene, view, xview_play.share(s.turntable_xview_shown))     # (bounds: updated below)
     src = scene.camera if scene.camera is not None and scene.camera.type == "CAMERA" else None
     lens = src.data.lens if src is not None and src.data.type == "PERSP" else 50.0
     blur = cameras.blur_level(src) if cameras.can_blur(src) else "NONE"
@@ -81,6 +87,8 @@ def make(scene) -> dict:
     shot = states.save_shot(scene, shot.name if shot is not None else states.unique_shot_name(scene, NAME),
                             camera=cam)
     shot[TAG] = True
+    if s.turntable_xview:                # task 0480f: an exploded view the whole turn round
+        shot.xview, shot.xview_shown = s.turntable_xview, s.turntable_xview_shown
     s.shots_index = keep_index if keep_index < len(s.shots) else s.shots_index
     if scene.camera is None:
         scene.camera = cam
