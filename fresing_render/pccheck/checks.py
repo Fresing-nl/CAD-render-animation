@@ -10759,7 +10759,8 @@ def anim_bars(ctx):
       what="A test folder of your own gets about 200 props, a real crate (1.2 x 0.8 x 0.5 m) and a small 360° photo; "
            "the Assets window draws each tab (Materials, Environments, 360° photos, Props) – the time it takes is "
            "measured; Fresing's own looks come first; the crate is put beside the crane at its real size with the "
-           "stamp fr_lib; the photo becomes the background, packed into the project once. All in a test folder: your "
+           "stamp fr_lib; the photo becomes the background, packed into the project once; Fresing's own hall and pallet "
+           "get their small pictures, kept on this PC and never in the project. All in a test folder: your "
            "own folders and libraries are never touched")
 def assets_picker(ctx):
     import time as _time
@@ -10835,8 +10836,23 @@ def assets_picker(ctx):
         imgs = [i for i in bpy.data.images if bpy.path.abspath(i.filepath) == photo]
         _check(scene.fresing.background == "HDRI" and len(imgs) == 1 and imgs[0].packed_file is not None,
                "the photo did not become the background, packed into the project once")
+        from ..blender import asset_pictures            # Fresing's own pictures: drawn once, kept per PC, not in the file
+        asset_pictures.FOLDER_OVERRIDE[:] = [os.path.join(work, "pictures")]
+        asset_pictures.forget()
+        n_images = len(bpy.data.images)
+        t0 = _time.perf_counter()
+        for kind, code in (("environment", "FACTORY"), ("prop", "PALLET")):
+            img = asset_pictures.image(kind, code, wait=True)
+            _check(img is not None and float((img[..., 3] > 0.5).mean()) > 0.05, f"no picture of Fresing's {code}")
+        pic_ms = (_time.perf_counter() - t0) * 500
+        ctx.metric("assets.picture_ms", round(pic_ms), "ms")
+        _check(len(os.listdir(asset_pictures.folder())) >= 2 and len(bpy.data.images) == n_images,
+               "the pictures were not kept on this PC, or went into the project")
     finally:
         st.tab = "MATERIALS"
+        from ..blender import asset_pictures
+        asset_pictures.FOLDER_OVERRIDE[:] = []
+        asset_pictures.forget()
         for k, v in was_env.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -10853,7 +10869,7 @@ def assets_picker(ctx):
         except Exception:  # noqa: BLE001
             pass
     return (f"{len(props)} props listed, Fresing first; the slowest tab drew in {worst * 1000:.0f} ms; the crate put "
-            f"in 1:1 with fr_lib; the photo packed once")
+            f"in 1:1 with fr_lib; the photo packed once; a picture of Fresing's own made in {pic_ms:.0f} ms")
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

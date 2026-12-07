@@ -477,6 +477,8 @@ def unregister():
     about.unregister()
     from .blender import gear_pictures
     gear_pictures.unregister()               # task 0544: previews and textures freed, a model reader stopped
+    from .blender import asset_pictures
+    asset_pictures.unregister()              # task 0508: the environments' and props' pictures freed
     try:
         from .blender import ui_weather
         ui_weather.free_thumbs()             # task 0299: the presets' pictures

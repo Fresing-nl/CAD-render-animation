@@ -179,19 +179,37 @@ model); Use of an environment / prop / material and Keep… / Add my own are ref
   `lock.ALLOWED`). In the strips a **360° photo can be used** (`fresing.asset_use_photo` in `lock.ALLOWED`, as
   `pick_hdri`: the background is a look of the picture, not the model); **environments and props cannot** (their
   button greys out: they add objects to the client's project, like Add a prop).
+- **The owner's OK round (7 Dec 2026, "OK with two changes"):** (1) **Fresing's own environments and props have real
+  small pictures** instead of Blender's icons: `core/asset_pictures.py` (what is drawn – a layout's floor, structure,
+  contents, the hall's walls seen from inside so the near ones drop away, no roof, no lights; the deck and the quay
+  only round the machine with the sea beside them; the machine as a pale box; a colour per code look, a test checks
+  every look has one) + `blender/asset_pictures.py` (made like 0544's gear pictures: the same shading and drawing on
+  the graphics card, NumPy without one, one picture per timer step, PNGs in `<cache>/asset_pictures/v1/`, never in the
+  project – nothing is added to `bpy.data`). A pack picture still wins where the pack has one. Measured in the real app
+  under xvfb (graphics card path): 0.06–0.17 s a picture, the warehouse 1.0 s detailed → drawn from its simple layout.
+  (2) **The strip names fit:** a built-in has a short name in the strip (`asset_picker.SHORT`: Factory, Sea, Quay …),
+  other names break over two lines at spaces and end in "…" only where a word is longer than a line; the strip takes
+  as many cells as the panel's width holds at ≥ 64 px a cell (`strip_shape`: 3 pictures + More… at the usual width;
+  with 3 places the environment strip keeps 2 built-ins + the last used); the button's tooltip names the whole item;
+  the second line is always there (the panel keeps its height). Main merged first (0.2.402, 114 commits: 0512's
+  travel check, 0516 …).
 - PC-check line `assets.picker`, tour stop `asset_picker` (hub set; the stop `material_picker`'s text names the Assets
   window), function entry `scene.assets` (`looks.picker` changed=), guide chapter "The Assets window" (anchors
   `material-picker` kept + `assets-window`), the mill lesson's words, saved keys `fr_asset_key` / `fr_asset_sha` (choice),
   `fr_box` (derived).
 
 **Tested and measured** (4-core web machine, bpy 5.2.3 / real Blender 5.2.3 under xvfb):
-- `tests/test_asset_picker.py` 26 tests (filters, badges, scale check, fetch, a Mine prop 1:1 stamped, mm prop made
+- `tests/test_asset_picker.py` 32 tests (filters, badges, scale check, fetch, a Mine prop 1:1 stamped, mm prop made
   1:1 only on the click, environment replaced, photo packed once, library download over a file address + offline
-  refused, a library material offline refused then given to a group stamped, every tab drawn with 200 items < 2 s).
+  refused, a library material offline refused then given to a group stamped, every tab drawn with 200 items < 2 s;
+  the OK round: strip names fit 5–12 characters, every built-in's short name whole, the strip's cells by width, every
+  code look has a colour, a big layout drawn round the machine, pictures made once – queued, never in the drawing –,
+  cached and read back, nothing added to the project, a cache folder that cannot be written).
 - Real app `ui_test_asset_picker.py` (written by a subagent from the brief, group motion): 52/52, the window opens in
   1.1 s, an asset tab's page draws in 1.7 ms (median); Ctrl+Z / redo after Use; offline: no dialog, no extra window.
-- PC-check line `assets.picker`: 208 props listed, slowest tab 5 ms (stand-in layout), crate 1:1 with fr_lib, photo
-  packed once. Tour stops `asset_picker` + `material_picker` pass.
+- PC-check line `assets.picker`: 208 props listed, slowest tab 7 ms (stand-in layout), crate 1:1 with fr_lib, photo
+  packed once; the hall's and the pallet's pictures made in 145 ms (no graphics card), kept in the test folder, none
+  in the project. Tour stops `asset_picker` + `material_picker` pass.
 - GitHub: see "Runs" below.
 
 **Subagents:** one (general-purpose) wrote the real-app test from the brief, then the owner's picture maker
@@ -204,8 +222,5 @@ drag it to your second monitor; (2) its tab 360° photos: pick a Fresing photo, 
 Factory · Sea · Quay and your last photo – click one; Props for scale: More… opens the Props tab.
 
 **Open points / follow-up tasks:**
-- Built-in items without a pack picture show a small icon in a large cell (Blender draws ordinary icons at 16 px):
-  pictures for the code environments and props would look better – a small follow-up (render them once, as 0273's
-  material pictures), or the pack brings them.
 - Pack-only environments and props (no code twin) are not listed: the app cannot use them yet.
 - The prop strip is empty in a project where no prop was used (only More…): it fills with the last used.

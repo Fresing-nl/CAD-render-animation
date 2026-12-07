@@ -161,6 +161,31 @@ def strip(builtins: list, used_keys: list, items_by_key: dict, n: int = 5, n_bui
     return out[:n]
 
 
+# the panels' strips: a cell is narrow, so a built-in has a short name there (the tooltip has the whole one)
+SHORT = {"SEA": "Sea", "DECK": "Deck", "QUAY": "Quay", "FACTORY": "Factory", "CNC": "CNC hall",
+         "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "PERSON": "Person", "CONTAINER": "Container",
+         "PALLET": "Pallet", "BARRIER": "Barrier", "IBC": "IBC tank", "GAS_RACK": "Gas rack",
+         "TOOL_TROLLEY": "Trolley"}
+
+
+def strip_label(item: Item, n: int) -> tuple:
+    """The name under a strip's picture as two lines of at most ``n`` characters each, so Blender never cuts it: a
+    built-in's short name (``SHORT``), else the name broken at spaces; what still does not fit ends in "…" (the
+    button's tooltip names the whole item)."""
+    n = max(3, int(n))
+    name = SHORT.get(item.code, item.name) if item.builtin else item.name
+    words = name.split()
+    first = ""
+    while words and len((first + " " + words[0]).strip()) <= n:
+        first = (first + " " + words.pop(0)).strip()
+    if not first:                                    # one word longer than a line
+        first = words.pop(0)[:n - 1] + "…"
+    rest = " ".join(words)
+    if len(rest) > n:
+        rest = rest[:n - 1].rstrip() + "…"
+    return first, rest
+
+
 def from_sidecar(path: str, kind: str, level: str, badge: str, side: dict | None, name: str, size: int = 0,
                  picture: str = "") -> Item:
     """An item of a Company / Department / Mine folder: its ``asset.json`` when there is one, else a plain file of

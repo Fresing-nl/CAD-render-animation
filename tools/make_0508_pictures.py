@@ -244,6 +244,12 @@ def _app():
             p.assets_use = True
         reg = assets.registry()
         log("test pack:", reg.version if reg.pack is not None else "NOT FOUND")
+        # the test pack's environment / prop pictures are flat stand-in squares: show the app's own drawings instead
+        # (the owner's OK round – with a real pack its own picture wins, as before)
+        src = mod("blender.asset_sources")
+        was = src._pack_picture
+        src._pack_picture = lambda r, fid: "" if fid.split(":")[0] in ("environment", "prop") else was(r, fid)
+        src.forget()
         return 0.3
 
     @step
@@ -349,6 +355,13 @@ def _app():
             return "again"
         w = mat_wins()[0]
         log("window", w.width, "x", w.height, "at", w.x, w.y)
+        AP = mod("blender.asset_pictures")              # Fresing's own pictures: made in timer steps – all of them now
+        UA = mod("blender.ui_asset_picker")
+        for kind in ("environment", "prop"):
+            for it in UA.all_items(kind):
+                if it.builtin and it.code:
+                    AP.image(kind, it.code, wait=True)
+        log("asset pictures made:", sorted(AP.times()), {k: round(v, 2) for k, v in AP.times().items()})
         redraw()
         return 2.0
 

@@ -2352,6 +2352,11 @@ The tabs Environments, 360° photos and Props work alike:
   own), **?** (not known). A **download mark** (an arrow into a tray) means the item is not on this PC yet: Use
   downloads it first (a line in the window shows how far). Without internet such items say so
   and only what is on this PC can be used – nothing waits and no window pops up.
+- **Fresing's own environments and props** (the halls, the deck, the quay, the sea, the pallet, the person …) are
+  pictured by a small drawing of the app's own model: a hall seen from above with its near walls left out, your
+  machine as a pale box in the middle. The app draws each one the first time it is shown (a fraction of a second;
+  Blender's small icon shows meanwhile) and keeps it on this PC – never in the project. When the
+  [Fresing assets pack](#assets-pack) has its own picture of an item, that picture is shown instead.
 - **Click a picture**: it shows large on the right with its **Source**, **Licence**, **Real size** (for props),
   **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. **Use** (or a
   second click on the picture) puts it in:
@@ -2371,6 +2376,8 @@ a small one, and Use touches only what it adds.
 **Picture strips.** Under **Background & surroundings** (5 Scene & Render) a strip of small pictures shows Factory,
 Sea and Quay and the environments and photos you used last; **Props for scale** has one with the props. A click puts it
 in; **More…** opens the window on that tab. What you used last is kept per user (it comes back in every project).
+The strip holds as many pictures as the side panel's width allows (3 at its usual width); each name is short enough
+to read whole (Factory, Sea, Quay) – rest the mouse on it for the whole name.
 
 **Client view**: the window cannot be opened (as before); a 360° photo of the strip can still be used (the background
 is a look of the picture), environments and props cannot (they change the scene).

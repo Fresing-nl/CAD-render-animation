@@ -66,7 +66,9 @@ def builtin_icon(name: str) -> int:
 
 
 def picture_icon(item) -> int:
-    """The item's picture as an icon (loaded once per file, by Blender's own preview loader), else its icon."""
+    """The item's picture as an icon (loaded once per file, by Blender's own preview loader); Fresing's own
+    environments and props without a pack picture: their drawing (``asset_pictures``, Blender's icon while it is
+    made); else the item's icon."""
     pic = libraries.picture_of(item)
     if pic and os.path.isfile(pic):
         pc = MP.previews()
@@ -77,6 +79,11 @@ def picture_icon(item) -> int:
             return pc[key].icon_id
         except Exception:  # noqa: BLE001 - a picture Blender cannot read: the icon instead
             pass
+    if item.builtin and item.code and item.kind in ("environment", "prop"):
+        from . import asset_pictures             # Fresing's own: a small drawing of the app's model, cached per PC
+        icon = asset_pictures.icon_id(item.kind, item.code)
+        if icon:
+            return icon
     return builtin_icon(item.icon)
 
 
@@ -269,9 +276,10 @@ def draw_tab(layout, context, st, width: float) -> None:
 # ---------------------------------------------------------------------------------------------- the panels' strips
 
 
-def strip_items(kind: str) -> list:
-    """Layout 3: built-ins first, then the last used (``AP.strip``). Environments: Factory hall · Open sea · Quayside;
-    their strip also holds the last used 360° photos."""
+def strip_items(kind: str, n: int = 5) -> list:
+    """Layout 3: built-ins first, then the last used (``AP.strip``), ``n`` pictures. Environments: Factory hall · Open
+    sea · Quayside (two of them when there are only 3 places and something was used); their strip also holds the last
+    used 360° photos."""
     from . import asset_sources
     if kind == "environment":
         items = all_items("environment") + all_items("hdri")
@@ -282,32 +290,48 @@ def strip_items(kind: str) -> list:
         builtins = [by_key[f"fresing:environment:{k}"] for k in order if f"fresing:environment:{k}" in by_key]
         used = [k for pair in zip(last_used("environment") + [""] * 10, last_used("hdri") + [""] * 10)
                 for k in pair if k]
-        return AP.strip(builtins, used, by_key)
+        return AP.strip(builtins, used, by_key, n=n, n_builtin=min(3, max(1, n - 1)))
     items = all_items(kind)
     by_key = {it.key: it for it in items}
-    return AP.strip([], last_used(kind), by_key, n=5, n_builtin=0)
+    return AP.strip([], last_used(kind), by_key, n=n, n_builtin=0)
+
+
+CELL_PX = 64                  # a strip cell is at least this wide (at UI scale 1): two lines of ~8 characters
+CHAR_PX = 6.8                 # one character of a button's text, about (UI scale 1)
+
+
+def strip_shape(width: float, scale: float) -> tuple:
+    """(cells in the strip's row – the pictures and More… –, characters a name's line holds) for a panel ``width``
+    px wide at UI ``scale``."""
+    scale = scale or 1.0
+    n = max(2, min(6, int(width / (scale * CELL_PX))))
+    chars = int((width / n / scale - 12) / CHAR_PX)
+    return n, max(3, chars)
 
 
 def draw_strip(layout, context, kind: str, more_text: str = "More…") -> None:
-    """Up to 5 pictures (click = use) and More… (the window on its tab)."""
-    try:
-        items = strip_items(kind)
-    except Exception as exc:  # noqa: BLE001 - never break the panel
-        print("Fresing Render: the picture strip was not drawn:", exc)
-        items = []
-    from ..core import material_labels as ML2
-    from . import ui_material_picker as UI
+    """Pictures as many as the panel's width takes (click = use), then More… (the window on its tab): ONE row, each
+    name on two lines that fit (a built-in's short name; the button's tooltip has the whole name)."""
     region = getattr(context, "region", None)
     scale = context.preferences.system.ui_scale or 1.0
     width = (getattr(region, "width", 300) or 300) / 1.0
-    n = max(2, min(6, int(width / (scale * 56)) or 2))
-    items = items[:n - 1]                       # ONE row (the panel stays short): the pictures, then More…
-    labels = ML2.unique([it.name for it in items], ML2.chars_for(width, n, scale, spare=4)) if items else []
+    n, chars = strip_shape(width, scale)
+    try:
+        items = strip_items(kind, n - 1)
+    except Exception as exc:  # noqa: BLE001 - never break the panel
+        print("Fresing Render: the picture strip was not drawn:", exc)
+        items = []
+    labels = [AP.strip_label(it, chars) for it in items]
     grid = layout.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=True)
     for it, lines in zip(items, labels):
         cell = grid.column(align=True)
         cell.template_icon(icon_value=picture_icon(it), scale=STRIP_SIZE)
-        UI.name_buttons(cell, use_op(it), it.key, (lines[0], ""), False)
+        names = cell.column(align=True)               # two lines that fit; the tooltip names the whole item
+        for text in lines:
+            if text:
+                names.operator(use_op(it), text=text).key = it.key
+            else:
+                names.label(text="")                  # an empty line: the panel keeps its height
     cell = grid.column(align=True)
     tab = AP.TAB_OF["environment" if kind == "environment" else kind]
     big = cell.column(align=True)

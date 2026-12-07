@@ -440,3 +440,107 @@ def test_a_library_material_is_in_the_materials_tab_and_a_group_gets_it_stamped(
         libraries.remove("Supplier")
         import shutil
         shutil.rmtree(folder, ignore_errors=True)
+
+
+# ------------------------------------------------------------------------- the owner's OK round: names and pictures
+
+
+def test_a_strip_name_fits_two_lines_and_a_built_in_has_its_short_name():
+    hall = _item("fresing:environment:FACTORY", kind="environment", name="Clean factory hall", code="FACTORY")
+    assert AP.strip_label(hall, 8) == ("Factory", "")
+    photo = _item("mine:x", "mine", "Mine", kind="hdri", name="Yard photo")
+    assert AP.strip_label(photo, 8) == ("Yard", "photo")
+    long = _item("mine:y", "mine", "Mine", kind="hdri", name="A very long photo name here")
+    for n in (5, 6, 8, 12):
+        a, b = AP.strip_label(long, n)
+        assert len(a) <= n and len(b) <= n, (n, a, b)
+    word = _item("mine:z", "mine", "Mine", kind="prop", name="Supercalifragilistic")
+    assert AP.strip_label(word, 8) == ("Superca…", "")
+    from fresing_render.core import surroundings as S
+    for code in list(S.BUILT) + list(S.PROPS):          # every built-in's short name fits a narrow cell whole
+        it = _item(f"fresing:x:{code}", kind="prop", name="x", code=code)
+        a, b = AP.strip_label(it, 9)
+        assert "…" not in a + b, code
+
+
+def test_the_strip_takes_as_many_cells_as_the_panel_holds():
+    from fresing_render.blender import ui_asset_picker as UA
+    assert UA.strip_shape(290, 1.0)[0] == 4                       # the default side panel: 3 pictures + More…
+    assert UA.strip_shape(400, 1.0)[0] == 6
+    assert UA.strip_shape(290, 2.0)[0] == 2
+    for w in (200, 290, 400, 600):
+        n, chars = UA.strip_shape(w, 1.0)
+        assert chars * UA.CHAR_PX + 12 <= w / n + 1e-9
+
+
+def test_every_code_look_of_the_pictures_has_its_colour():
+    from fresing_render.core import asset_pictures as APic
+    from fresing_render.core import surroundings as S
+    mats = set()
+    for k in S.BUILT:
+        if k != "SEA":
+            for r in APic.ENV_ROLES:
+                mats |= {sh.mat for sh in S.build(k, APic.MACHINE, "DETAILED").parts.get(r, [])}
+    for k in S.PROPS:
+        mats |= {sh.mat for sh in S.prop_shapes(k)}
+    assert not [m for m in mats if not APic.known(m)]
+
+
+def test_a_big_layout_is_drawn_round_the_machine_only():
+    import numpy as np
+    from fresing_render.core import asset_pictures as APic
+    V = np.array([[-45, -40, 0], [45, -40, 0], [45, 8, 0], [-45, 8, 0], [100, 100, 0], [101, 100, 0], [100, 101, 0]],
+                 float)
+    T = np.array([[0, 1, 2], [0, 2, 3], [4, 5, 6]])
+    V2, T2 = APic.clamp(V, T, "QUAY")
+    assert len(T2) == 2                                            # the quay's floor stays, the far piece goes
+    x0, x1, y0, y1, _ = APic.WINDOW["QUAY"]
+    assert V2[:, 0].min() >= x0 and V2[:, 0].max() <= x1 and V2[:, 1].min() >= y0 and V2[:, 1].max() <= y1
+
+
+@needs_bpy
+def test_fresing_s_own_pictures_are_made_once_cached_per_pc_and_never_in_the_project(addon, tmp_path):
+    import numpy as np
+    from fresing_render.blender import asset_pictures as A
+    from fresing_render.core import asset_pictures as APic
+    A.FOLDER_OVERRIDE[:] = [str(tmp_path / "cache")]
+    A.forget()
+    counts = (len(bpy.data.objects), len(bpy.data.meshes), len(bpy.data.materials), len(bpy.data.images))
+    try:
+        for kind, code in (("prop", "PALLET"), ("environment", "FACTORY"), ("environment", "SEA")):
+            assert A.image(kind, code) is None                    # queued, never made in the drawing
+            img = A.image(kind, code, wait=True)
+            assert img.shape == (APic.SIZE, APic.SIZE, 4)
+            alpha = img[..., 3]
+            assert 0.05 < float((alpha > 0.5).mean()) < 0.95, (kind, code)      # a shape, with room round it
+            assert float(img[..., :3][alpha > 0.5].std()) > 0.02, (kind, code)  # shaded, not one flat colour
+            assert (tmp_path / "cache" / f"v{APic.VERSION}" / APic.file_name(APic.key(kind, code))).is_file()
+        assert (len(bpy.data.objects), len(bpy.data.meshes), len(bpy.data.materials),
+                len(bpy.data.images)) == counts
+        before = A.image("prop", "PALLET")
+        A.forget(memory_only=True)
+        again = A.image("prop", "PALLET")                          # read back from the PC's cache at once
+        assert again is not None and np.abs(again - before).max() < 1.0 / 255 + 1e-6
+        A.FOLDER_OVERRIDE[:] = [None]                              # a cache folder that cannot be written
+        A.forget()
+        assert A.image("prop", "IBC", wait=True) is not None
+    finally:
+        A.FOLDER_OVERRIDE[:] = []
+        A.forget()
+
+
+@needs_bpy
+def test_the_window_shows_the_built_ins_pictures(app, tmp_path):
+    from fresing_render.blender import asset_pictures as A
+    from fresing_render.blender import ui_asset_picker as UA
+    A.FOLDER_OVERRIDE[:] = [str(tmp_path / "cache")]
+    A.forget()
+    try:
+        pallet = next(i for i in UA.all_items("prop") if i.code == "PALLET")
+        assert not pallet.picture
+        assert UA.picture_icon(pallet) == UA.builtin_icon(pallet.icon)      # Blender's icon while it is made
+        A.work_all()
+        assert A.ready("prop", "PALLET")
+    finally:
+        A.FOLDER_OVERRIDE[:] = []
+        A.forget()
