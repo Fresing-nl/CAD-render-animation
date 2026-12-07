@@ -4282,6 +4282,79 @@ def motion_exploded_views(ctx):
     return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
 
 
+@line("anim.xview", "Play an exploded view: a step, a saved scene, the turntable", "0.2.392",
+      what="6 Animation's step Explode to view on the test crane: Explode makes a view of the whole crane, a step plays "
+           "it 0 → 100 % and Back to CAD brings it home; at the step's end every piece stands where the view puts it "
+           "and no part the view does not move has keys; a saved scene stores the view at 50 % (not the places) and "
+           "Use shows it again; the turntable with the view; rendered small (processor, draft) at the step's end: "
+           "judge the crane taken apart")
+def anim_xview(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import animation, cameras, render, states, turntable, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    view = xviews.active_view(scene)
+    exploded = places()
+    xviews.show_view(scene, view, 0.5)
+    half = places()
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-6, "the view's places stayed after Reset")
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "Play the view", 0.5
+    b = a.blocks.add()
+    b.kind, b.xview, b.start, b.duration = "XVIEW", view.name, 0.0, 2.0
+    c = a.blocks.add()
+    c.kind, c.start, c.duration = "CAD", 2.5, 1.0
+    t = time.perf_counter()
+    res = animation.bake(scene, a)
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("build_ms", ms, "ms")
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    n = animation.XVIEW_STATS.get("pieces", 0)
+    moved = {u for u in cad if np.abs(exploded[u] - cad[u]).max() > 1e-6}
+    by_uid = {o.get("fr_uid"): o for o in scene.objects if o.get("fr_uid")}
+    keyed = {u for u, o in by_uid.items() if o.animation_data is not None and o.animation_data.action is not None
+             and o.get("fr_kind") in ("part", "assembly")}
+    _check(n >= 5 and not (keyed - moved), f"{n} pieces keyed; {len(keyed - moved)} parts the view does not move "
+                                           "got keys")
+    end = animation.frame_of(a, 2.0)
+    scene.frame_set(end)
+    _check(off(places(), exploded) < 1e-4, "at the step's end the pieces are not where the view puts them")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check play view")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "anim_xview.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "anim_xview", "The crane at the end of Explode to view (processor, draft)", model_check=False)
+    scene.frame_set(scene.frame_end)
+    _check(off(places(), cad) < 1e-5, "Back to CAD did not bring the pieces home")
+    animation.clear_keys(scene)
+    xviews.show_view(scene, view, 0.5)
+    shot = states.save_shot(scene, "Half apart")
+    _check(shot.xview == view.name and abs(shot.xview_shown - 50.0) < 0.01 and not len(shot.own_pose.places),
+           "the saved scene did not store the view at 50 % (or stored the places)")
+    states.reset_pose(scene)
+    states.apply_shot(scene, "Half apart")
+    _check(off(places(), half) < 1e-5, "Use on the saved scene did not show the view at 50 %")
+    scene.fresing.turntable_xview = view.name
+    info2 = turntable.make(scene)
+    _check(info2["shot"].xview == view.name, "the turntable's scene does not show the view")
+    return (f"{n} pieces keyed, Build {ms:.0f} ms, the scene at 50 % shown again, the turntable with the view; "
+            f"render {info['seconds']} s")
+
+
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
       what="A new revision of the crane: joints, poses and hidden parts are kept")
 def model_update(ctx):
@@ -4866,7 +4939,7 @@ def scene_ocean_types(ctx):
             f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
 
 
-@line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.390",
+@line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.397",
       what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
            "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "
            "and a small picture close to the water (processor, draft); a sea changed afterwards no longer uses it "
@@ -8499,6 +8572,60 @@ def place_from_project(ctx):
     _check(any(ah[i] <= bl[i] + 1e-6 or bh[i] <= al[i] + 1e-6 for i in range(3)),
            "the second bring with 'Beside what is there' landed inside the first")
     return f"winch brought with its rope ({len(rope.contacts)} contacts) and drum, pays out; a second one beside"
+
+
+@line("place.paste_across", "Paste in another project: the winch with its wire rope and drum copied, pasted in a new "
+      "project", "0.2.391",
+      what="The cable paths test model with its wire rope and winch drum: Copy (it writes the clipboard file – here in "
+           "the check's own folder, never yours); then a new project with the test crane, Paste: the winch comes at "
+           "its own coordinates with its rope and drum, the rope pays out, the note says where it came from, nothing "
+           "of the clipboard file is left behind")
+def place_paste_across(ctx):
+    import time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, clip_file, copy, joints, paths
+    where = os.path.join(ctx.work, "clipboard")
+    scene = ctx.fresh(PATHS)
+    paths.set_up_test_model(scene, winch=True)
+    root = build.model_roots(scene)[0]
+    w0 = root.matrix_world.copy()
+    t0 = time.time()
+    why = clip_file.write(scene, [root], "TEST.PATHS", where=where, project="PC check winch")
+    ctx.metric("Copy (writing the clipboard file)", time.time() - t0, "s")
+    _check(not why, f"Copy: {why}")
+    note = clip_file.core.read_note(where)
+    _check(note is not None, "Copy wrote no clipboard file")
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    s = scene.fresing
+    _check(clip_file.note_for(scene, False, where) is not None, "Paste in the new project does not see the copy")
+    t0 = time.time()
+    p = clip_file.paste(scene, note, where=where)
+    ctx.metric("Paste from the other project", time.time() - t0, "s")
+    _check(p["cables"] == 1 and p["drums"] == 1,
+           f"pasted {p['cables']} cables, {p['drums']} drums; left out: {'; '.join(p['left']) or 'nothing'}")
+    msg = " ".join(copy.summary(p))
+    _check("from project PC check winch" in msg, f"the note says: {msg}")
+    _check(len(bpy.data.scenes) == 1 and not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)],
+           "something of the clipboard file was left in this project")
+    pasted = bpy.data.objects[p["roots"][0]]
+    _update()
+    _check(all(abs(w0[r][c] - pasted.matrix_world[r][c]) < 1e-5 for r in range(4) for c in range(4)),
+           "the pasted winch does not stand at its own coordinates")
+    rope = paths.find(scene, "Wire rope")
+    _check(rope is not None and paths.broken(scene, rope) == "",
+           f"the pasted rope says: {paths.broken(scene, rope) if rope else 'not there'}")
+    _check(any(sp.cable == rope.name for sp in s.spools), "the winch drum did not come along")
+    before = np.array(paths.shape_now(scene, rope))
+    joints.set_value(joints.find(scene, rope.joint), 0.5)
+    _update()
+    paths.refresh(scene)
+    after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
+    _check(float(np.abs(after - before).max()) > 1e-4, "paying out the pasted rope did not move it")
+    clip_file.core.remove_own(where)
+    return f"winch pasted with its rope ({len(rope.contacts)} contacts) and drum at its own place, pays out"
 
 
 @line("place.remove", "Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing",

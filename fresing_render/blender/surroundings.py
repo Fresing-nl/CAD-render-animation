@@ -2927,33 +2927,6 @@ def _view_cuts(col, box, depth: float, pit: float | None, detailed: bool) -> Non
             view_cut.set_cut(ob, box, drop=below, way=view_cut.LIVE)
 
 
-def refresh_view_cuts(scene) -> int:
-    """Projects of 0.2.153 (task 0202): their view cut deleted faces at every frame; it is put on again the new way,
-    from the box the surroundings were built with. Returns how many objects changed."""
-    olds = view_cut.old_cut_objects()
-    root = root_object()
-    if not olds or root is None or root.get("fr_kind") != "SEA" or not root.get("fr_seacut_box"):
-        return 0
-    s = scene.fresing
-    try:
-        box = json.loads(root["fr_seacut_box"])
-    except ValueError:
-        return 0
-    col = bpy.data.collections.get(COLLECTION)
-    sea_ob = next((ob for ob in col.objects if ob.get(TAG) == "sea"), None) if col is not None else None
-    if sea_ob is None:
-        return 0
-    level = float(sea_ob.location.z)               # (the water's height in the root's frame, as it was built)
-    depth = float(s.sea_depth)
-    pit = ground_depth_now(root, level, depth) if ground_wanted(s) else None
-    _view_cuts(col, box, depth, pit, s.env_detail == "DETAILED")
-    for name in (view_cut.OLD_GROUP,):
-        old = bpy.data.node_groups.get(name)
-        if old is not None and not old.users:
-            bpy.data.node_groups.remove(old)
-    return len(olds)
-
-
 def _box_test(b: _NB):
     """1 inside the cut-away box (from above: the box reaches from the sky to the seabed), else 0."""
     def attr(name):

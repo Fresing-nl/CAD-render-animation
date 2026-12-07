@@ -31,6 +31,7 @@ import bpy
 
 from ..core import lead_motions as core
 from . import joints
+from ..core import units
 
 LAST_KEEP = 20                       # how many "moved last" lead motions are remembered (for "moved by …")
 _QUIET = [0]                         # >0: rows are being made: a row change does not move the model
@@ -126,8 +127,8 @@ def unit_text(scene, joint: str, v: float) -> str:
     import math
     j = joints.find(scene, joint)
     if j is not None and j.kind == "SLIDE":
-        return f"{v * 1000.0:.0f} mm"
-    return f"{math.degrees(v):.0f}°"
+        return units.show(v, "size", mdec=0)
+    return units.show(v, "angle", mdec=0)
 
 
 # ---------------------------------------------------------------------------

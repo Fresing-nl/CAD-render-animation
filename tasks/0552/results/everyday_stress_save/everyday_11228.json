@@ -1,0 +1,98 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 1.1295,
+     "peak MB": 1823,
+     "draw s": 0.3809,
+     "extra": 8
+    }
+   ],
+   "median s": 1.1295,
+   "median draw s": 0.3809,
+   "peak MB": 1823,
+   "note": "8 joints",
+   "limit s": null
+  },
+  "save (copy, in the window)": {
+   "runs": [
+    {
+     "s": 5.1225,
+     "peak MB": 1883,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 5.1151,
+     "peak MB": 1890,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 5.1061,
+     "peak MB": 1886,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 5.1151,
+   "median draw s": null,
+   "peak MB": 1890,
+   "note": "",
+   "limit s": null
+  },
+  "save (copy, in the window) without its thumbnail": {
+   "runs": [
+    {
+     "s": 0.2578,
+     "peak MB": 1905,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.2749,
+     "peak MB": 1910,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.26,
+     "peak MB": 1910,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.26,
+   "median draw s": null,
+   "peak MB": 1910,
+   "note": "",
+   "limit s": null
+  }
+ },
+ "notes": [
+  "saved file 17 MB",
+  "file preview type was AUTO"
+ ],
+ "opts": {
+  "src": "/tmp/w/small/src.blend",
+  "only": "save,save_split"
+ },
+ "version": "0.2.389",
+ "parts": 11228,
+ "objects": 11542,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "save (copy, in the window)": {
+   "file": "prof_save__copy__in_the_window_.txt",
+   "wall s": 5.113,
+   "python s": 5.113
+  }
+ }
+}

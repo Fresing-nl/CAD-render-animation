@@ -2085,6 +2085,7 @@ and mechanisms**:
    it stands there (the middle of its box over the spot, on it).
 3. The copy is selected, free to move, and **Move / turn** opens for it: type where it goes, or drag its arrows.
    At the bottom the window says what came along and what was left out. **Ctrl+Z** takes the copy away again.
+4. Another project open? Paste there too: [Paste in another project](#paste-across).
 
 **What comes along:** its parts (they **share their shapes** with the original, so the project hardly grows), their
 looks and groups, its **joints** (limits, the pose it is in, couplings between them), **cylinders**, **mechanisms**,
@@ -2107,6 +2108,26 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="paste-across"></a>
+### Paste in another project
+
+**Copy** works across projects too: copy a model, subassembly or parts in one project, open another project, and
+**Paste** (or **Ctrl+V**) there.
+
+1. In the first project select what you want and click **Copy** (or press **Ctrl+C**).
+2. Open the other project (or switch to a **second Fresing Render window** on the same PC) and click **Paste** (or
+   press **Ctrl+V**).
+3. It comes with everything [Add model from project](#from-project) brings – its **joints, cylinders, mechanisms,
+   way covers, hoses, cables with their drums and carousels, labels, logos, welds** and its **looks** – and stands at
+   **its own coordinates** (where it stood in its own project). **Paste here** (right-click) puts it where you
+   clicked. Pasted back into the project it came from, it lands beside the original.
+4. It is selected and **Move / turn** opens for it. The window's note says **"Pasted … from project <name>"** and
+   what was left out. **Ctrl+Z** takes it away again.
+
+The copy lasts **until your next Copy** or until the app that copied it closes. Copy keeps it in a small project file
+in your temporary folder (a copy of the project as it is at that moment; the app removes it when it closes) – so a
+Copy in a big project takes a moment longer. In the project you copied in, Paste works as before and reads no file.
 
 <a id="from-project"></a>
 ### Add model from project – a model from another project
@@ -4195,7 +4216,7 @@ remove it. The drop-down lists them: the eye hides one, the copy button puts its
 `500.00 mm`), × removes it, **Clear all** removes them all. While Measure runs, a click on a label copies its value too.
 **Esc** (or the right mouse) drops the clicks of a measurement you have not finished; a second Esc leaves Measure.
 
-- **Units**: mm (two decimals), m (four) or inch (three) – for every label and every copied value.
+- **Units**: **As my units** (the standard for a new project: your Sizes unit below 1 m, your Distances unit from 1 m up, as set under Fresing menu > Units), or an override for measurements only: mm (two decimals), m (four) or inch (three) – for every label and every copied value. A project made before keeps the unit it had.
 - **Keep measurements** (on): they are saved with the project. Off: they stay until you close it.
 - **Show in renders** (off): the labels are drawn in the 3D view only, never in a picture or a video. Tick it to have
   them in renders too (lines and labels as real objects that face the camera).
@@ -6594,6 +6615,35 @@ the other steps).
 
 The step only writes keys on the joints, as a Move joint step does: it works with scripts switched off and in the
 render queue.
+
+<a id="play-exploded-view"></a>
+**Play an exploded view**
+
+An exploded view (4 Motion > Poses & exploded views) can be played in the video, shown in a still or a saved scene,
+and shown all the way round a turntable.
+
+1. Add a step **Explode to view** (**+** next to the steps) and pick the view under **View** (the one open in 4 Motion
+   is picked for you). **From** and **To** (in %) say how far apart it starts and ends: 0 → 100 % opens it over the
+   step's **Duration**, 100 → 0 % brings it together ("Together from …"), 0 → 50 % opens it half way.
+2. Every piece of the view moves at once, along its own line, with the step's **Motion** (smooth, linear …). Parts the
+   view does not move get no keys at all – also on a model of many thousands of parts.
+3. A **Back to CAD** step after it brings the pieces home again.
+4. Rename the view and the step follows. Delete it and the box says "the exploded view '…' is gone": the step then
+   moves nothing until you pick another one.
+
+- **A still or a saved scene:** show the view at the % you want (the slider in 4 Motion) and press **Save scene**. The
+  scene keeps the view's name and the %, not the places: **Use** shows it again, and an animation's **Start scene**
+  list says it ("Front · Crane taken apart at 60 %"). An Explode to view step that starts at that % goes on without a
+  jump. The scene's box in 5 Scene & Render > Saved scenes has the same two fields (**Exploded view** and the %)
+  to change it later.
+- **A turntable:** in 5 Scene & Render > Turntable, pick a view and its % on the line **Exploded view**: the machine turns
+  shown that far apart, the whole turn.
+- **An Assembly sequence that ends in a view:** in a Take apart step, pick the view under **Ends in**. The parts still
+  leave one after another in the sequence's order and timing, but each flies to where the view puts it instead of the
+  sequence's own spread. A part that passes one still in place is said under Build, as always ("runs into").
+
+Build takes away a view that is only shown in the window first, so every animation starts from the CAD places (or its
+start scene) – never from what happened to be open.
 
 <a id="lead-motion-step"></a>
 **Lead motion: a whole function in one step**
