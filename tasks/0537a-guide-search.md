@@ -237,9 +237,13 @@ has both words; Labels has "label" in its title and "arrow" from the own list), 
 
 **Measured** (web machine, 4 cores, headless Chromium, `file://`):
 - page size 12.12 MB → 12.96 MB (+0.84 MB: index 0.78 MB, scripts 25 kB). Below the 15 MB warning.
-- open time to "load", median of 5: 886 ms before → 935 ms after.
-- first search: 79 ms to read the index (once, on the first focus of the box) + 4 ms; later searches 2–5 ms.
-- the folding contents while reading Cylinders at 1920×1080: 837 px tall from 135 px down = ends at 972 of 1080.
+- open time to "load", median of 5, two series each: 886 / 862 ms before → 935 / 866 ms after (no clear difference;
+  the runs vary by ±150 ms).
+- first search: 71–79 ms to read the index (once, on the first focus of the box) + 2–4 ms; later searches 2–7 ms.
+- the folding contents while reading Cylinders at 1920×1080: 807 px tall from 135 px down = ends at 942 of 1080. The
+  tallest chapter (Start here, 19 sections) open: 985 px of the test's 1032. On GitHub's Chrome it was first 1036 px
+  (1019 here): every row now has a fixed pixel height and section rows stay on one line (cut with "…", full title as
+  tooltip).
 - `build_guide.py --report` (1.8 s, needs the git history – it says so when there is none): 12 sections behind their
   function, 53 sections without a picture.
 
