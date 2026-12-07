@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.406 – 7 Dec 2026 – A click on a Structure row is instant on big models (task 0556)
+
+- **A click on a row in 2 Structure is instant on big models:** the app no longer works out the model's whole part
+  tree again after every click (a selection change keeps it). Measured on the 4-core test machine: 0.49 → 0.013 s at
+  99,000 parts, 0.13 → 0.004 s at 24,000, 0.066 → 0.002 s at 11,000. Only the first click after opening or changing the
+  model takes a moment.
+
 ## 0.2.405 – 7 Dec 2026 – Labels in the camera view stay fast on big models; the e-mail clip asks first (task 0551e)
 
 - **Labels in the camera view no longer slow down a big model:** on a model of 11,000 parts a played frame took about
