@@ -1,13 +1,15 @@
-"""The sea's buttons (task 0402): back to the type's values, save the sea as a preset, use a preset."""
+"""The sea's buttons (task 0402): back to the type's values, save the sea as a preset, use a preset. Task 0404: Make /
+Cancel / Delete the fine sea (``sea_detail``)."""
 
 from __future__ import annotations
 
 import os
+import time
 
 import bpy
 from bpy.props import EnumProperty, StringProperty
 
-from . import locations, sea_settings
+from . import locations, sea_detail, sea_settings
 
 
 def _redraw(context) -> None:
@@ -113,4 +115,147 @@ class FRESING_OT_sea_preset_save(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_sea_reset, FRESING_OT_sea_preset_load, FRESING_OT_sea_preset_save)
+class FRESING_OT_sea_fine_make(bpy.types.Operator):
+    """Makes the fine sea for this shot: real short waves and white water from the squeezed water, worked out once
+    and kept in the app's cache folder (not in the project). It first says how big it gets and how long it takes;
+    you can keep working meanwhile, and Cancel stops it. Until it is made the sea is drawn as Low"""
+
+    bl_idname = "fresing.sea_fine_make"
+    bl_label = "Make the fine sea"
+    bl_options = {"REGISTER"}
+
+    _timer = None
+    _gen = None
+
+    @classmethod
+    def poll(cls, context):
+        scene = context.scene
+        if scene is None or sea_detail.running():
+            return False
+        if sea_detail.plan_of(scene) is None:
+            cls.poll_message_set("Pick Quality Medium or High under Sea > More first (a sea with short waves)")
+            return False
+        return True
+
+    def execute(self, context):
+        if not bpy.app.background and context.window is not None:
+            return self._start(context)                # (after the question: a job you can keep working beside)
+        info = sea_detail.bake_now(context.scene)
+        sea_detail.check(context.scene)
+        if info:
+            self.report({"INFO"}, f"Fine sea made in {info.get('seconds', 0):.0f} s "
+                                  f"({info.get('bytes', 0) / 1e6:,.0f} MB)")
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        p = sea_detail.plan_of(context.scene)
+        if p is None:
+            return {"CANCELLED"}
+        mb, secs = sea_detail.D.estimate(p)
+        return context.window_manager.invoke_confirm(
+            self, event, title="Make the fine sea?",
+            message=(f"It takes about {sea_detail._secs(secs)} and about {mb:,.0f} MB in the app's cache folder "
+                     f"(not in the project). You can keep working meanwhile."),
+            confirm_text="Make it", icon="INFO")
+
+    def _start(self, context):
+        scene = context.scene
+        p = sea_detail.plan_of(scene)
+        self._notes = []
+        self._gen = sea_detail.steps(scene, p, notes=self._notes)
+        sea_detail._STATE.update(running=True, cancel=False, progress=0.0, scene=scene.name, key=p.key)
+        wm = context.window_manager
+        self._timer = wm.event_timer_add(0.01, window=context.window)
+        wm.modal_handler_add(self)
+        self._status(context)
+        return {"RUNNING_MODAL"}
+
+    def _status(self, context, text=None) -> None:
+        try:
+            context.workspace.status_text_set(
+                text if text is not None else
+                f"Making the fine sea: {100.0 * sea_detail.progress():.0f} % – Cancel to stop it")
+        except Exception:                              # noqa: BLE001 - (no workspace: no status line)
+            pass
+
+    def _stop(self, context) -> None:
+        sea_detail._STATE.update(running=False, cancel=False, progress=0.0, key="")
+        if self._timer is not None:
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+        try:
+            context.workspace.status_text_set(None)
+        except Exception:                              # noqa: BLE001
+            pass
+        _redraw(context)
+
+    def modal(self, context, event):
+        from . import longjob
+        if longjob.swallow_undo(self, context, event, "fine sea"):
+            return {"RUNNING_MODAL"}
+        if sea_detail._STATE["cancel"] or event.type == "ESC":
+            self._gen.close()                          # (the half-made folder is deleted)
+            self._stop(context)
+            self.report({"WARNING"}, "The fine sea was not made (stopped)")
+            return {"CANCELLED"}
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        t0 = time.perf_counter()
+        try:
+            while time.perf_counter() - t0 < sea_detail.TICK:
+                sea_detail._STATE["progress"] = next(self._gen)
+        except StopIteration:
+            self._stop(context)
+            sea_detail.check(context.scene)
+            info = self._notes[0] if self._notes else {}
+            self.report({"INFO"}, f"Fine sea made in {info.get('seconds', 0):.0f} s "
+                                  f"({info.get('bytes', 0) / 1e6:,.0f} MB)")
+            return {"FINISHED"}
+        except Exception as exc:                       # noqa: BLE001 - a full disk, a folder that cannot be written
+            self._stop(context)
+            self.report({"ERROR"}, f"The fine sea could not be made: {exc}")
+            return {"CANCELLED"}
+        self._status(context)
+        _redraw(context)
+        return {"RUNNING_MODAL"}
+
+
+class FRESING_OT_sea_fine_cancel(bpy.types.Operator):
+    """Stops making the fine sea: what was made so far is thrown away and the sea stays as it was"""
+
+    bl_idname = "fresing.sea_fine_cancel"
+    bl_label = "Cancel"
+    bl_options = {"REGISTER"}
+
+    @classmethod
+    def poll(cls, context):
+        return sea_detail.running()
+
+    def execute(self, context):
+        sea_detail._STATE["cancel"] = True
+        return {"FINISHED"}
+
+
+class FRESING_OT_sea_fine_delete(bpy.types.Operator):
+    """Deletes this project's fine seas from the app's cache folder (every shot's): the sea is drawn as Low again
+    until you make it again. The project itself does not change"""
+
+    bl_idname = "fresing.sea_fine_delete"
+    bl_label = "Delete"
+    bl_options = {"REGISTER"}
+
+    @classmethod
+    def poll(cls, context):
+        return (context.scene is not None and not sea_detail.running()
+                and bool(context.scene.fresing.sea.bake_project) and sea_detail.project_size(context.scene) > 0)
+
+    def execute(self, context):
+        n = sea_detail.remove(context.scene)
+        sea_detail.check(context.scene)
+        self.report({"INFO"}, f"Fine sea deleted ({n / 1e6:,.0f} MB freed)")
+        _redraw(context)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_sea_reset, FRESING_OT_sea_preset_load, FRESING_OT_sea_preset_save,
+           FRESING_OT_sea_fine_make, FRESING_OT_sea_fine_cancel, FRESING_OT_sea_fine_delete)

@@ -1,0 +1,22 @@
+{
+ "north_sea_low_close_render_s": 262.5,
+ "north_sea_low_mid_render_s": 226.6,
+ "north_sea_medium_bake_s": 19.3,
+ "north_sea_medium_bake_mb": 616,
+ "north_sea_medium_close_render_s": 256.5,
+ "north_sea_medium_mid_render_s": 240.1,
+ "north_sea_high_bake_s": 111.9,
+ "north_sea_high_bake_mb": 1328,
+ "north_sea_high_close_render_s": 262.3,
+ "north_sea_high_mid_render_s": 230.0,
+ "storm_low_close_render_s": 244.6,
+ "storm_low_mid_render_s": 235.2,
+ "storm_medium_bake_s": 18.5,
+ "storm_medium_bake_mb": 618,
+ "storm_medium_close_render_s": 255.7,
+ "storm_medium_mid_render_s": 261.8,
+ "storm_high_bake_s": 116.5,
+ "storm_high_bake_mb": 1417,
+ "storm_high_close_render_s": 263.4,
+ "storm_high_mid_render_s": 261.3
+}

@@ -24,7 +24,7 @@ Blender), keyed by the model file's content hash; until it is read the kind's ow
 read keeps the kind's picture.
 
 The cache: ``<the app's cache folder>/gear_pictures/v<SHAPES_VERSION>/<key>_<size>.png`` beside the STEP imports'
-caches (``ops_import.cache_root``); older version folders are removed. Never inside a project. A folder that cannot be
+caches (``ops_import.cache_root``); older version folders not used for 30 days are removed (never a newer one's). Never inside a project. A folder that cannot be
 written: the pictures are kept in memory only, one line in the System Console.
 """
 
@@ -72,14 +72,44 @@ def folder() -> str | None:
         with open(probe, "wb") as fh:                  # try for real (Windows says yes to every folder)
             fh.write(b"x")
         os.remove(probe)
-        for name in os.listdir(base):                  # pictures of older shapes are never used again
-            if name.startswith("v") and name != f"v{LP.SHAPES_VERSION}":
-                shutil.rmtree(os.path.join(base, name), ignore_errors=True)
+        _touch(d)
+        _remove_old(base)
         _S["folder"] = d
     except OSError as exc:
         _S["folder"] = None
         _say(f"gear pictures are kept in memory only – the cache folder cannot be written ({exc})")
     return _S["folder"]
+
+
+UNUSED_DAYS = 30               # an older version's folder nobody used for this long is removed
+
+
+def _touch(d: str) -> None:
+    """Mark a version folder as used now (another install with an older version looks at this)."""
+    try:
+        with open(os.path.join(d, ".used"), "wb") as fh:
+            fh.write(b"x")
+    except OSError:
+        pass
+
+
+def _remove_old(base: str) -> None:
+    """Remove the folders of OLDER shape versions not used for ``UNUSED_DAYS``; never a newer version's (two installs
+    with other versions share this cache folder) and never one used lately."""
+    now = time.time()
+    for name in os.listdir(base):
+        if not (name.startswith("v") and name[1:].isdigit()) or int(name[1:]) >= LP.SHAPES_VERSION:
+            continue
+        path = os.path.join(base, name)
+        try:
+            used = os.path.getmtime(os.path.join(path, ".used"))
+        except OSError:
+            try:
+                used = os.path.getmtime(path)
+            except OSError:
+                continue
+        if now - used > UNUSED_DAYS * 86400:
+            shutil.rmtree(path, ignore_errors=True)
 
 
 def forget(memory_only: bool = False) -> None:
@@ -88,6 +118,7 @@ def forget(memory_only: bool = False) -> None:
     _S["queue"].clear()
     _S["failed"].clear()
     _S["items"].clear()
+    _S["own_failed"] = set()
     _free_gpu()
     if not memory_only:
         _S["checked"] = False
@@ -304,7 +335,7 @@ def make_now(kind: str, node: dict | None = None, item=None) -> str:
     t0 = time.perf_counter()
     model = _model_of(node, item)
     if model:
-        while _own_mesh(model) is None and model not in _S.get("own_failed", set()):
+        while _own_mesh(model) is None and _fail_key(model) not in _S.get("own_failed", set()):
             time.sleep(0.05)
     try:
         parts = _parts(kind, node, item)
@@ -330,7 +361,7 @@ def _work() -> float | None:
             continue
         model = _model_of(node, item)
         if model and _own_mesh(model) is None:
-            if model in _S.get("own_failed", set()):
+            if _fail_key(model) in _S.get("own_failed", set()):
                 _S["queue"].pop(k, None)
                 _S["failed"].add(k)
             continue                                   # still reading: look again next step
@@ -350,11 +381,14 @@ def _work() -> float | None:
 
 
 def _start_timer() -> None:
-    if _S["timer"]:
-        return
+    """Start the picture timer unless it runs. Blender drops a timer that is not persistent at File > Open, so ask
+    Blender, never a flag (task 0551f)."""
     import bpy
+    if bpy.app.timers.is_registered(_work):
+        _S["timer"] = True
+        return
     _S["timer"] = True
-    bpy.app.timers.register(_work, first_interval=0.0)
+    bpy.app.timers.register(_work, first_interval=0.0, persistent=True)
 
 
 def work_all(timeout: float = 60.0) -> None:
@@ -380,6 +414,15 @@ def _redraw() -> None:
 # ---------------------------------------------------------------------------------------------------------------------
 # your own items: the model read by the import's reader in its own process
 
+def _fail_key(model: str) -> tuple:
+    """A model that failed is remembered by its path AND the file's stamp: a fixed file is tried again."""
+    try:
+        st = os.stat(model)
+        return (model, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (model, 0, 0)
+
+
 def _own_mesh(model: str):
     """The model as one mesh, or None while it is being read (started on the first ask)."""
     sig = LP.own_hash(model)
@@ -404,13 +447,13 @@ def _own_mesh(model: str):
         return None
     jobs.pop(sig, None)
     if job.error:
-        _S.setdefault("own_failed", set()).add(model)
+        _S.setdefault("own_failed", set()).add(_fail_key(model))
         _say(f"the model {os.path.basename(model)} could not be read for its picture: {job.error}")
         return None
     try:
         mesh = LP.mesh_from_cache(job.cache_dir)
     except Exception as exc:  # noqa: BLE001
-        _S.setdefault("own_failed", set()).add(model)
+        _S.setdefault("own_failed", set()).add(_fail_key(model))
         _say(f"the model {os.path.basename(model)} has no shape for its picture: {exc}")
         return None
     done[sig] = mesh

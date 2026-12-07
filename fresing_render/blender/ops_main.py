@@ -17,6 +17,7 @@ from ..core import rules as R
 from ..core.template import GroupLook, Scheme, Template
 from ..core.words import plural, verb
 from . import build, cameras, logic, render, ui_header, world
+from ..core import units_text as ut
 
 # =============================================================================
 # Structure
@@ -204,7 +205,7 @@ class FRESING_OT_select_small(bpy.types.Operator):
         for ob in objs:
             if ob.visible_get():
                 ob.select_set(True)
-        self.report({"INFO"}, f"{plural(len(objs), 'part')} smaller than {s.small_part_mm:g} mm")
+        self.report({"INFO"}, f"{plural(len(objs), 'part')} smaller than {ut.mm(s.small_part_mm / 1000.0, 1, trim=True)}")
         return {"FINISHED"}
 
 
@@ -224,8 +225,41 @@ class FRESING_OT_apply_rules(bpy.types.Operator):
     def execute(self, context):
         res = logic.apply_rules(context.scene)
         msg = f"{plural(res['parts'], 'part')} in {plural(res['groups'], 'group')}, {res['unmatched']} unsorted"
+        if res.get("kept_own"):                      # task 0526
+            msg += f", {plural(res['kept_own'], 'part')} kept their own material"
         sort_note(context.scene, msg)
         self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+class FRESING_OT_let_group_set(bpy.types.Operator):
+    """Gives up the material you made yourself in Blender on the selected parts: they get their group's look, and Sort
+    parts sets them like any other part"""
+
+    bl_idname = "fresing.let_group_set"
+    bl_label = "Let Sort parts set it"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        from . import materials
+        objs = list(context.selected_objects)
+        if context.active_object is not None and context.active_object not in objs:
+            objs.append(context.active_object)
+        s = context.scene.fresing
+        mats = {}
+        n = 0
+        for ob in objs:
+            if ob.get(build.PROP_KIND) != "part" or materials.own_material_of(ob) is None:
+                continue
+            g = s.groups.get(ob.get(build.PROP_GROUP, ""))
+            if g is None:
+                continue
+            mat = mats.get(g.name) or mats.setdefault(g.name, materials.group_material(g))
+            n += materials.let_group_set(ob, mat)
+        if not n:
+            self.report({"INFO"}, "No selected part has a material of its own")
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"{plural(n, 'part')} now {verb(n, 'follows', 'follow')} the group's look")
         return {"FINISHED"}
 
 
@@ -1324,7 +1358,7 @@ CLASSES = (
     FRESING_OT_tree_refresh, FRESING_OT_select_subassembly, FRESING_OT_toggle_lock, FRESING_OT_toggle_hide,
     FRESING_OT_hide_selected, FRESING_OT_show_all, FRESING_OT_exclude_selected, FRESING_OT_restore_excluded,
     FRESING_OT_select_small,
-    FRESING_OT_apply_rules, FRESING_OT_group_add, FRESING_OT_group_remove, FRESING_OT_group_select,
+    FRESING_OT_apply_rules, FRESING_OT_let_group_set, FRESING_OT_group_add, FRESING_OT_group_remove, FRESING_OT_group_select,
     FRESING_OT_group_assign, FRESING_OT_group_unassign, FRESING_OT_rule_add, FRESING_OT_rule_remove,
     FRESING_OT_rule_move, FRESING_OT_rules_reset, FRESING_OT_scheme_save, FRESING_OT_scheme_apply,
     FRESING_OT_scheme_remove, FRESING_OT_template_export, FRESING_OT_template_import,

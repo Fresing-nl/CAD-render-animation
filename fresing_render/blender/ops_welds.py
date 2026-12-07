@@ -18,6 +18,7 @@ from mathutils import Vector
 
 from ..core.words import plural
 from . import build, hover, welds
+from ..core import units_text as ut
 from .ops_panels import _region_under_mouse
 
 COL_A = (0.15, 0.55, 1.0)
@@ -105,7 +106,7 @@ class Picker:
         self.seams = seams
         keep = [(tuple(s.mid), s.kind, s.enabled) for s in prev]
         welds.store_seams(prev, seams, keep)
-        self.note = "" if seams else (f"These faces do not meet (not even with a gap of {self.gap * 1000:.1f} mm): "
+        self.note = "" if seams else (f"These faces do not meet (not even with a gap of {ut.mm(self.gap, 1)}): "
                                       "pick faces that touch")
 
     def lines(self) -> list:

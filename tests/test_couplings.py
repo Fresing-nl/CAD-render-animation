@@ -671,13 +671,13 @@ def test_panel_shows_a_followers_real_value(scene):
     names = [it.name for it in s.joints]
     s.joints_index = names.index("Jaw B")
     text = _texts(ui_motion.FRESING_PT_joints.draw, bpy.context)
-    assert "Distance: -40.0 mm" in text, text
+    assert "Distance: −40.0 mm" in text, text
     s.joints_index = names.index("Wheel 2")
     text = _texts(ui_motion.FRESING_PT_joints.draw, bpy.context)
-    assert "Angle: -15.0°" in text, text
+    assert "Angle: −15.0°" in text, text
     rows = {it.name: _texts(lambda p, it: ui_motion.FRESING_UL_joints.draw_item(None, bpy.context, p.layout, s, it,
                                                                                  0, s, "", 0), it) for it in s.joints}
-    assert "-40.0 mm" in rows["Jaw B"] and "-15.0°" in rows["Wheel 2"], rows
+    assert "−40.0 mm" in rows["Jaw B"] and "−15.0°" in rows["Wheel 2"], rows
     assert ui_motion.value_text(J(scene, "Jaw A")) == "40.0 mm"
 
 

@@ -5,6 +5,95 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.398 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
+
+- **Draw cable route** now draws a whole lay line with plain clicks: click the **top of the cable coil** in a carousel,
+  then the loading arm's guide sheave, each tensioner roller, the deck rollers and the stern chute, and press Enter.
+  The carousel gets its own joint and its layers at once, and the loading arm's joint follows it layer by layer.
+  **Into the sea** then hangs the cable from the chute to the seabed, as before.
+- Fixed: a free end after a chute hung on the chute's bow side, and **Flip side** moved the cable to the chute's other
+  side too – it now hangs aft, over the side the cable leaves, and Flip side flips only the chute.
+- Fixed: a roller exactly in line with its neighbours (a tensioner's rollers, a chute at roller height) was refused as
+  "more than 350° round" – the cable now runs straight over it.
+- Fixed: a start clicked just past a drum's underside wound the long way round the drum (or was refused).
+- Fixed: a long drawn cable could be read back 2 cm beside itself where it bends briefly over a roller, and refused.
+- Draw cable route is faster on a big model: 11.2 → 7.5 s beside an 11,000-part model (4-core test machine).
+- The message after drawing counts every sheave, roller or chute clicked ("drawn over 8 …"; before: only the ones
+  the cable bends round).
+- New test model **test_lay.step** (a workboat with a carousel, loading arm, two tensioners, deck rollers, a stern
+  chute and a quadrant), a PC-check line and a guide section "A lay line with one cable" (4 Motion > Cables and paths).
+
+## 0.2.397 – 7 Dec 2026 – The fine sea: Quality Medium / High with small sharp wavelets and white water (task 0404)
+
+- Sea > More > **Quality** now works. **Low** is the sea as before. **Medium** and **High** add the small wind waves
+  close to the camera – sharp little crests and patches of white water that form where the water is squeezed together
+  and fade again.
+- Before it is used, the fine sea is made once per shot with **Make the fine sea** (in the same fold). The size and time
+  are shown first: Medium about 620 MB and half a minute, High about 1.3–1.5 GB and 2 minutes. It is never made by
+  itself, and **Delete** frees the space again.
+- The fine sea is kept in the app's cache folder, not in your project: the project file stays small. Without it (not
+  made yet, or opened on another PC) the sea simply looks as Low.
+- **Foam fade** (also in More) sets how long the white water stays – the wake's foam too.
+- Render time measured on the test machine: no extra time for Medium (Cycles 25.3 s at Low, 25.0 s at Medium).
+- Fixed: "Sharp crests" pushed the water the wrong way since 0.2.332 – the troughs became sharp. Crests are now sharp
+  and troughs wide, as on real waves; a sea with Sharp crests turned on looks a little different.
+
+## 0.2.396 – 7 Dec 2026 – Gear pictures keep coming after you open another project (task 0551f)
+
+- Nothing you can see changes yet; this fixes the gear pictures that the gear canvas and gear window (coming next) show.
+  The pictures no longer stop for the rest of the session when you open another project while they are being made.
+- A model of your own gear that could not be read once is read again as soon as the file is fixed.
+- A spreader frame with 3 or 5 eyes is drawn with 3 or 5 eyes (the 2-eye frame too); the pictures are made again once.
+- Two installs that share the picture folder no longer delete each other's pictures.
+
+## 0.2.395 – 7 Dec 2026 – Old projects: the sea's old 3D-view cut is no longer converted (task 0350c)
+
+- Old projects: the sea's old 3D-view cut is no longer converted (0350c). A project made with 0.2.153 – 0.2.156 still opens and renders the same; only its 3D view is slower on the sea.
+
+## 0.2.394 – 7 Dec 2026 – The rest of the texts in your units, and "As my units" in Measure (task 0536h)
+
+- The messages about people, welds, props placing, clashes, imported parts, the CNC program's travel and the house's sun
+  now write their lengths and angles in your units, with your decimal sign. Nothing else changes; with the default
+  (metric) the numbers are the same.
+- **Measure** has a new unit **"As my units"**, the standard for a new project: lengths below 1 m in your Sizes unit,
+  from 1 m up in your Distances unit. mm, m and inch stay as a choice for measurements only; a project that used one of
+  them keeps it. The Units row is now a drop-down.
+
+## 0.2.393 – 7 Dec 2026 – Machine, motion and way-cover texts in your units (task 0536g)
+
+- The texts about the CNC machine, tool changer, milling, cylinders, way covers and joint values now write their
+  numbers in your units (millimetres, inches, degrees) with your decimal sign – on a Dutch or German PC "12,5 mm".
+  Nothing else changes; with the default (metric) the numbers are the same. Minus signs are now the real "−".
+
+## 0.2.392 – 7 Dec 2026 – Play an exploded view (task 0480f)
+
+- **Explode to view**, a new animation step: pick an exploded view and how far it opens (**From** → **To**, in %). Its
+  parts slide out together over the step's time; 100 → 0 % brings them together. Only the view's parts move, also on a
+  very big model. A **Back to CAD** step after it brings them home.
+- **A saved scene keeps an exploded view at a %** (e.g. "Crane taken apart at 60 %"): Use shows it again, and an
+  animation's Start scene list says it. Before, the parts' places were saved instead.
+- **Turntable:** one new line, **Exploded view** and its %: the machine turns that far apart all the way round.
+- **Take apart (Assembly sequence) can end in a view:** pick it under **Ends in** – the parts leave in the same order
+  and timing, each to where the view puts it.
+- Renaming a view keeps every step, scene and turntable that uses it; a deleted view is said in words.
+
+## 0.2.391 – 7 Dec 2026 – Copy in one project, paste in another (task 0524)
+
+- **Ctrl+C / Ctrl+V across projects:** copy a model, subassembly or parts, open another project (or use a second
+  Fresing Render window) and **Paste** or press **Ctrl+V** there. It comes with its joints, cylinders, mechanisms,
+  cables with their drums, labels, logos, welds and its looks, at the place it had in its own project; Move / turn
+  opens. The note says "Pasted '…' from project <name>". Ctrl+Z takes it away.
+- **Paste here** (right-click) puts it where you clicked; pasted back into the project it came from, it lands beside
+  the original. In the project you copied in, Paste works as before.
+- The copy lasts until your next Copy or until the app closes (it is kept in a small file in your temporary folder).
+
+## 0.2.390 – 6 Dec 2026 – Sort parts keeps your own material (task 0526)
+
+- A material you made yourself in Blender now stays on its part. **Sort parts into groups**, a new look of its group and
+  **Use the new Fresing looks** leave such a part alone, and Sort parts says so: "3 parts kept their own material".
+- Click the part: its box says "Own material: Red_cast (made in Blender)" with the button **Let Sort parts set it**, which
+  gives the material up so the group's look applies. The app's own looks never count as yours.
+
 ## 0.2.389 – 6 Dec 2026 – Keep and add your own 360° photos, environments and props (task 0507)
 
 - **+ Add my own…** beside the 360° photo in 5 Scene & Render > Background: pick your own photo (.exr or .hdr) or a
