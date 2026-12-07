@@ -1,6 +1,6 @@
 # 0561 – PC check `stress.hover` failed on the owner's PC: the app's hover ray and Blender's ray disagree on 1 of 40
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 2026 15:5x) · **Branch:** `task/0561-stress-hover-ray`
+**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** `task/0561-stress-hover-ray`
 **Started by:** lead, 7 Dec 2026 (the owner's PC check Stress on 0.2.403, 15:35) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/pccheck/stress.py` (**`stress_hover` only**), `fresing_render/blender/hover.py` (only if a
 real miss is found – the box index / `_Index.ray`), `tests/test_stress.py`, a new pytest for the ray.
