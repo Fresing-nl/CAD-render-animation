@@ -31,7 +31,7 @@ def draw(layout, col, context, s, bg: str) -> None:
         _state_line(col, context)
         draw_start_scene(col, context, ["sea_state", "water_level"])   # Build puts the start scene's sea back (0160)
     else:
-        col.prop(sea, "hs", text="Wave height Hs (m)")     # task 0554 (0550 row 11): what an offshore engineer types
+        col.prop(sea, "hs", text="Height Hs (m)")          # task 0554 (0550 row 11): what an offshore engineer types
         col.prop(sea, "tp", text="Period Tp (s)")
         col.prop(sea, "beaufort", text="How rough (Bft)")
         col.prop(sea, "state_code", text="Sea state")

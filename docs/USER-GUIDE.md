@@ -5290,7 +5290,7 @@ Under the type:
 
 - the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's
   own numbers back;
-- **Wave height Hs (m)** and **Period Tp (s)**: the two numbers a weather forecast or a work limit gives. Type them
+- **Height Hs (m)** (the wave height) and **Period Tp (s)**: the two numbers a weather forecast or a work limit gives. Type them
   and the sea changes at once – also on a big project (only the sea's own numbers change; the ship's waterline is
   kept). Typing Hs sets **How rough** to the wind that makes those waves; a Tp that does not go with that wind is
   kept as you typed it, and the grey line says "your own Hs / Tp". The grey line shows the numbers you typed
