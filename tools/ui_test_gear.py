@@ -275,6 +275,7 @@ def s_start():
     mod("blender.workspaces").use_all(bpy.context.scene)
     S["tmp"] = tempfile.mkdtemp(prefix="gear_")
     bpy.context.scene.fresing.out_folder = S["tmp"]
+    mod("blender.ops_make")._kept()["sizes"].pop("gear", None)    # the first open at the window's own size
     return 1.0
 
 
@@ -347,6 +348,15 @@ def s_laid():
 
 @step
 def s_hover():
+    c = part("canvas")
+    reg = region(c)
+    x0, _ = reg.view2d.region_to_view(0, 0)
+    x1, _ = reg.view2d.region_to_view(reg.width, 0)
+    z = reg.width / max(1e-6, x1 - x0)
+    R["canvas_zoom"] = round(z, 3)
+    check("the canvas shows 0478 (b) at 100 % in the window's first size (owner 7 Dec: node words as large as the "
+          "panel's)", z >= 0.97, f"zoom {z:.3f}, canvas {reg.width} x {reg.height} px")
+    check("no node name cut short", GN().STATE.get("names_cut", -1) == 0, GN().STATE.get("names_cut"))
     seen = aim_view()
     S["seen"] = seen
     check("the four padeyes' holes are seen in the load's view", len(seen) == 4, len(seen))

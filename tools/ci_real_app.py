@@ -79,7 +79,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 19, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18,
-              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "gear": 40}
+              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "gear": 42}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.

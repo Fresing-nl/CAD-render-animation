@@ -841,7 +841,7 @@ def lifting_ground(ctx):
     return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
-@line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.404",
+@line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.402",
       what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
            "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
            "Put on the load – the gear drawn on the IBC, level, nothing red; then a drop on a set of 41 nodes timed "

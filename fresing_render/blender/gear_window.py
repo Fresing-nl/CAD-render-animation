@@ -35,7 +35,7 @@ from . import lifting
 
 MARK = "fr_gear"                 # the window's screen carries it
 PLACE = "gear"                   # the key its size and place are kept under (ops_make.place_key)
-SIZE = (1715, 978)               # px at UI scale 1 (study 0503 step 5)
+SIZE = (1800, 1250)              # px at UI scale 1: 0478 (b) at 100 % in the canvas (task 0546; study 0503: 1715 x 978)
 STRIP_H = 236                    # the cards strip (px at 100 %)
 WORDS_H = 176                    # the words under the canvas (px at 100 %)
 CANVAS_SHARE = 0.60              # of the width under the strip

@@ -47,10 +47,11 @@ KEY = "fr_gear_set"              # on the load (an object or a scene): the set's
 GID = "fr_gid"                   # on a canvas node: its id in the set (derived)
 FROM = "fr_from"                 # on a pasted / duplicated canvas node: the id it was copied from (derived)
 LOAD_KEY = "fr_gear_load"        # on the canvas tree: which load it shows ("OB:<name>" / "SC:<name>"; derived)
-WIDTH = 212                      # node width (node units = px at 100 %): picture + dot + "name · use %"
-COL = 232                        # column step
-ROW = 96                         # row step
+WIDTH = 184                      # node width (node units = px at 100 %): picture + dot + the name over its use %
+COL = 200                        # column step
+ROW = 92                         # row step
 PIC = 52                         # the picture on a node (px at 100 %; owner 7 Dec: "bigger node pictures", was 34)
+TEXT = 11.0                      # the node words (px at 100 %): never smaller than the panel's text (owner, task 0546)
 HEADER = 20                      # Blender's node title strip (px at 100 %, U.widget_unit)
 BODY = 1.70                      # the body's empty row (× one row): the node ~NODE_H px high
 NODE_H = 70                      # the node's height (px at 100 %) before Blender has drawn it
@@ -67,7 +68,7 @@ POINT_LABEL: list = []           # task 0546: f(node dict) -> a lift point's lin
 
 STATE = {"building": 0, "res": {}, "msg": "", "msg_bad": False, "hot": None, "hot_msg": "", "hot_ok": True,
          "hot_pt": (0.0, 0.0), "active": None, "dirty": False, "pending": False, "last": None, "undos": 0,
-         "pushes": 0, "skipped": 0, "auto": 0, "text_wins": False, "nodes": {}, "summary": "", "problems": [],
+         "pushes": 0, "skipped": 0, "auto": 0, "text_wins": False, "nodes": {}, "summary": "", "summary_state": "", "problems": [],
          "times": [], "g_text": None, "g": None, "was_moving": False, "selection": (), "draw_ms": 0.0,
          "pixel_ms": 0.0, "last_sel": None, "blender_step": False, "taking_back": 0, "took_back": 0, "strip": {}, "hover": None, "strip_set": None}
 
@@ -309,6 +310,7 @@ def solve(g, load=None) -> None:
     res = {}
     probs = LS.problems(g, solving=True) if g.nodes else []
     STATE["problems"] = probs
+    STATE["summary_state"] = ""
     kg, angles = _load_input(load)
     if g.nodes and not probs:
         try:
@@ -316,6 +318,7 @@ def solve(g, load=None) -> None:
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             r = None
             STATE["summary"] = f"Not rated: {exc}"
+            STATE["summary_state"] = "warn"
         if r is not None:
             for row in r.rows:
                 if row.use is None:
@@ -333,12 +336,16 @@ def solve(g, load=None) -> None:
                         res[s["id"]] = (_state(u) if u is not None else "ok", None)
                 STATE["summary"] = (f"Rating {r.rating / 1000:.2f} t" + (f" · load {kg / 1000:g} t" if kg else "")
                                     + (" · " + LS.weakest_words(r) if LS.weakest_words(r) else ""))
+                # the set against the load: amber from 80 %, red when the rating is below the load (owner, task 0546)
+                STATE["summary_state"] = _state(u) if u is not None else ""
             else:
                 STATE["summary"] = r.words
+                STATE["summary_state"] = "warn"
             for e in g.ends():
                 res[e["id"]] = ("ok", None)
     else:
         STATE["summary"] = probs[0] if probs else "Start from a card, or add a crane hook."
+        STATE["summary_state"] = "bad" if probs else ""
     STATE["res"] = res
     STATE["solve_ms"] = (time.perf_counter() - t0) * 1000
     tag_redraw()
@@ -346,6 +353,14 @@ def solve(g, load=None) -> None:
 
 def _state(u):
     return "bad" if u >= 1.0 - 1e-9 else "warn" if u >= 0.8 - 1e-9 else "ok"
+
+
+def summary_look() -> tuple:
+    """(icon, alert) of the set's summary line, as the node lines look: the tick only for a set that carries its load
+    below 80 % of its rating, the warning sign from 80 %, red from 100 % (a rating below the load), a plain line when
+    the set is not rated against a load yet."""
+    st = STATE.get("summary_state", "")
+    return {"ok": ("CHECKMARK", False), "warn": ("ERROR", False), "bad": ("ERROR", True)}.get(st, ("INFO", False))
 
 
 def short_name(kind: str, d: dict) -> str:
@@ -1131,6 +1146,35 @@ def _fit(text: str, width: float, font: int = 0) -> str:
 _NUMBER_END = re.compile(r"\s+[0-9][0-9.,]*\s*(t|mm|kg)$")
 
 
+def node_lines(name: str, u, room: float, font: int = 0) -> tuple:
+    """A node's words beside its picture (blf's size already set): ([(text, '' | 'warn' | 'bad')], names cut). The name
+    on the first line and the use % on the second ('Bow 4.75 t' / '93 %'); a name without a % that is too long takes
+    both lines, split at its ' · ' ('Point 1' / 'pick its hole') or between words. A line still too long loses its
+    closing number first ('Crane hook 10 t' → 'Crane hook'), then ends in '…'."""
+    import blf
+    cut = 0
+
+    def fit(text):
+        nonlocal cut
+        if blf.dimensions(font, text)[0] > room:
+            text = _NUMBER_END.sub("", text) or text
+        out = _fit(text, room, font)
+        if out != text:
+            cut += 1
+        return out
+
+    if u is not None:
+        return [(fit(name), ""), (f"{u * 100:.0f} %", _state(u) if u >= 0.8 - 1e-9 else "")], cut
+    if blf.dimensions(font, name)[0] <= room:
+        return [(name, "")], 0
+    if " · " in name:
+        a, b = name.split(" · ", 1)
+    else:
+        words = wrap(name, room, font)
+        a, b = (words[0], " ".join(words[1:])) if len(words) > 1 else (name, "")
+    return [(fit(a), "")] + ([(fit(b), "")] if b else []), cut
+
+
 def draw_pixel():
     """POST_PIXEL: each node's line ('Bow 4.75 t · 30 %', the % amber / red over its limits), the message beside the
     mouse while dragging, the end of a move (Blender calls no tree update for a mouse move), a click → ``ON_CLICK``."""
@@ -1156,11 +1200,12 @@ def draw_pixel():
     ox, oy = v2d.view_to_region(0.0, 0.0, clip=False)
     zx, _zy = v2d.view_to_region(100.0, 0.0, clip=False)
     zoom = (zx - ox) / 100.0
-    size = 11.0 * f * zoom
+    size = TEXT * f * max(1.0, zoom)                 # zoomed out: the words keep the panel's size (owner, task 0546)
     font = 0
     cut = 0                                          # names cut short this draw (the real-app test reads it)
     if size >= 5.0:
         blf.size(font, size)
+        line = size * 1.25
         for n in t.nodes:
             gid = n.get(GID, "")
             d = _data_of(n)
@@ -1178,24 +1223,13 @@ def draw_pixel():
             name = short_name(d.get("kind", ""), d)
             res = STATE["res"].get(gid)
             u = res[1] if res is not None else None
-            pct = f" · {u * 100:.0f} %" if u is not None else ""
-            pw = blf.dimensions(font, pct)[0] if pct else 0.0
-            if blf.dimensions(font, name)[0] > room - pw:
-                name = _NUMBER_END.sub("", name) or name  # 'Crane hook 10 t · 52 %': the % stays, the 10 t goes first
-            fitted = _fit(name, room - pw)
-            if fitted != name:
-                cut += 1
-            name = fitted
-            ty = ry - size * 0.35
-            blf.position(font, rx, ty, 0)
-            blf.color(font, *text_col)
-            blf.draw(font, name)
-            if pct:
-                nw = blf.dimensions(font, name)[0]
-                blf.position(font, rx + nw, ty, 0)
-                st = _state(u)
-                blf.color(font, *(AMBER if st == "warn" else RED if st == "bad" else text_col))
-                blf.draw(font, pct)
+            lines, n_cut = node_lines(name, u, room, font)
+            cut += n_cut
+            ty = ry + (len(lines) - 1) * line / 2 - size * 0.35
+            for k, (text, colour) in enumerate(lines):
+                blf.position(font, rx, ty - k * line, 0)
+                blf.color(font, *(AMBER if colour == "warn" else RED if colour == "bad" else text_col))
+                blf.draw(font, text)
     STATE["names_cut"] = cut
     if moving and STATE.get("hot_msg"):
         _draw_message(reg, v2d, f)
@@ -1506,12 +1540,18 @@ def _header(self, context):
     row.operator("frgear.home", text="", icon="HOME")
     layout.separator_spacer()
     sub = layout.row()
-    msg = STATE["msg"] or STATE.get("summary", "")
-    sub.alert = bool(STATE["msg_bad"])
-    sub.label(text=msg, icon="ERROR" if STATE["msg_bad"] else "INFO")
+    icon, alert = summary_look()
+    if STATE["msg"]:
+        sub.alert = bool(STATE["msg_bad"])
+        sub.label(text=STATE["msg"], icon="ERROR" if STATE["msg_bad"] else "INFO")
+    else:
+        sub.alert = alert
+        sub.label(text=STATE.get("summary", ""), icon=icon)
     layout.separator_spacer()
     if STATE["msg"]:
-        layout.label(text=STATE.get("summary", ""))
+        right = layout.row()
+        right.alert = alert
+        right.label(text=STATE.get("summary", ""), icon=icon)
 
 
 def _swap_header() -> bool:
@@ -1700,6 +1740,9 @@ def add(kind: str, under: str | None = None, numbers: dict | None = None, push: 
     return Added(True, nid, STATE["msg"])
 
 
+MARGIN = 14                      # px at 100 %: Home's room round the set (task 0546: 0478 (b) at 100 % in the window)
+
+
 def home(area) -> float:
     """Our own Home: the whole set in view, centred, at 100 % when it fits (smaller when it does not). Returns the
     zoom (1.0 = 100 %)."""
@@ -1709,10 +1752,10 @@ def home(area) -> float:
         return 1.0
     f = fac()
     boxes = [node_box(n, f) for n in t.nodes]
-    x0 = min(b[0] for b in boxes) - 30 * f
-    x1 = max(b[2] for b in boxes) + 30 * f
-    y1 = max(b[1] for b in boxes) + 30 * f
-    y0 = min(b[3] for b in boxes) - 30 * f
+    x0 = min(b[0] for b in boxes) - MARGIN * f
+    x1 = max(b[2] for b in boxes) + MARGIN * f
+    y1 = max(b[1] for b in boxes) + MARGIN * f
+    y0 = min(b[3] for b in boxes) - MARGIN * f
     want = min(1.0, reg.width / max(1.0, x1 - x0), reg.height / max(1.0, y1 - y0))
     v2d = reg.view2d
     win = next((w for w in bpy.context.window_manager.windows if area in w.screen.areas[:]), None)

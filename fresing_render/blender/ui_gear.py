@@ -112,7 +112,8 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         for p in probs[:3]:
             _wrap(layout, context, p, icon="ERROR", alert=True)
         if not probs and GN.STATE.get("summary"):
-            layout.label(text=GN.STATE["summary"], icon="CHECKMARK")
+            icon, alert = GN.summary_look()
+            _wrap(layout, context, GN.STATE["summary"], icon=icon, alert=alert)
         ids = GP.numbered(g)
         have = GW.taken(ld)
         row = layout.row()

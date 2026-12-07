@@ -7470,7 +7470,9 @@ it, at its size.
    the cards; **Load a saved set** lists all of them (Mine, Department, Company).
 2. **The canvas** (left) shows the set as nodes: the hook at the top, the gear below it, the lifting points at the
    bottom, numbered 1, 2, 3 … from left to right. Click a node, then a piece in the gear strip: it snaps in under or
-   between, or the words say why it cannot. Under the canvas: the set's problems in red, its rating when it has none.
+   between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
+   red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
+   is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
 3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
    its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
    its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse
