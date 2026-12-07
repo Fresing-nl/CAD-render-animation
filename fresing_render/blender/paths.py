@@ -5311,7 +5311,7 @@ onto the seabed in 2 s (task 0125); the wire
     def way(x, y, z):
         return (m.to_3x3() @ Vector((x, y, z))).normalized()
 
-    with joints._batch(scene, objs=[named(n) for n in ("CARRIER.ASM", "HANGER.ASM", "LOWER.ASM")]):
+    with joints._batch(scene):               # (the whole-model pose: its numbers are what the tests store)
         joints.create(scene, "SLIDE", [named("CARRIER.ASM")], at(8000, 0, 7300), way(-1, 0, 0), name="Travel")
         joints.create(scene, "ROTATE", [named("HANGER.ASM")], at(8000, 0, 6500), way(0, 1, 0), name="Tilt")
         joints.create(scene, "SLIDE", [named("LOWER.ASM")], at(8000, 0, 5150), way(0, 0, -1), name="Lower")
