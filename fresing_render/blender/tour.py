@@ -6059,7 +6059,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.369")
+          changed="0.2.404")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -6107,6 +6107,11 @@ def build_lifting(b: Build):
     _shot(b, "@lifting_zones")
     _shot(b, "@lifting_plan")                  # task 0412: the same lift from above, the outlines on the ground
     animation.clear_keys(sc)
+    # task 0546: the IBC on a set of the Lifting gear window – a card, a swivel from the gear strip, two eyes picked
+    _lift_gear(sc)
+    _update()
+    _camera(b, LIFT_VIEW, "Tour lifting gear", lens=35.0, points=_gear_points(sc))
+    _shot(b, "@lifting_gear")
     _lift_rest(sc)
     sc.fresing.lifting.load_index = 0
 
@@ -6144,7 +6149,12 @@ def _lift_loads(scene):
 
 def _lift_rest(scene) -> None:
     """Every load of the set back on the ground, unrigged (the stops before the rigging, and before each hang)."""
-    from . import lifting_rig
+    from . import lifting, lifting_rig
+    gear = _lift_loads(scene).get(GEAR_LOAD)
+    if gear is not None:                     # task 0546: the gear stop's load goes again (its CoG is in no other stop)
+        from . import gear_window
+        gear_window.take_off(scene, gear)
+        lifting.remove_load(scene, gear)
     for ld in _lift_loads(scene).values():
         if ld.rig_state != "NONE":
             lifting_rig.remove(scene, ld)
@@ -6238,6 +6248,62 @@ def _path_points(scene, pr) -> list:
 
 def _lift_spreader(scene) -> None:
     _hang_one(scene, "Container")
+
+
+GEAR_LOAD, GEAR_IBC, GEAR_MASS = "IBC", "IBC ON PALLET.ASM", 1.1      # t: a full 1,000 l IBC on its pallet (estimate)
+
+
+def _lift_gear(scene) -> None:
+    """Task 0546: the IBC as a load and its set made in the Lifting gear window (``gear_window.set_up_example``: the
+    card 'Hoist + 2 legs', a swivel from the gear strip, two opposite eyes clicked, Put on the load)."""
+    from . import build, gear_window, logic
+    _lift_rest(scene)
+    root = build.model_roots(scene)[0]
+    part = next(o for o in logic.descendants(root) if o.get(build.PROP_NAME) == GEAR_IBC)
+    try:
+        gear_window.set_up_example(scene, part, GEAR_LOAD, GEAR_MASS)
+    except ValueError as exc:
+        _check(False, str(exc))
+
+
+def _gear_points(scene):
+    """The IBC's corners and the hoist over it (the camera sees the gear hanging from it)."""
+    import numpy as np
+
+    from . import lifting
+    ld = _lift_loads(scene)[GEAR_LOAD]
+    pts = []
+    for ob in lifting.load_parts(ld) + [r.obj for r in ld.rig_objects if r.obj is not None]:
+        M = np.array(ob.matrix_world)
+        for c in ob.bound_box:
+            pts.append((M @ np.r_[np.asarray(c, float), 1.0])[:3])
+    return np.array(pts)
+
+
+def _check_lifting_gear(scene):
+    from ..core import gear_layout as GL
+    from ..core import gear_points as GP
+    from . import gear_nodes, gear_window
+    ld = _lift_loads(scene).get(GEAR_LOAD)
+    _check(ld is not None, "the IBC is not a load")
+    g = gear_nodes.graph(ld)
+    kinds = [n["kind"] for n in g.nodes]
+    _check(len(g.nodes) == 10 and kinds.count("swivel") == 1 and kinds.count("lift_point") == 2,
+           f"the set has {len(g.nodes)} nodes ({', '.join(kinds)}): 10 with one swivel and two lift points expected")
+    hoist = next(n["id"] for n in g.nodes if n["kind"] == "hoist")
+    sw = next(n["id"] for n in g.nodes if n["kind"] == "swivel")
+    _check(GL.kids(g, hoist) == [sw] and GL.kids(g, sw), "the swivel is not in between the hoist and the master link")
+    have = gear_window.taken(ld)
+    _check(sorted(have) == sorted(GP.numbered(g)), f"{len(have)} of 2 lifting points picked")
+    st = gear_window.state_of(ld)
+    put = gear_window._put(ld)
+    bad = [w for w, s in gear_window.put_words(ld) if s == "bad"]
+    _check(st in ("ok", "warn") and not bad, f"Put on the load: {bad or st or 'not put on'}")
+    drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
+    _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
+    _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    return f"{len(g.nodes)} nodes, 2 points, tilt {put.get('tilt', 0):.1f}°, rating {put.get('rating')} t, {len(drawn)} " \
+           f"pieces drawn, {st}"
 
 
 @tour_set("crane_setup", "Set up a crane from a STEP", "lifting/KB-20/KB-20.step",
@@ -7009,6 +7075,14 @@ stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",
      "– the four bottom ones nearly vertical – and the checks: the top legs (C2), the frame's WLL and each bottom leg "
      "and shackle (C4); none red.",
      where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_spreader, setup=_lift_spreader)
+stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
+     "The IBC on its pallet (1.1 t, an estimate) is a second load. In 8 Lifting plan > Rigging > Lifting gear… the card "
+     "'Hoist + 2 legs' started its set; a click on the hoist and on Swivel in the gear strip snapped a swivel in between "
+     "the hoist and the master link; two opposite lifting eyes on top of the IBC were clicked in the window's 3D view "
+     "(blue markers 1 and 2) and Put on the load drew the gear on it: a 3.25 t bow shackle in each eye, two chain legs "
+     "up to the master link. The IBC hangs level (tilt under 1°); the words under the canvas: nothing red – amber only "
+     "for the 10 mm eye plates in the shackles' wider jaws (spacers keep a shackle in line).",
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.404", check=_check_lifting_gear, setup=_lift_gear)
 
 stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the "

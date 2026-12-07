@@ -841,6 +841,63 @@ def lifting_ground(ctx):
     return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
+@line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.404",
+      what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
+           "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
+           "Put on the load – the gear drawn on the IBC, level, nothing red; then a drop on a set of 41 nodes timed "
+           "(the snap and the canvas made again)")
+def lifting_gear_window(ctx):
+    from ..blender import build, gear_nodes, gear_window, logic
+    from ..core import lifting_set as LS
+    scene = ctx.fresh(LOADS)
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "IBC ON PALLET.ASM")
+    t0 = time.time()
+    ld = gear_window.set_up_example(scene, part)
+    t_all = time.time() - t0
+    put = gear_window._put(ld)
+    bad = [w for w, st in gear_window.put_words(ld) if st == "bad"]
+    _check(not bad, f"Put on the load: {bad}")
+    drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
+    _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
+    _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    # a drop on a set of 41 nodes: a hook, a quad set, three branches of a shackle + quad set + legs, one leg
+    G = LS.Graph()
+    hook = G.add("crane_hook", wll=50.0)
+    q0 = G.add("quad_set", ref="builtin:QS8-10")
+    G.link(hook, q0)
+
+    def leg(parent, port):
+        c = G.add("chain", grade=8, diameter=10, length=2.5, shorten_links=0)
+        G.link(parent, c, port)
+        sh = G.add("shackle", wll=4.75, style="bow", pin="safety", mass=1.0)
+        G.link(c, sh)
+        G.link(sh, G.add("lift_point"))
+
+    for port, legs in ((0, 4), (1, 4), (2, 2)):
+        sh = G.add("shackle", wll=8.5, style="bow", pin="safety", mass=3.0)
+        G.link(q0, sh, port)
+        q = G.add("quad_set", ref="builtin:QS8-10")
+        G.link(sh, q)
+        for o in range(legs):
+            leg(q, o)
+    leg(q0, 3)
+    gear_nodes.set_graph(ld, G, "test")
+    n = len(gear_nodes.graph(ld).nodes)
+    under = next(x["id"] for x in gear_nodes.graph(ld).nodes if x["kind"] == "crane_hook")
+    ms = []
+    for _k in range(3):
+        gear_nodes.select_node(under)
+        t1 = time.perf_counter()
+        got = gear_nodes.add("swivel", under=under)
+        ms.append((time.perf_counter() - t1) * 1000.0)
+        _check(got.ok, f"the drop on {n} nodes: {got.message}")
+        gear_nodes.set_graph(ld, G, "test")
+    ctx.metric("put on the load (card to drawn)", round(t_all, 2), "s")
+    ctx.metric(f"a drop at {n} nodes", round(min(ms), 1), "ms")
+    return f"IBC on 'Hoist + 2 legs' + swivel: {len(drawn)} pieces drawn, tilt {put.get('tilt', 0):.1f}°, rating " \
+           f"{(put.get('rating') or 0) / 1000.0:.2f} t; a drop at {n} nodes {min(ms):.0f} ms"
+
+
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
       what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
            "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown")

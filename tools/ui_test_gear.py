@@ -366,6 +366,7 @@ def s_hover2():
     words, bad = GW()._mouse_words()
     check("the words beside the mouse: its Ø and the point it becomes", words.startswith("Hole Ø36") and not bad, words)
     shot("0546_1_window")
+    shot("0546_2_strip", "area", part("strip"))
     v = part("view")
     shot("0546_3a_hole_lit", "area", v)
     return 0.3

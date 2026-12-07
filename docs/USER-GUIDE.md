@@ -7457,6 +7457,37 @@ the spreader are taken off. **Remove** takes the rigging off: the parts stand wh
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
+<a id="lifting-gear-window"></a>
+### The Lifting gear window
+
+<img src="img/gear_window.png" alt="The Lifting gear window: the cards on top, the set as nodes on the left with its words under it, the load with its numbered lifting points on the right">
+
+**Lifting gear…** (3 Lifting > Rigging) opens a window of its own for the active load. It opens again where you left
+it, at its size.
+
+1. **Start from a card** at the top: *1 leg*, *2 legs*, *4 legs*, *Spreader + 4*, *Hoist + 2 legs* or *Frame on 2
+   legs*. A card replaces the set on the canvas (Ctrl+Z brings the old one back). Your own saved sets stand next to
+   the cards; **Load a saved set** lists all of them (Mine, Department, Company).
+2. **The canvas** (left) shows the set as nodes: the hook at the top, the gear below it, the lifting points at the
+   bottom, numbered 1, 2, 3 … from left to right. Click a node, then a piece in the gear strip: it snaps in under or
+   between, or the words say why it cannot. Under the canvas: the set's problems in red, its rating when it has none.
+3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
+   its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
+   its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse
+   ("Not a round hole – click inside a hole or the eye of a padeye"). The words under the canvas give the point's part,
+   the hole's Ø and the plate's thickness; **Remove** takes the hole off the point. Each click is one undo step. An
+   eye bolt gets a note: load it in the plane of its eye only.
+4. **Put on the load** draws the gear on the load: each end on its hole, the shackles turned to their legs, the load
+   level or tilted as it would hang. The words under the canvas say what it found – the rating, the tilt, each
+   shackle's jaw against its plate (amber when a plate fills little of a jaw). **Take off** takes the drawn gear off
+   again; the set and its points stay. 3 Lifting > Rigging now reads this set: **Hang on the hook** hangs the load on it.
+5. **Use once** keeps the set in this project only and closes the window; **Save to my library…** saves it for every
+   project.
+
+A set with a spreader and legs beside it (two paths to the hook) cannot be put on the load yet: the words say so.
+In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
+nothing.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 
@@ -7999,7 +8030,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 | `hook_blocks` | `[{"name": "main", "mass": 0.85}]` |
 | `outriggers`, `tracks`, `axles` | the footprint for the ground-pressure checks |
 | `wll` | rigging gear: the working load limit, or one per way of use (`{"straight": 8.0, "choke": 6.4}`) |
-| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the coming Lifting gear window writes it |
+| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the Lifting gear window writes it |
 | `rig`, `limits` | the joints of the model (each with its `role`: `slew`, `luff`, `telescope`, `jib`, `knuckle`, `extension`, `hoist`, `swing`, `outrigger`, `jack`, `track`, `travel` – [Set up your own crane](#lifting-own-crane) writes it), the hook point and its falls; slew range and angles |
 | `footprint` | an own crane without outriggers or tracks: the corners of the area it stands on (m) |
 | `sample`, `derived_from` | set by the app for samples and their copies |

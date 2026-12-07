@@ -518,6 +518,47 @@ def leg_pairs(placed) -> list:
     return [(leg, by[placed.ends[e]]) for leg, e in zip(placed.legs, placed.ends) if placed.ends[e] in by]
 
 
+EXAMPLE_SHACKLE = 3.25            # t: a bow shackle whose pin (17.7 mm) fits the test IBC's 20 mm lifting eyes
+
+
+def set_up_example(scene, part, name: str = "IBC", mass_t: float = 1.1):
+    """The test IBC (``part``: its sub-assembly) as a load on a set made as a person makes it in the window – the card
+    'Hoist + 2 legs', its two shackles set to 3.25 t, the hoist clicked and Swivel in the gear strip (it snaps in
+    between), two opposite lifting eyes clicked (points 1 and 2), Put on the load. Shared by the test tour's stop
+    and the PC check (the same steps; no window needed). Returns the load; ValueError with the plain reason."""
+    from . import build, logic
+    ld = lifting.new_load(scene, [part], name)
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", mass_t, "ESTIMATE"
+    set_load(ld)
+    if bpy.ops.fresing.gear_card(card="hoist") != {"FINISHED"}:
+        raise ValueError("The card 'Hoist + 2 legs' did not start the set")
+    ld = the_load(scene)
+    g = graph(ld)
+    for n in g.nodes:
+        if n["kind"] == "shackle":
+            n.pop("ref", None)
+            n["wll"] = EXAMPLE_SHACKLE
+    GN.set_graph(ld, g, "numbers")
+    GN.select_node(next(n["id"] for n in g.nodes if n["kind"] == "hoist"))
+    got = GN.add("swivel")
+    if not got.ok:
+        raise ValueError(f"The swivel did not snap in: {got.message}")
+    eyes = sorted((o for o in logic.descendants(part) if o.get(build.PROP_NAME) == "LIFTING EYE"),
+                  key=lambda o: (round(o.matrix_world.translation.x, 2), round(o.matrix_world.translation.y, 2)))
+    if len(eyes) < 2:
+        raise ValueError(f"{len(eyes)} lifting eyes on the IBC: 4 expected")
+    for k, eye in ((1, eyes[0]), (2, eyes[-1])):           # opposite corners: the IBC hangs level on two legs
+        rays = hole_rays(eye)
+        if not rays:
+            raise ValueError(f"{eye.name}: no round hole")
+        o, d, _dia = rays[0]
+        n, why = pick_ray(bpy.context, o, d)
+        if n != k:
+            raise ValueError(f"Lifting point {k}: {why or n}")
+    put_on(bpy.context, the_load(scene))
+    return the_load(scene)
+
+
 def state_of(ld) -> str:
     """'ok' / 'warn' / 'bad' of the last Put on the load ('' when not put on)."""
     p = _put(ld)

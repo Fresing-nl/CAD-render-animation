@@ -492,6 +492,15 @@ fresing_render/            the Blender extension (Python package)
                            `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
                            PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
                            reader in its own process (`ImportJob`, draft) and keyed by its content hash
+    gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
+    ops_gear.py ui_gear.py the cards strip (toolbar region of a 3D view, `ui_gear.FRESING_PT_gear_cards`), 0545's canvas
+                           (`gear_nodes`), the words under it and the load's own 3D view (`parts(win)`); picking lifting
+                           points there (`look` = hover.look + `_through_hole` for a ray along a hole's axis, `pick_ray`, one
+                           undo step per point, markers drawn by a POST_VIEW handler, refusals beside the mouse); `put_on` =
+                           the set read as Rigging's gear (`core/gear_points.as_gear`) and hung on its points; `set_up_example`
+                           = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
+                           its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
+                           = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
