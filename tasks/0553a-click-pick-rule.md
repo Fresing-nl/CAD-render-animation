@@ -1,6 +1,6 @@
 # 0553a – Click pick T1: the part under the pointer, the level rule in one place, a click again = one level deeper
 
-**Who:** worker · **Status:** can start (7 Dec 2026) – see "Running beside it" · **Branch:** your own
+**Who:** worker · **Status:** running (7 Dec 2026, branch task/0553a-click-pick-rule) · **Branch:** your own
 (`task/0553a-click-pick-rule` or the session's)
 **Started by:** lead, 7 Dec 2026 19:4x (study 0553 picked 15:37, all ★; owner's box 19:3x "yes, push") · **Model:** Opus ·
 effort High
