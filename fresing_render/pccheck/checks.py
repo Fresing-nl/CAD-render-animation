@@ -1690,6 +1690,29 @@ def rules_switch(ctx):
     return f"{preview['moved']} parts moved and back"
 
 
+@line("looks.own_material", "Your own Blender material stays on its part", "0.2.390",
+      what="A material made in Blender stays through Sort parts, a group's new look and Let Sort parts set it gives it up")
+def looks_own_material(ctx):
+    import bpy
+
+    from ..blender import build, logic, materials
+    scene = ctx.fresh(MACHINE)
+    parts = [o for o in build.iter_parts(scene) if o.type == "MESH"]
+    _check(len(parts) >= 2, "the test machine has too few parts")
+    mine = bpy.data.materials.new("PC check own")
+    materials.assign(parts[0], mine, force=True)
+    res = logic.apply_rules(scene)
+    _check(res["kept_own"] == 1, f"Sort parts counted {res['kept_own']} own materials, not 1")
+    _check(parts[0].material_slots[0].material is mine, "Sort parts replaced the own material")
+    _check(materials.own_material_of(parts[1]) is None, "an app material counted as an own one")
+    bpy.ops.object.select_all(action="DESELECT")
+    parts[0].select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    _check(bpy.ops.fresing.let_group_set() == {"FINISHED"}, "Let Sort parts set it did not run")
+    _check(parts[0].material_slots[0].material is not mine, "the own material stayed after Let Sort parts set it")
+    return "1 own material kept through Sort parts, then given up"
+
+
 @line("panel.workspaces", "Workspaces: families hidden and shown, an own workspace, the Client view's lock", "0.2.152",
       what="A workspace hides panels and keeps the work; an own workspace is one file in a folder with a space and "
            "an accent; the Client view locks every part and Full access unlocks them exactly")
@@ -8417,6 +8440,60 @@ def place_from_project(ctx):
     _check(any(ah[i] <= bl[i] + 1e-6 or bh[i] <= al[i] + 1e-6 for i in range(3)),
            "the second bring with 'Beside what is there' landed inside the first")
     return f"winch brought with its rope ({len(rope.contacts)} contacts) and drum, pays out; a second one beside"
+
+
+@line("place.paste_across", "Paste in another project: the winch with its wire rope and drum copied, pasted in a new "
+      "project", "0.2.391",
+      what="The cable paths test model with its wire rope and winch drum: Copy (it writes the clipboard file – here in "
+           "the check's own folder, never yours); then a new project with the test crane, Paste: the winch comes at "
+           "its own coordinates with its rope and drum, the rope pays out, the note says where it came from, nothing "
+           "of the clipboard file is left behind")
+def place_paste_across(ctx):
+    import time
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, clip_file, copy, joints, paths
+    where = os.path.join(ctx.work, "clipboard")
+    scene = ctx.fresh(PATHS)
+    paths.set_up_test_model(scene, winch=True)
+    root = build.model_roots(scene)[0]
+    w0 = root.matrix_world.copy()
+    t0 = time.time()
+    why = clip_file.write(scene, [root], "TEST.PATHS", where=where, project="PC check winch")
+    ctx.metric("Copy (writing the clipboard file)", time.time() - t0, "s")
+    _check(not why, f"Copy: {why}")
+    note = clip_file.core.read_note(where)
+    _check(note is not None, "Copy wrote no clipboard file")
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    s = scene.fresing
+    _check(clip_file.note_for(scene, False, where) is not None, "Paste in the new project does not see the copy")
+    t0 = time.time()
+    p = clip_file.paste(scene, note, where=where)
+    ctx.metric("Paste from the other project", time.time() - t0, "s")
+    _check(p["cables"] == 1 and p["drums"] == 1,
+           f"pasted {p['cables']} cables, {p['drums']} drums; left out: {'; '.join(p['left']) or 'nothing'}")
+    msg = " ".join(copy.summary(p))
+    _check("from project PC check winch" in msg, f"the note says: {msg}")
+    _check(len(bpy.data.scenes) == 1 and not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)],
+           "something of the clipboard file was left in this project")
+    pasted = bpy.data.objects[p["roots"][0]]
+    _update()
+    _check(all(abs(w0[r][c] - pasted.matrix_world[r][c]) < 1e-5 for r in range(4) for c in range(4)),
+           "the pasted winch does not stand at its own coordinates")
+    rope = paths.find(scene, "Wire rope")
+    _check(rope is not None and paths.broken(scene, rope) == "",
+           f"the pasted rope says: {paths.broken(scene, rope) if rope else 'not there'}")
+    _check(any(sp.cable == rope.name for sp in s.spools), "the winch drum did not come along")
+    before = np.array(paths.shape_now(scene, rope))
+    joints.set_value(joints.find(scene, rope.joint), 0.5)
+    _update()
+    paths.refresh(scene)
+    after = np.array(paths.shape_now(scene, paths.find(scene, "Wire rope")))
+    _check(float(np.abs(after - before).max()) > 1e-4, "paying out the pasted rope did not move it")
+    clip_file.core.remove_own(where)
+    return f"winch pasted with its rope ({len(rope.contacts)} contacts) and drum at its own place, pays out"
 
 
 @line("place.remove", "Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing",

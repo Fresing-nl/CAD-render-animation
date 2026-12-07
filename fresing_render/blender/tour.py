@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.389")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.390")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -6453,6 +6453,31 @@ stop("looks", LOOK, HUB_SET, "Light looks",
      "The Dark studio look: a dark background with rim lights. The other looks are one click each in 5 Scene & Render > Light look.",
      where="5 Scene & Render > Light look", check=_check_looks, since="0.2.47")
 
+def _check_own_material(scene):
+    """Task 0526: reads only – the app's materials never count as own, a made-up one does (made and removed here), and
+    the button is there."""
+    import bpy
+
+    from . import build, materials
+    _check(hasattr(bpy.ops.fresing, "let_group_set"), "the button Let Sort parts set it is missing")
+    own = [o.name for o in build.iter_parts(scene) if o.type == "MESH" and materials.own_material_of(o) is not None]
+    _check(not own, f"parts of the test project have a material counted as their own: {own[:3]}")
+    probe = bpy.data.materials.new("Tour own probe")
+    try:
+        _check(materials.is_own_material(probe), "a material made in Blender is not counted as own")
+    finally:
+        bpy.data.materials.remove(probe)
+    return "no part of the tour's project has an own material; a made-up one counts as own"
+
+
+stop("own_material", LOOK, HUB_SET, "Your own Blender material stays",
+     "A part you gave a material of your own in Blender (not one of the app's looks) is left alone by Sort parts into "
+     "groups: the line under the button says \"3 parts kept their own material\". Click such a part: its box in 3 Looks "
+     "says \"Own material: Red_cast (made in Blender)\" with the button Let Sort parts set it, which gives the "
+     "material up. The tour's own project has none, so here only the button is there.",
+     where="3 Looks > Sort parts (the line under it); the part box (click a part)", since="0.2.390", shot="Tour view",
+     check=_check_own_material)
+
 stop("import_again", LOOK, "import", "Import again and Up axis",
      "Two copies of the test crane. The left one was imported as usual; the right one came from 1 Import > Imported "
      "models > Import again – the stored copy, in a second, nothing read –, landed beside the first by itself (the "
@@ -7024,6 +7049,73 @@ stop("from_project", MOTION, "from_project", "Add model from project",
      "in its own project – modules of one ship line up that way.",
      where=places.where("FRESING_PT_import") + " > Add model from project…", since="0.2.382",
      select=("TEST.PATHS (2)",), check=_check_from_project)
+
+# ---------------------------------------------------------------------------
+# task 0524: Ctrl+C / Ctrl+V across projects – a Copy made in another project pasted here
+# ---------------------------------------------------------------------------
+
+PASTE_CLIP = "paste clipboard"                 # the tour's own clipboard folder (never the user's)
+
+
+@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.391")
+def build_paste_across(b: Build):
+    """The cable paths model with its wire rope read from CAD and the winch drum, copied with Copy as in the project
+    "winch project" (Copy writes the clipboard file, here in a folder of the tour's own), then pasted from that file as
+    Paste does in another project – with Paste here, 1 m beside the winch: a second winch with its own wire rope
+    "Wire rope (2)" and its own drum; the note says "Pasted 'TEST.PATHS' from project winch project"."""
+    from . import build, clip_file, copy, paths, place
+    sc = b.scene
+    paths.set_up_test_model(sc, winch=True)
+    _studio(b)
+    where = b.file(PASTE_CLIP)
+    root = build.model_roots(sc)[0]
+    why = clip_file.write(sc, [root], root.get(build.PROP_NAME, ""), where=where, project="winch project")
+    _check(not why, why)
+    lo, hi = place.bounds(sc, root)
+    at = ((lo.x + hi.x) / 2 + (hi.x - lo.x) + 1.0, (lo.y + hi.y) / 2, lo.z)
+    clip_file.paste(sc, clip_file.core.read_note(where), at=at, where=where)
+    sc.fresing.last_message = copy.NOTE[0]
+    import shutil
+    shutil.rmtree(where, ignore_errors=True)    # (the tour keeps no clipboard file)
+    _update()
+    _camera(b, "ISO", "Tour view")
+    _shot(b, "@paste_across")
+
+
+def _paste_setup(scene):
+    from . import panels
+    try:
+        panels.open_to("FRESING_PT_place")
+    except Exception:  # noqa: BLE001 - the stop still opens
+        pass
+
+
+def _check_paste_across(scene):
+    import bpy
+
+    from . import build, copy, paths, place
+    s = scene.fresing
+    roots = sorted(build.model_roots(scene), key=lambda r: r.matrix_world.translation.x)
+    _check(len(roots) == 2, f"expected the winch and the one pasted beside it, there are {len(roots)} models")
+    names = sorted(c.name for c in s.cables)
+    _check(names == ["Wire rope", "Wire rope (2)"], f"the cables are {names}")
+    broken = [paths.broken(scene, c) for c in s.cables]
+    _check(not any(broken), f"a cable is broken: {broken}")
+    _check(len(s.spools) == 2 and len({sp.cable for sp in s.spools}) == 2, "the pasted winch has no drum of its own")
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x, "the pasted winch stands in the first (Paste here was 1 m beside it)")
+    _check(not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)], "something of the clipboard file was left")
+    return f"2 winches {(lo2.x - hi1.x) * 1000:.0f} mm apart, cables {names}, {len(s.spools)} drums"
+
+
+stop("paste_across", MOTION, "paste_across", "Paste in another project",
+     "Two winches with their wire ropes: the right one was copied in the project \"winch project\" (Copy or Ctrl+C) "
+     "and pasted here (Paste or Ctrl+V – here with right-click > Paste here, beside the first). It came with its own "
+     "wire rope 'Wire rope (2)' (4 Motion > Cables and paths) and its own winch drum (4 Motion > Drums and "
+     "carousels): drag its Pay out and only its rope moves. A plain Paste puts it where it stood in its own project. "
+     "The copy lasts until the next Copy or until the app closes – also for a second app window.",
+     where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.391",
+     select=("TEST.PATHS (2)",), check=_check_paste_across, setup=_paste_setup)
 
 # ---------------------------------------------------------------------------
 # task 0304: Basics – how the app works, the lessons of the Learn window's first chapter on one crane

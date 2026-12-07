@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.391 – 7 Dec 2026 – Copy in one project, paste in another (task 0524)
+
+- **Ctrl+C / Ctrl+V across projects:** copy a model, subassembly or parts, open another project (or use a second
+  Fresing Render window) and **Paste** or press **Ctrl+V** there. It comes with its joints, cylinders, mechanisms,
+  cables with their drums, labels, logos, welds and its looks, at the place it had in its own project; Move / turn
+  opens. The note says "Pasted '…' from project <name>". Ctrl+Z takes it away.
+- **Paste here** (right-click) puts it where you clicked; pasted back into the project it came from, it lands beside
+  the original. In the project you copied in, Paste works as before.
+- The copy lasts until your next Copy or until the app closes (it is kept in a small file in your temporary folder).
+
+## 0.2.390 – 6 Dec 2026 – Sort parts keeps your own material (task 0526)
+
+- A material you made yourself in Blender now stays on its part. **Sort parts into groups**, a new look of its group and
+  **Use the new Fresing looks** leave such a part alone, and Sort parts says so: "3 parts kept their own material".
+- Click the part: its box says "Own material: Red_cast (made in Blender)" with the button **Let Sort parts set it**, which
+  gives the material up so the group's look applies. The app's own looks never count as yours.
+
 ## 0.2.389 – 6 Dec 2026 – Keep and add your own 360° photos, environments and props (task 0507)
 
 - **+ Add my own…** beside the 360° photo in 5 Scene & Render > Background: pick your own photo (.exr or .hdr) or a

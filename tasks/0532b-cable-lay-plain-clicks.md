@@ -1,6 +1,6 @@
 # 0532b – Cable-lay L1: draw the lay line with plain clicks – one cable from a carousel to the seabed
 
-**Who:** worker · **Status:** open – can start (0531 merged 0.2.381, 0532a merged 0.2.386) · **Branch:** `task/0532b-lay-line-clicks`
+**Who:** worker · **Status:** running (7 Dec 00:0x) · **Branch:** `claude/cad-render-task-0532b-yp3i4s` (the web session's branch)
 **Started by:** lead, 6 Dec 2026 23:5x (study 0532 picked 5 Dec 23:53 – all ★ + 8 notes) · **Model:** Opus · effort High
 **Area:** `fresing_render/blender/paths.py` (`draw_cable`, `_route`, `_wheel_at`, the free-end placement, the
 `joints._batch` calls), `fresing_render/core/paths.py` (the wrap / contact rules), new `tools/make_test_lay.py`, new

@@ -193,13 +193,17 @@ def apply_rules(scene) -> dict:
         if g.by_rules != (g.name in by_rules):
             g.by_rules = g.name in by_rules
     mats = {g.name: materials.group_material(g) for g in s.groups}
+    kept_own = 0
     for ob in objects:
+        if materials.own_material_of(ob) is not None:        # task 0526: the user's own Blender material stays
+            kept_own += 1
+            continue
         materials.assign(ob, mats[ob[build.PROP_GROUP]])
         faces.assign(ob, mats)
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
     return {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
-            "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values())}
+            "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
 
 
 def refresh_group_materials(scene) -> None:
@@ -209,6 +213,8 @@ def refresh_group_materials(scene) -> None:
     owners = []
     for ob in sortable_parts(scene):
         g = ob.get(build.PROP_GROUP)
+        if materials.own_material_of(ob) is not None:        # task 0526
+            continue
         if g in mats:
             materials.assign(ob, mats[g])
         faces.assign(ob, mats)
