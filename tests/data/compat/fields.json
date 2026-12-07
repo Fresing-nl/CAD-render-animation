@@ -5504,12 +5504,28 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRLiftPoint.axis": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftPoint.co": {
    "default": [
     0.0,
     0.0,
     0.0
    ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftPoint.hole": {
+   "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
@@ -5532,11 +5548,23 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLiftPoint.node": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRLiftPoint.obj": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRLiftPoint.plate": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRLifting.allowable_kpa": {
    "default": 0.0,
@@ -11368,6 +11396,7 @@
     "blender/cylinders.py",
     "blender/doublearm.py",
     "blender/finishes.py",
+    "blender/gear_window.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -11400,6 +11429,7 @@
    "files": [
     "blender/build.py",
     "blender/finishes.py",
+    "blender/gear_window.py",
     "blender/joints.py",
     "blender/machining.py",
     "blender/material_pictures.py",
@@ -12626,15 +12656,32 @@
    ],
    "kind": "derived"
   },
+  "fr_gear": {
+   "files": [
+    "blender/gear_window.py",
+    "blender/ops_make.py",
+    "blender/ops_setup.py",
+    "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
   "fr_gear_load": {
    "files": [
     "blender/gear_nodes.py"
    ],
    "kind": "derived"
   },
+  "fr_gear_put": {
+   "files": [
+    "blender/gear_window.py",
+    "blender/ops_lifting_rig.py"
+   ],
+   "kind": "derived"
+  },
   "fr_gear_set": {
    "files": [
-    "blender/gear_nodes.py"
+    "blender/gear_nodes.py",
+    "blender/lifting_rig.py"
    ],
    "kind": "choice"
   },
@@ -13638,10 +13685,12 @@
    "files": [
     "blender/build.py",
     "blender/cameras.py",
+    "blender/gear_window.py",
     "blender/kinds.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/tour.py",
+    "blender/ui_gear.py",
     "blender/ui_lifting.py",
     "pccheck/checks.py"
    ],

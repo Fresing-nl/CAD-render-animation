@@ -134,10 +134,120 @@ def _load_objects(ld) -> set:
         return set()
 
 
+_HOLES: dict = {}
+
+
+def _holes_of(ob):
+    """The round HOLES of a part's mesh, part coordinates: (first polygon, origin (n, 3), direction (n, 3), radius (n),
+    span along the axis lo / hi (n)) – read once per mesh from the importer's axes (``fr_axes``, ``fr_axis_faces``)."""
+    from . import hover
+    me = ob.data if ob is not None and ob.type == "MESH" else None
+    if me is None or "fr_axes" not in me or "fr_axis_faces" not in me:
+        return None
+    key = (me.session_uid, len(me.polygons), len(me.vertices))
+    hit = _HOLES.get(me.session_uid)
+    if hit is not None and hit[0] == key:
+        return hit[1]
+    n, _starts, tris, co = hover._mesh(me)
+    faces, axes = np.asarray(me["fr_axis_faces"], dtype=np.int64), np.asarray(me["fr_axes"], dtype=np.float64)
+    rows = []
+    for k in range(0, len(faces) - 2, 3):
+        start, count, idx = int(faces[k]), int(faces[k + 1]), int(faces[k + 2])
+        a = axes[idx * 7: idx * 7 + 7]
+        if count <= 0 or start + count > n or len(a) < 7 or a[6] == 0:
+            continue
+        o, d, r = a[0:3], a[3:6], abs(float(a[6]))
+        ln = float(np.linalg.norm(d))
+        if ln < 1e-12:
+            continue
+        d = d / ln
+        t = tris[start:start + count]
+        P = co[t.reshape(-1)].astype(np.float64)
+        s = (P - o) @ d
+        # a hole: its faces look at the axis (a shaft's look away)
+        tri = co[t].astype(np.float64)
+        nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        mid = tri.mean(axis=1)
+        radial = (mid - o) - np.outer((mid - o) @ d, d)
+        if float(np.sum(np.einsum("ij,ij->i", nrm, radial))) >= 0:
+            continue
+        rows.append((start, *o, *d, r, float(s.min()), float(s.max())))
+    arr = np.array(rows, dtype=np.float64).reshape(-1, 10)
+    if len(_HOLES) > 200:
+        _HOLES.clear()
+    _HOLES[me.session_uid] = (key, arr)
+    return arr
+
+
+def _through_hole(context, origin, direction, ld):
+    """A ray that goes through a hole of the load without touching its bore (a click in the middle of a hole, seen
+    along its axis): (Hover of that hole, distance along the ray) – the hole met first – or (None, inf)."""
+    from . import hover
+    O, D = Vector(origin), Vector(direction).normalized()
+    best, best_t = None, math.inf
+    for name in _load_objects(ld):
+        ob = bpy.data.objects.get(name)
+        arr = _holes_of(ob)
+        if arr is None or not len(arr):
+            continue
+        inv = ob.matrix_world.inverted()
+        o = np.array(inv @ O)
+        dv = np.array(inv.to_3x3() @ D)
+        k = float(np.linalg.norm(dv))                   # local length of one world metre along the ray
+        if k < 1e-12:
+            continue
+        dv /= k
+        A, U, R = arr[:, 1:4], arr[:, 4:7], arr[:, 7]
+        w0 = o - A
+        b = U @ dv
+        dd = w0 @ dv
+        e = np.einsum("ij,ij->i", U, w0)
+        den = 1.0 - b * b
+        lo, hi = arr[:, 8], arr[:, 9]
+        # the axis point nearest the ray, kept on the face's own span (a ray along the axis: the span's middle)
+        sc = np.where(den > 1e-9, (e - b * dd) / np.where(den > 1e-9, den, 1.0), (lo + hi) / 2.0)
+        sc = np.clip(sc, lo, hi)
+        P = A + U * sc[:, None]
+        tc = (P - o) @ dv                                # along the ray (local units)
+        gap = np.linalg.norm(o + np.outer(tc, dv) - P, axis=1)
+        good = (tc > 0) & (gap < 0.97 * R)
+        if not good.any():
+            continue
+        i = int(np.argmin(np.where(good, tc, np.inf)))
+        t_world = float(tc[i]) / k
+        if t_world >= best_t:
+            continue
+        start = int(arr[i, 0])
+        M = ob.matrix_world
+        ow = M @ Vector(tuple(A[i] + U[i] * sc[i]))
+        dw = (M.to_3x3() @ Vector(tuple(U[i]))).normalized()
+        u = Vector(tuple(U[i])).orthogonal().normalized()
+        v = Vector(tuple(U[i])).cross(u).normalized()
+        r = float(R[i]) * 0.5 * ((M.to_3x3() @ u).length + (M.to_3x3() @ v).length)
+        me = ob.data
+        _n, starts, _t, _c = hover._mesh(me)
+        face = int(np.searchsorted(starts, start, side="right") - 1)
+        name_shown, member = hover._name_of(ob, start)
+        h = hover.Hover(part=ob.name, face=face, tris=(int(starts[face]), int(starts[face + 1])), origin=ow,
+                        direction=dw, kind="hole", diameter=r * 2000.0,
+                        text=f"{name_shown}: Hole Ø{r * 2000.0:.0f} mm – axis through its centre", member=member,
+                        member_name=name_shown if member >= 0 else "")
+        h.ends = hover._axis_ends(ob, "hole", ow, dw)
+        hover.face_shape(me, face)
+        best, best_t = h, t_world
+    return best, best_t
+
+
 def look(context, origin, direction, ld):
     """What a click along this ray would do: (hover, why it is refused or '', the node it goes to or None)."""
     from . import hover
     h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+    if h.kind != "hole" or h.part not in _load_objects(ld):
+        thru, t = _through_hole(context, origin, direction, ld)
+        if thru is not None:
+            _ob, _i, loc, _n = hover.cast(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+            if loc is None or (Vector(loc) - Vector(origin)).length > t - 1e-4:
+                h = thru
     if not h.part:
         return h, GP.NOT_HOLE, None
     if h.part not in _load_objects(ld):
@@ -843,7 +953,7 @@ def hole_rays(ob) -> list:
         foot = o + d * (c - o).dot(d)
         if (c - foot).length < 1e-6:
             continue
-        out.append((foot, (c - foot).normalized(), abs(a[6]) * 1000.0))
+        out.append((foot, (c - foot).normalized(), abs(a[6]) * 2000.0))   # (a[6] is the radius)
     return out
 
 
@@ -1088,7 +1198,8 @@ def register():
         km = kc.keymaps.new(name="Window", space_type="EMPTY")
         _KEYS.append((km, km.keymap_items.new(FRGEAR_OT_window_hover.bl_idname, "MOUSEMOVE", "ANY", head=True)))
         km = kc.keymaps.new(name="3D View", space_type="VIEW_3D")
-        _KEYS.append((km, km.keymap_items.new(FRGEAR_OT_window_pick.bl_idname, "LEFTMOUSE", "PRESS", head=True)))
+        for value in ("PRESS", "DOUBLE_CLICK"):     # a quick second click on the next hole is a double click
+            _KEYS.append((km, km.keymap_items.new(FRGEAR_OT_window_pick.bl_idname, "LEFTMOUSE", value, head=True)))
 
 
 def unregister():

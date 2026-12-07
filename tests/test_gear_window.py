@@ -294,3 +294,33 @@ def test_stop_using_the_set_gives_the_panel_back(tmp_path):
     assert RG.set_of(GW.the_load()) is not None
     assert bpy.ops.fresing.gear_stop() == {"FINISHED"}
     assert RG.set_of(GW.the_load()) is None
+
+
+def test_a_click_in_the_middle_of_a_hole_looks_through_it_and_still_picks_it(tmp_path):
+    """Seen along its axis a hole is empty: the ray touches no face of the bore. A click there still means that hole
+    (a real-app click in the middle of a padeye's eye found the ground behind it)."""
+    sc = _scene(tmp_path)
+    _b, GN, GW, BL, _RG, _l = _m()
+    from mathutils import Vector
+    _load(sc, "PUMP SKID.ASM", "Pump skid", 6.0)
+    bpy.ops.fresing.gear_card(card="2 legs")
+    pad = _named(sc, "PADEYE")[0]
+    holes = GW._holes_of(pad)
+    assert holes is not None and len(holes) >= 1
+    M = pad.matrix_world
+    row = holes[0]
+    centre = M @ Vector(tuple(row[1:4] + row[4:7] * (row[8] + row[9]) / 2))
+    axis = (M.to_3x3() @ Vector(tuple(row[4:7]))).normalized()
+    origin = centre - axis * 2.0
+    from fresing_render.blender import hover
+    _ob, _i, loc, _n = hover.cast(sc, bpy.context.evaluated_depsgraph_get(), origin, axis)
+    assert loc is None or (Vector(loc) - centre).length > 0.005        # the ray really goes through
+    n, why = GW.pick_ray(bpy.context, origin, axis)
+    assert (n, why) == (1, "")
+    p = GW.point_of(GW.the_load(), GP.numbered(GN.graph(GW.the_load()))[0])
+    assert p.hole == pytest.approx(0.036, abs=0.002) and p.plate == pytest.approx(0.012, abs=0.002)
+    assert (Vector(tuple(GW.world_point(p))) - centre).length < 0.002
+    # beside the hole (on the plate, 2 cm off the axis): the plate, not the hole
+    off = axis.orthogonal().normalized() * 0.03
+    h, why2, _nid = GW.look(bpy.context, origin + off, axis, GW.the_load())
+    assert why2 and h.kind != "hole"
