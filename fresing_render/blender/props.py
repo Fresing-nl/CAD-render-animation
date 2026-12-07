@@ -5418,6 +5418,12 @@ class FRExplodedView(bpy.types.PropertyGroup):
     parts: CollectionProperty(type=FRExplodedPart)
 
 
+def _anim_bars_toggled(self, context):
+    """Task 0480d: "Steps on the time line" switched: the time lines draw again."""
+    from . import anim_bars
+    anim_bars.toggled(self, context)
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -5907,6 +5913,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     animations_index: IntProperty(name="Animation row", default=0,
                                   description="Which row of the animation list is selected")
     anim_baked: StringProperty()
+    anim_bars: BoolProperty(                    # task 0480d: the steps as bars on the time line
+        name="Steps on the time line", default=True, update=_anim_bars_toggled,
+        description="Shows the animation's steps as bars on the time line under the 3D view. Drag a bar to move its "
+                    "step, drag its right end to change how long it lasts, drag the small handle at its left end to "
+                    "play only that step")
     anim_restore_saved: BoolProperty(default=False)
     anim_restore_pose: PointerProperty(type=FRPose)
     anim_restore_visibility: PointerProperty(type=FRVisSet)

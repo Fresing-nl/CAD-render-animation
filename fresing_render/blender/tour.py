@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.389")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.391")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -638,6 +638,7 @@ def build_crane(b: Build):
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
+    step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
@@ -905,6 +906,43 @@ def ride_whole(scene, a) -> None:
     ride.name = "The camera rides on the boom to the end"
     ride.start_rule, ride.length_rule = "WITH", "WHOLE"
     animation.resolve_times(a)
+
+
+BARS_ANIM = "Drag the boom step"
+
+
+def step_bars(scene, a) -> None:
+    """Task 0480d: the boom goes up (0–2 s), the trolley runs out after it – two bars in one row on the time line."""
+    from . import animation
+    _joint_step(a, "Boom", 0.0, 2.0, math.radians(30), label="The boom goes up")
+    out = _joint_step(a, "Trolley", 0.0, 2.0, TROLLEY_RUN, slide=True, label="The trolley runs out")
+    out.start_rule = "AFTER"
+    animation.resolve_times(a)
+    a.blocks_index = 0
+
+
+def _check_step_bars(scene):
+    """The two steps are two bars in one row; the boom's bar dragged 1 s later takes the trolley's along (it starts
+    after the one above), Esc puts both back; the trolley's scrub shows only its motion."""
+    from ..core import anim_bars as core
+    from . import anim_bars, animation, ops_anim_bars
+    a = scene.fresing.animations.get(BARS_ANIM) or animation.active(scene)
+    lay = core.lay_out(anim_bars.bars_of(scene, a), lambda t: 40.0 + 50.0 * t, 71.0)
+    _check(len(lay.placed) == 2 and lay.rows == 1, f"{len(lay.placed)} bars in {lay.rows} rows, not 2 in 1")
+    stale = scene.get(animation.STALE)
+    d = ops_anim_bars.Drag(scene, a, 0, core.BODY, 50.0)
+    d.to(50.0)                                     # one second later
+    moved = (round(a.blocks[0].start, 3), round(a.blocks[1].start, 3))
+    d.cancel()
+    if not stale and animation.STALE in scene:
+        del scene[animation.STALE]                 # the tour's project as Go left it
+    _check(moved == (1.0, 3.0), f"dragged 1 s: the boom starts at {moved[0]} s, the trolley at {moved[1]} s")
+    back = (a.blocks[0].start, a.blocks[1].start)
+    _check(back == (0.0, 2.0), f"Esc left the steps at {back}")
+    scrub = anim_bars.Scrub(scene, a, 1)
+    _check(scrub.mode == "motion", f"the trolley's scrub shows the plain frame ({scrub.mode})")
+    scrub.end(keep=True)
+    return f"2 bars in 1 row; dragged 1 s the trolley followed (3 s), Esc put both back; scrub '{scrub.mode}'"
 
 
 def _check_ride_whole(scene):
@@ -6511,6 +6549,14 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip")
+stop("step_bars", MOTION, HUB_SET, "Steps as bars on the time line",
+     "The boom goes up, then the trolley runs out. On the time line under the 3D view each step is a bar: 'The boom "
+     "goes up' from 0 to 2 s (in the app colour: the selected step), 'The trolley runs out' after it, grey, in the same "
+     "row. Try it: drag the boom's bar to the right – the trolley's bar follows (it starts after the one above) and "
+     "the animation is built again at once; drag a bar's right end to make it last longer; drag the small light "
+     "handle at a bar's left end to play only that step under the mouse. Ctrl+Z puts a move back.",
+     where="the time line (6 Animation > Steps on the time line)", since="0.2.391", animation=BARS_ANIM, play=True,
+     check=_check_step_bars, auto="clip")
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
      "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "

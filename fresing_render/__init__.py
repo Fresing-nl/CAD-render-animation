@@ -72,6 +72,7 @@ def _classes():
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
+    from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -113,6 +114,7 @@ def _classes():
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES
+            + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES)
 
@@ -249,6 +251,9 @@ def register():
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import anim_bars, ops_anim_bars
+    anim_bars.register()                     # task 0480d: the step bars drawn on the time line
+    ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import finish_view
@@ -431,6 +436,9 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
     xviews.unregister()                      # task 0480c
+    from .blender import anim_bars, ops_anim_bars
+    ops_anim_bars.unregister()               # task 0480d
+    anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
     from .blender import form_window

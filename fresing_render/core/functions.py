@@ -936,6 +936,9 @@ fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph E
 fn(id="animation.starts_with", short="Starts / Lasts", title="Steps that start together and last to the end",
    family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
    pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
+fn(id="animation.bars", short="Step bars", title="Steps on the time line", family="animation",
+   panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
+   pccheck=("anim.bars",), since="0.2.391")     # task 0480d (study 0480 picks D + E)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",

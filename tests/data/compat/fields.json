@@ -7032,6 +7032,12 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRSceneSettings.anim_bars": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.anim_restore_camera": {
    "default": "",
    "file": "blender/props.py",

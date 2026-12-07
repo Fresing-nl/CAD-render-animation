@@ -10235,5 +10235,82 @@ def libraries_keep(ctx):
             f"{len(libraries.state()['libraries'])} libraries by address untouched")
 
 
+
+@line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.391",
+      what="Task 0480d: the animation's steps as bars on the time line, packed into rows; the second step dragged "
+           "later, the first made longer, both built again at once with your own key carried along; a G-code step's "
+           "length refused in words; the scrub of the first step holds the camera step beside it still; 30 bars "
+           "laid out in well under 2 ms")
+def anim_bars(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import anim_bars as bars, animation, build, joints, ops_anim_bars, tour
+    from ..core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Bars", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    tour._joint_step(a, "Boom", 0.0, 2.0, math.radians(30))         # 0: the lift, 0–2 s
+    ride = a.blocks.add()                                            # 1: a camera riding on the boom beside it
+    ride.kind, ride.camera_mode, ride.cam_blend = "CAMERA", "RIDE", 0.0
+    ride.target_uid, ride.target_name = tour._ob(scene, "BOOM")[build.PROP_UID], "BOOM"
+    ride.start_rule, ride.length_rule = "WITH", "SAME"
+    back = tour._joint_step(a, "Boom", 0.0, 2.0, 0.0)               # 2: the boom down again, after the lift
+    back.start_rule = "AFTER"
+    animation.resolve_times(a)
+    lay = core.lay_out(bars.bars_of(scene, a), lambda t: 40 + 50 * t, 71.0)
+    _check(lay.rows == 2 and not lay.hidden and len(lay.placed) == 3, f"{lay.rows} rows, {lay.hidden} left out")
+    animation.bake(scene, a)
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    k = fc.keyframe_points[1]                         # the top of the lift (frame 51), changed by hand
+    mine = k.co[1] - 0.05
+    k.co[1] = k.handle_left[1] = k.handle_right[1] = mine
+    d = ops_anim_bars.Drag(scene, a, 0, core.END, 50.0)
+    d.to(24.0)                                        # the lift 12 frames longer
+    text, _changed = d.finish()
+    _check(abs(a.blocks[0].duration - 2.48) < 1e-6 and abs(a.blocks[1].duration - 2.48) < 1e-6,
+           f"the lift lasts {a.blocks[0].duration} s, the camera beside it {a.blocks[1].duration} s")
+    _check("built again" in text, f"not built again: {text}")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    top = [kp.co[:] for kp in fc.keyframe_points if abs(kp.co[1] - mine) < 1e-4]
+    _check(top and abs(top[0][0] - 63.0) < 1e-6, f"your own key at the top did not go along to frame 63: "
+           f"{[tuple(kp.co) for kp in fc.keyframe_points]}")
+    d = ops_anim_bars.Drag(scene, a, 2, core.BODY, 50.0)
+    d.to(24.0)                                        # the way down 12 frames later
+    text, _changed = d.finish()
+    _check(abs(a.blocks[2].start - 2.96) < 1e-6 and a.blocks[2].start_rule == "AT", f"the dragged step: "
+           f"{a.blocks[2].start} s, '{a.blocks[2].start_rule}' ({text})")
+    g = a.blocks.add()
+    g.kind = "GCODE"
+    d = ops_anim_bars.Drag(scene, a, len(a.blocks) - 1, core.END, 50.0)
+    _check(d.problem.startswith("A G-code step lasts as its program"), f"the G-code step's end: '{d.problem}'")
+    d.cancel()
+    a.blocks.remove(len(a.blocks) - 1)
+    animation.bake(scene, a)
+    cam = bpy.data.objects[animation.ANIM_CAMERA]
+    sc = bars.Scrub(scene, a, 0)                      # the lift alone: the camera riding beside it stays put
+    _check(sc.mode == "motion", f"the scrub shows the plain frame ({sc.mode})")
+    sc.show(sc.first)
+    at = cam.matrix_world.copy()
+    sc.show(sc.last)
+    up = math.degrees(joints.get_value(j))
+    moved_mm = (cam.matrix_world.translation - at.translation).length * 1000
+    _check(moved_mm < 0.01, f"the camera moved {moved_mm:.2f} mm while only the lift was scrubbed")
+    _check(up > 20.0, f"the boom is at {up:.1f}° at the lift's end")
+    sc.end(keep=False)
+    many = [core.Bar(i, i * 0.5, 1.0, f"Step {i}") for i in range(30)]
+    t0 = time.perf_counter()
+    for _ in range(100):
+        core.lay_out(many, lambda t: 40 + 50 * t, 71.0)
+    ms = (time.perf_counter() - t0) * 10
+    ctx.metric("anim.bars layout of 30 steps", ms, "ms")
+    _check(ms < 2.0, f"30 bars took {ms:.2f} ms to lay out")
+    return f"3 bars in 2 rows; moved, stretched and built again with your key kept; G-code length refused; " \
+           f"scrub held the camera; 30 bars {ms:.3f} ms"
+
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)
