@@ -1,6 +1,6 @@
 # 0576 – Pitch renders of the cable-lay ship in its wind park (private demo kit): ready for one night on the owner's PC
 
-**Who:** worker · **Private vessel: yes** · **Status:** can start (7 Dec 2026) · **Branch:** in the private repository
+**Who:** worker · **Private vessel: yes** · **Status:** running (from 7 Dec 2026) · **Branch:** in the private repository
 `Fresing-nl/fresing-render-vessel` (`task/0576-pitch-renders`); in this public repository only this file's report
 (numbers only) and the TASKS.md row
 **Started by:** lead, 7 Dec 2026 23:5x (owner 23:34: "prepare the different render projects to be rendered tomorrow.
