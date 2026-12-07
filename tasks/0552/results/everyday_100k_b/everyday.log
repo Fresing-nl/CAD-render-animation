@@ -1,0 +1,33 @@
+00:56:31 start 0.2.389 98940 parts 101782 objects
+00:56:34 -- action joints_from_sheet
+00:56:46 ACTION make the sheet's joints (once) median 11.0833 draw 0.9097 peak 7003 12 joints
+00:56:47 -- action build
+00:57:28 ACTION Build: one joint step (3 s) median 6.7086 draw 0.5498 peak 6986 
+00:57:34 PROFILE Build: one joint step (3 s) 6.899 python 6.898
+00:58:21 ACTION Build: 30 joint steps (12 s) median 6.8529 draw 0.5203 peak 6990 
+00:58:28 PROFILE Build: 30 joint steps (12 s) 7.219 python 7.219
+00:59:21 ACTION Stop animation (clear the keys) median 6.1575 draw 0.5785 peak 6993 
+00:59:28 PROFILE Stop animation (clear the keys) 6.086 python 6.086
+01:00:12 ACTION playing: one frame (frame_set, no draw) median 0.2364 draw None peak 0 50 frames per run
+01:00:59 ACTION playing: one frame drawn median 0.7688 draw None peak 0 20 frames per run, frame_set + window draw
+01:01:06 -- action camera_curve
+01:01:58 ACTION Build: one joint + one camera orbit median 17.6529 draw 0.5294 peak 7035 
+01:02:16 PROFILE Build: one joint + one camera orbit 18.341 python 18.341
+01:03:32 ACTION camera path: Make curve median 4.9965 draw 0.4877 peak 7054 
+01:03:55 PROFILE camera path: Make curve 5.174 python 5.174
+01:04:05 -- action queue
+01:05:12 ACTION night queue: add a job (3 jobs) median 0.0016 draw 0.4641 peak 7081 the copy saved after each add is not in s
+01:05:12 ACTION night queue: Start later (with 3 jobs) median 0.0004 draw 0.3579 peak 7165 
+01:05:12 -- action sea
+01:05:47 ACTION sea: background Sea + North Sea median 34.2357 draw 0.9517 peak 7133 
+01:05:54 PROFILE sea: background Sea + North Sea 6.604 python 6.603
+01:06:38 ACTION sea: type Hs (rebuilds the sea) median 14.0803 draw 0.5554 peak 7142 
+01:06:53 PROFILE sea: type Hs (rebuilds the sea) 14.348 python 14.348
+01:07:37 ACTION sea: type Tp (rebuilds the sea) median 14.1548 draw 0.5353 peak 7148 
+01:07:52 PROFILE sea: type Tp (rebuilds the sea) 15.223 python 15.223
+01:08:20 ACTION playing with a moving sea: one frame (no draw) median 0.2359 draw None peak 0 nothing animated but the sea
+01:08:29 -- action settings
+01:08:59 ACTION Settings: open the window (until shown) median 3.1626 draw 0.7105 peak 0 
+01:09:10 -- action save
+01:10:18 ACTION save (copy, in the window) median 22.788 draw None peak 7644 
+01:10:19 DONE
