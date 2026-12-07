@@ -44,6 +44,8 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
+from ..core import units_text as ut
+
 TITLE = "Vessel in a wind park"
 ANIM = "What it can do today"
 SEA_SHOT = "Open sea"
@@ -788,7 +790,7 @@ def sea_stage(d: Demo):
     s.sea_cutaway = True
     s.sea_cut_ground = False                  # (switching the cut-away on may set it: the seabed stays closed)
     _update()
-    d.notes.append(f"sea: {SEA_DEPTH:.0f} m deep, a cut-away {CUT_LENGTH:.0f} m x {CUT_WIDTH:.0f} m behind the stern")
+    d.notes.append(f"sea: {ut.m(SEA_DEPTH, 0)} deep, a cut-away {ut.m(CUT_LENGTH, 0, word=False)} x {ut.m(CUT_WIDTH, 0)} behind the stern")
 
 
 # ---------------------------------------------------------------------------
@@ -887,7 +889,7 @@ def shot_hull(d: Demo):
 @stage("shot_seabed", "Shot 5: at the seabed – the power cable lies on it")
 def shot_seabed(d: Demo):
     d.camera_step("CUT", d.t, 0.0, "", camera=d.scene.objects.get(AT_THE_SEABED))
-    d.camera_step("ORBIT", d.t, 6.0, f"At the seabed, {SEA_DEPTH:.0f} m down: the power cable comes down turbine A's "
+    d.camera_step("ORBIT", d.t, 6.0, f"At the seabed, {ut.m(SEA_DEPTH, 0)} down: the power cable comes down turbine A's "
                   "J-tube and lies on along the seabed, right under the ship", orbit_angle=math.radians(8.0),
                   easing="SMOOTH")
     d.t += 6.0

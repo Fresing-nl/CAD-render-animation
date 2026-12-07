@@ -1505,6 +1505,38 @@ def stress_web3d(ctx):
     return out["text"]
 
 
+@stress_line("stress.travel_check", "Stress model: the travel check before a web page or a copy, ms", 1, 10,
+             requires=("stress.import_normal",),
+             what="the walk of the travel check (task 0512) over the whole big model – it looks only for the stamp "
+                  "fr_lib of the asset libraries and at linked files – without any library asset, then with one "
+                  "stamped prop: the time and that only the prop is listed",
+             shows="The time a web 3D export or Save Copy waits before its file window on a big model",
+             not_shown="The question window itself; the export")
+def stress_travel_check(ctx):
+    import bpy
+
+    from ..blender import travel_check as tc
+    from ..core import libraries as core
+    scene = ctx.scene_of("stress.import_normal")
+    t0 = time.perf_counter()
+    res = tc.check(scene, "page")
+    plain = (time.perf_counter() - t0) * 1000.0
+    _check(not res.asks, "the big model alone asks about something")
+    ob = bpy.data.objects.new("fr stress travel prop", None)
+    scene.collection.objects.link(ob)
+    core.stamp(ob, core.sidecar("Prop", "prop", "address", licence="Editorial", pass_on=False))
+    try:
+        t0 = time.perf_counter()
+        res = tc.check(scene, "project")
+        one = (time.perf_counter() - t0) * 1000.0
+        _check([r.item.name for r in res.listed] == [ob.name], "the stamped prop is not the one listed")
+    finally:
+        bpy.data.objects.remove(ob)
+    ctx.metric("the walk, no library asset", plain, "ms")
+    ctx.metric("the walk, one stamped prop", one, "ms")
+    return f"{len(bpy.data.objects)} objects: {plain:.1f} ms, with one stamped prop {one:.1f} ms"
+
+
 @stress_line("stress.update", "Stress model: model update with about 1 % changed", 70, 150, requires=("stress.save",),
              what="A second revision of the model (about 1 % of the placed parts changed: cables re-routed, a cabinet "
                   "type, a spool, valve bonnets, the boom's sheave) is made and read in with Model update",

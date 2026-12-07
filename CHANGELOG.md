@@ -5,6 +5,140 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.402 – 7 Dec 2026 – Exploded views: a realistic take-apart, each piece its own way out (task 0480i)
+
+- Exploded views has a new **Kind: Realistic take-apart**. Press **Explode** and the app takes the model (or a
+  sub-assembly) apart the way a fitter would: the screws, bolts and nuts first, each head first along its own axis,
+  then what they held, outer pieces before inner ones – every piece along its own free way out. The biggest piece
+  stays where it is.
+- Each piece leaves in **its own part of the Shown slider**: drag Shown from 0 to 100 % and the pieces come off one
+  round after another. Click a piece: its row says its way and its part of the slider ("PULLEY: along its round axis,
+  316 mm, 17–33 % of the slider"); From / To give it another part.
+- **Leaves together with…** makes a piece leave with another (a nut with its bolt), **Keep in place** keeps one
+  where it is. A piece with no way out stays and its row says what holds it.
+- On a big sub-assembly the work is shared by helper programs, with a progress bar and Cancel; the window stays
+  usable. Measured on a 4-core machine: 300 pieces in 1–2.5 s, the 3,000-part test machine in 10 s.
+- An **Explode to** step in an animation plays a realistic take-apart round by round too.
+- Test tour: two new stops (the spindle and the mill taken apart); the mill lesson has a last step "Take it apart".
+
+## 0.2.401 – 7 Dec 2026 – The animation's steps as bars on the time line (task 0480d)
+
+- **Every step of the animation is a bar on the time line** at the bottom of the window: the selected step in the app
+  colour, the others grey, a step that starts with the one above a little lighter. The mouse over a bar shows its name,
+  start and length.
+- **Drag a bar** to move its step (it then starts at that time); **drag its right end** to make it longer or shorter
+  (steps after it move along). Hold Shift to snap to another step's start or end. A built animation is built again at
+  once, so it plays the new timing straight away; Ctrl+Z undoes each drag.
+- **The small light block at a bar's left end** plays only that step under the mouse: the rest of the machine and the
+  camera stand still.
+- A step whose length is not its own says why when you drag its end ("A G-code step lasts as its program …").
+- Switch it off with **Steps on the time line** under the steps list in 6 Animation.
+
+## 0.2.400 – 7 Dec 2026 – For the customer: one folder, the 3D page as one file, Film ticked by itself (task 0516)
+
+- **A "for the customer" folder next to your project.** Once the project is saved, finished pictures, videos and 3D
+  pages go to "<project> – for the customer" beside it; working files (Draft renders, time tests, quick looks, the
+  .glb of the 3D page) stay in Renders. Every Make ends with "Saved to <folder>: <file>" and Show in folder. A project
+  that is not saved yet keeps using Renders, and the panel says why in one line. An own output folder still wins.
+- **The 3D page is one file to send.** Export… now saves the page (.html) with the model inside it in the customer
+  folder; it opens by double-click. A page above 100 MB also gets a .zip beside it – the panel then says to send that.
+- **Animation on the 3D page ticks itself** once the built animation's camera moves, so the page gets its Film without
+  a click. Untick it and it stays off for this project.
+
+## 0.2.399 – 7 Dec 2026 – Before it leaves your PC: the travel check (task 0512)
+
+- **Web 3D model > Export… asks first when an asset may not be passed on.** Assets from an outside library carry
+  their licence into the project. Before the page is written, one window lists those whose licence says no, Blendkit
+  models under their Royalty Free licence, and assets whose licence nobody knows – choose **Leave them out**,
+  **Replace by a grey box** or **Export anyway (your responsibility)**. Your own models, Fresing's looks and CC0
+  assets are never listed; with nothing from a library there is no window and no wait.
+- **File > Save Copy…** (the copy you send to a client) gets the same check for assets whose licence says no. A
+  Blendkit Royalty Free model may go to a client as part of the project – one line in the message says so.
+- Your open project never changes: what was left out or greyed is back as soon as the file is written. The check
+  uploads, reports or asks nothing on the internet.
+
+## 0.2.398 – 7 Dec 2026 – The lifting-gear canvas, top-down (task 0545)
+
+- **Groundwork for the gear window (0546), nothing to open yet.** A lifting set – hook, shackles, master link, legs,
+  slings, spreaders down to the lift points – is drawn as a tree of nodes, top-down: each node shows the gear's
+  picture (52 px), its name and how much of its working load limit it uses, with a green, amber or red dot.
+- Add a piece by clicking it in the gear strip beside the canvas (it hangs under the selected node), or with Shift+A
+  and dropping it on a node: it snaps in, or the drop is refused with a plain reason (for example a full master
+  link). One Ctrl+Z takes back one snap.
+- A frame hung by two legs gets one spreader under both legs. The Client view shows the set without changing it.
+- Speed (4-core test machine): a drop draws in about 35 ms with 41 nodes and with 190 nodes.
+
+## 0.2.397 – 7 Dec 2026 – The fine sea: Quality Medium / High with small sharp wavelets and white water (task 0404)
+
+- Sea > More > **Quality** now works. **Low** is the sea as before. **Medium** and **High** add the small wind waves
+  close to the camera – sharp little crests and patches of white water that form where the water is squeezed together
+  and fade again.
+- Before it is used, the fine sea is made once per shot with **Make the fine sea** (in the same fold). The size and time
+  are shown first: Medium about 620 MB and half a minute, High about 1.3–1.5 GB and 2 minutes. It is never made by
+  itself, and **Delete** frees the space again.
+- The fine sea is kept in the app's cache folder, not in your project: the project file stays small. Without it (not
+  made yet, or opened on another PC) the sea simply looks as Low.
+- **Foam fade** (also in More) sets how long the white water stays – the wake's foam too.
+- Render time measured on the test machine: no extra time for Medium (Cycles 25.3 s at Low, 25.0 s at Medium).
+- Fixed: "Sharp crests" pushed the water the wrong way since 0.2.332 – the troughs became sharp. Crests are now sharp
+  and troughs wide, as on real waves; a sea with Sharp crests turned on looks a little different.
+
+## 0.2.396 – 7 Dec 2026 – Gear pictures keep coming after you open another project (task 0551f)
+
+- Nothing you can see changes yet; this fixes the gear pictures that the gear canvas and gear window (coming next) show.
+  The pictures no longer stop for the rest of the session when you open another project while they are being made.
+- A model of your own gear that could not be read once is read again as soon as the file is fixed.
+- A spreader frame with 3 or 5 eyes is drawn with 3 or 5 eyes (the 2-eye frame too); the pictures are made again once.
+- Two installs that share the picture folder no longer delete each other's pictures.
+
+## 0.2.395 – 7 Dec 2026 – Old projects: the sea's old 3D-view cut is no longer converted (task 0350c)
+
+- Old projects: the sea's old 3D-view cut is no longer converted (0350c). A project made with 0.2.153 – 0.2.156 still opens and renders the same; only its 3D view is slower on the sea.
+
+## 0.2.394 – 7 Dec 2026 – The rest of the texts in your units, and "As my units" in Measure (task 0536h)
+
+- The messages about people, welds, props placing, clashes, imported parts, the CNC program's travel and the house's sun
+  now write their lengths and angles in your units, with your decimal sign. Nothing else changes; with the default
+  (metric) the numbers are the same.
+- **Measure** has a new unit **"As my units"**, the standard for a new project: lengths below 1 m in your Sizes unit,
+  from 1 m up in your Distances unit. mm, m and inch stay as a choice for measurements only; a project that used one of
+  them keeps it. The Units row is now a drop-down.
+
+## 0.2.393 – 7 Dec 2026 – Machine, motion and way-cover texts in your units (task 0536g)
+
+- The texts about the CNC machine, tool changer, milling, cylinders, way covers and joint values now write their
+  numbers in your units (millimetres, inches, degrees) with your decimal sign – on a Dutch or German PC "12,5 mm".
+  Nothing else changes; with the default (metric) the numbers are the same. Minus signs are now the real "−".
+
+## 0.2.392 – 7 Dec 2026 – Play an exploded view (task 0480f)
+
+- **Explode to view**, a new animation step: pick an exploded view and how far it opens (**From** → **To**, in %). Its
+  parts slide out together over the step's time; 100 → 0 % brings them together. Only the view's parts move, also on a
+  very big model. A **Back to CAD** step after it brings them home.
+- **A saved scene keeps an exploded view at a %** (e.g. "Crane taken apart at 60 %"): Use shows it again, and an
+  animation's Start scene list says it. Before, the parts' places were saved instead.
+- **Turntable:** one new line, **Exploded view** and its %: the machine turns that far apart all the way round.
+- **Take apart (Assembly sequence) can end in a view:** pick it under **Ends in** – the parts leave in the same order
+  and timing, each to where the view puts it.
+- Renaming a view keeps every step, scene and turntable that uses it; a deleted view is said in words.
+
+## 0.2.391 – 7 Dec 2026 – Copy in one project, paste in another (task 0524)
+
+- **Ctrl+C / Ctrl+V across projects:** copy a model, subassembly or parts, open another project (or use a second
+  Fresing Render window) and **Paste** or press **Ctrl+V** there. It comes with its joints, cylinders, mechanisms,
+  cables with their drums, labels, logos, welds and its looks, at the place it had in its own project; Move / turn
+  opens. The note says "Pasted '…' from project <name>". Ctrl+Z takes it away.
+- **Paste here** (right-click) puts it where you clicked; pasted back into the project it came from, it lands beside
+  the original. In the project you copied in, Paste works as before.
+- The copy lasts until your next Copy or until the app closes (it is kept in a small file in your temporary folder).
+
+## 0.2.390 – 6 Dec 2026 – Sort parts keeps your own material (task 0526)
+
+- A material you made yourself in Blender now stays on its part. **Sort parts into groups**, a new look of its group and
+  **Use the new Fresing looks** leave such a part alone, and Sort parts says so: "3 parts kept their own material".
+- Click the part: its box says "Own material: Red_cast (made in Blender)" with the button **Let Sort parts set it**, which
+  gives the material up so the group's look applies. The app's own looks never count as yours.
+
 ## 0.2.389 – 6 Dec 2026 – Keep and add your own 360° photos, environments and props (task 0507)
 
 - **+ Add my own…** beside the 360° photo in 5 Scene & Render > Background: pick your own photo (.exr or .hdr) or a

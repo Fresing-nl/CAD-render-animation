@@ -1,0 +1,1522 @@
+{
+ "model": "ship100k.step",
+ "parts": 98940,
+ "levels": {
+  "2": 125,
+  "3": 30729,
+  "4": 30278,
+  "5": 27248,
+  "6": 10560
+ },
+ "import_s": 186.49504208564758,
+ "targets": [
+  {
+   "x": 1366,
+   "y": 826,
+   "front": "CEILING PANEL CP-600x600.4083",
+   "behind": "CEILING PANEL CP-600x600.4084",
+   "level": 5
+  },
+  {
+   "x": 1402,
+   "y": 652,
+   "front": "B15 PANEL CP-600x2800.294",
+   "behind": "WET UNIT SHELL WU-1500.029",
+   "level": 5
+  }
+ ],
+ "rows": [
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 1366,
+   "y": 826,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4097",
+   "active_level": 5,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 1764.3,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4097', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 1366,
+   "y": 826,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4098",
+   "active_level": 5,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 584.1,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4098', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 1366,
+   "y": 826,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4088",
+   "active_level": 5,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 542.83,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4088', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 1368,
+   "y": 827,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4089",
+   "active_level": 5,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 571.01,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4089', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 1368,
+   "y": 827,
+   "active": "DIN 7985 M6 x 40 HANGER",
+   "active_obj": "DIN 7985 M6 x 40 HANGER.8179",
+   "active_level": 5,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 504.05,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('DIN 7985 M6 x 40 HANGER.8179', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 1366,
+   "y": 826,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4097",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 1.18,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4097', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 1366,
+   "y": 826,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4098",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 1.25,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4098', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 1366,
+   "y": 826,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4088",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.83,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4088', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 1368,
+   "y": 827,
+   "active": "CEILING PANEL CP-600x600",
+   "active_obj": "CEILING PANEL CP-600x600.4089",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.86,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('CEILING PANEL CP-600x600.4089', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 1368,
+   "y": 827,
+   "active": "DIN 7985 M6 x 40 HANGER",
+   "active_obj": "DIN 7985 M6 x 40 HANGER.8179",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "CEILING PANEL CP-600x600",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.85,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('DIN 7985 M6 x 40 HANGER.8179', True)",
+   "chain": [
+    "CEILING PANEL CP-600x600",
+    "CEILING",
+    "CABIN STANDARD 2000x5500",
+    "DECK H EL+31.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 1402,
+   "y": 652,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.021",
+   "active_level": 4,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "B15 PANEL CP-600x2800",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 533.39,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.021', True)",
+   "chain": [
+    "B15 PANEL CP-600x2800",
+    "CABIN WALLS",
+    "CABIN STANDARD 2000x5500",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 1402,
+   "y": 652,
+   "active": "B15 PANEL CP-600x2800",
+   "active_obj": "B15 PANEL CP-600x2800.297",
+   "active_level": 5,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "B15 PANEL CP-600x2800",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 688.08,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('B15 PANEL CP-600x2800.297', True)",
+   "chain": [
+    "B15 PANEL CP-600x2800",
+    "CABIN WALLS",
+    "CABIN STANDARD 2000x5500",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 1402,
+   "y": 652,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.023",
+   "active_level": 4,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "B15 PANEL CP-600x2800",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 537.51,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.023', True)",
+   "chain": [
+    "B15 PANEL CP-600x2800",
+    "CABIN WALLS",
+    "CABIN STANDARD 2000x5500",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 1404,
+   "y": 653,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.021",
+   "active_level": 4,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 564.78,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.021', True)",
+   "chain": [
+    "ACC WALL PANEL WP-2500 WIN T2",
+    "OUTER WALLS",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 1404,
+   "y": 653,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.023",
+   "active_level": 4,
+   "selected": 38119,
+   "selection_is_level": 1,
+   "front": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 600.23,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    38119
+   ],
+   "after_press": [
+    38119,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     38119,
+     1,
+     38119
+    ],
+    [
+     "describe",
+     38119,
+     38119
+    ]
+   ],
+   "sel_loop": 38119,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.023', True)",
+   "chain": [
+    "ACC WALL PANEL WP-2500 WIN T2",
+    "OUTER WALLS",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 1402,
+   "y": 652,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.021",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "B15 PANEL CP-600x2800",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.28,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.021', True)",
+   "chain": [
+    "B15 PANEL CP-600x2800",
+    "CABIN WALLS",
+    "CABIN STANDARD 2000x5500",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 1402,
+   "y": 652,
+   "active": "B15 PANEL CP-600x2800",
+   "active_obj": "B15 PANEL CP-600x2800.297",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "B15 PANEL CP-600x2800",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.39,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('B15 PANEL CP-600x2800.297', True)",
+   "chain": [
+    "B15 PANEL CP-600x2800",
+    "CABIN WALLS",
+    "CABIN STANDARD 2000x5500",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 1402,
+   "y": 652,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.023",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "B15 PANEL CP-600x2800",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.33,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.023', True)",
+   "chain": [
+    "B15 PANEL CP-600x2800",
+    "CABIN WALLS",
+    "CABIN STANDARD 2000x5500",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 1404,
+   "y": 653,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.021",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.28,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.021', True)",
+   "chain": [
+    "ACC WALL PANEL WP-2500 WIN T2",
+    "OUTER WALLS",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 1404,
+   "y": 653,
+   "active": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_obj": "ACC WALL PANEL WP-2500 WIN T2.023",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "ACC WALL PANEL WP-2500 WIN T2",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.23,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "ACCOMMODATION BLOCK",
+   "rule_size": 38119,
+   "last_key": "('ACC WALL PANEL WP-2500 WIN T2.023', True)",
+   "chain": [
+    "ACC WALL PANEL WP-2500 WIN T2",
+    "OUTER WALLS",
+    "DECK B EL+13.0",
+    "ACCOMMODATION BLOCK",
+    "CLV-130 CABLE LAY VESSEL"
+   ]
+  }
+ ]
+}

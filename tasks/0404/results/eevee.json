@@ -1,0 +1,8 @@
+{
+ "low_blender_eevee_s": 42.3,
+ "low_cycles_s": 27.89,
+ "medium_blender_eevee_s": 36.59,
+ "medium_cycles_s": 25.25,
+ "eevee_ratio": 0.87,
+ "cycles_ratio": 0.91
+}

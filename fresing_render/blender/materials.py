@@ -774,8 +774,38 @@ def own_blend_material(g):
     return new
 
 
-def assign(ob: bpy.types.Object, mat: bpy.types.Material) -> None:
+def is_own_material(mat) -> bool:
+    """Task 0526: a material the user made himself in Blender – one the app did not make. Every material the app makes
+    (group looks "FR <group>", picker and pack looks, a file's own, copies of an own material) carries ``fr_material``
+    or ``fr_own_key``; the user's has neither. Linked ones count too (they are the user's), a missing one does not."""
+    if mat is None:
+        return False
+    if mat.get("fr_material") is not None or mat.get("fr_own_key") is not None:
+        return False
+    return not str(mat.name).startswith("FR ")
+
+
+def own_material_of(ob):
+    """The user's own material on a part (its first slot), or None. Sort parts, a group's new look and "Use the new
+    Fresing looks" leave such a part alone; ``let_group_set`` gives it up."""
+    if ob.type != "MESH" or ob.data is None or not ob.material_slots:
+        return None
+    mat = ob.material_slots[0].material
+    return mat if is_own_material(mat) else None
+
+
+def let_group_set(ob, mat) -> bool:
+    """The part gives up its own material: the group's ``mat`` goes on it. False when it had none."""
+    if own_material_of(ob) is None:
+        return False
+    assign(ob, mat, force=True)
+    return True
+
+
+def assign(ob: bpy.types.Object, mat: bpy.types.Material, force: bool = False) -> None:
     if ob.type != "MESH" or ob.data is None:
+        return
+    if not force and own_material_of(ob) is not None:    # task 0526: the user's own material stays
         return
     if mat is not None and mat.get("fr_material") == "from_file":     # task 0117: the part's own file material
         from . import mesh_import

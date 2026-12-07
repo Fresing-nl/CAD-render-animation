@@ -104,12 +104,36 @@ def _draw_more(layout, context, s) -> None:
     col.separator()
     col.prop(sea, "ripples", text="Ripples")
     col.prop(sea, "foam_amount", text="Foam amount")
-    _later(col, sea, "foam_fade", "Foam fade")
+    col.prop(sea, "foam_fade", text="Foam fade (s)")
     col.prop(sea, "height_scale", text="Height x")
-    _later(col, sea, "quality", "Quality")
+    col.prop(sea, "quality", text="Quality")
+    _draw_fine(body, context)
     pr = body.column(align=True)
     pr.menu("FRESING_MT_sea_presets", text="Use a sea preset", icon="PRESET")
     pr.operator("fresing.sea_preset_save", text="Save as my preset…", icon="FILE_TICK")
+
+
+def _draw_fine(layout, context) -> None:
+    """Task 0404: the fine sea of this shot – its state on a row that is always there, and its buttons."""
+    from . import sea_detail
+    state, words = sea_detail.status(context.scene)
+    if state in ("none", "low"):
+        r = layout.row()
+        r.active = False
+        r.label(text=words or "The sea looks the same at every quality", icon="INFO")
+        return
+    box = layout.column(align=True)
+    r = box.row()
+    r.active = state != "missing"
+    r.label(text=words, icon={"made": "CHECKMARK", "running": "TIME"}.get(state, "INFO"))
+    row = box.row(align=True)
+    if state == "running":
+        row.operator("fresing.sea_fine_cancel", text="Cancel", icon="CANCEL")
+    elif state == "missing":
+        row.operator("fresing.sea_fine_make", text="Make the fine sea", icon="MOD_OCEAN")
+        row.operator("fresing.sea_fine_delete", text="", icon="TRASH")
+    else:
+        row.operator("fresing.sea_fine_delete", text="Delete the fine sea", icon="TRASH")
 
 
 def _later(col, sea, key: str, label: str) -> None:

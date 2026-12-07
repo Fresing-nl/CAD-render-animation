@@ -68,7 +68,7 @@ EDIT_KEEPS = ("ed.undo", "ed.redo", "TOPBAR_MT_undo_history", "fresing.settings"
 EDIT_DROPS = ("wm.call_panel", "wm.batch_rename", "lock_object_mode", "screen.userpref_show", "wm.search_menu")
 # task 0367: what the quiet File / Render / Window menus hold, in order (tests, the PC check) and what they leave out
 FILE_KEEPS = ("wm.read_homefile", "wm.open_mainfile", "TOPBAR_MT_file_open_recent", "wm.revert_mainfile",
-              "TOPBAR_MT_file_recover", "fresing.save", "fresing.save_as", "wm.save_as_mainfile",
+              "TOPBAR_MT_file_recover", "fresing.save", "fresing.save_as", "fresing.save_copy",
               "fresing.import_step", "fresing.import_mesh", "fresing.house_import", "fresing.export_mesh",
               "wm.quit_blender")
 FILE_DROPS = ("wm.link", "wm.append", "TOPBAR_MT_file_previews", "TOPBAR_MT_file_import", "TOPBAR_MT_file_export",
@@ -289,8 +289,11 @@ def _file(self, context):
         layout.operator("fresing.save_as", text="Save As...")
     else:
         layout.operator("wm.save_as_mainfile", text="Save As...")
-    copy = layout.operator("wm.save_as_mainfile", text="Save Copy...")
-    copy.copy = True
+    if _has("fresing.save_copy"):                 # task 0512: the copy you send gets the travel check
+        layout.operator("fresing.save_copy", text="Save Copy...")
+    else:
+        copy = layout.operator("wm.save_as_mainfile", text="Save Copy...")
+        copy.copy = True
     layout.separator()
     _op(layout, "fresing.import_step", text="Import STEP...", icon="IMPORT")
     _op(layout, "fresing.import_mesh", text="Import mesh model...", icon="IMPORT")

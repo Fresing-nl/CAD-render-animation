@@ -152,6 +152,10 @@ def main() -> int:
             bpy.ops.wm.open_mainfile(filepath=blend, load_ui=False)
             res = queue.run_job(bpy.context.scene, job, progress, should_stop)
             out, msg = res if isinstance(res, tuple) else (res, "Saved " + os.path.basename(res))
+            if not isinstance(res, tuple) and out:   # task 0516: "Saved to <project> – for the customer: <file>"
+                _out = importlib.import_module(package + ".core.customer")
+                if _out.is_customer_folder(os.path.dirname(out)):
+                    msg = _out.saved_words(out)
             if job.get("also_dir") and job.get("kind") != "TEST" and out and os.path.exists(out):
                 try:                                 # task 0272: "Also save a copy to" another export place
                     _loc = importlib.import_module(package + ".core.locations")

@@ -39,12 +39,14 @@ from __future__ import annotations
 import json
 import math
 import os
+import time
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 from . import build, joints, logic, states
 from ..core import hand_keys as HK
+from ..core import units
 
 TAG = "fr_anim"
 ANIM_CAMERA = "Animation camera"
@@ -117,7 +119,7 @@ def block_label(b, scene=None) -> str:
             return camera_path.label(b)
         cam = b.camera.name if b.camera else "?"
         return {"CUT": f"Cut to {cam}", "MOVE": f"Camera to {cam}",
-                "ORBIT": f"Orbit {math.degrees(b.orbit_angle):.0f}°"}.get(b.camera_mode, "Camera")
+                "ORBIT": f"Orbit {units.show(b.orbit_angle, 'angle', mdec=0)}"}.get(b.camera_mode, "Camera")
     if b.kind == "WEATHER":
         from . import weather
         return weather.step_label(b)
@@ -137,6 +139,9 @@ def block_label(b, scene=None) -> str:
         return sequence.label(b)
     if b.kind == "CAD":
         return "Back to CAD" if b.cad_whole or not b.target_name else f"Back to CAD: {b.target_name}"
+    if b.kind == "XVIEW":
+        from ..core import xview_play
+        return xview_play.step_label(b.xview, b.xview_from, b.xview_to)
     return f"{'Show' if b.kind == 'SHOW' else 'Hide'} {target}"
 
 
@@ -169,6 +174,7 @@ def cad_targets(scene, b, jstate: dict, ostate: dict, tree=None, uids=None):
     return values, objs
 
 
+XVIEW_STATS: dict = {}       # task 0480f: the last Explode to view step's pieces and seconds (tests, the report)
 JUMPS = "fr_jumps"           # on the scene: {frame: [part names]} a step puts elsewhere at once (task 0132, JSON)
 
 
@@ -181,7 +187,7 @@ def jumps(scene) -> dict:
         return {}
 
 
-MOTION_KINDS = ("JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE", "CAD")
+MOTION_KINDS = ("JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE", "CAD", "XVIEW")
 
 
 def apart_before(anim, b, inside=None):
@@ -1453,7 +1459,8 @@ def set_hand_key(scene, j, delete: bool = False) -> tuple[bool, str]:
     if delete:
         return True, (f"'{j.name}': your key at frame {frame:g} is gone. Build & play makes the steps' keys there "
                       "again")
-    shown = f"{math.degrees(value):.1f}°" if j.kind == "ROTATE" else f"{value * 1000.0:.1f} mm"
+    shown = (units.show(value, "angle", mdec=1) if j.kind == "ROTATE"
+             else units.show(value, "size", mdec=1))
     return True, (f"'{j.name}': your key at frame {frame:g} ({shown}). Build & play keeps it – and brings hoses, "
                   "cables and mechanisms along")
 
@@ -2120,6 +2127,9 @@ def _bake(scene, anim) -> dict:
     from . import people, sequence
     sequence.end_preview(scene)          # parts an Assembly sequence preview moved go back first (task 0100)
     people.end_preview(scene)            # people a preview moved go back too (task 0157)
+    from . import xviews
+    xviews.reset(scene)                  # task 0480f: a view shown in the window is no free move – a step or the start
+    #                                      scene plays it (0480c open point 4)
     was = s.anim_baked
     clear_keys(scene, update=False)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
     if CLEAN in scene:                   # (the scene is updated below, after the start scene)
@@ -2273,7 +2283,7 @@ def _bake(scene, anim) -> dict:
         s0 = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
         s1 = b.to_stroke
         if outside(s0, full) or outside(s1, full):
-            warnings.append(f"'{block_label(b)}': the stroke goes beyond 0 … {full * 1000:.0f} mm; it stops "
+            warnings.append(f"'{block_label(b)}': the stroke goes beyond 0 … {units.show(full, 'size', mdec=0)}; it stops "
                             "at the end of the cylinder")
         s0, s1 = min(max(s0, 0.0), full), min(max(s1, 0.0), full)
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
@@ -2329,8 +2339,9 @@ def _bake(scene, anim) -> dict:
             _merge(keys, f, v, "LINEAR" if f < f0 + span else "CONSTANT")
         jstate[j.name] = v
         if short:
-            warnings.append(f"'{block_label(b)}': the platform cannot reach {b.to_height * 1000:.0f} mm "
-                            f"({short}); it stops at {h.of(sol.poses) * 1000:.0f} mm")
+            warnings.append(f"'{block_label(b)}': the platform cannot reach "
+                            f"{units.show(b.to_height, 'size', mdec=0)} ({short}); it stops at "
+                            f"{units.show(h.of(sol.poses), 'size', mdec=0)}")
 
     def outside(stroke, full):
         return stroke < -1e-6 or stroke > full + 1e-6
@@ -2349,6 +2360,75 @@ def _bake(scene, anim) -> dict:
                             f"move {who} instead")
             return None
         return j
+
+    def place_now(ob):
+        """Where ``ob`` stands (its delta) when the step starts, without reading the whole model's free moves
+        (task 0498 / 0480f: an Explode to view step reads only its own pieces)."""
+        if dict.__contains__(ostate, ob.name):
+            return dict.__getitem__(ostate, ob.name)
+        if getattr(ostate, "_done", True) or ob.get(build.PROP_ROOT):
+            return ident
+        try:
+            d = build.rest_basis(ob).inverted() @ ob.matrix_basis
+        except ValueError:
+            return ident
+        return d if differs(d, ident) else ident
+
+    def differs(a, z, eps=1e-9):
+        return any(abs(a[r][c] - z[r][c]) > eps for r in range(4) for c in range(4))
+
+    def xview_step(b, f0, f1):
+        """Keys of an Explode to view step (task 0480f): each piece of the view from its place at From % to its place
+        at To %, as Go to pose writes a move (``rest @ delta``); a piece the view does not move gets no key. A piece
+        that stands elsewhere when the step starts goes to its From place at once (said to the clash check). A piece
+        with its own part of the slider (task 0480i: a realistic take-apart's rounds, a row's From / To) moves only
+        in the frames of that part."""
+        from ..core import xview_play
+        from ..core import xviews as XV
+        from . import xviews
+        view = xviews.views(scene).get(b.xview) if b.xview else None
+        if view is None:
+            warnings.append(f"'{block_label(b)}': " + (xview_play.gone_words(b.xview) + "; this step moves nothing"
+                                                       if b.xview else "pick an exploded view"))
+            return
+        t = time.perf_counter()
+        a, z = xview_play.shares(b.xview_from, b.xview_to)
+        by_uid = xviews.model(scene).by_uid
+        interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
+        n = 0
+        wins: dict = {}
+        for uid, (off, _why) in xviews.plan_of(scene, view, wins).items():
+            ob = by_uid.get(uid)
+            if ob is None or ob.get(build.PROP_ROOT) or not xview_play.moves(off):
+                continue
+            try:
+                rinv = build.rest_basis(ob).inverted()
+            except ValueError:
+                continue
+            w = wins.get(uid)
+            d0 = rinv @ xviews.basis_at(ob, off, XV.share_at(w, a))
+            d1 = rinv @ xviews.basis_at(ob, off, XV.share_at(w, z))
+            fa, fb = f0, max(f1, f0 + 1)
+            if w is not None and abs(z - a) > 1e-9:         # its part of the slider: the frames of that part
+                lo, hi = max(w[0], min(a, z)), min(w[1], max(a, z))
+                if hi > lo:
+                    ta, tb = sorted(((lo - a) / (z - a), (hi - a) / (z - a)))
+                    fa = f0 + int(round(ta * (fb - f0)))
+                    fb = max(fa + 1, f0 + int(round(tb * (fb - f0))))
+            now = place_now(ob)
+            keys = okeys.get(ob.name) or okeys.setdefault(ob.name, [(1, now, "CONSTANT", "AUTO")])
+            if differs(now, d0, 1e-7):
+                jumps.setdefault(f0, set()).add(ob.name)        # (a cut, not a motion: the clash check)
+            if fa > f0:
+                _merge(keys, f0, d0, "CONSTANT")
+            _merge(keys, fa, d0, interp, ez)
+            _merge(keys, fb, d1, "CONSTANT")
+            ostate[ob.name] = d1
+            n += 1
+        XVIEW_STATS.update(pieces=n, seconds=time.perf_counter() - t)
+        if not n:
+            warnings.append(f"'{block_label(b)}': the view '{view.name}' moves no piece – press Explode in its "
+                            "window")
 
     def fade_step(b, f0, f1):
         """Keys for a Fade step: the fade of every part of the subassembly (and its decals) eases from -> to; a
@@ -2461,6 +2541,8 @@ def _bake(scene, anim) -> dict:
         elif b.kind == "SEQUENCE":
             sequence.bake_step(scene, b, f0, sequence.Keys(anim, jstate, ostate, okeys, vkeys, fkeys, fxray,
                                                             seq_home, _merge, warnings, uids, tree, jumps))
+        elif b.kind == "XVIEW":
+            xview_step(b, f0, f1)
         elif b.kind == "CAD":
             got = cad_targets(scene, b, jstate, ostate, tree, uids)
             if got is None:
