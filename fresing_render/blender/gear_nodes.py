@@ -63,6 +63,7 @@ ON_CLICK: list = []              # f(node id): a node was clicked (0476b: "show 
 ON_CHANGE: list = []             # f(load, graph, what): the set's text changed (what: "snap", "move", "remove" …)
 # f(load) -> (load mass kg or None, leg angles: one number or {leg id: degrees}) – the window gives the real ones
 LOAD_INPUT: list = []
+POINT_LABEL: list = []           # task 0546: f(node dict) -> a lift point's line ("Point 2 · picked") or None
 
 STATE = {"building": 0, "res": {}, "msg": "", "msg_bad": False, "hot": None, "hot_msg": "", "hot_ok": True,
          "hot_pt": (0.0, 0.0), "active": None, "dirty": False, "pending": False, "last": None, "undos": 0,
@@ -86,6 +87,8 @@ def _ref(load) -> str:
         return "SC:" + load.name
     if isinstance(load, bpy.types.Object):
         return "OB:" + load.name
+    if type(load).__name__ == "FRLiftLoad":           # task 0546: a load of the lifting plan (its scene + name)
+        return "LD:" + load.id_data.name + "\t" + load.name
     return ""
 
 
@@ -116,6 +119,12 @@ def load_of(tree=None):
         sc = bpy.data.scenes.get(name)
         if sc is not None:
             return sc
+    elif kind == "LD":                                # task 0546: a load of the lifting plan
+        sname, _, lname = name.partition("\t")
+        sc = bpy.data.scenes.get(sname)
+        ld = next((x for x in sc.fresing.lifting.loads if x.name == lname), None) if sc is not None else None
+        if ld is not None:
+            return ld
     return bpy.context.scene
 
 
@@ -346,6 +355,13 @@ def short_name(kind: str, d: dict) -> str:
     ref = str(d.get("ref") or "")
     cls = ref.split(":", 1)[-1].split("/")[-1] if ref else ""
     if kind == "lift_point":
+        for f in POINT_LABEL:                          # task 0546: the window numbers the points it picked
+            try:
+                got = f(d)
+            except Exception:  # noqa: BLE001
+                got = None
+            if got:
+                return got
         return f"Point {d.get('name', '')}".strip()
     if kind == "shackle":
         return (("D " if d.get("style") == "d" else "Bow ") + t(d.get("wll"))).strip()

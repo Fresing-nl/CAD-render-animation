@@ -1,0 +1,1115 @@
+"""The Lifting gear window (task 0546, Lifting G2b; study 0503 + 0478's window A).
+
+Fresing > 3 Lifting > Rigging > **Lifting gear…** opens a window of its own (screen mark ``MARK``), made like the app's
+other windows (``ops_setup.open_window``), then laid out in timer steps (CLAUDE.md section 8: no area change in a
+handler, nothing set on a 3D view before it was drawn):
+
+* **the cards strip on top** – a 3D view's toolbar region used as a page (``ui_gear.FRESING_PT_gear_cards``): the
+  templates of G1 and the user's saved sets (Mine / Department / Company) with their pictures (0544), Load a saved set,
+  Save to my library, Use once, Put on the load, Take off;
+* **the canvas left** (0545, ``gear_nodes.canvas``) and under it **the words** – a second page
+  (``ui_gear.FRESING_PT_gear_words``): the set's problems, its rating, what Put on the load found, the picked point;
+* **the load's own 3D view right**: hovering a round hole of the load lights it (the app's hover look), a click makes
+  a **lifting point** of it (``core/gear_points``) for the selected lift-point node or the next one without a point;
+  numbered markers on the load carry the numbers the canvas shows on its lift-point nodes.
+
+**The truth** stays where 0545 put it: the set's text on the load (``gear_nodes.KEY`` on the lifting plan's load, an
+``FRLiftLoad``). The picked points are the load's lift points (``FRLiftPoint`` with ``node`` = the lift-point node's
+id, the hole's axis, Ø and plate). What Put on the load found (``PUT``) is derived – made again by pressing it.
+Today's Rigging (``lifting_rig.py``) reads the set: Hang on the hook hangs the load on it.
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+from ..core import gear_points as GP
+from ..core import lifting_set as LS
+from . import gear_nodes as GN
+from . import lifting
+
+MARK = "fr_gear"                 # the window's screen carries it
+PLACE = "gear"                   # the key its size and place are kept under (ops_make.place_key)
+SIZE = (1715, 978)               # px at UI scale 1 (study 0503 step 5)
+STRIP_H = 236                    # the cards strip (px at 100 %)
+WORDS_H = 176                    # the words under the canvas (px at 100 %)
+CANVAS_SHARE = 0.60              # of the width under the strip
+PUT = "fr_gear_put"              # on the load: what Put on the load found (JSON; derived)
+MARKER = 11                      # px: a marker's radius at 100 %
+NEAR = 15                        # px: a click this near a marker selects its node
+TITLE = "Lifting gear"
+VIEW_TURN = (1.18, 0.0, 0.62)    # the load view's angle (the study's)
+
+W = {"load": "", "hover": None, "mouse": None, "msg": "", "bad": False, "lit": None, "view": 0, "laid": False,
+     "t_open": 0.0, "layout_s": None, "tries": 0, "picks": 0, "refused": 0, "labels": {}, "put_ms": 0.0,
+     "label_key": None}
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the load the window shows
+
+def load_key(ld) -> str:
+    return ld.id_data.name + "\t" + ld.name if ld is not None else ""
+
+
+def the_load(scene=None):
+    """The load the window works on: the one it was opened for, else the lifting plan's active load."""
+    sname, _, lname = W["load"].partition("\t")
+    sc = bpy.data.scenes.get(sname) if sname else None
+    if sc is not None:
+        ld = next((x for x in lifting.plan(sc).loads if x.name == lname), None)
+        if ld is not None:
+            return ld
+    scene = scene if scene is not None else bpy.context.scene
+    return lifting.active_load(scene) if scene is not None else None
+
+
+def set_load(ld) -> None:
+    W["load"] = load_key(ld)
+    W["label_key"] = None
+
+
+def graph(ld) -> LS.Graph:
+    return GN.graph(ld) if ld is not None else LS.Graph()
+
+
+def has_set(ld) -> bool:
+    return ld is not None and bool(ld.get(GN.KEY))
+
+
+def say(text: str, bad: bool = False) -> None:
+    W["msg"], W["bad"] = text, bad
+    redraw()
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the points
+
+def taken(ld) -> dict:
+    """{node id: index of the load's point} of the points that belong to a node of the set."""
+    out = {}
+    for i, p in enumerate(ld.points):
+        if p.node:
+            out[p.node] = i
+    return out
+
+
+def point_of(ld, nid: str):
+    i = taken(ld).get(nid)
+    return ld.points[i] if i is not None else None
+
+
+def number_of(ld, nid: str) -> int:
+    return GP.number_of(graph(ld), nid)
+
+
+def world_point(p) -> np.ndarray | None:
+    if p.obj is None:
+        return None
+    from . import logic
+    return np.array(logic.world(p.obj) @ Vector(tuple(p.co)))
+
+
+def lift_point(p, name: str):
+    """A picked point as G1's ``LiftPoint`` (world, m): its hole's middle, axis, Ø and plate."""
+    from ..core import lifting_snap as SN
+    M = p.obj.matrix_world
+    c = np.array(M @ Vector(tuple(p.co)))
+    a = Vector(tuple(p.axis))
+    axis = np.array((M.to_3x3() @ a).normalized()) if a.length > 1e-9 else np.array([0.0, 1.0, 0.0])
+    hole = float(p.hole) if p.hole > 0 else 0.040
+    plate = float(p.plate) if p.plate >= GP.PLATE_MIN else 0.020
+    return SN.LiftPoint(name, c, axis, hole, plate)
+
+
+def _load_objects(ld) -> set:
+    try:
+        return {o.name for o in lifting.load_parts(ld)}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def look(context, origin, direction, ld):
+    """What a click along this ray would do: (hover, why it is refused or '', the node it goes to or None)."""
+    from . import hover
+    h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+    if not h.part:
+        return h, GP.NOT_HOLE, None
+    if h.part not in _load_objects(ld):
+        return h, GP.NOT_LOAD, None
+    if h.kind != "hole" or h.diameter <= 0:
+        return h, GP.NOT_HOLE, None
+    g = graph(ld)
+    ob = bpy.data.objects.get(h.part)
+    centre = _hole_of(ob, h)[0]
+    for nid, i in taken(ld).items():
+        p = ld.points[i]
+        if p.obj is not None and GP.same_hole(world_point(p), centre):
+            sel = GN.selected()
+            if sel == nid:
+                return h, "", nid                             # the same hole again for its own node: kept
+            return h, GP.already(GP.number_of(g, nid) or 0), None
+    nid, why = GP.target(g, GN.selected(), taken(ld))
+    return h, why, nid
+
+
+def _hole_of(ob, h):
+    """(centre, axis, Ø m, plate m) of the hovered round face, world."""
+    from . import hover
+    fill, _outline = hover.face_shape(ob.data, h.face) if h.face >= 0 else (np.zeros((0, 3)), None)
+    M = np.array(ob.matrix_world)
+    P = np.asarray(fill, float).reshape(-1, 3)
+    if len(P):
+        P = P @ M[:3, :3].T + M[:3, 3]
+    return GP.round_hole(P, np.array(h.origin), np.array(h.direction), h.diameter)
+
+
+def pick(context, h, nid: str) -> int:
+    """Make the lifting point of the hovered hole for the node ``nid``; its number. One undo step."""
+    ld = the_load(context.scene)
+    ob = bpy.data.objects.get(h.part)
+    centre, axis, hole, plate = _hole_of(ob, h)
+    inv = ob.matrix_world.inverted()
+    p = point_of(ld, nid)
+    if p is None:
+        p = ld.points.add()
+        p.name = f"P{len(ld.points)}"
+    p.obj = ob
+    p.co = tuple(inv @ Vector(tuple(centre)))
+    p.axis = tuple((inv.to_3x3() @ Vector(tuple(axis))).normalized())
+    p.hole = float(hole)
+    p.plate = float(plate)
+    p.node = nid
+    p.named = False
+    p.length = 0.0
+    _drop_put(ld)
+    n = number_of(ld, nid)
+    _name_points(ld)
+    W["lit"] = nid
+    W["picks"] += 1
+    GN.select_node(None)
+    W["label_key"] = None
+    words = f"Lifting point {n}: hole Ø{hole * 1000:.0f} mm, plate {plate * 1000:.0f} mm"
+    if GP.is_eye_bolt(ob.get("fr_name", ob.name)) or GP.is_eye_bolt(h.member_name):
+        words += " – " + GP.EYE_BOLT
+    say(words)
+    lifting._READ.clear()
+    GN.solve(graph(ld), ld)
+    GN.tag_redraw()
+    GN._push(f"Lifting point {n}")
+    return n
+
+
+def _name_points(ld) -> None:
+    """The points of the set are named by their number (1, 2 …): the Rigging panel lists them so."""
+    g = graph(ld)
+    for nid, i in taken(ld).items():
+        k = GP.number_of(g, nid)
+        if k:
+            ld.points[i].name = str(k)
+
+
+def remove_point(ld, nid: str) -> bool:
+    i = taken(ld).get(nid)
+    if i is None:
+        return False
+    ld.points.remove(i)
+    _drop_put(ld)
+    if W["lit"] == nid:
+        W["lit"] = None
+    W["label_key"] = None
+    lifting._READ.clear()
+    return True
+
+
+def unbind_missing(ld, g) -> int:
+    """The points of nodes no longer in the set are taken off the load (Rigging hangs the load on the set's points
+    only); their count."""
+    ids = {n["id"] for n in g.nodes if n.get("kind") == "lift_point"}
+    gone = [i for i, p in enumerate(ld.points) if p.node and p.node not in ids]
+    for i in reversed(gone):
+        ld.points.remove(i)
+    if gone:
+        W["label_key"] = None
+    return len(gone)
+
+
+def clear_points(ld) -> int:
+    """A new set (a card, a saved set): the load's lift points are taken off – the new set's points are picked anew
+    (Ctrl+Z brings the old ones back). Their count."""
+    n = len(ld.points)
+    ld.points.clear()
+    W["lit"] = None
+    W["label_key"] = None
+    _drop_put(ld)
+    return n
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the canvas's hooks
+
+def _label(d) -> str | None:
+    """The lift-point node's line: 'Point 2 · picked' / 'Point 2 · pick its hole'."""
+    ld = GN.load_of()
+    if type(ld).__name__ != "FRLiftLoad":
+        return None
+    key = (ld.get(GN.KEY, ""), len(ld.points), tuple(p.node for p in ld.points))
+    if W["label_key"] != key:
+        g = graph(ld)
+        has = taken(ld)
+        W["labels"] = {nid: (k, nid in has) for k, nid in enumerate(GP.numbered(g), 1)}
+        W["label_key"] = key
+    got = W["labels"].get(d.get("id"))
+    if got is None:
+        return None
+    k, done = got
+    return f"Point {k} · picked" if done else f"Point {k} · pick its hole"
+
+
+def _load_input(load):
+    if type(load).__name__ != "FRLiftLoad":
+        return None
+    try:
+        kg, _src = lifting.load_mass(load.id_data, load)
+    except Exception:  # noqa: BLE001
+        kg = 0.0
+    angles = 30.0
+    put = _put(load)
+    if put and isinstance(put.get("angles"), dict):
+        angles = {k: float(v) for k, v in put["angles"].items()}
+    return (kg if kg > 0 else None), angles
+
+
+def _on_change(load, g, what):
+    if type(load).__name__ != "FRLiftLoad":
+        return
+    unbind_missing(load, g)
+    _drop_put(load)
+    W["label_key"] = None
+    lifting._READ.clear()
+    redraw()
+
+
+def _on_click(gid):
+    ld = GN.load_of()
+    if type(ld).__name__ != "FRLiftLoad":
+        return
+    d = graph(ld).node(gid) or {}
+    if d.get("kind") == "lift_point":
+        W["lit"] = gid
+        p = point_of(ld, gid)
+        n = number_of(ld, gid)
+        say(f"Point {n}: lit on the load" if p is not None else
+            f"Point {n}: now click its hole on the load (on the right)")
+    redraw()
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Put on the load
+
+def _put(ld) -> dict:
+    try:
+        return json.loads(ld.get(PUT, "") or "{}")
+    except (ValueError, TypeError):
+        return {}
+
+
+def _drop_put(ld) -> None:
+    if PUT in ld.keys():
+        del ld[PUT]
+    if ld.rig_state == "NONE" and len(ld.rig_objects):
+        from . import lifting_rig as RG
+        RG._delete_drawn(ld)
+
+
+def put_words(ld) -> list:
+    """[(words, 'warn' | 'bad' | 'ok')] of the last Put on the load."""
+    p = _put(ld)
+    return [(w, s) for w, s in p.get("words", [])]
+
+
+def put_on(context, ld) -> object:
+    """Put the set on the load: G1's ``place`` / ``place_spreader`` with the picked points, the load's mass and CoG; the
+    gear drawn on the load at rest (shackles at ``Placed.snaps[…].frame``). Raises ValueError (plain words)."""
+    from ..core import lifting_snap as SN
+    from . import lifting_rig as RG
+    t0 = time.perf_counter()
+    if ld.rig_state != "NONE":
+        raise ValueError("The load is on the hook or set down: Remove the rigging in 3 Lifting > Rigging first.")
+    g = graph(ld)
+    if not g.nodes:
+        raise ValueError(GP.NO_SET)
+    probs = LS.problems(g, solving=True)
+    if probs:
+        raise ValueError(probs[0])
+    ids = GP.numbered(g)
+    have = taken(ld)
+    missing = [k for k, nid in enumerate(ids, 1) if nid not in have]
+    if missing:
+        raise ValueError("Pick the hole of point " + ", ".join(str(k) for k in missing)
+                         + " on the load first (click it in the view on the right).")
+    kg, _src = lifting.load_mass(context.scene, ld)
+    if kg <= 0:
+        raise ValueError("The load has no mass yet: enter it in 3 Lifting > Load.")
+    lifting._update()
+    cog = np.asarray(lifting.cog_world(ld), float)
+    pts = [lift_point(ld.points[have[nid]], str(k)) for k, nid in enumerate(ids, 1)]
+    by_end = {nid: pt for nid, pt in zip(ids, pts)}
+    spread = any(n.get("kind") == "spreader" for n in LS.flatten(g).nodes)
+    try:
+        if spread:
+            placed = SN.place_spreader(g, list(pts), kg, cog)
+        else:
+            named = SN.name_points(list(pts), cog)            # (names them A, B … by angle: the swap below)
+            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named))
+    except ValueError:
+        raise
+    except Exception as exc:  # noqa: BLE001 – G1 cannot solve this kind of set yet: said, never a traceback
+        raise ValueError("This set cannot be put on the load yet: a spreader with legs beside it is not solved by "
+                         f"this version ({type(exc).__name__}).") from None
+    _drop_put(ld)
+    _draw(context.scene, ld, g, placed, spread)
+    if not spread:
+        for nid, L in zip([e for e in placed.ends], placed.lengths):
+            p = point_of(ld, nid)
+            if p is not None:
+                p.length = float(L)
+    words = []
+    for w in placed.words:
+        words.append((w, "bad" if any(x in w.lower() for x in ("over", "red", "too ", "does not", "cannot", "refus"))
+                      else "warn"))
+    for n in placed.notes:
+        words.append((n, "ok"))
+    angles = {leg: float(lg.angle) for leg, lg in leg_pairs(placed)}
+    rating = float(placed.rating.rating or 0.0)
+    if not rating and getattr(placed.rating, "words", ""):
+        words.insert(0, (str(placed.rating.words), "bad"))
+    put = {"words": words, "tilt": float(placed.tilt), "rating": rating, "angles": angles,
+           "slack": list(placed.slack()), "load": float(kg)}
+    if rating and kg / rating >= 1.0:
+        words.insert(0, (f"The set carries {rating / 1000:.2f} t – less than the load's {kg / 1000:.2f} t", "bad"))
+    elif rating and kg / rating >= 0.8:
+        words.insert(0, (f"The set is used {kg / rating * 100:.0f} % (amber from 80 %)", "warn"))
+    ld[PUT] = json.dumps(put)
+    lifting._READ.clear()
+    GN.solve(graph(ld), ld)
+    W["put_ms"] = (time.perf_counter() - t0) * 1000.0
+    return placed
+
+
+def leg_pairs(placed) -> list:
+    """[(leg node id, its hang leg)] – by the point each end is on (the hang names its legs by the points)."""
+    by = {lg.name: lg for lg in placed.hang.legs}
+    return [(leg, by[placed.ends[e]]) for leg, e in zip(placed.legs, placed.ends) if placed.ends[e] in by]
+
+
+def state_of(ld) -> str:
+    """'ok' / 'warn' / 'bad' of the last Put on the load ('' when not put on)."""
+    p = _put(ld)
+    if not p:
+        return ""
+    st = [s for _w, s in p.get("words", [])]
+    return "bad" if "bad" in st else "warn" if "warn" in st else "ok"
+
+
+def take_off(scene, ld) -> None:
+    from . import lifting_rig as RG
+    if ld.rig_state != "NONE":
+        RG.remove(scene, ld)
+    RG._delete_drawn(ld)
+    if PUT in ld.keys():
+        del ld[PUT]
+    lifting._READ.clear()
+
+
+def _frame_z(a, b) -> np.ndarray:
+    """4 x 4 at ``a`` whose z points to ``b``."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    z = b - a
+    z = z / max(1e-12, float(np.linalg.norm(z)))
+    x = np.cross([0.0, 0.0, 1.0], z) if abs(z[2]) < 0.95 else np.cross([1.0, 0.0, 0.0], z)
+    x = x / np.linalg.norm(x)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, np.cross(z, x), z, a
+    return M
+
+
+def _T(v) -> np.ndarray:
+    M = np.eye(4)
+    M[:3, 3] = v
+    return M
+
+
+def _draw(scene, ld, g, placed, spread) -> None:
+    """The gear on the load at rest, with G1's shapes: the shackles at their snap frames, the legs, the link at the
+    meeting point, a spreader; drawn hung, then brought back with the load's own pose (it hangs only on the hook)."""
+    from ..core import lifting_shapes as S
+    from . import lifting_rig as RG
+    tops = RG.top_objects(ld)
+    if not tops:
+        return
+    parent = tops[0]
+    R = np.linalg.inv(np.asarray(placed.hang.poses[0], float))
+    flat = LS.flatten(g)
+    pieces = []                                    # (name, mesh in hung world, material key)
+    for name, sn in placed.snaps.items():
+        s = placed.shackles.get(name)
+        if s is None:
+            continue
+        pieces.append((f"Shackle {name}", S.shackle_of(max(0.33, s.wll / 1000.0)).moved(sn.frame), "shackle"))
+    d0 = float(LS.numbers(flat.node(placed.legs[0])).diameter or 0.016)
+    mine = {lg.name: leg for leg, lg in leg_pairs(placed)}
+    for lg in placed.hang.legs:
+        leg = mine.get(lg.name)
+        d = float(LS.numbers(flat.node(leg)).diameter or 0.016) if leg else d0
+        k = flat.kind(leg) if leg else "chain"
+        a, b = np.asarray(lg.bottom, float), np.asarray(lg.top, float)
+        L = float(np.linalg.norm(b - a))
+        if k == "chain":
+            m = S.chain_tube(L, d).moved(_frame_z(a, b))
+        else:
+            m = S.cyl(a, b, d / 2 if k == "wire" else 0.45 * d, n=12)
+        pieces.append((f"Leg {lg.name}", m, "chain" if k == "chain" else "wire" if k == "wire" else "round"))
+    hk = np.asarray(placed.hook, float)
+    up = LS.path_up(flat, placed.legs[0])
+    meet = flat.kind(up[1]) if len(up) > 1 else ""
+    if not spread:
+        bar = max(0.012, 1.6 * d0)
+        if meet == "quad_set":
+            m = S.quad_set(bar, 8 * bar, 4.5 * bar, 0.75 * bar, 5 * bar, 2.6 * bar)
+        else:
+            m = S.master_link(bar, 8 * bar, 4.5 * bar)
+        top = m.points.get("bottom", np.zeros(3))
+        pieces.append(("Link", m.moved(_T(hk - top)), "chain"))
+    else:
+        sp = next(n for n in flat.nodes if n.get("kind") == "spreader")
+        bottom = [list(b)[:3] for b in LS.spreader_bottom(sp)]
+        nd = dict(sp)
+        if sp.get("ref"):
+            data = LS.default_lookup(sp["ref"]) or {}
+            nd = {**dict(data.get("rigging") or {}), **{k2: v for k2, v in sp.items() if k2 != "ref"}}
+        sp_cog = np.asarray(nd.get("cog") or [0.0, 0.0, 0.0], float)
+        zb = min(float(b[2]) if len(b) > 2 else 0.0 for b in bottom)
+        rest = [R @ np.r_[np.asarray(lg.bottom, float), 1.0] for lg in placed.hang.legs if not lg.at_hook]
+        cog = np.asarray(lifting.cog_world(ld), float)
+        hi = max(float(p[2]) for p in rest) if rest else 0.0
+        shift = np.array([cog[0] - sp_cog[0], cog[1] - sp_cog[1], hi + max(placed.lengths) - zb])
+        M = np.asarray(placed.hang.poses[1], float) @ _T(shift) if len(placed.hang.poses) > 1 else _T(shift)
+        m = S.spreader(bottom, float(nd.get("wll") or LS.numbers(sp).wll / 1000.0 or 5.0), nd.get("top"))
+        pieces.append(("Spreader", m.moved(M), "spreader"))
+    coll = parent.users_collection[0] if parent.users_collection else scene.collection
+    for name, m, mat in pieces:
+        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, RG._mat(mat), parent, ld)
+
+
+def _new_mesh(name, m, coll, mat, parent, ld):
+    from . import lifting_rig as RG
+    me = bpy.data.meshes.new(name)
+    v = np.asarray(m.verts, np.float32)
+    t = np.asarray(m.tris, np.int32)
+    me.vertices.add(len(v))
+    me.vertices.foreach_set("co", v.ravel())
+    me.loops.add(len(t) * 3)
+    me.loops.foreach_set("vertex_index", t.ravel())
+    me.polygons.add(len(t))
+    me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
+    me.update()
+    me.validate()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    coll.objects.link(ob)
+    if mat is not None:
+        ob.data.materials.append(mat)
+    ob.parent = parent
+    ob.matrix_parent_inverse = parent.matrix_world.inverted()
+    ob[RG.TAG] = ld.name
+    ob.hide_select = True
+    r = ld.rig_objects.add()
+    r.obj = ob
+    return ob
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the window
+
+def window():
+    wm = getattr(bpy.context, "window_manager", None)
+    for w in (wm.windows if wm is not None else ()):
+        try:
+            if w.screen.get(MARK):
+                return w
+        except (AttributeError, ReferenceError):
+            continue
+    return None
+
+
+def parts(win) -> dict:
+    """{'strip', 'canvas', 'words', 'view'} areas of the gear window (None while it is being laid out)."""
+    out = {"strip": None, "canvas": None, "words": None, "view": None}
+    if win is None:
+        return out
+    areas = list(win.screen.areas)
+    if len(areas) < 2:
+        return out
+    strip = max(areas, key=lambda a: a.y + a.height)
+    out["strip"] = strip if strip.type == "VIEW_3D" else None
+    rest = [a for a in areas if a != strip]
+    out["canvas"] = next((a for a in rest if a.type == "NODE_EDITOR"), None)
+    view = max(rest, key=lambda a: a.x) if len(rest) > 1 else None
+    out["view"] = view if view is not None and view.type == "VIEW_3D" else None
+    left = [a for a in rest if a != view and a.type == "VIEW_3D"]
+    if len(left) == 1 and len(rest) >= 3:
+        out["words"] = left[0]
+    return out
+
+
+def is_view(context) -> bool:
+    """The mouse / drawing is in the gear window's 3D view of the load."""
+    area = getattr(context, "area", None)
+    return area is not None and W["view"] and area.as_pointer() == W["view"] and window_of(context) is not None
+
+
+def window_of(context):
+    win = getattr(context, "window", None)
+    try:
+        return win if win is not None and win.screen.get(MARK) else None
+    except (AttributeError, ReferenceError):
+        return None
+
+
+def redraw() -> None:
+    win = window()
+    if win is not None:
+        for a in win.screen.areas:
+            a.tag_redraw()
+    GN.tag_redraw()
+
+
+def open_window(context, ld) -> str:
+    """Open the window for ``ld`` (or bring it to the front). '' or why not."""
+    from . import ops_make, ops_setup
+    set_load(ld)
+    there = window()
+    if there is not None:
+        from .. import winplace
+        _show_load(there)
+        winplace.raise_window(there, PLACE)
+        return ""
+    if bpy.app.background:
+        return "The Lifting gear window opens only in the app's own window, not in a background run"
+    if ops_setup.busy():
+        return "A window is opening: a moment, then press again"
+    win, area, _region = ops_setup.main_view(context)
+    if area is None:
+        return "The Lifting gear window needs a 3D view in the main window"
+    if win.screen.show_fullscreen:
+        return "The 3D view fills the whole window: go back to the normal layout first (Ctrl+Space)"
+    W.update(laid=False, layout_s=None, t_open=time.perf_counter(), tries=0, view=0, hover=None, msg="", bad=False)
+    size = ops_make.kept_size(PLACE) or SIZE
+    ops_setup.open_window(win, area, mark=MARK, value=PLACE, done=_opened, size=size)
+    return ""
+
+
+def _opened(win) -> None:
+    from . import ops_make
+    try:
+        ops_make._placed(win)
+    finally:
+        bpy.app.timers.register(_layout_timer, first_interval=0.15)
+
+
+def _layout_timer():
+    W["tries"] += 1
+    try:
+        done = layout_step()
+    except (ReferenceError, RuntimeError, AttributeError) as exc:
+        print("Fresing Render: the Lifting gear window was not laid out:", exc)
+        return None
+    if done:
+        W["laid"] = True
+        W["layout_s"] = time.perf_counter() - W["t_open"]
+        return None
+    return 0.1 if W["tries"] < 150 else None
+
+
+def _split(win, area, direction, factor):
+    with bpy.context.temp_override(window=win, screen=win.screen, area=area):
+        bpy.ops.screen.area_split(direction=direction, factor=max(0.05, min(0.95, factor)))
+
+
+def layout_step() -> bool:
+    """One step of laying the window out; True when it is done."""
+    from . import editors, ui_left
+    win = window()
+    if win is None:
+        return True
+    if not editors.settled():
+        return False
+    scale = bpy.context.preferences.system.ui_scale or 1.0
+    areas = list(win.screen.areas)
+    if len(areas) == 1:
+        a = areas[0]
+        if a.height < 300:
+            return False
+        _split(win, a, "HORIZONTAL", 1.0 - STRIP_H * scale / a.height)
+        return False
+    if len(areas) == 2:
+        low = min(areas, key=lambda x: x.y)
+        _split(win, low, "VERTICAL", CANVAS_SHARE)
+        return False
+    if len(areas) == 3:
+        top = max(areas, key=lambda x: x.y + x.height)
+        low = [a for a in areas if a != top]
+        left = min(low, key=lambda x: x.x)
+        _split(win, left, "HORIZONTAL", WORDS_H * scale / max(1, left.height))
+        return False
+    p = parts(win)
+    if p["canvas"] is None:
+        top = max(areas, key=lambda x: x.y + x.height)
+        rest = [a for a in areas if a != top]
+        view = max(rest, key=lambda a: a.x)
+        left = [a for a in rest if a != view]
+        upper = max(left, key=lambda a: a.y)
+        GN.canvas(upper, the_load())
+        return False
+    view, strip, words = p["view"], p["strip"], p["words"]
+    if view is None or strip is None or words is None:
+        return False
+    W["view"] = view.as_pointer()
+    _dress_view(view)
+    ok = True
+    for a in (strip, words):
+        sp = a.spaces.active
+        if not sp.show_region_toolbar:
+            sp.show_region_toolbar = True
+            ok = False
+        if sp.show_region_ui:
+            sp.show_region_ui = False
+        tools = next((r for r in a.regions if r.type == "TOOLS"), None)
+        if tools is None or tools.width <= 1:
+            ok = False
+        elif abs(tools.width - (a.width - 4)) > 6:
+            ui_left.fit_width(a, a.width - 4)
+            ok = False
+    if ok and not W.get("framed"):
+        _show_load(win)
+    return ok
+
+
+def _dress_view(view) -> None:
+    sp = view.spaces.active
+    for name, value in (("show_region_toolbar", False), ("show_region_ui", False), ("show_region_header", False),
+                        ("show_gizmo", False)):
+        if getattr(sp, name, value) != value:
+            setattr(sp, name, value)
+    ov = sp.overlay
+    if not ov.show_overlays:
+        ov.show_overlays = True                   # (an add-on's drawing shows only with the overlays on)
+    for name in ("show_floor", "show_axis_x", "show_axis_y", "show_cursor", "show_text", "show_stats",
+                 "show_object_origins", "show_relationship_lines", "show_extras", "show_bones", "show_annotation"):
+        if getattr(ov, name, False):
+            setattr(ov, name, False)
+    if sp.shading.type != "SOLID":
+        sp.shading.type = "SOLID"
+    if sp.shading.color_type != "MATERIAL":
+        sp.shading.color_type = "MATERIAL"
+
+
+def _show_load(win) -> None:
+    """The load's view looks at the load (its parts' box), from the study's angle."""
+    from mathutils import Euler
+    view = parts(win)["view"]
+    ld = the_load()
+    if view is None or ld is None:
+        return
+    pts = []
+    for ob in lifting.load_parts(ld):
+        M = ob.matrix_world
+        pts += [M @ Vector(c) for c in ob.bound_box]
+    if not pts:
+        return
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    rv = view.spaces.active.region_3d
+    rv.view_perspective = "PERSP"
+    rv.view_rotation = Euler(VIEW_TURN).to_quaternion()
+    rv.view_location = (lo + hi) / 2
+    rv.view_distance = max(0.5, (hi - lo).length * 1.25)
+    W["framed"] = True
+    view.tag_redraw()
+
+
+def close() -> None:
+    from . import ops_make
+    win = window()
+    if win is None:
+        return
+    try:
+        ops_make.remember(win)
+    except Exception:  # noqa: BLE001
+        pass
+    with bpy.context.temp_override(window=win, screen=win.screen, area=win.screen.areas[0]):
+        bpy.ops.wm.window_close()
+    W.update(view=0, hover=None, laid=False, framed=False)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the mouse in the load's view
+
+def hover_event(context, event) -> None:
+    """A mouse move anywhere in the gear window: the hole under it in the load's view, or nothing."""
+    from . import hover
+    W["mouse"] = (event.mouse_x, event.mouse_y)
+    ld = the_load(context.scene)
+    old = W["hover"]
+    if ld is None or GN.lock_on() or not is_view(context):
+        W["hover"] = None
+    else:
+        ray = hover._region_ray(context, event)
+        if ray is None:
+            W["hover"] = None
+        else:
+            region, origin, direction = ray
+            marker = marker_at(context, region, event)
+            if marker is not None:
+                W["hover"] = ("marker", marker)
+            else:
+                h, why, nid = look(context, origin, direction, ld)
+                W["hover"] = (h, why, nid)
+    if old is not None or W["hover"] is not None:
+        a = getattr(context, "area", None)
+        if a is not None:
+            a.tag_redraw()
+        win = window()
+        if win is not None and old is not None and W["hover"] is None:
+            for x in win.screen.areas:
+                x.tag_redraw()
+
+
+def markers(context, region) -> list:
+    """[(node id, number, (x, y) region px)] of the load's picked points as seen in ``region``."""
+    from bpy_extras import view3d_utils
+    ld = the_load(context.scene)
+    if ld is None or region is None or region.data is None:
+        return []
+    g = graph(ld)
+    out = []
+    for nid, i in taken(ld).items():
+        p = ld.points[i]
+        if p.obj is None:
+            continue
+        k = GP.number_of(g, nid)
+        xy = view3d_utils.location_3d_to_region_2d(region, region.data, Vector(tuple(world_point(p))))
+        if xy is not None and k:
+            out.append((nid, k, (float(xy.x), float(xy.y))))
+    return out
+
+
+def marker_at(context, region, event):
+    f = GN.fac()
+    mx, my = event.mouse_x - region.x, event.mouse_y - region.y
+    best = None
+    for nid, k, (x, y) in markers(context, region):
+        d = math.hypot(x - mx, y - my)
+        if d <= NEAR * f and (best is None or d < best[0]):
+            best = (d, nid, k)
+    return (best[1], best[2]) if best else None
+
+
+def hole_rays(ob) -> list:
+    """[(origin, direction, Ø mm)] world: one ray per round face of ``ob`` that starts on the face's axis and points at
+    the face – what a click in the middle of a hole would cast (tests, the tour, the PC check: no mouse there)."""
+    me = ob.data if ob is not None and ob.type == "MESH" else None
+    if me is None or "fr_axes" not in me or "fr_axis_faces" not in me:
+        return []
+    faces, axes = list(me["fr_axis_faces"]), list(me["fr_axes"])
+    M = ob.matrix_world
+    out = []
+    for k in range(0, len(faces), 3):
+        start, count, idx = int(faces[k]), int(faces[k + 1]), int(faces[k + 2])
+        a = axes[idx * 7: idx * 7 + 7]
+        if count <= 0 or start >= len(me.polygons):
+            continue
+        poly = me.polygons[start + count // 2] if start + count // 2 < len(me.polygons) else me.polygons[start]
+        c = M @ poly.center
+        o = M @ Vector(a[0:3])
+        d = (M.to_3x3() @ Vector(a[3:6])).normalized()
+        foot = o + d * (c - o).dot(d)
+        if (c - foot).length < 1e-6:
+            continue
+        out.append((foot, (c - foot).normalized(), abs(a[6]) * 1000.0))
+    return out
+
+
+def pick_ray(context, origin, direction) -> tuple:
+    """A click along this ray (no mouse: tests, the tour, the PC check): (point number or 0, why refused or '')."""
+    ld = the_load(context.scene)
+    h, why, nid = look(context, origin, direction, ld)
+    if why:
+        W["refused"] += 1
+        say(why, True)
+        return 0, why
+    return pick(context, h, nid), ""
+
+
+def click(context, event) -> bool:
+    """A click in the load's view: a marker selects its node; a round hole of the load becomes a lifting point."""
+    from . import hover
+    ld = the_load(context.scene)
+    ray = hover._region_ray(context, event)
+    if ld is None or ray is None:
+        return False
+    region, origin, direction = ray
+    m = marker_at(context, region, event)
+    if m is not None:
+        nid, k = m
+        GN.select_node(nid)
+        W["lit"] = nid
+        say(f"Point {k}: its node is selected on the canvas – click another hole to move the point")
+        return True
+    h, why, nid = look(context, origin, direction, ld)
+    W["hover"] = (h, why, nid)
+    if why:
+        W["refused"] += 1
+        say(why, True)
+        return True
+    pick(context, h, nid)
+    W["hover"] = None
+    return True
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# drawing in the load's view
+
+_SH: dict = {}
+
+
+def _shader(name):
+    import gpu
+    if name not in _SH:
+        _SH[name] = gpu.shader.from_builtin(name)
+    return _SH[name]
+
+
+def draw_view() -> None:
+    """POST_VIEW: the hole under the mouse, lit (the app's hover look), and the lit point's ring."""
+    ctx = bpy.context
+    if not W["view"] or not is_view(ctx):
+        return
+    hv = W["hover"]
+    if hv is None or hv[0] == "marker":
+        return
+    h, why, _nid = hv
+    if not h.part or h.face < 0:
+        return
+    try:
+        import gpu
+        from gpu_extras.batch import batch_for_shader
+        from . import hover
+        ob = bpy.data.objects.get(h.part)
+        if ob is None or ob.type != "MESH":
+            return
+        col = hover.NO if why else hover.COLOUR
+        fill, outline = hover.face_shape(ob.data, h.face)
+        gpu.state.blend_set("ALPHA")
+        gpu.state.depth_test_set("NONE")
+        gpu.matrix.push()
+        gpu.matrix.multiply_matrix(ob.matrix_world)
+        flat = _shader("UNIFORM_COLOR")
+        flat.uniform_float("color", (*col, hover.FILL_ALPHA))
+        batch_for_shader(flat, "TRIS", {"pos": fill}).draw(flat)
+        if len(outline):
+            line = _shader("POLYLINE_UNIFORM_COLOR")
+            hover._lines(line, outline, hover.DARK, 4.0)
+            hover._lines(line, outline, (*col, 1.0), 2.0)
+        gpu.matrix.pop()
+        if h.ends and not why:
+            line = _shader("POLYLINE_UNIFORM_COLOR")
+            pts = [tuple(p) for p in h.ends]
+            hover._lines(line, pts, hover.DARK, 5.0)
+            hover._lines(line, pts, (*col, 1.0), 2.5)
+        gpu.state.blend_set("NONE")
+    except Exception:  # noqa: BLE001 – drawing never breaks the view
+        pass
+
+
+def _disc(cx, cy, r, n=20):
+    pts = []
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        pts += [(cx, cy), (cx + r * math.cos(a0), cy + r * math.sin(a0)), (cx + r * math.cos(a1), cy + r * math.sin(a1))]
+    return pts
+
+
+def draw_pixel() -> None:
+    """POST_PIXEL: the numbered markers on the load, and the words beside the mouse."""
+    ctx = bpy.context
+    if not W["view"] or not is_view(ctx):
+        return
+    try:
+        import blf
+        import gpu
+        from gpu_extras.batch import batch_for_shader
+        from . import hover
+        region = ctx.region
+        f = GN.fac()
+        gpu.state.blend_set("ALPHA")
+        flat = _shader("UNIFORM_COLOR")
+        lit = W["lit"]
+        sel = GN.selected()
+        hv = W["hover"]
+        over = hv[1][0] if hv is not None and hv[0] == "marker" else None
+        for nid, k, (x, y) in markers(ctx, region):
+            r = MARKER * f * (1.25 if nid in (lit, sel, over) else 1.0)
+            if nid in (lit, sel, over):
+                flat.uniform_float("color", (*hover.COLOUR, 1.0))
+                batch_for_shader(flat, "TRIS", {"pos": _disc(x, y, r + 3 * f)}).draw(flat)
+            flat.uniform_float("color", hover.DARK)
+            batch_for_shader(flat, "TRIS", {"pos": _disc(x, y, r + 1.5 * f)}).draw(flat)
+            flat.uniform_float("color", (0.20, 0.50, 0.95, 1.0))
+            batch_for_shader(flat, "TRIS", {"pos": _disc(x, y, r)}).draw(flat)
+            blf.size(0, 13 * f)
+            w, h = blf.dimensions(0, str(k))
+            blf.color(0, 1, 1, 1, 1)
+            blf.position(0, x - w / 2, y - h / 2, 0)
+            blf.draw(0, str(k))
+        text, bad = _mouse_words()
+        if text and W["mouse"] is not None:
+            mx, my = W["mouse"][0] - region.x, W["mouse"][1] - region.y
+            blf.size(0, 13 * f)
+            w, th = blf.dimensions(0, text)
+            pad = 5 * f
+            x = min(mx + 18 * f, region.width - w - 2 * pad)
+            y = max(pad, my - 30 * f)
+            box = [(x - pad, y - pad), (x + w + pad, y - pad), (x + w + pad, y + th + pad), (x - pad, y + th + pad)]
+            flat.uniform_float("color", hover.DARK)
+            batch_for_shader(flat, "TRI_FAN", {"pos": box}).draw(flat)
+            col = hover.NO if bad else hover.COLOUR
+            blf.color(0, *col, 1.0)
+            blf.position(0, x, y, 0)
+            blf.draw(0, text)
+        gpu.state.blend_set("NONE")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _mouse_words() -> tuple:
+    """(words, refused) beside the mouse in the load's view."""
+    hv = W["hover"]
+    ld = the_load()
+    if hv is None or ld is None:
+        return "", False
+    if hv[0] == "marker":
+        return f"Point {hv[1][1]} – click to select its node", False
+    h, why, nid = hv
+    if why:
+        return why, True
+    k = number_of(ld, nid) if nid else 0
+    return f"Hole Ø{h.diameter:.0f} mm – click: lifting point {k}", False
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the two operators the keymap starts (not Fresing buttons: never counted, never in the lock's list)
+
+class FRGEAR_OT_window_hover(bpy.types.Operator):
+    """The Lifting gear window: lights the hole under the mouse in the load's view"""
+    bl_idname = "frgear.window_hover"
+    bl_label = "Lifting gear: hover"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return window_of(context) is not None
+
+    def invoke(self, context, event):
+        try:
+            hover_event(context, event)
+        except Exception as exc:  # noqa: BLE001 – a mouse move never stops the app
+            print("Fresing Render: the gear window's hover failed:", exc)
+        return {"PASS_THROUGH"}
+
+
+class FRGEAR_OT_window_pick(bpy.types.Operator):
+    """The Lifting gear window: click a round hole of the load to make it a lifting point; click a number to select
+    its node on the canvas"""
+    bl_idname = "frgear.window_pick"
+    bl_label = "Lifting gear: pick a lifting point"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return is_view(context) and not GN.lock_on()
+
+    def invoke(self, context, event):
+        try:
+            done = click(context, event)
+        except Exception as exc:  # noqa: BLE001
+            say(f"Not picked: {exc}", True)
+            done = True
+        context.area.tag_redraw()
+        return {"FINISHED"} if done else {"PASS_THROUGH"}
+
+
+CLASSES = (FRGEAR_OT_window_hover, FRGEAR_OT_window_pick)
+_H: list = []
+_KEYS: list = []
+
+
+@bpy.app.handlers.persistent
+def _on_load(_d=None):
+    W.update(load="", hover=None, lit=None, view=0, laid=False, framed=False, msg="", bad=False, label_key=None)
+
+
+def register():
+    from . import ui_gear
+    for c in CLASSES + ui_gear.PAGES:
+        if c.__doc__:
+            c.__doc__ = " ".join(c.__doc__.split())
+        bpy.utils.register_class(c)
+    for hooks, fn in ((GN.POINT_LABEL, _label), (GN.LOAD_INPUT, _load_input), (GN.ON_CHANGE, _on_change),
+                      (GN.ON_CLICK, _on_click)):
+        if fn not in hooks:
+            hooks.append(fn)
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
+    if bpy.app.background:
+        return
+    S = bpy.types.SpaceView3D
+    _H.append(S.draw_handler_add(draw_view, (), "WINDOW", "POST_VIEW"))
+    _H.append(S.draw_handler_add(draw_pixel, (), "WINDOW", "POST_PIXEL"))
+    kc = bpy.context.window_manager.keyconfigs.addon
+    if kc is not None:
+        km = kc.keymaps.new(name="Window", space_type="EMPTY")
+        _KEYS.append((km, km.keymap_items.new(FRGEAR_OT_window_hover.bl_idname, "MOUSEMOVE", "ANY", head=True)))
+        km = kc.keymaps.new(name="3D View", space_type="VIEW_3D")
+        _KEYS.append((km, km.keymap_items.new(FRGEAR_OT_window_pick.bl_idname, "LEFTMOUSE", "PRESS", head=True)))
+
+
+def unregister():
+    from . import ui_gear
+    while _KEYS:
+        km, kmi = _KEYS.pop()
+        try:
+            km.keymap_items.remove(kmi)
+        except (ReferenceError, RuntimeError):
+            pass
+    while _H:
+        bpy.types.SpaceView3D.draw_handler_remove(_H.pop(), "WINDOW")
+    for hooks, fn in ((GN.POINT_LABEL, _label), (GN.LOAD_INPUT, _load_input), (GN.ON_CHANGE, _on_change),
+                      (GN.ON_CLICK, _on_click)):
+        if fn in hooks:
+            hooks.remove(fn)
+    if _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
+    for c in reversed(CLASSES + ui_gear.PAGES):
+        try:
+            bpy.utils.unregister_class(c)
+        except RuntimeError:
+            pass
+    _SH.clear()

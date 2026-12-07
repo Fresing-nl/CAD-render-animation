@@ -93,6 +93,7 @@ ALLOWED = {
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
     "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
     "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
+    "fresing.gear_window", "fresing.gear_window_close",   # task 0546: the Lifting gear window opens look-only
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
                     "fresing.make_", "fresing.usage_",

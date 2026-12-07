@@ -5029,6 +5029,14 @@ class FRLiftPoint(bpy.types.PropertyGroup):
         description="This leg's length, m (hook to the shackle's pin). 0 = the sling set's leg length. Hang on the "
                     "hook again after a change")
     named: BoolProperty(default=False, description="Found by its part's name (a padeye, a corner casting)")
+    # task 0546: a point picked in the Lifting gear window – the hole it was picked in and the set's node it belongs to
+    node: StringProperty(default="", description="The lift point of the Lifting gear set this point belongs to (its "
+                                                 "node's id); empty for a point of the built-in sling sets")
+    axis: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0),
+                              description="The hole's axis in the part's own coordinates (0 = not measured)")
+    hole: FloatProperty(default=0.0, min=0.0, unit="LENGTH", description="The hole's diameter, m (0 = not measured)")
+    plate: FloatProperty(default=0.0, min=0.0, unit="LENGTH",
+                         description="The plate's thickness at the hole (the round face's length along its axis), m")
 
 
 class FRLiftDensity(bpy.types.PropertyGroup):

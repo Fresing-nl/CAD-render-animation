@@ -76,6 +76,7 @@ def _classes():
     from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
+    from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -119,7 +120,8 @@ def _classes():
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
-            + ops_camera_path.CLASSES)
+            + ops_camera_path.CLASSES
+            + ops_gear.CLASSES)
 
 
 def _all_classes():
@@ -308,6 +310,8 @@ def register():
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
     from .blender import gear_nodes
     gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
+    from .blender import gear_window
+    gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -391,6 +395,8 @@ def unregister():
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_window
+    gear_window.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane
