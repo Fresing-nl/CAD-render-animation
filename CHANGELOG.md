@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.410 – 7 Dec 2026 – A safer render queue (task 0551a)
+
+- **The queue's file is never emptied by mistake.** When another window, a backup program or a virus scan holds the
+  render queue's file for a moment, a click now says "The render queue is busy – try again in a moment" and the list
+  stays as it was. Every write is finished on disk before it counts, with a backup copy beside it: a file cut off in
+  the middle is read again from the copy.
+- **Projects you have not saved yet keep their own jobs**, and **Save As** takes a project's jobs along to its new
+  name.
+- **Two app windows** can no longer both start a renderer, and an **undo** never brings back a job another window
+  removed.
+- **Client view:** the queue's buttons change only the open project's jobs; other projects' rows are grey, and Stop
+  now stops only this project's jobs.
+- **Quitting while a render runs** keeps the later start: the jobs that wait start after the running render.
+- **Start now on a big model:** the copy for the queue is saved without its thumbnail (7.2 s → 0.45 s on an
+  11,228-part model), and when the PC has too little free memory for the renderer, the app says so first – **Start
+  anyway** or **Later**.
+- The queue list draws about 13 times faster with many jobs; a video's encoder buffer stays within Blender's limit.
+
 ## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
 
 - **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
