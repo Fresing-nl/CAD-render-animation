@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
+
+- **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
+- 2 Structure's top row shows the model's name as 1 Import named it ("Crane A").
+- A new empty project says why tabs 2–8 are grey: "Import a model first – 1 Import".
+- **New project** and **Quit** with unsaved changes ask "Save changes before closing?": **Save** saves (a project with no file opens the save browser with the model's name) and then goes on; **Don't save** goes on; **Cancel** stays.
+
 ## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
 
 - The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.

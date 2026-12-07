@@ -1112,6 +1112,11 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - The backups of a project you never saved carry the same name (below). Blender's own auto-save (File > Recover >
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
+- **New project, Open or Quit with changes not saved** asks **Save changes before closing?**: **Save** saves (a project
+  that has no file yet opens the save browser with the model's name – never "Untitled.blend") and then goes on to what
+  you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
+- **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
+  Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
 
 <a id="backups"></a>
 ### Automatic backups – your work is saved every few minutes
@@ -8234,7 +8239,7 @@ by …" box of 1 Import and, as a lock, beside the message line at the top of th
 says "Read-only – open by jan on PC-7 since 10:12": you can look, turn, render a picture in the view – but **Save**,
 automatic backups, the render queue and a model update are off, and Blender's own "Save changes?" cannot write over
 their file either, even after they closed it. **Save As…** still makes a project of your own to work on (then it is
-yours, and read-only ends). Opening another project ends it too.
+yours, and read-only ends: the red strip and the "Read-only" line go at once). Opening another project ends it too.
 
 <a id="self-test"></a>
 ### The self-test

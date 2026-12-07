@@ -66,3 +66,17 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**What changed**
+1. Save As from a read-only project clears the read-only state, the "Read-only" / "In use by" message and the strip at once (`project_lock._after_save`); the old file is untouched. Test: `test_project_files.py` (two tests). The old test already passed for the strip itself – only the kept state was stale, so the real-PC strip should be checked by the owner.
+2. Structure root row shows the model's name as Import named it (`ui.py`, test with a stand-in layout). **Not done: Blender's own items (Copy Data Path, Copy as New Driver, Reset to Default) in the row's right-click menu.** They are drawn by Blender's C code for the list row's property button, not by `UI_MT_button_context_menu` / `WM_MT_button_context` (Python draws only add-on entries), so an add-on cannot hide them. The app does not hide them elsewhere. Open point for a follow-up (idea: a list row without a property button, needs a try on the owner's PC).
+3. New empty project: line "Import a model first – 1 Import. Then tabs 2–8 light up." under the tab row (`ui_top.py`), test.
+4. `fresing.close_ask` (New project / Open / Quit) asks "Save changes before closing?": Save saves (a never-saved project opens the save browser with the model's proposal, never "Untitled.blend") and goes on when the file is written; Don't save (`fresing.close_go`) goes on; Cancel stays. Wired into File > New project, File > Quit and the splash's New project. File > Open / Open Recent still go through Blender's own question (open point). Tests for NEW, QUIT, OPEN, Don't save, and the never-saved project.
+5. Guide lines in `docs/USER-GUIDE.md`.
+
+**Tested:** `tests/test_project_files.py` (19), `test_quiet*.py`, `test_form_window.py`, `test_export_mesh.py`, precheck: green locally. GitHub: lane run green; one `[full run]` green (run 47847000022, 163 min – jobs queued behind other tasks). Real-app: nothing clicked by hand.
+**Runs:** 1 lane + 1 full so far.
+**Open points:** the row menu's Blender items (above); File > Open's second question; D's "carbon finds Polycarbonate and Glass" → 0508's follow-up.
+**Owner's check:** open a colleague's project read-only, Save As to a new name – the red strip goes. New empty project: the line under the tabs. Change something, File > New project > Save: it saves and the new project opens. Right-click a Structure row: Blender's items are still there (not fixed).
