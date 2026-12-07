@@ -487,11 +487,12 @@ def roof_part(plan: Plan, room: Room, frames_x=None) -> tuple[Part, Part]:
     if room.roof == "sawtooth":
         pitch = 6.25
         h = 2.0
-        xs = np.arange(rx0, rx1 + 1e-6, pitch)
+        xs = np.linspace(rx0, rx1, max(1, round((rx1 - rx0) / pitch)) + 1)    # whole teeth over the room
         for k in range(len(xs) - 1):
             a, b = xs[k], xs[k + 1]
-            roof.face([(a, ry0, z), (a, ry1, z), (a, ry1, z + h), (a, ry0, z + h)], "skylight")     # glazing
-            roof.face([(a, ry0, z + h), (a, ry1, z + h), (b, ry1, z), (b, ry0, z)][::-1], "roof")   # seen from above
+            glazing = [(a, ry0, z), (a, ry1, z), (a, ry1, z + h), (a, ry0, z + h)][::-1]       # faces -x
+            roof.face(glazing, "wall_panel_out" if k == 0 else "skylight")   # the first tooth's riser is the gable
+            roof.face([(a, ry0, z + h), (a, ry1, z + h), (b, ry1, z), (b, ry0, z)][::-1], "roof_saw")   # seen from above (the app's "roof" hid it here)
             roof.face([(a, ry1, z + h), (a, ry0, z + h), (b, ry0, z), (b, ry1, z)][::-1], "wall_panel")
             for yy in (ry0, ry1):
                 tri = [(a, yy, z), (b, yy, z), (a, yy, z + h)]

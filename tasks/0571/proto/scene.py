@@ -108,6 +108,8 @@ def mat(key):
         OWN[key] = _principled("FR ws asphalt", (0.10, 0.095, 0.09), 0.9)
     elif key == "wall_panel_out":              # the facade colour is a setting of the building (0311: one material)
         OWN[key] = _principled("FR ws facade", (0.32, 0.36, 0.40), 0.5, 0.1)
+    elif key == "roof_saw":
+        OWN[key] = _principled("FR ws roof", (0.62, 0.64, 0.65), 0.45, 0.5)
     elif key == "rope":
         OWN[key] = _principled("FR ws rope", (0.25, 0.25, 0.26), 0.35, 1.0)
     elif key == "plate":
