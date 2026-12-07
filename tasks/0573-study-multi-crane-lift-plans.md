@@ -1,7 +1,6 @@
 # 0573 – Study: multi-crane lift plans with the same easy set-up – one load on two or more hooks, one master slider (findings + prototype + pick page)
 
-**Who:** worker · **Status:** waits – after **0572's picks** (the owner picks 0572's page first; the lead then says
-"can start" and adds the picks to this brief) · **Branch:** the web session's own
+**Who:** worker · **Status:** can start (7 Dec 2026 – 0572 picked 21:46, all ★; see "0572's picks" below) · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x: "study after 0572's picks") · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0573-study-multi-crane-lift-plans.md` (report), `tasks/0573/` (prototype scripts, tests,
 pictures, clips), a pick page `tasks/0573_page/`. Every push `[skip ci]`, touching only these and this TASKS.md row.
@@ -16,6 +15,19 @@ owner's employer, its clients or its equipment (invented loads only); the Fresin
 "The same easy setup" = the lead motions of **0572**: one slider 0–100 % that runs several motions, each in its own
 window. **Read 0572's report and the owner's 0572 picks first** – this study reuses its core (0572 step 6 writes the API
 note for you).
+
+## 0572's picks (lead 7 Dec 21:5x – read with 0572's report)
+
+The owner picked 0572 on 7 Dec 21:46, **all ★, no note**: `0572 pick: 1 part-and-back · 2 bars · 3 own-pace ·
+4 later-wins-warn · 5 4deep · 6 stops · 7 make-back · 8 follow · 9 tick · 10 record · 11 later`. For you that means:
+the master slider is 0572's composite with bars on a strip; a crane's motion may run part of its range or backwards; two
+bars on one joint → the later one has it with a warning (for two cranes the keys are `(crane, joint)`, so they never
+share one); named stops (e.g. "Load off the ground", "Handed over") – events at a % sit naturally beside them; "One
+after another" by each motion's own time; up to 4 deep; Record by dragging sliders in order; a clash check along the
+slider is **later** (0572 pick 11) – say whether a multi-crane lift needs it sooner (booms / ropes of two cranes).
+**Build on the prototype** `tasks/0572/lead_compose.py` §6 (`Sequence`, `machines_lib`, `Event`, `state_at`,
+`crossed`); **0572a** (running beside you) moves it into `core/lead_motions.py` – your build table's core row waits for
+0572a and reuses its API (check 0572a's report for renames when it is done).
 
 ## What exists (grepped 7 Dec, `main` at 0.2.408)
 
