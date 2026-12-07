@@ -1,6 +1,6 @@
 # 0524 – Ctrl+C / Ctrl+V across projects
 
-**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0524-5r85sp`
+**Who:** worker · **Status:** done (0.2.391, 7 Dec 2026) · **Branch:** `claude/cad-render-task-0524-5r85sp`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `blender/ops_copy.py` (`clipboard`, `do_paste`), `blender/copy.py` (write the copied set to a file at Copy); tests.
 **Not:** Blender's own Ctrl+C / Ctrl+V in Full access (they stay Blender's).
@@ -24,9 +24,9 @@ https://claude.ai/artifact/P5mGwr9tqDx8v46RzUwwFU (private to the owner – the 
 ## Done when
 
 - [x] copy a drum in one project, open another, Ctrl+V – the drum comes with its cable and set-up
-- [ ] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
+- [x] tests (pure Python where it can, real-app test for what the user clicks); lane runs; **one `[full run]`** green;
       version claim; merged; released; report with an **"Owner's check"** line (what he does on his PC, ≤ 5 steps)
-- [ ] TASKS.md: this row done; the Status lines of the tasks that waited for this one
+- [x] TASKS.md: this row done; the Status lines of the tasks that waited for this one
 
 **Running beside it now (lead 4 Dec 22:1x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -97,7 +97,9 @@ copied set is the whole scene (what 0523's `bring` reads its set-up from), not o
   Paste of the vessel into an empty project 5.2 s (106 parts, 13 joints, 1 cable, 1 drum).
 - Local: `test_copy`, `test_copy_independent`, `test_from_project`, `test_functions`, `test_keys_right_click`,
   `test_places`, `test_user_guide`, `test_ci_tools`, `test_tour_versions` green.
-- Runs: full run 47714386740 green at the first try (32 min).
+- Runs: 2 full runs, both green: 47714386740 (`[full run]`, 32 min) and 47718413407 after the claim (0.2.391, 31 min –
+  full, not a catch-up: raising `MIN_LINES_FULL` / `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` in `tools/ci_*` after the
+  merge counts as a code change). Version claim waited ~45 min behind 0526.
 
 **Owner's check** (on your PC, after the update):
 1. Open a project with a model that has a drum and cable (or the crane), click the model, press **Ctrl+C**.
