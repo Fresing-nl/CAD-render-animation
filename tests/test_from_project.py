@@ -68,7 +68,8 @@ def test_the_drum_and_cable_come_along(winch_project):
     the other project is left in this one."""
     scene = _fresh(CRANE)
     s = scene.fresing
-    before = {k: len(getattr(bpy.data, k)) for k in ("scenes", "objects", "collections", "worlds", "cameras")}
+    before = {k: len(getattr(bpy.data, k)) for k in ("scenes", "objects", "collections", "worlds", "cameras", "libraries",
+                                                       "texts")}
     listing = copy.read_project(winch_project)
     assert not listing["error"], listing
     assert [m["name"] for m in listing["scenes"][0]["models"]] and listing["scenes"][0]["models"][0]["parts"] > 5
@@ -270,3 +271,192 @@ def test_names_this_project_has_too_are_read_as_their_own(winch_project):
     assert p["cables"] == 1 and p["drums"] == 1
     assert sorted(roots(scene)) == ["TEST.PATHS", "TEST.PATHS (2)"]
     assert not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)] and len(bpy.data.scenes) == 1
+
+
+# ---------------------------------------------------------------------------
+# task 0551c: the window draws, the list is read without opening the project, only the chosen model comes in,
+# a brought model is never the project's first, Pick an edge follows the CAD face's outline
+# ---------------------------------------------------------------------------
+
+class _Layout:
+    """A layout that writes down what is drawn (texts, icons, settings)."""
+
+    def __init__(self, out):
+        self._out = out
+
+    def __getattr__(self, name):
+        def call(*args, **kw):
+            if kw.get("text"):
+                self._out.append(kw["text"])
+            if kw.get("icon"):
+                self._out.append("icon:" + kw["icon"])
+            if name == "prop" and len(args) > 1:
+                self._out.append("prop:" + args[1])
+            return _Layout(self._out)
+        return call
+
+
+def test_the_window_draws_a_picked_project_with_its_model_ticked(winch_project):
+    """0550 row 1: with a project picked the window drew "could not draw its form (cannot access local variable
+    'bpy' …)" – no model list, no tick. What the path's update runs, then the window's draw."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import ops_from_project as fp
+    _fresh(CRANE)
+    copy._READ.clear()
+    d = SimpleNamespace(path=winch_project, picks="", beside=False)
+    got = fp._read(d)
+    assert not got["error"] and not got["older"], got
+    out = []
+    fp.draw_window(d, _Layout(out), SimpleNamespace(region=None))
+    drawn = " | ".join(out)
+    assert "TEST.PATHS" in drawn and " part" in drawn, drawn          # the model with its part count
+    assert "icon:CHECKBOX_HLT" in out, drawn                          # ticked: the only model
+    assert "prop:beside" in out, drawn                               # Beside what is there
+    assert "Read the project" not in drawn and "could not" not in drawn, drawn
+
+
+def test_the_list_is_read_without_opening_the_project(winch_project, tmp_path):
+    """0551 #1: the list comes from what the project's save wrote into it – nothing of it comes into this project;
+    a project without that list (saved by an older version) is read in a temporary place, never into this one."""
+    from fresing_render.blender import models_listing
+    _fresh(CRANE)
+    assert models_listing.read(winch_project) is not None          # the save wrote it
+    kinds = ("scenes", "objects", "meshes", "materials", "collections", "libraries", "texts", "images")
+    before = {k: len(getattr(bpy.data, k)) for k in kinds}
+    got = copy.read_project(winch_project, again=True)
+    assert not got["error"] and got["scenes"][0]["models"][0]["name"] == "TEST.PATHS", got
+    assert {k: len(getattr(bpy.data, k)) for k in kinds} == before
+    # an older project: no list inside (written as a plain library file, no save handler)
+    scene = _fresh(PATHS)
+    older = str(tmp_path / "older.blend")
+    bpy.data.libraries.write(older, {scene})
+    _fresh(CRANE)
+    assert models_listing.read(older) is None
+    quick = copy.read_project(older, quick=True)
+    assert quick["older"] and not quick["scenes"] and not quick["error"], quick
+    before = {k: len(getattr(bpy.data, k)) for k in kinds}
+    full = copy.read_project(older)
+    assert not full["older"] and [m["name"] for m in full["scenes"][0]["models"]] == ["TEST.PATHS"], full
+    assert {k: len(getattr(bpy.data, k)) for k in kinds} == before
+
+
+@pytest.fixture(scope="module")
+def two_models_project(tmp_path_factory):
+    """One project with two models: the crane and the cable paths model."""
+    scene = _fresh(CRANE)
+    assert bpy.ops.fresing.import_step(filepath=PATHS, quality="draft") == {"FINISHED"}
+    assert len(build.model_roots(scene)) == 2
+    return _save(tmp_path_factory.mktemp("two") / "two models.blend")
+
+
+def test_add_brings_only_the_chosen_model(two_models_project, monkeypatch):
+    """0551 #1 / 0552 F1: only the ticked model's objects come into this project – never the other project's whole
+    scene; afterwards nothing of the other project is linked or left."""
+    scene = _fresh(CRANE)
+    listing = copy.read_project(two_models_project, again=True)
+    sc = listing["scenes"][0]
+    pick = next(m for m in sc["models"] if m["name"] == "TEST.PATHS")
+    own = len(bpy.data.objects)
+    seen = []
+    made = copy._make_objects
+
+    def spy(*args, **kw):                    # what this project holds when the copies are made
+        seen.append(len([o for o in bpy.data.objects if o.library is None]))
+        return made(*args, **kw)
+    monkeypatch.setattr(copy, "_make_objects", spy)
+    p = copy.bring(scene, two_models_project, uids=[pick["uid"]], scene_name=sc["name"], beside=True)
+    assert seen == [own], (seen, own)        # none of the other project's objects was copied in to read it
+    assert sorted(roots(scene)) == ["TEST.CRANE", "TEST.PATHS"], sorted(roots(scene))
+    brought = [o for o in scene.objects if build.model_root_of(o) is roots(scene)["TEST.PATHS"]]
+    added = len(bpy.data.objects) - own
+    assert added >= len(brought) and added - len(brought) < 20, (added, len(brought))
+    assert len(bpy.data.libraries) == 0 and len(bpy.data.scenes) == 1
+    assert not [i for k, c in copy._kinds() for i in c if i.library is not None]
+    for o in brought:                        # what the copies use is this project's own
+        assert o.library is None and (o.data is None or o.data.library is None)
+        for sl in o.material_slots:
+            assert sl.material is None or sl.material.library is None
+
+
+def test_a_brought_model_is_not_the_first_model(winch_project):
+    """0550 row 8: the model brought from a project made earlier became "first" (its import time came along), so
+    Save As proposed the module's name."""
+    from fresing_render.blender import project_name
+    scene = _fresh(CRANE)
+    assert project_name.first_model(scene).get(build.PROP_NAME) == "TEST.CRANE"
+    copy.bring(scene, winch_project)
+    assert project_name.first_model(scene).get(build.PROP_NAME) == "TEST.CRANE"
+
+
+def test_an_older_project_runs_through_the_format_chain(winch_project, monkeypatch):
+    """0551 #4: a project of an older format is carried to this one's by the upgrade chain before it is read – in
+    memory only (its file stays as it is)."""
+    from fresing_render.blender import compat
+    core = compat.core
+    scene = _fresh(CRANE)
+    found = core.as_format(1)
+    called = []
+
+    def step(scenes):
+        called.append([sc.name for sc in scenes])
+    monkeypatch.setattr(core, "FORMAT", found + 1)
+    monkeypatch.setattr(core, "BASELINE_FORMAT", found)
+    monkeypatch.setattr(core, "STEPS", (core.Step(found, found + 1, "test step", "copy:nothing"),))
+    monkeypatch.setattr(compat, "_resolve", lambda s: step)
+    mtime = os.path.getmtime(winch_project)
+    p = copy.bring(scene, winch_project)
+    assert called == [["Scene"]] and p["roots"], called
+    assert os.path.getmtime(winch_project) == mtime
+
+
+def _deck(turn_deg: float = 0.0):
+    """A 10 x 1 m deck plate: ONE CAD face of three triangles – the long side in two pieces, two diagonals inside."""
+    scene = bpy.context.scene
+    me = bpy.data.meshes.new("DECK")
+    me.from_pydata([(0, 0, 0), (5, 0, 0), (10, 0, 0), (10, 1, 0), (0, 1, 0)], [], [(0, 1, 4), (1, 2, 4), (2, 3, 4)])
+    me["fr_face_starts"] = [0, 3]
+    ob = bpy.data.objects.new("DECK", me)
+    scene.collection.objects.link(ob)
+    ob[build.PROP_KIND] = "part"
+    ob[build.PROP_NAME] = "DECK"
+    ob.rotation_euler = (0.0, 0.0, math.radians(turn_deg))
+    update()
+    return ob
+
+
+def test_pick_an_edge_follows_the_cad_face_outline():
+    """0551 #2/#3: clicked near the middle of the deck's long side, Pick an edge gives that side (not a diagonal
+    inside the face, 5.7° off), its whole length, the same sign from any triangle; it is one undo step."""
+    from fresing_render.blender import ops_place
+    assert "UNDO" in ops_place.FRESING_OT_place_pick_edge.bl_options
+    scene = _fresh()
+    st = scene.fresing.place
+    ob = _deck(30.0)
+    W = ob.matrix_world
+    want = (W.to_3x3() @ Vector((1, 0, 0))).normalized()
+    for face, local in ((1, (5.0, 0.4, 0.0)), (2, (5.0, 0.0, 0.0)), (0, (2.5, 0.3, 0.0))):
+        st.by_edge = (0.0, 0.0, 0.0)
+        assert bpy.ops.fresing.place_pick_edge(part=ob.name, face=face, point=tuple(W @ Vector(local))) \
+            == {"FINISHED"}
+        d = Vector(st.by_edge)
+        angle = math.degrees(d.angle(want))
+        assert angle < 1e-3, (face, angle, d)
+    d, length = place.edge_direction(ob, 1, W @ Vector((7.0, 0.2, 0.0)))
+    assert abs(length - 10.0) < 1e-5 and math.degrees(d.angle(want)) < 1e-3, (d, length)
+    d2, _l = place.edge_direction(ob, 0, W @ Vector((5.0, 0.95, 0.0)))     # the far side, the same way round
+    assert math.degrees(d2.angle(want)) < 1e-3, d2
+
+
+def test_the_copy_tooltip_names_cables_and_drums():
+    """0550 (E): the Copy tooltip says what comes along – cables and their drums too."""
+    text = bpy.ops.fresing.copy.get_rna_type().description
+    assert "cables" in text and "drums" in text, text
+
+
+def test_the_model_list_reads_the_importers_names():
+    """``models_listing`` runs on its own in a background Blender (no package imports): its names must stay the
+    importer's."""
+    from fresing_render.blender import models_listing as ml
+    for k in ("PROP_UID", "PROP_NAME", "PROP_KIND", "PROP_ROOT", "PROP_CAD_PARENT", "MODEL_KINDS", "JOINT_KINDS"):
+        assert getattr(ml, k) == getattr(build, k), k

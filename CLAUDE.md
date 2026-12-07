@@ -1949,3 +1949,13 @@ the release → Delete); the next run on `main` publishes it again.
   Structure row index use get / set). Any change of the depsgraph's relations – a new object, an action assigned or
   removed, `hide_viewport` toggled – costs ~1.7 s at 25k and ~7–8 s at 100k, and any selection change 0.17 / ~0.85 s.
   Build keeps a record of the objects it tagged (`animation.BUILT`) so Stop and Build again touch only those.
+- `bpy.data.temp_data()` + `libraries.load` into it aborts or segfaults Blender 5.2.3 whenever another Python thread
+  runs (the app's helper threads do; reproduced without the app too; task 0551c). Never use `temp_data`: read another
+  project by linking (`libraries.load(link=True)`) and taking the library away again (`bpy.data.libraries.remove`),
+  or append a small datablock into this file and remove it. An append leaves its (empty) library behind: remove it too.
+- Bringing objects in from another project (task 0551c): link its scene, copy only the chosen objects (`o.copy()`),
+  make local copies of the linked meshes / materials / pictures the copies use (`user_map(subset=…)`, then set the
+  pointers yourself – `ID.user_remap` costs ~14 ms per datablock at 30k objects), then remove the library. Linked
+  objects' names count in `bpy.data.objects.keys()`: pick new names from the LOCAL ones. Linking objects into a
+  collection the scene already shows costs ~2.4 ms each at 25k objects: fill a new collection first, then link it
+  into the scene. `libraries.remove` of a big link costs 3 s at 25k, 13 s at 100k objects in this project.

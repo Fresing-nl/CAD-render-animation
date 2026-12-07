@@ -2169,13 +2169,18 @@ the deck machine, the hull – in projects of their own and put them together he
 
 1. Click **Add model from project…**. A window opens with your **recent projects** at the top: click one, or pick a
    file with the folder button.
-2. The window shows the project's picture and **its models** with their part counts. Tick the models you want; the
-   arrow beside a model shows its subassemblies, to bring only one of them.
+2. The window shows the project's picture and **its models** with their part counts – at once, also for a big
+   project: every save writes its list of models into it. A project last saved by an older version has no such list:
+   the window then says **"Reading the project… N s"** while it reads it in the background (you can keep working, or
+   click **Cancel**). Tick the models you want; the arrow beside a model shows its subassemblies, to bring only one of
+   them.
 3. **Beside what is there** off (the default): each model stands at **its own coordinates** – modules drawn on one
    ship's coordinates line up as on the ship. Ticked: it lands beside the models already here.
 4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
    window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
 
+- **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
+  into a big ship takes seconds, not minutes.
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
   other project is not changed and need not stay where it is.
 - **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to

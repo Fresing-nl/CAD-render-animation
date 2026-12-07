@@ -10,8 +10,13 @@ line up by themselves); **Add**. Move / turn opens for it then. Ctrl+Z takes it 
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
+import tempfile
+import time
 
 import bpy
+import bpy.utils.previews        # (task 0551c: at the top – imported inside ``picture`` it made ``bpy`` a local name
 from bpy.props import BoolProperty, StringProperty
 
 from ..core.words import plural
@@ -66,7 +71,6 @@ def picture(path: str) -> int:
     if bpy.app.background or not path:
         return 0
     try:
-        import bpy.utils.previews
         if _PREVIEWS["coll"] is None:
             _PREVIEWS["coll"] = bpy.utils.previews.new()
         coll = _PREVIEWS["coll"]
@@ -93,10 +97,16 @@ def picked(picks: str) -> list:
 
 
 def _read(d, again: bool = False) -> dict:
-    """Read the project the window names; a project with one model has it ticked."""
+    """Read the project the window names; a project with one model has it ticked. Task 0551c: its saved model list
+    only (at once); a project saved by an older version is read in a background Blender (``start_reading``) – the
+    window stays free, says so and has a Cancel."""
     path = bpy.path.abspath(d.path) if d.path else ""
-    got = copy.read_project(path, again=again)
-    if not got["error"]:
+    got = copy.read_project(path, again=again, quick=True)
+    if got.get("older"):
+        if READING["path"] != path or READING["proc"] is None:
+            if not start_reading(path):     # (no Blender program to start: Blender as a Python module)
+                got = copy.read_project(path, again=True)
+    if not got["error"] and not got.get("older"):
         keys = {_key(sc["name"], m["uid"]) for sc in got["scenes"] for m in sc["models"]}
         keys |= {_key(sc["name"], s["uid"]) for sc in got["scenes"] for m in sc["models"] for s in m["subs"]}
         now = [k for k in d.picks.split("\n") if k in keys]
@@ -109,6 +119,98 @@ def _read(d, again: bool = False) -> dict:
         d.picks = ""
     picture(path)
     return got
+
+
+READING: dict = {"proc": None, "path": "", "out": "", "t0": 0.0, "timer": False}
+READ_DONE: list = []                        # the paths a background read finished (newest last; the real-app test)
+
+
+def reading(path: str = "") -> float:
+    """Seconds the background read of ``path`` (any path when empty) has run; -1 when none runs."""
+    if READING["proc"] is None or (path and READING["path"] != path):
+        return -1.0
+    return time.time() - READING["t0"]
+
+
+def start_reading(path: str) -> bool:
+    """Task 0551c: the model list of a project, read by a background Blender (``models_listing.py`` as its script):
+    when this project is big (``copy.big_here``) or the other one was saved by an older version (it has no list
+    inside: the background Blender opens it). False when no Blender program can be started."""
+    stop_reading()
+    exe = bpy.app.binary_path
+    try:
+        from .. import winexe
+        exe = winexe.console_exe(exe) or exe          # Windows: blender.exe (no window: CREATE_NO_WINDOW below)
+    except Exception:  # noqa: BLE001
+        pass
+    if not exe or not os.path.isfile(exe):
+        return False
+    out = os.path.join(tempfile.gettempdir(), f"fresing_models_{os.getpid()}_{int(time.time() * 1000)}.json")
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models_listing.py")
+    kwargs = ({"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if sys.platform == "win32"
+              else {"start_new_session": True})
+    try:
+        proc = subprocess.Popen([exe, "--background", "--factory-startup", "--python", script, "--", out, path],
+                                cwd=os.path.dirname(exe), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                **kwargs)
+    except OSError as exc:
+        print("Fresing Render: Add model from project: the background read did not start:", exc)
+        return False
+    READING.update(proc=proc, path=path, out=out, t0=time.time())
+    if not READING["timer"]:
+        READING["timer"] = True
+        bpy.app.timers.register(_poll_reading, first_interval=0.25)
+    return True
+
+
+def stop_reading() -> None:
+    proc = READING["proc"]
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    out = READING["out"]
+    READING.update(proc=None, path="", out="", t0=0.0)
+    for f in (out, out + ".part") if out else ():
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+
+
+def _poll_reading():
+    import json
+    proc = READING["proc"]
+    if proc is None:
+        READING["timer"] = False
+        return None
+    if proc.poll() is None:
+        _redraw()                           # (the seconds on the progress line)
+        return 0.25
+    path, out = READING["path"], READING["out"]
+    try:
+        with open(out, encoding="utf-8") as f:
+            got = json.load(f)
+    except (OSError, ValueError):
+        got = None
+    stop_reading()
+    READING["timer"] = False
+    if got is None:
+        copy.keep_listing(path, {"format": 0, "app": "", "scenes": []})["error"] = \
+            "The project could not be read: Read the project tries again"
+    else:
+        copy.keep_listing(path, got)
+        READ_DONE[:] = (READ_DONE + [path])[-10:]
+    d = _data(bpy.context)
+    if d is not None and bpy.path.abspath(d.path) == path:
+        try:
+            _read(d)                        # (the ticks: one model is ticked)
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render: Add model from project: reading failed:", exc)
+    _redraw()
+    return None
+
 
 
 def _path_changed(self, context):
@@ -193,11 +295,20 @@ def draw_window(op, layout, context) -> None:
     if not path:
         hint(layout, context, "Pick a project above, or with the folder button.")
         return
-    if got is None:
+    if got is None or got.get("older"):
+        secs = reading(path)
+        if secs >= 0.0:
+            row = layout.row()
+            row.label(text=f"Reading the project… {secs:.0f} s", icon="SORTTIME")
+            row.operator("fresing.from_project_cancel", text="Cancel", icon="X")
+            hint(layout, context, "Its models are read in the background: keep working meanwhile. (A project "
+                                  "saved by an older Fresing Render takes longer: save it once in this version.)")
+            return
         layout.operator("fresing.from_project_read", text="Read the project", icon="FILE_REFRESH")
         return
     if got["error"]:
         wrap(layout, context, got["error"], icon="ERROR")
+        layout.operator("fresing.from_project_read", text="Read the project", icon="FILE_REFRESH")
         return
     icon = picture(path)
     row = layout.row()
@@ -340,6 +451,20 @@ class FRESING_OT_from_project_read(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_from_project_cancel(bpy.types.Operator):
+    """Stops reading the project (it was saved by an older Fresing Render, so its models are read in the
+    background). Read the project starts again"""
+
+    bl_idname = "fresing.from_project_cancel"
+    bl_label = "Cancel"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        stop_reading()
+        _redraw()
+        return {"FINISHED"}
+
+
 class FRESING_OT_from_project_tick(bpy.types.Operator):
     """Tick or untick this model (or subassembly): Add brings every ticked one"""
 
@@ -389,14 +514,14 @@ def _redraw() -> None:
 
 
 CLASSES = (FRESING_OT_add_from_project, FRESING_OT_from_project_use, FRESING_OT_from_project_read,
-           FRESING_OT_from_project_tick, FRESING_OT_from_project_subs)
+           FRESING_OT_from_project_cancel, FRESING_OT_from_project_tick, FRESING_OT_from_project_subs)
 
 
 def unregister_previews() -> None:
+    stop_reading()
     coll = _PREVIEWS.get("coll")
     if coll is not None:
         try:
-            import bpy.utils.previews
             bpy.utils.previews.remove(coll)
         except Exception:  # noqa: BLE001
             pass

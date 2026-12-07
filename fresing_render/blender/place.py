@@ -657,8 +657,14 @@ def by_delta(scene, ob, space: str, axis: str, distance: float, edge=None) -> Ma
 
 
 def edge_direction(ob, face: int, point) -> tuple:
-    """The world direction of the edge of face ``face`` of ``ob``'s evaluated mesh nearest the world point ``point``
-    (where a click hit it), and the edge's length in metres. (None, 0) when the object has no such face."""
+    """The world direction of the edge of the CAD face that holds triangle ``face`` of ``ob``'s evaluated mesh nearest
+    the world point ``point`` (where a click hit it), and the edge's length in metres. (None, 0) when the object has
+    no such face.
+
+    Task 0551c: the CAD face's outline (its triangles from the import's face map, ``faces.face_starts``: the edges only
+    one of them uses), never an edge inside it – a 10 x 1 m deck's two triangles share a diagonal 5.7° off its sides.
+    Pieces of one straight edge count as one (its whole length). The sign does not depend on the triangles: the
+    direction's largest part points along +X, +Y or +Z."""
     from mathutils import geometry
     deps = bpy.context.evaluated_depsgraph_get()
     ev = ob.evaluated_get(deps)
@@ -667,21 +673,78 @@ def edge_direction(ob, face: int, point) -> tuple:
         if face < 0 or face >= len(me.polygons):
             return None, 0.0
         W = ev.matrix_world
-        poly = me.polygons[face]
-        best, out = None, (None, 0.0)
+        edges = _outline(ob, me, face)
         p = Vector(point)
-        for a, b in poly.edge_keys:
+        best, pick = None, None
+        for a, b in edges:
             va, vb = W @ me.vertices[a].co, W @ me.vertices[b].co
             if (vb - va).length < 1e-9:
                 continue
             q, t = geometry.intersect_point_line(p, va, vb)
             q = va if t < 0 else vb if t > 1 else q
             d = (p - q).length
-            if best is None or d < best:
-                best, out = d, ((vb - va).normalized(), (vb - va).length)
-        return out
+            if best is None or d < best - 1e-12:
+                best, pick = d, (a, b)
+        if pick is None:
+            return None, 0.0
+        a, b = _straight(me, edges, pick)
+        va, vb = W @ me.vertices[a].co, W @ me.vertices[b].co
+        d = (vb - va).normalized()
+        k = max(range(3), key=lambda i: abs(d[i]))
+        if d[k] < 0.0:
+            d = -d
+        return d, (vb - va).length
     finally:
         ev.to_mesh_clear()
+
+
+def _outline(ob, me, face: int) -> list:
+    """The edges (vertex index pairs) round the CAD face that holds triangle ``face``; the triangle's own edges when
+    the mesh has no face map (or the evaluated mesh is not the part's own)."""
+    poly = me.polygons[face]
+    try:
+        from . import faces
+        if ob.data is None or len(ob.data.polygons) != len(me.polygons):
+            raise ValueError
+        starts = faces.face_starts(ob.data)
+        f = int(np.searchsorted(starts, face, side="right") - 1)
+        lo, hi = int(starts[f]), int(starts[f + 1])
+    except Exception:  # noqa: BLE001 - no face map: the triangle
+        return list(poly.edge_keys)
+    used: dict = {}
+    for i in range(lo, hi):
+        for ek in me.polygons[i].edge_keys:
+            used[ek] = used.get(ek, 0) + 1
+    out = [ek for ek, n in used.items() if n == 1]
+    return out or list(poly.edge_keys)
+
+
+def _straight(me, edges, pick) -> tuple:
+    """The whole straight edge ``pick`` is a piece of: its neighbours on the outline in the same line, followed to
+    both ends. Returns its two end vertices."""
+    at: dict = {}
+    for a, b in edges:
+        at.setdefault(a, []).append(b)
+        at.setdefault(b, []).append(a)
+    co = [me.vertices[i].co for i in pick]
+    d = (co[1] - co[0]).normalized()
+    ends = list(pick)
+    for side in (0, 1):
+        prev, cur = pick[1 - side], pick[side]
+        for _ in range(len(edges)):
+            nxt = None
+            for n in at.get(cur, ()):
+                if n == prev:
+                    continue
+                e = me.vertices[n].co - me.vertices[cur].co
+                if e.length > 1e-12 and abs(abs(e.normalized().dot(d)) - 1.0) < 1e-6:
+                    nxt = n
+                    break
+            if nxt is None:
+                break
+            prev, cur = cur, nxt
+        ends[side] = cur
+    return ends[0], ends[1]
 
 
 def put_on_floor(scene, objs) -> float:
