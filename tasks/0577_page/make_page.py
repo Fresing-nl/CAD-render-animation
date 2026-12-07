@@ -33,6 +33,7 @@ h1{font-size:25px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 8px;border-bott
 .facts{font-size:13px;color:#3d4757;margin:0;padding:0;list-style:none}
 .facts li{margin:2px 0}.facts b{color:#1c2430}
 .kit-yes{color:#24734a;font-weight:700}.kit-small{color:#9a5f08;font-weight:700}.kit-no{color:#a3262a;font-weight:700}
+.kit-worker{color:#3d4a5c;font-weight:700}
 .risk{font-size:13px;color:#6a4a00;background:#fff8e8;border-radius:4px;padding:4px 8px;margin:0}
 .cnote{width:100%;font:inherit;font-size:13px;padding:5px 7px;border:1px solid #c4ccd7;border-radius:4px;background:#fff;color:#1c2430}
 #bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
@@ -76,7 +77,7 @@ line();
 
 
 def kit_class(k):
-    return {"yes": "kit-yes", "small": "kit-small"}.get(k, "kit-no")
+    return {"yes": "kit-yes", "small": "kit-small", "worker": "kit-worker"}.get(k, "kit-no")
 
 
 def card(c):
