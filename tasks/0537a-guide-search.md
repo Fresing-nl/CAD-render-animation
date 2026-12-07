@@ -269,6 +269,15 @@ built guide), `words()` / `near()`, `function_names(FUNCTIONS)` and `read_own_wo
 list), `snippet()`. The tiers, weights and the gate are constants at the top of the file – change them there and in
 `tools/guide_search.js` together (`tests/test_guide_search.py` compares 272 queries).
 
+**Runs on GitHub**
+- 47887165285 (`[full run]`, 705e120f): red – the folding contents with "Start here" open were 1036 px on GitHub's
+  Chrome (limit 1032; 1019 here). Fixed by fixed-height rows; a test keeps them so.
+- 47900101098 and 47900506009 (the fix's two pushes, 6300da6f / 5d8a9c0c): **startup failure** – GitHub refused to
+  start them (no jobs, no message through the API, "cannot be retried"); no other branch's push failed so. The old red
+  run had stayed "queued" at GitHub; I cancelled it.
+- 47902518561 (started by hand on 5d8a9c0c, mode full): green, 31 min.
+- then the catch-up after the claim (below).
+
 **Open points**
 - Ctrl+K, "/", the arrows and Esc were tested with Chrome's own key events in headless Chromium (Playwright) and in the
   test's script; on Windows Chrome / Edge a page may take Ctrl+K (it does here) – the owner's check step 2 confirms it.
