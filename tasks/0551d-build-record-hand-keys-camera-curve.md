@@ -116,7 +116,8 @@ one area, done by the worker itself).
    and makes `states.by_uid` once (lazily) per run; **Build again**: the time was not the hand keys (laying them takes
    ~1 ms) but a second relations rebuild – the update right after the old keys came off. A Build that reads nothing but
    joint values (light, no start scene, only joint steps, no mechanism / cable / hose / drum / trail / track:
-   `animation._joints_only`) now leaves that update out; its own last `frame_set(1)` does it once.
+   `animation._joints_only`) now does that update once, after its keys are written (leaving it out altogether – 2.4 s –
+   kept the clash check from seeing the new keys: the first `[full run]` failed on it, see below).
 8. 0550 row 25 **repeated**: a hand key changed in the Graph Editor went back to its old value after "Stop it to move
    joints by hand" + Build (12° → 5° in the test). Stop now folds a hand key's Graph-Editor value into the stored hand
    key (`_hand_from_curves`), so the next Build keeps it.
@@ -142,10 +143,10 @@ line `camera.curve` now makes an Orbit 360 a curve and checks a closed loop with
 
   | | before | after |
   | --- | --- | --- |
-  | Build: one joint + one camera orbit | 5.09 s | 2.87 s |
+  | Build: one joint + one camera orbit | 5.09 s | 2.75 s |
   | Make it a curve (orbit) | 0.11 s (first 2.77) | 0.04 s |
-  | Build: 30 joint steps (after Stop) | 2.51 s | 2.71 s (same work; noise) |
-  | Build again keeping hand keys (30 steps) | 4.81 s | 2.43 s |
+  | Build: 30 joint steps (after Stop) | 2.51 s | 2.68 s (same work; noise) |
+  | Build again keeping hand keys (30 steps) | 4.81 s | 2.90 s |
   | I on a joint no step moves: record stays sure | no | yes |
 
   At 25k one relations rebuild costs ~2 s; 0552 measured ~4.4 s at 100k, so the expectation at 100k is 17.7 → ~11 s and
