@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.407 – 7 Dec 2026 – A 3D web page never carries a full-size pack file (task 0364)
+
+- **Fresing assets pack items stay small in the 3D web page:** a 360° photo from the pack is sent at 2,048 px at most
+  and pack looks are baked at 1,024 px per 0.2 m at most, whatever Texture size or Quality you pick. Your own
+  pictures and CC0 ones are not capped. When something was lowered, the export window says so in one grey line.
+
 ## 0.2.406 – 7 Dec 2026 – A click on a Structure row is instant on big models (task 0556)
 
 - **A click on a row in 2 Structure is instant on big models:** the app no longer works out the model's whole part
