@@ -105,7 +105,9 @@ def mat(key):
     from fresing_render.blender import surroundings as S
     own = {"door_frame": ("galvanized",), "rope": None, "plate": None, "hook_stripes": None, "skylight": ("skylight",)}
     if key == "asphalt":
-        OWN[key] = _principled("FR ws asphalt", (0.07, 0.07, 0.072), 0.85)
+        OWN[key] = _principled("FR ws asphalt", (0.10, 0.095, 0.09), 0.9)
+    elif key == "wall_panel_out":              # the facade colour is a setting of the building (0311: one material)
+        OWN[key] = _principled("FR ws facade", (0.32, 0.36, 0.40), 0.5, 0.1)
     elif key == "rope":
         OWN[key] = _principled("FR ws rope", (0.25, 0.25, 0.26), 0.35, 1.0)
     elif key == "plate":
@@ -385,18 +387,19 @@ def world_and_ground(sc):
     sky = nt.nodes.new("ShaderNodeTexSky")
     sky.sky_type = "MULTIPLE_SCATTERING"
     sky.sun_elevation = math.radians(38)
-    sky.sun_rotation = math.radians(205)
+    sky.sun_rotation = math.radians(211)
+    sky.sun_disc = False                       # 0311: the sky's own sun doubled the lamp's and washed out the picture
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 0.22
+    bg.inputs["Strength"].default_value = 0.10
     out = nt.nodes.new("ShaderNodeOutputWorld")
     nt.links.new(sky.outputs[0], bg.inputs[0])
     nt.links.new(bg.outputs[0], out.inputs[0])
     sun = bpy.data.lights.new("FR ws sun", "SUN")
-    sun.energy = 1.5
+    sun.energy = 3.5
     sun.angle = math.radians(1.0)
     so = bpy.data.objects.new("FR ws sun", sun)
     sc.collection.objects.link(so)
-    so.rotation_euler = (math.radians(52), 0, math.radians(205 - 90 + 180))
+    so.rotation_euler = Vector((0.8, 0.3, -0.52)).to_track_quat("-Z", "Y").to_euler()   # from behind the camera
     g = W.Part("floor")
     g.face([(-400, -400, -0.01), (400, -400, -0.01), (400, 400, -0.01), (-400, 400, -0.01)], "asphalt")
     new_object("FR ws yard", g, collection("FR workshop"))
@@ -638,6 +641,26 @@ def measure(plan, parts, obs, tm, a):
         if name in new:
             write_mesh(obs[name].data, new[name])
     tm["wall_change"] = rows
+    # one door moved 1 m along its wall: only that wall and the door's own parts
+    rows = []
+    for k in range(5):
+        plan.openings[0].at = 9.0 + (1.0 if k % 2 == 0 else 0.0)
+        t = time.perf_counter()
+        a_, b_ = plan.openings[0].wall
+        touched = {f"wall {a_}{b_}", f"wall {b_}{a_}"} | {n for n in obs if n.startswith("opening 0 ")}
+        new = W.build(plan, frames_x=L.RUNWAY_X)
+        t1 = time.perf_counter()
+        n = 0
+        for name in touched:
+            if name in obs and name in new:
+                write_mesh(obs[name].data, new[name])
+                n += 1
+        t2 = time.perf_counter()
+        bpy.context.view_layer.update()
+        rows.append({"geometry_s": round(t1 - t, 4), "meshes_s": round(t2 - t1, 4),
+                     "update_s": round(time.perf_counter() - t2, 4), "parts_rewritten": n})
+    plan.openings[0].at = 9.0
+    tm["door_move"] = rows
     # project size with and without the plan packed
     d = a.out
     p1 = os.path.join(d, "size_without_plan.blend")
@@ -648,8 +671,31 @@ def measure(plan, parts, obs, tm, a):
     bpy.ops.wm.save_as_mainfile(filepath=p2, copy=True, compress=True)
     tm["blend_kb_without_plan"] = round(os.path.getsize(p1) / 1024)
     tm["blend_kb_with_plan_photo_png"] = round(os.path.getsize(p2) / 1024)
-    os.remove(p1)
-    os.remove(p2)
+    img.unpack(method="REMOVE")
+    clean = bpy.data.images.load(os.path.join(PLAN_DIR, "workshop_plan_150dpi.png"))
+    clean.use_fake_user = True                 # in the app the plan's material uses it
+    clean.pack()
+    p3 = os.path.join(d, "size_pdf_page.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=p3, copy=True, compress=True)
+    tm["blend_kb_with_pdf_page_150dpi"] = round(os.path.getsize(p3) / 1024)
+    clean.unpack(method="REMOVE")
+    txt = bpy.data.texts.new("workshop_plan.dxf")
+    txt.from_string(open(os.path.join(PLAN_DIR, "workshop_plan.dxf")).read())
+    p4 = os.path.join(d, "size_dxf_text.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=p4, copy=True, compress=True)
+    tm["blend_kb_with_dxf_as_text"] = round(os.path.getsize(p4) / 1024)
+    bpy.data.texts.remove(txt)
+    # what the app-made meshes cost: the same project with the workshop, doors and crane meshes emptied
+    # (a project stores the choices; the meshes are made again at load – CLAUDE.md 6)
+    for c in ("FR workshop", "FR crane", "FR doors"):
+        for ob in bpy.data.collections[c].all_objects:
+            if ob.type == "MESH":
+                ob.data.clear_geometry()
+    p5 = os.path.join(d, "size_no_meshes.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=p5, copy=True, compress=True)
+    tm["blend_kb_workshop_meshes_emptied"] = round(os.path.getsize(p5) / 1024)
+    for p in (p1, p2, p3, p4, p5):
+        os.remove(p)
 
 
 if __name__ == "__main__":

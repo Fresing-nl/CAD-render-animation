@@ -1,0 +1,184 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0571 – surroundings maker round 2: Outdoor + Workshop</title><style>
+:root{color-scheme:light}html,body{background:#fff}
+:root{--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29}
+body{margin:0;color:var(--fg);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 90px}h1{font-size:1.5rem;line-height:1.25}
+h2{margin-top:2.2rem;border-bottom:2px solid var(--acc);font-size:1.2rem}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.q{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:14px 0}
+.q h3{margin:0 0 4px;font-size:1rem}.q .why{color:var(--mut);font-size:.92rem;margin:4px 0 8px}
+.q label{display:block;margin:4px 0;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label:hover{background:#eaf3e6}.q input{margin-right:8px;transform:scale(1.2)}
+.star{color:var(--acc);font-weight:700}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+figure{margin:0;max-width:100%}figure img,figure video{max-width:100%;height:auto;border:1px solid var(--line);display:block}
+figure.w{flex:1 1 100%}figure.h{flex:1 1 calc(50% - 10px);min-width:260px}
+figcaption,.d{font-size:.85rem;color:var(--mut)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;font-size:.9rem;min-width:560px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+#mock{overflow-x:auto;border:1px solid var(--line);padding:6px;background:#fff}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--acc);padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:5}
+#bar code{flex:1;min-width:0;font-size:.8rem;word-break:break-word;max-height:3.2em;overflow:auto}
+#bar button{font:inherit;padding:6px 16px;cursor:pointer;background:var(--acc);color:#fff;border:0;border-radius:5px}
+</style></head><body><main>
+<h1>The surroundings maker, round 2: a Workshop tab with your own floor plan, doors that open and a working overhead crane – plus the Outdoor tab brought up to date (study 0571)</h1>
+
+<div class="card"><b>In short.</b>
+<ul>
+<li><b>One window, two tabs:</b> <i>Outdoor</i> (0311's terrain, plants, roads, water) and <i>Workshop</i>. They share the view, the presets and the way changes are made – and 0311's "buildings" are simply the workshop's outer walls.</li>
+<li><b>Your floor plan goes under the floor</b> from a <b>picture</b>, a <b>PDF page</b> or a <b>DXF</b>. Click two points, type the distance between them – the plan is to scale. In a DXF the <b>walls come straight from the wall layer</b> (all 7 walls and every door gap of the test plan in 0.02 s). A DWG: save it as DXF first.</li>
+<li><b>A working two-room workshop in 3.5 s</b>: hall with a pitched roof and roof lights, a shop with a flat roof and a mezzanine, 13 doors and windows, columns, lamps – 3,558 triangles. <b>A roller door opens and a 10 t overhead crane moves</b> (bridge, trolley, hoist are real joints with limits), all on one lead-motion slider.</li>
+<li><b>Changes are instant:</b> moving a corner 0.05–0.07 s, moving a door 0.05–0.09 s.</li>
+<li><b>Small projects:</b> the test project is 649 kB; a PDF plan adds 88 kB, a DXF 45 kB, a phone photo of a plan 2.5 MB.</li>
+<li><b>Outdoor (0311) still works</b> on today's app with the same numbers; what changed is where grounds, rocks and trees come from (the new asset picker), units and the new sea.</li>
+<li>Recommended order: <b>C1</b> the shared crane (0570 can use it at once) → <b>W1</b> the maker window + Workshop → <b>W2</b> doors that open → <b>W3</b> cranes in the maker → Outdoor.</li>
+</ul>
+Pick at each question below; <span class="star">★</span> = recommended. The bar at the bottom collects your picks – press <b>Copy</b> and paste it in the lead chat.</div>
+<p class="d">Measured on the web machine: 4 cores, no graphics card, Blender 5.2.3, Cycles on the processor. Anything about your RTX 3090 is an expectation, not a measurement. All drawings, the workshop and the site are made up.</p>
+
+<h2>1 · The window (mock-up)</h2>
+<div id="mock"><img src="img/mockup.png" alt="Mock-up of the Workshop tab" style="max-width:100%;display:block"></div>
+<p class="d">Left: the seven steps of the Workshop tab (More). Right: the 3D view while drawing walls over the plan. <i>Simple</i> shows only Presets, size, doors, crane yes/no and Load plan….</p>
+
+<div class="q" data-k="window"><h3>Q1 · One maker window with Outdoor + Workshop tabs?</h3>
+<p class="why">Both draw on the same ground with the same view, presets and engine; a workshop also stands in an outdoor site. Two windows would repeat all of that.</p>
+<label><input type="radio" name="window" value="one" checked><span class="star">★</span> One window, tabs Outdoor · Workshop</label>
+<label><input type="radio" name="window" value="two">Two separate windows</label></div>
+
+<div class="q" data-k="first"><h3>Q2 · What comes first?</h3>
+<p class="why">W1 brings the window itself, so Outdoor builds on it afterwards. Your newest wish is the workshop.</p>
+<label><input type="radio" name="first" value="W1" checked><span class="star">★</span> Workshop first (C1, W1, W2, W3), Outdoor after</label>
+<label><input type="radio" name="first" value="O1">Outdoor first (0311's order), Workshop after</label>
+<label><input type="radio" name="first" value="both">Both lanes at once (two workers)</label></div>
+
+<h2>2 · Your floor plan under the floor</h2>
+<div class="pics">
+<figure class="w"><img src="img/tracing.jpg" alt=""><figcaption>Drawing over the plan (1920 × 1080, 128 samples): the hall's walls traced (shown low while drawing), the shop's corners being clicked (orange), the line to the mouse (yellow). The plan is a photographed, slightly turned drawing.</figcaption></figure>
+<figure class="h"><img src="img/plan_photo.jpg" alt=""><figcaption>The made-up plan as a phone photo (turned 1.3°, shaded, noisy).</figcaption></figure>
+<figure class="h"><img src="img/plan_pdf.png" alt=""><figcaption>The same plan as a PDF page, drawn by pypdfium2 at 150 dpi in 0.03 s.</figcaption></figure>
+</div>
+<div class="tbl"><table>
+<tr><th>Source</th><th>How</th><th>Measured</th></tr>
+<tr><td>Picture (PNG / JPG)</td><td>Blender reads it itself</td><td>photo 2.6 MB (PNG) / 0.6 MB (JPEG)</td></tr>
+<tr><td>PDF page</td><td>pypdfium2 (free licence that fits the app; 4 MB)</td><td>page drawn in 0.03 s; its lines read for snapping in 1 ms</td></tr>
+<tr><td>DXF</td><td>a small reader of our own (no library)</td><td>3–5 ms; same lengths as the big ezdxf library to 12 mm in 925 m; walls from the wall layer 0.02 s, 7/7 right</td></tr>
+<tr><td>DWG</td><td>"Save it as DXF from your CAD program" (Inventor: Save Copy As › DXF)</td><td>–</td></tr>
+</table></div>
+<p class="d">Two clicks + a typed distance on the photo: scale right to 0.2 %, corners within 73 mm (middle value) on a 40 m hall – one pixel of that photo is 21 mm. A DXF knows its own unit, so it lands to scale at once.</p>
+
+<div class="q" data-k="dxf"><h3>Q3 · How to read DXF files?</h3>
+<p class="why">Our own reader covers lines, polylines, arcs, circles and blocks – what a floor plan is made of – and says what it left out. ezdxf reads everything but adds about 30 MB to the app.</p>
+<label><input type="radio" name="dxf" value="own" checked><span class="star">★</span> Our own small reader; ezdxf only if real drawings need it</label>
+<label><input type="radio" name="dxf" value="ezdxf">The ezdxf library (MIT licence, ~30 MB)</label></div>
+
+<div class="q" data-k="pdf"><h3>Q4 · PDF plans?</h3>
+<p class="why">Many companies only have the floor plan as a PDF. pypdfium2 is the PDF engine of Chrome, with a licence that fits the app (never PyMuPDF: its licence does not).</p>
+<label><input type="radio" name="pdf" value="yes" checked><span class="star">★</span> Yes, with pypdfium2 (+4 MB)</label>
+<label><input type="radio" name="pdf" value="no">No – pictures and DXF only</label></div>
+
+<div class="q" data-k="photo"><h3>Q5 · A big photo of a plan in the project</h3>
+<p class="why">The plan travels inside the project so it opens on any PC. A phone photo is 2–5 MB.</p>
+<label><input type="radio" name="photo" value="keep" checked><span class="star">★</span> Keep it as it came; above 5 MB offer "make it smaller"</label>
+<label><input type="radio" name="photo" value="shrink">Always make it smaller (4096 px JPEG)</label></div>
+
+<h2>3 · The workshop</h2>
+<div class="pics">
+<figure class="w"><img src="img/hall.jpg" alt=""><figcaption>The hall from the scene camera at the Final look ⟨HALLCAP⟩</figcaption></figure>
+<figure class="h"><img src="img/hall_crop.jpg" alt=""><figcaption>100 % crop: the trolley, hoist and hook block.</figcaption></figure>
+<figure class="h"><img src="img/shop_crop.jpg" alt=""><figcaption>100 % crop: mezzanine, stairs and the machine.</figcaption></figure>
+<figure class="w"><img src="img/shop.jpg" alt=""><figcaption>The shop: flat roof, mezzanine with stairs and office front, the test mill placed by one click ⟨SHOPCAP⟩</figcaption></figure>
+<figure class="w"><img src="img/outside.jpg" alt=""><figcaption>Outside: the two rooms, the roller door and the sectional door ⟨OUTCAP⟩</figcaption></figure>
+</div>
+<div class="pics">
+<figure class="h" style="flex-basis:calc(33% - 10px)"><img src="img/roof_pitched.jpg" alt=""><figcaption>Hall roof: pitched</figcaption></figure>
+<figure class="h" style="flex-basis:calc(33% - 10px)"><img src="img/roof_flat.jpg" alt=""><figcaption>flat</figcaption></figure>
+<figure class="h" style="flex-basis:calc(33% - 10px)"><img src="img/roof_sawtooth.jpg" alt=""><figcaption>saw-tooth</figcaption></figure>
+</div>
+
+<div class="q" data-k="doors"><h3>Q6 · Doors that open (roller, sectional, double, personnel, gates)</h3>
+<p class="why">Each door is a small model with one joint, so it opens on a lead-motion slider and in animations.</p>
+<label><input type="radio" name="doors" value="W2" checked><span class="star">★</span> Yes, right after W1 (W2)</label>
+<label><input type="radio" name="doors" value="later">Later</label>
+<label><input type="radio" name="doors" value="W1">Already in W1 (W1 gets bigger)</label></div>
+
+<div class="q" data-k="mezz"><h3>Q7 · Mezzanine and stairs, saw-tooth roof, trusses, walkways (W4)</h3>
+<label><input type="radio" name="mezz" value="W4" checked><span class="star">★</span> Yes, after W1</label>
+<label><input type="radio" name="mezz" value="later">Later</label></div>
+
+<div class="q" data-k="halls"><h3>Q8 · Today's four halls (factory, CNC, assembly, warehouse) as presets of the maker (W5)</h3>
+<p class="why">Then you can open a ready hall and change it, and your company's own workshop sits in the same list.</p>
+<label><input type="radio" name="halls" value="yes" checked><span class="star">★</span> Yes – and a company workshop shared in the set-up file</label>
+<label><input type="radio" name="halls" value="no">No – keep the four as fixed one-click backgrounds</label></div>
+
+<h2>4 · The overhead crane</h2>
+<div class="pics"><figure class="w"><video src="img/clip_crane_door.mp4" controls muted loop playsinline poster="img/clip_poster.jpg"></video>
+<figcaption>One lead motion "Lift and move": the roller door opens (0–25 %), the hoist lifts (10–35 %), the bridge travels (30–85 %), the trolley crosses (45–100 %). ⟨CLIPCAP⟩</figcaption></figure></div>
+<p class="d">Bridge 2.1–23.7 m along the hall, trolley ±9.3 m across, hoist 0–5.6 m – real joints with limits, stacked like the app's other joints. The same crane module goes into 0570's one-click workshop background and later into Lifting plans (L8 / 0573).</p>
+
+<div class="q" data-k="crane"><h3>Q9 · The shared crane module (C1) now?</h3>
+<p class="why">It needs no maker, so 0570's workshop background can use it at once, and W3 puts it on a runway you draw.</p>
+<label><input type="radio" name="crane" value="C1" checked><span class="star">★</span> Yes, first (C1)</label>
+<label><input type="radio" name="crane" value="W3">Together with W3</label></div>
+
+<div class="q" data-k="jib"><h3>Q10 · Jib cranes and gantry cranes</h3>
+<label><input type="radio" name="jib" value="W6" checked><span class="star">★</span> Later, as W6 (same module)</label>
+<label><input type="radio" name="jib" value="W3">With W3</label>
+<label><input type="radio" name="jib" value="no">Not needed</label></div>
+
+<h2>5 · Outdoor – 0311 brought up to date</h2>
+<div class="pics">
+<figure class="h"><img src="img/outdoor_rerun.jpg" alt=""><figcaption>0311's prototype re-run on today's app (1280 × 720, 64 samples, 3 min 22 s): the same site – built in ≈ 4.5 s.</figcaption></figure>
+<figure class="h"><img src="img/0311_overview.jpg" alt=""><figcaption>0311's own picture (23 Nov), with the AT-100 crane.</figcaption></figure>
+</div>
+<div class="tbl"><table>
+<tr><th>What</th><th>0311 (23 Nov)</th><th>Today</th></tr>
+<tr><td>Build the whole site</td><td>≈ 3 s</td><td>≈ 4.5 s</td></tr>
+<tr><td>One brush dab</td><td>0.16–0.20 s</td><td>0.18–0.21 s</td></tr>
+<tr><td>Scene camera moved</td><td>0.11–0.14 s</td><td>0.12–0.19 s</td></tr>
+</table></div>
+<p class="d">What changes: grounds, rocks and trees can come from the new asset picker (Poly Haven, ambientCG), saved presets sit beside the Environments folder, the travel check lists downloaded items, every number follows your units, and the shore uses the new sea. The six new one-click backgrounds (0311's P1) are now study 0570's.</p>
+
+<div class="q" data-k="ground"><h3>Q11 · The ground's look (0311)</h3>
+<label><input type="radio" name="ground" value="app" checked><span class="star">★</span> The app's own by default; a photo ground picked from the asset picker as an option (O7)</label>
+<label><input type="radio" name="ground" value="photo">Photo ground by default</label></div>
+
+<div class="q" data-k="O1"><h3>Q12 · O1 terrain, brushes, 8 paint layers, Map view (0311 M1)</h3>
+<label><input type="radio" name="O1" value="yes" checked><span class="star">★</span> Yes</label><label><input type="radio" name="O1" value="later">Later</label><label><input type="radio" name="O1" value="no">No</label></div>
+<div class="q" data-k="O2"><h3>Q13 · O2 plants and rocks, painted (0311 M2)</h3>
+<label><input type="radio" name="O2" value="yes" checked><span class="star">★</span> Yes</label><label><input type="radio" name="O2" value="later">Later</label><label><input type="radio" name="O2" value="no">No</label></div>
+<div class="q" data-k="O3"><h3>Q14 · O3 roads (0311 M3)</h3>
+<label><input type="radio" name="O3" value="yes" checked><span class="star">★</span> Yes</label><label><input type="radio" name="O3" value="later">Later</label><label><input type="radio" name="O3" value="no">No</label></div>
+<div class="q" data-k="O4"><h3>Q15 · O4 buildings outdoors = the workshop's shell (0311 M4)</h3>
+<label><input type="radio" name="O4" value="yes" checked><span class="star">★</span> Yes</label><label><input type="radio" name="O4" value="later">Later</label><label><input type="radio" name="O4" value="no">No</label></div>
+<div class="q" data-k="O5"><h3>Q16 · O5 water: pond, lake, river, sea shore (0311 M5)</h3>
+<label><input type="radio" name="O5" value="yes" checked><span class="star">★</span> Yes</label><label><input type="radio" name="O5" value="later">Later</label><label><input type="radio" name="O5" value="no">No</label></div>
+<div class="q" data-k="O7"><h3>Q17 · O7 photo ground from the asset picker (0311 M7)</h3>
+<label><input type="radio" name="O7" value="yes">Yes</label><label><input type="radio" name="O7" value="later" checked><span class="star">★</span> Later (after the picker tasks 0508–0510)</label><label><input type="radio" name="O7" value="no">No</label></div>
+<div class="q" data-k="O8"><h3>Q18 · O8 surroundings on the 3D page · O9 import a terrain + bumps for Vehicles · O10 seasons and wind (0311 M8–M10)</h3>
+<label><input type="radio" name="O8" value="yes">Yes, all three</label><label><input type="radio" name="O8" value="later" checked><span class="star">★</span> Later</label><label><input type="radio" name="O8" value="no">No</label></div>
+<div class="q" data-k="P2"><h3>Q19 · Beach / landfall (0311 P2) with the Sea lane (0312)</h3>
+<label><input type="radio" name="P2" value="yes" checked><span class="star">★</span> Yes, with 0312's picks</label><label><input type="radio" name="P2" value="no">No</label></div>
+
+<h2>6 · Build tasks</h2>
+<div class="tbl"><table>
+<tr><th>Task</th><th>What</th><th>Model · effort</th><th>Waits for</th></tr>
+<tr><td><b>C1 ★</b></td><td>The shared overhead crane (shapes + joints), for 0570 and the maker</td><td>Opus · High</td><td>–</td></tr>
+<tr><td><b>W1 ★</b></td><td>Maker window + Workshop: plan (picture, PDF, DXF), two-click scale, walls by tracing / from a layer, rooms, roofs, still doors and windows, columns, lamps</td><td>Opus · High</td><td>–</td></tr>
+<tr><td><b>W2 ★</b></td><td>Doors that open</td><td>Opus · High</td><td>W1</td></tr>
+<tr><td><b>W3 ★</b></td><td>Cranes on a runway in the maker</td><td>Opus · Medium</td><td>W1, C1</td></tr>
+<tr><td>W4</td><td>Mezzanine, stairs, saw-tooth roof, trusses, walkways</td><td>Opus · Medium</td><td>W1</td></tr>
+<tr><td>W5</td><td>Presets: today's halls, company workshop, save as environment</td><td>Opus · Medium</td><td>W1, W2</td></tr>
+<tr><td>W6</td><td>Jib and gantry cranes</td><td>Opus · Medium</td><td>C1</td></tr>
+<tr><td>O1–O10</td><td>Outdoor (0311's M1–M10, updated)</td><td>Opus · High / Medium</td><td>W1's window</td></tr>
+</table></div>
+<p class="d">Everything goes into new files, so it does not collide with the sea and Build tasks running now (0554, 0555).</p>
+</main>
+<div id="bar"><code id="line"></code><button id="copy" type="button">Copy</button></div>
+<script>
+const qs=[...document.querySelectorAll('.q')];
+function line(){return '0571 pick: '+qs.map(q=>{const k=q.dataset.k;const c=q.querySelector('input:checked');return k+'='+(c?c.value:'-')}).join(', ')}
+function upd(){document.getElementById('line').textContent=line()}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=()=>{const t=line();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{document.getElementById('copy').textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('line'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');document.getElementById('copy').textContent='Copied'});setTimeout(()=>document.getElementById('copy').textContent='Copy',1500)};
+</script></body></html>
