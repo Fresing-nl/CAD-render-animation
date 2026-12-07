@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.393 – 7 Dec 2026 – Machine, motion and way-cover texts in your units (task 0536g)
+
+- The texts about the CNC machine, tool changer, milling, cylinders, way covers and joint values now write their
+  numbers in your units (millimetres, inches, degrees) with your decimal sign – on a Dutch or German PC "12,5 mm".
+  Nothing else changes; with the default (metric) the numbers are the same. Minus signs are now the real "−".
+
 ## 0.2.392 – 7 Dec 2026 – Play an exploded view (task 0480f)
 
 - **Explode to view**, a new animation step: pick an exploded view and how far it opens (**From** → **To**, in %). Its
