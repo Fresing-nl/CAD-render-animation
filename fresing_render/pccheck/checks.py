@@ -10875,7 +10875,7 @@ def anim_bars(ctx):
 
 
 
-@line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.410",
+@line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.408",
       what="Task 0564: the crane with the sea on, a view from the front right; the mouse wheel's work over a part (the "
            "view's centre moved to the part's depth without moving the picture), 80 wheel ticks that must reach the "
            "part (Blender's own zoom stops in front of it), a turn about the point under the mouse (it stays under "

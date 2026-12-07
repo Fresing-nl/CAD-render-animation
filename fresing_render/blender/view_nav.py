@@ -22,7 +22,8 @@ never a pause while the user moves the view. Small models (``SMALL``
 objects) use ``hover.ray`` as it is.
 
 Own keymap items in the add-on keyconfig's "3D View" keymap (``_ITEMS``, at its head so they come before Blender's
-own); nothing in ``lock.py``. Nothing is stored in the project.
+own); the three operators join ``lock.ALLOWED`` from here (``OPS``), lock.py is not changed. Nothing is stored in
+the project.
 """
 
 from __future__ import annotations
@@ -33,6 +34,13 @@ import bpy
 from bpy.props import EnumProperty
 
 from ..core import view_nav as core
+from . import lock
+
+# The view moves in the Client view too: the lock's list of what still works gets the three view operators here
+# (``fresing.view_whole`` is on it since task 0519). lock.py belonged to another task when this was written; the lead
+# may move these names into ``lock.ALLOWED`` there.
+OPS = ("fresing.view_pivot", "fresing.view_turn", "fresing.view_home")
+lock.ALLOWED.update(OPS)
 
 SMALL = 5000                   # objects: below this, hover's ray as it is (boxes made at once, or Blender's ray)
 IDLE_S = 0.6                   # s without a view event before the boxes of a big model are made
@@ -273,7 +281,6 @@ class FRESING_OT_view_pivot(bpy.types.Operator):
     bl_idname = "fresing.view_pivot"
     bl_label = "Zoom and pan where the pointer is"
     bl_options = {"INTERNAL"}
-    _fr_installed = True        # the view moves in the Client view too (panels.install leaves the lock's poll off)
 
     kind: EnumProperty(items=[("IN", "Zoom in", "The wheel forward"),
                               ("OUT", "Zoom out", "The wheel back"),
@@ -307,7 +314,6 @@ class FRESING_OT_view_turn(bpy.types.Operator):
     bl_idname = "fresing.view_turn"
     bl_label = "Turn the view where the pointer is"
     bl_options = {"INTERNAL", "BLOCKING", "GRAB_CURSOR"}
-    _fr_installed = True
 
     def invoke(self, context, event):
         _S["last"] = time.perf_counter()
@@ -389,10 +395,8 @@ class FRESING_OT_view_home(bpy.types.Operator):
     bl_idname = "fresing.view_home"
     bl_label = "Show the whole model (Home)"
     bl_options = {"INTERNAL"}
-    _fr_installed = True
 
     def invoke(self, context, event):
-        from . import lock
         if not lock.keys_quiet():
             return {"PASS_THROUGH"}              # Full access: Blender's own Home (Frame All)
         _S["last"] = time.perf_counter()

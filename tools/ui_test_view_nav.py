@@ -456,9 +456,28 @@ def s_full():
 def s_full_home():
     check("Full access: Blender's keys are not quiet", not mod("blender.lock").keys_quiet())
     set_view(scale=12.0)
-    move(S["x"], S["y"])
-    press("HOME")
+    home_in_the_view()
     return 0.8
+
+
+def home_in_the_view():
+    """Home with the mouse in the middle of the 3D view as it is now: the switch to Full access changes the window's
+    layout (the old test pixel may lie elsewhere), and on a slow runner it may still be settling."""
+    _w, _area, region = view()
+    S["full_before"] = region.data.view_distance
+    move(region.x + region.width // 2, region.y + region.height // 2)
+    press("HOME")
+
+
+@step
+def s_full_again():
+    """Home once more when the first press did not reach the view (GitHub: the view stood still at 12 x the crane,
+    the first key after the workspace switch was lost)."""
+    if abs(view()[2].data.view_distance - S["full_before"]) < 1e-6:
+        log("Home did not reach the view the first time - pressed again")
+        home_in_the_view()
+        return 1.5
+    return 0.1
 
 
 @step
