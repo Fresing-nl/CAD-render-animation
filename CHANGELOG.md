@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.409 – 7 Dec 2026 – Build and Stop are a little quicker on big models (task 0555)
+
+- Build and Stop no longer search the whole model several times for the few things the app puts there itself (people, the operator and its trolley, tool copies, the air cone, the vessel's layout). On a model with 100,000 objects this should save about a second each time. A project without any of these pays almost nothing.
+
 ## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
 
 - The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.
