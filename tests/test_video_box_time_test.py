@@ -149,3 +149,20 @@ def test_the_still_card_shows_the_stills_logo(film):
     sc.fresing.finish_card_view = "STILL"
     still = finish_view.picture(sc).of("image")[0]
     assert (still.x, still.y) != (video_logo.x, video_logo.y), "the still's corner, not the video's"
+
+
+def test_the_make_animation_window_shows_the_test_too(film):
+    """The window of Make > Animation only said "Render animation says its time first": the Time test goes through the
+    queue, not through Make's estimate, so nothing ever filled that line. It draws the test like the Video box."""
+    from fresing_render.blender import ui_top
+    sc, a = film
+    job = _job(sc, a, "RUNNING", "", 5)
+    items = []
+    ui_top.draw_anim(Rec(items), bpy.context)
+    assert any("frame 1 of 2" in i[2] for i in items if i[0] == "label")
+    assert "fresing.queue_stop" in _ops(items)
+    job.status, job.message = "DONE", _line(sc, a)
+    items = []
+    ui_top.draw_anim(Rec(items), bpy.context)
+    assert any("5 h" in i[2] for i in items if i[0] == "label")
+    assert "fresing.make_quick_look" in _ops(items)

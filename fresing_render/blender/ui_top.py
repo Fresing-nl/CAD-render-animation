@@ -467,6 +467,7 @@ def draw_anim(layout, context) -> None:
     op.kind, op.name, op.start = "TEST", a.name, True
     op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
     op.kind, op.name, op.start = "ANIMATION", a.name, True
+    ui_video.draw_time_test(layout, context, a)           # task 0559: the Time test's result, progress and Stop
     ui_video.draw_time(layout, context, a)
     ui.gap(layout)
     ui_video.draw_email_clip(layout, context)                # task 0514 (V5)
