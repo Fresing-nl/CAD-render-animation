@@ -921,8 +921,9 @@ fn(id="web.marine_detail", title="Web 3D model: Marine detail Normal / Fine", fa
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
    guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89")
-fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks", family="web",
-   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving",), since="0.2.114", changed="0.2.147")
+fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
+   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
+   changed="0.2.412")                                  # task 0575: a milled block cut on the page
 fn(id="web.under", title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
    panel="FRESING_PT_web3d", prop="env_mode", guide="web3d-under", pccheck=("web3d.under",), since="0.2.129")
 fn(id="web.welds", title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",

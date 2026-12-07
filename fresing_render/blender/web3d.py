@@ -1727,6 +1727,7 @@ class Job:
                 mat["name"] = f"Look {len(self.gltf.doc['materials']) + 1}"
             mat_index[name] = cache[same] = self.gltf.material(mat)
         own_uv = {mat_index[name] for name, lk in looks.items() if lk.file_image is not None and name in mat_index}
+        self._mat_index = mat_index            # task 0575: the milled block's cut look (web3d_stock)
         light = self._light_textures() if self._lit is not None else None
         self._light_info = light
 
@@ -1812,6 +1813,9 @@ class Job:
             from . import animation
             if animation.has_keys(scene):
                 anim = yield from self._motion()
+                if anim:                       # task 0575: the milled block, cut as the program plays
+                    from . import web3d_stock
+                    yield from web3d_stock.add(self)
         if anim:                               # task 0310: the sliders' parts stand as at the frame shown
             fps = scene.render.fps / scene.render.fps_base
             self.lead_time = max(0.0, (scene.frame_current - scene.frame_start) / fps)

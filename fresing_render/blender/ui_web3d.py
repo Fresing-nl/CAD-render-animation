@@ -11,6 +11,14 @@ from . import animation, ui, vessel_motion, web3d, web3d_env, web3d_film
 from .ui import BIG, MEDIUM, _has_model, _Panel, big, big_row, gap, header_status, hint, split_props, wrap
 
 
+def _milling_note(scene) -> str:
+    """Task 0575: a milled block goes onto the page cut as the program plays (with Animation in the file)."""
+    from . import machining
+    if not machining.is_active(scene):
+        return ""
+    return " Milling: the cut block is on the page as the program plays (with Animation; cuts from above only)."
+
+
 class FRESING_PT_web3d(_Panel, bpy.types.Panel):
     bl_label = "Web 3D model"
     bl_parent_id = "FRESING_PT_scene"
@@ -88,9 +96,10 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
 
         gap(layout)
         wrap(layout, context, "Not in the web model: edge wear, the shine along brushed or turned metal, tool marks, "
-                              "the cutaway of parts (the sea's cut-away is on the page), milling, chips and coolant (as at the frame shown)"
+                              "the cutaway of parts (the sea's cut-away is on the page), chips and coolant (as at the frame shown)"
                               + (", the halls and the quay." if w.env_mode == "PROJECT" else
-                                 ", the surroundings (see Surroundings on the page)."), icon="INFO")
+                                 ", the surroundings (see Surroundings on the page).")
+                              + _milling_note(scene), icon="INFO")
         if web3d.has_marine_looks():              # task 0161: those parts are baked one by one
             gap(layout)
             wrap(layout, context, "Marine looks (growth, streaks, worn blade edge) are baked part by part where the "

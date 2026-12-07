@@ -1,6 +1,7 @@
 """The moving 3D models of the landing page's "Turn it yourself" (task 0111).
 
-    ~/venv/bin/python tools/make_site_web_models.py test_atc        # the test mill doing tool changes
+    ~/venv/bin/python tools/make_site_web_models.py test_atc        # the test mill machining a part (task 0575)
+    ~/venv/bin/python tools/make_site_web_models.py test_atc --tool-changes   # only its four tool changes (before)
     ~/venv/bin/python tools/make_site_web_models.py thor            # the Thor robot arm (clones its source once)
     ~/venv/bin/python tools/make_site_web_models.py all [--out <folder>] [--no-site] [--light SOFT|LIVE]
 
@@ -31,7 +32,155 @@ DEFAULT_OUT = os.path.join(ROOT, "dist", "web_models")
 LIGHT = "SOFT"
 FPS = 25
 
-# the test mill's loop: four double-arm changes. T3 and T1 at pot 5, T2 and T1 at pot 2: every tool ends where it
+# task 0575: the test mill machines a part from its block (160 x 120 x 30 mm, work zero on its top centre): face,
+# pocket, outer contour, spot, drill, chamfer, with six double-arm changes. The changes T4 T1 T5 T3 T5 T1 are planned
+# so every tool ends in the pot it started in (the changer swaps: the old tool goes into the new one's pot): T1 in the
+# spindle, T4 in pot 3, T5 in pot 4, T3 in pot 5, the magazine at pot 4 – the loop's seam shows the machine as at its
+# start, and a new, whole block. Played in CUT_SECONDS (rapids 3 x faster again).
+CUT_PROGRAM = """%
+(FRESING RENDER LANDING PAGE: THE TEST MILL MACHINES A PART FROM ITS BLOCK)
+(BLOCK 160 X 120 X 30, WORK ZERO ON ITS TOP CENTRE)
+(T1 D=10. CR=0. - flat end mill)
+(T2 D=8. CR=4. - ball end mill)
+(T3 D=6. CR=0. TAPER=118deg - drill)
+(T4 D=50. CR=0. - face mill)
+(T5 D=12. CR=0. TAPER=45deg - chamfer mill)
+G21 G90 G54 G17 G40 G49 G80
+
+(1 - FACE MILL: THE TOP FACED 1 MM DOWN, THREE PASSES)
+T4 M6
+S6000 M3
+G0 X-110. Y-40.
+G43 Z5. H4
+G1 Z-1. F1000
+G1 X110. F4000
+G0 Y0.
+G1 X-110.
+G0 Y40.
+G1 X110.
+G0 Z25.
+
+(2 - END MILL: A POCKET 60 X 40, 5 DEEP, IN THE MIDDLE - TWO LEVELS, THEN ITS WALL)
+T1 M6
+S12000 M3
+G0 X-20. Y-10.
+G43 Z5. H1
+G1 Z-1. F1000
+G1 X-10. Z-3.5 F600
+G1 X20. F3600
+G1 Y-3.
+G1 X-20.
+G1 Y4.
+G1 X20.
+G1 Y10.
+G1 X-20.
+G1 Y-10.
+G1 X-10.
+G1 X-20. Z-6. F600
+G1 X20. F3600
+G1 Y-3.
+G1 X-20.
+G1 Y4.
+G1 X20.
+G1 Y10.
+G1 X-20.
+G1 Y-10.
+G1 X0.
+G1 Y-15.
+G1 X25.
+G1 Y15.
+G1 X-25.
+G1 Y-15.
+G1 X0.
+G1 Y-10.
+G0 Z5.
+
+(3 - END MILL: THE OUTSIDE MILLED TO 150 X 110 WITH ROUND CORNERS, 7 DEEP)
+G0 X-80. Y-75.
+G1 Z-8. F1000
+G1 Y45. F3600
+G2 X-65. Y60. I15. J0.
+G1 X65.
+G2 X80. Y45. I0. J-15.
+G1 Y-45.
+G2 X65. Y-60. I-15. J0.
+G1 X-65.
+G2 X-80. Y-45. I0. J15.
+G1 Y-35.
+G1 X-95.
+G0 Z25.
+
+(4 - CHAMFER MILL: THE FOUR HOLES SPOTTED)
+T5 M6
+S10000 M3
+G0 X-55. Y-40.
+G43 Z5. H5
+G99 G81 X-55. Y-40. Z-4.5 R1. F1000
+X55.
+Y40.
+X-55.
+G80
+G0 Z25.
+
+(5 - DRILL: FOUR HOLES 6 MM, 15 DEEP, IN PECKS)
+T3 M6
+S6000 M3
+G0 X-55. Y-40.
+G43 Z5. H3
+G99 G83 X-55. Y-40. Z-15. R1. Q7.5 F800
+X55.
+Y40.
+X-55.
+G80
+G0 Z25.
+
+(6 - CHAMFER MILL: A 1.5 MM CHAMFER ROUND THE TOP EDGE, OUTSIDE AND IN THE POCKET)
+T5 M6
+S10000 M3
+G0 X-76. Y-70.
+G43 Z5. H5
+G1 Z-3.5 F1000
+G1 Y45. F3000
+G2 X-65. Y56. I11. J0.
+G1 X65.
+G2 X76. Y45. I0. J-11.
+G1 Y-45.
+G2 X65. Y-56. I-11. J0.
+G1 X-65.
+G2 X-76. Y-45. I0. J11.
+G1 Y-35.
+G1 X-90.
+G0 Z5.
+G0 X0. Y-19.
+G1 Z-3.5 F1000
+G1 X25. F3000
+G3 X29. Y-15. I0. J4.
+G1 Y15.
+G3 X25. Y19. I-4. J0.
+G1 X-25.
+G3 X-29. Y15. I0. J-4.
+G1 Y-15.
+G3 X-25. Y-19. I4. J0.
+G1 X0.
+G0 Z25.
+
+(7 - BACK TO THE END MILL, THE HEAD UP AND HOME, THE FINISHED PART SHOWN: THE LOOP STARTS AGAIN WITH A NEW BLOCK)
+T1 M6
+G43 H1
+M5
+G53 G0 Z0.
+G53 G0 X0. Y0.
+G4 P2.
+M30
+%
+"""
+CUT_POCKETS = ((4, 3), (5, 4), (3, 5))        # tool, pot
+CUT_HOLDERS = {4: ("BT40", 0.040), 5: ("BT40", 0.035)}   # the face mill and the chamfer mill: holder, stick-out (m)
+CUT_START_POT = 4                              # the magazine's pot at the arm at the start (= at the end)
+CUT_SECONDS = 80.0
+CUT_RAPID = 3.0
+
+# the test mill's loop before task 0575 (make it with --tool-changes): four double-arm changes. T3 and T1 at pot 5, T2 and T1 at pot 2: every tool ends where it
 # started (T1 in the spindle, T2 in pot 2, T3 in pot 5) and the magazine turns 2 -> 5 -> 2, so the loop has no seam
 ATC_PROGRAM = """%
 (FRESING RENDER LANDING PAGE: FOUR TOOL CHANGES THAT END WHERE THEY STARTED)
@@ -61,12 +210,13 @@ def _app():
     return fresing_render
 
 
-def make_test_atc(work: str, log=print):
-    """The invented test mill (tools/make_test_atc.py) with its double-arm changer doing ATC_PROGRAM; returns the
-    scene, its animation built."""
+def make_test_atc(work: str, log=print, tool_changes: bool = False):
+    """The invented test mill (tools/make_test_atc.py) machining a part (CUT_PROGRAM: milling on, the cut block in the
+    web model; task 0575) – or, with ``tool_changes``, only its double-arm changer doing ATC_PROGRAM (the page before
+    0575). Returns the scene, its animation built."""
     import bpy
     _app()
-    from fresing_render.blender import animation, doublearm, gcode, joints, toolchange
+    from fresing_render.blender import animation, doublearm, gcode, joints, machining, toolchange, tools
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _app()
     gcode._CACHE.clear()
@@ -76,26 +226,46 @@ def make_test_atc(work: str, log=print):
     step = os.path.join(ROOT, "fresing_render", "data", "test_atc.step")
     if bpy.ops.fresing.import_step(filepath=step, quality="normal") != {"FINISHED"}:
         raise SystemExit("the test mill did not import")
-    path = os.path.join(work, "site_tool_change.ngc")
+    name, program = ("site_tool_change.ngc", ATC_PROGRAM) if tool_changes else ("site_cuts_a_part.ngc", CUT_PROGRAM)
+    path = os.path.join(work, name)
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(ATC_PROGRAM)
+        fh.write(program)
     a = sc.fresing.animations.add()
-    a.name, a.tail, a.fps = "Tool change", 0.0, str(FPS)
+    a.name, a.tail, a.fps = ("Tool change" if tool_changes else "Cuts a part"), 0.0, str(FPS)
     b = a.blocks.add()
     b.kind = "GCODE"
     b.gcode_file = path
     b.gcode_tc_time = 0.0
     b.gcode_changer_speed = ATC_SPEED
+    if not tool_changes:
+        b.gcode_path = False                 # the cut shows where the tools went; no toolpath tubes
+        b.gcode_rapid = CUT_RAPID
+        b.gcode_speed, b.gcode_fit = "FIT", CUT_SECONDS
     gcode.step_changed(sc, b)
     doublearm.set_up_test_model(sc, b)
+    if not tool_changes:
+        for n, pot in CUT_POCKETS:
+            row = tools.row_of(sc, n)
+            row.pocket = pot
+            if n in CUT_HOLDERS:
+                row.holder, row.length = CUT_HOLDERS[n]
     bad = [t for ok, t in doublearm.check(sc) if not ok]
     if bad:
         raise SystemExit("the changer is not set up: " + "; ".join(bad))
     _st, values, _n = toolchange.stations(sc, gcode.Machine(sc))
-    joints.set_value(toolchange.carousel(sc), values[2])     # starts where the loop ends: pot 2 at the arm
+    # starts where the loop ends: pot 2 at the arm (tool changes) / CUT_START_POT
+    joints.set_value(toolchange.carousel(sc), values[2 if tool_changes else CUT_START_POT])
+    why = "" if tool_changes else machining.use_cnc(sc)
+    if why:
+        raise SystemExit("the test mill's milling did not set up: " + why)
     r = animation.bake(sc, a)
     if r["warnings"]:
         raise SystemExit("; ".join(r["warnings"]))
+    if not tool_changes:
+        sc.frame_set(sc.frame_start)
+        machining.update_if_needed(sc)       # the milled mesh with its cut faces' slot, as the view shows it: the
+        if not machining.is_active(sc):      # export takes the cut look from there
+            raise SystemExit("the test mill's milling is not on")
     log(f"test_atc: {sc.frame_end - sc.frame_start + 1} frames ({(sc.frame_end - sc.frame_start) / FPS:.1f} s loop)")
     return sc
 
@@ -124,8 +294,10 @@ def make_thor(work: str, log=print, cache: str = ""):
 
 MODELS = {
     "test_atc": {"make": make_test_atc, "order": 1,
-                 "caption": "An invented test mill: the double-arm changer swaps tools from its 24-pot side "
-                            "magazine, four changes in a loop"},
+                 "caption": "An invented test mill machining a part: face, pocket, contour, chamfer, holes, with its "
+                            "double-arm tool changer",
+                 "caption_tool_changes": "An invented test mill: the double-arm changer swaps tools from its 24-pot "
+                                         "side magazine, four changes in a loop"},
     "thor": {"make": make_thor, "order": 2,
              "caption": "The open-source Thor robot arm: six joints and its gripper at work, in a loop"},
 }
@@ -137,13 +309,15 @@ def export(sc, path: str, light: str = LIGHT, log=print) -> dict:
     t0 = time.time()
     out = web3d.export(sc, path, animation=True, light=light, page=True)
     log(f"exported in {time.time() - t0:.0f} s: {out['text']}")
+    if out.get("stock"):
+        log(f"the milled block: {out['stock']}")
     if not out.get("animated"):
         raise SystemExit("the export has no animation")
     return out
 
 
 def make(model: str, out: str = DEFAULT_OUT, site: bool = True, light: str = LIGHT, cache: str = "",
-         log=print) -> dict:
+         log=print, tool_changes: bool = False) -> dict:
     """One model: project, export into <out>/<model>/, and (``site``) onto the landing page."""
     if model not in MODELS:
         raise SystemExit(f"unknown model '{model}': use {', '.join(MODELS)} or all")
@@ -154,12 +328,13 @@ def make(model: str, out: str = DEFAULT_OUT, site: bool = True, light: str = LIG
     os.makedirs(work, exist_ok=True)
     for f in os.listdir(folder):
         os.remove(os.path.join(folder, f))
-    kw = {"cache": cache} if model == "thor" else {}
+    kw = {"cache": cache} if model == "thor" else {"tool_changes": tool_changes} if model == "test_atc" else {}
     sc = spec["make"](work, log=log, **kw)
     res = export(sc, os.path.join(folder, model + ".glb"), light, log)
     if site:
         import build_site
-        build_site.web_model(folder, model, spec["caption"], order=spec["order"])
+        caption = spec["caption_tool_changes"] if tool_changes and "caption_tool_changes" in spec else spec["caption"]
+        build_site.web_model(folder, model, caption, order=spec["order"])
         log(f"{model}: on the page (site/media)")
     return res
 
@@ -171,10 +346,12 @@ def main(argv=None) -> int:
     ap.add_argument("--no-site", action="store_true", help="only export, do not put it on the page")
     ap.add_argument("--light", default=LIGHT, choices=("LIVE", "SOFT"))
     ap.add_argument("--cache", default="", help="where the sources are cloned (tools/make_site_projects.py)")
+    ap.add_argument("--tool-changes", action="store_true",
+                    help="test_atc: only the four tool changes (the page before task 0575), no cutting")
     a = ap.parse_args(argv)
     names = list(MODELS) if a.models == ["all"] else a.models
     for m in names:
-        make(m, a.out, site=not a.no_site, light=a.light, cache=a.cache)
+        make(m, a.out, site=not a.no_site, light=a.light, cache=a.cache, tool_changes=a.tool_changes)
     return 0
 
 

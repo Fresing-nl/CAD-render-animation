@@ -6004,7 +6004,7 @@ click or selection (measured on the small demo, 870 parts, 4-core test machine: 
 open, was 82 ms); while the animation plays they keep the last frame's numbers and catch up when it stops.
 
 <a id="web3d-moving"></a>
-#### Cables, ropes, hoses and tracks on the page
+#### Cables, ropes, hoses, tracks and milling on the page
 
 What the app draws itself – a cable or wire rope of **4 Motion > Cables and paths**, a hose of **Hoses and drag
 chains**, the rope on a drum or carousel of **Drums and carousels**, the links and pads of **Tracks and belts**,
@@ -6017,6 +6017,17 @@ drag-chain links and a CPS set riding on a cable – goes to the page **as the a
   app.
 - Without Animation ticked the page shows them at the frame shown, with their looks.
 - A CAD coil that a drum or carousel hides is left out, as in the app.
+
+**Milling** (4 Motion > Milling): with **Animation** the page gets the milled block **as the app cuts it** – at every
+frame of the animation the export reads the app's own cut (the same as the view and the renders) as the heights of
+the block's top on a grid of points 0.5 mm apart, and the page lowers them as the program plays: faced tops, pockets,
+contours, holes and chamfers come one after the other, with the cut faces' own look. Played back or dragged to any
+moment the block shows the cut of that moment; at the loop's start it is whole again. Only a cut **from above** goes
+onto the page this way (every tool pointing down the block, as a 3-axis program is); a block turned by a rotary axis,
+chips and coolant show as at the frame shown. Walls come out as a slope one grid step wide, a hole smaller than about
+1 mm may not show. It makes the export slower – it reads the cut at every frame (the landing page's test mill: 2,001
+frames in about 45 s on the 4-core test machine) – and the page a little bigger (that page: about 0.3 MB for 80 s of
+milling). The Web 3D window says so under the button ("Milling: the cut block is on the page …").
 
 The file stays small: the page gets each cable's centre line only at the moments it needs (in between it blends,
 at most 1 mm off) and draws the round tube itself; a part that moves as a whole keeps only the moments a straight

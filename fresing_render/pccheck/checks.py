@@ -6949,6 +6949,42 @@ def milling_cut(ctx):
     return f"{len(me.polygons)} faces after the cut"
 
 
+@line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.412",
+      what="The mill's bit cuts a slot into the block; the project saved as a web 3D model with its animation: the "
+           "page gets the block whole at the first frame and cut at every frame after, the same as the app's own cut "
+           "(the slot's volume within 6 %)")
+def web3d_milling(ctx):
+    import numpy as np
+
+    from ..blender import machining, web3d
+    from ..core import web3d as core
+    from ..core import web3d_stock as S
+    scene, frames, _stock = _mill_scene(ctx)
+    machining.sample(scene)
+    scene.frame_set(scene.frame_start)
+    out = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Milled web 3D.glb"), size=512, animation=True,
+                    page=False).run()
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    doc, binary = core.read_glb(data)
+    specs = [nd["extras"]["fr_stock"] for nd in doc["nodes"] if (nd.get("extras") or {}).get("fr_stock")]
+    _check(len(specs) == 1, f"{len(specs)} milled blocks in the file, not 1")
+    sp = specs[0]
+    a = {k: core.accessor_array(doc, binary, sp[k]).ravel() for k in ("h0", "ev", "fo")}
+    a = {"h0": a["h0"].astype(np.uint16), "ev": a["ev"].astype(np.uint32), "fo": a["fo"].astype(np.uint32)}
+    _check(sp["n"] == frames, f"the page has {sp['n']} frames of the block, the animation {frames}")
+    _check(S.removed_volume(sp, a, 0) == 0.0, "the block is not whole at the first frame")
+    want = (50 * 10 + np.pi * 25) * 5 * 1e-9                   # the slot: 50 mm along X, Ø10, 5 mm deep
+    got = S.removed_volume(sp, a, sp["n"] - 1)
+    _check(abs(got - want) < 0.06 * want, f"the page's slot is {got * 1e6:.1f} cm³, the app's {want * 1e6:.1f} cm³")
+    ctx.metric("export", out["seconds"], "s")
+    ctx.metric("block", out["stock"]["seconds"], "s")
+    return (f"{out['text']}; the block on a {sp['nx']} x {sp['ny']} grid, {out['stock']['changes']:,} changes over "
+            f"{frames} frames, slot {got * 1e6:.1f} cm³ (app {want * 1e6:.1f})")
+
+
 @line("milling.cut_look", "Milling: cut faces look freshly cut", "0.2.43",
       what="A slot in a mill-scale steel block: its walls and floor get machined steel, the outside keeps mill scale")
 def milling_cut_look(ctx):
