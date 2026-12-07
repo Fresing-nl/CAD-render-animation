@@ -8,6 +8,30 @@ mock-up). Every push `[skip ci]`, touching only these and this TASKS.md row. **N
 **Not:** building it (the build tasks come from your table after the owner's picks); multi-crane lift plans (that is
 **0573**, briefed now, starting **after this study's picks** – but design the core so 0573 can use it, see step 6).
 
+## The owner's picks (7 Dec 2026 21:46 – all ★, no note)
+
+`0572 pick: 1 part-and-back · 2 bars · 3 own-pace · 4 later-wins-warn · 5 4deep · 6 stops · 7 make-back · 8 follow ·
+9 tick · 10 record · 11 later · note: -`
+
+| # | Choice | Pick | Build |
+| --- | --- | --- | --- |
+| 1 | What a bar can run | the whole motion, part of it, or backwards | 0572a core, 0572b fields |
+| 2 | The edit window | bars on a 0–100 % strip (joint rows get bars too) | 0572c |
+| 3 | "One after another" | by each motion's own time (equal bars when unticked) | 0572a maths, 0572c button |
+| 4 | Two bars on one joint | the bar that started last has it + warning + "Put it after" | 0572a rule / words, 0572c line |
+| 5 | Inside each other | up to 4 deep; a loop refused with a sentence | 0572a, 0572c refusals |
+| 6 | Named stops | yes – click a stop to play there (drop-down, Client view, 3D page, a step "to stop") | 0572a, 0572b step, 0572d chips, 0572e page |
+| 7 | The way back | same way reversed by default + "Make the way back" | 0572a, 0572c button |
+| 8 | Children's sliders | they follow, "moved by …" | 0572a positions, 0572b |
+| 9 | A long drop-down | a tick "Show in the menu" per lead motion | 0572a field, 0572b saved, 0572d |
+| 10 | Record a composite | yes, in the edit window's build | 0572a maths, 0572c |
+| 11 | Clash check along the slider | **later**, a task of its own (after the builds, clash lane free) | – |
+
+**Build rows** (lead 7 Dec 21:5x; the report's §7 table, not the page's – guide / tour / PC-check pieces go into
+0572c–0572e): **0572a** B1 core (briefed, can start) → **0572b** B2 the app (after 0572a + 0558) → **0572c** B3 edit
+window (after 0572b + 0480g) → **0572d** B4 drop-down / stops (after 0572c); **0572e** B5 3D page (after 0572b +
+0480g). **0573** (multi-crane lift plans) can start on these picks.
+
 ## The owner's words (7 Dec 2026, lead chat)
 
 > "and multiposition Lead motions. For example the entire motion is from 0% to 100%. and from 0-75% motion1 is going,

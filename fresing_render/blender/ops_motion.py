@@ -1805,9 +1805,9 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
             others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
-            msg = f"Rendering this job only in the background ({qdir})"
+            msg = "Rendering this job only, in the background"      # task 0559: never a path in the strip
             if queue.delay_pending():
-                msg = (f"Queue started with this job only ({qdir}). The other jobs still start at "
+                msg = (f"Queue started with this job only. The other jobs still start at "
                        f"{queue.delay_clock()}")
             elif others:
                 msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
@@ -1829,7 +1829,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             except (RuntimeError, OSError) as exc:
                 self.report({"WARNING"}, str(exc))
                 return {"CANCELLED"}
-            msg = f"It was waiting in the queue: rendering it now ({qdir})"
+            msg = "It was waiting in the queue: rendering it now"
         else:
             msg = queue_words.already_words(queue.place_of(scene, job), job.status, job.progress)
         s.last_message = msg
@@ -1908,9 +1908,9 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         except (RuntimeError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        msg = f"Queue started ({qdir})"
+        msg = "Queue started"
         if waited:
-            msg = f"Queue started now; the delayed start is cancelled ({qdir})"
+            msg = f"Queue started now; the delayed start is cancelled"
         if took:
             msg += f" – {took}"
         note = queue.describe_others(context.scene)
@@ -1996,9 +1996,9 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
         except (RuntimeError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        msg = f"Queue started now ({qdir})"
+        msg = f"Queue started now"
         if clock:                                    # B4 row 18: say that the plan goes
-            msg = f"Queue started now – the start at {clock} is dropped ({qdir})"
+            msg = f"Queue started now – the start at {clock} is dropped"
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         return {"FINISHED"}
@@ -2030,6 +2030,28 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
             msg = "Stopping after this frame…"           # B4 row 18: the panel says so until it has stopped
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
+        queue.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_time_test_esc(bpy.types.Operator):
+    """Esc over the side panel stops a Time test that renders (task 0559); anywhere else Esc is left alone"""
+
+    bl_idname = "fresing.time_test_esc"
+    bl_label = "Stop the Time test"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        from . import ui_video
+        region = getattr(context, "region", None)
+        return (region is not None and region.type == "UI" and context.scene is not None
+                and ui_video.time_test_running(context.scene))
+
+    def execute(self, context):
+        queue.kill(context.scene)
+        context.scene.fresing.last_message = "Time test stopped"
+        self.report({"INFO"}, "Time test stopped")
         queue.redraw()
         return {"FINISHED"}
 
@@ -2158,7 +2180,7 @@ CLASSES = (
     FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear, FRESING_OT_anim_forget,
     FRESING_OT_anim_value_note, FRESING_OT_graph_back,
     FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys,
-    FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_queue_remove,
+    FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_time_test_esc, FRESING_OT_queue_remove,
     FRESING_OT_queue_start_later, FRESING_OT_queue_start_cancel, FRESING_OT_queue_start_now,
     FRESING_OT_queue_open, FRESING_OT_queue_log, FRESING_OT_open_file, FRESING_OT_show_in_folder,
 )
