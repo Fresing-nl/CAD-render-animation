@@ -267,6 +267,8 @@ class FRESING_PT_tabs(_Panel, bpy.types.Panel):
             sub = row.row(align=True)
             sub.enabled = shows_section(context, sec)          # greyed out: this project or workspace has no such
             sub.operator("fresing.panel_tab", text=str(i), depress=now == str(i)).tab = str(i)   # section now
+        if context.scene.fresing.model_count == 0:     # task 0560 (0550 D): why 2 … 8 are grey
+            hint(layout, context, "Import a model first – 1 Import. Then tabs 2–8 light up.")
         from . import prefs
         p = prefs.get()
         if p is not None and not p.knows_ctrl_click:

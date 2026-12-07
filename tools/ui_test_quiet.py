@@ -263,7 +263,7 @@ def s_splash_open():
     check("... the dummy add-on's splash item still drawn", COUNT["splash"] > 0, str(COUNT))
     lines = q.splash_lines()
     check("... New project, Open, Recover, the tour, the demo, the guide",
-          lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"]
+          lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"]
           and "fresing.tour_take" in lines and "fresing.demo_make" in lines and "fresing.user_guide" in lines,
           str(lines))
     shot("03_splash")
