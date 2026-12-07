@@ -122,19 +122,22 @@ def test_open_page_sits_on_the_export_row(tmp_path):
     items = draw()
     (export,) = ops(items, "fresing.web3d_export")
     (page,) = ops(items, "fresing.open_file")
-    (folder,) = ops(items, "fresing.show_in_folder")
+    folder, saved = ops(items, "fresing.show_in_folder")
     assert page[3] and folder[3] and page[2] == "Open page"
     # nothing between Export and Open page: they are drawn one after the other
     k = items.index(export)
     assert items[k + 1:k + 3] == [page, folder]
-    assert any(x[0] == "label" and x[2] == "m.glb" for x in items[k:])
+    # task 0516: the box names the one file to send – the page – and says where it went, with Show in folder
+    assert any(x[0] == "label" and x[2] == "m.html" for x in items[k:])
+    assert any(x[0] == "label" and x[2] == f"Saved to {tmp_path.name}" for x in items[k:])
+    assert saved[2] == "Show in folder" and saved[3]
 
 
 def test_include_animation_says_why_and_offers_build():
     """Row 15: before a Build the tick is replaced by its label and a Build & play button; after it, the tick."""
     sc = fresh()
     items = draw()
-    assert not [x for x in items if x[0] == "prop" and x[1] == "animation"]
+    assert not [x for x in items if x[0] == "prop" and x[1] == "animation_shown"]
     (build,) = ops(items, "fresing.web3d_build")
     assert build[2] == "Build & play first"
     k = items.index(build)
@@ -143,7 +146,7 @@ def test_include_animation_says_why_and_offers_build():
     turntable.make(sc)
     assert bpy.ops.fresing.anim_build() == {"FINISHED"}
     items = draw()
-    assert [x for x in items if x[0] == "prop" and x[1] == "animation" and x[3]]
+    assert [x for x in items if x[0] == "prop" and x[1] == "animation_shown" and x[3]]
     assert not ops(items, "fresing.web3d_build")
 
 

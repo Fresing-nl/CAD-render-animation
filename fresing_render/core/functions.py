@@ -124,7 +124,8 @@ TASK_WORKSPACES = {
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.couplings", "joints.move", "poses.pose",
         "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
-        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
+        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
         "scene.light", "scene.save", "scene.weather", "scene.turntable",      # task 0333 (owner 25 Nov)
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
@@ -158,7 +159,7 @@ TASK_WORKSPACES = {
     # drag chains, tracks, the Set-up window, the clash check (0294's proposal)
     "builder": _COMMON + (
         "import.step", "import.settings", "import.mesh", "import.drop", "import.again", "import.update", "import.two_copies",
-        "import.from_project", "import.up_axis", "structure.tree", "structure.move", "structure.place", "structure.remove", "structure.copy",
+        "import.from_project", "import.up_axis", "structure.tree", "structure.move", "structure.place", "structure.remove", "structure.copy", "structure.paste_across",
         "structure.cleanup", "structure.visibility", "looks.materials", "looks.picker", "looks.finishes", "looks.find",
         "joints.rotate", "joints.slide", "joints.stack", "joints.hover", "joints.cad_position", "joints.couplings",
         "joints.move", "poses.pose",
@@ -179,7 +180,8 @@ TASK_WORKSPACES = {
         "scene.weather", "scene.weather_presets", "animation.weather_change", "scene.start_scene_save",
         "scene.turntable", "scene.render_view", "joints.move",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
-        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.sequence", "animation.product_video",
+        "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.product_video",
         "animation.lead_motion_step", "animation.weather_step", "animation.people",
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
         "animation.watermark", "queue.still", "queue.video", "queue.time_test", "queue.start_later", "queue.schemes",
@@ -437,6 +439,11 @@ fn(id="structure.copy", short="Copy", title="Copy and paste a model, subassembly
    panel="FRESING_PT_place", button="fresing.paste", guide="copy-paste", tour=("copy",),
    pccheck=("place.copy", "place.copy_cable"),
    since="0.2.227", changed="0.2.271", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.paste_across", short="Paste elsewhere", title="Copy in one project, Paste (Ctrl+V) in "
+   "another – or in a second app window: the model comes with its joints, cables, drums and looks, at its own "
+   "coordinates", family="import",
+   panel="FRESING_PT_place", button="fresing.paste", guide="paste-across", tour=("paste_across",),
+   pccheck=("place.paste_across",), since="0.2.391", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.cleanup", title="Clean-up: small parts, remove for good", family="import",
    panel="FRESING_PT_cleanup", button="fresing.select_small", guide="cleanup", since="0.2.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
@@ -469,7 +476,7 @@ fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
    tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241",
-   changed="0.2.391")                                   # task 0508: the window became the Assets window (a tab)
+   changed="0.2.403")                                   # task 0508: the window became the Assets window (a tab)
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -548,6 +555,11 @@ fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in o
    tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
+fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out, in an order that works",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
+   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
+   workspaces=("offshore", "product", "education"), short="Take apart",
+   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
 
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",
@@ -740,6 +752,9 @@ fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, cre
 fn(id="scene.sea_presets", title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
    since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.sea_fine", title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
+   family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
+   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
@@ -788,6 +803,9 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
    lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
+fn(id="web.for_customer", short="For the customer", title="For the customer: finished pictures, videos and 3D pages in one folder next to the project; the 3D page as one file; Film ticked by itself",
+   family="web", panel="FRESING_PT_web3d", prop="animation_shown", guide="for-the-customer", tour=("web3d",),
+   pccheck=("outputs.customer",), since="0.2.400")
 fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
@@ -941,6 +959,9 @@ fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph E
 fn(id="animation.starts_with", short="Starts / Lasts", title="Steps that start together and last to the end",
    family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
    pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
+fn(id="animation.bars", short="Step bars", title="Steps on the time line", family="animation",
+   panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
+   pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
@@ -961,6 +982,10 @@ fn(id="animation.sequence", short="Assembly order", title="Assembly sequence", f
 fn(id="animation.back_to_cad", title="Back to CAD step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="back-to-cad", tour=("backtocad",), pccheck=("animation.back_to_cad",),
    since="0.2.102")
+# task 0480f: an exploded view played by a step (P1); a saved scene / the turntable show one at a %; a sequence ends in one
+fn(id="animation.xview_step", short="Play a view", title="Play an exploded view (Explode to view step)",
+   family="animation", panel="FRESING_PT_animation", prop="xview", guide="play-exploded-view", tour=("play_view",),
+   pccheck=("anim.xview",), since="0.2.392", workspaces=("offshore", "product", "education"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
 fn(id="animation.vessel_step", title="Vessel at work step", family="animation", panel="FRESING_PT_animation",
@@ -1189,13 +1214,18 @@ fn(id="scene.add_own", short="Add my own", title="+ Add my own…: a 360° photo
    family="scene", panel="FRESING_PT_scene", button="fresing.library_add_own", guide="add-my-own",
    tour=("add_own",), pccheck=("libraries.keep",), since="0.2.389",
    workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
+fn(id="help.travel_check", short="Travel check", title="Before a web 3D page or a project copy leaves your PC: assets "
+   "whose licence does not allow passing them on are listed – Leave them out, Replace by a grey box or Export anyway; "
+   "File > Save Copy… gets the same check", family="help", panel="TOPBAR_MT_file", button="fresing.save_copy",
+   guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.399",
+   workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
 fn(id="scene.assets", short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
    "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
    "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
    "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
-   since="0.2.391", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+   since="0.2.403", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

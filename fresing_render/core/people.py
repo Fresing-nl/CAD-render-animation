@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import person_rig as R
+from . import units_text
 from . import props_detail as P
 
 # ---------------------------------------------------------------------------
@@ -992,8 +993,8 @@ def _check_ground(pl: Plan, person: Person, path: Path) -> None:
     dz = np.abs(np.diff(zs))
     if len(dz) and dz.max() > 0.22:
         i = int(dz.argmax())
-        pl.warnings.append(f"{person.spec.name}'s path jumps {dz.max():.2f} m in height about "
-                           f"{path.length * i / (n - 1):.1f} m along a walk: it runs over or into something (stairs "
+        pl.warnings.append(f"{person.spec.name}'s path jumps {units_text.m(dz.max(), 2)} in height about "
+                           f"{units_text.m(path.length * i / (n - 1), 1)} along a walk: it runs over or into something (stairs "
                            "are not walked yet)")
     elif len(dz) and (dz / (path.length / (n - 1))).max() > 0.16:
         pl.warnings.append(f"{person.spec.name}'s path is steeper than 1 in 6 somewhere: too steep to walk "
@@ -1169,7 +1170,7 @@ def _act(pl: Plan, person: Person, st: _State, a: Action, kind: str, i: int, pai
         _face(pl, person, st, p3)
         reach = float(np.linalg.norm(p3[:2] - st.xy))
         if reach > 0.85 * k:
-            pl.warnings.append(f"{name}, step {i + 1}: the point to operate is {reach:.2f} m away – too far to reach; "
+            pl.warnings.append(f"{name}, step {i + 1}: the point to operate is {units_text.m(reach, 2)} away – too far to reach; "
                                "put the person's point closer (about 0.5 m in front)")
         st.hold(st.t, st.t + _dur(a), "OPERATE", target=p3)
         return
@@ -1183,8 +1184,8 @@ def _act(pl: Plan, person: Person, st: _State, a: Action, kind: str, i: int, pai
         _face_together(pl, person, st, a, kind, n_kind, ctx, oxy)
         dist = float(np.linalg.norm(np.asarray(oxy) - st.xy))
         if dist > 1.25 or dist < 0.55:
-            pl.warnings.append(f"{name} and {a.other} stand {dist:.2f} m apart to shake hands – put their meeting "
-                               "points about 0.8 m apart")
+            pl.warnings.append(f"{name} and {a.other} stand {units_text.m(dist, 2)} apart to shake hands – put their meeting "
+                               f"points about {units_text.m(0.8, 1)} apart")
         mid = (np.asarray(oxy) + st.xy) / 2
         k_other = R.Figure(_SPECS[a.other].height).k if a.other in _SPECS else k
         st.hold(st.t, st.t + 2.4, "HANDSHAKE", mid=mid, other=a.other, hz=0.5 * (k + k_other))
@@ -1221,8 +1222,8 @@ def _act(pl: Plan, person: Person, st: _State, a: Action, kind: str, i: int, pai
         else:
             _face(pl, person, st, world[:2, 3])
         if dist > 0.95 * k:
-            pl.warnings.append(f"{name}, step {i + 1}: '{a.item}' lies {dist:.2f} m away – too far to reach; put it "
-                               "within about 0.6 m of the person's point")
+            pl.warnings.append(f"{name}, step {i + 1}: '{a.item}' lies {units_text.m(dist, 2)} away – too far to reach; put it "
+                               f"within about {units_text.m(0.6, 1)} of the person's point")
         T = 2.2
         t0 = st.t
         st.hold(t0, t0 + T, "PICK_UP", item=a.item, world=world, grab=t0 + T * 0.45)
@@ -1296,7 +1297,7 @@ def _calibrate(pl: Plan, person: Person, seg: Seg, i: int) -> None:
     seg.data["depth"] = best[1]
     if best[0] > 0.03:
         pl.warnings.append(f"{person.spec.name}, step {i + 1}: cannot reach '{it.name}' there (the hand stays "
-                           f"{best[0] * 100:.0f} cm off) – put it closer to the person's point")
+                           f"{units_text.mm(best[0])} off) – put it closer to the person's point")
 
 
 def _item_world_at(pl: Plan, ctx: _Ctx, name: str, t: float) -> np.ndarray:

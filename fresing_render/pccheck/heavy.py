@@ -432,6 +432,57 @@ def heavy_explode(ctx):
     return f"whole: {n_whole} pieces, one module: {n_mod}, drag step {ms:.1f} ms"
 
 
+@line("heavy.freeways", "Big machine: realistic take-apart", "0.2.402", (H,), requires=("heavy.import",), expected=90,
+      what="The realistic take-apart (each piece its own way out, in order) worked out on the 3,000-part machine: one "
+           "module with the helper programs, then the whole machine; the Shown slider at 50 %",
+      shows="How long working out the ways takes on a big machine and how many helper programs worked (the aim: one "
+            "module within a few seconds, the whole machine within a minute), how many pieces found a way out",
+      not_shown="The progress line and Cancel in the window (the check runs without a window: it works the same steps "
+                "at once)")
+def heavy_freeways(ctx):
+    import bpy
+
+    from ..blender import freeways, xviews
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    mod = _ob(scene, "MODULE 01")
+    _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new view could not be made")
+    v = s.exploded_views[s.exploded_views_index]
+    v.target, v.kind = mod.get("fr_uid"), "REALISTIC"
+    t0 = time.time()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    _update()
+    ctx.metric("one module", time.time() - t0, "s")
+    st = dict(freeways.STATS)
+    ctx.metric("module pieces", st.get("pieces", 0), "")
+    ctx.metric("module helpers", st.get("helpers", 0), "")
+    _check(st.get("pieces", 0) >= 10 and st.get("out", 0) >= st["pieces"] // 2,
+           f"one module: {st.get('out', 0)} of {st.get('pieces', 0)} pieces found a way out")
+    v.target = ""
+    t0 = time.time()
+    bpy.ops.fresing.xv_explode()
+    _update()
+    ctx.metric("whole machine", time.time() - t0, "s")
+    whole = dict(freeways.STATS)
+    ctx.metric("pieces", whole.get("pieces", 0), "")
+    ctx.metric("out", whole.get("out", 0), "")
+    ctx.metric("stays", whole.get("stays", 0), "")
+    ctx.metric("helpers", whole.get("helpers", 0), "")
+    ctx.metric("jobs by helpers", whole.get("by_helpers", 0), "")
+    _check(whole.get("out", 0) >= whole.get("pieces", 0) // 2,
+           f"the whole machine: {whole.get('out', 0)} of {whole.get('pieces', 0)} pieces found a way out")
+    t0 = time.time()
+    xviews.state().shown = 50.0
+    _update()
+    ctx.metric("slider 50 %", time.time() - t0, "s")
+    while s.exploded_views:
+        bpy.ops.fresing.xv_remove()
+    _memory(ctx)
+    return (f"one module: {st.get('out', 0)} of {st.get('pieces', 0)} out ({st.get('helpers', 0)} helpers); whole: "
+            f"{whole.get('out', 0)} of {whole.get('pieces', 0)} out, {whole.get('stays', 0)} stay, "
+            f"{whole.get('rounds', 0)} rounds ({whole.get('helpers', 0)} helpers)")
+
+
 # ---------------------------------------------------------------------------
 # stills
 # ---------------------------------------------------------------------------

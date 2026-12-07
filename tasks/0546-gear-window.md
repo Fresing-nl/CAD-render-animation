@@ -1,6 +1,6 @@
 # 0546 – Lifting G2b: the Lifting gear window – cards, the canvas, the load's preview where you click the lifting points, Put on the load
 
-**Who:** worker · **Status:** waits – after **0545** and **0544** have merged · **Branch:** `task/0546-gear-window`
+**Who:** worker (web) · **Status:** running (from 7 Dec) · **Branch:** `claude/task-0546-cad-render-6l7jp5`
 **Started by:** lead, 6 Dec 2026 (study 0503 picked 5 Dec 17:17 – all ★ + notes a–c; 0458 / 0478's G2b) · **Model:** Opus · effort High
 **Area:** new `fresing_render/blender/gear_window.py`, `blender/ops_gear.py`, `blender/ui_gear.py`, new real-app test
 `tools/ui_test_gear.py`; **`blender/lifting_rig.py`** + `blender/ops_lifting_rig.py` (the rigging reads a set: Put on

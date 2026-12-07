@@ -269,6 +269,9 @@ def plan_line(s, quality: str | None = None) -> str:
 def saved_note(path: str) -> str:
     """The status line after a picture was saved (task 0444 row 12): an unsaved project's picture goes to Pictures, and
     the line says so."""
+    from ..core import customer as outputs
+    if outputs.is_customer_folder(os.path.dirname(path)):     # task 0516: "Saved to <project> – for the customer: …"
+        return outputs.saved_words(path)
     return render_time.saved_words(path, pictures_dir(), bool(bpy.data.filepath), os.sep)
 
 
@@ -282,6 +285,25 @@ def default_output_dir(scene=None) -> str:
 
 def output_dir(scene) -> str:
     return default_output_dir(scene)
+
+
+def finished_dir(scene=None) -> str:
+    """Task 0516 (S1): where a FINISHED output goes – ``<project> – for the customer`` next to a saved project on the
+    standard place (Fresing Settings > Exports: Next to the project); an own folder, another place or a project not
+    saved yet: the outputs' folder as before. Working files (Draft, Time tests, quick looks, frames) keep
+    ``default_output_dir``."""
+    from ..core import customer as outputs
+    from . import locations
+    scene = scene if scene is not None else bpy.context.scene
+    s = getattr(scene, "fresing", None)
+    own = getattr(s, "out_folder", "") if s is not None else ""
+    return outputs.finished_folder(locations.output_dir(scene), bpy.data.filepath, locations.place_of(scene).key, own)
+
+
+def dir_for(scene, kind: str, quality: str = "final") -> str:
+    """The folder an output of this kind and quality goes to (task 0516)."""
+    from ..core import customer as outputs
+    return outputs.folder_for(kind, quality, default_output_dir(scene), finished_dir(scene))
 
 
 def _safe(text: str) -> str:
@@ -301,8 +323,8 @@ def _stem(scene) -> str:
 
 def view_output_path(scene, s, when: float | None = None) -> str:
     """Task 0308: the file of Render this view – ``<project>_View_<date>-<time>`` in the outputs' folder, never an
-    earlier file."""
-    folder = default_output_dir(scene)
+    earlier file. Task 0516: a finished picture (not Draft) goes to the customer folder."""
+    folder = dir_for(scene, "VIEW", s.quality)
     os.makedirs(folder, exist_ok=True)
     ext = ".jpg" if s.out_file_type == "JPEG" else ".png"
     base = f"{_stem(scene)}_View_{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(when))}"
@@ -314,8 +336,9 @@ def view_output_path(scene, s, when: float | None = None) -> str:
     return path
 
 
-def output_path(scene, s, suffix: str = "") -> str:
-    folder = default_output_dir(scene)
+def output_path(scene, s, suffix: str = "", finished: bool = False) -> str:
+    """``finished`` (task 0516): a finished picture – it goes to the customer folder (``finished_dir``)."""
+    folder = finished_dir(scene) if finished else default_output_dir(scene)
     os.makedirs(folder, exist_ok=True)
     stem = _stem(scene)
     cam = _safe(scene.camera.name) if scene.camera else "view"
@@ -381,7 +404,9 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     section.sync_for_render(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
-    final = output_path(scene, s, "" if quality == "final" else f"_{quality}")
+    from ..core import customer as outputs
+    final = output_path(scene, s, "" if quality == "final" else f"_{quality}",
+                        finished=outputs.is_finished("STILL", quality))
     r = scene.render
     r.image_settings.file_format = "PNG"
     r.image_settings.color_mode = "RGBA"

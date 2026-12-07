@@ -72,12 +72,20 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 7 Dec 2026
 
-**What changed:**
+**What changed:** removed `surroundings.refresh_view_cuts`, its call in `handlers._on_load`, `sea_view_cut.OLD_GROUP` and
+`old_cut_objects`, and the old test. Net 56 lines removed from the app (handlers 7, sea_view_cut 9, surroundings 27, plus
+the test's body); one test replaced: `test_a_0_2_153_project_still_opens` (old "FR view cut" group on the sea, the load
+handler runs through, the sea keeps its old group). Version 0.2.395. Grep of the sea files for other upgrades: nothing
+else to remove – the `except` comments in `surroundings.py` (~1344, ~1393, ~2487) are safe reads of a missing sea group,
+and line ~2725 (`sea_cut_ground`) is a settings key; `sea_settings.py` / `core/sea_types.py` "Custom" is 0402's
+reading of today's `sea_*`, not an upgrade. No cable-on-the-sea upgrade code found in the files grepped (nothing for 0350e).
+Also fixed a missing `|` in the 0536h row of TASKS.md that made the precheck fail on main.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured:** `tests/test_sea_view_cut.py` 12 passed (63 s, web machine). GitHub: one `[full run]` green (240 min
+from start, most of it queued behind other tasks), then the merge + version run green (full, 35.6 min). Runs needed: 2.
 
-**Owner's check:**
+**Owner's check:** nothing to check – no project from 0.2.153.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** none.

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0553 – what one click picks: your choices</title>
+<style>
+:root{color-scheme:light;--ink:#1d2430;--mute:#5b6676;--line:#d7dde5;--bg:#f6f7f9;--card:#fff;--acc:#1f5fbf;--sel:#f08a24;--act:#ffd25a;--ok:#2f7d32}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 140px}
+h1{font-size:1.6rem;margin:.2em 0 .1em}
+h2{font-size:1.25rem;margin:1.8em 0 .5em;border-bottom:2px solid var(--line);padding-bottom:.2em}
+h3{font-size:1.05rem;margin:1.1em 0 .3em}
+p{margin:.4em 0}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{display:block;width:100%;height:auto;cursor:zoom-in;background:#ddd}
+figcaption{padding:8px 10px;font-size:.92rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+.num{text-align:right;white-space:nowrap}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tw table{min-width:640px}
+.tag{display:inline-block;font-size:.78rem;padding:1px 7px;border-radius:9px;background:#e8eef9;color:#1f4a8c;margin-left:4px}
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(10,14,20,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;cursor:zoom-out;background:#222}
+/* mock-up */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.view{background:#3b3f45;border-radius:8px;overflow:hidden}
+.vhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#2b2e33;color:#ddd;padding:6px 8px;font-size:.85rem;min-height:38px}
+.vhead .seg{display:inline-flex;border-radius:5px;overflow:hidden;border:1px solid #555}
+.vhead .seg button{background:#4a4e55;color:#eee;border:0;padding:3px 9px;font:inherit;cursor:pointer}
+.vhead .seg button.on{background:#4c7fd6;color:#fff}
+.crumbs{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.crumbs button{background:#4a4e55;color:#eee;border:0;border-radius:4px;padding:2px 7px;font:inherit;cursor:pointer}
+.crumbs button.on{background:#3d8a3d;color:#fff}
+.crumbs span{color:#999;padding:0 2px}
+svg{display:block;width:100%;height:auto;user-select:none}
+svg .p{fill:#b9bec6;stroke:#6b717a;stroke-width:1;cursor:pointer}
+svg .p.back{fill:#9aa0a8}
+svg .p.sel{fill:#f3b27a;stroke:var(--sel);stroke-width:3}
+svg .p.act{fill:#f7cf86;stroke:var(--act);stroke-width:3.5}
+svg text{font:12px system-ui,sans-serif;fill:#222;pointer-events:none}
+.status{background:#202327;color:#e8e8e8;font:13px/1.4 ui-monospace,Consolas,monospace;padding:8px 10px;min-height:3.2em}
+.pop{position:absolute;background:#2b2e33;color:#eee;border:1px solid #666;border-radius:6px;padding:6px;font-size:.85rem;z-index:5;min-width:240px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.pop div.h{color:#aaa;padding:2px 6px}
+.pop button{display:block;width:100%;text-align:left;background:#3e4248;color:#eee;border:0;border-radius:4px;padding:3px 8px;margin:2px 0;font:inherit;cursor:pointer}
+.pop button:hover{background:#4c7fd6}
+.mockwrap{position:relative}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:.9rem}
+.keys label{background:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 9px;cursor:pointer}
+/* questions */
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.q h3{margin-top:0}
+.q label{display:block;padding:6px 8px;border-radius:7px;cursor:pointer}
+.q label:hover{background:#f0f4fb}
+.q input{margin-right:8px}
+.star{color:#c98a00;font-weight:700}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#18202c;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:40}
+#bar code{flex:1 1 300px;background:#0d1219;padding:6px 8px;border-radius:6px;font-size:.88rem;white-space:normal;word-break:break-word;color:#cfe3ff}
+#bar button{background:#3d8a3d;color:#fff;border:0;border-radius:7px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+#bar textarea{flex:1 1 220px;min-height:38px;border-radius:6px;border:0;padding:6px;font:inherit;font-size:.9rem}
+@media (max-width:600px){h1{font-size:1.3rem}main{padding:12px 10px 220px}.crumbs{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>What one click in the 3D view picks – your choices</h1>
+<p class="mute">Study 0553 · 7 Dec 2026 · measured in the real app (Fresing Render 0.2.389) on the web machine:
+4 cores, no graphics card, the window drawn in software. Pictures: click to zoom.</p>
+
+<div class="card">
+<b>In short.</b> Your three points are all real, and two of them are not the app's own idea but Blender's:
+<ol>
+<li><b>No levels in between</b> – the app's rule always picks the sub-assembly right under the model ("level 1"),
+however deep the part sits. On the 11,000-part test topside a click on a cabinet 5 levels deep selected the whole
+<i>Mezzanine deck</i>: <b>3,699 objects</b>.</li>
+<li><b>The second click lands on a part behind</b> – that is <b>Blender's own click cycling</b>: a click without
+moving the mouse picks the next object in depth. In all 28 such clicks (crane, topside, 100k ship) it picked another part
+than the click before – 8 behind on the line through the pointer, 16 beside it. Blender also does not pick the part <i>under</i> the pointer but the nearest one
+within a few pixels round it: on the topside and the ship 6 of 8 first clicks took a part beside the one under the
+pointer.</li>
+<li><b>"First the assembly, then the part"</b> is an accident: when Blender's second click lands on the same part
+again (the mouse moved a little), the part was already the active one, so the app sees "nothing changed" and does not
+widen the selection – you get the part alone.</li>
+</ol>
+<p><b>Recommended (★):</b> a <b>level row beside the select</b> in the 3D view's header
+(<i>Pick: Part · Sub · 1 · 2 · 3 · Top</i>), a <b>click again on the same spot goes one level deeper</b> (never to a
+part behind), <b>Page Up / Page Down</b> one level up / down, a <b>breadcrumb</b> that shows where you are, and
+<b>Alt+click</b> for a small list when you do want a part behind. The click always takes the part under the
+pointer. Your choice stays with you (all projects, after a restart).</p>
+</div>
+
+<h2>1 · What happens today</h2>
+<div class="grid" id="today"></div>
+
+<h3>Measured</h3>
+<div id="measured"></div>
+
+<h2>2 · How other programs do it</h2>
+<div class="tw"><table>
+<tr><th>Program</th><th>The level a click picks</th><th>Click again</th><th>A part behind</th><th>Up the tree</th></tr>
+<tr><td>Inventor</td><td>Selection priority: Component (first level) / Part / Feature / Faces</td><td>–</td><td>Select Other: pause, or Ctrl+A – arrows to step</td><td>–</td></tr>
+<tr><td>SolidWorks</td><td>the part</td><td>–</td><td>right-click › Select Other (a list, front to back)</td><td>Select Subassembly; breadcrumbs (D)</td></tr>
+<tr><td>Fusion</td><td>Body / Component priority</td><td>–</td><td>press and hold: list with <i>Depth</i> and <i>Parents</i> tabs</td><td>the Parents tab</td></tr>
+<tr><td>Navisworks</td><td>Selection Resolution: File · Layer · First / Last Object · Geometry</td><td><b>Shift+click: one level finer each time</b>, then back</td><td>–</td><td>the tree</td></tr>
+<tr><td>Solid Edge / Creo</td><td>–</td><td>Creo: right-click steps</td><td>QuickPick / Pick From List</td><td>–</td></tr>
+<tr><td>Blender (today in the app)</td><td>the object</td><td><b>the next object behind</b></td><td>Alt+click: Select Menu (object names)</td><td>Select › Parent</td></tr>
+</table></div>
+<p class="mute">Sources with quotes and addresses: <code>tasks/0553/others.md</code>.</p>
+
+<h2>3 · Try the choices</h2>
+<p>A switch room on a deck, as a small sketch. Click the parts. <b>Orange</b> = selected, <b>yellow</b> = the part you
+clicked (active). "Same spot" = click the same part again; a click on another part counts as "elsewhere".</p>
+<div class="tabs" id="tabs"></div>
+<div class="keys" id="keys"></div>
+<div class="mockwrap" id="mockwrap">
+<div class="view">
+<div class="vhead" id="vhead"></div>
+<svg id="svg" viewBox="0 0 760 360" aria-label="sketch of a switch room"></svg>
+<div class="status" id="status"></div>
+</div>
+</div>
+<div class="card" id="explain"></div>
+
+<h3>The prototypes in the real app</h3>
+<div class="grid" id="protos"></div>
+<div id="protomeasured"></div>
+
+<h2>4 · Your picks</h2>
+<div id="questions"></div>
+<p class="mute">The Copy bar at the bottom collects your picks; paste the line into the lead chat.</p>
+</main>
+
+<div id="bar"><code id="line">0553 pick: …</code><textarea id="note" placeholder="Anything else (optional)"></textarea><button id="copy">Copy</button></div>
+<div id="lb"><img alt=""></div>
+
+<script>
+// ---------------- pictures (filled from the study's runs) ----------------
+const TODAY = [
+ ["img/today_sub_click1.jpg", "Topside (11,228 parts), “Click selects: Subassembly”, click 1 on a switchgear cabinet (level 5): the whole Mezzanine deck is selected – 3,699 objects. Nothing between the part and level 1."],
+ ["img/today_sub_click1_crop.png", "100 % crop of the same click (red ring = the pointer): Blender took a wall panel beside the pointer, not the cabinet under it; the app then widened it to the deck."],
+ ["img/today_part_click1_crop.png", "“Click selects: Part”, click 1 at the same point: a wall panel beside the cabinet (100 % crop)."],
+ ["img/today_part_click2_crop.png", "The same point again, mouse not moved: Blender’s cycling – a panel clip (100 % crop)."],
+ ["img/crane_sub_click1_crop.png", "Crane, click 1 on the trolley: its sub-assembly (4 objects). Right."],
+ ["img/crane_sub_click2_crop.png", "Click 2, mouse not moved: Blender’s cycling – the boom behind the trolley, widened to the boom’s sub-assembly."],
+ ["img/crane_sub_moved_crop.png", "A click 2 px beside it after the trolley was picked again: the trolley alone – the app saw “nothing changed” and did not widen it."],
+ ["img/ship_sub_click1.jpg", "100k ship (98,940 parts): one click on a ceiling panel inside a cabin selects the whole accommodation block – 38,119 objects, 0.5–1.8 s."]
+];
+const PROTOS = [
+ ["img/proto_A_header.png", "A · the level row in the 3D view’s header (prototype): Pick: Part · Sub · 1 · 2 · 3 · Top."],
+ ["img/proto_A_crumbs.png", "A · the breadcrumb beside it: the chain of the clicked cabinet, the picked level in green (level 2 here)."],
+ ["img/proto_C_list.png", "C · Alt+click: the levels of what is under the pointer (with how many parts each holds) and, below, the parts behind it, front to back (prototype)."],
+ ["img/proto_D_crumbs.png", "D · after Ctrl+click up to the top: the breadcrumb shows the whole model picked; a click on a crumb picks that level."]
+];
+const MEASURED = `<div class="tw"><table>
+<tr><th>Model</th><th class="num">Parts</th><th>A click with “Subassembly” selects</th><th class="num">The app’s widening</th><th>Repeat click, mouse not moved</th><th>First click took the part under the pointer</th></tr>
+<tr><td>Test crane</td><td class="num">20</td><td>the trolley’s sub-assembly, 4 objects</td><td class="num">0.1–0.5 ms</td><td>12 of 12 another part (6 behind, 2 beside, 4 back to the front one)</td><td>12 of 12</td></tr>
+<tr><td>Stress topside</td><td class="num">11,228</td><td>a whole deck: 3,699 or 556 objects</td><td class="num">43–156 ms (median 52)</td><td>8 of 8 another part (2 behind, 6 beside)</td><td>2 of 8 – Blender took a part beside it</td></tr>
+<tr><td>100k ship</td><td class="num">98,940</td><td>the accommodation block: 38,119 objects</td><td class="num">504–1,764 ms (median 571)</td><td>8 of 8 another part (all beside)</td><td>2 of 8</td></tr>
+</table></div>
+<p class="mute">“Behind” = on the line through the pointer, behind the front part. “Beside” = not under the pointer at all:
+Blender takes the nearest object within a few pixels round the pointer. “Part” mode widens nothing (under 2 ms).
+The crane: after the trolley was picked, a click 2 px beside it gave the trolley alone (1 of 1).
+Software drawing on a 4-core machine; your PC’s graphics card makes Blender’s own pick faster, the app’s widening
+is plain Python and about the same.</p>`;
+const PROTOMEASURED = `<h3>Measured, ms per click (after the mouse button)</h3><div class="tw"><table>
+<tr><th>What</th><th class="num">Crane (20)</th><th class="num">Topside (11,228)</th><th class="num">100k ship (98,940)</th></tr>
+<tr><td>The app's ray: the front part under the pointer</td><td class="num">0.6–1.1</td><td class="num">15–33</td><td class="num">129–190</td></tr>
+<tr><td>A · click, Part … level 4 (1–86 / 6–97 objects)</td><td class="num">1.4–1.6</td><td class="num">22–79</td><td class="num">159–346</td></tr>
+<tr><td>A · click, level 1 (4 / 3,699 / 38,119 objects)</td><td class="num">1.3–1.4</td><td class="num">32</td><td class="num">330</td></tr>
+<tr><td>A · click, Top (whole model)</td><td class="num">2.4</td><td class="num">52</td><td class="num">551</td></tr>
+<tr><td>A · Page Up / Page Down (no ray)</td><td class="num">1.3–1.6</td><td class="num">13–16</td><td class="num">59–68</td></tr>
+<tr><td>B · click again = one level deeper</td><td class="num">1.3–2.5</td><td class="num">21–78</td><td class="num">172–792 *</td></tr>
+<tr><td>C · Alt+click, the list opens</td><td class="num">3.9</td><td class="num">134</td><td class="num">1,109</td></tr>
+<tr><td>C · a row picked</td><td class="num">0.6–0.7</td><td class="num">7–15</td><td class="num">30–95</td></tr>
+<tr><td>D · Ctrl+click = the parent</td><td class="num">1.1–2.3</td><td class="num">23–95 *</td><td class="num">177–520</td></tr>
+<tr><td>Today: the app's widening after Blender's click (level 1)</td><td class="num">0.1–0.5</td><td class="num">43–156</td><td class="num">504–1,764</td></tr>
+</table></div>
+<p class="mute">* includes making the part tree once (the first click of a session). The aim was 50 ms: met on the
+crane and the topside, not on the 100k ship, where the app’s ray alone takes 129–190 ms – still 2–5 × faster than
+today’s 0.5–1.8 s. Selecting is done object by object: Blender’s own “select children” took 2–15 s on the topside and
+104 s for one level on the ship for the same objects. Web machine, 4 cores, software drawing.</p>`;
+
+function figs(el, list){
+  for(const [src,cap] of list){
+    const f=document.createElement('figure');
+    f.innerHTML=`<img loading="lazy" src="${src}" alt=""><figcaption>${cap}</figcaption>`;
+    el.appendChild(f);
+  }
+}
+figs(document.getElementById('today'), TODAY);
+figs(document.getElementById('protos'), PROTOS);
+document.getElementById('measured').innerHTML = MEASURED;
+document.getElementById('protomeasured').innerHTML = PROTOMEASURED;
+const lb=document.getElementById('lb');
+document.addEventListener('click',e=>{
+  if(e.target.matches('figure img')){lb.querySelector('img').src=e.target.src;lb.classList.add('on');}
+  else if(e.target.closest('#lb')){lb.classList.remove('on');}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+
+// ---------------- the sketch: a small tree ----------------
+// id, name, parent, kind, [x,y,w,h], behind (drawn darker)
+const N = {};
+function node(id,name,parent,box,back){N[id]={id,name,parent,box,back,kids:[]}; if(parent) N[parent].kids.push(id);}
+node('top','TOPSIDE',null);
+node('deck','MEZZANINE DECK','top');
+node('room','SWITCH ROOM','deck');
+node('row','CABINET ROW E','room');
+node('cab1','CABINET E1000','row');
+node('cab2','CABINET E1001','row');
+node('d1','Door E1000','cab1',[90,120,110,170]);
+node('b1','Body E1000','cab1',[70,100,150,200],true);
+node('d2','Door E1001','cab2',[270,120,110,170]);
+node('b2','Body E1001','cab2',[250,100,150,200],true);
+node('bus','Busbar L1','row',[60,70,360,22],true);
+node('wall','Wall panel WP-600','room',[440,60,120,250]);
+node('clip','Panel clip','room',[548,170,24,30]);
+node('plate','Deck plate t8','deck',[20,310,720,30]);
+node('rail','Handrail','top',[600,40,140,14]);
+const DRAW=['b1','b2','bus','plate','wall','d1','d2','clip','rail'];   // back first
+// what Blender's click cycling would take next at each part (the part behind / beside it)
+const BEHIND={d1:'b1',b1:'bus',d2:'b2',b2:'bus',bus:'wall',wall:'clip',clip:'wall',plate:'b1',rail:'wall'};
+function chain(id){const c=[];let n=id;while(n){c.unshift(n);n=N[n].parent;}return c;} // top … part
+function below(id){const out=[id];for(const k of N[id].kids)out.push(...below(k));return out;}
+
+const svg=document.getElementById('svg');
+function draw(){
+  svg.innerHTML='<rect x="0" y="0" width="760" height="360" fill="#3b3f45"/>';
+  for(const id of DRAW){
+    const [x,y,w,h]=N[id].box;
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',3);
+    let c='p'+(N[id].back?' back':'');
+    if(S.sel.has(id))c+=' sel';
+    if(S.act===id)c+=' act';
+    r.setAttribute('class',c);r.dataset.id=id;
+    svg.appendChild(r);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x+5);t.setAttribute('y',y+15);t.textContent=N[id].name;svg.appendChild(t);
+  }
+}
+
+// ---------------- the modes ----------------
+const MODES={
+ today:{t:'Today',x:'<b>Today.</b> The first click selects the part’s level-1 sub-assembly (here the whole Mezzanine deck). A click on the same spot takes the <b>part behind</b> (Blender) – its level-1 again, so the orange hardly changes but the yellow jumps. Tick “mouse moved a little” for the owner’s “second click is the part”.'},
+ A:{t:'A · level row',x:'<b>A – a level row beside the select.</b> Pick <i>Part · Sub · 1 · 2 · 3 · Top</i> in the header; a click picks that level of the part under the pointer – never a part behind. Page Up / Page Down: one level up / down from what is selected (the row follows).'},
+ B:{t:'B · again = deeper',x:'<b>B – drill down at the same spot.</b> The first click picks level 1; each click again on the same part goes one level deeper, down to the part, then back to level 1. A click elsewhere starts at level 1 again. Never the part behind.'},
+ C:{t:'C · select other',x:'<b>C – “Select other”.</b> Alt+click (here: tick “Alt”) opens a small list: the levels of the part under the pointer (top … part) and, below, the parts behind it, front to back. A row picks it. A plain click stays as chosen elsewhere.'},
+ D:{t:'D · part + parent key',x:'<b>D – part first, a key for the parent.</b> A click picks the part; Ctrl+click (tick “Ctrl”) or Page Up picks the parent of what is selected, one level each time. The breadcrumb shows the chain; each name picks that level.'},
+ R:{t:'★ Recommended',x:'<b>★ Recommended – A + B + breadcrumb + C on Alt.</b> The header row sets where a click starts (default 1 = today’s); a click again on the same spot goes one level deeper; Page Up / Down step; the breadcrumb shows and picks; Alt+click opens the list for a part behind.'}
+};
+const S={mode:'R',level:'1',sel:new Set(),act:null,pick:null,last:null,depth:0,alt:false,ctrl:false,moved:false,pop:null};
+
+function nodeAt(part,level){
+  const c=chain(part); // [top, l1, l2, …, part]
+  if(level==='Part')return part;
+  if(level==='Top')return 'top';
+  if(level==='Sub')return c.length>=3?c[c.length-2]:c[c.length-1];
+  const n=+level; return c[Math.min(n,c.length-1)];
+}
+function select(nodeId,part){S.sel=new Set(below(nodeId).filter(i=>N[i].box));S.act=part;S.pick=nodeId;}
+function levelName(nodeId,part){const c=chain(part);const i=c.indexOf(nodeId);if(nodeId===part)return 'the part';if(i===0)return 'the whole model';return 'level '+i;}
+
+function click(id){
+  closePop();
+  const m=S.mode, c=chain(id);
+  if(m==='C'||(m==='R'&&S.alt)){openPop(id);return;}
+  if(m==='today'){
+    let part=id;
+    if(S.last===id && !S.moved){part=BEHIND[S.act]||id;}           // Blender's cycling from the active part
+    if(S.moved && S.act===id && S.last===id){S.sel=new Set([id]);S.pick=id;say(`Blender picked ${N[id].name} again – the app saw no change: the part alone.`);S.last=id;draw();crumbs();return;}
+    const l1=chain(part)[1]||part; select(l1,part);
+    say(`Blender picked <b>${N[part].name}</b>${part!==id?' (the part behind)':''} → the app widened it to level 1: <b>${N[l1].name}</b> (${S.sel.size} parts shown here).`);
+    S.last=id;draw();crumbs();return;
+  }
+  if(m==='A'){const n=nodeAt(id,S.level);select(n,id);say(`Pick ${S.level}: <b>${N[n].name}</b> – ${levelName(n,id)}.`);}
+  if(m==='B'||m==='R'){
+    const start = m==='R'?S.level:'1';
+    if(S.last===id){ // one deeper
+      const cur=chain(id).indexOf(S.pick); let nxt=cur+1;
+      if(cur<0||nxt>=c.length){ const n=nodeAt(id,start); select(n,id); say(`Past the part: back to <b>${N[n].name}</b> (${levelName(n,id)}).`);}
+      else { select(c[nxt],id); say(`Again on the same spot: one level deeper – <b>${N[c[nxt]].name}</b> (${levelName(c[nxt],id)}).`);}
+    } else { const n=nodeAt(id,start); select(n,id); say(`First click: <b>${N[n].name}</b> (${levelName(n,id)}). Click it again to go deeper.`);}
+  }
+  if(m==='D'){
+    if(S.ctrl && S.act){const ca=chain(S.act);const i=ca.indexOf(S.pick);const n=i>0?ca[i-1]:'top';select(n,S.act);say(`Ctrl+click: the parent – <b>${N[n].name}</b> (${levelName(n,S.act)}).`);}
+    else {select(id,id);say(`The part: <b>${N[id].name}</b>. Ctrl+click or Page Up for its parent.`);}
+  }
+  S.last=id;draw();crumbs();
+}
+function step(up){
+  if(!S.act)return;const c=chain(S.act);let i=c.indexOf(S.pick);if(i<0)i=c.length-1;
+  i=up?Math.max(0,i-1):Math.min(c.length-1,i+1);select(c[i],S.act);
+  if(S.mode==='A'||S.mode==='R'){S.level=i===0?'Top':i===c.length-1?'Part':String(Math.min(i,3));}
+  say(`${up?'Page Up':'Page Down'}: <b>${N[c[i]].name}</b> (${levelName(c[i],S.act)}).`);draw();head();
+}
+function say(h){document.getElementById('status').innerHTML=h;}
+
+function openPop(id){
+  const wrap=document.getElementById('mockwrap');const c=chain(id);
+  const p=document.createElement('div');p.className='pop';
+  let h='<div class="h">Pick a level of what is under the pointer</div>';
+  c.forEach((n,i)=>{h+=`<button data-n="${n}" data-p="${id}">${'&nbsp;&nbsp;'.repeat(i)}${N[n].name}${i===0?' (the whole model)':''}</button>`;});
+  const beh=[];let b=BEHIND[id];while(b&&!beh.includes(b)&&beh.length<3){beh.push(b);b=BEHIND[b];}
+  if(beh.length){h+='<div class="h">Behind it (front to back)</div>';beh.forEach(n=>{h+=`<button data-n="${n}" data-p="${n}">${N[n].name}</button>`;});}
+  p.innerHTML=h;
+  const [x,y]=N[id].box; const sc=svg.getBoundingClientRect().width/760;
+  p.style.left=Math.min(x*sc+20, wrap.clientWidth-260)+'px'; p.style.top=(y*sc+60)+'px';
+  wrap.appendChild(p);S.pop=p;
+  p.addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;select(bt.dataset.n,bt.dataset.p);
+    say(`From the list: <b>${N[bt.dataset.n].name}</b> (${levelName(bt.dataset.n,bt.dataset.p)}).`);closePop();S.last=null;draw();crumbs();});
+  say('Alt+click: the list is open – pick a row.');
+}
+function closePop(){if(S.pop){S.pop.remove();S.pop=null;}}
+
+function head(){
+  const h=document.getElementById('vhead');h.innerHTML='';
+  if(S.mode==='A'||S.mode==='R'){
+    const lab=document.createElement('span');lab.textContent='Pick:';h.appendChild(lab);
+    const seg=document.createElement('span');seg.className='seg';
+    for(const l of ['Part','Sub','1','2','3','Top']){const b=document.createElement('button');b.textContent=l;if(S.level===l)b.className='on';
+      b.onclick=()=>{S.level=l;S.last=null;head();say(`A click now picks: ${l==='Sub'?'the part’s own sub-assembly':l==='Part'?'the part':l==='Top'?'the whole model':'level '+l}.`);};seg.appendChild(b);}
+    h.appendChild(seg);
+    for(const [t,u] of [['Page Up',true],['Page Down',false]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='background:#4a4e55;color:#eee;border:0;border-radius:4px;padding:3px 8px;cursor:pointer';b.onclick=()=>step(u);h.appendChild(b);}
+  } else if(S.mode==='D'){
+    const b=document.createElement('button');b.textContent='Page Up (parent)';b.style.cssText='background:#4a4e55;color:#eee;border:0;border-radius:4px;padding:3px 8px;cursor:pointer';b.onclick=()=>step(true);h.appendChild(b);
+  } else if(S.mode==='today'){
+    const s=document.createElement('span');s.textContent='(2 Structure: “A click in the view selects a: Subassembly | Part” – here Subassembly)';h.appendChild(s);
+  }
+  const cr=document.createElement('div');cr.className='crumbs';cr.id='crumbs';h.appendChild(cr);crumbs();
+}
+function crumbs(){
+  const cr=document.getElementById('crumbs');if(!cr)return;cr.innerHTML='';
+  if(!(S.mode==='D'||S.mode==='R'||S.mode==='A')||!S.act)return;
+  chain(S.act).forEach((n,i)=>{if(i){const s=document.createElement('span');s.textContent='›';cr.appendChild(s);}
+    const b=document.createElement('button');b.textContent=N[n].name;if(n===S.pick)b.className='on';
+    b.onclick=()=>{select(n,S.act);say(`Breadcrumb: <b>${N[n].name}</b> (${levelName(n,S.act)}).`);draw();crumbs();};cr.appendChild(b);});
+}
+function keys(){
+  const k=document.getElementById('keys');k.innerHTML='';
+  const add=(name,key,show)=>{if(!show)return;const l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${S[key]?'checked':''}> ${name}`;
+    l.querySelector('input').onchange=e=>{S[key]=e.target.checked;};k.appendChild(l);};
+  add('Alt held (list)','alt',S.mode==='R');
+  add('Ctrl held (parent)','ctrl',S.mode==='D');
+  add('mouse moved a little between clicks','moved',S.mode==='today');
+  const r=document.createElement('button');r.textContent='Start again';r.style.cssText='border:1px solid #d7dde5;background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer';
+  r.onclick=()=>{S.sel=new Set();S.act=null;S.pick=null;S.last=null;closePop();draw();crumbs();say('Click a part.');};k.appendChild(r);
+}
+function setMode(m){S.mode=m;S.sel=new Set();S.act=null;S.pick=null;S.last=null;S.alt=false;S.ctrl=false;S.moved=false;closePop();
+  for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.m===m);
+  document.getElementById('explain').innerHTML=MODES[m].x;head();keys();draw();say('Click a part.');}
+const tabs=document.getElementById('tabs');
+for(const m of ['today','A','B','C','D','R']){const b=document.createElement('button');b.textContent=MODES[m].t;b.dataset.m=m;b.onclick=()=>setMode(m);tabs.appendChild(b);}
+svg.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id)click(id);});
+setMode('R');
+
+// ---------------- questions + copy bar ----------------
+const Q=[
+ ['q1','What a plain click picks',[
+   ['row','The level chosen in a row in the 3D view’s header – Part · Sub · 1 · 2 · 3 · Top (A); it starts at 1 = today’s sub-assembly',1],
+   ['part','Always the part; a key for its parent (D)',0],
+   ['today','As today: only Subassembly / Part, in 2 Structure',0]]],
+ ['q2','A click again on the same spot (mouse not moved)',[
+   ['deeper','One level deeper each time, down to the part, then back to the start level (B) – never a part behind',1],
+   ['same','The same as the first click – nothing changes',0],
+   ['blender','As today: Blender takes the next object behind',0]]],
+ ['q3','Keys for up / down',[
+   ['pgupdn','Page Up / Page Down: one level up / down from what is selected (the row follows)',1],
+   ['ctrlclick','Ctrl+click: the parent of what is selected (D)',0],
+   ['both','Both',0],
+   ['none','None',0]]],
+ ['q4','The breadcrumb in the header (where the pick is: Model › Deck › Room › Cabinet › Door, each name a button)',[
+   ['yes','Yes',1],['no','No',0]]],
+ ['q5','A part behind, on purpose',[
+   ['altlist','Alt+click opens a small list: the levels and the parts behind, with their names (C)',1],
+   ['hold','The same list on press-and-hold (as Fusion)',0],
+   ['blendermenu','Keep Blender’s own Alt+click menu (object names)',0]]],
+ ['q6','Which part a click lands on',[
+   ['under','The part under the pointer – the app’s own ray, the same as the hover highlight',1],
+   ['blender','Blender’s: the nearest object within a few pixels round the pointer (today)',0]]],
+ ['q7','Where your choice of level is kept',[
+   ['user','With you: every project, also after a restart (a project opened on a client’s PC uses the client’s)',1],
+   ['project','In the project (as today’s “Click selects”)',0]]],
+ ['q8','2 Structure’s “A click in the view selects a: Subassembly | Part” row',[
+   ['goes','Goes – the header row takes over; 2 Structure follows what is picked',1],
+   ['stays','Stays as a second place for the same choice',0]]]
+];
+const qs=document.getElementById('questions');
+for(const [id,title,opts] of Q){
+  const d=document.createElement('div');d.className='q';
+  let h=`<h3>${title}</h3>`;
+  opts.forEach(([v,t,rec],i)=>{h+=`<label><input type="radio" name="${id}" value="${v}" ${rec?'checked':''}>${t}${rec?' <span class="star">★</span>':''}</label>`;});
+  d.innerHTML=h;qs.appendChild(d);
+}
+function line(){
+  const parts=Q.map(([id])=>{const c=document.querySelector(`input[name="${id}"]:checked`);return `${id}=${c?c.value:'-'}`;});
+  const note=document.getElementById('note').value.trim();
+  return '0553 pick: '+parts.join(', ')+(note?' – note: '+note.replace(/\s+/g,' '):'');
+}
+function upd(){document.getElementById('line').textContent=line();}
+document.addEventListener('change',e=>{if(e.target.matches('.q input'))upd();});
+document.getElementById('note').addEventListener('input',upd);
+document.getElementById('copy').onclick=async()=>{
+  const t=line();
+  try{await navigator.clipboard.writeText(t);}catch(err){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+  const b=document.getElementById('copy');b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500);
+};
+upd();
+</script>
+</body>
+</html>

@@ -35,7 +35,7 @@ def stack():
 
 def test_kind_numbers_are_frozen():
     assert [(k[0], k[3]) for k in X.KINDS] == [("STACK", 0), ("RADIAL", 1), ("LEVELS", 2), ("X", 3), ("Y", 4),
-                                               ("Z", 5)]
+                                               ("Z", 5), ("REALISTIC", 6)]
 
 
 def test_radial_biggest_stays_and_others_move_out():
