@@ -459,7 +459,8 @@ def stress_import_normal(ctx):
 
 @stress_line("stress.lists", "Stress model: sorting, Structure list, groups and search", 2, 10,
              requires=("stress.import_normal",),
-             what="Sort parts into groups again, the Structure list built and drawn (with and without a search), "
+             what="Sort parts into groups again, the Structure list built, five of its rows clicked twice (task 0556: "
+                  "the part tree is kept through a click), the list drawn (with and without a search), "
                   "Find & sort parts searching 'CABLE', a group's parts selected",
              shows="Whether the side panel stays quick with 11,000 parts (each list is worked out at every redraw)",
              not_shown="Drawing the panel on your screen (the check runs without a window)")
@@ -475,6 +476,17 @@ def stress_lists(ctx):
     t0 = time.time()
     logic.rebuild_tree(scene)
     ctx.metric("structure list", time.time() - t0, "s")
+    clicks = []                                         # task 0556: a click on a row keeps the part tree
+    picks = [i for i, it in enumerate(s.tree) if it.obj is not None][1:6]
+    for i in picks + picks:
+        t0 = time.perf_counter()
+        s.tree_index = i
+        _update()
+        clicks.append(time.perf_counter() - t0)
+    if clicks:
+        ctx.metric("a click on a Structure row, slowest of the last 5", max(clicks[len(picks):]) * 1000.0, "ms")
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
     t0 = time.time()
     rows = tree.visible_rows(s, "")
     ctx.metric("one redraw of the list", (time.time() - t0) * 1000.0, "ms")
