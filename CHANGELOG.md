@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.405 – 7 Dec 2026 – Labels in the camera view stay fast on big models; the e-mail clip asks first (task 0551e)
+
+- **Labels in the camera view no longer slow down a big model:** on a model of 11,000 parts a played frame took about
+  430 ms with labels on, now about 9 ms.
+- **Short clip for e-mail says how long it takes before it makes anything.** If you cancel at the question, your
+  project is exactly as it was.
+- **It works in the Client view too** – "Turn round the model", and your built film stays as it is. "Start of my film"
+  needs the full app and says so.
+
 ## 0.2.404 – 7 Dec 2026 – A clicked list row shows its parts: five looks (task 0476a)
 
 - **Click a joint or a mechanism in 4 Motion and its parts light up in the 3D view** – a picture over the model, never
