@@ -1421,15 +1421,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         secs = animation.length_seconds(a)
         frames = animation.frame_of(a, secs)
         box.label(text=f"{secs:.1f} s · {frames} frames", icon="TIME")
-        test = queue.last_time_test(scene, a.name)
-        if test is not None and test.status == "DONE" and a.get(animation.TEST_OLD) == test.job_id:
-            wrap(box, context, "Time test: a step changed since – run it again", icon="INFO", inset=12)
-        elif test is not None:
-            if test.status == "DONE":
-                wrap(box, context, test.message, icon="CHECKMARK", inset=12)
-            elif test.status in ("WAITING", "RUNNING"):
-                wrap(box, context, "Time test: " + (test.message or "waiting in the queue"), icon="SORTTIME",
-                     inset=12)
+        from . import ui_video                                          # task 0559: progress, Stop, the offer
+        ui_video.draw_time_test(box, context, a)
         gap(box, size=0.5)
         op = box.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
         op.kind, op.name, op.start = "TEST", a.name, True

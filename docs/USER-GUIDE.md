@@ -7001,7 +7001,10 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
 2. First check the motion with Quality **Fast preview (EEVEE)**: minutes instead of hours. Render the
    real video with **Preview** or **Final**.
 3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
-   how long the whole video will take. The test frame is kept, so you can check the look.
+   how long the whole video will take. The test frame is kept, so you can check the look. While it renders the box
+   says "frame 1 of 2" with the time left, and **Stop the Time test** (or Esc over the side panel) ends it. If you
+   change Quality, Size or the piece afterwards, the old result turns grey with "Changed – test again". When it says
+   more than half an hour, **Too long?** offers **Quick look** and **From – to** right beside it.
 4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay
    waiting (**Start queue** renders them all).
 
@@ -7113,7 +7116,8 @@ to PNG frames.
 **Show in the camera view** puts what the video will have on top of the 3D view while it looks through the camera
 (Numpad 0, or the camera button): the labels, the logo in its corner and a caption, in the place, size and colours of
 the finished MP4 – both are drawn from one description, so they match. Pick **Title card** or **End card** under it to
-see that card over the view while you set it up, **Film** to go back. Only what is switched on is drawn; untick it to
+see that card over the view while you set it up, **Still** to see the logo (corner and size) of a still image
+instead of the video's, **Film** to go back. Only what is switched on is drawn; untick it to
 keep the camera view clean. The **Time test** picture has the logo and labels of that frame too. (The same switch is
 in 6 Animation > Labels.)
 

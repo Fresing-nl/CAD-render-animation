@@ -5575,7 +5575,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                     "set it up. Film: the picture with the logo and labels",
         items=[("NONE", "Film", "The camera view with the logo, labels and captions", 0),
                ("TITLE", "Title card", "The title card as the video starts", 1),
-               ("END", "End card", "The end card as the video ends", 2)])
+               ("END", "End card", "The end card as the video ends", 2),
+               ("STILL", "Still", "The picture as a still image gets it: the still's logo (corner and size) and "
+                                   "labels, not the video's", 3)])
     wm_on: BoolProperty(name="Watermark on the next renders", default=False,
                         description="Puts the watermark across images and videos you render or add to the queue "
                                     "while this is on. Each queued job remembers it, so you can send a draft and "

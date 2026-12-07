@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.411 – 8 Dec 2026 – The Video box: Time test with progress and Stop (task 0559)
+
+- The **Time test** now shows its progress in the Video box ("frame 1 of 2 – 3 min left") with a **Stop the Time test** button; Esc over the side panel stops it too. The same in the Make > Animation window, which never showed the test's times before.
+- A result over half an hour offers **Quick look** and **From – to** right beside it.
+- When Quality, Size or the piece changes, the old result turns grey with "Changed – test again".
+- **Show in the camera view** has a new choice **Still**: it shows the still image's logo (corner and size) instead of the video's.
+- The left strip no longer shows a folder path when a render starts.
+
+## 0.2.410 – 7 Dec 2026 – Hover: two parts at the same spot (task 0561)
+
+- When the mouse is over a spot where two parts touch face to face (a beam under a deck plate, a bolt head flush on a
+  plate), the hover and the click now always take the **smaller** part – the same one every time.
+- PC check Stress: `stress.hover` no longer fails on such a spot (it failed on 1 of 40 on your PC); when a mouse ray
+  really differs, its line now names both parts and how far apart they are.
+
 ## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
 
 - **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
