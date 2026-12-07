@@ -1,6 +1,6 @@
 # 0480d – Steps as bars on the time line, scrub one step (0480 picks D + E)
 
-**Who:** worker · **Status:** running (6 Dec) · **Branch:** `ccr-5938136d-akohw9` (the web session's branch)
+**Who:** worker · **Status:** done – 0.2.401 (7 Dec) · **Branch:** `ccr-5938136d-akohw9` (the web session's branch)
 **Started by:** lead, 6 Dec 2026 23:5x (study 0480 picked 4 Dec 20:35 – all ★) · **Model:** Opus · effort High
 **Area:** new `fresing_render/blender/anim_bars.py` (the drawing + hit test), new `blender/ops_anim_bars.py` (drag /
 resize / scrub), new `tests/test_anim_bars.py`, new `tools/ui_test_anim_bars.py`; reads `blender/animation.py` (start,
@@ -149,7 +149,15 @@ camera "with the one above", Boom back 2–4 s):**
 - Pictures: `tasks/img/0480d_step_bars_2560.jpg` (the whole window, 2560 x 1440, the crane lesson's animation),
   `0480d_drag_crop.png` (100 %: the trolley being dragged, its hover line), `0480d_scrub_crop.png` (100 %: the scrub
   handle at frame 26, "Boom goes up · frame 26").
-- GitHub: RUNS_LINE
+- GitHub: 4 runs. Full run 1 red: the PC-check line's `since` was newer than the app's version (a test refuses that while
+  the version is not raised). Full run 2 green after one re-run of the real-app job "machines": its *control* check
+  (Blender's own render stopping on a real Esc, no Fresing code) took 1.02 s after the sample's end against 1.0 s on a
+  slow runner. After the claim (0.2.401), the merge of `main` had conflicts in the shared lists (real-app test counts,
+  PC-check lines, tour versions), so it ran full: red – `test_video.py`'s watermark and title checks came out blank
+  because `test_email_clip.py` (task 0514) drew a title card in the same pytest process (Blender as a module draws no
+  text after that), and this task's new test file had moved the two into one group. That test now runs in a process of
+  its own (as `test_video_labels.py`'s do); the next full run was green, `main` fast-forwarded to it, release
+  0.2.401 published and offered (reuse run).
 - Subagents: none (one area, the brief was precise).
 
 **Owner's check:** open the crane lesson's project (Learning hub > View), 6 Animation > Build & play, then on the time
