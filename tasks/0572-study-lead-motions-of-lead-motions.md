@@ -249,7 +249,7 @@ handler + a modal operator, as 0298's "Shape the route" does, or a row of slider
 
 ### 8 · The pick page
 
-`tasks/0572_page/index.html`: the owner's example as a 5-picture strip drawn from the prototype's numbers (the page
+`tasks/0572_page/index.html` (also a private artifact for the owner: https://claude.ai/artifact/6PuhnY1xv2xbvEobeFbFNK): the owner's example as a 5-picture strip drawn from the prototype's numbers (the page
 checks its own rules against them on load), the mock-up, 11 choices with ★ and a Copy bar (`0572 pick: 1 part-and-back
 · 2 bars · …`), the build table; fixed light colours; checked headless at 1280 and 390 px.
 
