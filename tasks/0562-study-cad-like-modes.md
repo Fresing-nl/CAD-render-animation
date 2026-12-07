@@ -1,6 +1,6 @@
 # 0562 – Study: built-in modes that feel like the CAD program a user comes from (findings + pick page)
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 2026 16:1x) · **Branch:** the web session's own
+**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner 15:59, after picking 0549 – all ★) · **Model:** Opus · effort Medium
 **Area:** findings only: `tasks/0562-study-cad-like-modes.md` (report), `tasks/0562/` (scripts, measurements,
 pictures), a pick page `tasks/0562_page/` (index.html + img/). Every push `[skip ci]`, touching only these and the
