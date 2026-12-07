@@ -35,8 +35,8 @@ def test_the_program_machines_with_the_mills_own_tools():
     assert listed == {1: "flat end mill", 2: "ball end mill", 3: "drill", 4: "face mill", 5: "chamfer mill"}
     assert changes(prog) == [4, 1, 5, 3, 5, 1]
     # each step is named in plain words, and every change is followed by its own length (G43 Hn)
-    steps = re.findall(r"^\((\d) - ([A-Z ]+):", prog, re.M)
-    assert [n for n, _w in steps] == list("1234567")
+    steps = re.findall(r"^\((\d) - [A-Z]", prog, re.M)
+    assert steps == list("1234567")
     for t, h in zip(changes(prog), re.findall(r"G43[^\n]*H(\d+)", prog)):
         assert int(h) == t
     for word in ("FACE MILL", "POCKET", "OUTSIDE", "CHAMFER", "DRILL", "HOLES"):
@@ -92,7 +92,15 @@ def test_the_loop_closes():
     assert anims
     n = 0
     for a in anims:
+        hidden = set()                                     # a tool copy hidden at both ends: where it is does not show
         for ch in a["channels"]:
+            if ch["target"]["path"] == "scale":
+                out = web3d.accessor_array(doc, binary, a["samplers"][ch["sampler"]]["output"])
+                if not out[0].any() and not out[-1].any():
+                    hidden.add(ch["target"]["node"])
+        for ch in a["channels"]:
+            if ch["target"]["node"] in hidden:
+                continue
             out = web3d.accessor_array(doc, binary, a["samplers"][ch["sampler"]]["output"])
             path = ch["target"]["path"]
             if a["samplers"][ch["sampler"]].get("interpolation") == "CUBICSPLINE":
@@ -150,5 +158,6 @@ def test_the_page_draws_the_block_cut_at_first_middle_and_last_frame(browser):
         h = S.heights_at(spec, arrays, k)
         assert st["sum"] == int(h.sum())
         assert st["cut"] == int((h.astype(int) + 1 < arrays["h0"].reshape(h.shape).astype(int)).sum())
-        got.append(st["cut"])
-    assert got[0] == 0 < got[1] < got[2]
+        got.append((st["cut"], st["sum"]))
+    assert got[0][0] == 0 < got[1][0]                  # whole at the start; the facing touches every point early
+    assert got[0][1] > got[1][1] > got[2][1]           # lower and lower

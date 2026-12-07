@@ -255,9 +255,16 @@ def make_test_atc(work: str, log=print, tool_changes: bool = False):
     _st, values, _n = toolchange.stations(sc, gcode.Machine(sc))
     # starts where the loop ends: pot 2 at the arm (tool changes) / CUT_START_POT
     joints.set_value(toolchange.carousel(sc), values[2 if tool_changes else CUT_START_POT])
+    if not tool_changes:                     # the spindle starts where every double-arm change leaves it (its
+        cnc = gcode.settings(sc)             # orient angle), so the loop's last frame is its first
+        spindle = sc.fresing.joints.get(cnc.spindle_joint)
+        if spindle is not None:
+            joints.set_value(spindle, cnc.orient_angle)
     why = "" if tool_changes else machining.use_cnc(sc)
     if why:
         raise SystemExit("the test mill's milling did not set up: " + why)
+    if not tool_changes:
+        _cutting_view(sc, machining.workpiece(sc))
     r = animation.bake(sc, a)
     if r["warnings"]:
         raise SystemExit("; ".join(r["warnings"]))
@@ -268,6 +275,25 @@ def make_test_atc(work: str, log=print, tool_changes: bool = False):
             raise SystemExit("the test mill's milling is not on")
     log(f"test_atc: {sc.frame_end - sc.frame_start + 1} frames ({(sc.frame_end - sc.frame_start) / FPS:.1f} s loop)")
     return sc
+
+
+CUT_VIEW = "Cutting"            # the page's saved view close on the work area (first by name: the page's view 1)
+CUT_REACH = ((-0.11, -0.075, 0.0), (0.11, 0.075, 0.15))   # the block's travel (m) and the head over it
+
+
+def _cutting_view(sc, wp) -> None:
+    """A camera close on the work area, as a user adds one (5 Scene & Render > Add camera): the block over its whole
+    travel and the spindle head over it. It becomes a saved view of the page; the start view stays the whole mill."""
+    import numpy as np
+
+    from fresing_render.blender import cameras
+    keep = sc.camera
+    mw = np.array(wp.matrix_world)
+    box = (mw @ np.array([list(c) + [1.0] for c in wp.bound_box]).T).T[:, :3]
+    lo, hi = box.min(axis=0) + CUT_REACH[0], box.max(axis=0) + CUT_REACH[1]
+    pts = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    cameras.add_camera(sc, "ISO", lens=50.0, name=CUT_VIEW, points=pts, margin=1.02)
+    sc.camera = keep
 
 
 def make_thor(work: str, log=print, cache: str = ""):
@@ -294,6 +320,7 @@ def make_thor(work: str, log=print, cache: str = ""):
 
 MODELS = {
     "test_atc": {"make": make_test_atc, "order": 1,
+                 "poster": {"t": 62.0, "view": 0},           # task 0575: the Cutting view, pocket and contour done
                  "caption": "An invented test mill machining a part: face, pocket, contour, chamfer, holes, with its "
                             "double-arm tool changer",
                  "caption_tool_changes": "An invented test mill: the double-arm changer swaps tools from its 24-pot "
@@ -334,7 +361,8 @@ def make(model: str, out: str = DEFAULT_OUT, site: bool = True, light: str = LIG
     if site:
         import build_site
         caption = spec["caption_tool_changes"] if tool_changes and "caption_tool_changes" in spec else spec["caption"]
-        build_site.web_model(folder, model, caption, order=spec["order"])
+        poster = {} if tool_changes else spec.get("poster", {})
+        build_site.web_model(folder, model, caption, order=spec["order"], poster_at=poster)
         log(f"{model}: on the page (site/media)")
     return res
 
