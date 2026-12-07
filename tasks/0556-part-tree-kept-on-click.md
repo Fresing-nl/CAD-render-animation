@@ -1,6 +1,6 @@
 # 0556 – A click keeps the part tree: no whole-model pass when the selection changes
 
-**Who:** worker · **Status:** running (7 Dec; branch `claude/keen-cori-oo0i8d` – the session's branch) · **Branch:** `task/0556-tree-kept-on-click`
+**Who:** worker · **Status:** done (0.2.406, 7 Dec; branch `claude/keen-cori-oo0i8d` – the session's branch) · **Branch:** `task/0556-tree-kept-on-click`
 **Started by:** lead, 7 Dec 2026 (big models 0552 **F5**) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/handlers.py` (`_keep_or_drop`), `logic.py` (`Tree`), `tree.py`, tests.
 **Not:** what a click picks (study 0553 – its builds T1–T4 come after the owner's picks and will touch these files:
@@ -28,9 +28,9 @@ tree depends on parents and names only.
 ## Done when
 
 - [x] the tests fail before (kept cases) / pass after; numbers in the report
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
       (the 100k ship: click five Structure rows one after another – each instant)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -103,4 +103,8 @@ parts in the bpy module). No new line, no count changed.
 **Owner's check:** open the 100k ship (or any big project), click five rows in 2 Structure one after another – each
 highlights at once (only the first click after opening or changing the model takes a moment).
 
-**Runs:** see below.
+**Runs:** 2, both green and both full: the code push (a `handlers.py` edit always runs full; run 47839926151, 91 min with
+the queue) and the catch-up after merging `main` at 0.2.406 (main had brought core files: full, run 47861857419, 34 min).
+No lane run (none possible for this file). Branch: the session's `claude/keen-cori-oo0i8d` (not `task/0556-…`); the
+owner can delete it after the merge. For 0553a: the tree is now kept through clicks – its `chain_of` / `node_at` can
+rely on `logic.cached_tree` staying warm.
