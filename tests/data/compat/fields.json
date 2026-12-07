@@ -11748,6 +11748,12 @@
    ],
    "kind": "derived"
   },
+  "fr_clamps": {
+   "files": [
+    "blender/clamps.py"
+   ],
+   "kind": "derived"
+  },
   "fr_clarity": {
    "files": [
     "blender/surroundings.py"
@@ -12141,6 +12147,7 @@
     "blender/drawn.py",
     "blender/flex.py",
     "blender/flex_avoid.py",
+    "blender/joints.py",
     "blender/paths.py",
     "blender/ui_flex.py"
    ],

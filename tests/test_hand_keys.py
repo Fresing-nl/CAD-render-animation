@@ -243,6 +243,43 @@ def test_show_its_keys_shows_the_boom_curve_and_selects_its_parts(scene):
     assert m.hide_get() or m.hide_viewport                            # hidden again when the Build comes off
 
 
+def test_show_its_keys_puts_the_timeline_back(scene):
+    """Task 0558 (0550 row 7): the timeline strip turned into the Graph Editor comes back – Show its keys pressed again,
+    Esc (graph_back), and Blender's own Back to Previous (the app's watcher sees the window back from full screen)."""
+    sc = scene
+    a = boom_up(sc)
+    animation.bake(sc, a)
+    screen = bpy.context.screen
+    strip = next(x for x in screen.areas if x.type == "DOPESHEET_EDITOR")
+    ptr = strip.as_pointer()                 # its size changes with its type
+
+    def kind():
+        return next(x.ui_type for x in screen.areas if x.as_pointer() == ptr)
+
+    assert kind() == "TIMELINE"
+    with bpy.context.temp_override(scene=sc):
+        assert bpy.ops.fresing.joint_keys(joint="Boom") == {"FINISHED"}
+    assert kind() == "FCURVES"
+    with bpy.context.temp_override(scene=sc):                    # pressed again: the timeline is back
+        assert bpy.ops.fresing.joint_keys(joint="Boom") == {"FINISHED"}
+    assert kind() == "TIMELINE" and not ops_motion._TURNED_FROM
+    with bpy.context.temp_override(scene=sc):                    # Blender's Back to Previous: the watcher
+        assert bpy.ops.fresing.joint_keys(joint="Boom") == {"FINISHED"}
+    assert kind() == "FCURVES"
+    assert not screen.show_fullscreen
+    assert ops_motion._watch() is None
+    assert kind() == "TIMELINE"
+    with bpy.context.temp_override(scene=sc):                    # Esc in the Graph Editor
+        assert bpy.ops.fresing.joint_keys(joint="Boom") == {"FINISHED"}
+    graph = next(x for x in screen.areas if x.type == "GRAPH_EDITOR")
+    region = next(r for r in graph.regions if r.type == "WINDOW")
+    with bpy.context.temp_override(area=graph, region=region):
+        assert bpy.ops.fresing.graph_back.poll()
+        assert bpy.ops.fresing.graph_back() == {"FINISHED"}
+    assert kind() == "TIMELINE"
+    animation.clear_keys(sc, forget=True)
+
+
 def test_the_panel_has_the_field_and_the_key_row_while_built(scene):
     sc = scene
     a = boom_up(sc)

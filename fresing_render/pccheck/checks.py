@@ -4090,7 +4090,8 @@ def user_keys(ctx):
       what="Task 0527 (user tests M1, M4): while 'Boom up' is built the boom's value is dragged at frame 30 and keyed "
            "(I / Key): the key plays at once, Build & play keeps it on top of the steps' keys, Stop keeps it, a step "
            "made to start later takes it along (said first), and Show its keys selects the boom's helper for the "
-           "Graph Editor")
+           "Graph Editor. Task 0558: the boom's Max 20° under a step to 30° – Build says 'Clamped by the joint's "
+           "limit at 20°' for the step and the boom's row")
 def hand_keys(ctx):
     import bpy
 
@@ -4124,7 +4125,15 @@ def hand_keys(ctx):
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
     _check(res == {"FINISHED"} and j.motion.select_get(), f"Show its keys: {res}, the helper is not selected")
-    return "key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys"
+    from ..blender import clamps                               # task 0558: a step beyond the joint's limit says so
+    j.use_limits = True
+    j.rot_min, j.rot_max = math.radians(-5), math.radians(20)
+    animation.bake(scene, a)
+    said = clamps.for_step(scene, a.blocks[0])
+    _check(len(said) == 1 and "limit at 20" in said[0], f"the clamped step says: {said}")
+    _check(clamps.for_joint(scene, "Boom").startswith("Clamped at 20"), "the boom's row does not say Clamped")
+    return ("key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys; "
+            "a step beyond the limit says Clamped")
 
 
 @line("animation.together", "Steps that start together and last to the end", "0.2.375",

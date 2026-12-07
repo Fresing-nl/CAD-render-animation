@@ -2016,9 +2016,13 @@ def bake(scene, anim) -> dict:
     """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
     _BAKING[0] += 1
     _NOTED.append({"obs": set(), "cams": set()})
+    from . import clamps
     try:
-        return _bake(scene, anim)
+        info = _bake(scene, anim)
+        clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
+        return info
     finally:
+        clamps.drop_pending()
         _BAKING[0] -= 1
         noted = _NOTED.pop()
         if (noted["obs"] or noted["cams"]) and BUILT not in scene:

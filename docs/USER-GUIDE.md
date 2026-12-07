@@ -3002,7 +3002,12 @@ longer).
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**
   / **Slide**) and **Sits on**: the subassembly this joint is mounted on, so it moves along with it –
-  the crane's trolley sits on the boom.
+  the crane's trolley sits on the boom. When you add a joint whose parts touch parts another joint moves, and neither
+  rides on the other, the joint's box ends with a line such as **"TROLLEY rests on BOOM but does not move with it"**
+  and a button **'Trolley' sits on BOOM** – one click and the trolley rides the boom up (the same as picking it in
+  Sits on). Only the parts these joints move are looked at, so it is quick on a big model too.
+- **Clamped** (red, on the Angle / Distance row): a step of the built animation asked this joint for more than its
+  limit, so the joint stops there – rest the mouse on it for the step and the value it asked for.
 - **−** next to the list removes the joint; its parts go back to their CAD position. Joints that
   followed it stay where they are and move by themselves from then on.
 - **Everything back to CAD position** puts every joint and moved subassembly back. A whole model moved by its
@@ -6337,7 +6342,12 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
       joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
       A **To** beyond the joint's limits is said on the step's **Limits** line in red ("To 400° is beyond them: it
-      stops at 38°") – Build stops the joint at its limit.
+      stops at 38°") – Build stops the joint at its limit. Any other step that asks a joint for more than its limit
+      (Go to pose, Lead motion, Run G-code program) says it after Build at the bottom of its box: **"Clamped by the
+      joint's limit at 10 mm – the step takes 'X' to 20 mm"**; for a program also the line it happens on and **"The
+      machine's travel check: CNC machine > Machine"**. The joint's own Angle / Distance row in 4 Motion shows
+      **Clamped** too. The step list shows a step that lasts **To the end** with the film's hold after it ("0–4 s ·
+      1 s hold" in a 5 s film).
     - **Go to pose**: everything moves to a saved pose.
     - **Camera**: **Cut to** a camera, **Move to** a camera (a smooth flight) or **Orbit** (turn around
       the model by an angle); **Ride along** a moving part, **Fly a path** through points, or **Watch part**
@@ -6504,7 +6514,9 @@ tool change** jumps to the next mark (after the last one, back to the first).
 **Look at the tool** (beside it) takes the view close to the tool where the time line stands, from a little above, with
 everything see-through (X-ray), so the stock and the spindle head no longer hide it – put the time line where you want
 to see the drill's depth and press it. It changes only the view, never a picture or the project. The button then reads
-**Back from the tool**: the view, its zoom and its shading come back as they were.
+**Back from the tool**: the view, its zoom and its shading come back as they were. The parts keep their own colours,
+see-through enough to read (not a grey X-ray). The step's box also lists the tool changes with their times ("Tool
+changes: T1 at 0.0 s · T2 at 12.4 s"), as the time line's marks can hide in its short strip.
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
@@ -6567,8 +6579,9 @@ the steps makes the animation longer. A joint that follows another one has no ke
 follows); a joint no step moves gets a curve of its own from your first key.
 
 **Show its keys** (beside Key) opens Blender's Graph Editor over the whole window on that one joint's curve – the
-steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>. Drag
-a key there and the next Build keeps that change too, as above.
+steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>, with
+**Back to Previous** at the top, or with **Show its keys** again – the strip at the bottom is the timeline again (frame
+field, play). Drag a key there and the next Build keeps that change too, as above.
 
 To change a key (Full access):
 
