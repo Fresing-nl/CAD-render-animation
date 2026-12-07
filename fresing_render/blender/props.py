@@ -1395,6 +1395,11 @@ class FRCallout(bpy.types.PropertyGroup):
 class FRCamPathPoint(bpy.types.PropertyGroup):
     """One point of a Fly a path camera step (task 0087), in world metres."""
     co: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0), subtype="XYZ", unit="LENGTH")
+    # task 0551d (review 0551, 0528 #2): a curve made from a step that zooms or rolls keeps it – the lens (mm) and the
+    # turn about the view (radians) the camera had at this point; the camera blends between the points along the path.
+    # Lens 0: not set (the lens of the neighbours, or the camera's own); roll 0: upright, as a point Add this view makes
+    lens: FloatProperty(default=0.0, min=0.0)
+    roll: FloatProperty(default=0.0, subtype="ANGLE")
 
 
 def _speed_mmin_get(self):
@@ -1531,6 +1536,14 @@ def _slow_stop_set(self, value):
     _path_ease_set(self, self.easing in ("SMOOTH", "EASE_IN"), value)
 
 
+def _path_closed_changed(self, context):
+    """Task 0551d: Closed loop ticked or unticked – the line in the view and a built camera follow at once."""
+    from . import camera_path
+    scene = getattr(context, "scene", None)
+    if scene is not None and self.kind == "CAMERA" and self.camera_mode == "PATH":
+        camera_path.changed(scene, self)
+
+
 def _camera_mode_changed(self, context):
     """Task 0528: a step made Fly a path before it has points flies at an even speed (the ticks Slow start / Slow
     stop add the ramps)."""
@@ -1639,6 +1652,11 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                     "at the path's first point (it glides there during Blend in)")
     path_points: CollectionProperty(type=FRCamPathPoint)
     path_obj: PointerProperty(type=bpy.types.Object)
+    path_closed: BoolProperty(
+        name="Closed loop", default=False, update=_path_closed_changed,
+        description="The path runs on from its last point back to the first and closes smoothly, so the camera goes "
+                    "round without a jump – an orbit made a curve gets it by itself. Off: the path ends at its last "
+                    "point")
     # task 0528: the path step's speed as two ticks – they read and set ``easing`` (nothing stored)
     path_slow_start: BoolProperty(
         name="Slow start", get=_slow_start_get, set=_slow_start_set,

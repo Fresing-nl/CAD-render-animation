@@ -914,6 +914,7 @@ def _draw_camera_step(context, box, b) -> None:
         box.operator("fresing.path_edit", text="Edit in the view", icon="CURVE_BEZCURVE")   # task 0528
         col = split_props(box)
         col.prop(b, "path_from_here", text="From where it is")
+        col.prop(b, "path_closed", text="Closed loop")              # task 0551d
         col.prop(b, "path_look", text="Look")
     if mode in ("MOVE", "ORBIT", "RIDE"):                   # task 0528: a built step's camera as a curve to edit
         box.operator("fresing.path_make_curve", text="Make it a curve", icon="CURVE_BEZCURVE")

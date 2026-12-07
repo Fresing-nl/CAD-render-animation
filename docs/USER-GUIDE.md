@@ -6557,12 +6557,16 @@ while built and the warnings name it.
    then the section says **Built · changed – Build & play**.
 
 **×** next to Key (or <kbd>Alt</kbd>+<kbd>I</kbd> over the value) takes your key at the playhead away; the next Build
-puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them, and with the
+puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them – with the value
+you gave them last, also when you dragged one up or down in the Graph Editor – and with the
 animation not built, 6 Animation says "Your own keys of joint 'Boom' come back at the next Build & play" with
 **Forget** beside it, which lets them go. Change a step's start or **Duration** and your keys inside it move with the
 step (a key halfway through stays halfway through) – **Build & play asks first**: "Build moves your own keys: joint
 'Boom': your key at frame 51 → 76 (its step got another time)"; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) after the Build
-puts them back. When a step is added, removed or switched off, your keys stay on their frames. A key past the end of
+puts them back. Build & play asks only when a key really lands on another frame: a step that kept its time moves
+nothing (also a Back to CAD step after a Take apart, which moves the joints only in its last part). When a step is
+added, removed or switched off, or moved so far that your keys before it would have no room left (a step moved to
+start at 0 s), your keys stay on their frames, in their order. A key past the end of
 the steps makes the animation longer. A joint that follows another one has no keys of its own (key the one it
 follows); a joint no step moves gets a curve of its own from your first key.
 
@@ -6603,7 +6607,11 @@ Add a **Camera** step and pick one of the three buttons on its second row:
   removes the last point, the bin all of them). The path shows as a thin line in the view – never in pictures or
   videos. **From where it is** (on) starts the path where the camera is, so it never jumps. **Look**:
   **Ahead** (like a drone), **At the model** or **At a part**. A new path is flown at an even speed; tick
-  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**.
+  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**. **Closed loop**: the path
+  runs on from its last point back to the first and closes smoothly, so the camera goes round and round without a
+  jump (an orbit of a whole turn made a curve gets it by itself). A path needs two points (one with **From where it
+  is**): remove points below that and the animation is taken off, with the reason on the message line – add points
+  and Build & play again.
 - **Watch part**: the camera stays where it is and turns, so the part you pick stays in the middle of the
   picture – a hook, the tool, the carriage.
 
@@ -6618,8 +6626,12 @@ white dots on its line in the 3D view.
 
 **Make it a curve** (under a built **Move to**, **Orbit** or **Ride along** step): the step becomes a Fly a path
 step whose path runs through a few points fitted to where its camera went, so you can drag it. It looks at the
-model (a Ride along: ahead, or still at its part); change it under **Look**. Build the animation first – the curve
-is fitted to the built camera. A step you leave as it is keeps its own camera motion.
+model (a Ride along: ahead, or still at its part); change it under **Look**. Each point keeps the zoom (lens) and the
+roll the camera had there, so a Move to step that zooms in keeps its zoom. The message line says how close it stays:
+"Now a curve through 5 points (within 3 mm, its zoom within 0.0 mm, its roll within 2.5° of the old camera)" – the
+roll can differ a little because the curve looks at the model. An **Orbit** of a whole turn becomes a **Closed loop**
+("… – a closed loop"): no gap where it closes. Build the animation first – the curve is fitted to the built camera. A
+step you leave as it is keeps its own camera motion.
 
 **Blend in (s)**: how long the camera takes to glide from where it was into the step's view (0: it jumps). After
 the step the camera stays where the step left it; the next camera step starts from there. With background blur on,

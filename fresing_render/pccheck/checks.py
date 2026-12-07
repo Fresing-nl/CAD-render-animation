@@ -6747,7 +6747,8 @@ def camera_path(ctx):
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
-           "Orbit step is made a curve (Make it a curve) and flies the fitted path")
+           "Orbit step of a whole turn is made a curve (Make it a curve): a closed loop with no gap, flown smoothly "
+           "round (0.2.405)")
 def camera_curve(ctx):
     import numpy as np
     from mathutils import Vector
@@ -6771,19 +6772,26 @@ def camera_curve(ctx):
     ctx.metric("follow", (time.time() - t0) * 1000, "ms")
     orbit = a.blocks.add()
     orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
+    orbit.orbit_angle = math.radians(360)          # task 0551d: a whole turn makes a closed loop, with no gap
     fly.enabled = False
     a.blocks_index = len(a.blocks) - 1
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
     before = camera_path.keyed_places(scene, a, orbit)
-    n, worst, _look = camera_path.make_curve(scene, a, orbit)
+    n, worst, _look, got = camera_path.make_curve(scene, a, orbit)
     after = camera_path.keyed_places(scene, a, orbit)
     pts = [tuple(q.co) for q in orbit.path_points]
-    on = float(P.deviation(pts, after).max())
+    on = float(P.deviation(pts, after, closed=orbit.path_closed).max())
     _check(orbit.camera_mode == "PATH" and 2 <= n <= P.FIT_MOST, f"Make it a curve gave {n} points")
+    _check(orbit.path_closed and got["closed"], "the whole-turn orbit's curve is not a closed loop")
     _check(float(np.linalg.norm(after[-1] - before[-1])) < 0.01, "the curve does not end where the orbit ended")
+    _check(float(np.linalg.norm(after[-1] - after[0])) < 0.01, "the closed loop has a gap where it should close")
+    step0, step1 = after[1] - after[0], after[-1] - after[-2]
+    turn = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(step0, step1) / max(
+        1e-12, np.linalg.norm(step0) * np.linalg.norm(step1)))))))
+    _check(turn < 15.0, f"the closed loop turns {turn:.0f}° where it closes (a corner)")
     _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
-    return f"{note}; Make it a curve: {n} points within {worst * 1000:.0f} mm of the orbit"
+    return f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit"
 
 
 @line("video.finishing", "Logo and watermark on a picture (brand kit)", "0.2.23",
