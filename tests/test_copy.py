@@ -391,9 +391,11 @@ def test_the_operators_keys_and_menu(crane):
         assert lock.ON[0] and not bpy.ops.fresing.copy.poll() and not bpy.ops.fresing.paste.poll()
     finally:
         workspaces.switch(scene, "All functions")
-    # a new project forgets what was copied (the same names there are other objects)
+    # a new project forgets what was copied (the same names there are other objects) – task 0524: Paste there brings
+    # it from the clipboard file Copy wrote
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    assert not copy.CLIP["names"] and not ops_copy.can_paste(bpy.context.scene)
+    assert not copy.CLIP["names"] and not ops_copy.clipboard(bpy.context.scene)
+    assert ops_copy.can_paste(bpy.context.scene)
 
 
 def test_labels_and_logos_come_along(crane):

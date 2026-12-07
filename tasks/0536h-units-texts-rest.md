@@ -75,12 +75,51 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet 5.5), 7 Dec 2026
 
 **What changed:**
+- **The measure tool:** a new item **"As my units"** (number 3, the old items keep 0–2) and it is the standard for a new
+  project. The rule: a length below 1 m is written in the user's **Sizes** unit, from 1 m up in his **Distances** unit
+  (a size line "500.0 × 250.0 × 100.0 mm" or "5.00 × 3.00 × 0.50 m" uses the biggest side to choose; the copied value
+  has no grouping spaces). mm / m / inch stay as an override; the Units row is now a drop-down (four items did not fit
+  the popover). Its guide line and tooltip say so. A project that saved mm / m / inch reads the same (tested with a
+  real save and open). `fields.json` re-recorded (the setting's default is now "As my units").
+- **`core/units_text.py` (new, ~30 lines):** `mm()`, `m()`, `deg()` = `units.show` that keeps the *old decimals* while
+  the user is on the Metric standard for that kind (a message that said "12 mm" still says "12 mm"), and takes the
+  unit's own decimals in Imperial; the decimal sign comes from the choice.
+- **Messages through it (about 55 places):** people (walk / reach warnings, the self-check), props placing (moved,
+  on the floor, edge picked), welds (list rows, gap and leg messages, groove / fillet notes), clash rows (`clash.mm`),
+  CNC-run "past its travel", decals' size, drawn hoses / chains, import "parts under …", select-small, camera path,
+  re-import "moved", assets-scene checks, house sun angles, the demo's notes, sheet messages, output-size note.
+- `tools/units_inventory.py`: "360° photo" is no longer counted as an angle (32 false places).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy module): new `tests/test_units_texts_rest.py` (11 tests: metric with
+the point choice reads as before, an Imperial and a decimal-comma case, old measure units, the number-3 item, a saved
+"mm" project reads mm); the tests of every changed area (welds, people, place, clash, xviews, decals, import, house,
+measure, CNC run, user guide, compat fields) – 574 passed, 1 xfailed. Inventory "the rest": 290 → 207 places (of which
+32 were false "360°" hits). GitHub: 2 full runs (the first with 1 red job: a timing check in lifting, `test_drag_is_no_slower_with_the_plan`, 0.451 s against a limit of 0.448 s on a busy runner – passes locally, re-run green; the claim then took a second full run, because the merge of `main` brought shared files).
 
-**Owner's check:**
+**Left on purpose (207 places, not 0)** – each kind has one reason:
+- **55 settings and 29 setting names / 6 panel labels with "(mm)", "(°)" …** (`props.py`, `ui.py` "Max size (mm)", "Bleed
+  (mm)", `ui_place.py` "Position (mm)", `weld_symbols` "Length (mm)", `xviews` X / Y / Z): the property *stores* mm / m
+  and the user types that number – showing another unit means converting the field, which is **0536d** ("shown fields").
+  `props.py` is 0536d's file anyway. "Lens (mm)" stays mm (a lens is always mm).
+- **63 tooltips and 94 other fixed texts** with an example in the text ("Slow and relaxed: 0.9 m/s", "1.65 m", "VDI … Ra 1.6 µm",
+  finish and drill-point descriptions, enum items): Blender evaluates an enum item's description once at start, so it
+  cannot follow the choice; most are a name or a standard's value (VDI, "118° drill", "A4: 297 × 210 mm"), not a measured
+  value. A person's height names the preset ("1.75 m").
+- **Typed input** (`ops_place.py` "type a number (mm)", `ops_xviews.py` "{typed} mm along its way"): the modal reads
+  millimetres; reading the user's unit there is 0536b's "read" side.
+- **Files and other programs:** `core/pdf.py` (PDF operators in pt / cm / m, an output → 0536i), `importer/mesh_reader.py`
+  (the importer's own process, the model's units), `core/export_mesh.py` (the file's unit), `core/house_scene.py` /
+  `core/house_hash.py` (the house format's checker texts), `core/tools.py` (0536g), `core/compat_fields.py` ("in" = the
+  word), 9 more "in" = the word.
+- `core/measure.py` `angle_text` stays "35.00°" (angles are degrees in both systems; the Angle kind's radians come with 0536b).
 
-**Open points / follow-up tasks:**
+**Owner's check:** Open Measure on the top bar: the Units row is now a drop-down that starts on "As my units". Measure
+a 500 mm face gap: it reads "500.0 mm"; a 2.5 m distance reads "2.50 m". (Switching the app to Imperial comes with 0536b –
+nothing to see before.) Open an old project that used inch: it still says inch.
+
+**Open points / follow-up tasks:** the fixed-example tooltips could be rewritten when the settings window (0536b) can
+rebuild enum texts at a unit switch; 0536d takes the stored-mm settings; 0536b needs `units.set_current` called from
+the choice (the measure tool reads `units.current()`).

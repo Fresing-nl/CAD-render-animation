@@ -200,3 +200,15 @@ def test_a_set_that_cannot_be_placed_says_why():
         SN.place(g, skid(), 2400, COG, mode="tight")
     with pytest.raises(ValueError, match="longer legs"):
         SN.place(LS.template("4 legs", length=0.5), skid(), 2400, COG)
+
+
+def test_a_frame_hung_by_two_legs_is_placed():
+    """Task 0545: the legs above a frame are its top slings – their own lengths, their angles in the rating."""
+    g = LS.template("frame on 2 legs", length=1.5)
+    p = SN.place_spreader(g, skid(), 2400, COG)
+    assert set(p.ends.values()) == {"A", "B", "C", "D"}
+    tops = [lg for lg in p.hang.legs if lg.at_hook]
+    assert len(tops) == 2 and all(abs(lg.length - 1.5) < 1e-9 for lg in tops)
+    uppers = [k["from"] for k in LS.ins_in_order(g, next(n["id"] for n in g.nodes if n["kind"] == "spreader"))]
+    assert p.rating.rating is not None and any(row.node in uppers and row.use for row in p.rating.rows)
+    assert p.rating.groups[0][2] == pytest.approx(max(lg.angle for lg in tops), abs=1e-6)

@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from ..core import units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
@@ -25,7 +26,7 @@ def value_text(j, label: str = "") -> str:
     from the top joint of its chain (``joints.get_value``): the copy its driver writes into ``fr_value`` can be one
     step behind right after a change (task 0127), so the panel never shows that copy for a follower."""
     v = joints.get_value(j)
-    text = f"{math.degrees(v):.1f}°" if j.kind == "ROTATE" else f"{v * 1000.0:.1f} mm"
+    text = units.show(v, "angle", mdec=1) if j.kind == "ROTATE" else units.show(v, "size", mdec=1)
     return f"{label}: {text}" if label else text
 
 
@@ -385,10 +386,11 @@ def _ratio_hint(lead, j) -> str:
     r = j.couple_ratio
     if lead.kind == "SLIDE" and j.kind == "ROTATE" and abs(r) > 1e-9:
         per_turn = 360.0 / abs(r)                     # mm of travel for one turn
-        return f"One turn every {per_turn:.1f} mm: a wheel of Ø{per_turn / 3.141592653589793:.1f} mm rolling along"
+        return (f"One turn every {units.show(per_turn, 'size', stored='mm', mdec=1)}: a wheel of "
+                f"Ø{units.show(per_turn / 3.141592653589793, 'size', stored='mm', mdec=1)} rolling along")
     if lead.kind == "ROTATE" and j.kind == "SLIDE" and abs(r) > 1e-9:
-        return (f"{abs(r):g} mm for each turn: a screw with that pitch, or a pinion of "
-                f"Ø{abs(r) / 3.141592653589793:.1f} mm on a rack")
+        return (f"{units.show(abs(r), 'size', stored='mm', sig=4)} for each turn: a screw with that pitch, or a "
+                f"pinion of Ø{units.show(abs(r) / 3.141592653589793, 'size', stored='mm', mdec=1)} on a rack")
     if lead.kind == j.kind and r < 0:
         return "Negative: it moves the other way (gears, gripper jaws)"
     return ""
@@ -400,7 +402,7 @@ def _ratio_hint(lead, j) -> str:
 
 
 def _mm(v: float) -> str:
-    return f"{v * 1000.0:,.0f} mm"
+    return units.show(v, "size", mdec=0)
 
 
 def _op(layout, spec, **kw):
@@ -847,6 +849,12 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
             wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
             from . import states                               # task 0452: Use sets these too – say so
+            row = col.row(align=True)                          # task 0480f: the exploded view it shows, and how far
+            row.prop_search(shot, "xview", s, "exploded_views", text="Exploded view", icon="FULLSCREEN_ENTER")
+            sub = row.row(align=True)
+            sub.active = bool(shot.xview)
+            sub.ui_units_x = 3.2
+            sub.prop(shot, "xview_shown", text="")
             picture = states.shot_picture_words(shot)
             if picture:
                 wrap(info, context, f"Picture: {picture}", inset=12)
@@ -920,7 +928,7 @@ _KIND_ICON = {"JOINT": "CON_PIVOT", "POSE": "ARMATURE_DATA", "CAMERA": "VIEW_CAM
               "HIDE": "HIDE_ON", "MOTOR": "FORCE_VORTEX", "CYLINDER": "CON_STRETCHTO", "MECHANISM": "SORT_DESC",
               "GCODE": "FILE_SCRIPT", "FADE_OUT": "MOD_OPACITY", "FADE_IN": "MATSHADERBALL",
               "SEQUENCE": "MOD_EXPLODE", "WEATHER": "OUTLINER_DATA_LIGHTPROBE", "CAD": "LOOP_BACK",
-              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION"}
+              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION", "XVIEW": "FULLSCREEN_ENTER"}
 
 
 def _beyond_limits(j, b) -> str:
@@ -1030,6 +1038,8 @@ def _draw_sequence(context, box, b) -> None:
     col.prop(b, "seq_part_time", text="Per part (s)")
     col.prop(b, "seq_overlap", text="Overlap", slider=True)
     col.prop(b, "seq_end", text="At the end")
+    col.prop_search(b, "seq_view", context.scene.fresing, "exploded_views", text="Ends in",       # task 0480f (S1)
+                    icon="FULLSCREEN_ENTER")
     box.prop(b, "seq_trails", text="Trail lines (one per part)")
     n = b.seq_count
     if b.target_uid:
@@ -1073,6 +1083,30 @@ def _draw_cad(context, box, b) -> None:
     if apart is not None:
         wrap(box, context, f"Right after '{animation.block_label(apart)}': plays it backwards first (last part out "
                            "first in), so no part flies through another", icon="LOOP_BACK", inset=12).active = False
+
+
+def _draw_xview(context, box, b) -> None:
+    """The settings of an Explode to view step (task 0480f): the view, From % → To %, and what it moves – always the
+    same rows (the panel stays still)."""
+    from ..core import xview_play
+    s = context.scene.fresing
+    col = split_props(box)
+    col.prop_search(b, "xview", s, "exploded_views", text="View", icon="FULLSCREEN_ENTER")
+    row = col.row(align=True)
+    row.prop(b, "xview_from", text="From", slider=True)
+    row.prop(b, "xview_to", text="To", slider=True)
+    view = s.exploded_views.get(b.xview) if b.xview else None
+    if view is not None:
+        text, icon, alert = (f"Moves the pieces of '{view.name}' (0 % = the CAD places, 100 % = the view); Back to "
+                             "CAD brings them back"), "INFO", False
+    elif b.xview:
+        text, icon, alert = xview_play.gone_words(b.xview)[:1].upper() + xview_play.gone_words(b.xview)[1:], \
+            "ERROR", True
+    elif len(s.exploded_views):
+        text, icon, alert = "Pick one of your exploded views", "ERROR", False
+    else:
+        text, icon, alert = "No exploded view yet: make one in Fresing > Exploded views…", "ERROR", False
+    wrap(box, context, text, icon=icon, alert=alert, inset=12)
 
 
 class FRESING_UL_anims(bpy.types.UIList):
@@ -1199,6 +1233,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.operator("fresing.block_move", text="", icon="TRIA_UP").direction = "UP"
         col.operator("fresing.block_move", text="", icon="TRIA_DOWN").direction = "DOWN"
         col.operator("fresing.block_duplicate", text="", icon="DUPLICATE")
+        layout.prop(s, "anim_bars", text="Steps on the time line", icon="SEQ_STRIP_META")   # task 0480d
 
         if 0 <= a.blocks_index < len(a.blocks):
             b = a.blocks[a.blocks_index]
@@ -1224,7 +1259,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                         text = f"{animation.motor_total(j, b):.2f} m of cable in this step"
                     else:
                         sub.prop(b, "speed_mms", text="Speed (mm/s)")
-                        text = f"{animation.motor_total(j, b) * 1000.0:.0f} mm in this step"
+                        text = f"{units.show(animation.motor_total(j, b), 'size', mdec=0)} in this step"
                     wrap(box, context, text, icon="INFO", inset=12)
                     n = len(joints.all_followers(scene, j))
                     if n:
@@ -1307,6 +1342,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 _draw_vessel(context, box, scene, a, b)
             elif b.kind == "CAD":
                 _draw_cad(context, box, b)
+            elif b.kind == "XVIEW":
+                _draw_xview(context, box, b)
             else:
                 row = box.row(align=True)
                 row.label(text=b.target_name or "Nothing picked", icon="OBJECT_DATA")

@@ -1,5 +1,5 @@
 """The mill lesson (task 0230): the test mill cuts a slot – axes, bit, workpiece, raw steel, chips, a close-up camera,
-the cut as an animation, Build and a picture of the cut. 12 steps.
+the cut as an animation, Build and a picture of the cut, and the machine taken apart (task 0480i). 14 steps.
 
 The test tour's set "Milling a slot" runs these steps (``tour.build_mill``): its stops (cut faces, chips) show what the
 lesson made. Each ``do`` is the button's own call; a click on the model (the bit, the block) is the selection the
@@ -333,6 +333,44 @@ def _still_told(scene) -> str:
             "the only job there – a time test you add later waits behind it.")
 
 
+TAKE_APART = "Mill taken apart"    # task 0480i: the realistic take-apart the lesson makes (= tour.XV_MILL)
+
+
+def _take_apart(scene):
+    """Task 0480i: Fresing > Exploded views…: New, Kind Realistic take-apart, Explode – then together again (the view
+    stays in the project; the window shows it again)."""
+    from .. import xviews
+    if bpy.ops.fresing.xv_new() != {"FINISHED"}:
+        raise RuntimeError("New exploded view did not run")
+    v = xviews.active_view(scene)
+    v.name = TAKE_APART                               # (a double-click on its name in the window's list)
+    v.kind = "REALISTIC"                              # (the Kind list)
+    res = bpy.ops.fresing.xv_explode()
+    if res != {"FINISHED"}:
+        raise RuntimeError(f"Explode returned {res}")
+    xviews.reset(scene)                               # (Shown 0 %: together again)
+
+
+def _taken_apart(scene) -> bool:
+    return any(v.kind == "REALISTIC" for v in scene.fresing.exploded_views)
+
+
+_SHOWN: dict = {}
+
+
+def _show_take_apart(scene, t):
+    """Show me: the mill comes apart piece by piece while the short move runs, then goes together again."""
+    from .. import xviews
+    if not _taken_apart(scene):
+        return
+    if t >= 1.0:
+        if _SHOWN.pop("apart", False):
+            xviews.reset(scene)
+    else:
+        xviews.show(scene, min(1.0, 2.0 * t))
+        _SHOWN["apart"] = True
+
+
 MILL = lesson(Lesson(
     "mill", "Milling a slot: the bit cuts the block",
     "Three slide axes, a bit and a workpiece, raw steel, chips, a close-up, the cut as an animation and a picture of it",
@@ -405,4 +443,12 @@ MILL = lesson(Lesson(
              do=_still, done=lambda sc: any(j.kind == "STILL" for j in sc.fresing.queue), told=_still_told,
              view=False,
              point={"panel": "FRESING_PT_queue", "button": "fresing.queue_add", "text": "Current view"}),
+        Step("poses.realistic", "Take it apart",
+             "Fresing > Exploded views…: New, Kind Realistic take-apart, Explode. Each piece finds its own way out – "
+             "the screws first, then what they held – and leaves in its own part of the Shown slider.",
+             more="Drag Shown from 0 % to 100 % to see the order. Click a piece: its row says its way and its part of "
+                  "the slider; Leaves together with… makes two pieces leave as one, Keep in place keeps one where it "
+                  "is.",
+             do=_take_apart, done=_taken_apart, show=_show_take_apart,
+             point={"panel": "FRESING_PT_poses", "button": "fresing.xv_window", "text": "Exploded views…"}),
     ]))

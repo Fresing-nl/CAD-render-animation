@@ -1,6 +1,6 @@
 # 0551f – Gear pictures: keep making them after File > Open (fixes from review 0551)
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec) · **Branch:** `task/0551f-gear-pictures-fixes`
+**Who:** worker · **Status:** done (0.2.396) · **Branch:** `task/0551f-gear-pictures-fixes`
 **Started by:** lead, 7 Dec 2026 00:5x (review 0551, section "0544 gear pictures (0.2.387)") · **Model:** Sonnet · effort
 Medium
 **Area:** `fresing_render/blender/gear_pictures.py`, `fresing_render/core/lifting_pictures.py`, their tests
@@ -76,12 +76,20 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 7 Dec 2026.
 
-**What changed:**
+**What changed:** (1) `gear_pictures._start_timer` registers the timer with `persistent=True` and asks
+`bpy.app.timers.is_registered(_work)` instead of trusting the flag. (2) A model that failed is remembered by path + file
+stamp (mtime_ns + size), `forget()` clears it: a fixed file is read again. (3) The spreader frame is drawn with exactly n
+eyes in two rows (odd n: the extra eye in the front row, y = -0.32); even n >= 4 is drawn exactly as before, only the
+2-eye frame changed (it drew 4) - so `SHAPES_VERSION` 1 -> 2 (all cached pictures are made again once). (4) `folder()` removes
+only OLDER version folders not used for 30 days (marker file `.used`, touched at each start), never a newer one's.
+Nothing visible changes for a user before 0546 (no PC-check line, tour stop or guide line). Interface unchanged.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, bpy module): `tests/test_gear_pictures.py` 41 passed; the 4 new tests (5 asserts
+incl. the timer one) fail on the old code and pass now. Runs: one `[full run]` (47718952902, green; 242 min wall time because ~10 tasks shared the job slots), then the merge-of-main + version run (47750170609, full, 35 min, green; main brought shared files), then a tasks-only merge; main's run 47757700006 published release v0.2.396 (all release jobs green). No red run.
 
-**Owner's check:**
+**Owner's check:** after 0546 is in: open another project while the gear window is still making pictures - the pictures
+still come (no grey rings that stay).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** none. No subagents used; independent review skipped (no Windows-only code).

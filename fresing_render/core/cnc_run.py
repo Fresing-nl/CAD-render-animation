@@ -17,6 +17,8 @@ import math
 import re
 from typing import NamedTuple
 
+from . import units_text
+
 MARK_RE = re.compile(r"^T(\d+) \(M6\)$")
 SHOW_FIRST = 5                     # travel lines said in words; the rest are counted
 
@@ -114,8 +116,8 @@ def travel_breaches(moves, travel: dict, tol: float = 0.001) -> list:
 
 def breach_text(b: Breach) -> str:
     """'X goes 40 mm past its travel at line 112'."""
-    past = f"{b.past:.0f}" if b.past >= 9.5 else f"{b.past:.1f}"
-    return f"{b.axis} goes {past} mm past its travel at line {b.line}"
+    past = units_text.mm(b.past / 1000.0, 0 if b.past >= 9.5 else 1)
+    return f"{b.axis} goes {past} past its travel at line {b.line}"
 
 
 def travel_texts(breaches: list, n: int = SHOW_FIRST) -> list:

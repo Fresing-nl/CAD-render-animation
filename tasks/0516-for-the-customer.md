@@ -55,10 +55,62 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 6–7 Dec 2026 (branch `claude/cad-render-task-0516-f7ws59` – the session's own
+branch name, not `task/0516-…`).
 
 **What changed:**
+- **S1 – For the customer folder.** New `core/customer.py` (no Blender): a saved project on the standard export place
+  (Next to the project) gets `<project> – for the customer` beside it. Finished pictures (Render image, Render this view,
+  the queue's pictures – Preview / Final / Best), finished videos (the queue's MP4, not a From – to piece) and the 3D
+  page go there; **working files stay in Renders**: Draft pictures and videos, pieces, Time tests, quick looks, a video's
+  frames, the page's `.glb`. An own folder or another export place wins (everything there, as before); a project not saved
+  yet keeps Pictures\Fresing Render and the Web 3D panel says why. `render.finished_dir` / `dir_for`, `output_path(finished=)`;
+  queue rows carry `finished_dir` (an older row without it falls back to `out_dir`); the runner's and Render image's line
+  says "Saved to <project> – for the customer: <file>" (Show in folder was already beside both). **Draft counts as a
+  working file** – my reading of "finished"; the brief listed only Time tests, quick looks and frames.
+- **S2 – one file.** The page has held the model inside since task 0175 (`fr_page.js` never reads the `.glb`), so **no
+  load-time change and nothing to measure** between "one file" and "two files": the page was always the one file. What
+  changed: the export's file window picks the page (`*.html`) and starts in the customer folder; only the page lands
+  there, the `.glb` is written to Renders; the panel's box names the file to send with "Saved to … · Show in folder".
+  Above 100 MB a `.zip` of the page is made beside it ("send this one"; the page packed, about a quarter smaller) – **the
+  page only, not "both"**: the `.glb` is already inside the page, a second copy would double the zip. A smaller re-export
+  removes an old zip. A `.glb` path given by a script still writes both side by side (tests, PC check, tour).
+- **S3 – Film ticked by itself.** `FRWeb3D.animation_unticked` (new stored choice) + `animation_shown` (get/set, not
+  stored): Animation is on when the user ticked it, or when the built animation's camera moves and the user has not
+  unticked it. `web3d.include_animation` is what the export uses. Compat field lines added (choice / derived).
+- Tooltips (operator, both new properties), guide ("Where are my renders?" + anchor `for-the-customer`, Web 3D steps 5–7,
+  Film), function entry `web.for_customer`, PC-check line `outputs.customer` (MIN_LINES_FULL 215), tour stop `web3d`
+  (text + check: Animation ticks itself, the page holds the model, `send` is the page), real-app test `customer`
+  (motion group, 18 checks).
+- **Brief names checked on `main`:** `core/outputs.py` already existed (task 0353's format numbers) – the new module is
+  `core/customer.py`. `blender/video.py`, `blender/web3d_film.py` and `web/fr_page.js` needed no change (the MP4 path is
+  in `queue.render_animation`; the page already loads the packed model).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- `tests/test_customer.py` 19 passed (pure rules + Blender module: pictures, queue rows, the page + zip, the tick);
+  `test_web3d.py`, `test_web3d_panel.py`, `test_render_stop.py`, `test_functions.py`, the workspaces tests: passed.
+- PC check `outputs.customer` OK in 3.5 s (crane page 1.5 MB, the model inside, Film on).
+- Real app `customer`: export of the crane through the modal path 4.6 s; Render image Preview 960 × 540 on the CPU 64 s.
+- `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails now and then **on unchanged `main` too**
+  (a headless-Chromium timing: 0.07° at frame 110, or 1° at frame 13) – not this task; noted below.
+- Browsers: only Chromium here. The page uses no `fetch` and no second file, so `file://` rules of Firefox / Safari
+  do not apply; DecompressionStream needs Firefox 113+ / Safari 16.4+. **Edge, Firefox and Safari by double-click: the
+  owner's check below.**
+
+**Owner's check** (on your PC, after the update):
+1. Open a saved project, 5 Scene & Render > Render image: the line says "Saved to <project> – for the customer: …";
+   Show in folder opens that folder next to your project.
+2. 6 Animation: build an animation whose camera moves. 5 Scene & Render > Web 3D model: **Animation** is ticked by itself.
+3. Export… : the file window is already in the "for the customer" folder; Export. The folder holds ONE `.html`.
+4. Double-click that file: it opens in Edge; right-click > Open with > Firefox (and Chrome) – it opens there too.
+5. Untick Animation, Build & play again: it stays unticked.
+
+**Runs:** 3 on GitHub. Full run 1 red on three small points (the PC-check line and the function stamped with a later
+version than the branch's, the tour record not re-recorded, `test_ci_tools`' lane plan for `web3d.py` now also picking
+the `customer` real-app test – allowed); full run 2 green; the catch-up after merging `main` (0512's travel check in
+`ops_web3d.py`, conflict settled by hand: both kept) ran full. Waited ~4 h for the version claim behind 0551f, 0404,
+0480i, 0532b, 0545 and 0512. Released as **0.2.400**. No subagents.
 
 **Open points / follow-up tasks:**
+- The Film test above (`test_the_page_shows_blenders_camera`) is flaky on `main` – a follow-up for the Web 3D lane.
+- Safari (Mac) cannot be checked here or on the owner's Windows PC.

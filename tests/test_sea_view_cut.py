@@ -284,20 +284,17 @@ def test_a_render_is_the_same_with_and_without_the_view_cut(scene, tmp_path, det
         assert np.array_equal(with_cut, without), n
 
 
-def test_a_0_2_153_project_gets_the_new_view_cut(scene):
-    """0.2.153 put a face-deleting group "FR view cut" on the sea: opening such a project puts the new one on."""
-    box = _build(scene, True)
+def test_a_0_2_153_project_still_opens(scene):
+    """0.2.153's face-deleting group "FR view cut" is no longer converted (task 0350c): the load handler runs through
+    and the sea keeps its old group."""
+    from fresing_render.blender import handlers
+    _build(scene, True)
     sea = _env("sea")[0]
-    old = bpy.data.node_groups.new(sea_view_cut.OLD_GROUP, "GeometryNodeTree")
+    old = bpy.data.node_groups.new("FR view cut", "GeometryNodeTree")
     old.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     old.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     sea.modifiers[MOD].node_group = old
-    assert sea_view_cut.old_cut_objects() == [sea]
-    assert surroundings.refresh_view_cuts(scene) == 1
-    assert sea.modifiers[MOD].node_group.name == sea_view_cut.GROUP
-    assert sea_view_cut.OLD_GROUP not in bpy.data.node_groups
+    handlers._on_load()
     bpy.context.view_layer.update()
-    pts, _ = _world(sea)
-    inner = pts[_inside(pts, box, margin=0.5)]
-    assert inner[:, 2].max() < _bottom(scene) - 0.5
-    assert json.loads(surroundings.root_object()["fr_seacut_box"])["length"] == pytest.approx(box["length"])
+    assert sea.modifiers[MOD].node_group is old
+
